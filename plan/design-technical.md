@@ -49,7 +49,7 @@ Sections: [1 decisions](#1-scope-and-decisions) · [2 foundations](#2-existing-f
 - **Meetings are the existing calls.** A village meeting room is a chat room with its call, so 2D and 3D
   participants share one meeting. Distance audio is built on the same media server ([§14](#14-audio-and-meetings)).
 - **Art is CC0 glTF packs** recolored to one palette, plus code-built functional decorations ([§15](#15-assets)).
-- **Maps stays where [Maps](../../../../../plans/Maps.md) puts it.** mr-three adds 3D layers and the in-world map
+- **Maps stays where [Maps](../../../../../plans/archive/Maps.md) puts it.** mr-three adds 3D layers and the in-world map
   table only ([§6.3](#63-3d-for-maps)).
 - **Nothing requires 3D.** Each viewer has a text twin, and the village has a text directory that is also its
   terminal rendering and its fallback where WebGL is missing.
@@ -202,7 +202,7 @@ the core bundle (uncompressed or JavaScript-decoded models). That is a later ste
 
 ### 6.3 3D for Maps
 
-[Maps](../../../../../plans/Maps.md) owns the Maps app, the `map-view` widget, sources and geographic data, on
+[Maps](../../../../../plans/archive/Maps.md) owns the Maps app, the `map-view` widget, sources and geographic data, on
 OpenLayers. mr-three adds, once Maps exists:
 
 - **A 3D view of a map extent:** terrain and extruded building footprints (Maps' optional Overture Buildings

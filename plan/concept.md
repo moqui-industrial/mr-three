@@ -45,7 +45,7 @@ become better by gaining depth. These do, and each rests on data the apps alread
 | Product size and model | Products › Product 360; later the PASS Shop product page | A product's box at true proportion beside a reference object; its 3D model when one is on file | `ProductDimension`; a 3D model content type is new |
 | Assembly instructions | Manufacturing › Shop floor | The AssemblyViewer BOSS already designs: a model, steps, parts and annotations, always with a text equivalent | [design-manufacturing](../../mr-boss/plan/design-manufacturing.md) AssemblyViewer |
 | Equipment and plant | Maintenance › Equipment and Facilities | Assets placed in their facility, colored by status and open work | `Asset`, `Facility`, maintenance work orders |
-| Maps in 3D | Tools › Maps (planned) | Terrain and extruded buildings under the same layers; a facility or yard placed on the map | [Maps](../../../../../plans/Maps.md) keeps the 2D app and its data; mr-three adds only this |
+| Maps in 3D | Tools › Maps (planned) | Terrain and extruded buildings under the same layers; a facility or yard placed on the map | [Maps](../../../../../plans/archive/Maps.md) keeps the 2D app and its data; mr-three adds only this |
 
 Previews come first because they are safe: they read what the app already reads and change nothing. Editing (drag a
 rack, rearrange a yard, place equipment) follows once a preview has proved useful and the data to edit exists. Every
