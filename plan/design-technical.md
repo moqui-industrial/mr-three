@@ -1096,7 +1096,7 @@ export default function (api) {
 - **Browsers.** The default policy on `/qapps` restricts neither scripts nor workers nor WASM, so the web client
   needs no policy change.
 - **Desktop and Android.** The Tauri clients show the server's own `/qapps` in app windows under the server's
-  policy ([Mobile-Desktop](../../../../../plans/Mobile-Desktop.md)), so the village runs there as on the web. The
+  policy ([Mobile-Desktop](../../../../../plans/archive/Mobile-Desktop.md)), so the village runs there as on the web. The
   bundled shell has a strict policy and a list of libraries it may load; mr-three is not added to it, and a
   viewer on a screen the bundled shell would draw opens in an app window. WebGL in CEF and in Android WebView is
   expected and *unverified* on the target devices.
