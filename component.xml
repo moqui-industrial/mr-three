@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- THREE is a design so far: as a component it loads its plan/ folder as a Knowledge space (data/), nothing else -->
+<component xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-moqui-conf.xsd"
+        name="mr-three" version="0.1.0"/>

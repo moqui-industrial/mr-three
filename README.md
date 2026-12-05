@@ -48,7 +48,8 @@ big screen for the app being shown.
 
 ## State
 
-The project is in design: the documents are drafts and nothing is built. THREE will depend on
+The project is in design: the documents are drafts and nothing is built. Its `component.xml` only loads `plan/` as the
+Knowledge space *Plans: mr-three* in a development runtime (demo data). THREE will depend on
 [IronStone BOSS](https://github.com/moqui/mr-boss), whose apps it decorates, with
 [IronStone PASS](https://github.com/moqui/mr-pass) optional. The planned order is a foundation, the village alone,
 the first viewers in BOSS screens, interiors and live decorations, people, sound and venues, visitors from outside,
