@@ -1,12 +1,12 @@
 # IronStone THREE Release Notes
 
-## Release 0.1.0 - Not Yet Released
+## No Release Yet
 
-IronStone THREE 0.1.0 is released with [MR Moqui 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md)
-as a design: 3D in business screens, and a market town, Millrace, to walk through to reach them. Nothing is built yet:
-it has its design drafts, which a development runtime's demo data loads as a Knowledge space.
+IronStone THREE is not in the 0.1 release series of [MR Moqui](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md).
+It is a design so far: 3D in business screens, and a market town, Millrace, to walk through to reach them. Nothing is
+built yet: it has its design drafts, which a development runtime's demo data loads as a Knowledge space.
 
-What this release includes is recorded in these files:
+What is here is recorded in these files:
 
 - [README.md](README.md): a walk through Millrace, 3D at the workbench, themes and mods, and its
   [state](README.md#state)
