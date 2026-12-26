@@ -3,90 +3,25 @@
   "grid": [16, 4],
   "cells": {
     "9,3": { "role": "oak", "stops": { "#d58e6b": 5, "#ca8564": 4, "#c07d5e": 4, "#b57556": 3 }, "is": "timber" },
-    "11,3": {
-      "role": "oakDark",
-      "stops": { "#ab674e": 5, "#995c47": 4, "#87523f": 4, "#754738": 3 },
-      "is": "darker timber, a door's panels"
-    },
-    "8,3": { "role": "oak", "stops": { "#c58262": 4 }, "is": "the waterwheel's spokes" },
-    "3,2": {
-      "role": "stone",
-      "stops": { "#c3ccf5": 5, "#a9b1d4": 4, "#9197b5": 4, "#777c95": 3 },
-      "is": "walls, stone, a wheel's tyre"
-    },
+    "3,2": { "role": "stone", "stops": { "#c3ccf5": 5, "#a9b1d4": 4, "#9197b5": 4, "#777c95": 3 }, "is": "stone" },
     "15,3": {
       "role": "ironstone",
       "stops": { "#848aa0": 5, "#757a91": 4, "#666c83": 4, "#575c75": 3 },
-      "is": "darker stone, chimneys"
+      "is": "darker stone"
     },
     "3,3": {
       "role": "roofOchre",
       "stops": { "#64c6b1": 5, "#58b8a2": 4, "#4eab93": 4, "#429d83": 3 },
-      "is": "the low roofs, the green stall's cloth"
+      "is": "the green stall's cloth"
     },
     "1,3": {
       "role": "clothRed",
       "stops": { "#f1535a": 5, "#e2505b": 4, "#d34d5b": 4, "#c4495c": 3 },
       "is": "the red stall's cloth"
     },
-    "7,3": {
-      "role": "leaf",
-      "stops": { "#50b884": 5, "#46ab7c": 4, "#3c9e75": 4, "#32916d": 3 },
-      "is": "hedges, trees"
-    },
-    "5,2": {
-      "role": "ochre",
-      "stops": { "#fdfdfe": 6, "#e7e7f0": 6, "#d2d2e3": 5, "#bcbcd5": 5 },
-      "is": "a lantern's lit glass"
-    },
     "plain": { "role": "water", "stops": { "#79dcff": 5 }, "is": "water" }
   },
   "islands": [
-    {
-      "is": "a wall's left post",
-      "box": [
-        [0.39, -0.01, -0.51],
-        [0.51, 1.01, -0.39]
-      ],
-      "recolor": { "9,3": "ironstone" }
-    },
-    {
-      "is": "a wall's right post",
-      "box": [
-        [0.39, -0.01, 0.39],
-        [0.51, 1.01, 0.51]
-      ],
-      "recolor": { "9,3": "ironstone" }
-    },
-    {
-      "is": "a door",
-      "has": "11,3",
-      "triangles": 196,
-      "recolor": { "9,3": "doorBlue", "11,3": "doorBlue-1", "3,2": "glass" }
-    },
-    { "is": "a door's frame", "only": "9,3", "triangles": 116, "recolor": { "9,3": "ironstone" } },
-    {
-      "is": "a wall with a small window",
-      "has": "9,3",
-      "triangles": 78,
-      "recolor": { "9,3": "ironstone", "3,2": "limewash" }
-    },
-    {
-      "is": "a wall with a window and shutters",
-      "has": "9,3",
-      "triangles": 150,
-      "recolor": { "9,3": "doorBlue", "3,2": "limewash" }
-    },
-    { "is": "that window's bars", "only": "9,3", "triangles": 112, "recolor": { "9,3": "limewash" } },
-    {
-      "is": "a wall",
-      "only": "3,2",
-      "box": [
-        [0.39, -0.01, -0.51],
-        [0.51, 1.01, 0.51]
-      ],
-      "recolor": { "3,2": "limewash" }
-    },
     {
       "is": "a stall's posts and bars",
       "only": "9,3",

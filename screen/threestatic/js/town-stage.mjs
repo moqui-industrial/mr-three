@@ -15,7 +15,7 @@
 // and as many others as asked for on fixed walks.
 import {THREE} from "./kit.mjs"
 import {piece} from "./kits.mjs"
-import {geometryOf} from "./world.mjs"
+import {geometryOf} from "./material.mjs"
 import {Figure, WALK, figureMaker} from "./figures.mjs"
 import {GATE, STREETS, houseOfPath, lengthOf} from "./pure/town.mjs"
 import {buildTown} from "./pure/scenery.mjs"

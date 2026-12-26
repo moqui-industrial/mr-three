@@ -15,7 +15,7 @@
 // while something moves. What stands in it is a stage: {scene group, update(seconds) → still moving, targets, dispose}.
 import {THREE} from "./kit.mjs"
 import {FIELD_OF_VIEW, cameraOf, clampDistance, clearView, ease, stepYaw} from "./pure/camera.mjs"
-import {COLUMNS, SHADES, paletteBytes} from "./pure/palette.mjs"
+import {paletteTexture} from "./material.mjs"
 
 /** What each level of detail draws. The level is the viewer's choice, or what measuring picks for them. */
 export const LEVELS = {
@@ -26,24 +26,6 @@ export const LEVELS = {
 const SKY = {day: ["#CFE0DD", "#F6EBD2"], dark: ["#2B3A46", "#3A4650"]}
 
 /** The palette as a texture every piece shares: one material for all scenery, recolored by its roles. */
-export function paletteTexture(roles) {
-    const texture = new THREE.DataTexture(paletteBytes(roles), COLUMNS, SHADES, THREE.RGBAFormat, THREE.UnsignedByteType)
-    texture.colorSpace = THREE.SRGBColorSpace
-    texture.magFilter = texture.minFilter = THREE.LinearFilter
-    texture.needsUpdate = true
-    return texture
-}
-
-/** The arrays a builder returns, as a geometry. */
-export function geometryOf(arrays) {
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute("position", new THREE.BufferAttribute(arrays.positions, 3))
-    geometry.setAttribute("normal", new THREE.BufferAttribute(arrays.normals, 3))
-    geometry.setAttribute("uv", new THREE.BufferAttribute(arrays.uvs, 2))
-    geometry.setIndex(new THREE.BufferAttribute(arrays.indices, 1))
-    return geometry
-}
-
 export class World {
     constructor({roles, level = "high", dark = false, onSelect = () => {}, onGround = () => {}, onFrame = () => {}}) {
         this.level = LEVELS[level] ? level : "high"

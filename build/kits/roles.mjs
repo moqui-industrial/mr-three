@@ -18,7 +18,7 @@
 
 import {readFileSync} from "node:fs"
 import path from "node:path"
-import {BASE_SHADE, rgbOf, ROLES, SHADES, uvOf} from "../../screen/threestatic/js/pure/palette.mjs"
+import {rgbOf, ROLES, SHADES, uvOf} from "../../screen/threestatic/js/pure/palette.mjs"
 import {colorAt} from "./geometry.mjs"
 
 /** How far, in RGB steps, a sampled color may be from the nearest one of its table. Past it the table lacks a color. */
@@ -77,8 +77,7 @@ function survey(part, [columns, rows]) {
             const [x, y] = [part.uv[vertex * 2] * 0.97 + u * 0.03, part.uv[vertex * 2 + 1] * 0.97 + v * 0.03]
             return part.image ? `${Math.floor(x * columns)},${Math.floor(y * rows)}` : "plain"
         })
-        // Kenney's roofs have a few triangles stretched over two cells: they count as the cell most of their corners
-        // use.
+        // A triangle stretched over two cells counts as the cell most of its corners use.
         const cell = cells.find((one, n) => cells.indexOf(one) !== n) ?? cells[0]
         triangles.push({corners, cell, at: places[0]})
     }
@@ -171,32 +170,4 @@ export function paint(part, table, {recolor = {}, islands = []} = {}) {
         })
     })
     return out
-}
-
-/** A plain box from one corner to the other in one role, for what a pack leaves out, such as the glass of a window. */
-export function box(corners, text) {
-    const {role, shift} = readRole(text)
-    const [position, normal, index] = [[], [], []]
-    for (const axis of [0, 1, 2]) {
-        for (const end of [0, 1]) {
-            // Round the face as seen from outside: the other two axes in turn, the other way on the low side.
-            for (const [a, b] of [[0, 0], end ? [1, 0] : [0, 1], [1, 1], end ? [0, 1] : [1, 0]]) {
-                const at = [end, a, b]
-                position.push(...[0, 1, 2].map(n => corners[at[(n - axis + 3) % 3]][n]))
-                normal.push(...[0, 1, 2].map(n => (n === axis ? end * 2 - 1 : 0)))
-            }
-            const first = position.length / 3 - 4
-            index.push(first, first + 1, first + 2, first, first + 2, first + 3)
-        }
-    }
-    return {
-        position: Float32Array.from(position),
-        normal: Float32Array.from(normal),
-        uv: Float32Array.from(
-            Array(24)
-                .fill(uvOf(role, BASE_SHADE + shift))
-                .flat()
-        ),
-        index: Uint32Array.from(index)
-    }
 }

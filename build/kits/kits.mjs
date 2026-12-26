@@ -23,8 +23,8 @@ import {existsSync, mkdirSync, readFileSync, writeFileSync} from "node:fs"
 import path from "node:path"
 import {fileURLToPath} from "node:url"
 import {buildFigures} from "./figures.mjs"
-import {boundsOf, cut, join, partsOf, placing, readDocument, transform, weld} from "./geometry.mjs"
-import {box, paint, readTable} from "./roles.mjs"
+import {boundsOf, join, partsOf, placing, readDocument, transform, weld} from "./geometry.mjs"
+import {paint, readTable} from "./roles.mjs"
 import {kitSheet} from "./sheet.mjs"
 import {sha256, Source} from "./sources.mjs"
 import {KitWriter} from "./write.mjs"
@@ -36,16 +36,15 @@ const KITS = path.join(COMPONENT, "screen/threestatic/kits")
 const ART = path.join(COMPONENT, "../../../../target/three-art")
 
 /** Most triangles a piece of each class may have (impl-initial 6.2). An entry over it says `why`. */
-const LIMITS = {house: 2500, figure: 6000, "figure-far": 1500, prop: 500}
+const LIMITS = {figure: 6000, "figure-far": 1500, prop: 500}
 
 const readJson = file => JSON.parse(readFileSync(path.join(HERE, file), "utf8"))
 const round = value => Math.round(value * 1000) / 1000
 
 /** What a piece's entry is made from: sources by id, opened packs and role tables, each read once. */
 class Shop {
-    constructor(sources, panes) {
+    constructor(sources) {
         this.sources = new Map(sources.map(entry => [entry.id, new Source(entry, ART)]))
-        this.panes = panes
         this.documents = new Map()
         this.tables = new Map()
     }
@@ -72,72 +71,34 @@ class Shop {
     async parts(id, entry) {
         const document = await this.document(id, entry.file)
         const table = this.table(entry.roles ?? this.source(id).entry.roles)
-        const parts = partsOf(document, entry).map(part => paint(entry.cut ? cut(part, entry.cut) : part, table, entry))
-        if (this.panes[entry.file]) parts.push(box(this.panes[entry.file], "glass-1"))
-        return parts.map(part => transform(part, placing(entry)))
+        return partsOf(document, entry).map(part => transform(paint(part, table, entry), placing(entry)))
     }
 }
 
 /**
  * One piece: its file, or the `parts` it is put together from, scaled to metres and stood on the ground at the middle
- * of its footprint. `ground: "source"` keeps the pack's own ground, for a wheel that hangs below it. `origin: "cell"`
- * keeps the pack's own origin, for modules that meet on a grid. A `moving` part becomes a child node that turns about
- * its middle.
+ * of its footprint.
  */
 async function buildPiece(shop, piece, writer) {
-    const source = shop.source(piece.source)
-    const scale = piece.scale ?? source.entry.scale
+    const scale = piece.scale ?? shop.source(piece.source).entry.scale
+    if (!scale) throw new Error(`${piece.name}: ${piece.source} has no scale for all its files, so the piece needs its own`)
     const placed = placing({scale, turn: piece.turn})
-    const still = []
-    const moving = []
-    for (const entry of piece.parts ?? [
-        {file: piece.file, nodes: piece.nodes, recolor: piece.recolor, islands: piece.islands, cut: piece.cut}
-    ]) {
-        const parts = await shop.parts(entry.source ?? piece.source, {
-            ...entry,
-            skip: piece.moving ? [piece.moving.node] : [],
-            recolor: {...piece.recolor, ...entry.recolor}
-        })
-        still.push(...parts.map(part => transform(part, placed)))
+    const parts = []
+    for (const entry of piece.parts ?? [{file: piece.file, islands: piece.islands}]) {
+        const recolor = {...piece.recolor, ...entry.recolor}
+        for (const part of await shop.parts(entry.source ?? piece.source, {...entry, recolor}))
+            parts.push(transform(part, placed))
     }
-    if (piece.moving) {
-        const {node, recolor} = piece.moving
-        moving.push(
-            ...(await shop.parts(piece.source, {file: piece.file, nodes: [node], recolor})).map(part => transform(part, placed))
-        )
-    }
-    const {min, max} = boundsOf([...still, ...moving])
-    const middle = [(min[0] + max[0]) / 2, piece.ground === "source" ? 0 : min[1], (min[2] + max[2]) / 2]
-    const shift = placing({at: piece.origin === "cell" ? [0, 0, 0] : middle.map(value => -value)})
-    const node = writer.document.createNode(piece.name)
-    writer.scene.addChild(node)
-    let triangles = 0
-    if (still.length) {
-        const part = weld(transform(join(still), shift))
-        node.setMesh(writer.mesh(piece.name, part))
-        triangles += part.index.length / 3
-    }
-    const entry = {}
-    if (moving.length) {
-        const wheel = transform(join(moving), shift)
-        const box = boundsOf([wheel])
-        const hub = box.min.map((value, axis) => round((value + box.max[axis]) / 2))
-        const part = weld(transform(wheel, placing({at: hub.map(value => -value)})))
-        const name = `${piece.name}-${piece.moving.name}`
-        node.addChild(writer.document.createNode(name).setTranslation(hub).setMesh(writer.mesh(name, part)))
-        triangles += part.index.length / 3
-        entry.moving = {node: name, axis: piece.moving.axis, at: hub}
-    }
-    if (piece.origin) Object.assign(entry, {origin: piece.origin, min: min.map(round)})
-    if (piece.ground === "source") entry.below = round(-min[1])
-    const sources = [...new Set([piece.source, ...(piece.parts ?? []).map(part => part.source ?? piece.source)])]
+    const {min, max} = boundsOf(parts)
+    const middle = [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2]
+    const part = weld(transform(join(parts), placing({at: middle.map(value => -value)})))
+    writer.scene.addChild(writer.document.createNode(piece.name).setMesh(writer.mesh(piece.name, part)))
     return {
         name: piece.name,
         class: piece.class,
-        triangles,
+        triangles: part.index.length / 3,
         size: max.map((value, axis) => round(value - min[axis])),
-        source: sources.join(" "),
-        ...entry
+        source: [...new Set([piece.source, ...(piece.parts ?? []).map(from => from.source ?? piece.source)])].join(" ")
     }
 }
 
@@ -154,7 +115,7 @@ function checkLimit(piece, made) {
 
 async function build({fetch: fetching, sheets}) {
     const list = readJson("pieces.json")
-    const shop = new Shop(readJson("sources.json").sources, list.panes)
+    const shop = new Shop(readJson("sources.json").sources)
     for (const source of shop.sources.values()) {
         if (fetching) await source.fetch()
         source.checkLicense()

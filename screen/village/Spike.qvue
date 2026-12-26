@@ -24,14 +24,6 @@ along with this software (see the LICENSE.md file). If not, see
             <q-btn flat dense no-caps label="Leave village" @click="leave"></q-btn>
         </div>
         <div v-if="world" class="row items-center q-gutter-sm q-mt-xs">
-            <q-btn-toggle v-model="page" dense no-caps unelevated toggle-color="primary" :options="[{label: 'Town', value: 'town'}, {label: 'Art', value: 'art'}]" @update:model-value="turnTo"></q-btn-toggle>
-            <template v-if="page == 'art'">
-                <q-btn-toggle v-model="pitch" dense no-caps unelevated toggle-color="primary" :options="[{label: '15°', value: 15}, {label: '50°', value: 50}]" @update:model-value="look()"></q-btn-toggle>
-                <q-btn-toggle v-model="far" dense no-caps unelevated toggle-color="primary" :options="[{label: 'Close', value: 1}, {label: 'Far', value: 2.4}]" @update:model-value="look()"></q-btn-toggle>
-                <q-btn v-for="(entry, name) in views" :key="name" dense flat no-caps :label="entry.title" :color="view == name ? 'primary' : undefined" @click="look(name)"></q-btn>
-            </template>
-        </div>
-        <div v-if="world && page == 'town'" class="row items-center q-gutter-sm q-mt-xs">
             <q-btn v-for="(place, name) in places" :key="name" dense flat no-caps :label="place.title" @click="show(place)"></q-btn>
             <span v-if="receiving" class="text-body2">{{receiving}}</span>
         </div>
@@ -43,7 +35,7 @@ along with this software (see the LICENSE.md file). If not, see
 <script>
 module.exports = {
     name: 'ThreeSpike',
-    data() { return { world: null, failed: '', page: 'town', pitch: 15, far: 1, view: 'houses', views: {}, receiving: '',
+    data() { return { world: null, failed: '', receiving: '',
         places: { square: { title: 'Square', at: [0, 6], distance: 30 }, barn: { title: 'Barn', house: 'barn', distance: 24 }, hoist: { title: 'Hoist', part: 'sling', distance: 20 }, mill: { title: 'Mill', house: 'wheelmill', distance: 26 }, all: { title: 'Whole town', at: [0, 6], distance: 120 } } }; },
     methods: {
         read(three) { this.world = Vue.markRaw(three.village ? three.village.world : {}).turn ? Vue.markRaw(three.village.world) : null; this.failed = three.failed;
@@ -58,16 +50,6 @@ module.exports = {
             if (part) { village.world.look({ target: [part.at[0], part.at[1] - 3, part.at[2]], distance: place.distance, yaw: part.turn - 0.9 }); return; }
             village.stage.travel(house ? house.step : place.at);
             village.world.look({ distance: place.distance, yaw: house ? house.out : 0 });
-        },
-        async turnTo(page) {
-            const village = moqui.three.village;
-            await village.art(page == 'art');
-            if (page == 'art') { this.views = (await import(moqui.three.settings.base + 'js/spike/art-stage.mjs')).VIEWS; this.look('houses'); }
-        },
-        look(name) {
-            if (name) this.view = name;
-            const stage = moqui.three.village.artStage;
-            if (stage) stage.look(this.view, this.pitch, this.far);
         },
         leave() { moqui.three.leave(); this.$root.setUrl(this.$root.linkBasePath + '/AppList'); }
     },

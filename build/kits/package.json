@@ -10,7 +10,8 @@
   "scripts": {
     "fetch": "node kits.mjs --fetch",
     "build": "node kits.mjs",
-    "check": "node kits.mjs --check"
+    "check": "node kits.mjs --check",
+    "test": "node --test kits.test.mjs"
   },
   "dependencies": {
     "@gltf-transform/core": "4.5.1",

@@ -15,7 +15,7 @@
 // walks a line of points; its clip follows its speed, and it is still when nothing asks it to move.
 import {THREE, models} from "./kit.mjs"
 import {dress, kit, kitIndex} from "./kits.mjs"
-import {geometryOf} from "./world.mjs"
+import {geometryOf} from "./material.mjs"
 import {meshOf} from "./pure/mesh.mjs"
 import {along, lengthOf} from "./pure/town.mjs"
 

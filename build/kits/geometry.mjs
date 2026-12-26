@@ -96,7 +96,7 @@ export function placing({scale = 1, turn = 0, at = [0, 0, 0]} = {}) {
  * The mesh parts of a document, one per primitive, moved to world space. With `nodes` only the nodes of those names,
  * and then all of them must be there. A skinned mesh stays in its bind pose, which is where its joints expect it.
  */
-export function partsOf(document, {nodes, skip = []} = {}) {
+export function partsOf(document, {nodes} = {}) {
     const parts = []
     const images = new Map()
     const imageOf = texture => {
@@ -107,7 +107,7 @@ export function partsOf(document, {nodes, skip = []} = {}) {
     for (const node of document.getRoot().listNodes()) {
         const mesh = node.getMesh()
         const name = node.getName()
-        if (!mesh || (nodes && !nodes.includes(name)) || skip.includes(name)) continue
+        if (!mesh || (nodes && !nodes.includes(name))) continue
         for (const primitive of mesh.listPrimitives()) {
             if (primitive.getMode() !== 4) throw new Error(`${name} is not made of triangles`)
             const read = semantic => {
@@ -187,20 +187,6 @@ export function join(parts) {
         }
     }
     return all
-}
-
-/**
- * Drops the triangles that lie wholly inside one of the boxes [low, high]: faces nobody can see once pieces are joined.
- */
-export function cut(part, boxes) {
-    const inside = (vertex, [low, high]) =>
-        [0, 1, 2].every(axis => part.position[vertex * 3 + axis] >= low[axis] && part.position[vertex * 3 + axis] <= high[axis])
-    const index = []
-    for (let at = 0; at < part.index.length; at += 3) {
-        const corners = part.index.subarray(at, at + 3)
-        if (!boxes.some(box => corners.every(vertex => inside(vertex, box)))) index.push(...corners)
-    }
-    return {...part, index: Uint32Array.from(index)}
 }
 
 /** Places are kept to half a millimetre, which is finer than any pack was drawn. */

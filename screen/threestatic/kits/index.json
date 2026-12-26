@@ -2,332 +2,11 @@
   "version": 1,
   "kits": [
     {
-      "name": "exterior-hex",
-      "file": "exterior-hex.glb",
-      "sha256": "44025226a332a02f395098f5e0e3583c7a6e337484a4a9df159490c77be339e5",
-      "bytes": 168140,
+      "name": "street",
+      "file": "street.glb",
+      "sha256": "8eaa35a0a8b6b1b45c42262300d7f89792ec698dd5a2418571e2d7f67bdd2c12",
+      "bytes": 27016,
       "pieces": [
-        {
-          "name": "home-a",
-          "class": "house",
-          "triangles": 1011,
-          "size": [
-            6.732,
-            7.905,
-            7.256
-          ],
-          "source": "kaykit-hexagon"
-        },
-        {
-          "name": "home-b",
-          "class": "house",
-          "triangles": 1393,
-          "size": [
-            7.437,
-            10.88,
-            9.339
-          ],
-          "source": "kaykit-hexagon"
-        },
-        {
-          "name": "blacksmith",
-          "class": "house",
-          "triangles": 1904,
-          "size": [
-            10.945,
-            8.33,
-            8.157
-          ],
-          "source": "kaykit-hexagon"
-        },
-        {
-          "name": "watermill",
-          "class": "house",
-          "triangles": 1921,
-          "size": [
-            8.925,
-            13.328,
-            10.506
-          ],
-          "source": "kaykit-hexagon",
-          "moving": {
-            "node": "watermill-wheel",
-            "axis": "z",
-            "at": [
-              0,
-              2.082,
-              -2.575
-            ]
-          },
-          "below": 2.975
-        },
-        {
-          "name": "market",
-          "class": "house",
-          "triangles": 887,
-          "size": [
-            12.532,
-            8.296,
-            8.544
-          ],
-          "source": "kaykit-hexagon"
-        },
-        {
-          "name": "tavern",
-          "class": "house",
-          "triangles": 2992,
-          "size": [
-            9.96,
-            11.872,
-            11.325
-          ],
-          "source": "kaykit-hexagon",
-          "why": "one tavern in the town, with its casks and tables"
-        },
-        {
-          "name": "church",
-          "class": "house",
-          "triangles": 1601,
-          "size": [
-            8.746,
-            13.983,
-            9.818
-          ],
-          "source": "kaykit-hexagon"
-        },
-        {
-          "name": "well",
-          "class": "prop",
-          "triangles": 726,
-          "size": [
-            2.607,
-            3.304,
-            3.003
-          ],
-          "source": "kaykit-hexagon",
-          "why": "one well in the town, in the middle of the square"
-        },
-        {
-          "name": "tree-fir",
-          "class": "prop",
-          "triangles": 50,
-          "size": [
-            4.879,
-            10.17,
-            4.65
-          ],
-          "source": "kaykit-hexagon"
-        },
-        {
-          "name": "tree-spruce",
-          "class": "prop",
-          "triangles": 220,
-          "size": [
-            5.821,
-            10.308,
-            6.121
-          ],
-          "source": "kaykit-hexagon"
-        }
-      ]
-    },
-    {
-      "name": "exterior-kenney",
-      "file": "exterior-kenney.glb",
-      "sha256": "0fc7549c87a6bd81a5488b77dd590525f2093790eda7c6f9716b7f9d99ce3442",
-      "bytes": 85836,
-      "pieces": [
-        {
-          "name": "house-kenney",
-          "class": "house",
-          "triangles": 1741,
-          "size": [
-            7,
-            6.352,
-            5.671
-          ],
-          "source": "kenney-fantasy-town"
-        },
-        {
-          "name": "wall",
-          "class": "prop",
-          "triangles": 32,
-          "size": [
-            3.2,
-            3.2,
-            0.32
-          ],
-          "source": "kenney-fantasy-town",
-          "origin": "cell",
-          "min": [
-            -1.6,
-            0,
-            -1.6
-          ]
-        },
-        {
-          "name": "wall-door",
-          "class": "prop",
-          "triangles": 372,
-          "size": [
-            3.2,
-            3.2,
-            0.32
-          ],
-          "source": "kenney-fantasy-town",
-          "origin": "cell",
-          "min": [
-            -1.6,
-            0,
-            -1.6
-          ]
-        },
-        {
-          "name": "wall-window",
-          "class": "prop",
-          "triangles": 292,
-          "size": [
-            3.2,
-            3.2,
-            0.56
-          ],
-          "source": "kenney-fantasy-town",
-          "origin": "cell",
-          "min": [
-            -1.6,
-            0,
-            -1.6
-          ]
-        },
-        {
-          "name": "wall-window-small",
-          "class": "prop",
-          "triangles": 112,
-          "size": [
-            3.2,
-            3.2,
-            0.32
-          ],
-          "source": "kenney-fantasy-town",
-          "origin": "cell",
-          "min": [
-            -1.6,
-            0,
-            -1.6
-          ]
-        },
-        {
-          "name": "roof",
-          "class": "prop",
-          "triangles": 62,
-          "size": [
-            3.2,
-            2.074,
-            3.415
-          ],
-          "source": "kenney-fantasy-town",
-          "origin": "cell",
-          "min": [
-            -1.6,
-            -0.072,
-            -1.6
-          ]
-        },
-        {
-          "name": "roof-left",
-          "class": "prop",
-          "triangles": 81,
-          "size": [
-            3.2,
-            2.306,
-            3.629
-          ],
-          "source": "kenney-fantasy-town",
-          "origin": "cell",
-          "min": [
-            -1.6,
-            -0.143,
-            -1.6
-          ]
-        },
-        {
-          "name": "roof-right",
-          "class": "prop",
-          "triangles": 80,
-          "size": [
-            3.2,
-            2.306,
-            3.629
-          ],
-          "source": "kenney-fantasy-town",
-          "origin": "cell",
-          "min": [
-            -1.6,
-            -0.143,
-            -1.6
-          ]
-        },
-        {
-          "name": "roof-gable",
-          "class": "prop",
-          "triangles": 128,
-          "size": [
-            3.879,
-            2.166,
-            3.52
-          ],
-          "source": "kenney-fantasy-town",
-          "origin": "cell",
-          "min": [
-            -1.939,
-            -0.113,
-            -1.76
-          ]
-        },
-        {
-          "name": "chimney-top",
-          "class": "prop",
-          "triangles": 75,
-          "size": [
-            0.806,
-            2,
-            1.088
-          ],
-          "source": "kenney-fantasy-town"
-        },
-        {
-          "name": "waterwheel",
-          "class": "prop",
-          "triangles": 600,
-          "size": [
-            5.757,
-            5.757,
-            2.72
-          ],
-          "source": "kenney-fantasy-town",
-          "moving": {
-            "node": "waterwheel-wheel",
-            "axis": "z",
-            "at": [
-              0,
-              2.879,
-              0
-            ]
-          },
-          "why": "a landmark, seen close at the millrace"
-        },
-        {
-          "name": "cart",
-          "class": "prop",
-          "triangles": 597,
-          "size": [
-            1.607,
-            0.964,
-            2.412
-          ],
-          "source": "kenney-fantasy-town",
-          "why": "its two spoked wheels are most of it, and few carts stand in the town"
-        },
         {
           "name": "stall",
           "class": "prop",
@@ -351,17 +30,6 @@
           "source": "kenney-fantasy-town"
         },
         {
-          "name": "lantern-post",
-          "class": "prop",
-          "triangles": 158,
-          "size": [
-            0.433,
-            3.112,
-            0.449
-          ],
-          "source": "kenney-fantasy-town"
-        },
-        {
           "name": "fence",
           "class": "prop",
           "triangles": 84,
@@ -373,37 +41,27 @@
           "source": "kenney-fantasy-town"
         },
         {
-          "name": "hedge",
-          "class": "prop",
-          "triangles": 54,
-          "size": [
-            3.2,
-            0.8,
-            0.8
-          ],
-          "source": "kenney-fantasy-town"
-        },
-        {
-          "name": "hedge-large",
-          "class": "prop",
-          "triangles": 90,
-          "size": [
-            3.2,
-            1.92,
-            1.28
-          ],
-          "source": "kenney-fantasy-town"
-        },
-        {
           "name": "fountain",
           "class": "prop",
           "triangles": 334,
           "size": [
-            6.4,
-            1.536,
-            6.4
+            4,
+            0.96,
+            4
           ],
           "source": "kenney-fantasy-town"
+        },
+        {
+          "name": "well",
+          "class": "prop",
+          "triangles": 726,
+          "size": [
+            2.607,
+            3.304,
+            3.003
+          ],
+          "source": "kaykit-hexagon",
+          "why": "one well in the town"
         }
       ]
     },

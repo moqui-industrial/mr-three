@@ -74,7 +74,7 @@ export function planHouse(spec = {}) {
     const width = number("width", 7, 3, 18)
     const depth = number("depth", 5, 3, 14)
     const storeys = whole("storeys", 1, 1, 2)
-    const eaves = number("eaves", storeys === 2 ? 5.6 : 3.2, storeys === 2 ? 5 : 2.9, 8)
+    const eaves = number("eaves", storeys === 2 ? 5.6 : 3.7, storeys === 2 ? 5 : 2.9, 8)
     const walls = oneOf("walls", "limewash", WALLS)
     const roof = oneOf("roof", "gable", ROOFS)
     const framed = walls === "timber"

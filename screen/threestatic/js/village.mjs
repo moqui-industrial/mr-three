@@ -13,14 +13,13 @@
  */
 // The village behind the shell: the world with the town in it and the names over it, kept in step with the page by three-boot.js.
 import {World} from "./world.mjs"
+import {paletteRoles} from "./material.mjs"
 import {facing} from "./pure/camera.mjs"
 import {TownStage} from "./town-stage.mjs"
 import {Labels} from "./labels.mjs"
 
 export async function open(three) {
-    const answer = await fetch("/threestatic/kits/palette.json", {cache: "no-cache", credentials: "same-origin"})
-    if (!answer.ok) throw new Error("HTTP " + answer.status + " for the palette")
-    const {roles} = await answer.json()
+    const roles = await paletteRoles()
     const kept = three.store.read()
     const village = {place: null, town: false}
     const dark = () => document.body.classList.contains("body--dark")
@@ -30,7 +29,6 @@ export async function open(three) {
         dark: dark(),
         onSelect: ({house}) => village.visit(house),
         onGround: at => {
-            if (village.artStage) return
             stage.travel(at)
             village.house = null
             keep()
@@ -40,16 +38,14 @@ export async function open(three) {
             if (village.onFrame) village.onFrame()
         }
     }))
-    let stage = (village.stage = await TownStage.make(world).catch(err => {
+    const stage = (village.stage = await TownStage.make(world).catch(err => {
         world.dispose()
         throw err
     }))
-    const townNames = () =>
-        new Labels(
-            stage.houses.map(house => ({id: house.id, number: house.number, title: house.title, at: house.nameAt, house})),
-            item => village.visit(item.house)
-        )
-    village.names = townNames()
+    village.names = new Labels(
+        stage.houses.map(house => ({id: house.id, number: house.number, title: house.title, at: house.nameAt, house})),
+        item => village.visit(item.house)
+    )
     if (Array.isArray(kept.at) && kept.at.length === 2 && kept.at.every(Number.isFinite))
         stage.person.stand(kept.at, kept.heading || Math.PI)
     world.look({target: stage.person.at, distance: kept.distance || 14, yaw: (kept.yaw || 0) % (2 * Math.PI)}, true)
@@ -149,23 +145,6 @@ export async function open(three) {
             console.warn("The town has no readings: " + ((err && err.message) || err))
         }
         three.changed()
-    }
-    // the spike's art page in the town's place, and back
-    village.art = async on => {
-        village.names.dispose()
-        if (on) {
-            const {ArtStage} = await import("./spike/art-stage.mjs")
-            const art = (village.artStage = await ArtStage.make(world))
-            world.show(art)
-            village.names = new Labels(art.names, () => {})
-            art.look("houses", 15)
-        } else {
-            village.artStage = null
-            stage = village.stage = await TownStage.make(world)
-            world.show(stage)
-            village.names = townNames()
-            world.look({target: stage.person.at, distance: 14, yaw: 0}, true)
-        }
     }
     village.close = () => {
         document.removeEventListener("keydown", keys, true)

@@ -9,8 +9,8 @@ KayKit asks that unmodified copies of its packs are not resold. Get the original
 
 | Pack | Version | Creator | Page | Used in |
 | --- | --- | --- | --- | --- |
-| KayKit Medieval Hexagon Pack | 1.0 | Kay Lousberg, [kaylousberg.com](https://www.kaylousberg.com) | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0) | `exterior-hex.glb`, the sacks of `furniture.glb` |
-| Fantasy Town Kit | 2.0 | Kenney, [kenney.nl](https://www.kenney.nl) | [Assets](https://kenney.nl/assets) | `exterior-kenney.glb` |
+| KayKit Medieval Hexagon Pack | 1.0 | Kay Lousberg, [kaylousberg.com](https://www.kaylousberg.com) | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0) | the well of `street.glb`, the sacks of `furniture.glb` |
+| Fantasy Town Kit | 2.0 | Kenney, [kenney.nl](https://www.kenney.nl) | [Assets](https://kenney.nl/assets) | the rest of `street.glb` |
 | KayKit Furniture Bits | 1.0 | Kay Lousberg | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) | `furniture.glb` |
 | KayKit Dungeon Remastered | 1.0 | Kay Lousberg | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0) | `furniture.glb` |
 | KayKit Restaurant Bits | 1.0 | Kay Lousberg | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0) | `furniture.glb` |

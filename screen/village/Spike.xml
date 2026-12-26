@@ -12,17 +12,19 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The spike of plan/impl-initial.md P0: the town over the page's canvas, the art to choose from, and what is measured. P1
-    deletes it. The page itself is only the controls: the town is drawn behind the shell (threestatic/js/three-boot.js). -->
+<!-- The town trial of plan/impl-initial.md P0: the town over the page's canvas, and what is measured. It stays for the checks on
+    other machines (§13 there) until P3's town replaces it. The page itself is only the controls: the town is drawn behind the
+    shell (threestatic/js/three-boot.js). -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        require-authentication="true" default-menu-title="Village spike" render-modes="vue,qvue" server-static="vue,qvue">
+        require-authentication="true" default-menu-title="Village spike" render-modes="vue,qvue,tui" server-static="vue,qvue">
     <transition name="readings" method="get" read-only="true" begin-transaction="false">
         <parameter name="sourceId"/>
         <service-call name="ironstone.three.SpaceServices.get#Readings" in-map="{sourceId:sourceId}" web-send-json-response="true"/>
         <default-response type="none"/>
     </transition>
     <widgets>
-        <render-mode><text type="qvue" location="component://mr-three/screen/village/Spike.qvue" template="false"/></render-mode>
+        <render-mode><text type="qvue" location="component://mr-three/screen/village/Spike.qvue" template="false"/>
+            <text type="tui"><![CDATA[{"t": "text", "text": ${JSON.stringify(ec.l10n.localize('The town is drawn in a browser.'))}}]]></text></render-mode>
     </widgets>
 </screen>
