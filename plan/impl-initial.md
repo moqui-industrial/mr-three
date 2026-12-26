@@ -710,7 +710,7 @@ This replaces the table of technical §20. N14 to N19 are new.
 | --- | --- | --- | --- | --- |
 | N1, N11 | A `room` family on `/notws` with a latest-value lane; short messages in it | mr-moqui | P7 | Missing. `watch` and `form`, added December 24, are templates |
 | N2 | Now optional: a slot in the shell's root for a layer, and a "shell is ready" hook | mr-moqui | none; P3 is simpler with it | Missing. The header's plugin list works in the meantime |
-| N3 | Serve `.glb` as `model/gltf-binary` | mr-moqui | any release with models | Missing, and a 404 since December 23. On a development instance `webapp@static-types-append="glb"` serves it meanwhile |
+| N3 | Serve `.glb` as `model/gltf-binary` | mr-moqui | any release with models | **Built** (P0) |
 | N4, N6 | Start a room's call quietly and push its state to members; a space call with no log or status | mr-moqui | P8, P9 | Quiet joining exists; quiet starting does not |
 | N5 | Audio per publisher in the media server | mr-moqui | none | Missing; also frees bandwidth for cameras in large calls |
 | N7 | — | — | — | Dropped: a link in a small panel opens the page window, which is what THREE wants. mr-game still needs a screen without the shell |
@@ -719,12 +719,12 @@ This replaces the table of technical §20. N14 to N19 are new.
 | N10 | Allowed frame origins, as a `pass` conf attribute | mr-pass | P10 | Missing; `preview-frame-origins` is the pattern |
 | N12 | An audience role for calls above 50 | mr-moqui | none | Missing |
 | N13 | Export the whiteboard's canvas drawing from its bundle | mr-moqui | none; live board walls | Boards are built; this one export is not |
-| N14 | A framed page: a body class honored where `m-layout-open` is, in three places | mr-moqui | **P0a**, P3 | Missing; Chat, Mail, Files and Maps overrun the frame without it |
+| N14 | A framed page: a body class honored where `m-layout-open` is, in three places | mr-moqui | **P0a**, P3 | **Built** (P0): `body.m-page-framed` |
 | N15 | Hooks on `moqui.call`: volume per person, wanted video layer | mr-moqui | P8, P9 | Missing |
-| N16 | Software WebGL switches for the test client | mr-moqui | none; drawn checks | Decided by S7 |
-| N17 | Small additions to app services. For P5: keys and states on Accounting's work rows, the latest open period, a not-ready count, work assigned to me in Warehouse. For P6: numbers on Manufacturing's measures, a list of firing alerts | mr-boss, mr-mantle, mr-moqui | P5, P6 | Missing |
+| N16 | Software WebGL switches for the test client | mr-moqui | none; drawn checks | **Built** (P0), since S7 found no WebGL there |
+| N17 | Small additions to app services. For P5: keys and states on Accounting's work rows, the latest open period, a not-ready count, work assigned to me in Warehouse. For P6: numbers on Manufacturing's measures, a list of firing alerts | mr-boss, mr-mantle, mr-moqui | P5, P6 | For P5 **built**; for P6 missing |
 | N18 | Open Assist at a chosen agent; agents offered per user | mr-moqui | P11 | The behavior exists inside the drawer only |
-| N19 | A `world-source` provider kind in `shell-providers`: a name, a service and the screen that guards it, for readings and acts | mr-moqui | **P0d**, P2 | `call#Providers` runs 19 kinds as the owning app. This is one more, with the screen check that links in the same element already get |
+| N19 | A `world-source` provider kind in `shell-providers`: a name, a service and the screen that guards it, for readings and acts | mr-moqui | **P0d**, P2 | **Built** (P0) for readings; acts come with P6 |
 
 ## 9. Decisions and open questions
 
@@ -745,11 +745,10 @@ The answers to §2.4, December 26, 2026:
 | Q6 | Yes: from KayKit's GitHub and OpenGameArt. The two itch.io packs are downloaded by hand. |
 | Q11 | You for now, with community feedback. After P5 you decide from your own use, unless a team works in IronStone by then. |
 
-Two choices inside that approval are still yours to make: the redrawn town with its landmarks and district names in P2,
-from something to look at (B2, B8), and whether to go on after P5 (B14).
+Two choices inside that approval are still yours to make: the redrawn town with its landmarks and district names
+([the plan](millrace-plan.svg), or the town itself at `/qapps/village/Town`; B2, B8), and whether to go on after P5 (B14).
 
-**Still to do:** the concept and the designs are edited to match in one commit, with the corrections of
-[§10](#10-findings). Until then this file is right where they differ.
+The concept and the designs say what these decisions and the findings of [§10](#10-findings) made of them.
 
 **Open questions that can wait:**
 

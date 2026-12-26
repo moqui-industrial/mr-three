@@ -6,7 +6,7 @@
 > without migrations and a security review is under way, so they run on development machines only, with no real
 > data. The full notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
 
-IronStone THREE (*Three-d Hosted-Roleplay Enterprise Ensuite*) is a proposed three.js add-on for
+IronStone THREE (*Three-d Hosted-Roleplay Enterprise Ensuite*) is a three.js add-on for
 [MR Moqui](https://github.com/moqui/mr-moqui), the Moqui framework in Rust. It brings 3D into business screens where
 shape and size matter, and gives the same applications a second front door in a market town called **Millrace**.
 
@@ -33,15 +33,15 @@ Walking is optional. The directory takes you straight to the same desks, screens
 
 ## 3D at the workbench
 
-In ordinary BOSS screens, the same foundation will support previews you can turn in your hand.
-A packer could look inside a proposed shipping box before taping it shut. Someone setting up a product could see
+In ordinary BOSS screens, the same foundation draws previews you can turn in your hand.
+A packer looks inside a proposed shipping box before taping it shut. Someone setting up a product sees
 its dimensions beside a familiar object. The shop's product page in PASS comes later, and so does editing. Every
 task keeps a 2D route.
 
 ## Themes, mods and other worlds
 
-How Millrace looks is a theme pack, and there is a plain one with no textures. What it contains will come from
-mods: an add-on component gives its own app a building, live decorations and a character through a `mod/`
+How Millrace looks is a theme pack: palette colors and no textures. There is one at first, and a second waits for
+someone who wants another look. What the town contains will come from mods: an add-on component gives its own app a building, live decorations and a character through a `mod/`
 directory, and the town's own characters will be built the same way. The role briefs of the first seven are in
 [mod/cast](mod/cast). Beyond the town are [venues](plan/design-world-venues.md), small worlds for a meeting, with a
 big screen for the app being shown.

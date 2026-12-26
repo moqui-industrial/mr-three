@@ -1,6 +1,6 @@
 # Venues · places to meet outside Millrace
 
-Millrace is where the work is. A venue is somewhere to go for a meeting: a small world with seats, a screen and a view, and nothing of the town in it. Four ship at first. Each is its own world, reached through a door, and each is an ordinary call with a place wrapped around it. [Worlds](design-technical.md#84-worlds) · [Meetings and sound](design-technical.md#14-audio-and-meetings)
+Millrace is where the work is. A venue is somewhere to go for a meeting: a small world with seats, a screen and a view, and nothing of the town in it. Four are planned, the Clock-face room first, since it has both a screen wall and a board wall. Each is its own world behind a door, and an ordinary call with a place wrapped around it. [Worlds](design-technical.md#84-worlds) · [Meetings and sound](design-technical.md#14-audio-and-meetings)
 
 A meeting room in a Millrace building is for a few people who are already there. A venue is for a meeting someone planned: more people, a presentation, a guest, or simply a better view.
 
@@ -15,44 +15,45 @@ A meeting room in a Millrace building is for a few people who are already there.
 
 **On well-known places.** The idea is a room somewhere impossible. Natural and ancient landmarks are free to draw: a named summit, the top of a pyramid, a watchtower on a great wall. Some modern landmarks carry image or trademark claims. The clock tower is therefore a generic great clock, and any later venue modeled on a modern building is a look-alike without its name.
 
-Each venue fits the 2 MB an interior is allowed. The view is the inside of a small dome, as the town's sky is, so a venue costs a few pieces of furniture and one painted surface. In a plain pack the painting is a gradient with silhouettes.
+Each venue fits the 2 MB an interior is allowed. The view is the inside of a small dome in the palette's colors, as the town's sky is.
 
-A venue is a mod like any other ([mods](design-technical.md#17-mods)). An installation can add its own: its boardroom, its factory floor, the top of its own building.
+A venue is a mod like any other ([mods](design-technical.md#17-mods)). Once mods are open, an installation can add its own: its boardroom, its factory floor, the top of its own building.
 
 ## Getting in
 
 - **From the town.** A meeting door whose room is bound to a venue takes the person there instead of into a building room. Leaving returns them to that door.
-- **From anywhere else.** “Join in 3D” on the call window or calendar event opens `/qapps/venue/<chatRoomId>` directly. Closing a framed page restores that same venue. Leaving the venue returns the person to the screen they came from. Someone who prefers the ordinary call screen joins there and is in the same meeting.
-- **Who may enter.** Anyone signed in who may join the room's call. A venue shows no app and no part of the town, so it does not need the town's grant. A guest who joined by link stays in the ordinary call screen and appears in the venue as a plaque, as every 2D participant does.
-- **How many.** A call holds 50 today, in 2D and 3D together, and has no listen-only role. The hall and the theatre hold that many until calls gain an audience. Seats beyond the figures present stay empty chairs.
+- **From anywhere else.** “Join in 3D” on the call window or calendar event opens `/qapps/venue/<chatRoomId>` directly. Closing a framed page restores that same venue. Leaving the venue returns the person to the screen they came from. Someone who joins on the ordinary call screen is in the same meeting.
+- **Quietly.** The first person in opens the room's call without ringing anyone, and is its host, who may record. Everyone enters with microphone and camera off: walking through a door must not put someone live.
+- **Who may enter.** Anyone signed in who may join the room's call. A venue shows no app and no part of the town, so it does not need the [world grant](design-technical.md#91-the-world-grant). A guest who joined by link stays in the ordinary call screen and appears in the venue on a plaque.
+- **How many.** A call holds 50 today, in 2D and 3D together, and has no listen-only role. The hall and the theatre hold that many until calls gain an audience. A seat that nobody takes stays an empty chair.
 
 ## Meeting furniture
 
-The same pieces furnish a building's meeting room and a venue. Each reads the call or the event and none of them is the only way to learn what it shows.
+Meetings show faces. The same pieces furnish a building's meeting room and a venue. Each reads the call or the event and none of them is the only way to learn what it shows.
 
 | Piece | Shows | Source |
 | --- | --- | --- |
-| Roster plaques | A plaque at a seat for each participant who is not there as a figure | The call's participants |
-| Big screen | What the presenter is sharing, described below | The call's screen-share track |
+| Roster plaques | Everyone's camera picture: beside their figure, or at a seat for someone who is not there as one | The call's participants and their video |
+| Big screen | What the presenter is sharing, described below | The call's stage |
 | Scribe's quill | A quill writing by itself at a small desk while the meeting is recorded or captioned. Still when it is not. Also a line in the HUD's sound panel. | The call's recording state |
 | Agenda lectern | The event's page or description. Opens the real page. | The calendar event bound to the room |
 | Sandglass | Sand running to the scheduled end, and a turned glass once it has passed | The event's end time |
-| Speaking order | A row of pegs by the stage. Raising a hand hangs the person's token on the next peg. | New: a small list kept with the room for the length of the call |
+| Speaking order | A row of pegs by the stage. Raising a hand hangs the person's token on the next peg. | The call's raised hands. New: their order, kept for the length of the call |
 | Notes desk | The meeting's notes page, opened for co-editing in the framed window | A Knowledge page bound to the room |
-| Board wall | A shared canvas, later | See below |
+| Board wall | A whiteboard, described below | A board of the room |
 
 ## Big screens
 
-Most meetings need one thing: everyone looking at the app the presenter is using. The call already carries a shared screen, so the venue shows it.
+Most meetings need everyone to look at the app the presenter is using. A call has a [stage](../../../../../docs/tools/Comms.md#whiteboards) that holds one thing at a time, and the big screen shows it.
 
-- **Presenting.** The presenter chooses Present and picks their own window, as in any call. They go on working in their framed window. Every screen place in the venue shows the shared picture.
-- **Watching.** A screen on a wall is a sign. It tells the room what is being shown. Selecting it opens the same picture flat, framed and at full size, which is how anyone reads it. Text on a tilted surface across a hall is not legible and the design does not pretend it is.
-- **Following.** The presenter may also offer the address of what they are showing. Each person who takes it opens that screen in their own window under their own access, sharp and live, and sees only what they are allowed to.
-- **No presenter.** The screen shows the room's name and the agenda's first line, or whoever is speaking if they have a camera on.
+- **Presenting.** The presenter shares a window, a board or the screen they are on, as in any call, and goes on working in the framed window. Every screen place shows the stage: a shared window as video, a board as its picture, a followed screen as a card with “Open here”.
+- **Watching.** A screen on a wall is a sign. Selecting it opens the same thing flat and at full size, which is how anyone reads it and where the call's laser and ink work. Text on a tilted surface across a hall is not legible.
+- **Following.** The presenter may offer the application screen they are on. Each person who follows opens it under their own access, sharp and live, and sees only what they are allowed to.
+- **Nothing on the stage.** The screen shows the room's name and the agenda's first line, or whoever is speaking if they have a camera on.
 
-## The board, later
+## The board
 
-A shared canvas is planned as another kind of wiki document, co-edited as pages are. When it exists, a board wall binds to one. A canvas can be painted straight onto the wall, which a page of an app cannot, so the wall is live: people in the room see strokes appear. Drawing happens flat in the framed window at first and directly on the wall once that is pleasant. Until then a board wall shows a notes page's title and opens it. What this needs from the canvas document is in the [technical design](design-technical.md#143-venues).
+A board is a drawing that several people make at once, kept as a page of the room's space. A board wall binds to one of them. It shows the saved picture at first and the live one later, so that people see strokes appear. A drawing can be painted straight onto the wall, which a page of an app cannot. Drawing itself happens flat in the framed window, and on the wall once that is pleasant. [What the live wall needs](design-technical.md#143-venues)
 
 ## In the directory
 

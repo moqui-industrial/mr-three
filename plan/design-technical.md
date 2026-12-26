@@ -1,11 +1,13 @@
 # IronStone THREE — Technical design
 
-November 17, 2026 — draft; nothing built. The `mr-three` component holds its README, license, design studies and specialist briefs. This
-file decides how IronStone THREE is built on MR Moqui as it is today, and lists what the framework, Mantle and PASS
-must gain. The
-[concept](concept.md) is its fixed input; the [world design](design-world.md) decides what the spaces contain.
-Names of files, services and entities are checked against the tree unless marked *proposed*; behavior marked
-*unverified* has not been tried.
+How IronStone THREE is built on MR Moqui. The town in 3D and as a map, its directory, the inline viewers and the first
+three rooms are built and are described in the present tense. The other rooms, the street's life, people, meetings,
+sound, visitors, the speaking cast and mods from other components are plans. The [concept](concept.md) is this file's
+fixed input; the [world design](design-world.md) decides what the spaces contain; the
+[implementation plan](impl-initial.md) has the phases. What is built is described for its users and extenders in
+[The village](../docs/Village.md), [Viewers](../docs/Viewers.md) and the
+[attack surface](../docs/security/Attack-Surface-Apps-THREE.md). A name marked *proposed* does not exist yet; behavior
+marked *unverified* has not been tried.
 
 Sections: [1 decisions](#1-scope-and-decisions) · [2 foundations](#2-existing-foundations) ·
 [3 component](#3-component-layout) · [4 libraries](#4-libraries-and-vendoring) · [5 rendering](#5-rendering-core) ·
@@ -21,177 +23,184 @@ Sections: [1 decisions](#1-scope-and-decisions) · [2 foundations](#2-existing-f
 
 ## 1. Scope and decisions
 
-- **One component, two consumers of one core.** A rendering core (`moqui.three`) serves both the inline viewers
-  and the village. Neither loads until a page uses it.
-- **three.js on WebGL2.** WebGPU is a later option, not a baseline ([§4](#4-libraries-and-vendoring)).
+- **One component, two consumers of one core.** One library bundle and one way to load it serve both the inline viewers
+  and the village. Neither loads until used.
+- **three.js on WebGL 2.** WebGPU is a later option, not a baseline ([§4](#4-libraries-and-vendoring)).
 - **The village is a layer of the shell, not a screen and not a render mode.** The 3D canvas sits behind the qvt
   page; the page becomes a framed window over it. Every 2D screen is the real one at its real URL
   ([§7](#7-the-village-as-a-shell-layer)).
-- **The world is data.** A space is a layout document naming pieces, doors, places and decoration bindings.
-  The engine draws any layout; [design-world](design-world.md) decides the layouts ([§8](#8-world-data)).
-- **Four parts, kept apart.** The engine draws. A *world* says what exists and where. A *theme pack* says how it
-  looks and sounds, as data only. A *mod* adds new kinds of thing and new behavior, as component code. Millrace,
-  its look, its characters and the meeting venues are all built from the last three, the same way an add-on's
-  would be ([§8.4](#84-worlds), [§16](#16-theme-packs), [§17](#17-mods)).
+- **The world is data.** A space is a layout document naming buildings, doors, stations and decorations. The engine
+  draws any layout; [design-world](design-world.md) decides the layouts ([§8](#8-world-data)).
+- **Four parts, kept apart.** The engine draws. A *world* says what exists and where. A *theme pack* says how it looks
+  and sounds, as data only. A *mod* adds new kinds of thing and new behavior, as component code. The layouts and the
+  cast's briefs already lie in the directories of a mod; the pack's format and the interface for other components come
+  with P12 ([§16](#16-theme-packs), [§17](#17-mods)).
 - **More than one world.** Millrace is the town, one per installation. Venues are small worlds for meetings,
   one instance per chat room ([§14.3](#143-venues)).
-- **A HUD over the world**, as ordinary page content under the shell header, with a minimap generated from the
-  layout ([§7.5](#75-the-hud-and-the-minimap)).
-- **Entering the town takes its own grant**, given by an administrator in System, for internal and external
-  users alike. It opens the exterior and the front offices and no app ([§9](#9-authorization-and-locked-doors)).
-- **Front office, privacy glass, back office.** A building's front office holds the division's PASS functions and
-  is open to everyone in the world; its back office is the BOSS app, behind a locked door and a privacy window
-  that the server enforces, not only the renderer ([§9.3](#93-front-office-back-office-and-the-glass)).
-- **Authorization is the apps' own.** A door's lock is the answer of the same check the screen itself would make,
-  and live state is fetched as the person looking at it ([§10](#10-functional-decorations)).
+- **A HUD over the world**, as ordinary page content under the shell header, with a small map drawn from the layout
+  ([§7.5](#75-the-hud-and-the-minimap)).
+- **Entering the town takes its own grant**, given by an administrator. It opens the exterior and the front offices and
+  no app, and what is called under it hands nothing on ([§9](#9-authorization-and-locked-doors)).
+- **Front office, privacy glass, back office.** A building's front office holds the division's PASS functions and is
+  open to everyone in the world; its back office is the BOSS app, behind a door and a privacy window that the server
+  enforces, not only the renderer ([§9.3](#93-front-office-back-office-and-the-glass)).
+- **Authorization is the apps' own.** A door has the answer of the user's own menu, and every reading runs as the app
+  that owns it, for the person looking at it ([§9.2](#92-doors), [§10](#10-functional-decorations)).
 - **The framework stays light.** It gains small, mostly reusable pieces ([§20](#20-framework-and-data-needs)); the
   JavaScript libraries, the art, the engine and anything else bulky live in mr-three.
 - **Meetings are the existing calls.** A village meeting room is a chat room with its call, so 2D and 3D
   participants share one meeting. Distance audio is built on the same media server ([§14](#14-audio-and-meetings)).
-- **Art is CC0 glTF packs** recolored to one palette, plus code-built functional decorations ([§15](#15-assets)).
-- **Maps stays where [Maps](../../../../../plans/archive/Maps.md) puts it.** mr-three adds 3D layers and the in-world map
-  table only ([§6.3](#63-3d-for-maps)).
-- **Nothing requires 3D.** Each viewer has a text twin, and the village has a text directory that is also its
-  terminal rendering and its fallback where WebGL is missing.
+- **Houses and landmarks are built in code; people, furniture and props are CC0 models** recolored to one palette
+  ([§15](#15-assets)).
+- **Maps stays in the [framework](../../../../../docs/tools/Maps.md).** mr-three adds the in-world map table and, later,
+  3D layers ([§6.3](#63-3d-for-maps)).
+- **Nothing requires 3D.** Each viewer has a text twin. The town has a map of its own that opens every app without
+  WebGL, and a text directory that is also its terminal and paper rendering.
 
 ## 2. Existing foundations
 
-What is there to build on, and what each lacks for this use. Paths are from the mr-moqui root; `webroot/` is
+What there is to build on, and what each lacks for this use. Paths are from the mr-moqui root; `webroot/` is
 `runtime/components/base/webroot/screen/webroot/`.
 
 | Foundation | Reuse | Lacks |
 | --- | --- | --- |
-| Static files beside a screen | A component mounts a static directory under the root screen, as dev-aide mounts `devstatic` (`runtime/components/dev/dev-aide/MoquiConf.xml`). Files get ETags, a single byte range, and `immutable` caching for a `.min.` name or a `?v=` parameter (`crates/moqui-core/src/screen/static_files.rs`); the service worker caches `?v=` URLs | No media types for `.glb`, `.gltf`, `.bin`, `.ktx2`: they go out as `application/octet-stream`, uncompressed |
-| Lazy libraries | `moqui.loadScript` and `moqui.loadStylesheet` load once per page (`webroot/js/MoquiLib.js`); `WebrootCrypto.js` loads a vendored ES module with WASM by dynamic `import()`; components that arrive late register with `qvt.registerLate` | No import maps and no bundler at run time; the vendored-library manifest check (`crates/moqui-core/tests/browser_libs.rs`) covers only `webroot/libs` |
+| Static files beside a screen | A component mounts a static directory under the root screen, as dev-aide mounts `devstatic`. Files get ETags, byte ranges, and a year's caching for a `.min.` name or a `?v=` that names their content (`crates/moqui-core/src/screen/static_files.rs`); a `~v=` path segment gives a whole directory a new address. `.glb` goes out as `model/gltf-binary` | Only listed types are served: `.gltf`, `.bin`, `.ktx2` and `.ogg` are not found. A setting can add types; mr-three needs none |
+| Lazy libraries | A component's browser libraries are built by the standard JavaScript build from `build/js-build.json` with `./moq build-js` ([Build-Test](../../../../../docs/Build-Test.md)). Pages load ES modules by dynamic `import()`; components that arrive late register with `qvt.registerLate` | No import maps at run time, so the addons, which import `three` by bare name, are bundled |
 | A widget in another app's screen | `screen-extend` with `widgets-extend`, and `ext-panel` / `ext-action` slots ([Qvt-Client](../../../../../docs/ui/Qvt-Client.md)); a component used through `render-mode` text with a `tui` twin, as `m-chart` is | A new XML element needs the framework (XSD, every mode's macros); an add-on cannot add one |
-| The shell | `m-qapps-root` with the page in `#m-canvas`, floats (`webroot/js/WebrootFloats.js`), the tray, the palette, the Assist drawer, the live call window; `shell-providers` on an app root (`account-menu-item`, `palette-action` and others); theme hooks `STRT_SCRIPT_FOOTER` and `STRT_HEADER_NAVBAR_COMP`; AppList's `uiModes` list, which a `screen-extend` can append to | No slot for a layer behind the page; a child theme's rows of one resource type replace its parent's, so a script added by theme data can be dropped by a custom theme |
-| A screen in a container | `m-dynamic-container` and `m-dynamic-dialog` load any screen into an element and give it `mScreen`; the tray's tabs are these | Whether links inside one stay inside it depends on the screen (*unverified* in general) |
-| Menu and app data | `GET /shellData` (apps, menus to depth 2, providers, counts) and `GET /menuData/<path>` | Both leave out what the user may not view (`crates/moqui-core/src/screen/menu.rs`), by design; neither can say "locked" |
-| Permission checks from a script | `ec.artifactExecution.isPermitted(name, artifactType, action)` ([JS-Core-API](../../../../../docs/dev/JS-Core-API.md#ecartifactexecution)) | Enough for a door manifest ([§9](#9-authorization-and-locked-doors)) |
-| Live state | Each BOSS app's Home service (`ironstone.warehouse.HomeServices.get#Home`, `ironstone.accounting.HomeServices.get#Summary`, `ironstone.insights.RegistryServices.get#Attention` and the rest); `org.moqui.ui.ShellServices.get#ShellCounts` and its `shellCounts` push; `org.moqui.report.ReportServices.render#Dashboard` and `get#AlertState`, which run as the viewer ([Monitoring](../../../../../docs/tools/Monitoring.md)) | No single call for "the state of this place"; that is mr-three's to add |
-| Pushes to the browser | One socket per page, `/notws`, with `moqui.NotificationClient`; a service can send to a topic of its own with `ec.makeNotificationMessage()` | Browser-to-server frames are fixed families (`collab`, `calc`, `rtc`) compiled into `crates/moqui-host/src/notws/`; cluster topics are a fixed list (`crates/moqui-core/src/notify/topic.rs`). An add-on can add neither |
-| Calls | An SFU in the server on str0m (`crates/moqui-rtc`), signaling on `/notws`, the client store `moqui.call` (`webroot/js/WebrootCall.js`), rooms and sessions in `ChatEntities.xml` and `CallEntities.xml`, services in `org.moqui.call.CallServices` ([WebRTC](../../../../../docs/interfaces/WebRTC.md), [Comms](../../../../../docs/tools/Comms.md)) | Audio goes to every peer in a room (only video is subscribed per publisher); one call per page; a room's call start rings its members; 50 legs per room |
-| Native code in a component | A crate beside `component.xml` registers services, service runners, tools, resources and templates ([Native-Components](../../../../../docs/dev/Native-Components.md)); a tool factory can hold shared state | No HTTP route, socket endpoint, socket frame handler or cluster topic |
+| The shell | A `screen-extend` of `qapps.xml` adds scripts and settings to every page; `body.m-page-framed` frames the page ([Qvt-Client](../../../../../docs/ui/Qvt-Client.md)); `moqui.back`, `moqui.keymap`, floats, the tray, the palette, the Assist drawer and the live call window; `shell-providers` on an app root | No slot of its own for a layer behind the page and no "shell is ready" hook (N2). Neither blocks: the canvas is an element of the body |
+| A screen in a container | `m-dynamic-container` and `m-dynamic-dialog` load any screen into an element and give it `mScreen`; the tray's tabs are these | A link inside one goes to the page, which is what the village wants of it |
+| Menu and app data | `GET /shellData`, `GET /menuData/<path>` and `sri.getMenuItems` | They leave out what the user may not view, by design; "installed and not open to you" takes a second look at the menu ([§9.2](#92-doors)) |
+| Readings of other apps | The `world-source` kind of `shell-providers`: a name, a service and the screen that guards it, run by `org.moqui.ui.ShellServices.call#Providers` with the owning app's grant and filters ([JS-Framework-Services](../../../../../docs/dev/JS-Framework-Services.md)) | Reads only; the form for acts is still to be added ([§11](#11-screens-in-the-world)) |
+| Live state | Each BOSS app's own count and find services; `get#ShellCounts` and its `shellCounts` push; `org.moqui.report.ReportServices.render#Dashboard` and `get#AlertState`, which run as the viewer ([Monitoring](../../../../../docs/tools/Monitoring.md)) | A list of the alerts that fire, numbers on Manufacturing's measures (N17) |
+| Pushes to the browser | One socket per page, `/notws`, with `moqui.NotificationClient`; a service can send to a topic of its own with `ec.makeNotificationMessage()` | Browser-to-server frames are fixed families (`collab`, `calc`, `form`, `watch`, `rtc`) in `crates/moqui-host/src/notws/`; cluster topics are a fixed list (`crates/moqui-core/src/notify/topic.rs`). Presence needs one more family (N1) |
+| Calls | An SFU in the server on str0m (`crates/moqui-rtc`), signaling on `/notws`, the client store `moqui.call` (`webroot/js/WebrootCall.js`), services in `org.moqui.call.CallServices` ([WebRTC](../../../../../docs/interfaces/WebRTC.md), [Comms](../../../../../docs/tools/Comms.md)) | Audio goes to every peer in a room (only video is subscribed per publisher); one call per page; a room's call start rings its members; whoever starts a call is its host; 50 legs per room |
+| Native code in a component | A crate beside `component.xml` registers services, tools and resources ([Native-Components](../../../../../docs/dev/Native-Components.md)) | mr-three has none, so that it runs on the packaged server |
 | Preferences | `UserPreference` through `ec.user.getPreference` / `setPreference`, `$root.setPreference` and `config.preferences` in the client; `moqui.scopedKey()` for per-account browser storage | Nothing |
-| Finding files in every component | `ec.factory.getComponentBaseLocations()` lists components in load order, and `ec.resource.getLocationReference(loc)` gives `exists`, `getDirectoryEntries()` and `getText()` ([JS-Core-API](../../../../../docs/dev/JS-Core-API.md)); `runtime/components/base/tools/test/AdminMounts.spec.js` walks every component's `screen` this way. `component.xml` `depends-on` orders loading and leaves out a component whose dependency is missing | The framework scans a few directories of its own (`report/*.json`, `screen-extend`). No add-on defines a directory other components contribute to; `mod/` would be the first |
-| A package of data, validated | The Shop theme package ([Themes](../../../../../docs/ui/Themes.md)): a `theme.json` manifest, typed settings with a schema, locales, assets by digest. Mantle reads a starter from `component://<component>/theme/<name>`, keeps drafts at `dbresource://` and pins a release by version and SHA-256 (`mr-mantle/service/mantle/public/Themes.js`) | That renderer is for pages. THREE reuses the conventions, not the code |
+| Finding files in every component | `ec.factory.getComponentBaseLocations()` lists components in load order, and `ec.resource.getLocationReference(loc)` gives `exists`, `getDirectoryEntries()` and `getText()` ([JS-Core-API](../../../../../docs/dev/JS-Core-API.md)). `component.xml` `depends-on` orders loading and leaves out a component whose dependency is missing | The framework scans a few directories of its own. No add-on defines a directory other components contribute to; `mod/` will be the first |
+| A package of data, validated | The Shop theme package ([Themes](../../../../../docs/ui/Themes.md)): a manifest, typed settings with a schema, locales, assets by digest; Mantle keeps drafts at `dbresource://` and pins a release (`mr-mantle/service/mantle/public/Themes.js`) | That renderer is for pages. THREE reuses the conventions, not the code |
 | Stored documents with history | `DbResource` files with versions, diffs and a change log through the resource reference ([Revision-Management](../../../../../docs/data/Revision-Management.md)) | Nothing |
-| The shell's colors | `ScreenColorScheme` tokens per light and dark mode as CSS variables, the `QUASAR_DARK` preference ([Qvt-Client](../../../../../docs/ui/Qvt-Client.md)) | Nothing; world-mode chrome reads the same variables |
-| Sharing a screen in a call | `getDisplayMedia` as its own track, published with `source: "screen"`; each viewer subscribes per publisher at a high, mid, low or no layer (`webroot/js/WebrootCall.js`, `crates/moqui-rtc/src/sfu/`) | Roles are Host, Member, Guest and Forward: no presenter, audience or listen-only role |
-| Co-editing | The `collab` family on `/notws`: Yjs, with `yrs` on the server, for wiki page text. Marketing links an event to a call with a `CallLink`; Calendar shows a `joinUrl` | The document key is fixed to `WikiPage:<id>`, and a wiki page has no type beyond its file extension. No whiteboard or canvas document exists or is planned in the tree |
-| Sending a file by location | `ec.web.sendResourceResponse(location, inline, filename)` | Its caching headers are *unverified* |
+| The shell's colors | `ScreenColorScheme` tokens per light and dark mode as CSS variables ([Qvt-Client](../../../../../docs/ui/Qvt-Client.md)) | Nothing; the page over the world reads the same variables, and dark mode is the town's evening |
+| A call's stage | One presenter at a time shares a screen, a whiteboard or a followed screen, with ink and a laser over it; each viewer turns a publisher's video on or off ([WebRTC, Presenting in a call](../../../../../docs/interfaces/WebRTC.md#presenting-in-a-call)) | A shared screen has one encoding, so there is no smaller picture of it. No listen-only role for a large audience |
+| Whiteboards | A wiki page type co-edited over `collab`, shown in rooms and on a call's stage ([Comms, Whiteboards](../../../../../docs/tools/Comms.md#whiteboards)); its saved picture can be drawn on a wall | The bundle does not export its canvas drawing, which a live board wall needs (N13) |
 
 ## 3. Component layout
 
-*Proposed.* Following a component's directories in [Practices-App-Dev](../../../../../docs/dev/Practices-App-Dev.md):
+Following a component's directories in [Practices-App-Dev](../../../../../docs/dev/Practices-App-Dev.md):
 
 | Path | Contents |
 | --- | --- |
-| `component.xml` | Depends on `mr-boss` (and through it Mantle). PASS is optional: its extensions load only when `mr-pass` is present |
-| `MoquiConf.xml` | Mounts `threestatic` under the root screen (anonymous view, as `devstatic`) and the `village` app under the apps screen with its own launcher entry |
-| `screen/village.xml`, `village.qvue`, `village.tui.json` | The village's app root, shown in the launcher as IronStone THREE: entry, the text directory, settings. Its artifact group is the world grant |
-| `screen/village/` | Settings, the administrator's screens for signs and rooms, and the transitions the town calls |
-| `screen/venue.xml` | Sibling screen for a meeting venue. Resolves the bound chat room and checks the signed-in user's right to join its call |
-| `screen/threestatic.xml`, `screen/threestatic/` | Static files: `libs/` (vendored libraries), `js/` (the engine's modules), `css/`; and the transition that sends a registered mod's `static/` files ([§17.1](#171-the-directory)) |
-| `screen-extend/` | The inline viewers injected into BOSS and framework screens; the AppList `uiModes` entry |
-| `service/ironstone/three/` | Services: the mod registry, doors, space state, signs, rooms, actions, theme and layout validation |
-| `service/ironstone/three/state/` | mr-three's own world-state services ([§10.1](#101-world-state-services)): what waits at each door, the handoffs of the two trade routes, the day, the ridge terrace |
-| `mod/` | mr-three's own mods ([§17.5](#175-the-built-in-mods)): `core`, `millrace`, `cast`, `venues`, `walks`. The worlds, layouts, theme packs, characters and their client modules live here and nowhere else |
-| `entity/`, `data/` | The few entities of [§8.3](#83-installation-state); security data (the world grant's groups), theme resource rows, seeded rooms |
-| `src/`, `Cargo.toml` | The presence relay, when the framework offers a socket to register ([§13](#13-presence)) |
-| `tools/` | Development scripts that run on Node, not at build or test time: `refresh.mjs` for libraries, `kits.mjs` for art |
-| `test/`, `test/client/`, `test/acceptance/` | Specs ([§19](#19-testing)) |
-| `plan/`, `docs/` | These documents; guides once something is built |
+| `component.xml` | Depends on `mr-boss` (and through it Mantle). PASS is optional: a counter without a site is closed |
+| `MoquiConf.xml` | The `<three>` settings (`locked-doors`, `pass-site`), the mounts of `threestatic` and of the village app, the cache of kept answers |
+| `screen/village.xml`, `screen/village/` | The village's app root and its pages: the map, the town, the directory, a room as text, the settings, samples of the viewers |
+| `screen/venue.xml` | *Proposed* (P8): the sibling screen for a meeting venue. Resolves the bound chat room and checks the signed-in user's right to join its call |
+| `screen/threestatic.xml`, `screen/threestatic/` | Static files, mounted without sign-in, so nothing private: `libs/` (the built bundle), `js/` (the engine's modules), `css/`, `kits/` |
+| `screen-extend/` | The boot scripts on `qapps.xml`, each app's sources on its root (`screen-extend/mr-boss/screen/<App>.xml`), the viewers in BOSS screens, the App List entry |
+| `script/` | What the screens and services share: entry, doors, the town, rooms and what is cut from them, the engine's version |
+| `service/ironstone/three/` | Readings (`SpaceServices`, and `DoorSources`, `RoomSources` and `WarehouseSources` for each app's), kept answers (`Kept.js`), the viewers' data and the packer |
+| `template/` | The viewers' widgets, shared by their host screens |
+| `mod/` | `millrace/world/` with the layouts, `cast/<name>/` with the specialists' briefs. Read by services and never served as files. `core`, the theme pack, the walks and the venues are to come ([§17.5](#175-the-built-in-mods)) |
+| `data/` | The world grant, its user group and its row in Admin › Access. `entity/` comes with the first entity of [§8.3](#83-installation-state) |
+| `build/` | The library build, the plan's drawing (`plan.mjs`) and the art pipeline (`kits/`), run by hand |
+| `test/`, `hemp/`, `plan/`, `docs/` | Specs ([§19](#19-testing)), requirements, these documents, the guides |
 
-Services are XML Actions first and JavaScript where they must be, as everywhere else. Every screen works in `qvt`
-and `tui`.
+Services are XML Actions first and JavaScript where they must be. There is no crate and no entity. Every screen works in
+`qvt` and `tui`: a terminal has the directory in place of the map and the town.
 
 ## 4. Libraries and vendoring
 
 | Library | Use | License | Loaded |
 | --- | --- | --- | --- |
-| three.js core | Scene, WebGL2 renderer, materials, animation, positional audio | MIT | Any 3D |
-| three.js addons: `GLTFLoader`, the meshopt decoder, `OrbitControls`, `CSS2DRenderer`, `BufferGeometryUtils`, `SkeletonUtils` | Models, viewer camera, labels anchored to 3D points, merging and instancing, cloning rigged figures | MIT | Any 3D |
-| three-mesh-bvh | Fast picking and ray tests against merged scenery | MIT | The village; large viewers |
-| Rapier (`rapier3d-compat`, Rust compiled to WASM) | Rigid bodies for props that are carried, stacked and knocked over; later a character controller | Apache-2.0 | Interiors with physical props only |
-| glTF-Transform | Processing the art packs: subset, recolor, merge, compress | MIT | Development only (`tools/kits.mjs`) |
-| esbuild | Making the library bundle | MIT | Development only, as `webroot/libs/refresh.mjs` uses it |
+| three.js core | Scene, WebGL 2 renderer, materials, animation | MIT | Any 3D |
+| three.js addons: `GLTFLoader`, the meshopt decoder, `SkeletonUtils` | Reading the kits, cloning rigged figures | MIT | With the first kit: the village, and a viewer with a person in it |
+| Rapier (Rust compiled to WASM) | Rigid bodies for props that are carried, stacked and knocked over | Apache-2.0 | Later, and only in spaces with such props. Its WASM is about 1.2 MB compressed, more than half an interior's budget, so it gets a budget of its own |
+| glTF-Transform, meshoptimizer, pngjs | Processing the art packs: subset, recolor, merge, compress | MIT | By hand only (`build/kits/`) |
+| esbuild | Making the library bundle | MIT | `./moq build-js` only |
 
-Licenses are confirmed and versions pinned when each is vendored; this plan names none.
+Versions are pinned in `build/`, and the licenses are in the `NOTICES.md` beside the bundle and beside the kits.
 
-- **Vendoring follows `webroot/libs`.** `tools/refresh.mjs` pins versions and integrity hashes and writes
-  `screen/threestatic/libs/` with a `MANIFEST.json` and `NOTICES.md`; a spec fails when a file there is not in the
-  manifest or its hash differs. mr-three's libraries stay in mr-three, so an installation without it carries none
-  of them.
-- **One library bundle.** three.js addons import `three` by bare name, and the shell has no import map, so
-  esbuild makes one ES module, `three-kit.min.mjs`, exporting the core and the chosen addons from one instance.
-  Rapier is a second file, because most pages never need it.
-- **Loading.** `moqui.three.load()` does a dynamic `import()` of the bundle once per page and returns a promise, the
-  pattern `WebrootCrypto.js` uses. Nothing 3D is fetched by a page that shows nothing 3D.
-- **Not taken at first.** Draco and KTX2/Basis (the art has few textures and meshopt is enough); a text-rendering
-  library (signs draw text to a canvas texture; SDF text libraries start workers from blob URLs, which the bundled
-  shell's policy refuses); a navigation-mesh library (the walk grid of [§12](#12-movement-camera-and-physics) needs
-  only A*); a post-processing stack; an entity-component framework.
-- **WebGL2 now, WebGPU later.** WebGL2 runs on every target (current browsers, the CEF desktop shell, Android
-  WebView) with one code path. three.js's WebGPU renderer is revisited once the village exists and can be measured.
+- **The standard JavaScript build.** `build/js-build.json` names the project, `./moq build-js` builds it,
+  `./moq verify-js` checks it against its manifest, and auditing and updating come with it. The libraries stay in
+  mr-three, so an installation without it carries none of them.
+- **One bundle in two parts.** The core is one part and the model loader the other, which comes with the first kit: in
+  the village, and with a viewer that sets a person beside what it shows. `js/kit.mjs` is the only module that imports
+  three.js; every other one gets it there.
+- **The engine is not bundled.** Its modules are plain ES files with relative imports, served under
+  `/threestatic/~v=<version>/`, where the version is a hash over all of them. An edit gives every module a new address,
+  so no page mixes two versions.
+- **Loading.** A dynamic `import()`, once per page. Nothing 3D is fetched by a page that shows nothing 3D.
+- **Not taken.** Draco and KTX2/Basis (there are no textures but the palette, and meshopt is enough); three-mesh-bvh
+  (picking tests boxes, not triangles); a text-rendering library (names are ordinary page text); a navigation-mesh
+  library (the walk grid of [§12](#12-movement-camera-and-physics) needs only A*); a post-processing stack; an
+  entity-component framework.
+- **WebGL 2 now, WebGPU later.** One code path for current browsers, the CEF desktop shell and Android WebView. WebGPU
+  is taken up once three.js recommends its renderer over the WebGL 2 one.
 
 ## 5. Rendering core
 
-`moqui.three` is one small classic script, present on every `/qapps` page, that defines the namespace and loads the
-rest on demand: `load()`, `view(el, spec)` for a viewer, `enter(worldId, instanceId)` and `leave()` for a world.
+Two small classic scripts stand on the `/qapps` pages. `three-view.js` is there for every signed-in user and registers
+`m-three-view` ([§6](#6-inline-3d)). `three-boot.js` is there only for a user who may enter the village and defines
+`moqui.three` with `enter()` and `leave()` ([the page over the town](../docs/Village.md#the-page-over-the-town)). Each
+loads the rest on demand.
 
-- **One WebGL context per page.** Browsers allow few contexts, and a page may show several viewers and the
-  village. One renderer draws every scene: the village to its own full-window canvas, and each viewer by rendering
-  to the shared canvas at the viewer's size and copying the result into the viewer's 2D canvas.
-- **Render on demand.** A viewer draws when its camera or data changes, not every frame. The village draws at a
-  capped rate (30 or 60 by tier), drops to a few frames a second when nothing moves, and stops while the tab is
-  hidden or a window covers it entirely.
-- **Quality tiers**, chosen from a short start-up measurement and changeable in settings (`THREE_QUALITY`):
+- **Two WebGL contexts per page at most.** The village has one canvas of its own. All viewers share a second renderer,
+  which draws each at its size and copies the picture into the viewer's own 2D canvas. A renderer belongs to one canvas,
+  so sharing one with the village would resize the town for each viewer; and losing one context leaves the other.
+- **Render on demand.** A viewer draws when its view or data changes. The village draws a frame only when something
+  moves: at the screen's rate while the person or the camera does, about 30 a second for scenery alone, none in a still
+  world, in a hidden tab, or while a page lies over it. The world then keeps its last frame, except in a venue, whose
+  screens go on.
+- **Still world** stops all scenery, by the person's switch or the system's setting for reduced motion.
+- **Levels of detail**, measured once on a device when the town first opens there and kept in that browser, not with the
+  user. A person can choose another in the settings:
 
-  | Tier | Meant for | Resolution | Shadows | Extras |
-  | --- | --- | --- | --- | --- |
-  | Low | Phones, old integrated graphics | Device pixel ratio capped at 1 | Blob shadows under figures | No idle animation beyond the near area |
-  | Medium | Mid-range phones, APU laptops | Capped at 1.5 | One small shadow map near the camera | Idle animation |
-  | High | Discrete or recent integrated GPUs | Capped at 2 | Larger shadow map | Idle animation, soft light |
+  | Level | Resolution | Shadows | Left out |
+  | --- | --- | --- | --- |
+  | High | Device pixel ratio capped at 2 | One map, 2048 pixels, around the person | Nothing |
+  | Medium | Capped at 1.5 | 1024 pixels | Tufts of grass |
+  | Low | 1, no smoothing of edges | None | Also clouds, far trees and roofs; simpler trees |
 
-- **Budgets** (targets, to be confirmed by measurement in T1): 30 frames a second on a mid-range phone at Medium;
-  under 150 draw calls and 300,000 triangles in view; under 64 MB of GPU memory; the exterior usable within 5 MB of
-  transfer including libraries, an interior within 2 MB more. Scenery is merged or instanced per kit and shares
-  one palette material, which is what keeps draw calls low.
-- **The dome** is the far limit: the camera's far plane is the dome's width, nothing is drawn beyond it, and the
-  sky is the dome's inside surface.
-- **When WebGL is missing or the context is lost:** a viewer shows its text twin; the village shows its directory
-  ([§7.3](#73-the-village-screen-and-the-directory)). A lost context is restored once; a second loss falls back.
+- **Budgets.** In view: 150 draw calls and 300,000 triangles in the town, 120 and 150,000 in a room. To load: 2 MB for
+  the first usable town with the rest to 5 MB behind it, and 2 MB more for an interior. Specs hold what is in view.
+  While one walks, the Mac desktop holds 30 frames a second at High, and a mid-range phone at Medium in under 64 MB of
+  GPU memory (the phone is *unverified*). Scenery is merged, in one material and one palette image; trees are instances.
+- **Staged.** The land, the streets and plain houses stand first; trees, ornament and the things of the streets follow a
+  little at a time, so that the page stays free.
+- **The sky** is a dome around the camera. Far roofs, trees, ridges and haze end the view before the camera's own limit.
+- **When WebGL 2 is missing or the context is lost:** a viewer shows its text, and the village opens the map with a
+  sentence that says so ([§7.3](#73-the-village-screen-and-the-directory)). A lost context is waited for once; a second
+  loss falls back.
 
 ## 6. Inline 3D
 
 ### 6.1 The viewer component
 
-`m-three-view` is a Vue component registered with `qvt.registerLate`. It takes a `preset` and the preset's data,
-shows a canvas with orbit, pan and zoom, and a toolbar (reset view, full screen, labels on or off). Screens use it
-as they use `m-chart`: a `render-mode` section with `qvt` text holding the component and `tui` and `html` text
-holding the same facts as a table or list. The data comes from the host screen's own actions and transitions, so
-the host's authorization decides what a viewer can show.
+`m-three-view` is a Vue component registered with `qvt.registerLate`. It takes a view, as a plain attribute or from a
+read-only transition of the host screen, and shows a canvas with buttons to turn, tilt, zoom and fill the screen. The
+page scrolls under a plain wheel. The view names a preset: a *panel*, which checks the view and has its controls and its
+text and no three.js, and a *view*, which draws. Screens use it as they use `m-chart`, with `tui` and `html` text
+holding the same facts. The data comes from the host screen's own actions and transitions, so the host's authorization
+decides what a viewer can show. How to put one on a screen is in [Viewers](../docs/Viewers.md).
 
 | Preset | Draws | Input |
 | --- | --- | --- |
-| `box` | One or more boxes at true proportion, a reference figure, dimension labels | Sizes with units |
-| `packing` | A container box with item boxes inside, over-size items marked | Box type and items with sizes |
-| `model` | A glTF model with optional steps, part highlights and annotations | A model URL and step data |
-| `racks` | Racks generated from location identifiers, colored by a value per location | Locations with positions or identifiers, values |
-| `site` | Objects placed on a floor or yard plan, colored by status | Placements and statuses |
+| `box` | One or more boxes at true proportion, a person beside them, dimension labels | Sizes with units |
+| `product` | A product at its shipping size, else its own, beside a familiar object | The product's size rows |
+| `packing` | A container box with the items arranged in it, a step at a time | Box type and items with sizes |
+| `racks` | Racks from location identifiers, colored by a value per location; a plan from above without WebGL | Locations with identifiers, values |
+| `model` | Later: a glTF model with optional steps, part highlights and annotations | A model URL and step data |
+| `site` | Later: objects placed on a floor or yard plan, colored by status | Placements and statuses |
 
 ### 6.2 First viewers
 
-mr-three injects each with a `screen-extend` on the owning screen (`widgets-extend` beside the existing form, or an
-`ext-panel` where the screen offers a slot), so BOSS gains nothing it has to know about.
+mr-three injects each with a `screen-extend` on the owning screen, so a host screen has nothing it has to know about.
+The reads a viewer needs beyond the screen's own are the owning app's services. The first four are built.
 
 | Viewer | Preset | Host screen | Data today | Needs |
 | --- | --- | --- | --- | --- |
-| Box type | `box` | Warehouse › Locations › BoxTypes | `mantle.shipment.ShipmentBoxType` sizes | None |
-| Product size | `box` | `Shared/Product360` | `mantle.product.ProductDimension` | None |
-| Packing preview | `packing` | `Warehouse/Shipping/Pack`, beside its package editor | Box type, `ShipmentPackageContent`, `ProductDimension` | Placement of items is a visual check only; packing advice is later |
-| Warehouse racks | `racks` | `Shared/FacilityDetail` Locations tab | `mantle.facility.FacilityLocation` area, aisle, section, level, position | Generated rows from identifiers at first; true positions need N8 |
+| Box type | `box` | Warehouse › Locations › BoxTypes; `Shared/FacilityDetail/BoxTypes` | `mantle.shipment.ShipmentBoxType` sizes | None |
+| Product size | `product` | `Shared/Product360/Dimensions` | `mantle.product.ProductUomDimension` rows: the shipping size, else the product's own, never a mix | None |
+| Packing plan | `packing` | `Warehouse/Shipping/Pack`, beside its package editor | Box type, what is packed and what is left; `ironstone.warehouse.PackingServices.get#PackSizes` | None. The packer computes an arrangement and says "none found" where it finds none; it says "cannot" only when a side, the volume or the weight proves it ([the packing plan](../docs/Viewers.md#the-packing-plan)) |
+| Warehouse racks | `racks` | `Shared/FacilityDetail/Locations` | `mantle.facility.FacilityLocation` area, aisle, section, level, position; `ironstone.warehouse.FacilityServices.get#LocationMap` | Racks are generated from identifiers and not to scale; true positions need N8 |
 | Product model | `model` | `Shared/Product360`; later the PASS Shop product page | None | A 3D model content type, N9; PASS delivery, [§23](#23-open) |
 | Assembly | `model` | Manufacturing's AssemblyViewer ([design-manufacturing](../../mr-boss/plan/design-manufacturing.md)), when BOSS builds it | The proposed production instruction services | BOSS's own needs for that screen; mr-three supplies its canvas |
 | Equipment and plant | `site` | `Shared/EquipmentDetail`, `Shared/FacilityDetail` | `mantle.product.asset.Asset` with its facility and location | Placement data, with N8 |
@@ -202,15 +211,16 @@ the core bundle (uncompressed or JavaScript-decoded models). That is a later ste
 
 ### 6.3 3D for Maps
 
-[Maps](../../../../../plans/archive/Maps.md) owns the Maps app, the `map-view` widget, sources and geographic data, on
-OpenLayers. mr-three adds, once Maps exists:
+[Maps](../../../../../docs/tools/Maps.md) owns the Maps app, the `map-view` widget, sources and geographic data, on
+OpenLayers. The map table by the gatehouse opens the town's map and links Maps. Later mr-three adds:
 
-- **A 3D view of a map extent:** terrain and extruded building footprints (Maps' optional Overture Buildings
-  layer) under the same saved view, as an alternative display of that screen, not a second map system.
+- **A 3D view of a map extent:** terrain and extruded building footprints (Maps' optional
+  [Overture buildings](../../../../../docs/tools/Maps.md#overture-places-and-buildings)) under the same saved view, as
+  an alternative display of that screen, not a second map system.
 - **A record on a map:** a facility's `site` view placed at its `GeoPoint`.
-- **The map table** in the village, which opens Maps and can show the organization's facilities as models.
+- **The organization's facilities as models** on the map table.
 
-None of this starts before Maps P1, and Maps needs nothing from mr-three.
+Maps needs nothing from mr-three.
 
 ## 7. The village as a shell layer
 
@@ -223,189 +233,189 @@ need a second implementation. So the world sits behind the shell, and the shell 
 
 ### 7.2 How it sits in the page
 
-- **The world canvas** is an element outside the routed page, behind the shell's layout, created by
-  `moqui.three.enter()`. It survives navigation because the shell never reloads the page.
-- **World mode** is a class on the body. In it, the shell's page area (`#m-canvas`) is drawn as a framed window
-  centered over the world, with a close control; the header stays, restyled to match; the left menu drawer shows
-  the current app's menu only while a window is open.
+- **The world canvas** is an element of the body, behind the shell's layout, created by `moqui.three.enter()`. It
+  survives navigation because the shell never reloads the page.
+- **World mode** is on while the town stands behind the page. The town's own page holds the HUD; any other is drawn as a
+  framed window over the town: the framework's `body.m-page-framed` insets `.m-layout-page`, about 48 px from the
+  window's sides, because the shell lays screens out by the window's width
+  ([Qvt-Client](../../../../../docs/ui/Qvt-Client.md)). The frame is not on `#m-canvas`, which also holds the tray and
+  the call dock. The header stays as it is.
 - **A screen is its URL.** Opening a door, a book or a sign calls the root's `setUrl` with the real path
-  (`/qapps/Accounting/Receivables`). The page loads into the window exactly as it does without mr-three. Closing
-  the window restores the active world's route and focus. In town that is `/qapps/village`. In a venue it is
-  `/qapps/venue/<chatRoomId>` for the same call, including for someone who entered directly from a meeting link.
+  (`/qapps/Accounting/Receivables`). The page loads into the window exactly as it does without mr-three. Closing it
+  returns to the active world's own page: the town at `/qapps/village/Town`, a room of it at the same address with
+  `?room=<house>`, and later a venue at `/qapps/venue/<chatRoomId>`.
 - **So everything in the shell still works** in world mode: the palette, quick create, the tray (Today, Chat,
   Notifications), the Assist drawer and its screen context, floats, the live call window, the browser's back
   button, a link pasted to a colleague.
-- **In town, place follows route both ways.** Walking to a door opens its screen; and when the route changes by any other
-  means (the palette, a notification, Assist following along), the avatar is moved to the place whose door or
-  bay owns the longest matching path. The palette is therefore the fast travel.
-- **A reload** in world mode at an app URL shows the screen in its window at once and loads the world behind it
-  afterward; world mode itself is remembered per tab.
-- **Phones:** below 600 px the window is the full screen with a return bar labeled for the current town or venue; there are no floats
-  at that width today either.
+- **In town, place follows route both ways.** Choosing a door opens its app at once and the figure goes there behind the
+  page; opening never waits for walking. When the route changes by any other means (the palette, a notification, Assist
+  following along), the figure is moved to the house of that app. The palette is therefore the fast travel.
+- **Closing asks first.** Esc and the Back of a phone are one layer of `moqui.back`. They do nothing from a field that
+  was typed in, and a page with changes asks before it goes.
+- **A reload** at an app's URL shows the screen in its window at once and loads the town behind it when the page is
+  idle; that, the place and the way back are kept per tab.
+- **Phones:** below 600 px the window is the full screen with a return bar. After a reload of an app's page the town
+  waits until the person goes back to it.
 
 ### 7.3 The village screen and the directory
 
-`/qapps/village` is an ordinary app root, titled IronStone THREE. Its artifact group is the world grant of
-[§9.1](#91-the-world-grant). It gates the town entry, launcher tile and directory. The sibling venue screen
-checks the named call's admission and offers that meeting's directory. Inline viewers load on their host screens.
+`/qapps/village` is an ordinary app root. The world grant of [§9.1](#91-the-world-grant) opens it, and with it the
+launcher tile, the map, the town and the directory. The proposed venue screen beside it checks the named call's
+admission and offers that meeting's directory. Inline viewers load on their host screens and need no grant.
 
-- **In `qvt`** its `.qvue` starts world mode and shows nothing itself; where WebGL is missing it shows the
-  directory.
-- **The directory** is the world as text: spaces, their places with lock state, the meeting rooms with who is
-  inside, the signs with their values, and a link for each. It is what a screen reader gets, what `tui` renders
-  (`village.tui.json`), and the fallback. It reads the same services the world does, so it cannot drift.
-- **Entry points:** a `uiModes` entry on the app list beside Standard and Material (a `screen-extend` on
-  `webroot/apps/AppList.xml`), an `account-menu-item`, the launcher tile, and the `THREE_START` preference that
-  opens the village after sign-in.
+- **The map** (`Map`) is a mode of its own, not a fallback: every building in its fixed place, with its door, what waits
+  there, search and one-click opening. It needs no WebGL and is the default page. The **town** (`Town`) is the default
+  for a person who was there last (`THREE_VIEW`).
+- **The directory** is the world as text: each house with both names, its door and what waits, and a link for each; the
+  room behind a door has a page of its own (`Room`). It is what `tui` and print render in place of the map and the town.
+  Meeting rooms with who is inside, and signs, are added with them. It reads the same services the world does.
+- **Entry points:** the launcher tile, an `account-menu-item`, the palette by a house's name, and the shell's own start
+  app (`SHELL_START_APP`), which a switch in the village's settings sets.
 
 ### 7.4 Getting into the shell
 
-The loader script and the world-mode styles must be on every `/qapps` page. Today the only way an add-on has is
-theme data: `STRT_SCRIPT_FOOTER` and `STRT_STYLESHEET` rows on the default theme. That works, with the caveat in
-[§2](#2-existing-foundations): a child theme with its own rows of that type drops them. The durable form is a
-shell provider for a layer (N2); until it exists the theme rows are used and the caveat is documented for theme
-authors.
+A `screen-extend` of `qapps.xml` adds the two scripts and the world's styles to the shell's page, and tells the page
+whether the user may enter and where the engine is ([§5](#5-rendering-core)). No theme can drop it, and it adds nothing
+to a vault's page, whose policy allows no other script. A slot in the shell's root (N2) would make the boot script
+simpler and is not needed.
 
 ### 7.5 The HUD and the minimap
 
 What belongs to the person rather than to a place is shown in a heads-up display. [The atlas](design-world.md#the-hud-and-the-minimap)
 decides its elements and layout; this section decides how it is built.
 
-- **A DOM layer, not WebGL.** The HUD is a Vue component (`m-three-hud`, registered with `qvt.registerLate`)
-  in an element above the world canvas and below the shell header and the page window. Text is the shell's own:
-  sharp, localized, focusable, read by a screen reader. Pointer events pass through its empty areas to the world.
-- **It does not fork the shell.** The header keeps the palette, tray, Assist and account. The work tracker shows
-  three lines from the shell's counts and today items and hands off to the tray's Today. The sound panel drives
-  `moqui.call`. The scope pennant opens the app's own scope selector.
-- **Elements and their data:**
+- **DOM, not WebGL.** The HUD is the content of the town's page (`screen/village/Town.qvue`), over the canvas and under
+  the shell header. Text is the shell's own: sharp, localized, focusable, read by a screen reader. Pointer events pass
+  through its empty areas to the world. Under a framed page only the way back remains, and later the sound panel.
+- **Names over the houses are ordinary links and buttons**, put over the canvas after each frame. The nearest come first
+  in the order of the Tab key; where there is no room, an open house's name comes before a closed one's. Every move of
+  the camera has a button. So keyboard and screen reader reach the doors without the directory (a screen reader that
+  speaks is *unverified*).
+- **It does not fork the shell.** The header keeps the palette, tray, Assist and account. The work tracker shows three
+  lines and hands off to the tray's Today. The sound panel drives `moqui.call`. The scope pennant opens the app's own
+  scope selector.
+- **Elements and their data.** The first four are built; the tracker, the pennant and the satchel come with P6 and the
+  sound panel with P9.
 
   | Element | Data | From |
   | --- | --- | --- |
-  | Place line | World, space, nearest station | The loaded layout and the route |
-  | Scope pennant | Active organization, facility, store | The scope the space state was read under ([§10](#10-functional-decorations)) |
-  | Work tracker, waypoint | Counts; the first items; the tracked item's place | `org.moqui.ui.ShellServices.get#ShellCounts` and its push; `mantle.work.WorkEffortServices.get#UserTodayItems`; the place that owns the item's route ([§7.2](#72-how-it-sits-in-the-page)) |
-  | Sound | Listening, microphone, the sound space's name and audience, recording | Presence and `moqui.call` ([§14](#14-audio-and-meetings)) |
+  | Place line | Town, district, house or street | The layout and where the figure is |
+  | Small map | Doors, what waits, landmarks, the person | The layout, the doors and the baskets |
+  | Action prompt | What Enter does here, with "Go in" second where the house has a room | The layout and the doors |
+  | Station card | A station's readings, books, blank slips | The room as the server cut it ([§9.3](#93-front-office-back-office-and-the-glass)) |
+  | Scope pennant | Active organization, facility, store | The scope the readings were made under ([§10](#10-functional-decorations)) |
+  | Work tracker, waypoint | Counts; the first items; the tracked item's place | `org.moqui.ui.ShellServices.get#ShellCounts` and its push; the apps' Today sources; the house that owns the item's route |
+  | Sound | Listening, microphone, the sound space's name and audience | Presence and `moqui.call` ([§14](#14-audio-and-meetings)) |
   | Satchel | Up to five record references | `THREE_SATCHEL` (*proposed*): a JSON list of `{type, id, label, path}`. A station offers "open here" for a type it declares; the shell's `record-link` providers resolve the path. No server store beyond the preference |
-  | Action prompt | The focused place's marks and labels | The layout and the door manifest |
 
-- **Preferences.** `THREE_HUD` is `full`, `minimal` (minimap, action prompt, sound) or `off`.
-  `THREE_MAP_ROTATE` turns the minimap with the camera. The HUD hides while the page window is open, except the
-  sound panel.
-- **Keys** are in the world's `moqui.keymap` scope ([§12](#12-movement-camera-and-physics)): M for the full map,
-  1 to 5 for the satchel, Enter for the action prompt.
-- **The minimap is generated, not drawn by hand.** A pure module turns a layout document into 2D shapes: the
-  walk grid's blocked cells as footprints, roads, water, doors, station anchors. It paints them once per space
-  and theme onto a 2D canvas in the pack's colors and glyphs ([§16](#16-theme-packs)), then draws markers over
-  that base at most ten times a second. It makes no second 3D render and costs no WebGL context. The same module
-  draws the minimap, the full map (M, or the gate's map table) and T1's village map, so none can drift from the
-  world. The atlas's SVG stays an illustration.
-- **What a marker may be.** The minimap draws only what this browser already holds: the door manifest (a street
-  door as open or shuttered), the viewer's space state (doorstep counts, rooms in session), the tracked item,
-  and presence records. Presence already sends a front-office viewer only veiled records for the back zone
-  ([§13](#13-presence)); the minimap draws no veiled record at all, and leaves a back zone blank for a viewer
-  the door manifest does not admit. It asks the server for nothing of its own.
-- **Indoors and in a venue** the same module draws the room plan or the seating plan from that space's layout.
-- **Phones.** Below 600 px the minimap is a compass button with the waypoint arrow, the tracker one line, the
-  satchel a drawer.
-- **Slots.** The HUD has named slots (beside the tracker, above the satchel, in the sound panel) and the
-  minimap takes extra marker layers; both are how a mod adds to it ([§17.2](#172-scripts)).
-- **Text twin.** Everything in the HUD is in the tray or the directory. The directory lists places nearest
-  first, which is the minimap as text.
+- **How much is shown** is `THREE_HUD`: `full`, `minimal` or `off`, which leaves the names and the menu.
+  `THREE_MAP_ROTATE` turns the small map with the camera.
+- **Keys** are the world's `moqui.keymap` scope ([§12](#12-movement-camera-and-physics)); 1 to 5 are for the satchel.
+- **The small map (the minimap) is generated, not drawn by hand.** One pure module (`js/pure/plan.mjs`) turns the layout
+  into 2D shapes and draws the map, the small map and the [plan](millrace-plan.svg) of the atlas, so none can drift from
+  the world. The small map paints them once onto a 2D canvas and draws its marks over that. It makes no second 3D render
+  and costs no WebGL context.
+- **What a marker may be.** The small map draws only what this browser already holds: the doors, what waits, the tracked
+  item, and presence records. Of a back zone's people a front-office viewer gets only veiled records
+  ([§13](#13-presence)); the small map draws no veiled record at all, and leaves a back zone blank for a viewer whom the
+  app does not admit. It asks the server for nothing of its own.
+- **Indoors and in a venue** the same module draws the room plan or the seating plan from that space's layout (P6, P8).
+- **Phones.** Below 600 px the small map is behind a compass button, the tracker one line, the satchel a drawer.
+- **Slots.** The HUD gets named slots (beside the tracker, above the satchel, in the sound panel) and the small map
+  extra marker layers; both are how a mod adds to it ([§17.2](#172-scripts)).
+- **Text twin.** Everything in the HUD is in the tray or the directory.
 
 ## 8. World data
 
 ### 8.1 Layout documents
 
-A space is one JSON document in a mod's `world/<worldId>/` directory ([§17.1](#171-the-directory)), owned by
-its component as code is. The shape, not final:
+A space is one JSON document in a mod's `world/` directory, owned by its component as code is. There are two kinds. The
+formats are written at the top of the modules that read and check them: `js/pure/layout.mjs` for the exterior and
+`js/pure/room.mjs` for a room. The town is `mod/millrace/world/exterior.json`, and a room is `<house>.json` beside it.
+In short:
 
 ```json
 {
-  "space": "accounting",
-  "kind": "interior",
-  "of": "Accounting",
-  "grid": { "cell": 1.0, "width": 16, "depth": 15 },
-  "pieces": [ { "piece": "desk-large", "at": [6, 0, 3], "turn": 90 } ],
+  "space": "counting", "kind": "interior", "version": 1, "of": "Accounting", "size": [16, 15],
   "zones": [
-    { "id": "front", "kind": "front", "area": [0, 11, 16, 4] },
-    { "id": "back", "kind": "back", "area": [0, 0, 16, 11], "screen": "Accounting",
-      "door": { "at": [8, 0, 11], "turn": 0 }, "glass": [ [2, 11, 6, 11] ] }
+    { "id": "front", "access": "front", "area": [0, 11, 16, 4] },
+    { "id": "back", "access": "back", "area": [0, 0, 16, 11] },
+    { "id": "close", "access": "bay", "area": [0, 0, 4.6, 3.4] }
   ],
-  "places": [
-    { "id": "cashier", "zone": "front", "kind": "counter", "area": [1, 12, 4, 2], "public": "billing" },
-    { "id": "receivables", "zone": "back", "kind": "station", "area": [1, 6, 4, 3],
-      "screens": ["Accounting/Receivables"], "create": true },
-    { "id": "index", "zone": "back", "kind": "index", "area": [12, 8, 3, 2] },
-    { "id": "close", "zone": "back", "kind": "secured", "area": [0, 0, 4, 3], "screens": ["Accounting/PeriodClose"],
-      "door": { "at": [4, 0, 2], "turn": 0 } }
+  "partitions": [ { "kind": "glass", "line": [[0, 11], [8.4, 11]] } ],
+  "portals": [ { "id": "staff", "from": "front", "to": "back", "at": [7.6, 11] } ],
+  "stations": [
+    { "id": "receivables", "zone": "back", "build": "receivables", "at": [0.95, 9.1], "size": [1.4, 2.1],
+      "face": "east", "screens": ["Receivables"], "create": true }
   ],
-  "anchors": [ { "id": "entry", "at": [8, 0, 14] } ],
   "decorations": [
-    { "id": "overdue", "place": "receivables", "kind": "amount", "look": "ruled-book", "at": [3, 0, 7],
-      "source": "accounting.summary", "value": "arOverdue", "screen": "Accounting/Receivables/Collections" },
-    { "id": "unmatched", "place": "banking", "kind": "stack", "look": "coin-tray", "at": [3, 0, 4],
-      "source": "accounting.summary", "value": "unmatched", "screen": "Accounting/Banking" }
+    { "id": "arOverdue", "station": "receivables", "kind": "amount", "look": "ruled-book", "reading": "arOverdue",
+      "at": [-0.55, 1.02, 0.2] }
   ],
-  "slots": [ { "id": "wall-east", "zone": "back", "area": [13, 2, 2, 5], "takes": ["station", "decoration"] } ],
-  "rooms": [ { "id": "meet", "zone": "front", "area": [12, 12, 3, 3], "room": "accounting-front" } ]
+  "counters": [ { "id": "invoices", "station": "cashier", "app": "Billing" } ],
+  "anchors": [ { "id": "entry", "at": [9.6, 13.8], "face": "north" } ]
 }
 ```
 
-- **Units are meters on a grid**, so pieces from modular kits snap together and the walk grid falls out of the
-  layout: a cell is walkable unless a piece or a wall covers it. A room is sized from its stations: about
-  16 × 12 for a staff house, 16 × 15 for a paired house with a 4 m front strip, and never the size of the house
-  drawn on the exterior. A door is a portal, so the two need not agree.
-- **A layout names no file.** `piece` is an identifier from the piece vocabulary and `kind` and `look` are a
-  decoration kind and one of its named looks ([§10](#10-functional-decorations)). The active theme pack maps
-  each to a model, a material and a motion ([§16](#16-theme-packs)), so the same layout draws in any pack that
-  fits its world.
-- **Stations.** A place of kind `station` is a piece of furniture for one step of the work. It lists the
-  screens whose books it holds, may offer the app's quick-create entries (`create`), and owns the decorations
-  that name it. A place of kind `index` is the cabinet with a book for every menu section, filled from
-  `menuData` for the viewer.
-- **Slots** are named areas where another mod's patch may add a station or a decoration ([§17.3](#173-lots-slots-and-generated-rooms)).
-  Nothing is added outside a slot.
-- **Zones** divide an interior into its front office and back office. A back zone names the app's root screen,
-  its door and the runs of wall that are privacy glass. Every place, decoration and room belongs to a zone.
-- **Enclosures.** A zone, a secured place and a meeting room are enclosures: walled, entered only by a door, and
-  each its own sound space ([§14.2](#142-distance-audio)). The exterior is the one open space.
-- **A door is a portal.** It has a spot on each side and is never drawn open. Using it moves the figure from one
-  spot to the other ([§12](#12-movement-camera-and-physics)).
-- **`screen` is a path under the apps root**, never a component location or a URL from elsewhere. **`public`** is
-  the name of a PASS app (`billing`, `support`), resolved to the site's own path for it.
-- **`source` is a name from the source registry** ([§10](#10-functional-decorations)); a layout never names a
-  service, an entity or a query.
-- **The exterior** is one document of kind `exterior` with terrain heights, buildings as places whose doors lead
-  to interior spaces, the lots held for buildings that arrive later, and the dome.
+- **Units are metres**, from the north-west corner of a room, and from a point in the middle of the town, with south
+  positive. The walk grid falls out of the layout. A room is sized from its stations: 16 × 15 for a paired house with a
+  front strip of about 4 m, 20 × 14 for the barn, about 16 × 12 for a plain staff house, and never the size of the house
+  in the street. A door is a portal, so the two need not agree.
+- **A layout names no file.** `build` names a function that draws the piece, `kind` and `look` are a decoration kind and
+  one of its named looks ([§10](#10-functional-decorations)). In a theme pack each can be mapped to another form
+  ([§16](#16-theme-packs)).
+- **Stations.** A station is a piece of furniture for one step of the work. It lists the sections of the app whose books
+  it holds, may offer the app's quick-create entries (`create`), and owns the decorations that name it. The titles come
+  from the user's own menu. The station of kind `index` is the cabinet with a book for every section.
+- **Zones** divide an interior into its front office, its back office and secured bays. Glass, solid wall and grille are
+  partitions between them. Every station, decoration and character belongs to a zone.
+- **Enclosures.** A zone, a bay and a meeting room are enclosures: walled, entered only by a door, and each its own
+  sound space ([§14.2](#142-distance-audio)). The exterior is the one open space.
+- **A door is a portal** with a spot on each side, and is never drawn open ([§12](#12-movement-camera-and-physics)).
+- **`screens` are sections of the app by their screen's name**, never a component location or a URL from elsewhere.
+  **`app`** of a counter is the name of a PASS app, resolved to a page of the site the installation names.
+- **`reading` is a key that a source answers** ([§10](#10-functional-decorations)); a layout never names a service, an
+  entity or a query.
+- **The exterior** holds districts, streets, squares, water, houses with their app, emblem and front, lots held for
+  buildings that arrive later, the works wall, objects, named routes and views. A house has a room when there is a
+  document of its id.
+- **Slots**, areas where another mod's patch may add a station or a decoration, are added with mods
+  ([§17.3](#173-lots-slots-and-generated-rooms)), and meeting rooms with [§14.1](#141-meeting-rooms).
 
 ### 8.2 Validation
 
-A layout that is wrong should fail a spec, not surprise someone in the world.
-`ironstone.three.LayoutServices.check#Layouts` (*proposed*) verifies for every document: each piece is in the
-vocabulary and every pack that fits the world maps it; each decoration kind and look is defined, with a
-directory sentence; each `screen` resolves to a screen and each `public` to a PASS app; every item's zone exists
-and contains it; each `source` is registered and each `value` is one the source declares; every place and anchor
-is reachable on the walk grid from the entry; areas do not overlap; a patch adds only inside a slot that takes
-its kind; identifiers are unique. One bad document, patch or mod is reported by name and the others still load.
+A layout that is wrong fails a spec and does not surprise someone in the world. The check of the exterior refuses a
+street narrower than its rule, a door that faces north, a house too near a street or another house, a door or an anchor
+the walk grid cannot reach, a landmark hidden from where it has to be seen, and a repeated id, number, emblem or app.
+The check of a room refuses a station nobody can walk to, a thing in another's place, and a kind, look or build nobody
+can draw; a server spec checks that every section, reading and page it names is there. The checks are the engine's own
+functions. One bad document is reported by name and the others still load. With mods,
+`ironstone.three.LayoutServices.check#Layouts` (*proposed*, P12) runs the same checks over every component's documents
+and patches.
 
 ### 8.3 Installation state
 
-Layouts are code. What an installation changes is little, and lives in entities (*proposed*, package
-`ironstone.three`):
+Layouts are code. What an installation changes is little. The component has no entity yet; each of these comes with the
+phase that uses it (*proposed*, package `ironstone.three`):
 
 | Entity | Holds |
 | --- | --- |
-| `WorldSign` | A sign place bound by an administrator to a dashboard panel or a playlist: `spaceId`, `placeId`, `definitionId`, `panelId`, `title` |
-| `WorldRoom` | A chat room bound to a place to meet: `chatRoomId`, then either `roomPlaceId` (a meeting room place in the town) or `worldId` (a venue to instantiate for it, [§14.3](#143-venues)), an optional `themeId`, and optionally the organization it is for. A place with no row has no meeting door |
-| `WorldModSetting` | Whether an installed mod is enabled, and its installation settings as JSON: `modId`, `enabled`, `settings` |
-| `WorldModState` | A small key-value store for mods that need no entity of their own: `modId`, `scopeEnumId` (world, space or user), `scopeId`, `stateKey`, `stateValue` (JSON, size-limited) |
-| `WorldSourceNormal` | The normal range an administrator sets for one reading, from which its levels are stepped: `sourceName`, `valueName`, scope fields, `lowValue`, `highValue` |
+| `WorldSign` (P6) | A sign place bound by an administrator to a dashboard panel or a playlist: `spaceId`, `placeId`, `definitionId`, `panelId`, `title` |
+| `WorldSourceNormal` (P6) | The normal range an administrator sets for one reading, from which its levels are stepped: `sourceName`, `valueName`, scope fields, `lowValue`, `highValue` |
+| `WorldRoom` (P8) | A chat room bound to a place to meet: `chatRoomId`, then either `roomPlaceId` (a meeting room place in the town) or `worldId` (a venue to instantiate for it, [§14.3](#143-venues)), an optional `themeId`, and optionally the organization it is for. A place with no row has no meeting door |
+| `WorldModSetting` (P12) | Whether an installed mod is enabled, and its installation settings as JSON: `modId`, `enabled`, `settings` |
+| `WorldModState` (P12) | A small key-value store for mods that need no entity of their own: `modId`, `scopeEnumId` (world, space or user), `scopeId`, `stateKey`, `stateValue` (JSON, size-limited) |
 
-A person's own state is preferences: `THREE_AVATAR` (figure and colors), `THREE_PLACE` (last world, space and
-anchor), `THREE_QUALITY`, `THREE_AUDIO`, `THREE_START`, `THREE_THEME`, `THREE_HUD`, `THREE_MAP_ROTATE`,
-`THREE_SATCHEL`, and `THREE_MODS` for the optional mods a person has turned off or on.
+Two settings are the installation's: `three@locked-doors` ([§9.2](#92-doors)) and `three@pass-site`, the one PASS site
+the counters open ([§11](#11-screens-in-the-world)).
 
-An installation's settings for a theme pack (accent color, banner image, town name) are a document at
+A person's own state is [preferences](../docs/Village.md#settings): how houses are named, where a door leads, how much
+lies over the town, Still world, the walk, the small map, and the last page used. *Proposed* beside them: `THREE_AVATAR`
+(figure and colors), whether and how one is shown ([§13](#13-presence)), `THREE_AUDIO`, `THREE_SATCHEL`, `THREE_THEME`,
+and `THREE_MODS` for the optional mods a person has turned off or on. Where the figure stood is kept per tab, and the
+level of detail in the browser, since both belong to a device.
+
+An installation's settings for a theme pack (accent color, banner image, town name) will be a document at
 `dbresource://three/theme/<themeId>/settings.json`, with the store's own revisions.
 
 Editing layouts in the installation (a world editor) is later. When it comes it writes an *installation mod*:
@@ -414,89 +424,80 @@ layouts and no scripts, and validated by the same service. There is no second st
 
 ### 8.4 Worlds
 
-A world is a set of spaces with one way in. It is declared by `world.json` beside its layouts:
+A world is a set of spaces with one way in. Millrace is the only one, and the engine knows its entry and its rooms from
+its layouts. With the first venue (P8) a world is declared by a `world.json` beside its layouts:
 
 ```json
 {
-  "world": "millrace",
-  "title": "Millrace",
-  "kind": "town",
+  "world": "millrace", "title": "Millrace", "kind": "town",
   "entry": { "space": "exterior", "anchor": "gate" },
-  "spaces": ["exterior", "accounting", "warehouse", "projects"],
-  "themes": ["millrace", "millrace-plain"],
-  "sound": "ambient",
-  "capacity": 50
+  "themes": ["millrace"], "sound": "ambient", "capacity": 50
 }
 ```
 
 | Kind | Instances | Bound to | Entered with |
 | --- | --- | --- | --- |
-| `town` | One per installation; its instance is its world | The apps, through places with screens | The world grant ([§9.1](#91-the-world-grant)) |
+| `town` | One per installation; its instance is its world | The apps, through houses and stations | The world grant ([§9.1](#91-the-world-grant)) |
 | `venue` | One per chat room that names it in `WorldRoom`; the instance is the `chatRoomId` | That room's call | The right to join that call ([§14.3](#143-venues)) |
 
-- **The engine holds one world at a time.** Entering another disposes the scene and keeps the cached kits and
-  libraries. `moqui.three.enter(worldId, instanceId)` replaces the argument-less form of [§5](#5-rendering-core).
-- **A world's URL.** `/qapps/village` is the town. `/qapps/venue/<chatRoomId>` is a venue instance.
-  The two sibling screens share the page window, HUD and directory components. The active world supplies their data.
+- **The engine holds one world at a time**, on one canvas. The street stays as it is while a person is in a room, so
+  stepping out is immediate; a room is given back on leaving. Entering another world disposes the scene and keeps the
+  kits and the libraries, and `enter` then takes the world and the instance.
+- **A world's URL.** `/qapps/village/Town` is the town. `/qapps/venue/<chatRoomId>` is a venue instance. The two sibling
+  screens share the page window, HUD and directory components. The active world supplies their data.
 - **Presence and sound are keyed by world instance and space**, so two meetings in the same venue template
   never see or hear each other.
 - **Themes.** A world lists the packs that fit it. A pack fits when it maps every piece and look the world's
   layouts use; validation checks it.
-- **Where a person was.** `THREE_PLACE` records the last place per world. Leaving a venue returns to the place
-  in the town, or to the screen, that the person came from.
-- **Which worlds exist** is whatever the enabled mods declare. mr-three ships `millrace` and four venues
+- **Where a person was.** Leaving a venue returns to the place in the town, or to the screen, that the person came from.
+- **Which worlds exist** is whatever the enabled mods declare: `millrace` and four venues
   ([design-world-venues](design-world-venues.md)).
 
 ## 9. Authorization and locked doors
 
-Three layers, each the answer of a check that exists or is ordinary security data:
+Three layers, each the answer of a check that exists or is ordinary security data. What each answer is made of, request
+by request, is in the [attack surface](../docs/security/Attack-Surface-Apps-THREE.md).
 
 | Layer | Opens | Decided by |
 | --- | --- | --- |
-| The world grant | The exterior, every front office, the general meeting rooms | Membership of the world's user group |
-| An app's authorization | That building's back office | The app root screen's own artifact authorization, as in the 2D apps |
-| A section's authorization | A secured area inside a back office | The section screen's authorization or permission |
+| The world grant | The exterior, every front office, the general meeting rooms | Membership of the world's user group, and being staff until visitors are let in |
+| An app's authorization | That building's back office | The app's place in the user's own menu, as in the 2D apps |
+| A section's authorization | A secured bay inside a back office | The section's place in that menu, and its permission |
 
 ### 9.1 The world grant
 
-- **A user group of its own**, `THREE_WORLD_USERS` (*proposed*), with an artifact group `THREE_WORLD` over the
-  village screen and the town's services. Nobody is in it by default except administrators. An administrator
-  adds people in System › Access (Groups), the same screens that manage every other group.
-- **Internal and external users alike.** A member of staff needs the grant to enter. So does a PASS public
-  account (a customer, a supplier contact, a community member), which otherwise holds only the all-users group.
-  The grant is a framework user group, not a PASS site role, because the world is not a site.
-- **It opens no app.** With only the grant a person can walk the exterior, enter front offices, use general
-  meeting rooms they are a member of, and see locked doors. Everything else needs what it needed before.
-- **Checked by the server**, on the village screen, on town services and on joining town presence. The venue screen, venue services and venue presence check admission to the named call.
+- **A user group of its own**, `THREE_WORLD_USERS`, with two things: the artifact group `THREE_WORLD` over the village's
+  screens and services, and the permission `THREE_WORLD_ENTER`, which services check. Nobody has it by default except
+  administrators. It is given in Admin › Access, the same place that manages every other group.
+- **It hands nothing on.** The village's screens and transitions are granted by name with `inheritAuthz` N, so an app's
+  service called from one is refused by the framework. A service that inherited the world grant would pass for a user
+  without the app and would lose the app's row filters for everyone else. A service that reads an app's data is
+  therefore never a member of `THREE_WORLD`.
+- **It opens no app.** With only the grant a person can walk the exterior, enter front offices, use general meeting
+  rooms they are a member of, and see closed doors. Everything else needs what it needed before.
+- **Staff now, visitors later.** The entry check refuses external users, project clients and accounts without an
+  organization. With the visitors' phase (P10) a PASS public account (a customer, a supplier contact, a community
+  member) can hold the grant too, after a security review of its own. The grant is a framework user group, not a PASS
+  site role, because the world is not a site.
+- **Checked by the server**, on the village screen before any screen or transition under it runs, in its services, and
+  later on joining town presence. One script (`script/Entry.js`) decides all of it, the menu and the boot script
+  included. The venue screen, venue services and venue presence check admission to the named call.
 
 ### 9.2 Doors
 
-- **The door manifest.** `ironstone.three.WorldServices.get#Doors` (*proposed*) takes a space and returns, for each
-  zone, door and place with a `screen`, one of `open`, `locked` or `absent`. It asks
-  `ec.artifactExecution.isPermitted` for the screen as the current user, the same question the menu asks. The
-  client only draws the answer; a locked door is also refused by the server if someone forces it, because opening
-  it is a request for the real screen. A place with a `public` app is `open` when the installation's PASS site
-  offers that app and `absent` otherwise.
-- **Why a new call.** `shellData` and `menuData` leave out what a user may not view, deliberately: they do not
-  reveal which screens exist. The manifest reveals exactly the doors the layout declares and nothing else.
-- **What a lock reveals, and the setting for it.** A locked door tells a person that an app or a section exists.
-  The back-office door of a building is always drawn: the building itself already says the division exists. For
-  secured areas inside a back office, an installation that prefers silence sets `three_locked_doors` to `hide`,
-  and an area the person may not open is drawn as plain wall (`absent`). Doors inside a back office are evaluated
-  only for someone who may enter it.
-- **Menu conditions.** Some sections are shown by an expression rather than by authorization (a `menu-include`
-  with a permission check, as Sales' Settings has). A place for such a section names the same permission in its
-  layout, and the manifest evaluates it; otherwise its door would open onto an empty screen.
-- **Three looks from three answers.** The manifest's answers do not change; what is drawn does. A building's
-  street door that is `open` has open shutters and a painted door. One that is `locked` is *shuttered*: closed
-  shutters, a plain door, and on selection the app's name and who grants access. Only a secured area inside a
-  back office the person has entered is drawn with a lock. So someone with one app sees one open house and a
-  quiet street. `absent` is plain wall, as before.
-- **The works wall** is a place of the exterior with an arch on each lane that enters it. The arches are
-  `open` together when any building inside is, and shuttered otherwise; the wall has no authorization of its
-  own.
-- **Stations.** A station lists several screens. Each of its books is `open`, `locked` or `absent` on its own,
-  and a station with no open book is drawn covered.
+- **Doors come from the menu.** `script/Doors.js` works out which apps are open to the user as the App List does, from
+  the menu under `/apps` as that user. So menu conditions apply, and the world grant cannot answer for an app. The
+  client only draws the answer; forcing a closed door is a request for the real screen, which the server refuses.
+- **Three answers:** open; shuttered, when the app is installed but not open to this user; and a garden, when it is not
+  installed or is hidden from the menu
+  ([what each tells the browser](../docs/security/Attack-Surface-Apps-THREE.md#what-a-door-says)). A shuttered house
+  says "Not open to you" and never why, which grant or who gives it. So someone with one app sees one open house and a
+  quiet street. An installation that prefers silence sets `three@locked-doors` to `hide`, and each becomes a garden.
+- **The works wall** has an arch on each lane that enters it. The arches are open together when any building inside is;
+  the wall has no authorization of its own.
+- **Inside a house** the same rule goes on. A station has the books of those sections that are in the user's menu. One
+  with no section left is a plain covered shape without a name, and so is a secured bay that is not theirs; only a bay's
+  door is drawn with a lock. Sections and bays are worked out only for someone who has the app.
 
 ### 9.3 Front office, back office and the glass
 
@@ -506,394 +507,417 @@ The privacy window is a rule about data first and a material second. What a brow
 | --- | --- | --- |
 | People in the back | Plain figures: a position, moving or still. No identity, figure style, name or status | In full |
 | People in the front | In full, under the identity rules of [§13](#13-presence) | In full, through a tinted pane |
-| Back-office decorations | The static piece as a plain shape. No level, color or text, because no state is sent | In full |
+| Back-office stations and decorations | A plain shape: its form, place and size. No title, level, color or text | In full |
 | Back-office screens and signs | Nothing | In full |
 | Sound | None passes | None passes ([§14.2](#142-distance-audio)) |
 
-- **The server keeps the glass.** The presence relay sends a front-office member only veiled records for
-  back-office figures, and space state returns nothing for back-zone sources to someone not authorized for the
-  app. A modified browser sees shapes behind the glass and nothing more.
-- **The renderer draws it.** For a viewer in the front, the glass is a frosted pane and what is behind it is
-  drawn in one flat tone at reduced contrast. For a viewer in the back, it is a mostly clear pane with a visible
-  tint and pattern, so it reads as a privacy window from both sides. Which look is used follows the viewer's own
-  authorization, not where their camera is.
-- **"Things happening"** behind the glass are veiled people and static furnishings. Data-driven movement is visible only inside its authorized zone. An installation may set the glass opaque.
-- **A back office with no front** has no glass unless its layout gives it a lobby; its front door is the locked
-  one.
+- **The server keeps the glass.** It cuts the room's layout to what the user may see before it is sent
+  (`script/RoomCut.js`), and answers no reading of a back zone to someone without the app. Presence will send a
+  front-office member only veiled records of back-office figures. A modified browser sees shapes behind the glass and
+  nothing more.
+- **The renderer draws it.** For a viewer in the front, what is behind the pane is drawn in one flat tone. For a viewer
+  in the back, it is a mostly clear pane with a visible tint, so it reads as a privacy window from both sides. Which
+  look is used follows the viewer's own authorization, not where their camera is.
+- **"Things happening"** behind the glass are veiled people and static furnishings. Data-driven movement is visible only
+  inside its authorized zone. An installation may set the glass opaque (*proposed*).
+- **A house without a front** is the staff's alone: nobody else goes in, and the server says of its room what it says of
+  one that does not exist.
 
 ### 9.4 What is secret and what is not
 
-- **Art is not secret; state is.** Kit files and layouts are static files, served to any signed-in user. They show
-  a generic accounting office, not this company's accounts. Everything that reflects data comes from services
-  that run as the person and apply their authorization, organization filters included.
-- **Front offices show a person their own business.** A front-office decoration ("your unpaid invoices") reads
-  the same Mantle services the PASS page reads, as the person, so it shows what that page would show them.
-- **Organization.** The world calls the same services the screens call, after the same
-  `mantle.party.PartyServices.setup#UserOrganizationInfo`, so a member of staff sees their organizations' state
-  and no other. Rooms for an organization are offered to its members ([§14](#14-audio-and-meetings)).
+- **Art is not secret; layouts and state are not public.** The engine and the kits are static files, readable without
+  sign-in, and show a generic accounting office. Layouts are read by the server and sent cut to the user. Everything
+  that reflects data comes from services that run as the person and the app that owns them, organization filters
+  included.
+- **Front offices show a person their own business** (P10). A front-office decoration ("your unpaid invoices") reads
+  through the PASS operation its page uses, not through the access gate: a PASS screen asks for no sign-in, so no screen
+  check can guard a customer's reading, and the operation decides what a customer may see.
+- **Organization.** The village runs `mantle.party.PartyServices.setup#UserOrganizationInfo` first, as the apps do, so a
+  member of staff sees their organizations' state and no other. A source of an app that sets up a scope of its own, as
+  Commerce does for a store's staff, makes that call itself. Rooms for an organization are offered to its members
+  ([§14](#14-audio-and-meetings)).
 
 ## 10. Functional decorations
 
-- **The source registry.** A source name maps to a service and the values it exposes. Sources are of two
-  sorts. A room's readings come from its app's own Home service: `accounting.summary` is
-  `ironstone.accounting.HomeServices.get#Summary`, `warehouse.home` is
-  `ironstone.warehouse.HomeServices.get#Home`, `insights.attention` is the Survey loft's own
-  `ironstone.insights.RegistryServices.get#Attention`. Readings that belong to the world rather than to one
-  room come from services mr-three writes for the purpose ([§10.1](#101-world-state-services)). Beside them are
-  `shell.counts` (`org.moqui.ui.ShellServices.get#ShellCounts`) and one generic `dashboard.panel` over
-  `org.moqui.report.ReportServices.render#Dashboard` for signs. The registry is assembled from the `sources` of
-  every enabled mod's `mod.json` ([§17.2](#172-scripts)): mr-three's own mods declare the ones above, and a
-  component with an app of its own declares its Home service and its world-state services the same way. An entry names the
-  service, the values it may expose with their units, the scope it is read under, the screen whose
-  authorization guards it, and the zone kind it belongs to. Sources are declared in component files; a browser
-  never supplies a service name.
-- **Decoration kinds.** A decoration binds a value to a *kind*, which is a data contract and a way of drawing:
-  stack, amount, level, balance, progress, time left, trend, flag, slips, pegs, tray, bell and model
-  ([the atlas](design-world.md#decoration-kinds)). A kind is defined once, by `mod/core` or by another mod, as
-  a declaration (the values it takes, its states, its directory sentence as a template) and a client renderer.
-  The server needs only the declaration, so the directory and `tui` render a kind they have never drawn. The
-  theme pack supplies each kind's looks: which pieces make a "sling" or a "coin tray".
-- **One call per space.** `ironstone.three.WorldServices.get#SpaceState` (*proposed*) runs each source the space uses
-  once, as the current user, and returns per source a state and its values:
+- **One access gate.** Every source is declared on the root of the app that owns the data, by a small `screen-extend`:
+  its name, its service and the screen that guards it. The framework leaves out one whose screen does not open for the
+  user and runs the rest in the frame of that screen, with that app's grant and row filters; one that names no screen is
+  refused.
+
+  ```xml
+  <world-source name="accounting.door.bills" service="ironstone.three.DoorSources.get#AccountingBills"
+          screen="Accounting/Payables/Bills" sequence="10"/>
+  ```
+
+  A name is `<app>.<place>.<what>`, where the place is `door`, `room` or `street`. The services shape an app's answer
+  into readings and are never remote. A browser never supplies a service name. Acts are declared the same way
+  ([§11](#11-screens-in-the-world)), and a component with an app of its own adds its sources so
+  ([what waits at a door](../docs/Village.md#what-waits-at-a-door)).
+- **A reading** has a key, a kind, a state, a value with its unit, the time it was made, and the screen and parameters
+  that open what it counted. Its sentence is made once, on the server, and is the same on the card, in the live region
+  and in the room as text.
+- **Decoration kinds.** A decoration binds a reading to a *kind*, which is a data contract and a way of drawing. Eight
+  are built, those the first three rooms use: stack, amount, slips, flag, time left, progress, level and model. Balance,
+  trend, pegs, tray and bell come with P6 ([the atlas](design-world.md#decoration-kinds)). A kind has named *looks*,
+  such as a sling or a ruled book.
+- **One call per space.** `ironstone.three.SpaceServices.get#SpaceState` runs each source of a room once, as the current
+  user, `get#Baskets` those of the doors and `get#Readings` those of the street. Each reading has a state:
 
   | State | Meaning | Drawn as |
   | --- | --- | --- |
-  | `ok` | Values, with an as-of time | The decoration at its level |
-  | `zero` | The source answered and there is nothing | The decoration empty, tidy |
-  | `missing` | The source has no such value for this installation | The decoration absent |
-  | `withheld` | This person may not read it | Covered: a cloth, a closed lid, a shuttered sign |
-  | `stale` | The last good answer is older than its limit | The last level, with a dusty or faded look |
-  | `failed` | The source failed | A "being repaired" look; the error is logged, never shown as a value |
+  | `ok` | A value, with an as-of time | The decoration at its level |
+  | `zero` | The source answered and there is nothing | The decoration empty, tidy, with a seal |
+  | `missing` | There is no such value, or a facility or an organization has to be chosen first; a note says which | The decoration absent |
+  | `withheld` | This person may not read it | Covered |
+  | `stale` | The source fails and the last answer is known | The last level, in a dust sleeve with a small clock |
+  | `failed` | The source failed and nothing is known | A "being repaired" look; the error is logged, never shown as a value |
 
-  These are the states BOSS's dashboard widgets already distinguish
-  ([design-crosscut](../../mr-boss/plan/design-crosscut.md)). One failing source does not fail the call.
-- The accounting summary binding projects `summary.arOverdue` and its currency for the selected organization and the Home AR-reader condition. PASS inserts use the same site authority, session and operation as the actual public page. Until that adapter is available the place opens the real page.
-- **State follows the zone.** A source used only by back-zone decorations is not run for someone who is not
-  authorized for the app, and nothing is returned for it, not even `withheld`: through the glass there is no
-  state to draw ([§9.3](#93-front-office-back-office-and-the-glass)).
-- **Mapping to a level.** `steps` turn a number into a level (a stack of 0, 1, 2 or 3 crates), a status into a
-  flag, a date into an hourglass. The steps for a count come, in order, from the source's own condition where
-  it returns one, from the `WorldSourceNormal` range an administrator set for that reading and scope, and from
-  the kind's defaults in the theme pack. The exact value is always on the label.
-- **Two marks belong to the data, never to the business.** Stale and failed describe the *reading*. A business
-  failure (a failed batch, a failed check, a bounced delivery) is an `ok` reading with its own value and look.
-  The age of work is a time-left decoration. Validation refuses a look that reuses the stale or failed marks.
-- **Street readings are per viewer.** Each browser draws its own scene, so an exterior decoration is bound and
-  read exactly as an interior one is: as the viewer, under their scope, with `withheld` or nothing for everyone
-  else. The exterior is read with `shell.counts` and one call to mr-three's own street service
-  ([§10.1](#101-world-state-services)). No app's Home service runs because someone is standing in the street,
-  and nothing on the street depends on a person having access to Insights.
-- **Refresh.** On entering a space, then once a minute while in it, and at once when a `shellCounts` push says
-  something changed. Home services are not cheap, so each answer is cached for the interval under the viewing user, source and its effective scope (organization, site, facility, store or selected record). Discard an old reading on a scope or permission change.
-- **Signs.** A sign bound in `WorldSign` shows a dashboard panel's value, title and as-of time drawn to a canvas
-  texture; selecting it opens the dashboard. A panel the person may not read comes back "Not available" from the
-  report service, which is the `withheld` state.
-- **The dome** in the town is the sky and the far limit and carries no reading. A presentation is shown on the
-  screens of a venue ([§14.3](#143-venues)), to people who joined that meeting. A dashboard anywhere in the
-  world is sign-style number cards only: the browser cannot paint a DOM dashboard onto a texture.
+  BOSS's dashboard widgets distinguish the same states ([design-crosscut](../../mr-boss/plan/design-crosscut.md)). One
+  failing source does not fail the call.
+- **State follows the zone.** A source used only by back-zone decorations is not run for someone without the app, and
+  nothing is returned for it, not even `withheld`: through the glass there is no state to draw
+  ([§9.3](#93-front-office-back-office-and-the-glass)).
+- **Mapping to a level.** A stack has three steps, for up to 4, up to 19 and more, and never shows an exact number. A
+  status becomes a flag, a date an hourglass. The exact value is always on the label. With P6 the steps come, in order,
+  from the source's own condition where it returns one, from the `WorldSourceNormal` range an administrator set for that
+  reading and scope, and from the kind's defaults.
+- **Two marks belong to the data, never to the business.** Stale and failed describe the *reading*. A business failure
+  (a failed batch, a failed check, a bounced delivery) is an `ok` reading with its own value and look. The age of work
+  is a time-left decoration. Every state and look differs from every other by shape or text, never by color alone. The
+  check of a pack or a mod (P12) refuses a look that reuses the two marks.
+- **Street readings are per viewer.** Each browser draws its own scene, so an exterior decoration is bound and read
+  exactly as an interior one is: as the viewer, under their scope, with nothing for everyone else.
+- **Each reading has its own interval.** A count is asked again after a minute, a dear one after five, and a few after
+  ten. It is asked at once when a `shellCounts` push says something changed and when the person comes back from a page,
+  and never while a page lies over the world or the window is not seen. What takes long to work out, such as the checks
+  of the period close, is read only as one goes in.
+- **Kept answers are shared per user and scope** (`Kept.js`): the organization, facility, groups, permissions, language
+  and time zone are in the key, so a change of any of them counts anew. The gate is asked before a kept answer is given.
+  A session narrowed for an agent or a token shares none
+  ([what is kept](../docs/security/Attack-Surface-Apps-THREE.md#what-is-kept)).
+- **Signs** (P6). A sign bound in `WorldSign` shows a dashboard panel's value, title and as-of time drawn to a canvas
+  texture; selecting it opens the dashboard. A panel the person may not read comes back "Not available" from the report
+  service, which is the `withheld` state.
+- **The dome** in the town is the sky and the far limit and carries no reading. A presentation is shown on the screens
+  of a venue ([§14.3](#143-venues)), to people who joined that meeting. A dashboard anywhere in the world is sign-style
+  number cards only.
 
 ### 10.1 World-state services
 
-Some state belongs to the world, not to one room: what waits at each door, how much stands at each handoff of a
-trade route, what day it is in town, the few readings on the ridge. No app's Home service answers these, and
-the nearest existing answers are Insights' attention registry and flow maps. Those are one app's internals:
-they need Insights access, they do more than the street needs, and the street should not stop working for
-someone who has one app. So mr-three has services of its own for world state that comes from the database.
+Some state belongs to the world, not to one room: what waits at each door, how much stands at each handoff of a trade
+route, what day it is in town, the few readings on the ridge. The owning apps answer it, each for its own part, and
+mr-three's own services only join what spans apps.
 
-- **One call for the street.** `ironstone.three.WorldStateServices.get#Street` (*proposed*) returns, for the
-  viewer in their scope, the five parts below. Each part and each entry in it has its own state, and one that
-  fails leaves the rest in place.
+- **What waits at a door** is a basket on the step of each open building. A basket holds one or more parcels, each a
+  count with the list it opens. The source calls the count or find service that the app's own list calls, with the same
+  parameters; where an app had none, one was added to that app. So there is no second copy of a rule, and the app's
+  access and filters apply. What each door counts is in the
+  [building sheets](design-world-buildings.md#what-waits-at-each-door). A building where nothing countable is recorded
+  has an empty step.
+- **The rest of the street** comes with P6, in one call beside the baskets, in which one part that fails leaves the
+  others in place:
 
   | Part | Holds | Read from |
   | --- | --- | --- |
-  | `doorsteps` | Per building whose door is open to the viewer: a count of what waits for them there, an optional overdue part, and the screen and parameters that list exactly those rows | One doorstep service per building |
-  | `handoffs` | Per stop of the two trade routes the viewer may read: a count and its list | One handoff service per stop, named in the `millrace` world's route file |
-  | `jobs` | The first few unassigned items in the viewer's own queues, each with its record link | One job-board service per app that has queues: Customer Service and Maintenance at first |
-  | `day` | Whether today is a holiday at the viewer's facility, and the events of today they may read | Mantle's calendar and work-effort entities |
-  | `terrace` | The active organization; the open period's checks passed and blocking, and its end date; the readiness checks not ready | Scope selection; `mantle.ledger.CloseServices.get#Checklist`; `org.moqui.admin.ReadinessServices.get#Overview`, each only for a viewer it answers |
+  | `handoffs` | Per stop of the two trade routes the viewer may read: a count and its list | One source per stop, of the app that owns it; mr-three joins them to a route. The stops are data in the layout, so a route can gain one without engine work |
+  | `jobs` | The first few unassigned items in the viewer's own queues, each with its record link | One source per app that has queues: Customer Service and Maintenance at first |
+  | `day` | Whether today is a holiday for the viewer's organization, and the events of today they may read | Mantle's working schedules and work efforts |
+  | `terrace` | The active organization; the month to close as an hourglass; the readiness checks not ready | Scope selection; the latest month that is over and not closed; `org.moqui.admin.ReadinessServices.get#Readiness` with `state` `notReady`, each only for a viewer it answers |
 
-- **A doorstep service** implements `ironstone.three.WorldStateInterfaces.get#Doorstep` (*proposed*): in, the
-  scope (organization, facility, store as the app uses them); out, `count`, `overdueCount`, `screen`,
-  `parameters`, `asOf`. mr-three writes one for each BOSS and framework app, in
-  `service/ironstone/three/state/`. A component with an app of its own writes its own and names it on its lot
-  ([§17.2](#172-scripts)). What each one counts is in the [building sheets](design-world-buildings.md#what-waits-at-each-door).
-- **A handoff service** has the same shape for one stop of a route: orders approved and waiting to be picked,
-  shipments packed and not yet invoiced, and so on. The stops are data in the `millrace` world, so a route can
-  gain a stop without engine work.
-- **The rules every world-state service keeps:**
-  1. *It reads as the viewer.* After `mantle.party.PartyServices.setup#UserOrganizationInfo`, with the same
-     organization, facility and store filters the app applies. It is not called for a building whose door the
-     manifest does not open, and it checks the owning screen's authorization itself as well.
-  2. *It counts and nothing else.* No write, no status change, no business rule. It decides nothing an app
-     decides.
-  3. *It mirrors a named list.* Its description names the app screen and filter whose rows it counts, and it
-     returns that screen and those parameters, so selecting the basket opens the same rows. A count that cannot
-     be opened as a list is not offered.
-  4. *It is checked against that list.* A regression spec asserts, on the demo data, that the count equals the
-     list's row count for the same user and scope ([§19](#19-testing)). This is what keeps a query owned by
-     mr-three from drifting away from the app it describes.
-  5. *It says why a value is absent.* It returns one of the six states with its scope and as-of time, never a
-     bare null, which the adapted Home services cannot always do ([the atlas](design-world.md#6-functional-decorations)).
-  6. *It is cheap.* An indexed count through an entity or a view, with no rendering and no per-row work. The
-     street call has a time budget; a part that exceeds it answers `stale` from the cache or `failed`, alone.
-  7. *It depends on Mantle and the framework, not on Insights.* The Survey loft still reads Insights' own Home,
-     as any room reads its app.
-- **Caching and refresh** are those of every source: per viewer, source and scope, for the interval, dropped
-  on a scope or permission change, and refreshed at once when a `shellCounts` push arrives.
-- **Where a custom service is right in a room too.** The default for a station stays its app's Home service,
-  which keeps the room and the app's own Home in step. A world-state service replaces it for a reading only
-  where the Home service is too heavy for a once-a-minute refresh, has the wrong shape, or cannot say why a
-  value is missing. The same seven rules apply.
+  The close checklist is not read for the street: it needs a period and runs every check. It is read in the counting
+  house's Period Close bay.
+- **The rules every such service keeps:**
+  1. *It reads as the viewer, through the gate.* It runs in its app's frame with that app's organization, facility and
+     store filters, and not at all for a building that is not open to them.
+  2. *It counts and nothing else.* No write, no status change, no business rule. It decides nothing an app decides.
+  3. *It opens what it counted.* It returns the app's screen and the parameters that list exactly those rows. A count
+     that cannot be opened as a list is not offered.
+  4. *It is checked against that list.* The specs `BasketLists` and `RoomLists` compare each count with the page it
+     opens, for the same user and scope ([§19](#19-testing)).
+  5. *It says why a value is absent.* It returns one of the six states with its scope and as-of time, never a bare null.
+  6. *It is cheap, or it is kept longer.* A count uses the find's own total and asks for one row; a dearer one has a
+     longer interval. The street call has a time budget: a part that exceeds it answers `stale` or `failed`, alone.
+  7. *It depends on the owning app and the framework, not on Insights.* Insights' attention registry and flow maps are
+     one app's internals; the Survey loft reads them, as any room reads its app.
+- **Rooms follow the same rules.** A station reads its app's Home service where that is cheap and says enough.
 
 ## 11. Screens in the world
 
 | Distance | What is shown | How |
 | --- | --- | --- |
-| Far | A summary: a number, a level, a status | Canvas-texture text and code-built pieces from space state |
-| Near | The object reacts: a book opens, a sign turns | Animation, then the window |
-| Open | The real screen | The page window of [§7.2](#72-how-it-sits-in-the-page), framed in the style of what was opened |
+| Far | A summary: a number, a level, a status | Names and counts in the page, and code-built pieces from space state |
+| Near | The station's card: its readings as sentences, its books, its blank slips | Page content over the world |
+| Open | The real screen | The page window of [§7.2](#72-how-it-sits-in-the-page) |
 
-- **One mechanism.** Books, signs, desks and doors all end in the page window at a real URL. They differ in the
-  path they open and the emblem on their shared brass-cornered frame.
-- **Front-office places open PASS pages.** PASS screens are server-rendered pages in the public site's own shell,
-  not screens of the `/qapps` client, so they cannot load into the page as a BOSS screen does. The window shows
-  them in a frame of the PASS page itself, with the same border. PASS pages refuse framing today
-  (`frame-ancestors 'none'`), so PASS must allow the village's own origin for them (N10). N10 is a
-  response-header change and ships with the front offices in T3, so the first front office does not throw its
-  visitor out of the world. A site whose policy forbids framing opens in a new tab.
-- **Acts with a real effect** are few and explicit. One rule governs them: an act in the world may travel, open
-  a screen, start a draft, or change the person's own reversible state. Anything that posts, pays, approves,
-  receives or ships is finished in the real form. Each act is an entry in the `actions` of a mod's `mod.json`
-  ([§17.2](#172-scripts)), naming the owning app's service, the place kinds that may offer it and whether it
-  asks for confirmation. The village screen's one `run#Action` transition (*proposed*) looks the act up by
-  name, checks the place is one the viewer may use, and calls the service as the viewer, which makes its own
-  permission checks. mr-three holds no business rule and bypasses none. The first acts are in
-  [the atlas](design-world.md#acts-with-a-real-effect).
+- **One mechanism.** Books, signs, desks and doors all end in the page window at a real URL.
+- **A station is what a person selects first**, not a single book: on a phone a book is a few pixels wide. Its card
+  lists its books, readings and slips, and serves keyboard and screen reader users too. With a mouse a book can also be
+  picked itself.
+- **A door opens the app** for someone who may use it, and offers "Go in" second; `THREE_DOOR` turns that round. So a
+  room is a choice, and opening an app takes no more steps than from the app list. Anyone else enters the front office,
+  where the building has one.
+- **Counters open PASS pages in a new tab** until the visitors' phase. The page is of the one site that
+  `three@pass-site` names, and only while it is published; without a site the counter is closed. PASS screens are
+  server-rendered pages in the site's own shell, often on a host with its own sign-in, and refuse framing
+  (`frame-ancestors 'none'`). With P10, PASS names the origins that may frame it (N10), none by default and never for
+  its sign-in, account security or payment pages, and a counter then opens its page in the window, with a new tab
+  wherever a site does not allow it.
+- **Acts with a real effect** (P6) are few and explicit. One rule governs them: an act in the world may travel, open a
+  screen, start a draft, or change the person's own reversible state. Anything that posts, pays, approves, receives or
+  ships is finished in the real form. Each act is declared as a source is, on the root of the app that owns it, with its
+  service and the screen that guards it (N19). It runs as a change in that app, so a user who may only view the app is
+  refused, and the service makes its own permission checks. The village screen's one `run#Action` transition
+  (*proposed*) looks it up by name and checks that the place is one the viewer may use. mr-three holds no business rule.
+  The first acts are in [the atlas](design-world.md#acts-with-a-real-effect).
 - **Create.** A station with `create` shows a blank slip for each `quick-create` entry of the app's shell
   providers that `org.moqui.ui.ShellServices.offer#QuickCreate` offers the viewer. Selecting one opens that
   entry's own screen in the window.
-- **Small panels in place.** A notice board or a room's sign may show a panel screen (the tray's Today, a room's
-  roster) in a float or a small anchored panel, using `m-dynamic-container` as the tray does. Whether links
-  inside stay inside is the screen's behavior; mr-three uses this only with panel-archetype screens made for it.
+- **Small panels in place.** A notice board or a room's sign may show a panel screen (the tray's Today, a room's roster)
+  in a float or a small anchored panel, using `m-dynamic-container` as the tray does. A link inside one opens the page
+  window, which is what the village wants.
 - **Not done: DOM in 3D perspective.** Projecting live screens onto surfaces with CSS 3D transforms blurs text,
   breaks focus and input on phones, and makes a working screen worse. A screen in use is always flat and framed.
 
 ### 11.1 Specialist stations and Assist
 
-A specialist's station is a place with a proposed `agentId` binding and a separate ordinary screen opener. The directory and the world resolve **Ask** through the same authorized place. Reuse Assist’s offered-agent list and new-conversation agent selection. A small shell hook must select an offered specialist and open the drawer with the authorized station context. The mod loader recognizes a specialist by a `station.json` directly inside a named child directory of the mod. It describes the place, body piece and poses. The role brief is the sibling `AGENT.md`. Each definition points its `instructionsLocation` at that file, `component://mr-three/mod/cast/<name>/AGENT.md` for the seven mr-three ships. Specialist files are server-side. Assist resolves the requester's Constitution for each new run and retains its snapshot through a pause. Read/navigation tools run as the viewer. Recheck zone and source grants when resuming away from the station. A PASS record needs a site-scoped read adapter or a link into the real page. Local speech poses reflect the viewer’s conversation only. [Cast, bindings and limitations](design-world-agents.md)
+The seven specialists' briefs are in `mod/cast/<name>/AGENT.md` and are never served. Tallystick, Counterfoil and
+Touchmark stand in the first three rooms, and the Brass Swallow and Hai Ikthiss in the street, each with a card and
+links to ordinary screens. They do not speak yet; that is P11.
+
+A specialist's station then gets an `agentId` binding (*proposed*) beside its ordinary links. The directory and the
+world resolve **Ask** through the same authorized place. It reuses Assist's list of offered agents and its choice of an
+agent for a new conversation. A small shell function must open the drawer at an offered specialist with the station's
+context, and agents must be offered per user (N18): today every agent of the drawer is offered to everyone who may use
+Assist. Each definition points its `instructionsLocation` at its brief. Assist resolves the requester's Constitution for
+each new run and keeps its snapshot through a pause. Read and navigation tools run as the viewer. Zone and source grants
+are checked again when a conversation is resumed away from the station. A PASS record needs a site-scoped read adapter
+or a link into the real page. Local speech poses reflect the viewer's conversation only. A mod declares a specialist by
+a `station.json` beside its brief. [Cast, bindings and limitations](design-world-agents.md)
 
 ## 12. Movement, camera and physics
 
-- **Camera.** High third person: behind and above the figure, pitched down about 50 degrees, with zoom between a
-  close view and one that takes in a district. Drag or Q and E rotate. Interiors have no roof and low near walls,
-  so the camera never needs to pass through anything.
-- **Moving.** Click or tap a spot to walk there (A* on the walk grid, then smoothed); click a door, book or sign
-  to walk to it and use it; WASD or arrow keys, a touch stick, or a gamepad for direct control. Walking is about
-  4 m/s and running 8, so the village is a short walk across.
-- **Fast travel.** The palette, the directory, a signpost and a map table all move the figure at once; so does
-  any navigation that changes the route ([§7.2](#72-how-it-sits-in-the-page)).
-- **Keys.** While the world has focus its keys are a `moqui.keymap` scope; with a window open the keys are the
-  screen's, as they are today. Esc closes the window. The scope also holds the HUD's keys
-  ([§7.5](#75-the-hud-and-the-minimap)).
-- **The guide line.** Tracking an item in the HUD draws the walk-grid path from the figure to the item's door
-  or station as a dotted ribbon on the ground, redrawn when the figure leaves it. A guided walk uses the same
-  ribbon in another color, with a numbered post at each stop.
-- **Doors.** Walls and doors are always closed cells of the walk grid. A figure that reaches a door it may use
-  is moved to the door's far side with a short fade; the door itself does not animate open, so there is never an
-  open doorway to draw, see through or hear through. A path that crosses a door walks to it, passes, and walks
-  on. Entering a building from the exterior is the same act, with the interior loaded during the fade.
-- **Collision** is the walk grid: a figure cannot enter a blocked cell or a locked area. No physics library is
-  needed for walking.
-- **Physics** (Rapier) is for the comical life of a space: props that are carried, stacked, dropped and knocked
+- **Camera.** High third person, behind and above the figure. Its pitch follows its zoom: about 12° close by, 15° at
+  12 m, 40° at 45 m and 60° far out, like a map. With one steep pitch the skyline would be out of view from any useful
+  distance. A drag turns it freely, and buttons and the Q and E keys in steps of 45°. It keeps out of houses and comes
+  nearer or rises where it must, and what hides the person fades. Interiors have no roof and low near walls, and are
+  looked into from above, at 34° to 56°.
+- **Moving.** Click or tap a spot to walk there (A* on the walk grid, then smoothed); click a house, a station or a
+  thing to go to it and use it; arrow keys or WASD, or a touch stick, and later a gamepad. A person walks at 2.1 m/s and
+  runs at 5.2. A way longer than 40 m is cut short with a brief fade, unless the person chose to walk it (`THREE_WALK`).
+- **Fast travel.** The palette, the map, the small map and the list of all places move the figure; so does any
+  navigation that changes the route ([§7.2](#72-how-it-sits-in-the-page)).
+- **Keys.** While the world has focus its keys are a `moqui.keymap` scope
+  ([the keys](../docs/Village.md#using-the-town)); with a window open the keys are the screen's, as they are today. Esc
+  closes what was opened last, and asks where something was typed ([§7.2](#72-how-it-sits-in-the-page)).
+- **The guide line** (P6). Tracking an item in the HUD draws the walk-grid path from the figure to the item's door or
+  station as a dotted ribbon on the ground, redrawn when the figure leaves it. A guided walk uses the same ribbon in
+  another color, with a numbered post at each stop.
+- **Doors.** Walls and doors are closed cells of the walk grid. A figure that reaches a door it may use is moved to the
+  door's far side with a short fade; the door itself does not animate open, so there is never an open doorway to draw,
+  see through or hear through. Entering a building from the street is the same act, with the interior loaded during the
+  fade.
+- **Collision** is the walk grid, in cells of half a metre: a figure cannot enter a blocked cell or a closed area. No
+  physics library is needed for walking.
+- **Physics** (Rapier) is later, for the comical life of a space: props that are carried, stacked, dropped and knocked
   over without harm. It is loaded only in spaces that have such props, runs at a fixed step, and is local to each
-  browser at first: what one person knocks over, others do not see fall. Shared physics is later and optional.
+  browser at first: what one person knocks over, others do not see fall. Sharing it is later still, and optional. Until
+  physics comes, each room has one comic motion of its own.
 
 ## 13. Presence
 
-Seeing other people needs each browser to send its position and receive the others', several times a second.
+Seeing other people needs each browser to send its position and receive the others', several times a second. It comes
+with P7; today a person walks alone.
 
-- **Why not the notification socket as it is.** A service can push to browsers, but a browser can send only the
-  fixed frame families of `/notws`. Position traffic on that socket would also share its queue with call
-  signaling, and a full queue closes the socket, which would drop a call. So presence needs a path of its own
-  from the framework (N1): a socket a native component can register, with its own bounded queue that drops old
-  frames instead of closing.
+- **A small general `room` family on `/notws`, in the framework** (N1). It is one more family beside `watch` and `form`,
+  its templates, and any add-on can use it. mr-three needs no crate for it, so it runs on the packaged server, and the
+  installed desktop and mobile apps need no new socket path.
+- **It cannot crowd out a call.** Each member has a slot for the latest snapshot, and a new one replaces one not yet
+  sent, so positions never fill the queue. A full queue drops presence-like frames anyway; only a notification that
+  finds it full closes the socket, and a call survives that for a minute.
+- **Admission is a service's answer.** A service that the component names in the conf admits a socket to a room for a
+  minute at a time, and answers the name others see, the zone, and which zones the member sees in full. A person who
+  loses an app so stops receiving its back room within a minute.
 - **Rooms.** A presence room is a space of a world instance ([§8.4](#84-worlds)). The town's exterior is one
   room and each interior is one; each venue instance has its own. Joining a room of the town needs the world
   grant ([§9.1](#91-the-world-grant)); joining a venue's needs the right to join its call.
-- **Short messages between people.** Besides positions the relay carries small typed messages to the others in
-  a room (N11): the built-in ones are *point* (a marker on a place for a few seconds), *follow* (an offer to
-  walk together and to open the same screen), *knock* (a request to the members of a meeting room), an emote,
-  and the counter bell's flag. A mod sends its own through `api.net`. The server stamps the sender, limits
-  size and rate, and delivers by zone exactly as it delivers positions: a message sent in a back zone reaches
-  only those authorized for the app. The counter flag is the one message that crosses the glass, front to
-  back, and it carries no identity.
+- **Short messages between people.** Besides positions the family carries small typed messages to the others in a room
+  (N11): the built-in ones are *point* (a marker on a place for a few seconds), *follow* (an offer to walk together and
+  to open the same screen), *knock* (a request to the members of a meeting room), an emote, and the counter bell's flag.
+  A mod sends its own through `api.net`. The server stamps the sender, limits size and rate, and delivers by zone
+  exactly as it delivers positions: a message sent in a back zone reaches only those authorized for the app. The counter
+  flag is the one message that crosses the glass, front to back, and it carries no identity.
 - **Two audiences in an interior.** Each member is in the front zone or the back zone, and the server admits a
   position in the back zone only from someone authorized for the app. A member authorized for the app receives
   everyone in full. Anyone else receives front-zone figures in full and back-zone figures veiled: a position and
   a moving flag under an identifier that changes with each visit, at a lower rate, with no user, name, figure or
   status ([§9.3](#93-front-office-back-office-and-the-glass)).
-- **Identity.** Staff appear to everyone under their display name. An external user appears to everyone as
-  "Visitor" unless they turn on `THREE_SHOW_NAME` (*proposed*), which shows the name registered on their account.
-  There is no other name to enter. The server writes the name into each record; a browser never supplies one, and
-  a private visitor's user is not in the records others receive.
-- **Who moves the figure.** The browser does, and reports; the server relays. The server sets the identity
-  (user, display name, avatar from the user's preference), limits speed, and refuses positions inside a zone or
-  area whose door is locked for that user. Nothing of value depends on a position, so this is enough.
-- **Rates.** A moving browser sends up to 10 times a second and nothing while still, with a heartbeat every 5
-  seconds. The server sends each member one snapshot of the room up to 10 times a second: a compact array per
-  figure (id, x, z, heading, animation). Browsers interpolate between snapshots.
-- **Limits.** 50 figures shown per space, the nearest first, with a count of the rest; the same number as the
-  media server's legs per room.
-- **Status.** A person whose status is invisible is not shown. Away, do not disturb and in-a-call show on the
-  figure, from the `userStatus` pushes that chat already sends.
-- **Where it runs.** A Rust crate in mr-three (`src/`), as a tool holding the rooms in memory, registered on the
-  socket of N1. Presence is never written to the database.
-- **Cluster.** Each node relays its own members and exchanges room snapshots with the others on a cluster topic at
-  a lower rate. With the Postgres `notify` transport that rate must be low enough not to load the database
-  ([§23](#23-open)).
+- **Being shown is a choice**, asked of each person at first: with their place, only as in town, or not shown. Someone
+  who is not shown is not sent at all, and can neither listen nor speak in a place ([§14.2](#142-distance-audio)).
+  Presence is never written to the database, never reported, and never counted per person.
+- **Identity.** Staff appear to each other under their display name. An external user (P10) appears to everyone as
+  "Visitor" unless they turn on `THREE_SHOW_NAME` (*proposed*), which shows the name registered on their account. There
+  is no other name to enter. A visitor sees staff as unnamed figures unless they share a call or a chat with them, as
+  the framework's own rule for presence has it. The server writes the name into each record; a browser never supplies
+  one, and a private visitor's user is not in the records others receive.
+- **Who moves the figure.** The browser does, and reports; the server relays. The server sets the identity (user,
+  display name, avatar from the user's preference), limits the rate and the size of what a browser sends, and refuses
+  positions inside a zone that is closed to that user. Nothing of value depends on a position, so this is enough.
+- **Rates.** A browser reports while its figure moves and sends a heartbeat while it stands. The server sends each
+  member about five snapshots of the room a second: a compact array per figure (id, x, z, heading, animation). Browsers
+  interpolate between snapshots.
+- **Limits.** 50 figures shown per space, the nearest first, with a count of the rest; the same number as the media
+  server's legs per room. Far ones are the distant figure of [§15](#15-assets).
+- **Status.** Away, do not disturb and in-a-call show on the figure, from the `userStatus` pushes that chat already
+  sends; one whose status is invisible is not shown.
+- **Cluster.** Nodes exchange a room's snapshots only when both have people in it, on a cluster topic of the family. On
+  the Postgres `notify` transport, which may keep messages in the database, people see only those on their own node.
 
 ## 14. Audio and meetings
 
 ### 14.1 Meeting rooms
 
-- **A village meeting room is a chat room.** `WorldRoom` binds a room place to a `ChatRoom`; its meeting is that
-  room's `CallSession`. Someone in Comms' Calls screen and someone who walked through the door are legs of the
-  same call on the same media server. Who may enter is who may join that room's call today.
-- **Only bound rooms have doors.** A layout may give every building a room place. A place with no `WorldRoom`
-  row draws no bracket and no door. mr-three seeds the two general rooms; an administrator binds the rest.
+- **A village meeting room is a chat room** (P8). `WorldRoom` binds a room place to a `ChatRoom`; its meeting is that
+  room's `CallSession`. Someone in Comms' Calls screen and someone who walked through the door are legs of the same call
+  on the same media server. Who may enter is who may join that room's call today.
+- **Only bound rooms have doors.** A place with no `WorldRoom` row draws no bracket and no door. mr-three seeds the two
+  general rooms; an administrator binds the rest.
 - **Kinds of room.** General rooms are chat rooms seeded by mr-three whose members are those with the world grant;
   how a room open to "all users" treats external accounts today is *unverified*, so membership is explicit. A
   building's front room is a room for that app's people. A room for an organization is offered to its members;
   binding it to the organization's party record as a record room is the likely form (*unverified*).
-- **Walking in** joins the call (`org.moqui.call.CallServices.join#Call`, or starts it when nobody is there).
-  Starting a room's call today rings every member; a walk-in must not, which needs N4.
-- **Who is inside.** `get#Call` lists participants. Those with a figure in the room are shown where they stand;
-  those who joined from 2D or by phone have a seated place marker and a roster entry, so nobody in the meeting is invisible.
-- **The door sign** shows free or in session and how many are inside, to people who may join. Live call state is
-  pushed only to participants today, so the sign polls `get#Call` for the rooms in view until N6.
+- **Walking in** joins the call (`org.moqui.call.CallServices.join#Call`, or starts it when nobody is there), with
+  microphone and camera off: a click on a door must not put someone live. Joining quietly exists; starting a room's call
+  rings every member, and a walk-in must not, which needs N4.
+- **Who is inside.** `get#Call` lists participants. Those with a figure in the room are shown where they stand; those
+  who joined from 2D or by phone have a plaque and a roster entry, so nobody in the meeting is invisible. Everyone's
+  camera picture shows, on the plaque or beside the figure.
+- **The door sign** shows free or in session and how many are inside, to people who may join. Live call state is pushed
+  only to participants today, so members need a push of it (N6).
+- **Encrypted meetings** work unchanged, since the browser decrypts a track before it plays it. Recording and captions
+  follow the meeting's own rules.
 - **One call per page.** `moqui.call` holds a single call. Entering a meeting room leaves any ambient call, and
   leaving the room returns to it. A call taken from the header (a phone call, a direct call) does the same.
 
 ### 14.2 Distance audio
 
-- **Every enclosure is its own sound space, completely.** The exterior has one audio-only call. Each enclosure
-  (a front office, a back office, a secured area, a meeting room) has its own, joined only by those inside it and
-  so only by those allowed in. No audio is forwarded between calls, so nothing passes a wall, a door or the glass
-  in either direction and in either form below; there is no muffling or partial sound to compute. Passing a door
-  leaves one call and joins the next, which is also what the one-call-per-page rule requires.
+- **Every enclosure is its own sound space, completely.** Distance audio comes with P9. The exterior has one audio-only
+  call. Each enclosure (a front office, a back office, a secured bay, a meeting room) has its own, joined only by those
+  inside it and so only by those allowed in. No audio is forwarded between calls, so nothing passes a wall, a door or
+  the glass in either direction; there is no muffling or partial sound to compute. Passing a door leaves one call and
+  joins the next, which is also what the one-call-per-page rule requires.
+- **A space call is a kind of its own** (N4). Only someone the server has in that place may join it. An ordinary call's
+  host is whoever starts it, and a host may record; on the street that would be the first passer-by. So a space call has
+  no host and cannot be recorded, captioned or transcribed. It writes no call log and does not set a person's status to
+  "in a call".
 - **Calls exist only while used.** An enclosure's call starts when the first person there turns sound on and ends
   when the last leaves, so empty rooms cost nothing against the media server's limit of calls per node.
 - **Inside an enclosure** distance shapes volume as it does outdoors, except in a meeting room, where everyone
   hears everyone as in any meeting.
-- **A person's choice.** Listening is off by default and the microphone is a second choice. A figure shows whether
+- **A person's choice.** Listening and the microphone are both off at first and are two choices. A figure shows whether
   its person is listening and speaking.
-- **First form: in the browser.** The media server forwards every audio track in a call to every member. The
-  browser plays each remote track through WebAudio instead of the plain audio element `m-call-audio` uses: a gain
-  set from the distance between figures (full within 3 m, fading to silent at 15 m) and a stereo pan from the
-  direction. Positions come from presence.
+- **First form: volume alone.** The media server forwards every audio track in a call to every member. The browser sets
+  each track's volume from the distance between figures (full within 3 m, fading to silent at 15 m), on its audio
+  element, or through a WebAudio gain on an iPhone, where a page cannot set an element's volume. That needs a volume per
+  person on `moqui.call` (N15). There is no stereo pan: sound played through WebAudio can escape a browser's echo
+  canceller, so panning waits for a test with loudspeakers. Some Chromium versions also need a remote stream attached to
+  a muted media element before WebAudio plays it (*unverified*).
 - **What that means for privacy, stated in the UI.** In this form every member's browser receives every voice in
   the space, and distance only sets the volume. A modified browser could hear the whole space. So ambient audio is
   presented as "anyone in this place may hear you", and private talk belongs in a meeting room.
-- **Second form: in the media server.** With per-publisher audio subscription (N5), the server forwards a voice
-  only to those within range, from positions the presence relay reports. That scales past a few dozen speakers
-  and makes range a real boundary.
-- **Limits.** 50 legs per call and 200 calls per node today. Silence costs little (the browsers send
-  discontinuous audio), so the first form is fine for a village of tens.
-- **Encrypted meetings** work unchanged: the browser decrypts before the track reaches WebAudio. Recording and
-  captions follow the meeting's own rules.
-- ***Unverified:*** some Chromium versions need a remote stream attached to a muted media element before WebAudio
-  will play it; to be tried in T5.
+- **Second form: in the media server** (later). With per-publisher audio subscription (N5), the server forwards a voice
+  only to those within range, from the positions it relays. That scales past a few dozen speakers and makes range a real
+  boundary.
+- **Limits.** 50 legs per call and 200 calls per node by default. Silence costs little (the browsers send discontinuous
+  audio), so the first form is fine for a village of tens.
 
 ### 14.3 Venues
 
-A venue is a world of kind `venue` ([§8.4](#84-worlds)), instantiated for one chat room. Its meeting is that
-room's call, so everything in [§14.1](#141-meeting-rooms) holds: 2D and 3D participants are one meeting, and
-those without a figure have a plaque. [The atlas](design-world-venues.md) describes the four that ship.
+A venue is a world of kind `venue` ([§8.4](#84-worlds)), instantiated for one chat room. Its meeting is that room's
+call, so everything in [§14.1](#141-meeting-rooms) holds: 2D and 3D participants are one meeting, and those without a
+figure have a plaque. [The atlas](design-world-venues.md) describes the four. The Clock-face room comes first, with P8,
+since it has both a screen wall and a board wall; the other three come with P9.
 
 - **Binding.** A `WorldRoom` row with a `worldId` in place of a room place. A door in the town bound to such a
   room travels to the venue. So does "Join in 3D", an `ext-action` mr-three adds to the call window and to a
   calendar event's join action through the shell's `meetings-source`.
-- **Admission is the call's.** Any signed-in user who may join the call may enter its venue; the world grant is
-  not asked, because a venue shows no app and no town. Its sibling screen, services and presence check the
-  named room's venue binding and call admission. A guest who joined by `CallLink` has no `/qapps` session and stays in the ordinary call
-  page, shown in the venue as a plaque.
-- **Sound** is a meeting room's: everyone hears everyone. A venue is one enclosure.
-- **Screens.** A place of kind `screen` shows a video track of the call as a video texture: the first
-  participant publishing `source: "screen"`, else the active speaker's camera, else a title card drawn to a
-  canvas. All screen places of a venue show the same track.
-  - The browser already receives the track as a call member. The screen's subscription layer follows its size
-    in the view: `low` across a hall, `mid` when near, `none` when no screen is in view, using the existing
-    per-publisher `subscribe` frame.
-  - Selecting a screen opens the same track flat in the page window at the `high` layer. That is where it is
-    read; the texture on the wall is a sign ([§11](#11-screens-in-the-world)).
-  - Presenting is the call's own screen share. Nothing new is captured, and the presenter keeps working in
-    their page window.
-  - *Follow the presenter:* the presenter may publish their current route as a short message (N11). A member
-    who takes it navigates their own window to that URL, under their own authorization.
-- **Meeting furniture** (roster, recording, agenda, time left, speaking order, notes) reads `get#Call`, the
-  call's recording state, and the calendar event or `CallLink` bound to the room. The speaking order is the
-  one new piece of state: a list kept by the presence relay for the life of the call, never stored.
+- **Admission is the call's.** Any signed-in user who may join the call may enter its venue; the world grant is not
+  asked, because a venue shows no app and no town. Its sibling screen, services and presence check the named room's
+  venue binding and call admission. A guest who joined by `CallLink` has no `/qapps` session and stays in the ordinary
+  call page, shown in the venue as a plaque.
+- **Sound** is a meeting room's: everyone hears everyone. A venue goes on drawing while a page lies over it.
+- **The big screen follows the call's stage.** A place of kind `screen` shows what the stage has: a shared screen or
+  browser as a video texture, a whiteboard as its picture, a followed screen as a card with "Open here". With an empty
+  stage it shows the active speaker's camera, else a title card drawn to a canvas. All screen places of a venue show the
+  same.
+  - The browser already receives the track as a call member. A shared screen has one encoding, so there is no smaller
+    picture to ask for: the wall turns the track on while a screen is in view and off when none is. The hook for the
+    wanted video on `moqui.call` is N15.
+  - Selecting a screen opens the same track flat in the page window. That is where it is read; the texture on the wall
+    is a sign ([§11](#11-screens-in-the-world)).
+  - Presenting, following the presenter, raised hands, the laser and ink are the call's own. Nothing new is captured,
+    and the presenter keeps working in their page window.
+
+- **Meeting furniture** (roster, recording, agenda, time left, speaking order, notes) reads `get#Call`, the call's
+  recording state, and the calendar event or `CallLink` bound to the room. The speaking order is the one new piece of
+  state: a list kept in the presence room for the life of the call, never stored.
 - **Limits.** `max_legs_per_room` is 50 and there is no listen-only role, so a hall or theatre holds 50 in all.
   An audience beyond that needs a receive-only role and a higher limit for it (N12).
-- **The board, later.** A place of kind `board` binds to a document. mr-three builds no whiteboard; when one
-  exists as a wiki document type, a board needs three things from it (N13):
-  1. *A document type.* A wiki page has no type today beyond its file extension.
-  2. *Co-editing under its own key.* `collab` keys are fixed to `WikiPage:<id>` in `crates/moqui-collab`.
-  3. *A way to draw into a canvas it is given.* A canvas document can then be a `CanvasTexture` on the wall and
-     update live, which a DOM screen cannot ([§11](#11-screens-in-the-world)). Editing is in the page window
-     first; drawing on the wall itself is a later step.
-- **The dome.** A town-wide presentation on the dome is replaced by the cliff theatre, whose audience chose to
-  be there. In the town the dome is the sky and the far limit.
+- **The board.** A place of kind `board` binds to a [whiteboard](../../../../../docs/tools/Comms.md#whiteboards) of the
+  room, which the framework has as a wiki page type with co-editing. The wall shows its saved picture first. A live wall
+  needs the bundle to export the drawing of a board onto a canvas it is given (N13); it is then a `CanvasTexture`.
+  Editing is in the page window, and drawing on the wall itself is a later step.
+- **The dome** of the town shows nothing. A town-wide presentation is given in the cliff theatre, to people who chose
+  it.
 
 ## 15. Assets
 
-- **Sources.** CC0 low-poly packs with a medieval village, interiors, props and rigged figures. Kenney, KayKit and
-  Quaternius publish such packs; the selected source files and their included licenses are recorded in
-  [the atlas kit selection](design-world.md#kit-selection). Record archive hashes and converted kits when vendored. No pack is used without a license
-  text that permits redistribution without conditions.
-- **The pipeline** (`tools/kits.mjs`, Node, development only, in the pattern of the library refresh):
-  1. Fetch each pinned pack archive and check its hash. Source archives are not committed.
-  2. Take only the pieces listed in the theme pack's `kits/<kit>.json`.
-  3. Recolor to the one palette: every piece's colors are mapped to a small shared palette texture, so all
-     scenery draws with one material.
-  4. Normalize scale to meters, origin to the piece's grid corner, and names to piece identifiers.
-  5. Merge, deduplicate and compress with meshopt into one `.glb` per kit.
-  6. Write the kit's index (pieces, sizes, grid footprint) and `kits/MANIFEST.json` (pack, source, license, hash,
-     pieces used), with license texts in `NOTICES.md`.
-- **Kits.** `village-base` (terrain pieces, walls, roofs, roads, trees), `interior-common` (floors, walls,
-  furniture, doors, books, signs), one small kit per building for what is special to it, and `figures`.
-- **Figures.** A few base bodies sharing one skeleton and one set of clips (idle, walk, run, sit, wave, carry).
-  A person chooses a body, colors and a hat or two. Figures are cloned with their skeleton, and far ones freeze
-  their animation.
-- **Code-built pieces** are the functional decorations: stacks, gauges, flags, clocks, banners and signs with
-  canvas-drawn text. They use the same palette and are made from data, so no model exists for "a stack of 17".
-- **Serving.** `/threestatic/mod/<modId>/kits/<kit>.glb?v=<hash>` is cached as immutable and kept by the service worker.
-  `.glb` works today as `application/octet-stream`; proper media types and compression for `.gltf` and `.bin`
-  are N3.
-- **Budgets per kit** are part of the kit's index and checked by the pipeline: triangles per piece, total size,
-  and one material.
-- **Kits belong to theme packs.** The pipeline's piece lists are a pack's `kits/<kit>.json`, and its output goes
-  to that pack's mod, under `static/kits/`. Layouts never name a kit ([§16](#16-theme-packs)).
+- **Built in code:** the houses and landmarks with their emblems, streets, land, water, trees, sky, the rooms' shells
+  and trade pieces, the decorations and the cast. A small parametric builder makes a house from its `build` entry in the
+  layout. So each fits its lot and door, mods' houses come from the same builder, and there is nothing to download.
+- **From CC0 packs:** people, furniture and goods, of KayKit's. The figures are stocky, match the furniture, and share
+  one skeleton and one set of clips. The sources and what was not taken are in
+  [the atlas kit selection](design-world.md#kit-selection).
+- **The pipeline** (`build/kits/`, Node, by hand; [its guide](../build/kits/README.md)):
+  1. Fetches each pinned source and checks its SHA-256. It refuses a source whose archive has no CC0 text: a creator's
+     name is not enough, since a creator can change the license. Source archives are not committed.
+  2. Takes only the pieces listed.
+  3. Maps their colors to roles of the palette through a table checked by eye.
+  4. Scales to metres, joins and compresses with meshopt into one `.glb` per kit.
+  5. Writes the index (pieces, sizes, hashes) and the notices with each creator and license.
+- **A kit holds geometry and palette coordinates only.** The palette is one small image, drawn from `kits/palette.json`,
+  that code-built and kit pieces share, so one file recolors the town and all scenery draws with one material.
+- **Kits.** `people` (two bodies and a distant one, with idle, walk, run, sit, wave and hold), `furniture`, and `street`
+  (stalls, a fence, a fountain, a well, most of them Kenney's), which no scene uses yet. Figures are cloned with their
+  skeleton. A person will choose a body, colors and a hat or two with P7.
+- **Limits**, checked by the pipeline and by specs: 2,500 triangles for a house, 4,000 for a landmark, 6,000 for a near
+  figure, 1,500 for a distant one, 500 for a prop unless its entry says why, one material, and 4 MB for all kits, which
+  are committed.
+- **Serving.** `/threestatic/kits/<kit>.glb?v=<hash>` goes out as `model/gltf-binary` and is kept for a year.
+- **Sound** (P6, P9) is `.mp3` or `.webm`, since `.ogg` is not served; the sources are in the
+  [implementation plan](impl-initial.md#61-sources).
+- **With theme packs** ([§16](#16-theme-packs)) a kit belongs to a pack, whose `kits/<kit>.json` is the pipeline's piece
+  list. Layouts never name a kit.
 
 ## 16. Theme packs
 
-A theme pack is how a world looks and sounds, as data. It holds no script. A pack lives in a mod, at
-`mod/<modId>/theme/<themeId>/`, and follows the conventions of the Shop theme package
-([Themes](../../../../../docs/ui/Themes.md)): a manifest, typed settings with a schema, locales, and assets
-named by digest.
+A theme pack is how a world looks and sounds, as data. It holds no script. Millrace has one look today: palette colors
+only and no textures, with the palette in `kits/palette.json` and the light and the looks in the engine. The format
+below comes with P12, when others may bring a pack. A pack lives in a mod, at `mod/<modId>/theme/<themeId>/`, and
+follows the conventions of the Shop theme package ([Themes](../../../../../docs/ui/Themes.md)): a manifest, typed
+settings with a schema, locales, and assets named by digest.
 
 | File | Holds |
 | --- | --- |
-| `theme.json` | `{theme, title, schemaVersion, vocabulary, extends, kits, tiers}`: the pack's identifier, the piece vocabulary version it maps, the pack it extends, its kits, and what each quality tier drops |
-| `palette.json` | Named color roles (stone, wash, wood, water, ink, roofs by district), the state colors and the two route colors. The palette texture is generated from this file, so a recolor is one small strip and no kit is reprocessed |
-| `materials.json` | Per role: flat or textured, a pattern, roughness. The whole of "plain" is this file with everything flat |
-| `pieces.json` | Vocabulary piece → kit and node, with a fallback piece |
+| `theme.json` | `{theme, title, schemaVersion, vocabulary, extends, kits, tiers}`: the pack's identifier, the piece vocabulary version it maps, the pack it extends, its kits, and what each level of detail drops |
+| `palette.json` | Named color roles (stone, wash, wood, water, ink, roofs by district), the state colors and the two route colors. The palette image is drawn from this file, so a recolor is one small image and no kit is reprocessed |
+| `materials.json` | Per role: flat or textured, a pattern, roughness |
+| `pieces.json` | Vocabulary piece → a builder of the engine, or a kit and node, with a fallback piece |
 | `marks.json` | The emblem glyph of each building, the seven action marks, the six state looks, as sanitized SVG paths drawn to canvas textures and reused by the HUD and the directory |
 | `decor.json` | Per decoration kind and look: the unit piece, the container, default steps, the cap, the motion on change |
-| `light.json` | Sun direction and color, ambient, fog, the dome's treatment (painted, gradient), per tier |
+| `light.json` | Sun direction and color, ambient, fog, the dome's treatment, by day and evening and per level of detail |
 | `sound.json` | Ambience loops and a cue per event name. Every entry is optional |
 | `figures.json` | Bodies, the clip map onto the shared skeleton, cosmetics |
-| `chrome.css` | World-mode CSS variables: the window frame, header tint, label face, the HUD, and the minimap's colors. It reads the shell's own scheme variables, so the framed screen keeps the person's light or dark choice |
+| `chrome.css` | World-mode CSS variables: the window frame, label face, the HUD, and the small map's colors. It reads the shell's own scheme variables, so the framed screen keeps the person's light or dark choice |
 | `settings.schema.json`, `settings.json` | What an installation may adjust, typed as Shop settings are (`color`, `image`, `text`, `enum`, `boolean`, `number`), and the defaults |
 | `locales/<locale>.json` | Texts the pack owns |
 | `kits/<kit>.json` | The pipeline's piece list for each kit ([§15](#15-assets)); the `.glb` files are in the mod's `static/kits/` |
@@ -902,41 +926,37 @@ named by digest.
   owns the common ones (walls, doors, desks, books, the kinds' default looks); a world's mod adds its own
   (`sling`, `ruled-book`). A pack *fits* a world when it maps everything that world's layouts name.
 - **`extends`.** A pack may extend one other and replace whole files or single entries, to a depth of four.
-- **Two packs ship**, both in `mod/millrace`:
-  - `millrace`, the art direction of [the atlas](design-world.md#2-art-direction).
-  - `millrace-plain`, which extends it and replaces `materials.json` (all flat), `light.json` (a gradient dome,
-    no painted cloud), `sound.json` (empty) and part of `chrome.css` (no ornament). It has no texture but the
-    generated palette strip and the text drawn for labels. It is the default on the Low tier.
-- **Plain is the conformance test.** Validation requires that every state, mark and look differs from every
-  other by geometry or text, never by texture or color alone, and that the state and route colors stay distinct
-  in grayscale. A pack that passes in plain reads for anyone.
+- **One pack ships**, `millrace`, the art direction of [the atlas](design-world.md#2-art-direction). On the Low level it
+  drops the clouds and what is far, so it needs no plain twin. A second pack is made when someone wants another look.
+- **Nothing differs by color alone.** Every state, mark and look differs from every other by geometry or text, and the
+  state and route colors stay distinct in grayscale, which is checked on the pictures.
 - **Settings an installation changes** (accent color, a banner or logo image, the town's name, the clock face)
   are values against the pack's schema, kept at `dbresource://three/theme/<themeId>/settings.json` with
   revisions. An uploaded image is an asset by digest, as in the Shop package. The art itself is not edited in
   the installation.
-- **Choosing.** A world lists the packs that fit it and names its default. An installation may set another
-  default. A person chooses with `THREE_THEME` among those that fit; the Low tier starts in the plain pack.
-- **Validation.** `ironstone.three.ThemeServices.check#Themes` (*proposed*): the manifest and every file against
-  their schemas; every vocabulary entry mapped or given a fallback; each kit within its budgets; assets present
-  at their digests; SVG marks cleaned with `ec.resource.theme.sanitizeSvg`; the plain rules above. One bad
-  pack is reported by name and the others load.
-- **Served** as any art is ([§9.4](#94-what-is-secret-and-what-is-not)): to signed-in users, with no state in
-  it.
+- **Choosing.** A world lists the packs that fit it and names its default. An installation may set another default. A
+  person chooses with `THREE_THEME` among those that fit.
+- **Validation.** `ironstone.three.ThemeServices.check#Themes` (*proposed*): the manifest and every file against their
+  schemas; every vocabulary entry mapped or given a fallback; each kit within its budgets; assets present at their
+  digests; SVG marks cleaned with `ec.resource.theme.sanitizeSvg`; the grayscale rule above. One bad pack is reported by
+  name and the others load.
+- **Served** as any art is ([§9.4](#94-what-is-secret-and-what-is-not)), with no state in it.
 - **Later.** Uploading a whole pack into an installation, with draft and pinned release as Mantle keeps Shop
   themes. Nothing in the format prevents it, since a pack is only data.
 
 ## 17. Mods
 
-A mod adds to the world: a building, a venue, a character, a kind of decoration, a walk, a look, an act. It is
-a directory in a component, read by mr-three. mr-three is built from mods of its own, so the interface an
-add-on uses is the one the town runs on.
+A mod adds to the world: a building, a venue, a character, a kind of decoration, a walk, a look, an act. It is a
+directory in a component, read by mr-three. mr-three keeps its own content in that layout, so the interface an add-on
+uses will be the one the town runs on. Finding mods in other components, enabling them, lots, patches and the frozen
+interface come with P12; until then mr-three reads its own directories by name.
 
 ### 17.1 The directory
 
 ```text
 mod/<modId>/
   mod.json            the manifest
-  world/<worldId>/    world.json and one layout per space        (§8)
+  world/              one layout per space, with a world.json     (§8)
   patch/<space>.json  additions to another mod's space, in its slots
   room/<app>.json     station groupings for a generated room     (§17.3)
   theme/<themeId>/    a theme pack                               (§16)
@@ -953,47 +973,36 @@ mod/<modId>/
 - **Inert without mr-three.** A `mod/` directory is files nobody else reads. A component may ship one without
   depending on mr-three, as long as its services do not call mr-three's. One that does declares the
   dependency in `component.xml`.
-- **Only `static/` reaches a browser.** A transition on `threestatic` sends
-  `/threestatic/mod/<modId>/<path>?v=<hash>` from `component://<component>/mod/<modId>/static/<path>` with
-  `ec.web.sendResourceResponse`, for a registered and enabled mod, a path with no `..`, and an extension on a
-  short list. Manifests, layouts and packs are read by services and returned as data. The mod loader reads the station files on the server.
-  Assist reads each role brief through its definition. Immutable caching for these URLs is *unverified*; a component may instead mount its own static
-  directory as `devstatic` is mounted.
+- **Only `static/` reaches a browser.** The component mounts it as `devstatic` and `threestatic` are mounted, so types,
+  caching and path safety are the framework's. (`ec.web.sendResourceResponse` would keep a file for a day and give an
+  `.mjs` a type browsers refuse.) Manifests, layouts, station files and packs are read on the server and returned as
+  data, and Assist reads each role brief through its definition.
 
 The manifest:
 
 ```json
 {
-  "mod": "acme-fleet",
-  "title": "Fleet yard",
-  "version": "1.0.0",
-  "api": 1,
+  "mod": "acme-fleet", "title": "Fleet yard", "version": "1.0.0", "api": 1,
   "requires": { "mods": ["core", "millrace"], "components": ["acme-fleet"] },
-  "optional": false,
-  "sources": {
-    "fleet.home": { "service": "acme.fleet.HomeServices.get#Home", "screen": "Fleet", "zone": "back",
-                    "scope": ["organization"], "values": { "dueCount": "count", "downCount": "count" } }
-  },
-  "actions": {
-    "fleet.claim": { "service": "acme.fleet.WorkServices.assign#ToMe", "places": ["station"], "confirm": false }
-  },
-  "lots": [ { "world": "millrace", "district": "mill-yard", "house": "staff", "app": "Fleet", "space": "fleet",
-              "doorstep": "acme.fleet.WorldServices.get#Doorstep" } ],
+  "optional": false, "static": "/fleetstatic",
+  "actions": { "fleet.act.claim": { "places": ["station"], "confirm": false } },
+  "lots": [ { "world": "millrace", "district": "works", "house": "staff", "app": "Fleet", "space": "fleet" } ],
   "client": ["js/fleet.mjs"]
 }
 ```
 
 ### 17.2 Scripts
 
-**On the server a mod is its component.** It has services, entities, SECA and EECA rules, scheduled jobs and
-the whole of `ec`, in the component's ordinary directories. The manifest only names what the world may reach:
+**On the server a mod is its component.** It has services, entities, SECA and EECA rules, scheduled jobs and the whole
+of `ec`, in the component's ordinary directories. What the world may reach of it goes through the access gate of
+[§10](#10-functional-decorations):
 
-- `sources`: readings for decorations, added to the registry of [§10](#10-functional-decorations). mr-three
-  calls the service as the viewer, guarded by the named screen's authorization and delivered by zone.
-- `doorstep`, on a lot: the component's own world-state service for what waits at that building's door
-  ([§10.1](#101-world-state-services)). A building without one has an empty step.
-- `actions`: services an act in the world may call ([§11](#11-screens-in-the-world)). The browser sends the
-  action's name and the place; the server finds the service.
+- *Sources* are `world-source` entries on the root of the component's own app, each with its service and guarding
+  screen, named `<app>.<place>.<what>`. One of the place `door` is what waits at that building's door
+  ([§10.1](#101-world-state-services)). A building without one has an empty step. A source without a guarding screen is
+  refused.
+- *Acts* are declared the same way ([§11](#11-screens-in-the-world)); the manifest adds only which places offer one and
+  whether it asks first. The browser sends the act's name and the place; the server finds the service.
 - A mod that needs to remember a little without an entity of its own uses `WorldModState`
   ([§8.3](#83-installation-state)) through `ironstone.three.ModServices.get#State` and `store#State`.
 
@@ -1007,7 +1016,7 @@ export default function (api) {
     create(node, look) { /* build three.js objects under node */ },
     update(reading) { /* {state, values, asOf, scope} */ }
   })
-  api.on("place.select", "fleet-board", place => api.act("fleet.claim", { place: place.id }))
+  api.on("place.select", "fleet-board", place => api.act("fleet.act.claim", { place: place.id }))
 }
 ```
 
@@ -1016,233 +1025,224 @@ export default function (api) {
 | `api.THREE`, `api.node(space)` | three.js itself, and a scene node of its own in each space. A mod builds what it likes under its node |
 | `api.decor.define(look, def)` | A renderer for a decoration kind or a new look of one. Its declaration (values, states, directory sentence) is in the manifest, so the directory can read it |
 | `api.on(event, [place], fn)` | `world.enter`, `space.enter`, `space.leave`, `place.near`, `place.focus`, `place.select`, `reading` (a source changed), `route`, `presence.join`, `presence.leave`, `call.state`, `tick` (budgeted, and skipped when the world is idle) |
-| `api.source(name)` | The viewer's latest reading of a registered source, with its state |
-| `api.act(name, params)` | Runs a registered action on the server as the viewer |
+| `api.source(name)` | The viewer's latest reading of a source, with its state |
+| `api.act(name, params)` | Runs an act on the server as the viewer |
 | `api.open(path, params)`, `api.travel(place)` | The page window at a screen under the apps root; fast travel |
 | `api.label`, `api.panel`, `api.toast` | A focus label, a small anchored panel holding a panel-archetype screen, a brief notice |
-| `api.hud.slot(name, component)`, `api.hud.marker(layer, items)` | A component in a named HUD slot; a marker layer on the minimap ([§7.5](#75-the-hud-and-the-minimap)) |
-| `api.ask(agent, context)` | Opens Assist at one of the mod's specialists |
+| `api.hud.slot(name, component)`, `api.hud.marker(layer, items)` | A component in a named HUD slot; a marker layer on the small map ([§7.5](#75-the-hud-and-the-minimap)) |
+| `api.ask(agent, context)` | Opens Assist at one of the mod's specialists (N18) |
 | `api.prefs`, `api.state` | The person's preferences in the mod's own namespace; `WorldModState` |
 | `api.net.send(type, data)`, `api.net.on(type, fn)` | Short messages to the others in the space, by zone (N11) |
 | `api.figure` | Emotes, poses and cosmetics registered for figures |
-| `api.audio.cue(name)`, `api.physics` | A sound cue from the pack; the physics world, in spaces that load it |
+| `api.audio.cue(name)`, `api.physics` | A sound cue from the pack; later the physics world, in spaces that load it |
 
-- **The glass holds.** A mod gets readings only through registered sources, which carry a zone, and its
-  messages are relayed by zone. So a mod cannot leak a back office by accident. Its own service can return
-  anything to its own module, as any component's can; that is the component's responsibility
+- **The glass holds.** A mod gets readings only through the access gate, which runs a source only for someone who may
+  open its screen, and its messages are relayed by zone. So a mod cannot leak a back office by accident. Its own service
+  can return anything to its own module, as any component's can; that is the component's responsibility
   ([§17.4](#174-trust-enabling-and-versions)).
 - **Every kind has a text twin.** A decoration kind without a directory sentence fails validation, a walk is a
   list in the directory, and a HUD slot's content must also be reachable from the tray or the directory.
-- **One mod's failure is its own.** A client module that throws while loading or in a handler is logged with
-  the mod's name and turned off for that page; the world goes on without it. A source or action that fails
-  affects its own decoration or act.
+- **One mod's failure is its own.** A client module that throws while loading or in a handler is logged with the mod's
+  name and turned off for that page; the world goes on without it. A source or act that fails affects its own decoration
+  alone.
 - **Budgets.** A mod's kits and modules count against the budgets of the spaces they appear in
   ([§5](#5-rendering-core)); validation adds them up.
 
 ### 17.3 Lots, slots and generated rooms
 
-- **Lots.** The town's exterior declares spare lots, each with a district, the house types it takes and a door
-  anchor. A mod's `lots` entry asks for a district and a house type for one app. `load#Mods` assigns the first
-  free lot that fits, in mod order, and an administrator may pin an assignment in the mod's settings. A mod
-  with no free lot is listed in the directory's Other apps and logged. A building is drawn from the house type's
-  standard shell in the active pack, with the mod's emblem glyph and the app's title.
-- **Conditional buildings.** A mod that `requires` a component is left out when the component is. The Drawing
-  office, the Model shed and Marble's coach house are such mods in mr-three, replacing the "removable lot" and
-  "painted coach" special cases. The first two name their own numbered places on the plan, which are lots
-  reserved for them; the coach house takes the first market lot.
+- **Lots.** The town's exterior declares six spare lots, A to F, each with a district, a place, a size and a front. A
+  mod's `lots` entry asks for a district and a house type for one app. `load#Mods` assigns the first free lot that fits,
+  in mod order, and an administrator may pin an assignment in the mod's settings. A mod with no free lot is listed in
+  the directory's Other apps and logged. A building comes from the same builder as the town's own houses, with the mod's
+  emblem and the app's title.
+- **Conditional buildings.** A house whose app is not installed is a garden. The Drawing office (Dev AIDE) and the Model
+  shed (the gallery) have their own numbered places on the plan and are such houses. Marble's coach house is the first
+  building a mod sets on a lot, a market one.
 - **Slots.** A space declares the areas where others may add ([§8.1](#81-layout-documents)). A `patch` adds a
   station or a decoration to a named slot. Two patches wanting one slot are placed in mod order, and the one
   that does not fit is logged and left out.
-- **Generated rooms.** `ironstone.three.LayoutServices.generate#Room` (*proposed*) makes an interior for an app
-  that has none. It reads the app's menu as `menuData` would give it to an administrator, the optional
-  `room/<app>.json` (stations, the sections each holds, the readings bound to each, in work order), and the
-  house type. It places the stations clockwise on the shared floor, the Home desk at the centre, the index
-  cabinet and Settings by the exit, and a front strip when the app has a PASS counter. With no grouping file
-  it makes one station per top-level section. The result is an ordinary layout document, cached and validated
-  like a written one. The [building sheets](design-world-buildings.md) are the grouping files for the twenty
+- **Generated rooms** (P6). `ironstone.three.LayoutServices.generate#Room` (*proposed*) makes an interior for an app
+  that has none. It reads the app's menu as an administrator has it, the optional `room/<app>.json` (stations, the
+  sections each holds, the readings bound to each, in work order), and the house type. It places the stations clockwise
+  on the shared floor, the Home desk at the centre, the index cabinet and Settings by the exit, and a front strip when
+  the app has a PASS counter. With no grouping file it makes one station per top-level section. The result is an
+  ordinary layout document. The [building sheets](design-world-buildings.md) are the grouping files for the 18 staff
   rooms nobody has furnished by hand.
 
 ### 17.4 Trust, enabling and versions
 
-- **A mod is component code.** It is installed by whoever installs components, runs with what any component
-  runs with, and is not sandboxed on the server or in the browser: `/qapps` restricts no script today, and a
-  component's client code is already fully trusted. A user never uploads a mod. This is the same trust as
-  `screen-extend` or a theme's script row, stated plainly.
+- **A mod is component code.** It is installed by whoever installs components, runs with what any component runs with,
+  and is not sandboxed on the server or in the browser: `/qapps` runs any script of its own origin, and a component's
+  client code is already fully trusted. A user never uploads a mod. This is the same trust as `screen-extend`.
 - **A theme pack is not code**, which is why an installation may adjust one and may later upload one.
-- **Enabling.** Village settings, for an administrator, list each found mod with its component, version, state
-  and any load error, and enable or disable it (`WorldModSetting`). mr-three's own mods are on by default;
-  `core` cannot be turned off. A mod that declares `"optional": "user"` (a pet, an alternate ambience) also
+- **Enabling.** Village settings, for an administrator, list each found mod with its component, version, state and any
+  load error, and enable or disable it (`WorldModSetting`), with a record of who did. mr-three's own mods are on by
+  default; `core` cannot be turned off. A mod that declares `"optional": "user"` (a pet, an alternate ambience) also
   appears in each person's village settings (`THREE_MODS`).
-- **Versions.** `api` is the interface version a mod was written for. The interface is version 0 and internal
-  while mr-three's own mods are its only users; it is frozen as version 1, documented under `docs/`, and
-  offered to other components once T3 has shipped on it ([§21](#21-phases)). A mod naming a version the engine
-  does not offer is left out with a logged reason.
+- **Versions.** `api` is the interface version a mod was written for. The interface is version 0 and internal while
+  mr-three's own mods are its only users; it is frozen as version 1, documented under `docs/`, and offered to other
+  components with P12 ([§21](#21-phases)). A mod naming a version the engine does not offer is left out with a logged
+  reason.
 - **Tests.** A mod's layouts, patches, packs and manifest are checked by the same validation specs as
   mr-three's, in the mod's own component.
 
 ### 17.5 The built-in mods
 
+`millrace` and `cast` have their directories, with the layouts and the briefs in them. The rest is planned.
+
 | Mod | Holds |
 | --- | --- |
 | `core` | The piece vocabulary, the seven marks and six states, the decoration kinds and their default renderers, the common fittings (approvals bell, room sign, blank slip, counter flag, notice board, map table), the meeting furniture, the HUD's standard slots |
-| `millrace` | The town: its exterior, the three furnished interiors, the room groupings for the rest, the packs `millrace` and `millrace-plain`, the sources and acts for the BOSS and framework apps |
+| `millrace` | The town: its exterior, the three furnished interiors, the room groupings for the rest, the pack `millrace` |
 | `cast` | The seven specialists |
 | `venues` | The four meeting worlds and their packs |
-| `walks` | The four guided walks |
+| `walks` | The four guided walks, and "where an order goes" |
 | `lot-dev-aide`, `lot-gallery`, `lot-marble` | One building each, present with its component |
 
 ## 18. Clients
 
-- **Browsers.** The default policy on `/qapps` restricts neither scripts nor workers nor WASM, so the web client
-  needs no policy change.
-- **Desktop and Android.** The Tauri clients show the server's own `/qapps` in app windows under the server's
-  policy ([Mobile-Desktop](../../../../../plans/archive/Mobile-Desktop.md)), so the village runs there as on the web. The
-  bundled shell has a strict policy and a list of libraries it may load; mr-three is not added to it, and a
-  viewer on a screen the bundled shell would draw opens in an app window. WebGL in CEF and in Android WebView is
-  expected and *unverified* on the target devices.
-- **Phones.** Touch controls, the Low or Medium tier, the window as the full screen. The village is usable on a
-  phone; long work in a screen is better outside world mode, and leaving it is one tap.
+- **Browsers.** The policy on `/qapps` allows scripts of its own origin, WASM, and workers. That is all the village
+  needs. A script from another host or from a blob URL is refused, so mr-three serves everything itself.
+- **Desktop and Android.** The Tauri clients show the server's own `/qapps` in app windows under the server's policy
+  ([Mobile-Desktop](../../../../../plans/archive/Mobile-Desktop.md)), so the village should run there as on the web.
+  That, and WebGL 2 in CEF and in Android WebView, is *unverified*. The bundled shell has a strict policy and a list of
+  libraries it may load; mr-three is not added to it, and a viewer on a screen the bundled shell would draw opens in an
+  app window.
+- **Target devices.** The Mac desktop first, in the browser and the desktop app, then Linux and Android. Other systems
+  and browsers rely on what the community reports.
+- **Phones.** Touch controls, the Low or Medium level, the window as the full screen. The village is meant to be usable
+  on a phone (a real one is *unverified*); long work in a screen is better outside world mode, which one tap leaves.
 - **Terminal and print.** The directory for the village; each viewer's text twin.
-- **External users.** A PASS public account with the world grant signs in at the village on a host that serves
-  `/qapps`, the static mount, the presence socket and call signaling. PASS hosts refuse framework routes, so an
-  installation that exposes only PASS hosts must also expose the village's, and a village at an edge node needs
-  presence and media there ([§23](#23-open)). What the `/qapps` shell shows a user whose only app is the village
-  (an empty tray, no palette sources) is *unverified* and is checked before any external grant is given.
+- **External users** (P10). A PASS public account with the world grant signs in at the village on a host that serves
+  `/qapps`, the static mount, `/notws` and call signaling. PASS hosts refuse framework routes, so an installation that
+  exposes only PASS hosts must also expose the village's, and a village at an edge node needs presence and media there
+  ([§23](#23-open)). What the `/qapps` shell shows a user whose only app is the village (an empty tray, no palette
+  sources) is *unverified* and is checked before any external grant is given.
 
 ## 19. Testing
 
-Under the two suites of [Build-Test](../../../../../docs/Build-Test.md):
+Under the two suites of [Build-Test](../../../../../docs/Build-Test.md). What each kind of check guards:
 
-- **Regression specs** (server, fast): layout validation over every document; the world grant (a user without it,
-  internal or external, cannot enter the town, call its services or join its presence rooms); the door manifest for users with and without
-  access, and with `hide`; the glass (a front-office user's space state has no back-zone values, and their presence
-  snapshot has only veiled records for the back); space state for each state of the table, including a source that
-  fails and one that is withheld; sign binding; room binding and who may enter. The pure parts of the engine (walk
-  grid, path finding, level mapping, snapshot interpolation, the minimap's shapes from a layout) are modules with
-  no WebGL in them, tested as client specs without a renderer.
-- **Mods, packs and worlds** (server, fast): the scan finds a mod in another component and leaves out one with a
-  bad manifest or a missing requirement, by name; only `static/` is served and a specialist's role brief, station file or mod manifest is
-  refused; a source or action not in an enabled mod's manifest cannot be called; a patch outside a slot is
-  refused; lot assignment is stable; a generated room validates for an app with and without a grouping file;
-  both packs validate, and the plain rules catch a look that differs by color alone; a venue admits a call
-  member without the world grant and refuses a non-member with it; closing a page in the meeting returns a
-  venue-only member to that same venue and leaves the town inaccessible; the minimap's markers for a front-office
-  viewer hold nothing of the back zone.
-- **World-state services** (server, fast): for each, on the demo data, its count equals the row count of the
-  list it names for the same user and scope; a user whose door is shuttered gets no entry for that building; a
-  user of another organization gets that organization's count and not this one's; one service that throws
-  leaves the others' answers in place and its own `failed`; the street call makes no call into Insights.
-- **Rendering.** The village screen is rendered once in `qvt` and once in `tui`, since it has its own templates,
-  with all checks on that render. Each injected viewer is checked on its host screen's existing render, not by a
-  new one. No sweep.
-- **Acceptance** (only when asked or when changed): one browser walk that enters the village, opens a door, sees
-  the screen in its window and returns; later one with two browsers for presence and one for a meeting room.
-  Whether headless Chromium gives a usable WebGL context in the test harness is *unverified*; the walk asserts on
-  the directory and the DOM where it can.
-- **The libraries manifest check** is a regression spec in mr-three, as `browser_libs.rs` is for `webroot/libs`.
-- A regression budget for mr-three is set when the first spec lands.
+- **Server specs** (`test/`): who may enter and what each kind of user is sent; the doors for users with and without an
+  app, and with `hide`; that an app's service called from the village is refused, and that a user whom the app's filters
+  limit gets the app's own count; the glass, by a search of the whole answer; each state of a reading, with a source
+  that fails; that every section, reading and page a room's layout names is there; the viewers' data and the packer.
+- **Client specs** (`test/client/`): the pure parts of the engine, which have no WebGL in them (layouts and their
+  checks, walk grid, path finding, camera, builders, looks, the map's shapes), and the pages offline. A few draw the
+  town, the rooms and the kits in software and count calls and triangles. Software WebGL 2 is on for the test client
+  alone, whose browser has no GPU.
+- **No sweep.** Each village page is rendered once in `qvt` and, where it has a text of its own, once in `tui`, with all
+  checks on that render.
+- **Acceptance** (`test/acceptance/`, run only when asked or when changed): the walks through the town and the rooms by
+  pointer and by keyboard; the viewers on their host screens; every basket and reading against the list it opens;
+  pictures to judge by eye.
+- **To come with their phases:** two browsers for presence, with the veiled snapshot and a changed script in the front;
+  sign and room binding; a meeting with one person walking in; a venue that admits a call member without the world grant
+  and refuses a non-member with it, and to whose own page a closed screen returns; the small map's markers for a
+  front-office viewer. With mods: the scan finds a mod in another component and leaves out a broken one by name; only
+  `static/` is served; a source without a guarding screen is refused; a patch outside a slot is refused; lot assignment
+  is stable; a generated room validates with and without a grouping file; a pack that fails the grayscale rule is
+  caught.
+- **The budget** is in `test/budget`. The built libraries are checked by the standard JavaScript build.
 
 ## 20. Framework and data needs
 
-| # | Need | Kind | Proposed as | Used by | Stub spec |
-| --- | --- | --- | --- | --- | --- |
-| N1 | A socket for a component's own messages | protocol server | A native component registers a named socket family (its own endpoint, or a family on `/notws` with a separate queue); authentication and credential recheck as `/notws`; a bounded outbound queue that drops oldest; a cluster topic per family | Presence | join, frame in, broadcast to a room's sockets, drop on full without closing; relay between nodes |
-| N2 | A shell layer | shell item | A `shell-layer` provider on an app root naming a script and stylesheet the shell loads on every page, in place of theme rows | World mode | loaded once per page; not replaced by a child theme |
-| N3 | Media types for model files | tool | `model/gltf-binary`, `model/gltf+json`, `image/ktx2` and compression of `.gltf` and `.bin` in `crates/moqui-core/src/screen/static_files.rs` and the host's compressible list | Assets, viewers | a `.gltf` is served typed and gzipped |
-| N4 | Joining a room's call without ringing it | service type | A parameter on `org.moqui.call.CallServices.start#Call`, or a call kind for a space | Meeting rooms, space calls | a walk-in starts or joins and no member's phone or browser rings |
-| N5 | Audio subscription per publisher | protocol server | An audio "wanted" set beside the video one in `crates/moqui-rtc/src/sfu/peer.rs`, driven by the `subscribe` frame or by positions | Distance audio, second form | a subscriber stops receiving a publisher's audio when unsubscribed |
-| N6 | Call state for those who may join but have not | protocol server | A push of started, ended and participant count to a room's members | Door signs | a member not in the call sees the count change |
-| N7 | Navigation inside an embedded screen | Vue component | To be decided after trying `m-dynamic-container` with panel screens | Small panels in place | links in the panel stay in the panel |
-| N8 | Positions and sizes for facility locations and placed assets | data model | A companion entity to `mantle.facility.FacilityLocation` in Mantle with position, size and rotation; the same for an asset's place in a facility | Racks, plant view, later editing | generated defaults from identifiers; edited values kept |
-| N9 | A 3D model as product content | seed data | A `ProductContent` type for a glTF model in Mantle | Product model viewer | upload, serve with the product's access rules |
-| N10 | PASS pages framed by the village | response policy (in mr-pass) | `frame-ancestors` of the village's origin in `mr-pass/screen/Shared/Headers.js`, for a signed-in user with the world grant | Front offices, from T3 | a PASS page loads in the window for such a user and refuses every other framer |
-| N11 | Short messages on the presence socket | part of N1's family (in mr-three's relay) | A typed message frame beside positions, stamped with the sender, limited in size and rate, delivered by zone | Point, follow, knock, the counter flag, speaking order, `api.net` | a back-zone message reaches no front-zone socket; an oversize or too-frequent one is dropped without closing |
-| N12 | An audience in a call | protocol server | A receive-only participant role beside Host, Member, Guest and Forward, with its own higher leg limit | A hall or theatre above 50 | an audience leg receives and cannot publish; the member limit is unchanged |
-| N13 | A canvas document to bind a board to | wiki and `collab` (not mr-three's to build) | A document type on wiki pages; a `collab` key for it beside `WikiPage:<id>`; an entry that draws the document into a canvas it is given | Board walls | a board place shows the document and changes as it is edited |
+What the framework, Mantle, BOSS and PASS must gain, where each stands and which phase it blocks is the table of
+[the implementation plan, section 8](impl-initial.md#8-what-other-repositories-must-gain). The framework gains what
+THREE needs where the piece is small, and reusable where it can be. The libraries, art and engine stay in mr-three.
 
-By the direction of November 17, 2026 the framework gains what THREE needs where the piece is small, and reusable
-where it can be: N1 (any add-on's live messages), N2 and N3 are general; N4 to N6 and N12 are small changes to
-calls that help Comms too. N8 and N9 are Mantle's, N10 is PASS's and N13 belongs to the wiki's whiteboard work.
-The libraries, art, engine, presence relay and world-state services stay in mr-three. Mods and theme packs need nothing
-from the framework: scanning components, reading their files and sending a file by location all exist
-([§2](#2-existing-foundations)).
+Built are the needs of what is built: model files (N3), the framed page (N14), software WebGL for the test client (N16),
+the app services of the first three rooms (N17) and the access gate for readings (N19). N7, navigation inside an
+embedded screen, is not needed: a link in a small panel opens the page window. What the others have to do:
 
-N1 is the only one that blocks a phase outright (T4). The others have an interim: theme rows for N2, octet-stream
-for N3, polling for N6, generated racks for N8, a limit of 50 for N12, and a notes page on the board wall for
-N13.
+| # | Need | Shape | Done when |
+| --- | --- | --- | --- |
+| N1 | A `room` family on `/notws` | Admission by a named service, zones, a latest-value slot per member, a cluster topic ([§13](#13-presence)) | A full queue drops a snapshot and closes nothing; a back-zone member reaches a front-zone socket only veiled |
+| N2 | A slot for a layer in the shell's root, and a "shell is ready" hook | Optional; the boot script does without | — |
+| N4 | Starting a room's call quietly, and a space call | A parameter or a call kind of `org.moqui.call.CallServices.start#Call` | A walk-in starts or joins and no member's phone or browser rings; a space call has no host, log or recording |
+| N5 | Audio subscription per publisher | An audio "wanted" set beside the video one in `crates/moqui-rtc/src/sfu/peer.rs` | A subscriber stops receiving a publisher's audio when unsubscribed |
+| N6 | Call state for those who may join but have not | A push of started, ended and participant count to a room's members | A member not in the call sees the count change |
+| N8 | Positions and sizes for facility locations and placed assets | A companion entity to `mantle.facility.FacilityLocation` in Mantle with position, size and rotation; the same for an asset's place in a facility | Defaults are generated from identifiers; edited values are kept |
+| N9 | A 3D model as product content | A `ProductContent` type for a glTF model in Mantle | A model is uploaded and served with the product's access rules |
+| N10 | PASS pages framed by the village | Allowed frame origins as a `pass` attribute, in the pattern of `preview-frame-origins` | A counter's page opens in the window for a named origin and refuses every other framer; sign-in, account security and payment pages refuse all |
+| N11 | Short messages in the `room` family | A typed frame beside positions, stamped with the sender, limited in size and rate, delivered by zone | A back-zone message reaches no front-zone socket; an oversize or too-frequent one is dropped without closing |
+| N12 | An audience in a call | A receive-only participant role beside Host, Member, Guest and Forward, with its own higher leg limit | An audience leg receives and cannot publish; the member limit is unchanged |
+| N13 | A live board wall | The whiteboard bundle exports its drawing onto a canvas it is given | A board place changes as the board is edited |
+| N15 | Hooks on `moqui.call` | A volume per person, the wanted video | A voice fades without another audio element; a screen out of view takes no video |
+| N17 | Small additions to app services, for the other rooms | Numbers on Manufacturing's measures, a list of firing alerts | Each reading has a key and a state |
+| N18 | Assist opened at a chosen agent; agents offered per user | A shell function, and a rule per agent | A specialist is in the list only of those it is offered to |
+| N19 | Acts behind the access gate | A change declared and guarded as a reading is | A user who may only view the app is refused |
 
 ## 21. Phases
 
-| Phase | Deliverable | Done when |
-| --- | --- | --- |
-| T0 Foundation | `component.xml`, the static mount, vendored libraries with manifest and check, `moqui.three` with the shared renderer, `m-three-view` with the `box` preset, a gallery example | A box renders on the example screen; nothing 3D loads on other pages; the manifest spec passes |
-| T1 Village, alone | The mod scan with mr-three's own mods, the `millrace` world and both theme packs loaded through it, the kit pipeline with a first exterior kit, layout documents and validation, world mode over the shell, camera and movement, buildings as doors with the manifest and the three door looks, the first HUD (place line, generated minimap and full map with travel, action prompt, travel buttons), the directory and `tui` twin, quality tiers | A person walks or clicks to a building and its app opens in the window; a door that is not theirs stays shuttered; the town draws in both packs; the minimap matches the layout; the budgets of [§5](#5-rendering-core) are measured and recorded |
-| T2 First viewers | Box type, product size, packing preview, generated warehouse racks, each injected with its text twin | Each shows on its host screen in BOSS and reads as text in `tui` |
-| T3 Interiors and decorations | The interior template with zones, stations and the glass; the receiving barn, counting house and proof yard from the world atlas and a generated room for every other building; the source registry and space state; the decoration kinds; the world-state services and the street readings they supply; signs bound to dashboards; acts and blank slips; front-office places opening PASS pages in the window (N10); the HUD's scope pennant, work tracker, waypoint and satchel, and the room plan on the minimap; guided walks. All of it through mod API version 0 | State changes in the apps show in the world within a minute; every state of [§10](#10-functional-decorations) has a look in both packs; every building has a room; a user with only the world grant gets no back-zone state; an internal user with the grant can open a configured PASS counter in the window |
-| T4 People | N1 and N11, the presence relay with its two audiences, figures and their settings, people on the minimap, point, follow, knock and the counter flag | Two browsers see each other move; from the front office a back-office figure is a veiled shape and is absent from the minimap, and the back zone admits only the authorized |
-| T5 Sound and venues | Meeting rooms on existing calls (N4, N6), then distance audio in its first form, a call per enclosure; the HUD's sound panel; the four venues with their meeting furniture and big screens on the call's screen share | A 2D participant and a walk-in hear each other; outdoors, volume follows distance; nothing is heard through the glass; a shared screen shows on a venue's wall and opens flat; a call member without the world grant enters a venue and not the town |
-| T6 External visitors | The identity rules for external users, verification of T3's PASS framing with external accounts, the check of what the shell shows them, the deployment notes for hosts | A PASS public account with the grant walks the exterior and a front office, opens its own PASS pages in the window, and learns nothing of another visitor or of a back office |
-| T7 Mods opened | The mod interface frozen as version 1 and documented; the administrator's list of mods and theme settings; optional per-person mods; an example mod in the development component set that adds a building on a lot, a source, a decoration look, a walk and a specialist station | Enabling the mod installs the building and live reading along with the specialist's station, body, server-side brief and ordinary screen link. The screen opens from the room and directory. Disabling the mod withdraws its contributions, and the other mods still work |
-| Later · Assist binding | Bind the curated role files to Assist definitions and offer private **Ask** at each authorized station and in the directory ([§11.1](#111-specialist-stations-and-assist)) | A viewer receives a first private answer from the chosen specialist through either entry. A new run picks up an organization rule edit and a paused run keeps its snapshot ([binding checks](design-world-agents.md#assist-binding)) |
-| Later | Distance audio in the server (N5); an audience role for large venues (N12); board walls on a canvas document (N13); props with physics; editing in the viewers (N8); the product model viewer and PASS; 3D for Maps; the assembly canvas; a world editor that writes an installation mod; uploaded theme packs; scoring | Each is its own design |
-
-The world grant exists from T1 and is given only to internal users until T6. T2 depends only on T0 and can run
-beside T1. The specialists' bodies are placed with their rooms from the `cast` mod; their conversations wait for
-the Assist binding. [design-world](design-world.md) must have the exterior plan before
-T1 ends and the first interiors before T3.
+The order, what each phase delivers and when it is usable are in the implementation plan:
+[scope and order](impl-initial.md#3-scope-and-order), [the phases](impl-initial.md#7-phases) and
+[what is later](impl-initial.md#12-later). The town, its map, the viewers and the first three rooms (P1 to P5) are
+built. A "(P6)" and the like in this file names the phase that brings the thing.
 
 ## 22. Decided
+
+Numbers such as A4 are the [proposals](impl-initial.md#2-for-your-approval) of the implementation plan, all approved
+December 26, 2026.
 
 | Decision | Notes |
 | --- | --- |
 | The suite is IronStone THREE (Three-d Hosted-Roleplay Enterprise Ensuite) in the `mr-three` component | Services and entities in `ironstone.three`, preferences and groups `THREE_*`, the static mount `threestatic`; "the village" is the world mode's everyday name |
-| Entering the town needs the world grant, for internal and external users, given in System | It opens the exterior and front offices and no app ([§9.1](#91-the-world-grant)) |
-| A building is a PASS front office open to the world and a BOSS back office behind a lock and privacy glass | The glass is enforced by what the server sends ([§9.3](#93-front-office-back-office-and-the-glass)) |
+| Entering the town needs the world grant, for internal and external users, given in Admin › Access | It opens the exterior and front offices and no app. External users from the visitors' phase ([§9.1](#91-the-world-grant)) |
+| One access gate for everything the world reads or does | Each source and act is declared on its app's root with the screen that guards it; the world grant hands nothing on (C1, [§10](#10-functional-decorations)) |
+| Doors come from the user's own menu: open, shuttered or a garden | Installations may turn shuttered houses into gardens; a lock is drawn only inside (C2, [§9.2](#92-doors)) |
+| A building is a PASS front office open to the world and a BOSS back office behind a door and privacy glass | The glass is enforced by what the server sends ([§9.3](#93-front-office-back-office-and-the-glass)) |
 | The framework gains small, reusable pieces as needed; libraries, art and anything bulky stay in mr-three | [§20](#20-framework-and-data-needs) |
 | An external user is "Visitor" or their registered real name, by their own choice; nothing else | Decided November 17, 2026 ([§13](#13-presence)) |
+| Presence is a small general `room` family on `/notws` in the framework | mr-three has no crate (A4, [§13](#13-presence)) |
+| Presence is never stored, reported or counted, and being shown is a choice | B12 ([§13](#13-presence)) |
 | Enclosed spaces are separate sound spaces, and doors are portals that never open | No sound or sight through a doorway; one call per enclosure ([§12](#12-movement-camera-and-physics), [§14.2](#142-distance-audio)) |
-| The village is a shell layer with the page as a window | Not a screen and not a render mode; real URLs and the whole shell keep working ([§7](#7-the-village-as-a-shell-layer)) |
+| The village is a shell layer with the page as a window | Not a screen and not a render mode; real URLs and the whole shell keep working. The header stays as it is, and a `screen-extend` of `qapps.xml` brings THREE in (C3, [§7](#7-the-village-as-a-shell-layer)) |
+| Opening never waits for walking, and a door opens its app; "Go in" is second | B3, B5 ([§11](#11-screens-in-the-world)) |
+| The map in 2D is a mode of its own | B4 ([§7.3](#73-the-village-screen-and-the-directory)) |
 | A working screen is always flat and framed | No DOM in 3D perspective ([§11](#11-screens-in-the-world)) |
-| WebGL2 with three.js; one context per page | WebGPU revisited after T1 |
-| Libraries are vendored in mr-three with their own manifest | An installation without mr-three ships none of them |
+| WebGL 2 with three.js; two contexts per page at most | One for the village, one shared by all viewers (A3, [§5](#5-rendering-core)) |
+| The world stops drawing while a screen is open, except in a venue | It keeps its last frame; Still world stops the scenery at any time (B9, [§5](#5-rendering-core)) |
+| The camera's pitch follows its zoom | B1 ([§12](#12-movement-camera-and-physics)) |
+| Libraries come from the standard JavaScript build, and the engine is plain ES modules under a versioned path | C4, C5 ([§4](#4-libraries-and-vendoring)) |
 | Layouts are code in a component's mod; installation state is a few small entities and preferences | A world editor is later and writes an installation mod ([§8.3](#83-installation-state)) |
-| Engine, world, theme pack and mod are separate; mr-three's own town, looks, cast and venues are mods | Layouts name vocabulary pieces and decoration kinds, never files ([§8](#8-world-data), [§16](#16-theme-packs), [§17](#17-mods)) |
-| One scanned directory, `mod/<modId>/`, in any component | The first add-on-owned convention; only its `static/` is served ([§17.1](#171-the-directory)) |
-| A theme pack is data only; two ship, `millrace` and the texture-free `millrace-plain` | Plain is the Low-tier default and the conformance test ([§16](#16-theme-packs)) |
+| Engine, world, theme pack and mod are separate | Layouts name pieces and decoration kinds, never files ([§8](#8-world-data), [§16](#16-theme-packs), [§17](#17-mods)) |
+| One directory, `mod/<modId>/`, in any component | The layout is in use; scanning, enabling, patches and the frozen interface wait for P12. Only `static/` is served (C8, [§17.1](#171-the-directory)) |
+| A theme pack is data only; one look ships first | Palette colors only. Nothing differs by color alone, checked in grayscale (A7, [§16](#16-theme-packs)) |
 | Mod client code gets three.js unsandboxed | It is component code like any other; a user never uploads one. Decided November 17, 2026 ([§17.4](#174-trust-enabling-and-versions)) |
 | Worlds are a town and venues; a venue is instantiated per chat room | A venue admits any signed-in user who may join its call, without the world grant. Decided November 17, 2026 ([§8.4](#84-worlds), [§14.3](#143-venues)) |
 | Venues are modeled on natural and ancient landmarks only | Anything modern is a generic look-alike without its name. Decided November 17, 2026 |
-| Big screens show the call's own screen share as a video texture, and open flat | No DOM on a surface; the board wall waits for a canvas document ([§14.3](#143-venues)) |
+| Meetings show faces, and the Clock-face room comes first | B13 ([§14.3](#143-venues)) |
+| Big screens show the call's stage, and open flat; board walls come with the first venue | A saved picture first, a live one with N13 (A8, [§14.3](#143-venues)) |
 | A HUD as DOM under the shell header | Its work tracker is three lines that hand off to the tray's Today, so the shell is not forked. Decided November 17, 2026 ([§7.5](#75-the-hud-and-the-minimap)) |
-| The minimap is generated from the layout | The hand-drawn SVG stays an illustration. Decided November 17, 2026 |
-| Rooms are stations in work order with one index cabinet, generated where not hand-made | Sized from their stations, larger than the house on the plan ([§17.3](#173-lots-slots-and-generated-rooms)) |
-| Street readings are per viewer | Each browser draws its own town; one street call and the shell's counts supply them ([§10.1](#101-world-state-services)) |
-| A street door is open or shuttered; a lock is drawn only inside | [§9.2](#92-doors) |
+| The map, the small map and the atlas's plan are drawn from the layout | One module draws all three ([§7.5](#75-the-hud-and-the-minimap)) |
+| Names over the houses are links, every camera move has a button, both names are shown | B7, B11 ([§7.5](#75-the-hud-and-the-minimap)) |
+| Rooms are stations in work order with one index cabinet, generated where not hand-made | A station is what a person selects first (B6, [§11](#11-screens-in-the-world), [§17.3](#173-lots-slots-and-generated-rooms)) |
+| Street readings are per viewer | Each browser draws its own town ([§10.1](#101-world-state-services)) |
 | The built-in cast has seven specialists at local stations | The [cast register](design-world-agents.md#the-cast) names each place, body and brief |
-| Door states come from the screen's own authorization through one manifest call | Installations may hide secured areas instead of locking them |
-| A room's decorations read its app's own Home service; the street and anything across apps read mr-three's own world-state services | Both through the registry, as the viewing user. The world-state services are counts over the database, each mirroring a named list in its app and checked against it, with no dependency on Insights. Direction of November 17, 2026, replacing "no new business queries in mr-three" ([§10.1](#101-world-state-services)) |
-| Walking uses the walk grid; physics is for props and loads only where they are | Keeps the first download small |
+| A count is the owning app's own, as its list makes it; mr-three's own services only join what spans apps | Nothing from Insights (A6, [§10.1](#101-world-state-services)) |
+| Eight decoration kinds first, and baskets that may hold several parcels | B10 ([§10](#10-functional-decorations)) |
+| Each reading has its own interval, and an answer is shared per user and scope | The gate is asked before a kept answer; a session narrowed for agents shares none (C7, [§10](#10-functional-decorations)) |
+| Walking uses the walk grid; physics is for props, later, and loads only where they are | Keeps the first download small |
 | Meeting rooms are chat rooms and their calls | One meeting for 2D and 3D participants |
-| Distance audio starts in the browser and is described honestly as audible to the whole space | The server form follows with N5 |
-| Art is CC0 packs through a recoloring pipeline; decorations are code-built | From the user's choice of November 17, 2026 |
-| Maps stays in the framework | mr-three adds 3D layers after Maps P1 |
+| Distance audio starts in the browser, by volume alone, and is described honestly as audible to the whole space | Panning waits for a test with loudspeakers; the server form follows with N5 (C9, [§14.2](#142-distance-audio)) |
+| PASS pages open in a new tab until the visitors' phase | A5 ([§11](#11-screens-in-the-world)) |
+| Houses and landmarks are built in code; people, furniture and goods are KayKit's | Kits hold geometry and palette coordinates only, and a source needs a CC0 text in its archive (A1, A2, C6, [§15](#15-assets)) |
+| The packing viewer computes a real arrangement | C10 ([§6.2](#62-first-viewers)) |
+| Software WebGL is on for the test client only | C11 ([§19](#19-testing)) |
+| Maps stays in the framework | mr-three adds 3D layers later ([§6.3](#63-3d-for-maps)) |
 
 ## 23. Open
 
+Questions of the deployment, the tests with people and the devices are in the
+[implementation plan](impl-initial.md#9-decisions-and-open-questions).
+
 | Question | Recommendation |
 | --- | --- |
-| How mr-three's own engine code is delivered | Plain ES modules under `threestatic/js/`, loaded by dynamic import with relative imports, revalidated by ETag in development; a release bundle made by the same tool that vendors the libraries, checked against its sources by a spec. No build step while developing |
-| N1 as a general hook or a fixed family | A general hook for native components: it is the reusable kind, Maps tracking and other add-ons will want the same, and it keeps mr-three out of `moqui-host` |
 | Who owns location positions and sizes (N8) | Mantle, as optional data: picking routes and capacity checks can use them too, and Mantle already owns the location |
-| Presence between cluster nodes on the `notify` transport | Two snapshots a second across nodes, ten within a node; revisit if a village spans nodes in practice |
 | How external users reach the village | On the installation's main host at first, signing in with their PASS account; a village served at an edge node or under a PASS host is a later design |
-| A PASS page in the window, or in a new tab | In the window, framed, from T3 with N10; a new tab wherever a site's policy forbids framing |
-| Caching of a mod's static files sent by location | Try `sendResourceResponse` with a `?v=` URL in T1; if it cannot be made immutable, mods mount their own static directory |
-| The exterior kit | Test one hexagon-pack building at the close zoom beside a figure before T1 commits; a modular wall, roof and door kit otherwise ([the atlas](design-world.md#kit-selection)) |
-| Whether a call guest without an account can enter a venue | Not at first: guests stay in the ordinary call page and show as plaques. Revisit with T6's external visitors |
+| Whether external visitors also hold `EXTERNAL_USER` | Yes: it hides other users' presence. It also withholds every agent permission, so letting a visitor ask one chosen specialist needs a rule of its own in the framework |
+| Whether a call guest without an account can enter a venue | Not at first: guests stay in the ordinary call page and show as plaques. Revisit with the external visitors |
 | How lots are assigned when more mods ask than there are lots | In mod order, the rest in Other apps; a second district of lots is a layout change, not an engine one |
-| Where the satchel's record types come from | The shell's `record-link` providers; a station declares the types it takes. Confirm the providers cover the BOSS record kinds before T3 |
-| Which PASS site the front offices use | One site named by an installation setting ([world thresholds](design-world.md#3-buildings-and-thresholds)) |
+| Where the satchel's record types come from | The shell's `record-link` providers; a station declares the types it takes. Confirm the providers cover the BOSS record kinds before P6 |
 | The product viewer on PASS pages | After the BOSS viewer: served by PASS from the site's own assets, core bundle only, with PASS's policy unchanged if possible |
-| Whether world mode restyles the header or replaces it | Restyle only: the header is where the palette, tray, Assist and account live, and replacing it would fork the shell |
-| Order of T1 and T2 | T1 first for the fun of it, T2 beside it when someone wants a break from the village |
