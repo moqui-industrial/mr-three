@@ -13,10 +13,10 @@
  */
 /* The town's map (screen/village/Map.qvue): names on ink and limewash over the drawing, the card with the search, the zoom. Sizes of
    text are in rem, so they grow with the person's own; the places are worked out from the sizes the names then have. */
-.m-town-map { --m-town-paper:#fdf8ea; --m-town-ink:#22332f; --m-town-soft:#50635d; --m-town-line:rgba(34,51,47,.22); --m-town-shade:rgba(30,38,30,.28);
-    --m-town-straw:#f0c869; --m-town-ground:#a0b174; --m-town-halo:rgba(253,248,234,.72);
-    position:relative; overflow:hidden; margin:-8px -8px 0; background:var(--m-town-ground); color:var(--m-town-ink); }
-.body--dark .m-town-map { --m-town-paper:#1f2b29; --m-town-ink:#f3ead6; --m-town-soft:#b9c3b6; --m-town-line:rgba(243,234,214,.24); --m-town-shade:rgba(0,0,0,.5);
+:is(.m-town-map, .m-three-hud) { --m-town-paper:#fdf8ea; --m-town-ink:#22332f; --m-town-soft:#50635d; --m-town-line:rgba(34,51,47,.22); --m-town-shade:rgba(30,38,30,.28);
+    --m-town-straw:#f0c869; --m-town-ground:#a0b174; --m-town-halo:rgba(253,248,234,.72); }
+.m-town-map { position:relative; overflow:hidden; margin:-8px -8px 0; background:var(--m-town-ground); color:var(--m-town-ink); }
+.body--dark :is(.m-town-map, .m-three-hud) { --m-town-paper:#1f2b29; --m-town-ink:#f3ead6; --m-town-soft:#b9c3b6; --m-town-line:rgba(243,234,214,.24); --m-town-shade:rgba(0,0,0,.5);
     --m-town-straw:#e3b95a; --m-town-ground:#525f4a; --m-town-halo:rgba(24,32,30,.7); }
 .m-town-message { display:grid; place-items:center; align-content:center; height:100%; gap:8px; }
 .m-town-message p { margin:0; padding:4px 12px; border-radius:6px; background:var(--m-town-paper); }

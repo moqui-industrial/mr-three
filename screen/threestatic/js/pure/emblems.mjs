@@ -14,6 +14,7 @@
 // The trade emblems hung over the doors: large shapes of one clear outline each, since they are read from across the
 // square and from above. An emblem faces +z, its middle is the origin, and it is about 1 to 1.4 m across.
 import {Mesh} from "./mesh.mjs"
+import {PANE} from "./palette.mjs"
 
 const flat = {up: [0, 0, 1]}
 
@@ -90,9 +91,9 @@ const DRAW = {
         disc(mesh, 0.14, -0.1, 0.24, 8, "iron")
     },
     scales(mesh) {
-        mesh.box(0, -0.62, 0, 0.1, 1.16, 0.1, ["brass", 4])
-        mesh.box(0, -0.68, 0, 0.46, 0.1, 0.32, ["brass", 5])
-        mesh.beam([-0.62, 0.5, 0], [0.62, 0.38, 0], 0.1, 0.13, ["brass", 5], flat)
+        mesh.box(0, -0.62, 0, 0.1, 1.16, 0.1, ["doorBlue", 3])
+        mesh.box(0, -0.68, 0, 0.46, 0.1, 0.32, ["doorBlue", 3])
+        mesh.beam([-0.62, 0.5, 0], [0.62, 0.38, 0], 0.1, 0.13, ["doorBlue", 3], flat)
         mesh.group(() => mesh.translate(0, 0.44, -0.08).ring(0.02, 0.13, 0.16, 8, ["brass", 6]))
         mesh.group(() => mesh.translate(-0.56, 0.47, 0) && pan(mesh, 0.52, 0.27))
         mesh.group(
@@ -191,10 +192,100 @@ const DRAW = {
             mesh.beam([-0.28, 0.43, 0], [-0.56, 0.43, 0], 0.28, 0.26, ["iron", 4], {taper: [0.11, 0.02]})
             mesh.box(0, 0.58, 0, 0.16, 0.07, 0.16, ["oak", 6])
         })
+    },
+    mallet(mesh) {
+        mesh.group(() => {
+            mesh.rotateZ(0.62)
+            mesh.box(0, -0.72, 0, 0.17, 1.15, 0.15, ["straw", 5], {taper: 0.012})
+            mesh.box(0, 0.24, 0, 0.92, 0.5, 0.42, ["oak", 4.6], {faces: {top: ["oak", 5.6]}, chamfer: 0.04})
+            for (const x of [-0.36, 0.36]) mesh.box(x, 0.22, 0, 0.09, 0.54, 0.46, ["iron", 4])
+        })
+    },
+    tag(mesh) {
+        // blank, with a cord through its eye
+        const shape = [
+            [-0.42, -0.68],
+            [0.42, -0.68],
+            [0.42, 0.24],
+            [0.2, 0.52],
+            [-0.2, 0.52],
+            [-0.42, 0.24]
+        ]
+        const edge = shape.map(([x, y]) => [x * 1.13, y < 0 ? y - 0.05 : y * 1.09])
+        mesh.group(() => mesh.translate(0, 0, -0.05).extrude(edge, 0.07, ["ink", 4]))
+        mesh.group(() => mesh.translate(0, 0, 0.02).extrude(shape, 0.05, ["paper", 5], {skip: "back"}))
+        mesh.at(0, 0.32, 0.07, 0, () => mesh.ring(0.06, 0.13, 0.04, 8, ["brass", 5]))
+        mesh.beam([0, 0.34, 0.1], [0.16, 0.7, 0.02], 0.05, 0.05, ["clothRed", 4])
+        mesh.beam([0, 0.34, 0.1], [-0.12, 0.72, 0.02], 0.05, 0.05, ["clothRed", 4])
+    },
+    sleeve(mesh) {
+        const cloth = ["clothBlue", 5]
+        mesh.group(() =>
+            mesh.translate(0, 0, -0.06).extrude(
+                [
+                    [-0.6, -0.5],
+                    [-0.3, -0.62],
+                    [0.02, -0.02],
+                    [0.5, 0.1],
+                    [0.56, 0.52],
+                    [-0.14, 0.44]
+                ],
+                0.16,
+                cloth,
+                {side: ["clothBlue", 3]}
+            )
+        )
+        mesh.beam([-0.62, -0.47, 0.03], [-0.26, -0.63, 0.03], 0.2, 0.24, ["paper", 5], flat)
+        // the darn at the elbow
+        mesh.group(() => {
+            mesh.translate(-0.04, 0.2, 0.1).rotateZ(0.4)
+            mesh.box(0, -0.18, 0.01, 0.36, 0.36, 0.04, ["clothRed", 5], {skip: "back"})
+            for (const at of [-0.13, 0, 0.13]) {
+                mesh.box(at, -0.23, 0.04, 0.03, 0.46, 0.03, ["paper", 6], {skip: "back"})
+                mesh.box(0, at - 0.015, 0.055, 0.46, 0.03, 0.03, ["paper", 6], {skip: "back"})
+            }
+        })
+    },
+    square(mesh) {
+        // a set square: a right angle, its long side and the hole in the middle
+        const [a, b, c] = [
+            [-0.55, -0.55],
+            [0.62, -0.55],
+            [-0.55, 0.68]
+        ]
+        const bar = (from, to, wide, deep) => mesh.beam([...from, 0], [...to, 0], wide, deep, ["straw", 5], flat)
+        bar(a, c, 0.19, 0.12)
+        bar([a[0] - 0.09, a[1]], [b[0] + 0.05, b[1]], 0.19, 0.125)
+        bar([b[0], b[1] + 0.03], [c[0] + 0.02, c[1]], 0.17, 0.115)
+        mesh.box(-0.36, -0.42, 0, 0.16, 0.16, 0.1, ["brass", 5])
+        for (let mark = 0; mark < 5; mark++)
+            mesh.box(-0.36 + mark * 0.17, -0.63, 0.06, 0.025, mark % 2 ? 0.07 : 0.11, 0.02, ["ink", 4], {skip: "back"})
+    },
+    dollhouse(mesh) {
+        mesh.box(0, -0.66, -0.05, 1.1, 0.08, 0.5, ["doorBlue", 5])
+        mesh.box(0, -0.58, -0.05, 0.92, 0.78, 0.36, ["paper", 4.4], {skip: "bottom"})
+        mesh.at(0, 0.2, -0.05, Math.PI / 2, () =>
+            mesh.gable(0, 0, 0, 0.52, 0.46, 1.16, ["clothRed", 4.6], {ends: ["paper", 5], skip: ""})
+        )
+        for (const [x, y] of [
+            [-0.28, -0.44],
+            [-0.28, -0.08],
+            [0, -0.08],
+            [0.28, -0.44],
+            [0.28, -0.08]
+        ]) {
+            mesh.box(x, y, 0.13, 0.17, 0.22, 0.03, ["doorBlue", 5], {skip: "back"})
+            mesh.panel(x - 0.055, x + 0.055, y + 0.03, y + 0.19, 0.15, PANE)
+        }
+        mesh.box(0, -0.58, 0.14, 0.19, 0.36, 0.04, ["clothRed", 4], {skip: "back"})
+        mesh.box(0.22, 0.42, -0.08, 0.13, 0.3, 0.13, ["ironstone", 4], {skip: "bottom"})
     }
 }
 
 export const EMBLEMS = Object.keys(DRAW)
+
+/** Draws an emblem alone, about the origin of the current group. */
+export const drawEmblem = (mesh, name) => DRAW[name](mesh)
 
 /**
  * Builds an emblem by name (EMBLEMS), 1 to 1.4 m across. options: board, whether it hangs before a pale round board,

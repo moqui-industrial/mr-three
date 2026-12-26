@@ -66,6 +66,26 @@ export function uvOf(role, shade = BASE_SHADE) {
     return [(column + 0.5) / COLUMNS, (row + 0.5) / SHADES]
 }
 
+/** The texture coordinate of any shade between the darkest and the lightest. The rows are read with linear filtering, so a face whose
+ *  corners differ in shade runs from one to the other. */
+export function uvAt(role, shade = BASE_SHADE) {
+    const [u] = uvOf(role)
+    return [u, (Math.max(0, Math.min(SHADES - 1, shade)) + 0.5) / SHADES]
+}
+
+/** What gives light in the evening: a lit window's pane, a lamp's flame and a clock's face. They are cells of the glass role, which
+ *  nothing else uses so dark: by day a pane is dark, as glass is from outside. */
+export const PANE = ["glass", 0]
+export const LAMP = ["glass", 1]
+export const DIAL = ["glass", 2]
+/** The leaves of what is planted and tended, fresher than the wild green of the roles: from 0, in its own shade, to 3, in the sun. */
+export const freshAt = tone => ["glass", 4 + Math.max(0, Math.min(3, tone))]
+const GLOW = [
+    ["#FFC46B", PANE],
+    ["#FFE2A0", LAMP],
+    ["#A8854F", DIAL]
+]
+
 const channel = (hex, at) => parseInt(hex.slice(at, at + 2), 16)
 /** #RRGGBB to [r, g, b], 0 to 255. */
 export function rgbOf(hex) {
@@ -91,5 +111,29 @@ export function paletteBytes(roles) {
             bytes.set([...shadeOf(rgb, row), 255], at)
         }
     })
+    if (roles.glass && roles.ink && roles.straw) {
+        const [glass, ink] = [rgbOf(roles.glass), rgbOf(roles.ink)]
+        put(
+            bytes,
+            PANE,
+            ink.map((value, at) => Math.round(value + (glass[at] - value) * 0.3))
+        )
+        put(bytes, LAMP, shadeOf(rgbOf(roles.straw), 7))
+        put(bytes, DIAL, shadeOf(rgbOf(roles.limewash), 5))
+        if (roles.leaf && roles.ochre) {
+            const [leaf, ochre] = [rgbOf(roles.leaf), rgbOf(roles.ochre)]
+            const fresh = leaf.map((value, at) => Math.round(value + (ochre[at] - value) * 0.1))
+            ;[2, 3.6, 4.6, 5.5].forEach((shade, at) => put(bytes, freshAt(at), shadeOf(fresh, shade)))
+        }
+    }
+    return bytes
+}
+const put = (bytes, [role, shade], rgb) => bytes.set([...rgb, 255], (shade * COLUMNS + COLUMN.get(role)) * 4)
+
+/** The light each cell gives in the evening, as the same grid: black but for what is lit. */
+export function glowBytes() {
+    const bytes = new Uint8Array(COLUMNS * SHADES * 4)
+    for (let at = 3; at < bytes.length; at += 4) bytes[at] = 255
+    for (const [color, cell] of GLOW) put(bytes, cell, rgbOf(color))
     return bytes
 }

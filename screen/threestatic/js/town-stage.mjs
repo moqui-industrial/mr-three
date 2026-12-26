@@ -11,170 +11,638 @@
  * along with this software (see the LICENSE.md file). If not, see
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
-// The town as a stage of the world: the ground, each district in one draw call, the moving parts and the trees, one person,
-// and as many others as asked for on fixed walks.
+// The town as a space's stage: its buildings, a mesh each so that one can fade, the ground, the streets' things in a few meshes, the
+// trees in instances, what moves, and a sky and a light of its own. It knows no person; who walks here is added to the scene by
+// whoever walks them. What it draws comes from js/pure as arrays.
 import {THREE} from "./kit.mjs"
-import {piece} from "./kits.mjs"
-import {geometryOf} from "./material.mjs"
-import {Figure, WALK, figureMaker} from "./figures.mjs"
-import {GATE, STREETS, houseOfPath, lengthOf} from "./pure/town.mjs"
-import {buildTown} from "./pure/scenery.mjs"
+import {LoneTrees} from "./lone-trees.mjs"
+import {geometryOf, glowTexture} from "./material.mjs"
+import {buildLand, buildStreets, buildTuft, buildWater, landOf, placeTufts, surfaceOf, waters} from "./pure/ground.mjs"
+import {distanceTo} from "./pure/layout.mjs"
+import {handsAt} from "./pure/landmarks.mjs"
+import {markOf} from "./pure/map.mjs"
+import {buildTree} from "./pure/nature.mjs"
+import {joined} from "./pure/mesh.mjs"
+import {placeTrees, treesAround} from "./pure/planting.mjs"
+import {
+    GATE_TOWER,
+    buildBaskets,
+    buildBuilding,
+    buildLoad,
+    greatTree,
+    lightsOf,
+    mergeStreets,
+    placed,
+    streetParts
+} from "./pure/scenery.mjs"
+import {buildClouds, buildCottage, buildPools, buildRidges, buildSky, placeCottages} from "./pure/sky.mjs"
+
+/** Late morning, and the last light of an evening: the sky's and the ground's light, the sun's, and the haze of what is far. */
+const LIGHT = {
+    day: {sky: "#BFC8FF", ground: "#E2AC80", all: 1.6, sun: "#FFD79C", strength: 3.55, haze: "#F1D9C4", glow: 0},
+    dark: {sky: "#7384CC", ground: "#5A4252", all: 1.5, sun: "#FF9C66", strength: 0.8, haze: "#5C5878", glow: 1.15}
+}
+const ADDITIVE = 2
+/** How much of a faded house is left to see. */
+const GHOST = 0.16
+/** Radians and metres a second. */
+const SPEED = {wheel: -0.42, governor: 1.1, clouds: 0.0022, glints: 0.55}
+
+const box3 = ({min, max}) => new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max))
+const say = (id, err) => console.error(`Village: ${id} was not built`, err)
+
+/** Lets the page work between two steps of a long build. */
+const breathe = () =>
+    new Promise(done => {
+        const {port1, port2} = new MessageChannel()
+        port1.onmessage = done
+        port2.postMessage(0)
+    })
 
 export class TownStage {
-    static async make(world) {
-        const part = name =>
-            import("./pure/" + name + ".mjs").catch(err => {
-                console.warn("Village: no " + name + " yet", err)
-                return null
-            })
-        const [landmarks, nature] = await Promise.all([part("landmarks"), part("nature")])
-        return new TownStage(world, buildTown({landmarks, nature}), nature, await figureMaker(world))
+    /**
+     * view: Town.view's answer; town: readLayout(view.layout); level: high, medium or low; report(id, err): what was not built. The town
+     * stands plain when this returns; `stages.full` is a promise of the rest, which is built a little at a time after it.
+     */
+    static async make(world, {view, town, level = "high", report = say}) {
+        const stage = new TownStage(world, {view, town, level, report})
+        stage.plain()
+        stage.stages = {plain: Promise.resolve(stage), full: stage.finish()}
+        return stage
     }
-    constructor(world, town, nature, makeFigure) {
-        this.world = world
+    constructor(world, {view, town, level, report}) {
+        Object.assign(this, {world, town, level, report})
         this.group = new THREE.Group()
-        this.houses = town.houses
-        this.makeFigure = makeFigure
-        this.others = []
-        this.moving = []
-        this.owned = []
-        const add = (arrays, {casts = true, takes = true} = {}) => {
-            const geometry = geometryOf(arrays),
-                mesh = new THREE.Mesh(geometry, world.material)
-            mesh.castShadow = casts
-            mesh.receiveShadow = takes
-            this.owned.push(geometry)
-            this.group.add(mesh)
-            return mesh
-        }
-        add(town.ground, {casts: false})
-        for (const {id, mesh} of town.districts) add(mesh).name = "district " + id
-        for (const part of town.moving) {
-            const mesh = add(part.mesh)
-            mesh.position.set(...part.at)
-            mesh.rotation.order = "YXZ"
-            mesh.rotation.y = part.turn + (part.face || 0)
-            // the town clock tells the time it was opened at
-            const now = new Date(),
-                minutes = now.getHours() * 60 + now.getMinutes()
-            if (part.name === "hour") mesh.rotation.z = (-minutes / 720) * Math.PI * 2
-            if (part.name === "minute") mesh.rotation.z = (-minutes / 60) * Math.PI * 2
-            if (part.stretch) mesh.scale.y = part.stretch
-            this.moving.push({...part, object: mesh})
-        }
-        if (nature && town.trees.length) this.plant(nature, town.trees)
-        this.targets = town.houses.map(house => ({
-            house,
-            box: new THREE.Box3(new THREE.Vector3(...house.box.min), new THREE.Vector3(...house.box.max))
-        }))
-        this.blocks = town.houses.map(house => house.box)
-        this.triangles = [town.ground, ...town.districts.map(district => district.mesh)].reduce(
-            (sum, mesh) => sum + mesh.triangles,
-            0
+        this.doors = new Map(view.houses.map(({id, door}) => [id, door]))
+        this.built = new Map() // by house: {group, meshes, moving}
+        this.raised = new Map() // by house: the state of the door it was built with
+        this.owned = new Set() // what is to be given back: geometries, materials, textures
+        this.fades = new Map() // by house, tree or thing: how much of it is seen
+        this.lone = new LoneTrees()
+        this.apart = new Map() // by thing: {group}, of the streets' things that are high enough to hide a person
+        this.outlines = new Map() // by house: its plain arrays, whose shadow is the whole house's
+        this.loaded = "plain"
+        this.time = 0
+        this.isHigh = false // whether the camera is far above the town
+        this.dark = !!world.dark
+        this.waiting = null
+        this.glow = this.own(glowTexture())
+        world.material.emissiveMap = this.glow
+        world.material.emissive = new THREE.Color("#FFFFFF")
+        world.material.emissiveIntensity = 0
+        world.material.needsUpdate = true
+        this.unlit = this.own(new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false, fog: false}))
+        this.unlit.side = THREE.DoubleSide
+        this.pooled = this.own(
+            new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false, fog: false})
         )
-        this.person = makeFigure(0)
-        this.person.stand([GATE[0], GATE[1] - 4], Math.PI)
-        this.group.add(this.person.group)
-        this.onTravel = null
+        this.pooled.blending = ADDITIVE
+        this.meadow = this.own(world.material.clone())
+        this.meadow.color.setRGB(1.14, 1.13, 0.84)
+        this.hollow = this.own(new THREE.MeshBasicMaterial({colorWrite: false, transparent: true}))
     }
-    plant(nature, trees) {
-        const kinds = [1, 2, 3].map(seed => geometryOf(nature.buildTree({seed})))
-        kinds.forEach((geometry, kind) => {
-            const mine = trees.filter((_, at) => at % kinds.length === kind),
-                mesh = new THREE.InstancedMesh(geometry, this.world.material, mine.length)
-            const matrix = new THREE.Matrix4(),
-                turn = new THREE.Quaternion(),
-                up = new THREE.Vector3(0, 1, 0)
-            mine.forEach((tree, at) =>
-                mesh.setMatrixAt(
-                    at,
-                    matrix.compose(
-                        new THREE.Vector3(tree.at[0], 0, tree.at[1]),
-                        turn.setFromAxisAngle(up, tree.turn),
-                        new THREE.Vector3(tree.size, tree.size, tree.size)
-                    )
-                )
-            )
-            mesh.castShadow = mesh.receiveShadow = true
-            this.owned.push(geometry, mesh)
-            this.group.add(mesh)
-        })
+    own(thing) {
+        this.owned.add(thing)
+        return thing
     }
-    houseAt(path) {
-        const found = houseOfPath(path)
-        return found && this.houses.find(house => house.id === found.id)
+    free(...things) {
+        for (const thing of things) if (thing && this.owned.delete(thing)) thing.dispose()
+    }
+    add(arrays, {casts = true, takes = true, to = this.group, material = this.world.material, name = ""} = {}) {
+        const mesh = new THREE.Mesh(this.own(geometryOf(arrays)), material)
+        mesh.castShadow = casts
+        mesh.receiveShadow = takes
+        mesh.name = name
+        to.add(mesh)
+        return mesh
+    }
+    /** A mesh of `arrays` whose shadow is thrown by `caster` and by those of its own triangles from `from` on: the fine work of a house and
+     *  the leaves of a tree would cost as much again in the shadows, where nobody sees them. */
+    static shaded(arrays, caster, from = arrays.triangles) {
+        return {arrays: caster ? joined(arrays, caster) : arrays, seen: [0, arrays.triangles * 3], cast: [from * 3, Infinity]}
+    }
+    cast(mesh, {seen, cast}) {
+        const {geometry} = mesh
+        geometry.setDrawRange(...seen)
+        mesh.onBeforeShadow = () => geometry.setDrawRange(...cast)
+        mesh.onAfterShadow = () => geometry.setDrawRange(...seen)
+        return mesh
+    }
+    drop(mesh) {
+        if (!mesh) return
+        if (mesh.parent) mesh.parent.remove(mesh)
+        this.free(mesh.geometry)
     }
 
-    /** Send the person to a spot. Over a long way they are set down near its end and walk the rest: travel, not a hike. */
-    travel(to, heading, {far = 26} = {}) {
-        this.held = null
-        const from = this.person.at,
-            dx = to[0] - from[0],
-            dz = to[1] - from[1],
-            length = Math.hypot(dx, dz)
-        if (length < 0.05) {
-            this.person.stand(to, heading)
-            return 0
+    // ---- building ----
+
+    /** What is there at once: land, water, ways, sky, and each building without its ornament. */
+    plain() {
+        const {town} = this
+        this.height = landOf(town)
+        this.sky = new THREE.Group()
+        this.sky.renderOrder = -10
+        this.group.add(this.sky)
+        this.add(buildLand(town), {casts: false, material: this.meadow, name: "land"})
+        const {water, banks, verges} = buildWater(town)
+        this.add(verges, {casts: false, material: this.meadow, name: "verges"})
+        this.add(water, {casts: false, name: "water"})
+        this.add(banks, {casts: false, name: "banks"})
+        this.pave(true)
+        this.add(buildRidges(town), {casts: false, name: "ridge"})
+        for (const house of town.houses) this.raise(house, true)
+        this.describe()
+    }
+    /** The rest, a step at a time: each step leaves the town whole. */
+    async finish() {
+        const {town} = this
+        const steps = [
+            () => this.plant(),
+            () => this.pave(),
+            ...town.houses.map(house => () => this.raise(house)),
+            () => this.furnish(),
+            () => this.scatter(),
+            () => this.glints(),
+            () => this.lamps()
+        ]
+        // as long at a time as the page then takes for its own, so that a slow one is not waited for at every step
+        let slice = 10
+        const rest = async () => {
+            const from = performance.now()
+            await breathe()
+            begun = performance.now()
+            slice = Math.max(10, Math.min(150, begun - from))
         }
-        const begin = length > far ? [to[0] - (dx / length) * 6, to[1] - (dz / length) * 6] : from
-        const seconds = this.person.walk([begin, to])
-        this.person.arrived = () => {
-            if (heading !== undefined) this.person.stand(to, heading)
+        let begun = 0
+        await rest()
+        for (const step of steps) {
+            if (this.closed) return this
+            try {
+                step()
+            } catch (err) {
+                this.report("a part of the town", err)
+            }
+            if (performance.now() - begun > slice) await rest()
+        }
+        this.loaded = "full"
+        this.showLevel()
+        // a view may have come while it was built
+        if (town.houses.some(({id}) => this.doors.get(id) !== this.raised.get(id))) this.refresh()
+        this.describe()
+        this.showBaskets()
+        this.showLoad()
+        this.world.wake()
+        return this
+    }
+    /** Builds a house in place of the one that stands there; a garden is nothing here. */
+    raise(house, plain = false) {
+        const {id, at, turn} = house,
+            old = this.built.get(id),
+            door = this.doors.get(id)
+        let made = null
+        this.raised.set(id, door)
+        if (door !== "garden") {
+            const {mesh, moving, top, casts} = buildBuilding(house, {door, plain, report: this.report}),
+                group = new THREE.Group()
+            group.position.set(at[0], 0, at[1])
+            group.rotation.y = turn
+            made = {group, top, meshes: [], moving: new Map()}
+            if (plain) {
+                this.outlines.set(id, mesh)
+                made.meshes.push(this.add(mesh, {to: group, name: id}))
+            } else {
+                const shaded = TownStage.shaded(mesh, this.outlineOf(house), casts)
+                made.meshes.push(this.cast(this.add(shaded.arrays, {to: group, name: id}), shaded))
+            }
+            for (const part of moving) this.move(made, part)
+            this.group.add(group)
+            this.built.set(id, made)
+        } else this.built.delete(id)
+        if (old) this.clear(old)
+        this.fades.delete(id)
+    }
+    outlineOf(house) {
+        if (!this.outlines.has(house.id))
+            this.outlines.set(house.id, buildBuilding(house, {plain: true, report: this.report}).mesh)
+        return this.outlines.get(house.id)
+    }
+    clear({group, meshes, moving, ghosts = []}) {
+        this.group.remove(group)
+        meshes.forEach(mesh => this.free(mesh.geometry))
+        for (const {load, extra = []} of moving.values()) for (const mesh of [load, ...extra]) if (mesh) this.free(mesh.geometry)
+        ghosts.forEach(ghost => ghost.parent && ghost.parent.remove(ghost))
+    }
+    /** A part that moves hangs or turns on a point of its own. */
+    move(made, {name, mesh, rope, at, drop, hands, faces}) {
+        const pivot = new THREE.Group()
+        pivot.position.set(...at)
+        made.group.add(pivot)
+        const part = {pivot}
+        if (name === "sling") {
+            const line = this.add(rope, {to: pivot, name: "rope"})
+            line.scale.y = drop
+            const pan = this.add(mesh, {to: pivot, name})
+            pan.position.y = -drop
+            made.meshes.push(line, pan)
+            Object.assign(part, {pan, foot: mesh.bounds.min[1] + 0.12})
+        } else if (hands) Object.assign(part, {hands, faces, minute: -1, extra: []})
+        else made.meshes.push(this.add(mesh, {to: pivot, name}))
+        made.moving.set(name, part)
+    }
+    plant() {
+        const {town} = this,
+            {min, max} = town.extent
+        const near = placeTrees(town),
+            far = treesAround(town, {min: [min[0] - 85, min[1] - 40], max: [max[0] + 85, max[1] + 50]}, {count: 200}).map(
+                tree => ({...tree, y: this.height(...tree.at)})
+            )
+        this.woods = far
+        const isDeep = ({at}) => town.streets.every(({line, width}) => distanceTo(at, line) > width / 2 + 13)
+        this.beside = near.filter(tree => !isDeep(tree))
+        this.trees = [1, 2, 3].map(seed => {
+            const places = this.beside.filter((_, at) => at % 3 === seed - 1)
+            return this.grow({seed}, places)
+        })
+        this.simple = this.grow({seed: 4, far: "woods"}, this.beside)
+        this.simple.visible = false
+        // a tree that nobody walks by is always a simple one
+        this.grow({seed: 4, far: "woods"}, near.filter(isDeep))
+        const great = greatTree(town)
+        if (great) this.lone.add(this.instances(great.mesh, great.places, {name: "great tree", tinted: true}), great.places)
+        this.farTrees = [2, 5].map((seed, kind) => {
+            const places = far.filter((_, at) => at % 2 === kind),
+                looks = {casts: false, takes: false, tinted: true, name: "far trees"}
+            return this.lone.add(this.instances(buildTree({seed, far: true}), places, looks), places)
+        })
+        this.cottages = this.instances(buildCottage(), placeCottages(this.town, this.height), {
+            casts: false,
+            takes: false,
+            name: "far roofs"
+        })
+    }
+    /** Trees of a kind; what throws their shadow, which nobody sees, is simpler still. */
+    grow(spec, places) {
+        const shaded = TownStage.shaded(buildTree(spec), buildTree({seed: 1, shade: true}))
+        return this.lone.add(this.cast(this.instances(shaded.arrays, places, {name: "trees", tinted: true}), shaded), places)
+    }
+    instances(arrays, places, {casts = true, takes = true, material = this.world.material, name = "", tinted = false} = {}) {
+        const mesh = this.own(new THREE.InstancedMesh(this.own(geometryOf(arrays)), material, places.length)),
+            matrix = new THREE.Matrix4(),
+            turn = new THREE.Quaternion(),
+            up = new THREE.Vector3(0, 1, 0)
+        places.forEach(
+            ({at: [x, z], y = 0, turn: angle = 0, size = 1}, at) =>
+            mesh.setMatrixAt(at, matrix.compose(new THREE.Vector3(x, y, z), turn.setFromAxisAngle(up, angle), new THREE.Vector3(size, size, size))) // prettier-ignore
+        )
+        // leaves are of a brighter green than the palette's, each tree's a little different
+        if (tinted) places.forEach(({at: [x, z]}, at) => mesh.setColorAt(at, this.tint(x, z)))
+        mesh.castShadow = casts
+        mesh.receiveShadow = takes
+        mesh.name = name
+        this.group.add(mesh)
+        return mesh
+    }
+    tint(x, z) {
+        const part = Math.abs(Math.sin(x * 12.99 + z * 78.23) * 437.58) % 1
+        return new THREE.Color().setRGB(1.12 + part * 0.3, 1.2 + ((part * 7) % 1) * 0.14, 0.86 - part * 0.12)
+    }
+    /** Streets, squares and the paths to the doors. */
+    pave(plain = false) {
+        const ways = this.add(buildStreets(this.town, {plain, doors: this.doors}), {casts: false, name: "ways"})
+        this.drop(this.ways)
+        this.ways = ways
+    }
+    /** The things of the streets, the gardens and the works wall. What can fade is a mesh of its own. */
+    furnish() {
+        ;(this.things || []).forEach(mesh => this.drop(mesh))
+        for (const [id, {group}] of this.apart) {
+            this.group.remove(group)
+            this.fades.delete(id)
+        }
+        const parts = streetParts(this.town, this.doors),
+            isApart = ({kind}) => kind === "wall" || kind === "fountain"
+        const add = (some, to = this.group) =>
+            mergeStreets(some, this.report).map(({mesh, caster, casts}) => {
+                const shaded = TownStage.shaded(mesh, caster, casts)
+                return this.cast(this.add(shaded.arrays, {to, name: "things"}), shaded)
+            })
+        this.things = add(parts.filter(part => !isApart(part)))
+        this.apart = new Map(parts.filter(isApart).map(part => [part.id, {part, group: new THREE.Group()}]))
+        for (const {part, group} of this.apart.values()) {
+            this.group.add(group)
+            this.things.push(...add([part], group))
+        }
+    }
+    scatter() {
+        this.tufts = this.instances(buildTuft(), placeTufts(this.town), {casts: false, name: "tufts"})
+    }
+    /** Pale streaks that drift with the water. */
+    glints() {
+        const {min, max} = this.town.extent
+        const inside = ([x, z]) => x > min[0] - 40 && x < max[0] + 40 && z > min[1] - 40 && z < max[1] + 60
+        this.flows = []
+        for (const {id, points, width} of waters(this.town)) {
+            const line = points.filter(inside),
+                count = Math.round(line.length * width * 0.2)
+            for (let at = 0; at < count; at++) {
+                const part = ((at * 0.618) % 1) * (line.length - 1.01)
+                this.flows.push({
+                    id,
+                    line,
+                    at: part,
+                    side: (((at * 0.414) % 1) - 0.5) * (width - 0.9),
+                    size: 0.6 + ((at * 0.732) % 1)
+                })
+            }
+        }
+        const streak = {
+            positions: new Float32Array([0, 0, -0.75, -0.09, 0, 0, 0, 0, 0.75, 0.09, 0, 0]),
+            colors: new Float32Array(Array.from({length: 4}, (_, at) => [0.9, 0.97, 0.95, at % 2 ? 0.34 : 0.5]).flat()),
+            indices: new Uint32Array([0, 1, 2, 0, 2, 3])
+        }
+        const material = this.own(new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false}))
+        this.streaks = this.instances(streak, this.flows.map(() => ({at: [0, 0]})), {casts: false, takes: false, material, name: "glints"}) // prettier-ignore
+        this.streaks.frustumCulled = false
+        this.flow(0)
+    }
+    /** Pools of light, seen in the evening alone. */
+    lamps() {
+        this.drop(this.pools)
+        this.pools = this.add(buildPools(lightsOf(this.town, this.doors)), {
+            casts: false,
+            takes: false,
+            material: this.pooled,
+            name: "light"
+        })
+        this.pools.visible = this.dark
+    }
+
+    /** What the camera, a pointer and the names are told of each building. */
+    describe() {
+        const {town} = this
+        this.houses = town.houses.map(house => {
+            const {id, number, at, box, doorAt, step, out, gate} = house,
+                made = this.built.get(id),
+                top = made ? made.top : 0.9
+            const solid = {min: [box.min[0], 0, box.min[1]], max: [box.max[0], top, box.max[1]]}
+            // the gate is open between its towers, a garden stands in nobody's way, and the steps are lower than a person
+            const blocks = !made || house.build?.kind === "forum" ? [] : gate ? this.gateBlocks(house, top) : [solid]
+            return {
+                id,
+                number,
+                garden: !made,
+                box: solid,
+                blocks,
+                doorAt,
+                step,
+                out,
+                top,
+                nameAt: [at[0], top + 0.7, at[1]]
+            }
+        })
+        this.targets = this.houses.filter(({garden}) => !garden).flatMap(({id, box}) => {
+            const house = town.houses.find(one => one.id === id)
+            // what reaches out of a house is part of it: the hoist over the water, the wheel in the race
+            const reaching = {barn: [0, 5.2, house.size[1] / 2 + 2.6, 1.3, 3], mill: [house.size[0] / 2 + 1.1, 2, 0, 1, 2.6]}[house.build?.kind]
+            const boxes = [box]
+            if (reaching) {
+                const [x, y, z, wide, high] = reaching,
+                    [px, , pz] = placed(house, [x, 0, z])
+                boxes.push({min: [px - wide - 1, y - high, pz - wide - 1], max: [px + wide + 1, y + high, pz + wide + 1]})
+            }
+            return boxes.map(one => ({kind: "house", id, box: box3(one)}))
+        }) // prettier-ignore
+        const TALL = {"map-table": 1.2, swallow: 2, ceiba: 5, "notice-board": 2.6, fountain: 3.6}
+        for (const {id, kind, at: [x, z], size: [w, d]} of town.objects || []) // prettier-ignore
+            if (TALL[kind]) this.targets.push({kind: "thing", id, box: box3({min: [x - w / 2, 0, z - d / 2], max: [x + w / 2, TALL[kind], z + d / 2]})}) // prettier-ignore
+    }
+    /** The two towers of the gate, each up to the edge of its cap and narrower above, so that what is seen over the slope of a cap can be
+     *  clicked. */
+    gateBlocks({at, gate}, top) {
+        const half = GATE_TOWER / 2,
+            edge = top - 0.7
+        return [-1, 1].flatMap(way => {
+            const [x, z] = [at[0] + way * (gate / 2 + half), at[1]]
+            return [
+                [half, 0, edge],
+                [half * 0.6, edge, top]
+            ].map(([reach, low, high]) => ({min: [x - reach, low, z - reach], max: [x + reach, high, z + reach]}))
+        })
+    }
+
+    // ---- what changes ----
+
+    /** The doors as another view has them: a house whose door changed is built again, and so is what depends on it. */
+    setView(view) {
+        this.doors = new Map(view.houses.map(({id, door}) => [id, door]))
+        if (this.loaded === "full" && this.town.houses.some(({id}) => this.doors.get(id) !== this.raised.get(id))) this.refresh()
+    }
+    refresh() {
+        for (const house of this.town.houses) if (this.doors.get(house.id) !== this.raised.get(house.id)) this.raise(house)
+        this.furnish()
+        this.pave()
+        this.lamps()
+        this.describe()
+        this.showBaskets()
+        this.showLoad()
+        this.world.wake()
+    }
+    /** What waits at each door: get#Baskets' answer by house, as a Map or an object. */
+    setBaskets(byHouse) {
+        const entries = byHouse instanceof Map ? [...byHouse] : Object.entries(byHouse || {})
+        this.marks = new Map(entries.map(([id, basket]) => [id, markOf(basket)]))
+        if (this.loaded === "full") this.showBaskets()
+    }
+    showBaskets() {
+        const marks = new Map([...(this.marks || [])].filter(([id]) => this.doors.get(id) === "open"))
+        const mesh = buildBaskets(this.town, marks)
+        this.drop(this.baskets)
+        this.baskets = mesh && this.add(mesh, {name: "baskets"})
+        this.world.wake()
+    }
+    /** What waits at receiving, on the barn's sling; null when there is no reading. */
+    setSling(waiting) {
+        this.waiting = waiting
+        if (this.loaded === "full") this.showLoad()
+    }
+    showLoad() {
+        for (const {moving} of this.built.values()) {
+            const sling = moving.get("sling")
+            if (!sling) continue
+            this.drop(sling.load)
+            const load = buildLoad(this.waiting)
+            sling.load = load && this.add(load, {to: sling.pan, name: "load"})
+            if (load) sling.load.position.y = sling.foot
         }
         this.world.wake()
-        return seconds
     }
-    /** So many other people on fixed walks along the streets. */
-    people(count) {
-        while (this.others.length > count) this.group.remove(this.others.pop().group)
-        while (this.others.length < count) {
-            const at = this.others.length,
-                street = STREETS[at % STREETS.length],
-                side = at % 2 ? 0.9 : -0.9
-            const there = street.map(([x, z]) => [x + side, z + side * 0.6]),
-                line = there.concat(there.slice().reverse())
-            const other = this.makeFigure(at + 1)
-            const length = lengthOf(line)
-            other.walk(line, {round: true, speed: WALK * (0.8 + (at % 5) * 0.09), start: length * ((at * 0.37) % 1)})
-            this.others.push(other)
-            this.group.add(other.group)
+    /** These houses, trees and things, and no others, let what is behind them be seen through them. */
+    fade(ids) {
+        const wanted = new Set(ids)
+        for (const id of wanted)
+            if (!this.fades.has(id) && (this.built.has(id) || this.apart.has(id) || this.lone.take(id)))
+                this.fades.set(id, {seen: 1, goal: GHOST})
+        for (const [id, fade] of this.fades) fade.goal = wanted.has(id) ? GHOST : 1
+    }
+    /** A faded house is drawn twice: its depth first, so that only what is nearest of it is seen, then its color, thinly. */
+    haunt(seconds, still) {
+        let moving = false
+        for (const [id, fade] of this.fades) {
+            const made = this.built.get(id) || this.apart.get(id) || this.lone.get(id)
+            const step = still ? 1 : seconds * 4.5
+            fade.seen = fade.goal < fade.seen ? Math.max(fade.goal, fade.seen - step) : Math.min(fade.goal, fade.seen + step)
+            if (fade.seen !== fade.goal) moving = true
+            if (fade.seen >= 1) {
+                for (const mesh of made.group.getObjectsByProperty("isMesh", true)) if (!mesh.isHollow) this.whole(mesh)
+                ;(made.ghosts || []).forEach(ghost => ghost.parent.remove(ghost))
+                made.ghosts = []
+                this.free(fade.material)
+                this.fades.delete(id)
+                if (this.lone.get(id)) this.lone.give(id)
+                continue
+            }
+            if (!fade.material) {
+                fade.material = this.own(this.world.material.clone())
+                fade.material.transparent = true
+                if (made.color) fade.material.color.copy(made.color)
+                made.ghosts = []
+                for (const mesh of made.group.getObjectsByProperty("isMesh", true)) {
+                    mesh.material = fade.material
+                    mesh.renderOrder = 3
+                    const depth = new THREE.Mesh(mesh.geometry, this.hollow)
+                    depth.isHollow = true
+                    depth.renderOrder = 2
+                    mesh.add(depth)
+                    made.ghosts.push(depth)
+                }
+            }
+            fade.material.opacity = fade.seen
+            fade.material.emissiveIntensity = this.world.material.emissiveIntensity
         }
-        this.world.wake()
-    }
-    /** The barn's sling carries what waits at receiving: nothing at zero or with no reading, one crate to 4, two to 19, then three. */
-    async showQueue(waiting) {
-        const sling = this.moving.find(part => part.name === "sling")
-        if (!sling) return
-        const crates = !waiting ? 0 : waiting < 5 ? 1 : waiting < 20 ? 2 : 3
-        if (this.crates === crates) return
-        this.crates = crates
-        const one = crates ? await piece("furniture", "crate", this.world.material) : null
-        for (const old of sling.object.children.slice()) sling.object.remove(old)
-        // on the sling's pan, which hangs below its hook
-        const pan = sling.mesh.bounds.min[1] + 0.06,
-            places = [
-                [-0.32, 0, 0],
-                [0.34, 0, 0.06],
-                [0, 0.56, 0.02]
-            ]
-        for (let at = 0; at < crates; at++) {
-            const crate = one.clone()
-            crate.scale.multiplyScalar(0.8)
-            crate.position.set(places[at][0], pan + places[at][1], places[at][2])
-            crate.rotation.y = at * 0.35
-            sling.object.add(crate)
-        }
-        this.world.wake()
-    }
-    update(seconds) {
-        let moving = this.person.update(seconds)
-        for (const other of this.others) moving = other.update(seconds) || moving
-        // the goal itself, not look(), which would ask for a frame each time
-        this.world.goal.target = this.held || [this.person.at[0], 0, this.person.at[1]]
         return moving
     }
+    whole(mesh) {
+        mesh.material = this.world.material
+        mesh.renderOrder = 0
+    }
+
+    // ---- light and detail ----
+
+    setDark(dark) {
+        this.dark = !!dark
+        const {world} = this,
+            {sky, ground, all, sun, strength, haze, glow} = LIGHT[dark ? "dark" : "day"]
+        world.hemisphere.color.set(sky)
+        world.hemisphere.groundColor.set(ground)
+        world.hemisphere.intensity = all
+        world.sun.color.set(sun)
+        world.sun.intensity = strength
+        world.scene.fog = this.haze = new THREE.Fog(new THREE.Color(haze), 70, 460)
+        world.material.emissiveIntensity = glow
+        if (this.pools) this.pools.visible = this.dark
+        for (const old of [this.dome, this.clouds]) this.drop(old)
+        const unlit = {casts: false, takes: false, material: this.unlit, to: this.sky}
+        this.dome = this.add(buildSky(this.dark), {...unlit, name: "sky"})
+        this.clouds = this.add(buildClouds(this.dark), {...unlit, name: "clouds"})
+        this.dome.renderOrder = -10
+        this.clouds.renderOrder = -9
+        for (const mesh of [this.dome, this.clouds]) mesh.frustumCulled = false
+        this.showLevel()
+        world.wake()
+    }
+    setLevel(level) {
+        this.level = level
+        this.showLevel()
+        this.world.wake()
+    }
+    /** High shows all; medium leaves out the tufts; low also the clouds, the far trees and roofs, and has simpler trees beside the
+     *  streets. From high up nobody sees a tuft or a tree's every leaf at any level. */
+    showLevel() {
+        const [some, least] = [this.level !== "high", this.level === "low"]
+        const show = (meshes, is) => [meshes].flat().forEach(mesh => mesh && (mesh.visible = is))
+        show(this.tufts, !some && !this.isHigh)
+        show(this.clouds, !least)
+        show(this.farTrees, !least)
+        show(this.cottages, !least)
+        show(this.simple, least || this.isHigh)
+        show(this.trees, !least && !this.isHigh)
+    }
+
+    // ---- moving ----
+
+    /** Moves what moves by so many seconds; true while anything still does. In a still world only a fade goes on, at once. */
+    update(seconds, {still = false} = {}) {
+        const {camera} = this.world
+        if (camera) {
+            this.sky.position.set(camera.position.x, 0, camera.position.z)
+            // seen from high up the whole town is near
+            const high = Math.max(0, camera.position.y - 12)
+            const isHigh = camera.position.y > (this.isHigh ? 38 : 42)
+            if (isHigh !== this.isHigh) {
+                this.isHigh = isHigh
+                this.showLevel()
+            }
+            if (this.haze) Object.assign(this.haze, {near: 70 + high * 1.6, far: 460 + high * 2.4})
+        }
+        this.tell()
+        const fading = this.haunt(seconds, still)
+        if (still) return fading
+        this.time += seconds
+        for (const {moving} of this.built.values())
+            for (const [name, {pivot}] of moving)
+                if (name === "wheel") pivot.rotation.x += SPEED.wheel * seconds
+                else if (name === "governor") pivot.rotation.y += SPEED.governor * seconds
+                else if (name === "sling") {
+                    pivot.rotation.z = Math.sin(this.time * 0.9) * 0.022
+                    pivot.rotation.x = Math.sin(this.time * 0.63) * 0.016
+                }
+        if (this.clouds) this.clouds.rotation.y += SPEED.clouds * seconds
+        this.flow(seconds)
+        return true
+    }
+    /** The clock tells the time of the person's own clock. */
+    tell() {
+        const now = new Date(),
+            minute = now.getHours() * 60 + now.getMinutes()
+        for (const made of this.built.values()) {
+            const clock = made.moving.get("hands")
+            if (!clock || clock.minute === minute) continue
+            clock.minute = minute
+            clock.extra.forEach(mesh => this.drop(mesh))
+            clock.extra = [this.add(handsAt(clock, minute), {to: clock.pivot, name: "hands"})]
+        }
+    }
+    flow(seconds) {
+        if (!this.streaks) return
+        const matrix = (this.matrix ||= new THREE.Matrix4()),
+            {array} = this.streaks.instanceMatrix
+        this.flows.forEach((glint, index) => {
+            const {line, id, side, size} = glint
+            glint.at += (seconds * SPEED.glints * (id === "river" ? 1 : 1.5)) / 1.6
+            if (glint.at >= line.length - 1.01) glint.at = 0
+            const at = Math.floor(glint.at),
+                part = glint.at - at,
+                [a, b] = [line[at], line[at + 1]],
+                long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+                [dx, dz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long]
+            const x = a[0] + (b[0] - a[0]) * part - dz * side,
+                z = a[1] + (b[1] - a[1]) * part + dx * side
+            matrix.set(dz * size, 0, dx * size, x, 0, 1, 0, this.waterAt(id, z), -dx * size, 0, dz * size, z, 0, 0, 0, 1)
+            matrix.toArray(array, index * 16)
+        })
+        this.streaks.instanceMatrix.needsUpdate = true
+    }
+    waterAt(id, z) {
+        return surfaceOf(id, z) + 0.02
+    }
+
     dispose() {
-        this.owned.forEach(one => one.dispose())
+        this.closed = true
+        const {material} = this.world
+        material.emissiveMap = null
+        material.emissiveIntensity = 0
+        material.needsUpdate = true
+        this.free(...this.owned)
+        this.group.clear()
     }
 }
-export {Figure}

@@ -18,7 +18,7 @@ along with this software (see the LICENSE.md file). If not, see
 <!-- hemp: mr-three:outline/TownDirectory -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        require-authentication="true" default-menu-title="Directory" default-menu-index="2" menu-image="sym_o_list_alt" menu-image-type="icon"
+        require-authentication="true" default-menu-title="Directory" default-menu-index="3" menu-image="sym_o_list_alt" menu-image-type="icon"
         description="The houses of the village as a list: which app each opens and what waits there">
     <!-- named so that no list a link opens has a parameter of the name: a link would carry it there -->
     <parameter name="townText"/>

@@ -28,35 +28,121 @@
     }
     if (!moqui || !settings || !settings.world) return
 
-    // the town's own page; any other screen under /village, the map it opens on among them, is framed over it, as an app's is
-    const TOWN = /^\/q?apps\/village\/Spike\/?$/
-    const KEY = typeof moqui.scopedKey === "function" ? moqui.scopedKey("three.village") : "three.village"
+    // the town's own page; any other screen under /village, the map among them, is framed over it, as an app's is. The village's own
+    // address says nothing: it opens the map or the town, and each of the two then says so (their pages call sync)
+    const TOWN = /^\/q?apps\/village\/Town\/?$/,
+        UNDECIDED = /^\/q?apps\/village\/?$/,
+        PAGE = ".m-layout-page",
+        FIELD = "input, textarea, select, [contenteditable]"
+    const keyOf = name => (typeof moqui.scopedKey === "function" ? moqui.scopedKey(name) : name)
+    const KEY = keyOf("three.village"),
+        LEVEL = keyOf("three.level"),
+        MEASURED = keyOf("three.measured")
+    const t = text => moqui.t(text)
+    const vm = () => moqui.webrootVue
+    const linkBase = () => (vm() ? vm().linkBasePath : "/qapps")
+    const page = () => doc.querySelector(PAGE)
+    const phone = root.matchMedia("(max-width: 599.98px)")
+    // the place in the town, for this tab and its user: who signs in next in the tab begins as in any other
+    const userId = () => (vm() && vm().userId) || ""
+    let isSignedOut = false
     const store = {
         read() {
             try {
-                return JSON.parse(root.sessionStorage.getItem(KEY)) || {}
+                const kept = JSON.parse(root.sessionStorage.getItem(KEY)) || {}
+                return kept.user === userId() ? kept : {}
             } catch (err) {
                 return {}
             }
         },
         write(values) {
+            if (isSignedOut) return
             try {
-                root.sessionStorage.setItem(KEY, JSON.stringify(Object.assign(store.read(), values)))
+                root.sessionStorage.setItem(KEY, JSON.stringify(Object.assign(store.read(), values, {user: userId()})))
             } catch (err) {
                 /* a full or refused store: the place is not kept */
             }
+        },
+        forget() {
+            isSignedOut = true
+            root.sessionStorage.removeItem(KEY)
         }
     }
-    const vm = () => moqui.webrootVue
+    // the level of detail is the device's
+    const device = {
+        read(name) {
+            try {
+                return root.localStorage.getItem(name) || ""
+            } catch (err) {
+                return ""
+            }
+        },
+        write(name, value) {
+            try {
+                if (value) root.localStorage.setItem(name, value)
+                else root.localStorage.removeItem(name)
+            } catch (err) {
+                /* chosen or measured again next time */
+            }
+        }
+    }
     const classes = names =>
         ["m-three-on", "m-three-town", "m-page-framed"].forEach(name => doc.body.classList.toggle(name, names.includes(name)))
+
+    // what was typed or chosen in the page since it opened, by its fields and forms: Esc does not throw it away. What is kept at once
+    // ([data-three-kept]) is not lost
+    let typed = new Set()
+    const edited = field => {
+        if (!three.framed || !field || !field.closest || !field.closest(PAGE) || field.closest("[data-three-kept]")) return
+        typed.add(field.closest("form") || field)
+    }
+    // a box, a switch or a list of the shell's is no field of the browser's and says nothing of a change
+    const CHOICES = "[role=checkbox], [role=radio], [role=switch]"
+    const onChosen = event => {
+        const {target, type, key} = event
+        if (!target || !target.closest || (type === "keyup" && key !== " " && key !== "Enter")) return
+        const choice = target.closest(CHOICES),
+            // an option hangs over the page, in a list that a field of the page names
+            list = target.closest("[role=option]") && target.closest("[role=listbox]")
+        if (choice && choice.getAttribute("aria-disabled") !== "true") edited(choice)
+        if (list && list.id) edited(doc.querySelector(PAGE + ' [aria-controls="' + CSS.escape(list.id) + '"]'))
+    }
+    doc.addEventListener("input", event => edited(event.target), true)
+    doc.addEventListener("change", event => edited(event.target), true)
+    doc.addEventListener("click", onChosen, true)
+    doc.addEventListener("keyup", onChosen, true)
+    doc.addEventListener("submit", event => typed.delete(event.target), true)
+    const isEdited = () => [...typed].some(one => one.isConnected)
+
+    // a dialog that opens while Esc is down takes its release as its own and closes again, so it waits for that
+    let isEscDown = false,
+        afterEsc = null
+    const onEsc = event => {
+        if (event.key !== "Escape") return
+        isEscDown = event.type === "keydown"
+        if (!isEscDown && afterEsc) root.setTimeout(afterEsc)
+        if (!isEscDown) afterEsc = null
+    }
+    doc.addEventListener("keydown", onEsc, true)
+    doc.addEventListener("keyup", onEsc, true)
+    root.addEventListener("blur", () => {
+        isEscDown = false
+        afterEsc = null
+    })
 
     let failures = 0
     const three = (moqui.three = {
         settings,
         village: null,
+        // why the village did not open, for the console, and one sentence for the person, which the map shows
         failed: "",
+        said: "",
+        // whether this user may not enter any more: then there is no map to go to
+        refused: false,
         loading: null,
+        // whether a screen is framed over the town, and which
+        framed: false,
+        path: "",
         store,
         listeners: new Set(),
         changed() {
@@ -69,71 +155,200 @@
             })
         },
         isTown: url => TOWN.test(String(url || "").split(/[?#]/)[0]),
-        townUrl: () => (vm() ? vm().linkBasePath : "/qapps") + "/village/Spike",
+        townUrl: () => linkBase() + "/village/Town",
+        mapUrl: () => linkBase() + "/village/Map",
 
-        // the engine, once: a failure is said, not kept, and leaves the page as it is. The browser keeps a module that failed as it
-        // ran, and all that import it, as failed, so after one they are asked for again at another address
+        /** The level of detail chosen for this device, high, medium or low, or "" where it is measured. */
+        level: () => device.read(LEVEL),
+        /** Another choice; "" measures when the town is seen next. */
+        setLevel(level) {
+            device.write(LEVEL, level)
+            device.write(MEASURED, "")
+        },
+        /** What measuring found, or "" until it has. */
+        measured: () => device.read(MEASURED),
+        setMeasured: level => device.write(MEASURED, level),
+
+        /** Where the town's modules are, its page's too. The browser keeps a module that failed, and all that import it, as failed, so
+         *  after a failure they are asked for at another address. */
+        base: () => settings.base.replace(/~v=\w+/, failures ? "$&." + failures : "$&"),
+
+        // the engine, once: a failure is said, not kept, and leaves the page as it is
         enter() {
             if (three.village) return Promise.resolve(three.village)
-            return (
-                three.loading ||
-                (three.loading = import(settings.base.replace(/~v=\w+/, failures ? "$&." + failures : "$&") + "js/village.mjs")
-                    .then(part => part.open(three))
-                    .then(village => {
-                        three.village = village
-                        three.failed = ""
-                        store.write({on: true})
-                        three.sync((vm() && vm().currentLinkUrl) || root.location.pathname)
-                        return village
-                    })
-                    .catch(err => {
-                        console.error("The village did not open", err)
-                        three.failed = String((err && err.message) || err)
-                        failures++
-                        classes([])
-                        store.write({on: false})
+            if (three.loading) return three.loading
+            // asked for beside the engine, which takes longer
+            const kept = moqui.threeTown && moqui.threeTown.user === userId()
+            three.asked = kept ? null : moqui.request(three.mapUrl() + "/town")
+            if (three.asked) three.asked.catch(() => {})
+            // it can be left while it loads, and entered again before that has ended
+            const isWanted = () => three.loading === load
+            const load = import(three.base() + "js/village.mjs")
+                .then(part => part.open(three, isWanted))
+                .then(village => {
+                    if (!isWanted()) {
+                        village.close()
                         return null
-                    })
-                    .finally(() => {
-                        three.loading = null
-                        three.changed()
-                    }))
-            )
+                    }
+                    three.village = village
+                    three.failed = three.said = ""
+                    three.refused = false
+                    store.write({on: true})
+                    three.loading = null
+                    three.sync((vm() && vm().currentLinkUrl) || root.location.pathname)
+                    three.changed()
+                    return village
+                })
+                .catch(err => {
+                    if (isWanted())
+                        three.fail(
+                            err,
+                            err && err.code === "webgl"
+                                ? t("This browser cannot draw the town, so here is the map.")
+                                : t("The town did not open, so here is the map.")
+                        )
+                    return null
+                })
+            return (three.loading = load)
         },
-        leave() {
+        /** The village is over for now: the page is as without it, and the map stands in for the town with a sentence that says why. */
+        fail(err, said) {
+            console.error("The village is closed", err)
+            failures++
+            three.failed = String((err && err.message) || err)
+            three.refused = !!err && err.code === "refused"
+            const wasTown = three.isTown(three.path)
+            // behind another screen nobody misses it, and the map is not there to say so
+            three.said = (wasTown && said) || ""
+            three.leave()
+            if (wasTown && !three.refused && vm()) vm().setUrl(three.mapUrl())
+        },
+        /** away: also from the town's own page, to the list of the apps. */
+        leave(away = false) {
+            const wasTown = three.isTown(three.path)
             store.write({on: false})
-            classes([])
-            if (three.offBack) three.offBack()
-            three.offBack = null
+            release()
             if (three.village) three.village.close()
             three.village = null
             three.changed()
+            if (away && wasTown && vm()) vm().setUrl(linkBase() + "/AppList")
         },
         // the page and the place agree: the town's own page shows the town alone, any other screen is framed over it
         sync(url) {
             const path = String(url || "").split(/[?#]/)[0],
-                town = TOWN.test(path)
-            if (!three.village) {
-                if (town || store.read().on) three.enter()
+                isTown = TOWN.test(path)
+            if (!path || UNDECIDED.test(path)) return
+            const isOther = path !== three.path,
+                wasTown = three.isTown(three.path)
+            three.path = path
+            if (isOther) typed = new Set()
+            // not entered, or left before it was there
+            if (!isTown && !three.village && !store.read().on) {
+                release()
                 return
             }
-            classes(town ? ["m-three-on", "m-three-town"] : ["m-three-on", "m-page-framed"])
-            if (three.offBack) {
-                three.offBack()
-                three.offBack = null
-            }
-            if (!town && moqui.back)
-                three.offBack = moqui.back.push(() => three.closeScreen(), doc.querySelector(".m-layout-page"))
-            three.village.at(path, town)
+            classes(isTown ? ["m-three-on", "m-three-town"] : ["m-three-on", "m-page-framed"])
+            three.framed = !isTown
+            unlisten()
+            if (!isTown && moqui.back) three.offBack = moqui.back.push(three.back, page(), () => three.framed)
+            if (isOther && page()) page().scrollTop = 0
             root.dispatchEvent(new Event("resize"))
+            if (three.village) {
+                three.village.at(path, isTown)
+                if (!isTown && wasTown) focusPage(path)
+            } else if (isTown) three.enter()
+            else enterSoon()
+            showBar()
         },
         open(app) {
-            if (vm()) vm().setUrl(vm().linkBasePath + "/" + app)
+            if (vm()) vm().setUrl(linkBase() + "/" + app)
         },
         closeScreen() {
             if (vm()) vm().setUrl(three.townUrl())
+        },
+        /** Esc or Back over an open screen. Nothing happens in a field that was typed in, and what was typed elsewhere is asked about. */
+        back() {
+            const active = doc.activeElement
+            if (!isEdited()) {
+                three.closeScreen()
+                return
+            }
+            if (active && active.matches(FIELD) && active.closest(PAGE)) return
+            if (isEscDown) afterEsc = ask
+            else ask()
         }
     })
+    function ask() {
+        if (three.framed)
+            vm()
+                .$q.dialog({
+                    title: t("Back to the town?"),
+                    message: t("What you typed here is not saved."),
+                    ok: {label: t("Leave"), noCaps: true, unelevated: true},
+                    cancel: {label: t("Stay"), noCaps: true, flat: true}
+                })
+                .onOk(() => three.closeScreen())
+    }
+    function unlisten() {
+        if (three.offBack) three.offBack()
+        three.offBack = null
+    }
+    /** The page as it is without the town; what still loads of it is not waited for. */
+    function release() {
+        three.loading = null
+        three.framed = false
+        classes([])
+        unlisten()
+        showBar()
+    }
+    // a page that is loaded again over the town comes first; on a phone it covers the town, which can wait for the way back
+    function enterSoon() {
+        if (three.framed && !three.village && !phone.matches)
+            (root.requestIdleCallback || root.setTimeout)(() => three.framed && three.enter())
+    }
+    phone.addEventListener("change", enterSoon)
+    // the way back over a framed page, which is there before the town is, and on a phone without it
+    let bar = null,
+        coming = null
+    function showBar() {
+        if (bar) bar.update()
+        else if (three.framed && !coming)
+            coming = import(three.base() + "js/hud.mjs")
+                .then(({returnBar}) => {
+                    bar = returnBar(three)
+                })
+                .catch(err => {
+                    coming = null
+                    console.error("The way back to the town is not shown", err)
+                })
+    }
+
+    // a screen opened from the town takes the focus to its heading when it is there, or to the page where it has none, unless
+    // something in it or over it has taken the focus by then
+    function focusPage(path) {
+        const since = Date.now()
+        let idle = 0
+        ;(function wait() {
+            if (three.path !== path || !three.framed) return
+            const active = doc.activeElement,
+                frame = page(),
+                // the town's own page stands there, with the name that was chosen, until the screen comes
+                isTown = !frame || !!frame.querySelector("[data-three-controls]")
+            if (!isTown && active && active !== doc.body && active.getClientRects().length) return
+            const isLoading = isTown || !!(vm() && vm().loading),
+                heading =
+                    !isLoading &&
+                    [...frame.querySelectorAll("h1, h2, h3, h4, h5, h6, [role=heading]")].find(one => one.getClientRects().length)
+            idle = isLoading ? 0 : idle + 1
+            if (heading || (frame && (idle > 8 || Date.now() - since > 8000))) {
+                const target = heading || frame
+                if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1")
+                target.focus({preventScroll: true})
+                return
+            }
+            root.setTimeout(wait, 60)
+        })()
+    }
 
     // the shell mounts once its catalog is there, which this script does not wait for
     const started = Date.now()
@@ -144,6 +359,7 @@
             else console.error("The village waits for a shell that did not start")
             return
         }
+        if (moqui.beforeLogoutHooks) moqui.beforeLogoutHooks.add(() => store.forget())
         shell.addUrlListener(url => three.sync(url))
         three.sync(shell.currentLinkUrl || root.location.pathname)
     })()

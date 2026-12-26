@@ -1,0 +1,215 @@
+// The town as World draws it (js/town-stage.mjs), from the layout with every door open: built whole without a fault, within the
+// calls and the triangles of a view (plan/impl-initial.md 6.2), and true to what it is told of doors, baskets, the camera and
+// the level. How it looks is TownPictures' (the acceptance suite); what it is built from is VillageBuilders'. No server.
+spec({
+    server: false,
+    timeout: 60,
+    setupSpec() {
+        page = browser.newPage({viewport: {width: 320, height: 180}})
+        page.setContent(
+            `<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "${AT}"}}</script></head><body></body></html>`
+        )
+        page.evaluate(async at => {
+            // the engine asks for its library at the address of a server
+            const ask = window.fetch
+            window.fetch = (what, options) =>
+                ask(String(what.url || what).replace(location.origin, "").replace(/^\/threestatic\//, at), options) // prettier-ignore
+            const js = at + "js/"
+            const [{THREE}, material, {readLayout}, {cameraOf, crosses}, {TownStage}] = await Promise.all(
+                ["kit", "material", "pure/layout", "pure/camera", "town-stage"].map(name => import(`${js}${name}.mjs`))
+            )
+            const roles = await material.paletteRoles()
+            const layout = await (await fetch("/files/component/mr-three/mod/millrace/world/exterior.json")).json()
+            Object.assign(window, {THREE, material, readLayout, cameraOf, crosses, TownStage, roles, layout})
+        }, AT)
+    }
+})
+const AT = "/files/component/mr-three/screen/threestatic/"
+/** The triangles of the largest body of the people kit, which is seen and throws a shadow. It is not loaded here. */
+const PERSON = 2 * 4133
+let page
+
+feature("the whole town stands within the calls and triangles of a view, and follows doors, baskets, the camera and the level", {
+    when() {
+        return page.evaluate(async () => {
+            const renderer = new THREE.WebGLRenderer({canvas: document.createElement("canvas")})
+            renderer.setSize(320, 180, false)
+            renderer.shadowMap.enabled = true
+            const scene = new THREE.Scene(),
+                texture = material.paletteTexture(roles),
+                sun = new THREE.DirectionalLight("#FFFFFF", 2)
+            Object.assign(sun.shadow.camera, {left: -48, right: 48, top: 48, bottom: -48, near: 10, far: 230})
+            sun.castShadow = true
+            const world = {
+                scene,
+                sun,
+                texture,
+                hemisphere: new THREE.HemisphereLight("#FFFFFF", "#888888", 1),
+                material: new THREE.MeshLambertMaterial({map: texture}),
+                camera: new THREE.PerspectiveCamera(50, 16 / 9, 0.5, 700),
+                wake() {}
+            }
+            scene.add(world.hemisphere, sun, sun.target)
+            const see = (x, z, distance, yaw = 0) => {
+                const {position, look} = cameraOf({target: [x, 0, z], distance, yaw})
+                world.camera.position.set(...position)
+                world.camera.lookAt(...look)
+                sun.position.set(x - 60, 62, z + 70)
+                sun.target.position.set(x, 0, z)
+                stage.update(0, {still: true})
+                renderer.render(scene, world.camera)
+                const {calls, triangles} = renderer.info.render
+                return {calls, triangles}
+            }
+
+            const faults = [],
+                town = readLayout(layout),
+                viewOf = doors => ({houses: town.houses.map(({id, app}) => ({id, door: doors[id] || (app ? "open" : "none")}))})
+            const stage = await TownStage.make(world, {
+                view: viewOf({}),
+                town,
+                report: (id, err) => faults.push(`${id}: ${err.message}`)
+            })
+            scene.add(stage.group)
+            stage.setDark(false)
+            await stage.stages.full
+            const views = {gate: see(0, 42, 12, -0.2)}
+            // what is seen of the bird and the table over the caps of the gate's towers can be clicked, and nobody walks through a tower
+            const towers = stage.houses.find(({id}) => id === "gatehouse").blocks
+            const hidden = ["swallow", "map-table"].flatMap(kind => {
+                const [x, z] = town.objects.find(object => object.kind === kind).at
+                return [0, -0.2].filter(yaw => {
+                    const {position} = cameraOf({target: [0, 0, 42], distance: 12, yaw})
+                    return towers.some(tower => crosses(position, [x, 1.2, z], tower))
+                })
+            })
+            const gate = {
+                towers: towers.length,
+                inTheWay: towers.filter(({min, max}) => min[0] < 1 && max[0] > -1).length,
+                hidden
+            }
+            const targets = new Set(stage.targets.map(({id}) => id))
+            const nameless = stage.houses
+                .filter(({id, top, nameAt}) => !targets.has(id) || !(nameAt[1] > 1) || !(top > 1))
+                .map(({id}) => id)
+
+            // the flags lie in one plane, so no point has two of them: looked at every 30 cm
+            const {geometry} = stage.ways,
+                [position, index] = [geometry.attributes.position.array, geometry.index.array]
+            const paving = {points: new Set(), twice: 0}
+            for (let at = 0; at < index.length; at += 3) {
+                const [a, b, c] = [0, 1, 2].map(corner => position.subarray(index[at + corner] * 3, index[at + corner] * 3 + 3))
+                if (a[1] || b[1] || c[1]) continue
+                const [low, high] = [Math.min, Math.max].map(pick => [0, 2].map(axis => pick(a[axis], b[axis], c[axis]) / 0.3))
+                const isLeft = (p, q, x, z) => (q[0] - p[0]) * (z - p[2]) < (q[2] - p[2]) * (x - p[0])
+                for (let i = Math.ceil(low[0]); i < high[0]; i++)
+                    for (let k = Math.ceil(low[1]); k < high[1]; k++) {
+                        const [x, z] = [i * 0.3, k * 0.3]
+                        if (!isLeft(a, b, x, z) || !isLeft(b, c, x, z) || !isLeft(c, a, x, z)) continue
+                        paving.points.has(i * 10000 + k) ? paving.twice++ : paving.points.add(i * 10000 + k)
+                    }
+            }
+
+            // what moves, and a world that is still
+            const wheel = stage.built.get("wheelmill").moving.get("wheel").pivot.rotation
+            const moves = [stage.update(1, {still: false}), wheel.x !== 0]
+            const at = wheel.x
+            const holds = [stage.update(1, {still: true}), wheel.x === at]
+
+            // a house, a thing and a tree in the way of the view, and out of it again; a tree is taken out of its many for it
+            const [wall] = stage.built.get("counting").meshes,
+                [tree] = stage.beside,
+                [many] = stage.trees,
+                inTheWay = ["counting", "fountain", `tree ${tree.at.map(value => value.toFixed(1)).join(" ")}`]
+            const meshes = () => [
+                wall,
+                stage.apart.get("fountain").group.children[0],
+                stage.lone.get(inTheWay[2])?.group.children[0]
+            ]
+            stage.fade(inTheWay)
+            stage.update(0.01, {still: true})
+            const faded = [meshes().every(({material}) => material.transparent && material.opacity < 0.3), many.instanceMatrix.array[0] === 0] // prettier-ignore
+            stage.fade([])
+            stage.update(0.01, {still: true})
+            const whole = meshes()
+            faded.push(
+                whole.slice(0, 2).every(({material, children}) => material === world.material && !children.length),
+                !whole[2] && many.instanceMatrix.array[0] !== 0
+            )
+
+            // baskets, by house, and what the barn's hoist carries
+            const parcels = value => ({parcels: [{state: "ok", value}]})
+            stage.setBaskets({counting: {state: "failed", parcels: []}})
+            const waits = [!!stage.baskets]
+            stage.setBaskets({bargain: parcels(0)})
+            stage.setSling(7)
+            waits.push(!stage.baskets, !!stage.built.get("barn").moving.get("sling").load)
+
+            // the view that takes the most: across the works in the evening, with something at every door
+            stage.setBaskets(Object.fromEntries(town.houses.map(({id}) => [id, {parcels: [9, 9, 9].map(value => ({state: "ok", value}))}]))) // prettier-ignore
+            stage.setDark(true)
+            views.works = see(-36, 14, 50, -Math.PI / 2)
+            stage.setDark(false)
+
+            // the doors of another person: one closed, one that is not there for them
+            stage.setBaskets({bargain: parcels(3)})
+            const [before, front] = ["postloft", "bargain"].map(id => stage.built.get(id).meshes[0])
+            const wide = front.geometry.index.count
+            stage.setView(viewOf({bargain: "shuttered", scales: "garden"}))
+            const [closed, garden] = ["bargain", "scales"].map(id => stage.houses.find(house => house.id === id))
+            const doors = {
+                kept: stage.built.get("postloft").meshes[0] === before,
+                closed: [
+                    closed.blocks.length,
+                    stage.built.get("bargain").meshes[0].geometry.index.count !== wide,
+                    !!stage.baskets
+                ],
+                garden: [garden.garden, garden.blocks.length, stage.targets.some(({id}) => id === "scales")]
+            }
+
+            stage.setDark(true)
+            const evening = [stage.pools.visible, world.material.emissiveIntensity > 0]
+            const tufts = ["high", "medium"].map(level => (stage.setLevel(level), stage.tufts.visible))
+            stage.setLevel("low")
+            const low = see(0, 42, 12).triangles
+            scene.remove(stage.group)
+            stage.dispose()
+            return {
+                faults,
+                views,
+                nameless,
+                moves,
+                holds,
+                faded,
+                waits,
+                doors,
+                evening,
+                gate,
+                tufts,
+                paving: [paving.points.size > 5000, paving.twice],
+                lower: low / views.gate.triangles,
+                left: renderer.info.memory.geometries
+            }
+        })
+    },
+    then({faults, views, nameless, moves, holds, faded, waits, doors, evening, gate, tufts, paving, lower, left}) {
+        assert.deepEqual(faults, [])
+        for (const [view, {calls, triangles}] of Object.entries(views))
+            assert.ok(
+                calls <= 150 && triangles > 100000 && triangles <= 300000 - PERSON,
+                `${view}: ${calls} calls, ${triangles} triangles`
+            )
+        assert.deepEqual(nameless, [])
+        assert.deepEqual(moves, [true, true])
+        assert.deepEqual(holds, [false, true])
+        assert.deepEqual(faded, [true, true, true, true])
+        assert.deepEqual(waits, [true, true, true])
+        assert.deepEqual(doors, {kept: true, closed: [1, true, false], garden: [true, 0, false]})
+        assert.deepEqual(gate, {towers: 4, inTheWay: 0, hidden: []})
+        assert.deepEqual(tufts, [true, false])
+        assert.deepEqual(paving, [true, 0])
+        assert.deepEqual(evening, [true, true])
+        assert.ok(lower < 0.82, `low draws ${lower} of what high does`)
+        left == 0
+    }
+})

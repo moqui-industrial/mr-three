@@ -11,17 +11,12 @@
  * along with this software (see the LICENSE.md file). If not, see
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
-// People: a body of the people kit with its clips, or a plain peg figure where the kit is not there. A figure stands, turns and
-// walks a line of points; its clip follows its speed, and it is still when nothing asks it to move.
+// People as they are drawn: a body of the people kit with its clips, or a plain peg figure where the kit is not there. What moves them
+// is walker.mjs; the figure shows a place, a heading and a speed, with its feet where the ground is.
 import {THREE, models} from "./kit.mjs"
-import {dress, kit, kitIndex} from "./kits.mjs"
+import {dress, kit} from "./kits.mjs"
 import {geometryOf} from "./material.mjs"
 import {meshOf} from "./pure/mesh.mjs"
-import {along, lengthOf} from "./pure/town.mjs"
-
-export const WALK = 1.4,
-    RUN = 5.2
-const TURN = 10
 
 const peg = () =>
     geometryOf(
@@ -33,140 +28,83 @@ const peg = () =>
     )
 let pegGeometry = null
 
-// A clip in two halves, the arms and the rest, so what the arms hold goes on while the legs walk. One pair for a clip, whoever plays it.
-const ARM = /^(upperarm|lowerarm|wrist|hand|handslot)/
-const halves = new WeakMap()
-function halved(clip) {
-    if (!halves.has(clip)) {
-        const half = arms =>
-            new THREE.AnimationClip(
-                clip.name + (arms ? " arms" : ""),
-                clip.duration,
-                clip.tracks.filter(track => ARM.test(track.name) === arms)
-            )
-        halves.set(clip, {body: half(false), arms: half(true)})
+/** How far the foot that stands moves back in one turn of the legs, in metres, for so much of the run in the walk: measured on the kit's
+ *  own clips, whose steps fall together. */
+const STRIDES = [
+    [0, 1.04],
+    [0.125, 1.2],
+    [0.25, 1.36],
+    [0.375, 1.55],
+    [0.5, 1.82],
+    [0.625, 2.32],
+    [0.75, 2.91],
+    [0.875, 3.39],
+    [1, 4]
+]
+/** Seconds for one turn of the legs, from a quick walk on. */
+const BEAT = 0.78
+/** Slower than this they stand more than they walk. */
+const STROLL = 0.6
+
+/** How much of each clip a speed takes, and the seconds a turn of the legs then lasts. The feet stay nearly where they are put at a walk;
+ *  at a run they slip, as the clip's short steps would else have to come faster than legs move. */
+export function gaitOf(speed) {
+    const [slow, fast] = [STRIDES[0][1], STRIDES[STRIDES.length - 1][1]]
+    if (speed * BEAT <= slow) {
+        const walk = Math.min(1, speed / STROLL)
+        return {idle: 1 - walk, walk, run: 0, seconds: slow / Math.max(speed, STROLL)}
     }
-    return halves.get(clip)
+    if (speed * BEAT >= fast) return {idle: 0, walk: 0, run: 1, seconds: fast / speed}
+    const at = STRIDES.findIndex(([, stride]) => stride >= speed * BEAT),
+        [[less, short], [more, long]] = [STRIDES[at - 1], STRIDES[at]],
+        run = less + ((more - less) * (speed * BEAT - short)) / (long - short)
+    return {idle: 0, walk: 1 - run, run, seconds: BEAT}
 }
 
 export class Figure {
-    constructor(world, {object = null, clips = [], speeds = {}} = {}) {
-        this.world = world
-        this.speeds = speeds
+    constructor(world, {object = null, clips = []} = {}) {
         this.group = new THREE.Group()
-        this.at = [0, 0]
-        this.heading = Math.PI
-        this.line = null
-        this.gone = 0
-        this.speed = 0
-        this.clip = ""
-        this.settling = 0
+        this.phase = 0
+        this.idle = 0
         if (object) {
             this.group.add(object)
             this.mixer = new THREE.AnimationMixer(object)
-            this.actions = new Map(
-                clips.map(clip => {
-                    const {body, arms} = halved(clip)
-                    return [clip.name, {body: this.mixer.clipAction(body), arms: this.mixer.clipAction(arms)}]
-                })
+            this.actions = Object.fromEntries(
+                clips
+                    .filter(({name}) => ["idle", "walk", "run"].includes(name))
+                    .map(clip => [clip.name, this.mixer.clipAction(clip)])
             )
+            Object.values(this.actions).forEach(action => action.play())
         } else {
             pegGeometry = pegGeometry || peg()
             const mesh = new THREE.Mesh(pegGeometry, world.material)
             mesh.castShadow = mesh.receiveShadow = true
             this.group.add(mesh)
         }
-        this.play("idle")
-        // the first pose is there before the first frame
-        if (this.mixer) this.mixer.update(0)
-        this.place()
+        this.show([0, 0], Math.PI, 0, 0)
     }
-    play(name) {
-        if (this.clip === name || !this.actions) {
-            this.clip = name
-            return
+    /** Stand at a point with a heading, moving at a speed, so many seconds after the last time. */
+    show([x, z], heading, speed, seconds) {
+        this.group.position.set(x, 0, z)
+        this.group.rotation.y = heading
+        if (!this.mixer) return
+        const gait = gaitOf(speed)
+        // the legs begin a walk from the same step each time
+        this.phase = speed ? (this.phase + seconds / gait.seconds) % 1 : 0
+        this.idle += seconds
+        for (const [name, action] of Object.entries(this.actions)) {
+            const {duration} = action.getClip()
+            action.setEffectiveWeight(gait[name])
+            action.time = name === "idle" ? this.idle % duration : this.phase * duration
         }
-        if (!this.actions.has(name)) return
-        this.turnTo("body", name)
-        this.clip = name
-        if (!this.held) this.turnTo("arms", name)
-    }
-    turnTo(half, name) {
-        const next = this.actions.get(name)[half],
-            last = this[half]
-        if (next === last) return
-        // a step is as long as the ground it covers, so the feet stay where they are put
-        next.reset()
-            .setEffectiveTimeScale(this.speeds[name] && this.speed ? this.speed / this.speeds[name] : 1)
-            .setEffectiveWeight(1)
-            .play()
-        if (last) last.crossFadeTo(next, 0.25, false)
-        this[half] = next
-        this.settling = 0.4
-    }
-    /** Hold a thing before the chest while the body does what it does; null puts it down. */
-    carry(object, clip = "hold") {
-        if (this.held) this.group.remove(this.held)
-        this.held = object
-        if (object) this.group.add(object)
-        if (this.actions && this.actions.has(clip)) this.turnTo("arms", object ? clip : this.clip)
-    }
-    place() {
-        this.group.position.set(this.at[0], 0, this.at[1])
-        this.group.rotation.y = this.heading
-    }
-    /** Walk a line of points, fast when it is long; round makes it begin again at its end. */
-    walk(line, {round = false, speed = 0, start = 0} = {}) {
-        this.line = line
-        this.length = lengthOf(line)
-        this.gone = start
-        this.round = round
-        this.speed = speed || (this.length > 14 ? RUN : WALK)
-        this.play(this.speed > 3 ? "run" : "walk")
-        return this.length / this.speed
-    }
-    stand(at, heading = this.heading) {
-        this.at = at.slice()
-        this.heading = heading
-        this.line = null
-        this.play("idle")
-        this.place()
-    }
-    /** True while it still moves: a figure at rest holds its pose and costs no frame. */
-    update(seconds) {
-        let moving = false
-        if (this.line) {
-            this.gone += this.speed * seconds
-            const over = this.gone >= this.length
-            if (over && this.round) this.gone %= this.length
-            const {at, heading} = along(this.line, Math.min(this.gone, this.length))
-            this.at = at
-            const apart = Math.atan2(Math.sin(heading - this.heading), Math.cos(heading - this.heading))
-            this.heading += apart * Math.min(1, TURN * seconds)
-            this.place()
-            if (over && !this.round) {
-                this.line = null
-                this.play("idle")
-                if (this.arrived) this.arrived()
-            }
-            moving = true
-        }
-        if (this.mixer && (moving || this.settling > 0 || this.lively)) {
-            this.mixer.update(seconds)
-            this.settling = Math.max(0, this.settling - seconds)
-            moving = true
-        }
-        return moving
+        this.mixer.update(0)
     }
 }
 
 /** Makes figures of the people kit's bodies in turn; says once why when it can only make pegs. */
 export async function figureMaker(world) {
     try {
-        const [people, {cloneSkinned}, {kits}] = await Promise.all([kit("people"), models(), kitIndex()])
-        const speeds = Object.fromEntries(
-            kits.find(({name}) => name === "people").clips.map(({name, speed}) => [name, speed || 0])
-        )
+        const [people, {cloneSkinned}] = await Promise.all([kit("people"), models()])
         // the bodies stand beside the one skeleton they share: a figure is a copy of the skeleton and of one body
         const bodies = people.scene.children
             .filter(child => child.isSkinnedMesh && !child.name.endsWith("-far"))
@@ -180,7 +118,7 @@ export async function figureMaker(world) {
             object.traverse(part => {
                 if (part.isSkinnedMesh) part.frustumCulled = false
             })
-            return new Figure(world, {object, clips: people.animations, speeds})
+            return new Figure(world, {object, clips: people.animations})
         }
     } catch (err) {
         console.warn("The village's people are pegs: " + ((err && err.message) || err))

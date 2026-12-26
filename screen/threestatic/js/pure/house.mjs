@@ -37,6 +37,12 @@ export const HOUSE_LIMIT = 2500
 export const THRESHOLD = 0.12
 
 const WALLS = ["limewash", "stone", "timber", "plank"]
+/** What a chimney may be: an ordinary one, the squat pair of a smithy, or a kitchen's broad and low one. */
+const STACKS = {
+    tall: {width: 0.95, depth: 0.72, rise: 1.25, pots: 2},
+    squat: {width: 1.35, depth: 1.15, rise: 1.35, pots: 0},
+    kitchen: {width: 1.9, depth: 1, rise: 0.75, pots: 3}
+}
 /** Clear wall between a corner and the first opening, where the cornerstones are. */
 const CORNER = 0.5
 /** What a window needs besides its glass: the stone at both sides and some wall. */
@@ -108,10 +114,12 @@ export function planHouse(spec = {}) {
         trimRole: oneOf("trimRole", "ironstone", ROLES),
         timberRole: oneOf("timberRole", "doorBlue", ROLES),
         doorRole: oneOf("doorRole", "doorBlue", ROLES),
+        shutterRole: oneOf("shutterRole", spec.doorRole ?? "doorBlue", ROLES),
         // A timber frame and planks are busy enough, and the painted ones have none.
         shutters: yes("shutters", walls === "limewash" || walls === "stone"),
         doorState: oneOf("doorState", "open", ["open", "shuttered"]),
         chimneys: whole("chimneys", 1, 0, 3),
+        stacks: oneOf("stacks", "tall", Object.keys(STACKS)),
         quoins: yes("quoins", walls === "limewash" || walls === "stone"),
         porch: yes("porch", false),
         blind: blindOf(spec.blind ?? []),
@@ -208,7 +216,8 @@ function drawWalls(mesh, random, plan, detail) {
             }
             const doors = [...holes]
             for (const {x, y, ...opening} of windowsOf(plan, side, detail)) {
-                holes.push(windowAt(mesh, random, x, y, {...opening, role: surround, shutterRole: plan.doorRole}))
+                const closed = plan.doorState === "shuttered"
+                holes.push(windowAt(mesh, random, x, y, {...opening, role: surround, shutterRole: plan.shutterRole, closed}))
             }
             if (walls === "plank") {
                 // Boards beside the open shop front and above it, or from corner to corner.
@@ -321,11 +330,13 @@ function draw(plan, detail) {
             const x = (line.from + line.to) / 2 + [first, roof.ridges.length > 1 ? first : -first, 0][at] * room
             // A short ridge, such as a hip roof's, has room for fewer.
             if (stacks.some(other => other.line === line && Math.abs(other.x - x) < 1.3)) continue
-            stacks.push({line, x})
-            chimney(mesh, random, x, line.y - 0.75, line.z, line.y + 1.25, {
+            stacks.push({line, x, y: line.y})
+            const {rise, pots, ...stack} = STACKS[plan.stacks]
+            chimney(mesh, random, x, line.y - 0.75, line.z, line.y + rise, {
                 role: plan.trimRole,
-                pots: 2 - (at % 2),
-                courses: detail > 0.6 ? 3 : 2
+                pots: Math.max(0, pots - (at % 2)),
+                courses: detail > 0.6 ? 3 : 2,
+                ...stack
             })
         }
     })
@@ -334,6 +345,7 @@ function draw(plan, detail) {
     // A gable to the street carries the emblem. On a long roof it stands on the eaves over the door, high enough that
     // it does not hide the door from a camera 50 degrees up.
     const gabled = across && plan.roof !== "hip" && plan.roof !== "sawtooth"
+    const [ridge] = roof.ridges
     const emblemAt = gabled
         ? [plan.roof === "double" ? -width / 4 : 0, eaves + 0.8, depth / 2 + 0.38]
         : [doorX, plan.storeys === 2 ? eaves / 2 + 1.2 : eaves + 0.66, plan.storeys === 2 ? depth / 2 + 0.36 : depth / 2 + 0.5]
@@ -348,6 +360,8 @@ function draw(plan, detail) {
         emblemAt,
         footprint: [width, depth],
         eaves,
+        // the middle of the first ridge, where a finial stands
+        ridgeAt: across ? [ridge.z, ridge.y, -(ridge.from + ridge.to) / 2] : [(ridge.from + ridge.to) / 2, ridge.y, ridge.z],
         top: roof.top
     }
 }
@@ -357,17 +371,18 @@ function draw(plan, detail) {
  * timber, plank), roof (gable, hip, halfHip, sawtooth, double), pitch (degrees), ridge (along the street or across),
  * bays (of the front, one of which is the door's), windows (in each other bay), shutters, door (single, double, arched,
  * counter), doorState (open, shuttered), chimneys (0 to 3, as many as the ridge has room for), quoins, porch, blind
- * (the walls without windows, of left, right and back), seed, and the palette roles wallRole, roofRole, trimRole,
- * timberRole, doorRole.
+ * (the walls without windows, of left, right and back), stacks (the chimneys' kind: tall, squat, kitchen), plain (the
+ * cheap one that stands until the whole house is built), seed, and the palette roles wallRole, roofRole, trimRole,
+ * timberRole, doorRole, shutterRole.
  *
  * Returns the arrays of Mesh.toArrays() with door {at: the middle of its foot on the wall's face, width, height,
  * facing: a unit vector}, emblemAt (the middle of an emblem of about 1.2 m, which faces +z), footprint [width, depth],
- * eaves, and top, the height of the ridge.
+ * eaves, ridgeAt (the middle of the first ridge) and top, the height of the ridge.
  */
 export function buildHouse(spec) {
     const plan = planHouse(spec)
     // A large house gets larger slates and plainer windows until it is under the limit.
-    for (const detail of [1, 0.85, 0.7, 0.55, 0.4, 0.25]) {
+    for (const detail of spec?.plain ? [0.4, 0.25] : [1, 0.85, 0.7, 0.55, 0.4, 0.25]) {
         const house = draw(plan, detail)
         if (house.triangles <= HOUSE_LIMIT) return house
     }

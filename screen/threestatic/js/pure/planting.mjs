@@ -16,7 +16,7 @@ import {randomOf} from "./mesh.mjs"
 import {distanceTo, inArea} from "./layout.mjs"
 
 /** Trees scattered with a fixed seed: off streets, squares, water, houses, lots and walls, out of the way out of each door, and out of
- *  the views the layout keeps open. */
+ *  the views the layout keeps open, from behind who stands there on. */
 export function placeTrees(town, {count = 150, seed = 11} = {}) {
     const random = randomOf(seed),
         {min, max} = town.extent,
@@ -27,7 +27,20 @@ export function placeTrees(town, {count = 150, seed = 11} = {}) {
     const fronts = town.houses.flatMap(({at, turn, size}) =>
         [2, 6].map(far => [at[0] + Math.sin(turn) * (size[1] / 2 + far), at[1] + Math.cos(turn) * (size[1] / 2 + far)])
     )
-    const views = (town.views || []).map(({from, to}) => [town.anchors.find(({id}) => id === from).at, town.houseOf(to).at])
+    const views = (town.views || []).flatMap(({from, to}) => {
+        const [a, b] = [town.anchors.find(({id}) => id === from).at, town.houseOf(to).at]
+        const long = Math.hypot(b[0] - a[0], b[1] - a[1])
+        const camera = [0, 1].map(axis => a[axis] - ((b[axis] - a[axis]) / long) * 13)
+        // and from the south, where the view begins
+        return [
+            [camera, b],
+            [a, [a[0], a[1] + 14]]
+        ]
+    })
+    // from the gate the hoist over the water and the wheel are seen past what stands between
+    const gate = town.anchors[0]?.at
+    for (const {at, landmark} of gate ? town.houses : [])
+        if (landmark === "hoist" || landmark === "wheel") views.push([[gate[0], gate[1] + 11], at])
     const blocks = [...town.houses, ...town.lots].map(({box}) => box)
     const things = town.objects || []
     for (let tries = 0; tries < count * 40 && trees.length < count; tries++) {
@@ -39,9 +52,9 @@ export function placeTrees(town, {count = 150, seed = 11} = {}) {
         if (town.water.some(({line, width}) => distanceTo(at, line) < width / 2 + 1.6)) continue
         if (town.walls.some(({line}) => distanceTo(at, line) < 1.8)) continue
         if (town.squares.some(({area}) => inArea(at, area) || distanceTo(at, [...area, area[0]]) < 1.6)) continue
-        if (views.some(line => distanceTo(at, line) < 3.2)) continue
+        if (views.some(line => distanceTo(at, line) < 3.6)) continue
         if ([...doors, ...fronts].some(([a, b]) => Math.hypot(a - x, b - z) < 4)) continue
-        if (things.some(({at: [a, b], size}) => Math.hypot(a - x, b - z) < size[0] / 2 + 2.2)) continue
+        if (things.some(({at: [a, b], size}) => Math.hypot(Math.max(0, Math.abs(a - x) - size[0] / 2), Math.max(0, Math.abs(b - z) - size[1] / 2)) < 2)) continue // prettier-ignore
         if (trees.some(({at: [a, b]}) => Math.hypot(a - x, b - z) < 3.6)) continue
         trees.push({at, turn: random.around(0, Math.PI), size: 1 + random.around(0, 0.22)})
     }

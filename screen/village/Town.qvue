@@ -1,0 +1,583 @@
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What lies over the town in 3D (Town.xml): where the person is, the names of the places near them, a small map, the ways to go and to
+    look, and what the Enter key does. The town is drawn behind the page by threestatic/js/village.mjs, whose object (moqui.three.village)
+    this reads and calls; when another screen opens over the town this page is gone, and with it all of this. Every name is a link or a
+    button of the page, so the keyboard and a screen reader have the town by them, nearest first. What can be worked out without a page is in
+    js/pure/places.mjs and js/pure/minimap.mjs; the styles are css/three-world.css, and three-map.css for what the map has too. -->
+<!-- hemp: mr-three:outline/TownWalk#sover -->
+<template><div class="m-page-fill"><div ref="frame" class="m-three-hud" :class="{ 'is-small': isSmall, 'is-touch': isTouch, 'is-ready': ready }" :style="{ height: height + 'px' }" @click="onPointed">
+    <h1 ref="heading" class="m-visually-hidden" tabindex="-1">{{ title }}</h1>
+    <div v-if="!ready" class="m-three-wait" data-three-controls>
+        <template v-if="missing"><p role="alert">{{ refused ? t('The village is not open to you.') : t('The town did not open.') }}</p></template>
+        <template v-else><q-spinner size="1.6em"></q-spinner><span role="status">{{ t('Opening the town…') }}</span></template>
+        <a v-if="!refused" :href="hrefOf('village/Map')" @click="follow($event, hrefOf('village/Map'))">{{ t('Show the map') }}</a>
+    </div>
+    <template v-else>
+        <!-- hemp: mr-three:outline/TownWalk#eline -->
+        <nav v-if="hud === 'full'" class="m-three-line" data-three-controls data-three-cover :aria-label="t('Where you are')">
+            <ol><li v-for="(part, at) in line" :key="part.id" :class="'is-' + part.id" :aria-current="at === line.length - 1 ? 'location' : undefined">
+                <button v-if="part.to" type="button" :title="t('Go to {place}', { place: part.texts[0] })" @click="travel(part.to)">{{ part.texts[0] }}</button>
+                <span v-else>{{ part.texts[0] }}<small v-if="part.texts[1]"> · {{ part.texts[1] }}</small></span>
+            </li></ol>
+        </nav>
+
+        <!-- hemp: mr-three:outline/TownWalk#ename -->
+        <nav ref="names" class="m-three-names" :aria-label="t('Places near you')" @focusin="onNameFocus" @focusout="onNameBlur">
+            <div v-for="place in named" :key="place.id" class="m-three-name" :class="{ 'is-shut': place.door === 'shuttered', 'is-landmark': place.landmark && place.href, 'is-thing': place.kind !== 'house' }"
+                    :data-place="place.id" :data-near="near.has(place.id) ? 'Y' : undefined">
+                <div class="m-three-card" @mouseenter="pointed = place.id" @mouseleave="pointed = ''">
+                    <component :is="place.href ? 'a' : 'button'" :type="place.href ? undefined : 'button'" class="m-three-label" :href="place.href || undefined" :aria-label="spoken(place)" draggable="false" @click="choose($event, place)">
+                        <svg v-if="place.door === 'shuttered'" class="m-town-shutters" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h5.2v11H2zM8.8 2.5H14v11H8.8zM3.4 5h2.4M3.4 8h2.4M3.4 11h2.4M10.2 5h2.4M10.2 8h2.4M10.2 11h2.4"></path></svg>
+                        <span class="m-town-lines"><span class="m-town-first">{{ place.lines[0] }}</span><span v-if="place.lines[1]" class="m-town-second">{{ place.lines[1] }}</span>
+                            <span v-if="place.door === 'shuttered'" class="m-three-shut">{{ t('Not open to you') }}</span></span>
+                    </component>
+                    <component v-if="place.mark" :is="basket" :house="place" @go="(event, href) => follow(event, href, place.id)"></component>
+                </div>
+                <span v-if="place.href" class="m-three-dot" :class="{ 'is-waiting': place.mark && place.mark.count }" aria-hidden="true" @click="choose($event, place)">{{ place.mark && place.mark.count ? short(place.mark.count) : '' }}</span>
+            </div>
+        </nav>
+
+        <button v-if="isSmall" type="button" class="m-three-compass" data-three-controls data-three-cover :aria-expanded="opened ? 'true' : 'false'" aria-controls="TownTools" :aria-label="t('Small map and ways')" @click="opened = !opened">
+            <svg v-if="!opened" ref="compass" viewBox="-12 -12 24 24" aria-hidden="true"><path class="is-north" d="M0-9L3.4 0H-3.4Z"></path><path d="M0 9L-3.4 0H3.4Z"></path></svg>
+            <q-icon v-else name="sym_o_close" size="24px"></q-icon>
+        </button>
+
+        <div v-show="!isSmall || opened" id="TownTools" ref="tools" class="m-three-tools">
+            <!-- hemp: mr-three:outline/TownWalk#emini -->
+            <section v-if="hud !== 'off' || isSmall" class="m-three-small" data-three-controls data-three-cover :aria-label="t('Small map')">
+                <div class="m-three-chart" tabindex="0" role="listbox" data-three-keys :aria-label="t('Small map: the arrow keys pick a place, Enter goes there')" :aria-activedescendant="picked ? 'TownSmall-' + picked : undefined"
+                        @keydown="onSmallKey" @focus="onSmallFocus" @blur="picked = ''" @click="onSmallClick" @mousemove="onSmallMove" @mouseleave="over = ''">
+                    <canvas ref="small" aria-hidden="true"></canvas>
+                    <span v-for="place in charted" :key="place.id" :id="'TownSmall-' + place.id" class="m-visually-hidden" role="option" :aria-selected="picked === place.id ? 'true' : 'false'">{{ spoken(place) }}</span>
+                    <span v-if="captioned" class="m-three-caption" aria-hidden="true">{{ captioned }}</span>
+                </div>
+                <div class="m-three-reach" role="group" :aria-label="t('Small map')">
+                    <button type="button" :aria-label="t('Turn the small map with the view')" :title="turns ? t('Keep north up') : t('Turn the small map with the view')" :aria-pressed="turns ? 'true' : 'false'" @click="setTurns(!turns)"><span ref="north" class="m-three-north" aria-hidden="true">N</span></button>
+                    <button type="button" :aria-label="t('Show less of the town')" :title="t('Show less of the town')" :disabled="reach === 0" @click="reach--"><q-icon name="sym_o_add" size="18px"></q-icon></button>
+                    <button type="button" :aria-label="t('Show more of the town')" :title="t('Show more of the town')" :disabled="reach === 2" @click="reach++"><q-icon name="sym_o_remove" size="18px"></q-icon></button>
+                </div>
+                <!-- hemp: mr-three:outline/TownWalk#eways -->
+                <ul class="m-three-ways" :aria-label="t('Go to')">
+                    <li><button type="button" @click="travel(anchor('square'))">{{ t('Square') }}</button></li>
+                    <li><button type="button" @click="travel(anchor('gate'))">{{ t('Gate') }}</button></li>
+                    <li><a :href="hrefOf('village/Map')" @click="follow($event, hrefOf('village/Map'))">{{ t('Map') }}</a></li>
+                    <li><a :href="hrefOf('village/Directory')" @click="follow($event, hrefOf('village/Directory'))">{{ t('All places') }}</a></li>
+                </ul>
+            </section>
+
+            <!-- hemp: mr-three:outline/TownWalk#eview -->
+            <div class="m-three-bar" data-three-controls data-three-cover role="group" :aria-label="t('View')">
+                <template v-if="hud === 'full' || isSmall">
+                    <q-btn flat dense icon="sym_o_rotate_left" :aria-label="t('Turn left')" aria-keyshortcuts="Q" @click="village.turn(-1)"><q-tooltip>{{ t('Turn left') }} (Q)</q-tooltip></q-btn>
+                    <q-btn flat dense icon="sym_o_rotate_right" :aria-label="t('Turn right')" aria-keyshortcuts="E" @click="village.turn(1)"><q-tooltip>{{ t('Turn right') }} (E)</q-tooltip></q-btn>
+                    <q-btn flat dense icon="sym_o_zoom_out" :aria-label="t('Zoom out')" aria-keyshortcuts="-" @click="village.zoom(1.4)"><q-tooltip>{{ t('Zoom out') }} (-)</q-tooltip></q-btn>
+                    <q-btn flat dense icon="sym_o_zoom_in" :aria-label="t('Zoom in')" aria-keyshortcuts="+" @click="village.zoom(1 / 1.4)"><q-tooltip>{{ t('Zoom in') }} (+)</q-tooltip></q-btn>
+                    <q-btn v-if="!reduced" flat dense icon="sym_o_pause_circle" :class="{ 'is-on': still }" :aria-label="t('Still world')" :aria-pressed="still ? 'true' : 'false'" @click="setStill(!still)"><q-tooltip>{{ still ? t('Let the world move') : t('Still world') }}</q-tooltip></q-btn>
+                </template>
+                <q-btn flat dense icon="sym_o_more_horiz" :aria-label="t('More')" aria-haspopup="menu">
+                    <q-tooltip>{{ t('More') }}</q-tooltip>
+                    <q-menu anchor="top right" self="bottom right">
+                        <q-list class="m-three-more">
+                            <template v-if="hud !== 'full' && !isSmall && !reduced">
+                                <q-item clickable v-close-popup role="menuitemcheckbox" :aria-checked="still ? 'true' : 'false'" @click="setStill(!still)"><q-item-section>{{ t('Still world') }}</q-item-section><q-item-section v-if="still" side><q-icon name="sym_o_check"></q-icon></q-item-section></q-item>
+                                <q-separator></q-separator>
+                            </template>
+                            <q-item-label header>{{ t('Shown over the town') }}</q-item-label>
+                            <q-item v-for="how in huds" :key="how.value" clickable v-close-popup role="menuitemradio" :aria-checked="hud === how.value ? 'true' : 'false'" @click="setHud(how.value)">
+                                <q-item-section>{{ how.label }}</q-item-section><q-item-section v-if="hud === how.value" side><q-icon name="sym_o_check"></q-icon></q-item-section></q-item>
+                            <q-separator></q-separator>
+                            <q-item v-if="!isTouch" clickable v-close-popup @click="$root.keysHelpShow = true"><q-item-section>{{ t('Keys') }}</q-item-section><q-item-section side><span class="m-kbd">?</span></q-item-section></q-item>
+                            <q-item clickable v-close-popup tag="a" :href="hrefOf('village/Settings')" @click="follow($event, hrefOf('village/Settings'))"><q-item-section>{{ t('Settings') }}</q-item-section></q-item>
+                            <q-item clickable v-close-popup @click="village.leave()"><q-item-section>{{ t('Leave the village') }}</q-item-section></q-item>
+                        </q-list>
+                    </q-menu>
+                </q-btn>
+            </div>
+        </div>
+
+        <!-- hemp: mr-three:outline/TownWalk#ecard -->
+        <section v-if="card" ref="card" class="m-three-told" data-three-controls data-three-cover tabindex="-1" :aria-label="card.names[0]">
+            <q-btn flat round dense icon="sym_o_close" :aria-label="t('Close')" @click="village.look(null)"></q-btn>
+            <h2><q-icon :name="card.icon" size="1.3em"></q-icon>{{ card.names[0] }}</h2>
+            <p>{{ card.text }}</p>
+            <ul><li v-for="link in card.links" :key="link.href || link.text"><a v-if="link.href" :href="link.href" @click="follow($event, link.href, link.house)">{{ link.text }}</a>
+                <button v-else type="button" @click="$root.openPalette()">{{ link.text }}</button></li></ul>
+        </section>
+
+        <!-- hemp: mr-three:outline/TownWalk#eacts -->
+        <div v-else-if="action && hud !== 'off'" class="m-three-act" data-three-controls data-three-cover>
+            <span v-if="action.kind === 'closed'" class="m-three-no">{{ action.label }}</span>
+            <button v-else type="button" :aria-keyshortcuts="enterActs ? 'Enter' : undefined" @click="village.act()"><span class="m-kbd" :style="{ visibility: enterActs ? null : 'hidden' }" aria-hidden="true">Enter</span><span>{{ action.label }}</span></button>
+            <component v-if="acted && acted.mark" :is="basket" :house="acted" @go="(event, href) => follow(event, href, acted.id)"></component>
+            <a v-if="action.kind === 'map' && village.view.mapsPath" :href="hrefOf(village.view.mapsPath)" @click="follow($event, hrefOf(village.view.mapsPath))">{{ t('Maps') }}</a>
+        </div>
+
+        <div v-show="isTouch && hud !== 'off' && !card" ref="stick" class="m-three-stick" data-three-controls data-three-cover aria-hidden="true"><span></span></div>
+
+        <div v-if="stale" class="m-three-stale" data-three-controls data-three-cover><q-icon name="sym_o_schedule" size="1.2em"></q-icon>
+            <span>{{ asOf ? t('What waits is as of {time}.', { time: timeText(asOf) }) : t('What waits could not be read.') }}</span>
+            <q-btn flat dense no-caps :label="t('Try again')" @click="village.data.read(true)"></q-btn></div>
+
+        <!-- for the checks on other machines (?measure=1): not part of what a person sees, and so in English -->
+        <section v-if="numbers" class="m-three-numbers" data-three-controls data-three-cover aria-label="Measure">
+            <dl><template v-for="[name, value] in numbers" :key="name"><dt>{{ name }}</dt><dd>{{ value }}</dd></template></dl>
+            <button v-for="count in [0, 20, 50]" :key="count" type="button" @click="village.people(count)">{{ count }} people</button>
+        </section>
+    </template>
+    <div class="m-visually-hidden" role="status" aria-live="polite">{{ said }}</div>
+</div></div></template>
+
+<script>
+// how many of the nearest places the Tab key comes to; the others are in the directory
+const NEAREST = 10;
+// what has the Enter key for itself while it has the focus
+const CONTROL = 'a, button, input, select, textarea, [contenteditable], [role=listbox], [role=menu], [role=dialog], #m-tray, [id^="m-float-"]';
+module.exports = {
+    name: 'ThreeTown',
+    data() {
+        return { ready: false, missing: false, refused: false, height: 480, isSmall: false, isTouch: false, opened: false, title: this.t('Town'),
+            places: [], order: [], ways: {}, baskets: [], stale: false, asOf: '',
+            state: { house: null, street: null, district: null }, action: null, still: false, reduced: false, looking: null,
+            hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null };
+    },
+    computed: {
+        basket() { return this.parts.basket.Basket; },
+        // the places as they are shown, nearest first
+        named() {
+            if (!this.places.length) return [];
+            const { shownMark } = this.parts.basket, by = Object.fromEntries(this.places.map((place) => [place.id, place]));
+            return this.order.map((id) => by[id]).filter(Boolean).map((place) => ({ ...place, lines: place.names, spokenName: place.names.join(', '), href: place.path ? this.hrefOf(place.path) : '',
+                ...shownMark(place.door === 'open' ? this.baskets.find((one) => one.house === place.id) : null, this.hrefOf, this.stale) }));
+        },
+        near() { return new Set(this.order.slice(0, NEAREST)); },
+        line() { return !this.places.length ? [] : this.parts.places.placeLine(this.village.town, this.village.view, this.state, this.places); },
+        // whether Enter does what the prompt says, and the prompt then says so: with the focus nowhere, on the prompt, or on the name or
+        // the small map's place they are at. The word keeps its room, or the prompt would move under who presses it
+        enterActs() {
+            const { control, state: { house } } = this;
+            return !control || control === 'act' || (control === 'chart' && this.isHere(this.picked)) || (control === 'name' && !!house && this.focused === house);
+        },
+        acted() { return this.action && this.named.find((place) => place.id === this.action.house); },
+        charted() { return this.named.filter((place) => place.kind !== 'thing'); },
+        captioned() { const place = this.named.find((one) => one.id === (this.picked || this.over)); return place ? place.names.join(' · ') : ''; },
+        huds() { return [{ value: 'full', label: this.t('Everything') }, { value: 'minimal', label: this.t('Small map and prompt') }, { value: 'off', label: this.t('Only the names') }]; },
+        card() {
+            const place = this.looking && this.places.find((one) => one.id === this.looking);
+            if (!place) return null;
+            const { icon, text } = this.parts.places.THINGS[place.thing], links = place.thing === 'swallow'
+                ? [{ text: this.t('Map'), href: this.hrefOf('village/Map') }, { text: this.t('All places'), href: this.hrefOf('village/Directory') }, { text: this.t('Search') }]
+                : ['clockhouse', 'postloft'].map((id) => this.places.find((one) => one.id === id)).filter((one) => one && one.path)
+                    .map((one) => ({ text: one.names.join(' · '), href: this.hrefOf(one.path), house: one.id }));
+            return { ...place, icon, text: this.t(text), links };
+        }
+    },
+    watch: {
+        turns() { this.paint(); },
+        reach(reach) { this.store({ reach }); this.paint(); },
+        picked() { this.paint(); },
+        opened(open) { this.layer('opened', open, () => { this.opened = false; }); this.$nextTick(() => { this.measure(); this.paint(); }); },
+        looking(id) {
+            this.layer('looking', id, () => this.village.look(null));
+            // whoever asked for the card by the keyboard goes on in it, and comes back to where they were
+            const from = document.activeElement;
+            if (id) { this.from = from && from !== document.body ? from : null; this.$nextTick(() => { if (this.$refs.card) this.$refs.card.focus({ preventScroll: true }); }); }
+            else if (this.from) { this.from.focus({ preventScroll: true }); this.from = null; }
+        },
+        // what lies over the town changed its place or its size
+        action() { this.$nextTick(() => this.measure()); },
+        line() { this.$nextTick(() => this.measure()); },
+        hud() { this.$nextTick(() => { this.measure(); this.paint(); }); },
+        isSmall() { this.opened = false; this.$nextTick(() => this.measure()); },
+        named() { this.$nextTick(() => this.setNames()); }
+    },
+    mounted() {
+        this.shown = true;
+        this.layers = {};
+        const kept = this.stored();
+        if ([0, 1, 2].includes(kept.reach)) this.reach = kept.reach;
+        this.touch = window.matchMedia('(pointer: coarse)');
+        this.onTouch = () => { this.isTouch = this.touch.matches; this.$nextTick(() => this.measure()); };
+        this.touch.addEventListener('change', this.onTouch);
+        this.onResize = () => this.resize();
+        window.addEventListener('resize', this.onResize);
+        this.contentObserver = window.moqui.observeContent(this.$refs.frame, this.onResize);
+        this.theme = new MutationObserver(() => this.draw());
+        this.theme.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        this.onFocus = (event) => {
+            const at = event.type === 'focusin' ? event.target : event.relatedTarget;
+            this.control = !at || !at.closest || !at.closest(CONTROL) ? '' : at.closest('.m-three-chart') ? 'chart' : at.matches('.m-three-act > button:not(.m-town-basket)') ? 'act' : at.matches('.m-three-label') ? 'name' : 'other';
+        };
+        for (const name of ['focusin', 'focusout']) document.addEventListener(name, this.onFocus);
+        this.onTouch();
+        this.resize();
+        window.moqui.loadStylesheet('/threestatic/css/three-map.css');
+        const three = window.moqui.three;
+        if (!three) { this.missing = true; return; }
+        this.onThree = () => this.join();
+        three.listeners.add(this.onThree);
+        // the bare address of the village says neither map nor town: this page does
+        three.sync(this.$root.currentLinkUrl || location.pathname);
+        this.join();
+    },
+    beforeUnmount() {
+        this.shown = false;
+        const three = window.moqui.three;
+        if (three) three.listeners.delete(this.onThree);
+        this.part();
+        this.touch.removeEventListener('change', this.onTouch);
+        window.removeEventListener('resize', this.onResize);
+        for (const name of ['focusin', 'focusout']) document.removeEventListener(name, this.onFocus);
+        if (this.contentObserver) this.contentObserver.disconnect();
+        this.theme.disconnect();
+    },
+    methods: {
+        t(text, values) { return window.moqui.t(text, values); },
+        say(text) { this.said = this.said === text ? text + '\u00a0' : text; },
+        loadParts() {
+            const base = window.moqui.three.base() + 'js/';
+            return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map'].map((name) => import(base + name + '.mjs')))
+                .then(([labels, hud, basket, { keepView }, places, minimap, { nextPlace }]) => { this.parts = Vue.markRaw({ labels, hud, basket, keepView, places, minimap, nextPlace }); });
+        },
+
+        // ---- the town behind the page ----
+
+        // the village is there, or is not any more
+        async join() {
+            const three = window.moqui.three;
+            if (this.village && this.village !== three.village) this.part();
+            this.missing = !!three.failed && !three.village && !three.loading;
+            this.refused = !!three.refused;
+            if (!three.village || this.village) return;
+            const village = this.village = Vue.markRaw(three.village);
+            try { await (this.loading = this.loading || this.loadParts()); }
+            catch (err) {
+                this.loading = null;
+                // a town with nothing over it is of no use: the map, as when the town itself does not come
+                if (this.shown && this.village === village) three.fail(err, this.t('The town did not open, so here is the map.'));
+                return;
+            }
+            if (!this.shown || this.village !== village) return;
+            this.off = village.on((one, what) => this.changed(what));
+            this.parts.keepView(this.$root, 'town', (village.view.choices || {}).view);
+            this.title = village.view.title;
+            this.readView();
+            this.readState();
+            this.sort(true);
+            this.ready = true;
+            await this.$nextTick();
+            if (!this.shown || !this.$refs.names) return;
+            this.labels = new this.parts.labels.Labels(this.$refs.names);
+            this.labels.again = () => this.place();
+            this.offStick = this.parts.hud.stick(this.$refs.stick, (way, more) => village.steer(way, more));
+            this.covers = new ResizeObserver(() => this.measure());
+            this.covered = new Set();
+            village.onFrame = () => this.onFrame();
+            this.keys();
+            this.measure();
+            this.setNames();
+            this.draw();
+            this.announce();
+            // back from another screen, where the person left; someone who only arrives keeps the focus they have
+            if (typeof village.left === 'string') { const { left } = village; village.left = null; this.focusName(left); }
+            if (/[?&]measure=1\b/.test(location.search)) { this.count(); this.counting = setInterval(() => this.count(), 1000); }
+        },
+        part() {
+            const { village } = this;
+            this.ready = false;
+            if (!village) return;
+            if (village.onFrame) village.onFrame = null;
+            for (const off of [this.off, this.offStick, this.offKeys, ...Object.values(this.layers)]) if (off) off();
+            this.layers = {};
+            if (this.labels) this.labels.dispose();
+            if (this.covers) this.covers.disconnect();
+            clearInterval(this.counting);
+            clearTimeout(this.settling);
+            clearTimeout(this.saying);
+            this.off = this.offStick = this.offKeys = this.labels = this.village = null;
+        },
+        changed(what) {
+            if (this.village.steered) this.letGo(true);
+            if (what === 'view') { this.readView(); this.draw(); }
+            if (what === 'baskets') this.readBaskets();
+            this.readState();
+            if (what === 'place') this.sort();
+            this.place();
+            this.paint();
+            // said once the person stands: not each house and street they pass
+            clearTimeout(this.saying);
+            this.saying = setTimeout(() => this.announce(), 400);
+        },
+        readView() {
+            const { view, town } = this.village, choices = view.choices || {};
+            this.hud = choices.hud || 'full';
+            this.turns = !!choices.turns;
+            this.places = Vue.markRaw(this.parts.places.placesOf(town, view, this.t));
+            this.readBaskets();
+        },
+        readBaskets() {
+            const { data, baskets } = this.village;
+            this.baskets = Object.values(baskets || {});
+            this.stale = !!(data && data.stale);
+            this.asOf = (data && data.asOf) || '';
+        },
+        readState() {
+            const { state } = this.village;
+            if (['house', 'street', 'district'].some((name) => this.state[name] !== state[name])) this.state = { house: state.house, street: state.street, district: state.district };
+            this.action = state.action ? Vue.markRaw({ ...state.action }) : null;
+            this.still = !!state.still;
+            this.reduced = !!state.reduced;
+            this.looking = state.looking || null;
+        },
+        onFrame() {
+            this.place();
+            const now = performance.now();
+            if (now - (this.paintedAt || 0) > 100) this.paint();
+            if (now - (this.sortedAt || 0) > 500) this.sort();
+            // the last of it, when nothing is drawn any more
+            clearTimeout(this.settling);
+            this.settling = setTimeout(() => { this.paint(); this.sort(); }, 150);
+        },
+
+        // ---- the names ----
+
+        // nearest first, and which way each is. The order holds while the focus is among them, so the Tab key goes on where it was
+        sort(first) {
+            const { at, yaw } = this.village.state, last = this.sorted;
+            this.sortedAt = performance.now();
+            if (!first && last && last.places === this.places && Math.hypot(at[0] - last.at[0], at[1] - last.at[1]) < 1.5 && Math.abs(yaw - last.yaw) < 0.2) return;
+            this.sorted = { places: this.places, at: at.slice(), yaw };
+            const { nearestFirst, wayTo } = this.parts.places, order = nearestFirst(this.places, at);
+            const isHeld = !first && this.$refs.names && this.$refs.names.contains(document.activeElement) && this.order.length === order.length;
+            if (!isHeld && order.some(({ id }, index) => id !== this.order[index])) this.order = order.map(({ id }) => id);
+            this.ways = Object.fromEntries(order.map(({ id, goal }) => [id, wayTo(at, yaw, goal)]));
+        },
+        // "Bargain hall, Sales, 3 waiting, 60 metres, ahead to the right"
+        spoken(place) {
+            const { metres, way } = this.ways[place.id] || {}, far = this.parts.places.saidMetres(metres || 0);
+            return [...place.names, place.door === 'shuttered' ? this.t('Not open to you').toLowerCase() : place.mark && this.parts.basket.waitsText(place.mark),
+                far ? this.t('{count} metres', { count: far }) : this.t('here'), far && way && this.t(way)].filter(Boolean).join(', ');
+        },
+        short(count) { return this.parts.basket.shortCount(count); },
+        setNames() {
+            if (!this.labels || !this.$refs.names) return;
+            const { stage } = this.village, houses = Object.fromEntries(stage.houses.map((house) => [house.id, house])), things = Object.fromEntries((stage.targets || []).map((target) => [target.id, target.box]));
+            const over = (place) => {
+                if (houses[place.id]) return houses[place.id].nameAt;
+                const box = things[place.id], [x, z] = place.at, top = box && (box.max.y === undefined ? box.max[1] : box.max.y);
+                return [x, (top || (place.kind === 'works' ? 5 : 1.6)) + 0.3, z];
+            };
+            const elements = Object.fromEntries([...this.$refs.names.children].map((element) => [element.dataset.place, element]));
+            this.labels.set(this.named.filter(({ id }) => elements[id]).map(({ id, kind, door, landmark, goal, mark, ...place }) =>
+                ({ id, kind, door, landmark, goal, waits: (mark && mark.count) || 0, marked: !!mark, at: over({ id, kind, ...place }), element: elements[id], card: elements[id].firstElementChild })));
+            this.place();
+        },
+        place() {
+            if (!this.labels || !this.village || !this.village.world) return;
+            const { state, world, stage } = this.village, asked = this.focused || this.pointed;
+            this.labels.place(world.camera, { person: state.at, here: state.house, asked, houses: stage.houses, faded: world.rig && world.rig.faded, most: this.isSmall ? 4 : Math.min(9, 4 + Math.floor(this.labels.edge.width / 260)) });
+        },
+        nameOf(id) { return this.$refs.names && this.$refs.names.querySelector('[data-place="' + id + '"] .m-three-label'); },
+        focusName(id) { (this.nameOf(id) || this.$refs.heading).focus({ preventScroll: true }); },
+        onNameFocus(event) {
+            const id = event.target.closest('[data-place]').dataset.place, before = this.focused;
+            this.focused = id;
+            // a name come to by the keyboard may be behind the person: the view turns to its house
+            if (id !== before && event.target.matches(':focus-visible') && this.places.some((place) => place.id === id && place.kind === 'house')) this.village.face(id);
+            this.place();
+        },
+        onNameBlur(event) {
+            if (event.relatedTarget && this.$refs.names.contains(event.relatedTarget)) return;
+            this.focused = '';
+            this.place();
+        },
+        // a click opens at once, and the figure goes there meanwhile; what is not open is gone to, and says so there
+        choose(event, place) {
+            if (place.href) { if (this.isOwn(event)) this.village.visit(place.id); return; }
+            if (place.thing === 'map-table') this.village.openMap();
+            else if (place.kind === 'thing') this.village.look(place.id);
+            else {
+                this.village.goTo(place.kind === 'house' ? place.id : place.goal);
+                if (place.door === 'shuttered') this.say(this.t('{house}: not open to you', { house: place.names.join(', ') }));
+            }
+        },
+
+        // ---- going about ----
+
+        hrefOf(path, parameters) { return (this.parts ? this.parts.basket.addressOf : (apps, to) => apps + '/' + to)(this.$root.linkBasePath || '/qapps', path, parameters); },
+        // as every link of the shell: a plain click stays in it, any other is the browser's
+        isOwn(event) {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return false;
+            event.preventDefault();
+            return true;
+        },
+        follow(event, href) { if (this.isOwn(event)) this.$root.setUrl(href); },
+        anchor(id) { return this.village.town.anchors.find((anchor) => anchor.id === id).at; },
+        travel(to) { this.village.goTo(to); if (this.isSmall) this.opened = false; },
+        isHere(id) { return !id || id === this.state.house; },
+        // Enter and the arrow keys are the town's again: the pointer leaves the focus on nothing it pressed, nor does walking by the keys
+        letGo(all) {
+            const { frame } = this.$refs, on = document.activeElement;
+            if (frame && on && on !== frame && frame.contains(on) && !on.closest(all ? '.m-three-told' : '.m-three-told, [aria-haspopup]')) on.blur();
+        },
+        onPointed(event) { if (event.detail) this.letGo(); },
+        // where the person is and what waits there, once they stand
+        announce() {
+            if (!this.village || this.village.state.moving) return;
+            const { house } = this.state, place = house && this.named.find((one) => one.id === house), last = this.line[this.line.length - 1], around = this.line[1];
+            const key = house || last.texts[0];
+            if (key === this.told) return;
+            this.told = key;
+            if (place) this.say([place.spokenName, place.door === 'shuttered' ? this.t('Not open to you') : place.mark && this.parts.basket.waitsText(place.mark)].filter(Boolean).join('. ') + '.');
+            else this.say([last.texts[0], around && around !== last ? around.texts[0] : ''].filter(Boolean).join(', ') + '.');
+        },
+        keys() {
+            const { keymap } = window.moqui;
+            if (!keymap) return;
+            const village = this.village, inControl = (event) => event.target && event.target.closest && event.target.closest(CONTROL);
+            this.offKeys = keymap.registerScope('village', [
+                { keys: 'Enter', action: 'act', label: this.t('Do what the prompt says'), run: (event) => (inControl(event) || !village.state.action ? false : void village.act()) },
+                // the village itself hears these while they are held down; here they are for the list of keys
+                { keys: 'Up', action: 'walk', label: this.t('Walk: the arrow keys or W A S D, with Shift to run'), run: () => false },
+                { keys: 'q', action: 'turnLeft', label: this.t('Turn left'), run: () => void village.turn(-1) },
+                { keys: 'e', action: 'turnRight', label: this.t('Turn right'), run: () => void village.turn(1) },
+                { keys: '+', action: 'zoomIn', label: this.t('Zoom in'), run: () => void village.zoom(1 / 1.4) },
+                { keys: '=', action: 'zoomInToo', run: () => void village.zoom(1 / 1.4) },
+                { keys: '-', action: 'zoomOut', label: this.t('Zoom out'), run: () => void village.zoom(1.4) },
+                { keys: 'm', action: 'map', label: this.t('Map'), run: () => void village.openMap() }
+            ]);
+        },
+        // Esc closes what is open over the town, the last first
+        layer(name, isOpen, close) {
+            if (this.layers[name]) this.layers[name]();
+            delete this.layers[name];
+            if (isOpen && window.moqui.back) this.layers[name] = window.moqui.back.push(close, this.$refs.frame);
+        },
+
+        // ---- what is chosen ----
+
+        keepChoice(key, name, value) {
+            const { choices } = this.village.view, text = value === true ? 'Y' : value === false ? 'N' : value;
+            if (!choices || choices[name] === value) return;
+            choices[name] = value;
+            if (this.$root.setPreference) this.$root.setPreference(key, text);
+        },
+        setHud(how) { this.hud = how; this.keepChoice('THREE_HUD', 'hud', how); },
+        setTurns(turns) { this.turns = turns; this.keepChoice('THREE_MAP_ROTATE', 'turns', turns); },
+        setStill(still) { this.village.setStill(still); },
+        key() { return window.moqui.scopedKey ? window.moqui.scopedKey('three.hud') : 'three.hud'; },
+        stored() { try { return JSON.parse(sessionStorage.getItem(this.key())) || {}; } catch (err) { return {}; } },
+        store(values) { try { sessionStorage.setItem(this.key(), JSON.stringify({ ...this.stored(), ...values })); } catch (err) { /* a full or refused store: it is not kept */ } },
+        timeText(time) { return window.moqui.l10n.formatZoned(time, { hour: 'numeric', minute: '2-digit' }); },
+
+        // ---- the small map ----
+
+        // the town from above, painted once for the look and the doors, when the page has time, or soon where it never has any
+        draw() {
+            if (!this.village || !this.ready) return;
+            const { view, town } = this.village, dark = document.body.classList.contains('body--dark'), doors = Object.fromEntries(view.houses.map((house) => [house.id, house.door])), key = view.version + dark + JSON.stringify(doors), { last } = this.parts.minimap;
+            if (key === this.drawn) return;
+            this.drawn = key;
+            if (last.key === key) { this.picture = last.picture; this.paint(); return; }
+            const soon = window.requestIdleCallback ? (run) => requestIdleCallback(run, { timeout: 700 }) : setTimeout;
+            soon(async () => {
+                const picture = this.parts.minimap.townPicture(town, view.roles, doors, dark), image = new Image(picture.width, picture.height);
+                image.src = 'data:image/svg+xml,' + encodeURIComponent(picture.svg);
+                try { await image.decode(); } catch (err) { console.error('The small map was not drawn', err); return; }
+                if (!this.shown || this.drawn !== key) return;
+                const canvas = document.createElement('canvas');
+                canvas.width = picture.width;
+                canvas.height = picture.height;
+                canvas.getContext('2d').drawImage(image, 0, 0);
+                this.picture = Vue.markRaw({ ...picture, svg: '', image: canvas });
+                Object.assign(last, { key, picture: this.picture });
+                this.paint();
+            });
+        },
+        frameOf() {
+            const { small } = this.$refs, { state, town } = this.village, { REACHES, frameAt } = this.parts.minimap;
+            return frameAt(town, { at: state.at, yaw: state.yaw, size: small.clientWidth, reach: REACHES[this.reach], turns: this.turns });
+        },
+        paint() {
+            const { small, compass, north } = this.$refs;
+            if (!this.village || !this.ready) return;
+            this.paintedAt = performance.now();
+            const { state, town } = this.village, turned = 'rotate(' + state.yaw + 'rad)';
+            if (compass) compass.style.transform = turned;
+            if (north) north.style.transform = this.turns ? turned : '';
+            if (!small || !this.picture || !small.clientWidth) return;
+            const size = small.clientWidth, ratio = Math.min(2, window.devicePixelRatio || 1), style = getComputedStyle(this.$refs.frame), color = (name) => style.getPropertyValue('--m-town-' + name).trim();
+            if (small.width !== size * ratio) small.width = small.height = size * ratio;
+            this.parts.minimap.paint(small.getContext('2d'), this.picture, { town, places: this.charted, marks: Object.fromEntries(this.named.map((place) => [place.id, place.mark])), person: state.at, heading: state.heading,
+                picked: this.picked || this.over, frame: this.frameOf(), size, ratio, colors: { paper: color('paper'), ink: color('ink'), straw: color('straw'), person: color('person'), dark: '#22302c', light: '#fffdf4', font: style.fontFamily } });
+        },
+        spotIn(event) {
+            const rect = this.$refs.small.getBoundingClientRect();
+            return this.parts.minimap.pickedAt(this.frameOf(), this.charted, [event.clientX - rect.left, event.clientY - rect.top]);
+        },
+        onSmallClick(event) {
+            const { place, at } = this.spotIn(event);
+            this.travel(place ? (place.kind === 'house' ? place.id : place.goal) : at);
+        },
+        onSmallMove(event) {
+            const { place } = this.spotIn(event), id = place ? place.id : '';
+            if (id !== this.over) { this.over = id; this.paint(); }
+        },
+        onSmallFocus(event) { if (event.target.matches(':focus-visible')) this.picked = this.charted[0] ? this.charted[0].id : ''; },
+        onSmallKey(event) {
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+            const { charted } = this;
+            let to = null;
+            // at the place already, Enter does what the prompt says
+            if (event.key === 'Enter' && this.isHere(this.picked)) this.village.act();
+            else if (event.key === 'Enter' || event.key === ' ') { const place = charted.find(({ id }) => id === this.picked); if (place) this.travel(place.kind === 'house' ? place.id : place.goal); }
+            else if (event.key === 'Home') to = charted[0];
+            else if (event.key === 'End') to = charted[charted.length - 1];
+            else if (/^Arrow/.test(event.key)) to = this.nextOf(event.key);
+            else return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (to) this.picked = to.id;
+        },
+        // the next place that way on the small map as it lies
+        nextOf(key) {
+            const frame = this.frameOf(), spots = this.charted.map(({ id, at }) => ({ id, at: frame.toPixel(at) }));
+            return this.parts.nextPlace(spots, this.picked, key);
+        },
+
+        // ---- the page ----
+
+        resize() {
+            const { frame } = this.$refs;
+            if (!frame) return;
+            this.height = Math.max(240, Math.round(window.moqui.contentHeight(frame, 240)));
+            this.isSmall = frame.clientWidth < 600 || this.height < 420;
+            this.$nextTick(() => { this.measure(); this.paint(); });
+        },
+        measure() {
+            if (!this.labels || !this.$refs.frame) return;
+            const covers = new Set(this.$refs.frame.querySelectorAll('[data-three-cover]'));
+            for (const cover of covers) if (!this.covered.has(cover)) this.covers.observe(cover);
+            for (const cover of this.covered) if (!covers.has(cover)) this.covers.unobserve(cover);
+            this.covered = covers;
+            this.labels.measure([...covers]);
+            this.place();
+        },
+        async count() {
+            const { level, people, calls, triangles, frame } = await this.village.measure();
+            this.numbers = Object.entries({ level, people, calls, triangles, ...frame });
+        }
+    }
+};
+</script>

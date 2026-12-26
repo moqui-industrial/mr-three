@@ -15,6 +15,7 @@
 // along x and its middle over the origin; the caller turns it. Angles are in degrees here, since a layout file names a
 // pitch.
 import {cross, lengthOf, mix, subtract, unit} from "./mesh.mjs"
+import {PANE} from "./palette.mjs"
 
 export const ROOFS = ["gable", "hip", "halfHip", "sawtooth", "double"]
 
@@ -325,7 +326,7 @@ function sawtooth(mesh, random, plan) {
         mesh.box(0, edge - 0.13, front + over, 2 * end, 0.2, 0.1, [role, 3])
         // The glazed face, in panes between posts.
         const panes = Math.max(2, Math.round(length / Math.max(1.1, width * 1.15)))
-        mesh.panel(-length / 2, length / 2, eaves, eaves + rise, front - 0.02, ["glass", 3])
+        mesh.panel(-length / 2, length / 2, eaves, eaves + rise, front - 0.02, PANE)
         mesh.box(0, eaves - 0.02, front, length - 0.04, 0.2, 0.12, [timber || "oakDark", 4], {skip: "bottom back"})
         for (let post = 0; post <= panes; post++) {
             const x = -length / 2 + 0.05 + ((length - 0.1) * post) / panes

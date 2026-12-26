@@ -11,9 +11,10 @@
  * along with this software (see the LICENSE.md file). If not, see
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
-// Trees, shrubs, the skyline and the small things of a street. A tree or shrub stands on the origin; the furniture
+// Trees, shrubs and the small things of a street. A tree or shrub stands on the origin; the furniture
 // faces +z. Crowns are clusters of faceted lumps, lighter above than below, as in the concept paintings.
 import {Mesh, cross, dot, randomOf, subtract, unit} from "./mesh.mjs"
+import {LAMP, freshAt} from "./palette.mjs"
 import {sizeOf as sizeOfKind} from "./shell.mjs"
 
 const GOLDEN = (1 + Math.sqrt(5)) / 2
@@ -75,10 +76,10 @@ function ball(fine) {
 
 /**
  * Leaves as a cluster of lumps: [{at, size: [x, y, z], fine, tone}]. A face wholly inside another lump is left out.
- * Faces take a lighter role and shade the more they look up; tone is added to that. Returns the middles of the faces
- * that look up, where blooms can sit.
+ * Faces take a lighter role and shade the more they look up; tone is added to that. fresh: the leaves of a garden. Returns the
+ * middles of the faces that look up, where blooms can sit.
  */
-function foliage(mesh, random, lumps, {lit = "grass", light = "leaf", dark = "leafDark", uneven = 0.13} = {}) {
+function foliage(mesh, random, lumps, {dark = "leafDark", uneven = 0.13, fresh = false} = {}) {
     const inside = (point, lump, part) => {
         const away = subtract(point, lump.at)
         return Math.hypot(away[0] / lump.size[0], away[1] / lump.size[1], away[2] / lump.size[2]) < part
@@ -104,18 +105,60 @@ function foliage(mesh, random, lumps, {lit = "grass", light = "leaf", dark = "le
             const middle = [0, 1, 2].map(axis => corners.reduce((sum, corner) => sum + corner[axis] / 3, 0))
             if (normal[1] > 0.1 && !lumps.some(other => other !== lump && inside(middle, other, 1))) tops.push(middle)
             const up = normal[1] + (lump.tone || 0)
+            if (fresh) {
+                mesh.face(corners, freshAt(1.3 + up * 1.5 + tone))
+                continue
+            }
             // The sunlit top is of the yellower grass color: the painted crowns are warmer above than below.
             mesh.face(
                 corners,
-                up > 0.42 ? [lit, 3.4 + up * 0.8 + tone] : up > -0.2 ? [light, 4.2 + up * 1.2 + tone] : [dark, 4.6 + up + tone]
+                up > 0.42
+                    ? ["grass", 3.4 + up * 0.8 + tone]
+                    : up > -0.2
+                      ? ["leaf", 4.2 + up * 1.2 + tone]
+                      : [dark, 4.6 + up + tone]
             )
         }
     }
     return tops
 }
 
+/**
+ * A crown of leaves: a dark middle with many small clumps over it, so that its edge is broken as leaves are. `size` is its half width,
+ * half height and half depth about `at`; `count` how many clumps, `clump` their size as a part of the crown's; `flat` leaves out those
+ * below that part of the half height. Returns the middles of the faces that look up.
+ */
+export function crown(
+    mesh,
+    random,
+    {at, size, count = 24, clump = 0.36, flat = -0.7, tone = 0, fine = false, uneven = 0.2, dark = "leafDark", fresh = false}
+) {
+    const lumps = [{at, size: size.map(half => half * 0.74), tone: tone - 0.5, fine: count > 40}]
+    const golden = Math.PI * (3 - Math.sqrt(5))
+    const start = random.between(0, 6)
+    const small = Math.min(...size) * clump * 1.15
+    for (let index = 0; index < count; index++) {
+        const up = 1 - ((index + 0.5) / count) * (1 - flat)
+        const [round, angle] = [Math.sqrt(1 - up * up), start + index * golden + random.around(0, 0.12)]
+        const reach = random.between(0.72, 0.86)
+        const half = small * random.between(0.82, 1.25)
+        lumps.push({
+            at: [
+                at[0] + Math.sin(angle) * round * reach * size[0],
+                at[1] + up * reach * size[1],
+                at[2] + Math.cos(angle) * round * reach * size[2]
+            ],
+            size: [half * 1.12, half * 0.86, half * 1.12],
+            // a clump low in the crown has the others' shade on it
+            tone: tone + up * 0.36 + random.around(0, 0.16),
+            fine
+        })
+    }
+    return foliage(mesh, random, lumps, {uneven, dark, fresh})
+}
+
 /** A limb from a to b that thins from one radius to another. */
-function limb(mesh, a, b, from, to, sides, paint) {
+export function limb(mesh, a, b, from, to, sides, paint) {
     const way = unit(subtract(b, a))
     const across = unit(cross(way, Math.abs(way[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0]))
     const other = cross(way, across)
@@ -140,22 +183,23 @@ export function buildTree(spec = {}) {
     const random = randomOf(spec.seed ?? 1)
     const mesh = new Mesh()
     const [radius, trunk] = [spread / 2, height * 0.36]
-    const crown = [0, trunk + (height - trunk) * 0.48, 0]
+    const middle = [0, trunk + (height - trunk) * 0.48, 0]
     const tall = (height - trunk) / 2
+    if (spec.shade) {
+        // what stands for a tree where only its shadow is seen
+        limb(mesh, [0, -0.05, 0], [0, middle[1], 0], height * 0.043, height * 0.03, 3, ["bark", 4])
+        const lumps = [
+            {at: [0, middle[1] - tall * 0.1, 0], size: [radius, tall * 0.62, radius]},
+            {at: [0, middle[1] + tall * 0.5, 0], size: [radius * 0.62, tall * 0.5, radius * 0.62]}
+        ]
+        foliage(mesh, random, lumps, {uneven: 0.2})
+        return {...mesh.toArrays(), height, spread}
+    }
     if (spec.far) {
         // It ends well inside the crown, whose lowest faces are flat and high.
-        limb(mesh, [0, -0.05, 0], [0, crown[1], 0], height * 0.045, height * 0.024, 5, ["bark", 4])
-        foliage(
-            mesh,
-            random,
-            [
-                {at: [0, crown[1] + tall * 0.12, 0], size: [radius * 0.82, tall * 0.92, radius * 0.82]},
-                {at: [radius * 0.42, crown[1] - tall * 0.25, radius * 0.25], size: [radius * 0.6, tall * 0.6, radius * 0.6]},
-                {at: [-radius * 0.45, crown[1] - tall * 0.12, radius * 0.1], size: [radius * 0.58, tall * 0.62, radius * 0.58]},
-                {at: [0.05 * radius, crown[1] - tall * 0.2, -radius * 0.45], size: [radius * 0.58, tall * 0.6, radius * 0.58]}
-            ],
-            {uneven: 0.1}
-        )
+        limb(mesh, [0, -0.05, 0], [0, middle[1], 0], height * 0.045, height * 0.024, 5, ["bark", 4])
+        const [count, clump] = spec.far === "woods" ? [11, 0.52] : [5, 0.66]
+        crown(mesh, random, {at: middle, size: [radius * 0.98, tall * 0.98, radius * 0.98], count, clump, flat: -0.4})
         return {...mesh.toArrays(), height, spread}
     }
     // The trunk flares at the ground, leans a little and forks into the crown.
@@ -191,70 +235,36 @@ export function buildTree(spec = {}) {
             ["bark", 4 + (at % 2) * 0.6]
         )
     }
-    // One lump in the middle, a ring of them low and wide, and a crown of smaller ones on top.
-    const lumps = [{at: [0, crown[1] + tall * 0.1, 0], size: [radius * 0.74, tall * 0.74, radius * 0.74], fine: true}]
-    const low = 6
-    for (let at = 0; at < low; at++) {
-        const angle = start + 0.4 + (at * 2 * Math.PI) / low + random.around(0, 0.2)
-        const size = radius * random.between(0.42, 0.52)
-        const reach = radius - size * random.between(0.95, 1.1)
-        // Every other one sits higher, or the crown would part in two tiers.
-        lumps.push({
-            at: [
-                Math.sin(angle) * reach,
-                crown[1] - tall * (at % 2 ? random.between(0.3, 0.46) : random.between(-0.02, 0.14)),
-                Math.cos(angle) * reach
-            ],
-            size: [size, size * 0.95, size],
-            fine: true,
-            tone: -0.12
-        })
-    }
-    for (let at = 0; at < 4; at++) {
-        const angle = start + (at * Math.PI) / 2 + random.around(0, 0.3)
-        const size = radius * random.between(0.4, 0.48)
-        lumps.push({
-            at: [Math.sin(angle) * radius * 0.4, crown[1] + tall * random.between(0.32, 0.5), Math.cos(angle) * radius * 0.4],
-            size: [size, size * 0.85, size],
-            fine: true,
-            tone: 0.15
-        })
-    }
-    const top = radius * 0.4
-    lumps.push({
-        at: [random.around(0, 0.2), height - top * 0.82, random.around(0, 0.2)],
-        size: [top, top * 0.8, top],
-        fine: true,
-        tone: 0.2
+    // Two crowns in one, the lower wide and the upper narrow, or a tree would be a ball on a stick.
+    crown(mesh, random, {
+        at: [lean[0], middle[1] - tall * 0.16, lean[1]],
+        size: [radius, tall * 0.72, radius],
+        count: 15,
+        clump: 0.45
     })
-    foliage(mesh, random, lumps)
+    crown(mesh, random, {
+        at: [lean[0] + random.around(0, radius * 0.16), middle[1] + tall * 0.4, lean[1] + random.around(0, radius * 0.16)],
+        size: [radius * 0.68, tall * 0.56, radius * 0.68],
+        count: 8,
+        clump: 0.56,
+        flat: -0.2,
+        tone: 0.16
+    })
     return {...mesh.toArrays(), height, spread}
 }
 
-/** A shrub. spec: height (0.9), spread (1.3), flowers (a palette role, or none), seed. */
-export function buildShrub(spec = {}) {
-    const [height, spread] = [sizeOf(spec, "height", 0.9, 0.2, 4), sizeOf(spec, "spread", 1.3, 0.3, 6)]
-    const random = randomOf(spec.seed ?? 1)
-    const mesh = new Mesh()
-    shrubAt(mesh, random, 0, 0, 0, height, spread, spec.flowers)
-    return mesh.toArrays()
-}
-
+/** A shrub in the current group; flowers: a palette role, or none. */
 function shrubAt(mesh, random, x, y, z, height, spread, flowers, {fine = true, blooms = 9} = {}) {
-    const start = random.between(0, 6)
-    const lumps = [{at: [x, y + height * 0.52, z], size: [spread * 0.34, height * 0.5, spread * 0.34], fine, tone: 0.15}]
-    for (let at = 0; at < 3; at++) {
-        const angle = start + at * 2.1
-        lumps.push({
-            at: [
-                x + Math.sin(angle) * spread * 0.24,
-                y + height * random.between(0.3, 0.42),
-                z + Math.cos(angle) * spread * 0.24
-            ],
-            size: [spread * 0.27, height * 0.38, spread * 0.27]
-        })
-    }
-    const tops = foliage(mesh, random, lumps, {uneven: 0.12})
+    const tops = crown(mesh, random, {
+        at: [x, y + height * 0.42, z],
+        size: [spread * 0.46, height * 0.56, spread * 0.46],
+        count: fine ? 9 : 6,
+        clump: fine ? 0.52 : 0.62,
+        flat: -0.15,
+        tone: 0.1,
+        uneven: 0.16,
+        fresh: true
+    })
     if (!flowers) return
     for (let at = 0; at < blooms && tops.length; at++) {
         const [spot] = tops.splice(Math.floor(random.next() * tops.length), 1)
@@ -279,9 +289,14 @@ function shrubAt(mesh, random, x, y, z, height, spread, flowers, {fine = true, b
  * spec: width (2.4), depth (0.9), flowers (a palette role, "paper", or null for none), seed.
  */
 export function buildFlowerbed(spec = {}) {
-    const [width, depth] = [sizeOf(spec, "width", 2.4, 0.8, 12), sizeOf(spec, "depth", 0.9, 0.5, 4)]
-    const random = randomOf(spec.seed ?? 1)
     const mesh = new Mesh()
+    drawBed(mesh, randomOf(spec.seed ?? 1), spec)
+    return mesh.toArrays()
+}
+
+/** The same bed drawn in the current group, along x. */
+export function drawBed(mesh, random, spec) {
+    const [width, depth] = [sizeOf(spec, "width", 2.4, 0.8, 12), sizeOf(spec, "depth", 0.9, 0.5, 4)]
     const [high, thick] = [0.38, 0.2]
     const course = (x, z, length, turn) =>
         mesh.at(x, 0, z, turn, () => {
@@ -310,7 +325,7 @@ export function buildFlowerbed(spec = {}) {
             [width / 2, 0.28, -depth / 2],
             [-width / 2, 0.28, -depth / 2]
         ],
-        ["bark", 2]
+        ["bark", 3]
     )
     const plants = Math.max(1, Math.round(width / 0.85))
     for (let at = 0; at < plants; at++) {
@@ -323,10 +338,9 @@ export function buildFlowerbed(spec = {}) {
             random.between(0.55, 0.75),
             Math.min(1.1, (width / plants) * 1.15),
             spec.flowers === undefined ? "paper" : spec.flowers,
-            {fine: plants < 3, blooms: 5}
+            {fine: false, blooms: 6}
         )
     }
-    return mesh.toArrays()
 }
 
 /** A clipped hedge along x. spec: length (4), height (0.8), depth (0.6), seed. */
@@ -352,82 +366,16 @@ export function buildHedge(spec = {}) {
         ]
     }
     let last = section(0)
-    mesh.face(last, ["leafDark", 4])
+    mesh.face(last, freshAt(1))
     for (let at = 1; at <= count; at++) {
         const next = section(at)
         for (let side = 0; side < 5; side++) {
-            const tone = [3.6, 4.6, 5.6, 4.4, 3.2][side] + random.around(0, 0.6)
-            mesh.face([last[side], next[side], next[side + 1], last[side + 1]], ["leaf", tone])
+            const tone = [0.7, 1.4, 2.4, 1.3, 0.6][side] + random.around(0, 0.4)
+            mesh.face([last[side], next[side], next[side + 1], last[side + 1]], freshAt(tone))
         }
         last = next
     }
-    mesh.face([...last].reverse(), ["leafDark", 4])
-    return mesh.toArrays()
-}
-
-/**
- * A length of the ironstone ridge for the skyline, along x and facing +z, with green slopes at its foot. Its ends run
- * down to the ground when `ends` is true, so pieces can also be set side by side.
- * spec: length (120), height (18), depth (the slope in front, 26), ends (true), seed.
- */
-export function buildRidge(spec = {}) {
-    const [length, height, depth] = [
-        sizeOf(spec, "length", 120, 10, 600),
-        sizeOf(spec, "height", 18, 2, 80),
-        sizeOf(spec, "depth", 26, 1, 200)
-    ]
-    const random = randomOf(spec.seed ?? 1)
-    const mesh = new Mesh()
-    const count = Math.max(6, Math.round(length / (height * 0.2)))
-    const phases = [random.between(0, 6), random.between(0, 6), random.between(0, 6)]
-    // The cliff keeps one height for a few columns, then steps, as flat-topped rock does.
-    let [table, hold] = [0.9, 2]
-    const columns = []
-    const places = Array.from({length: count + 1}, (_, at) => ({part: at / count, step: false}))
-    for (let at = count - 1; at > 0; at--) {
-        // A step has two columns close together, so that it falls steeply.
-        if (hold-- <= 0) {
-            places.splice(at + 1, 0, {part: (at + 0.22) / count, step: true})
-            hold = Math.floor(random.between(1, 5))
-        }
-    }
-    for (const {part, step} of places) {
-        if (step) table = table > 0.86 ? random.between(0.68, 0.8) : random.between(0.9, 1)
-        const end = spec.ends === false ? 1 : Math.min(1, Math.sin(Math.PI * part) * 2.6)
-        const swell = 0.86 + 0.14 * Math.sin(part * 9 + phases[0])
-        const foot = height * (0.4 + 0.07 * Math.sin(part * 13 + phases[1])) * end
-        const top = Math.max(foot + 0.02, height * table * swell * end)
-        const back = Math.sin(part * 7 + phases[2]) * depth * 0.1 + random.around(0, height * 0.1)
-        const x = -length / 2 + length * part
-        const ledge = foot + (top - foot) * random.between(0.42, 0.6)
-        columns.push([
-            [x, 0, depth],
-            [x + random.around(0, 0.6), foot * 0.52, depth * 0.45 + random.around(0, 1)],
-            [x, foot, back + height * 0.12],
-            [x, ledge, back + height * 0.05],
-            [x, ledge + height * 0.012, back - height * 0.035],
-            [x, top, back - height * 0.07],
-            [x, top * 0.98, back - height * 0.4],
-            [x, 0, back - height * 0.9]
-        ])
-    }
-    for (let at = 0; at + 1 < columns.length; at++) {
-        const [a, b] = [columns[at], columns[at + 1]]
-        const paints = [
-            ["grass", 4 + random.around(0, 0.7)],
-            ["leaf", 4.6 + random.around(0, 0.8)],
-            ["ironstone", 3.4 + random.around(0, 0.9)],
-            ["ironstone", 5],
-            ["ironstone", 4 + random.around(0, 0.9)],
-            ["grass", 4],
-            ["leafDark", 4]
-        ]
-        paints.forEach((paint, level) => {
-            // Two triangles each, since a face of the slope is not flat.
-            mesh.face([a[level], b[level], b[level + 1]], paint)
-            mesh.face([a[level], b[level + 1], a[level + 1]], paint)
-        })
-    }
+    mesh.face([...last].reverse(), freshAt(1))
     return mesh.toArrays()
 }
 
@@ -478,7 +426,7 @@ function lamp(mesh) {
                 [0.17, 0.27]
             ],
             4,
-            ["straw", 7],
+            LAMP,
             {top: false, turn: Math.PI / 4}
         )
     )

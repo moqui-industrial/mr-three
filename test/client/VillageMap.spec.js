@@ -5,7 +5,7 @@ spec({
     timeout: 60,
     setupSpec() {
         page = browser.newPage({viewport: {width: 900, height: 640}})
-        page.allowProblems(/The village map did not load/)
+        page.allowProblems(/The village( map)? did not load/)
         page.setContent(`<!doctype html><html><head><link rel="stylesheet" href="/libs/quasar/quasar.prod.css"></head><body style="margin:0">
             <main class="q-page m-layout-page"><div id="app"></div></main></body></html>`)
         for (const src of [
@@ -245,6 +245,7 @@ feature(
                     layout: town,
                     roles,
                     names,
+                    choices: {view: "town"},
                     districts: town.districts,
                     houses: town.houses.map(({id, title, app, district}) =>
                         id === "modelshed"
@@ -276,6 +277,7 @@ feature(
                     answers = {town: townWith(open, "both"), baskets: null},
                     asked = [],
                     gone = [],
+                    kept = [],
                     later = []
                 let answered
                 const waits = new Promise(done => (answered = done))
@@ -298,9 +300,11 @@ feature(
                     if (answer.status) throw Object.assign(new Error("refused"), answer)
                     return {json: answer}
                 }
+                // the town did not open, and the map stands in for it
+                moqui.three = {said: "So here is the map."}
                 const app = Vue.createApp({
                     data: () => ({linkBasePath: "/qapps", shellCounts: {}, shown: true}),
-                    methods: {setUrl: url => gone.push(url)},
+                    methods: {setUrl: url => gone.push(url), setPreference: (...pair) => kept.push(pair.join("="))},
                     template: "<town-map v-if='shown' ref='map'/>"
                 })
                 app.use(Quasar)
@@ -326,10 +330,18 @@ feature(
                 await until(() => one(".m-town-names.is-placed"))
                 // the names stand before anyone has said what waits, and that moves none of them
                 const before = spots()
+                // why it is the map is said, and that is no choice of the person's; what waits is asked for once, however often one goes on
+                await until(() => asked.includes("baskets"))
+                const {answers: reading} = root.$refs.map
+                reading.resume()
+                reading.resume()
+                const instead = [one(".m-town-stale[role=alert] > span:last-of-type")?.innerText, kept.join(), asked.join()]
+                one(".m-town-stale[role=alert] button").click()
                 answers.baskets = basketsWith(3)
                 answered()
                 await until(() => mark("counting"))
                 const seen = {
+                    instead,
                     moved: spots().filter((spot, at) => spot !== before[at]),
                     shown: before.filter(spot => spot.endsWith("full")).length,
                     names: all(".m-town-names [data-name] > a.m-town-name[aria-label]").map(link =>
@@ -390,7 +402,7 @@ feature(
                 // asked again after the shortest time a basket gives, and a moment after a push of the shell's counts; what changed is said
                 const again = async ms => {
                     const count = asked.length
-                    later.findLast(item => item.ms === ms)?.run()
+                    later.findLast(item => Math.abs(item.ms - ms) < 100)?.run()
                     await until(() => asked.length > count && !page.stale)
                     return asked.slice(count)
                 }
@@ -403,8 +415,34 @@ feature(
                 root.shellCounts = {alerts: 2}
                 await Vue.nextTick()
                 seen.pushed = await again(1000)
+                // nothing is asked for while the window is not seen or a page lies over the town; what became due meanwhile is, after it
+                const hide = isHidden => {
+                    Object.defineProperty(document, "hidden", {configurable: true, get: () => isHidden})
+                    document.dispatchEvent(new Event("visibilitychange"))
+                }
+                const push = async () => {
+                    root.shellCounts = {alerts: Math.random()}
+                    await Vue.nextTick()
+                    later.findLast(item => item.ms === 1000).run()
+                }
+                seen.unseen = []
+                for (const [leave, back] of [
+                    [() => hide(true), () => hide(false)],
+                    [() => (page.answers.pause(), hide(true), hide(false)), () => page.answers.resume()]
+                ]) {
+                    const count = asked.length
+                    leave()
+                    await push()
+                    seen.unseen.push(asked.length - count)
+                    back()
+                    seen.unseen.push(asked.length - count)
+                    await until(() => page.answers.due < Infinity)
+                }
+                delete document.hidden
                 // the last answer stays, marked as old, with the time its oldest count was made, in the user's zone
-                answers.baskets = {status: 503}
+                // for a session that ended as well, which is no refusal
+                answers.baskets = {status: 401}
+                moqui.handleAjaxError = ({status}) => (seen.ended = status)
                 await page.readBaskets()
                 await Vue.nextTick()
                 const old = () => [mark("counting")?.classList.contains("is-stale"), one(".m-town-stale")?.innerText.match(/as of [\d:]+/)?.[0]] // prettier-ignore
@@ -418,6 +456,7 @@ feature(
                 seen.kept = Math.abs(root.$refs.map.scale - scale) < 0.01
                 seen.focus = document.activeElement.getAttribute("aria-label")
                 seen.unanswered = old()
+                seen.last = kept.join()
                 // one name for each, as the person chose, and the works by their own names where one of them is open
                 answers.town = townWith([...open, "winding"], "trade")
                 answers.baskets = basketsWith(4)
@@ -438,6 +477,7 @@ feature(
             })
         },
         then(seen) {
+            assert.deepEqual(seen.instead, ["So here is the map.", "", "town,baskets"])
             assert.deepEqual(seen.moved, [])
             seen.shown >= 14
             seen.names.length == 16
@@ -463,10 +503,13 @@ feature(
             assert.deepEqual(seen.timed, ["baskets"])
             seen.changed == "Counting house, Accounting: 4 waiting"
             assert.deepEqual(seen.pushed, ["baskets"])
+            assert.deepEqual(seen.unseen, [0, 1, 0, 1])
+            seen.ended == 401
             assert.deepEqual(seen.stale, [true, "as of 6:41"])
             seen.kept
             seen.focus == "Receiving barn, Warehouse"
             assert.deepEqual(seen.unanswered, [true, "as of 6:41"])
+            seen.last == "THREE_VIEW=map"
             assert.deepEqual(seen.one_name, ["Counting house", "Counting house, 4 waiting", null])
             assert.deepEqual(seen.refused, [true, 0, null])
         }

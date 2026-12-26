@@ -1,0 +1,271 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+// What the town's page says of its places: which there are, where the person is, how far and which way each is, and where the names go in
+// the window so that none lies over another. Metres of the layout: x east, z south. No page and no engine here.
+import {markOf} from "./map.mjs"
+
+/** The things in the street with a name of their own, by their kind in the layout: what a card says of them. */
+export const THINGS = {
+    "map-table": {title: "Map table", icon: "sym_o_map"},
+    swallow: {
+        title: "Brass Swallow",
+        icon: "sym_o_signpost",
+        text: "The little brass bird by the gate, who knows the way to every door."
+    },
+    ceiba: {
+        title: "Hai Ikthiss",
+        icon: "sym_o_nature",
+        text: "The old ceiba that shades the reading desk. A good place to talk something over."
+    }
+}
+
+/** The names of a house as the person wants them: both, its trade's or its app's. */
+export const namesOf = ({title, appTitle}, how) =>
+    how === "app" && appTitle ? [appTitle] : how === "trade" ? [title] : [title, appTitle].filter(Boolean)
+
+/** Every place with a name: the houses that are there for this person, the closed works as one, and the things. Each is {id, kind
+ *  ("house", "works" or "thing"), names, door, path, district, landmark, at, goal (where one stands to be there)}. t translates. */
+export function placesOf(town, view, t = text => text) {
+    const wall = town.walls.find(({houses = []}) => houses.length),
+        behind = wall ? view.houses.filter(({id, door}) => wall.houses.includes(id) && door !== "garden") : [],
+        isShut = behind.length > 0 && behind.every(({door}) => door === "shuttered"),
+        arch = isShut && wall.arches[0]
+    const houses = view.houses
+        .filter(({id, door}) => door !== "garden" && !(isShut && wall.houses.includes(id)))
+        .map(house => {
+            const {at, step, landmark} = town.houseOf(house.id)
+            return {...house, kind: "house", names: namesOf(house, view.names), landmark: landmark || "", at, goal: step}
+        })
+    const works = arch
+        ? [{id: "works", kind: "works", names: [t("The works")], door: "shuttered", district: "works", at: arch.at, goal: [arch.at[0] + 2.5, arch.at[1]]}] // prettier-ignore
+        : []
+    const things = town.objects
+        .filter(({kind}) => THINGS[kind])
+        .map(({id, kind, at}) => ({id, kind: "thing", thing: kind, names: [t(THINGS[kind].title)], door: "none", at, goal: at}))
+    return [...houses, ...works, ...things]
+}
+
+/** What waits at each house, by its id, for those that are open. */
+export const marksOf = (baskets, view) => {
+    const open = new Set(view.houses.filter(({door}) => door === "open").map(({id}) => id))
+    return Object.fromEntries([...baskets].filter(({house}) => open.has(house)).map(basket => [basket.house, markOf(basket)]))
+}
+
+// ---- which way ----
+
+/** The eight ways as they are said, from straight ahead round to the right. */
+export const WAYS = [
+    "ahead",
+    "ahead to the right",
+    "to the right",
+    "behind to the right",
+    "behind",
+    "behind to the left",
+    "to the left",
+    "ahead to the left"
+]
+
+/** How far a place is and which way, as the view looks: a yaw of 0 looks north, and what is ahead is up in the window. */
+export function wayTo(from, yaw, to) {
+    const [x, z] = [to[0] - from[0], to[1] - from[1]],
+        metres = Math.hypot(x, z),
+        right = x * Math.cos(yaw) - z * Math.sin(yaw),
+        ahead = -x * Math.sin(yaw) - z * Math.cos(yaw)
+    return {metres, way: WAYS[(Math.round(Math.atan2(right, ahead) / (Math.PI / 4)) + 8) % 8]}
+}
+
+/** A distance as one says it: to 5 metres near by, to 10 further off. */
+export const saidMetres = metres =>
+    metres < 3 ? 0 : metres < 40 ? Math.max(5, Math.round(metres / 5) * 5) : Math.round(metres / 10) * 10
+
+/** The places nearest first, by the way from where the person stands to where one stands at them. */
+export const nearestFirst = (places, at) =>
+    places
+        .map(place => ({place, far: Math.hypot(place.goal[0] - at[0], place.goal[1] - at[1])}))
+        .sort((a, b) => a.far - b.far)
+        .map(({place, far}) => ({...place, far}))
+
+// ---- where the person is ----
+
+/** Where one goes who goes to a district: its own anchor, else the spot on a street nearest to where its name stands. */
+export function spotOf(town, district) {
+    const anchor = town.anchors.find(({id}) => id === district)
+    if (anchor) return anchor.at
+    const {label} = town.districts.find(({id}) => id === district)
+    let best = null
+    for (const {line} of town.streets)
+        for (let i = 1; i < line.length; i++) {
+            const [[ax, az], [bx, bz]] = [line[i - 1], line[i]],
+                [dx, dz] = [bx - ax, bz - az],
+                part = Math.max(0, Math.min(1, ((label[0] - ax) * dx + (label[1] - az) * dz) / (dx * dx + dz * dz || 1))),
+                at = [ax + dx * part, az + dz * part],
+                far = Math.hypot(at[0] - label[0], at[1] - label[1])
+            if (!best || far < best.far) best = {far, at}
+        }
+    return best.at
+}
+
+/** The place line: the town, the district, and the house or the street, each {id, texts, to} with `to` where it leads: a spot, a
+ *  house's id, or null for where the person is. */
+export function placeLine(town, view, {house, street, district}, places) {
+    const titleOf = (list, id) => (list.find(item => item.id === id) || {}).title,
+        gate = town.anchors.find(({id}) => id === "gate"),
+        line = [{id: "town", texts: [view.title], to: gate ? gate.at : null}],
+        place = places.find(({id}) => id === house),
+        // on the square one is in its district, whichever door is nearest
+        around = (place && place.district) || (view.districts.some(({id}) => id === street) ? street : district)
+    if (around) line.push({id: "district", texts: [titleOf(view.districts, around)], to: spotOf(town, around)})
+    if (place) line.push({id: "house", texts: place.names, to: null})
+    else {
+        const title = titleOf(town.streets, street) || titleOf(town.squares, street)
+        // a square and its district have one name
+        if (title && title !== titleOf(view.districts, around)) line.push({id: "street", texts: [title], to: null})
+    }
+    line[line.length - 1].to = null
+    return line
+}
+
+// ---- the names in the window ----
+
+/** Clear pixels between two names, and between a name and the edge. */
+const APART = 5
+const EDGE = 8
+const isInside = ({x, y, width, height}, size) =>
+    x >= EDGE && y >= EDGE && x + width <= size.width - EDGE && y + height <= size.height - EDGE
+const meets = (a, b, apart = 0) =>
+    a.x < b.x + b.width + apart && b.x < a.x + a.width + apart && a.y < b.y + b.height + apart && b.y < a.y + a.height + apart
+
+/** Where a point of the town is in a window, by the camera's two matrices (column by column, as three.js has them): x and y in pixels, and
+ *  how deep it lies before the camera, in metres; behind it that is less than 0. */
+export function project([x, y, z], view, projection, {width, height}) {
+    const by = (m, [a, b, c, d]) => [0, 1, 2, 3].map(row => m[row] * a + m[row + 4] * b + m[row + 8] * c + m[row + 12] * d),
+        [a, b, , w] = by(projection, by(view, [x, y, z, 1]))
+    return {x: ((a / w + 1) / 2) * width, y: ((1 - b / w) / 2) * height, deep: w}
+}
+
+/** How far off a place may be for its name to show in full, in metres: one that is closed is told only near by, a thing nearer still. */
+const REACH = {open: 90, shuttered: 26, none: 26, thing: 14}
+
+/** The spots a name tries, in its own widths and heights from above its house: there, higher, or a little aside. */
+const TRIES = [
+    [0, 0],
+    [0, -1.15],
+    [-0.4, 0],
+    [0.4, 0],
+    [-0.4, -1.15],
+    [0.4, -1.15]
+]
+/** And lower, on the house itself, where there is no room over its roof. */
+const LOWER = [
+    [0, 1.15],
+    [-0.4, 1.15],
+    [0.4, 1.15],
+    [0, 2.3]
+]
+const SPOTS = [...TRIES, ...LOWER]
+
+/**
+ * Which names show and where. `items` are {id, x, y (the pixel above the house where its name stands), foot (the pixel of its door's height, down
+ * to which a name may come), before (it is in the view: not behind the camera, nor hidden), far (metres from the person), door, kind, landmark, width,
+ * height, waits (a number to show where the name has no room), here (the person is at it), asked (it has the focus or the pointer), over ({right,
+ * top}: how far its number stands out)}. `covers` are what lies over the town. `was` is the last answer: a name that shows keeps its place as
+ * long as it can, so names do not flicker while one walks.
+ *
+ * Returns {id: {form, x, y, at}}: "full" with the middle of its lower edge, "dot" with its middle, or "out". No two meet, none lies under
+ * a cover, and `most` names show in full. The one that is asked for always shows. What is open comes before what is closed, which has the
+ * room that is left.
+ */
+export function arrange(items, size, {covers = [], most = 8, was = {}} = {}) {
+    const placed = [],
+        out = Object.fromEntries(items.map(({id}) => [id, {form: "out", x: 0, y: 0}]))
+    const isFree = room => isInside(room, size) && ![...covers, ...placed].some(one => meets(room, one, APART))
+    const roomOf = ({x, y, width, height, over = {right: 0, top: 0}}, [aside, up]) => ({
+        x: x - width / 2 + aside * width,
+        y: y - height + up * height - over.top,
+        width: width + over.right,
+        height: height + over.top
+    })
+    // the house the person stands at comes first, then what is near; what is known from afar and what waits count as nearer
+    const worth = ({id, far, landmark, waits, here, asked}) =>
+        asked ? -2 : here ? -1 : far * (landmark ? 0.7 : 1) * (waits ? 0.8 : 1) * (was[id] && was[id].form === "full" ? 0.75 : 1)
+    const reachOf = ({kind, door}) => REACH[kind === "thing" ? "thing" : door] || 0
+    // a house with nothing behind its door is told by the place line; its name need not be in the way
+    const isWanted = ({asked, here, before, door}) => asked || (here && before && door !== "none")
+    // a house so near that its roof is out of the window keeps its name at the edge, over its own walls
+    const heldTop = ({x, y, foot = -Infinity}, height) => {
+        const top = EDGE + height
+        return y < top && top <= foot && x > 0 && x < size.width ? top : y
+    }
+    const order = [...items].sort((a, b) => worth(a) - worth(b))
+    let shown = 0
+    const name = item => {
+        const wanted = isWanted(item)
+        if (!wanted && (item.far > reachOf(item) || shown >= most)) return
+        const {right, top} = item.over || {right: 0, top: 0},
+            half = item.width / 2,
+            aside = x => Math.min(size.width - EDGE - half - right, Math.max(EDGE + half, x)),
+            held = {...item, y: heldTop(item, item.height + top)}
+        if (held.y !== item.y) held.x = aside(item.x)
+        if (wanted) {
+            const [x, y] = item.before ? [item.x, item.y] : [size.width / 2, size.height / 2]
+            held.x = aside(x)
+            held.y = Math.min(size.height - EDGE, Math.max(EDGE + item.height + top, y))
+        }
+        const last = SPOTS[(was[item.id] || {}).at],
+            tries = [last, ...SPOTS].filter(Boolean),
+            isOnHouse = one => !LOWER.includes(one) || held.y + one[1] * item.height <= item.foot
+        let spot = tries.find(one => isOnHouse(one) && isFree(roomOf(held, one))),
+            room = spot && roomOf(held, spot)
+        if (!room && wanted) room = clearOf(roomOf(held, [0, 0]), covers, placed, size)
+        if (!room && item.asked) room = roomOf(held, [0, 0])
+        if (!room) return
+        placed.push(room)
+        shown++
+        out[item.id] = {form: "full", x: room.x + half, y: room.y + room.height, at: spot ? SPOTS.indexOf(spot) : 0}
+    }
+    // what is left of an open house whose name has no room: its number, or a dot
+    const dot = item => {
+        if (out[item.id].form !== "out") return
+        const side = item.waits ? 24 : 12,
+            y = heldTop(item, side),
+            room = {x: item.x - side / 2, y: y - side, width: side, height: side}
+        if (!isFree(room)) return
+        placed.push(room)
+        out[item.id] = {form: "dot", x: item.x, y: y - side / 2}
+    }
+    const isShut = ({door}) => door === "shuttered",
+        others = order.filter(item => item.before && !isWanted(item))
+    order.filter(isWanted).forEach(name)
+    others.filter(item => !isShut(item)).forEach(name)
+    order.filter(({before, door}) => before && door === "open").forEach(dot)
+    others.filter(isShut).forEach(name)
+    return out
+}
+
+/** The nearest room beside what is in the way, or null. */
+function clearOf(room, covers, placed, size) {
+    const all = [...covers, ...placed],
+        isFree = one => isInside(one, size) && !all.some(other => meets(one, other, APART))
+    return (
+        all
+            .flatMap(({x, y, width, height}) => [
+                {...room, y: y + height + APART + 1},
+                {...room, y: y - APART - 1 - room.height},
+                {...room, x: x + width + APART + 1},
+                {...room, x: x - APART - 1 - room.width}
+            ])
+            .filter(isFree)
+            .sort((a, b) => Math.hypot(a.x - room.x, a.y - room.y) - Math.hypot(b.x - room.x, b.y - room.y))[0] || null
+    )
+}

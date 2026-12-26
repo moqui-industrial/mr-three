@@ -12,7 +12,7 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // What the landmarks share: the walls between cornerstones, the reading of a specification and the limit on triangles.
-import {lengthOfSide, masonry, onWall, plinth, quoins} from "./parts.mjs"
+import {lengthOfSide, masonry, onWall, plinth, quoins, wallPanel} from "./parts.mjs"
 
 /** The most triangles a landmark may have, its moving parts included. */
 export const LANDMARK_LIMIT = 4000
@@ -46,7 +46,7 @@ export function shell(
         const half = lengthOfSide(side, width, depth) / 2
         onWall(mesh, side, width, depth, () => {
             const holes = openings(side, half) || []
-            mesh.panel(-half, half, from, height, 0, [role, 4])
+            wallPanel(mesh, -half, half, from, height, [role, 4])
             masonry(mesh, random, {
                 x0: -half + 0.35,
                 x1: half - 0.35,
@@ -81,9 +81,9 @@ export function shell(
     })
 }
 
-/** Builds with ever larger slates and stones until all of a landmark's parts together are under the limit. */
-export function within(kind, draw) {
-    for (const detail of [1, 0.8, 0.62, 0.48]) {
+/** Builds with ever larger slates and stones until all of a landmark's parts together are under the limit; `plain`: the largest. */
+export function within(kind, draw, {plain = false} = {}) {
+    for (const detail of plain ? [0.48] : [1, 0.8, 0.62, 0.48]) {
         const built = draw(detail)
         const parts = [built, built.sling, built.rope, built.wheel, built.hands?.hour, built.hands?.minute]
         if (parts.reduce((sum, part) => sum + (part?.triangles ?? 0), 0) <= LANDMARK_LIMIT) return built

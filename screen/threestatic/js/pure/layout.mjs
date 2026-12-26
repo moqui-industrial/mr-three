@@ -21,6 +21,8 @@ const CLEAR = 1
 /** The walk grid: its cell, and how far a person's middle stays from a wall and from water. */
 export const CELL = 0.5
 const BODY = 0.4
+/** How thick a tree of size 1 is at its foot. */
+const TRUNK = 0.5
 
 const boxOf = (at, [width, depth], front) => {
     const [x, z] = front === "east" || front === "west" ? [depth / 2, width / 2] : [width / 2, depth / 2]
@@ -89,8 +91,9 @@ export function readLayout(layout) {
     }
 }
 
-/** The cells a person can stand on: everything of the town but houses, water, walls between their arches, and what is set down. */
-export function walkGrid(town) {
+/** The cells a person can stand on: everything of the town but houses, the fenced lots, water, walls between their arches, what is set
+ *  down, and trees, where they are given ({at, size}, as placeTrees has them). */
+export function walkGrid(town, {trees = []} = {}) {
     const {min, max} = town.extent,
         columns = Math.round((max[0] - min[0]) / CELL),
         rows = Math.round((max[1] - min[1]) / CELL),
@@ -98,7 +101,11 @@ export function walkGrid(town) {
     const middle = (column, row) => [min[0] + (column + 0.5) * CELL, min[1] + (row + 0.5) * CELL]
     const cellOf = ([x, z]) => [Math.floor((x - min[0]) / CELL), Math.floor((z - min[1]) / CELL)]
     const isFree = (column, row) => column >= 0 && row >= 0 && column < columns && row < rows && !blocked[row * columns + column]
-    const solid = [...town.houses.map(({box}) => box), ...(town.objects || []).map(({at, size}) => boxOf(at, size, "south"))]
+    const solid = [
+        ...[...town.houses, ...(town.lots || [])].map(({box}) => box),
+        ...(town.objects || []).map(({at, size}) => boxOf(at, size, "south")),
+        ...trees.map(({at, size}) => boxOf(at, [size * TRUNK, size * TRUNK], "south"))
+    ]
     const passes = [
         ...(town.bridges || []),
         ...(town.walls || []).flatMap(wall => wall.arches || []),
@@ -154,61 +161,6 @@ export function reachFrom(grid, from) {
     }
     return steps
 }
-
-/** The way on foot between two points, as the line a person would take: along the middle of the streets where there are any, else
- *  over open ground. Null when none leads there. */
-export function wayBetween(town, grid, from, to) {
-    const {columns, rows} = grid,
-        [start, end] = [from, to].map(at => {
-            const [column, row] = grid.cellOf(at)
-            return grid.isFree(column, row) ? row * columns + column : -1
-        })
-    if (start < 0 || end < 0) return null
-    // what a metre costs: the least in the middle of a street, more toward its edge, the most off it. Kept for the next way
-    const costs = (grid.costs ||= new Float32Array(columns * rows))
-    const costOf = cell => {
-        if (costs[cell]) return costs[cell]
-        const at = grid.middle(cell % columns, Math.floor(cell / columns)),
-            off = Math.min(...town.streets.map(({line, width}) => distanceTo(at, line) / (width / 2)))
-        const paved = off < 1 || (town.squares || []).some(({area}) => inArea(at, area))
-        return (costs[cell] = paved ? 1 + Math.min(off, 1.4) * 0.35 : 3)
-    }
-    const spent = new Float64Array(columns * rows).fill(Infinity),
-        before = new Int32Array(columns * rows).fill(-1),
-        // cells by what it cost to come to them, in tenths of a metre: the next is always in the first list that has one
-        lists = []
-    const put = (cell, cost) => (lists[Math.floor(cost * 10)] ||= []).push(cell)
-    spent[start] = 0
-    put(start, 0)
-    for (let at = 0; at < lists.length && before[end] < 0 && start !== end; at++)
-        for (let cell; (cell = lists[at]?.pop()) !== undefined; ) {
-            if (Math.floor(spent[cell] * 10) < at) continue
-            const [column, row] = [cell % columns, Math.floor(cell / columns)]
-            for (const [c, r] of AROUND) {
-                // no way through the corner between two walls
-                if (
-                    ![
-                        [column + c, row + r],
-                        [column + c, row],
-                        [column, row + r]
-                    ].every(([x, y]) => grid.isFree(x, y))
-                )
-                    continue
-                const next = cell + r * columns + c,
-                    cost = spent[cell] + Math.hypot(c, r) * CELL * costOf(next)
-                if (cost < spent[next] - 1e-9) {
-                    spent[next] = cost
-                    before[next] = cell
-                    put(next, cost)
-                }
-            }
-        }
-    if (before[end] < 0 && start !== end) return null
-    const cells = []
-    for (let cell = end; cell >= 0; cell = before[cell]) cells.unshift(cell)
-    return [from, ...cells.slice(1, -1).map(cell => grid.middle(cell % columns, Math.floor(cell / columns))), to]
-}
-const AROUND = [-1, 0, 1].flatMap(c => [-1, 0, 1].map(r => [c, r])).filter(([c, r]) => c || r)
 
 /** How long a line of points is. */
 export const lengthOf = line => line.slice(1).reduce((sum, [x, z], at) => sum + Math.hypot(x - line[at][0], z - line[at][1]), 0)

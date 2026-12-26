@@ -16,6 +16,7 @@ import {Mesh, meshOf, randomOf} from "./mesh.mjs"
 import {doorAt, quoins, windowAt} from "./parts.mjs"
 import {buildRoof} from "./roof.mjs"
 import {THRESHOLD} from "./house.mjs"
+import {DIAL} from "./palette.mjs"
 import {STONE, TIMBER, shell, sizeOf, within} from "./shell.mjs"
 
 /** A clock's face with its middle at the origin, facing +z: a rim, a pale disc and twelve marks. */
@@ -25,7 +26,7 @@ function clockFace(mesh, radius) {
         Math.sin((at * Math.PI) / 10) * radius * 0.92,
         0.05
     ])
-    mesh.face(disc, ["paper", 5])
+    mesh.face(disc, DIAL)
     mesh.ring(radius * 0.88, radius, 0.13, 20, ["brass", 5], {side: ["brass", 3], skip: "back"})
     for (let hour = 0; hour < 12; hour++) {
         const long = hour % 3 === 0
@@ -38,6 +39,17 @@ function clockFace(mesh, radius) {
                 ])
         )
     }
+}
+
+/** Both hands of one face at a time, as minutes of the day, about the middle of the face. */
+export function handsAt({hands: {hour, minute}, faces}, minutes) {
+    return meshOf(part => {
+        for (const {at, turn} of faces)
+            part.at(...at, turn, () => {
+                part.group(() => part.rotateZ((-minutes / 720) * 2 * Math.PI).append(hour))
+                part.group(() => part.rotateZ((-minutes / 60) * 2 * Math.PI).append(minute))
+            })
+    })
 }
 
 /** One hand pointing up from its pivot at the origin, in front of the face at z = 0. */
@@ -63,14 +75,14 @@ const handOf = (length, width, z) =>
 /**
  * The clock house: two low wings and a tower in front of them, with a face to the front and to both sides and the row
  * of seven day tiles below the front one. spec: width (10.5), depth (5.5), eaves (4.4) of the wings, tower (its width,
- * 3.5), tip (the flagpole's, 14), flag (true), seed.
+ * 3.5), tip (the flagpole's, 14), flag (true), doorState (open, shuttered), seed.
  *
  * Returns the arrays with door, footprint (the tower stands in front of it by `ahead`), faces [{at, turn}], the middles
  * of the faces with their angle about y, pivot (faces[0].at), hands {hour, minute} (arrays that point up from the
  * pivot; turn them by a negative angle about z), and dayTiles [{at, size}], Monday first. The clock is its emblem, so
  * it gives no emblemAt.
  */
-export const buildClockHouse = (spec = {}) => within("clockHouse", detail => drawClockHouse(spec, detail))
+export const buildClockHouse = (spec = {}) => within("clockHouse", detail => drawClockHouse(spec, detail), spec)
 
 function drawClockHouse(spec, detail) {
     const size = (...rest) => sizeOf("clockHouse", spec, ...rest)
@@ -80,6 +92,7 @@ function drawClockHouse(spec, detail) {
     const mesh = new Mesh()
     const ahead = 0.8
     const half = tower / 2
+    const [doorState, closed] = [spec.doorState, spec.doorState === "shuttered"]
 
     // The wings.
     shell(
@@ -95,7 +108,7 @@ function drawClockHouse(spec, detail) {
                     : side === "back"
                       ? [-wall * 0.6, 0, wall * 0.6]
                       : [0]
-            const plan = {width: 0.75, height: 0.95, full: side === "front"}
+            const plan = {width: 0.75, height: 0.95, full: side === "front", closed}
             return slots.flatMap(x => [
                 windowAt(mesh, random, x, 0.95, plan),
                 windowAt(mesh, random, x, eaves - 1.45, {...plan, height: 0.85})
@@ -136,7 +149,8 @@ function drawClockHouse(spec, detail) {
                               width: 1.6,
                               height: 2.7,
                               role: STONE,
-                              leafRole: TIMBER
+                              leafRole: TIMBER,
+                              state: doorState
                           })
                       ]
                     : [],
@@ -149,7 +163,7 @@ function drawClockHouse(spec, detail) {
             tower,
             tower,
             stage - 0.62,
-            side => (side === "back" ? [] : [windowAt(mesh, random, 0, base + 0.7, {width: 0.7, height: 1.1})]),
+            side => (side === "back" ? [] : [windowAt(mesh, random, 0, base + 0.7, {width: 0.7, height: 1.1, closed})]),
             {from: base + 0.2, base: false, course: 0.45, back: stage - 0.62 > wings.top}
         )
         // The band that carries the day tiles, then the clock's stage.

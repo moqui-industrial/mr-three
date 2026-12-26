@@ -13,7 +13,7 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- The village's app root. The THREE_WORLD grant opens it to staff only (script/Entry.js); it says nothing of any app a building
-    stands for. The 3D trial (Spike) is not in the menu: the map links it. -->
+    stands for. -->
 <!-- hemp: mr-three:outline/VillageSettings -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
@@ -24,7 +24,10 @@ along with this software (see the LICENSE.md file). If not, see
         <!-- the organizations the grant's filters go by; its own right, since the village hands none on -->
         <service-call name="mantle.party.PartyServices.setup#UserOrganizationInfo" disable-authz="true"/>
     </always-actions>
-    <subscreens default-item="Map"/>
+    <!-- the map, or the town in 3D for who was there last (THREE_VIEW, script/Town.js) -->
+    <subscreens default-item="Map">
+        <conditional-default condition="ec.user.getPreference('THREE_VIEW') === 'town'" item="Town"/>
+    </subscreens>
     <shell-providers>
         <!-- The palette finds an app by its own title; these find it by its house's name too, as the layout writes it
             (mod/millrace/world/exterior.json; test/Village.spec.js compares them). Only houses of apps that are always there with

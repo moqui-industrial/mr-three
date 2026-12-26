@@ -16,7 +16,8 @@
 //     node build/plan.mjs            write the plan
 //     node build/plan.mjs --check    fail when the file is not what the layout gives
 // test/client/VillageLayout.spec.js compares the two in the test browser, which is why Node is asked for only at the end.
-import {lengthOf, readLayout, walkGrid, wayBetween} from "../screen/threestatic/js/pure/layout.mjs"
+import {lengthOf, readLayout, walkGrid} from "../screen/threestatic/js/pure/layout.mjs"
+import {waysOf} from "../screen/threestatic/js/pure/walk.mjs"
 import {curve, drawTown, inksOf} from "../screen/threestatic/js/pure/plan.mjs"
 
 export const LAYOUT = "mod/millrace/world/exterior.json"
@@ -75,12 +76,16 @@ const escaped = text => text.replace(/[&<>]/g, letter => ({"&": "&amp;", "<": "&
 
 const placeOf = (town, id) => town.houseOf(id)?.step || town.anchors.find(anchor => anchor.id === id).at
 
+// a route is drawn along the streets, also where someone in a hurry would cross the grass
+const streetsOf = town => {
+    const ways = waysOf(town, walkGrid(town), {grass: 3})
+    return (from, to) => ways.find(placeOf(town, from), placeOf(town, to)).cells
+}
+
 /** How long each walk is, in metres. */
-export function measureWalks(town, grid = walkGrid(town)) {
-    return WALKS.map(([title, from, to]) => [
-        title,
-        Math.round(lengthOf(wayBetween(town, grid, placeOf(town, from), placeOf(town, to))))
-    ])
+export function measureWalks(town) {
+    const wayBetween = streetsOf(town)
+    return WALKS.map(([title, from, to]) => [title, Math.round(lengthOf(wayBetween(from, to)))])
 }
 
 /** A line with only the points that turn it by more than `least` metres. */
@@ -137,12 +142,13 @@ const MARKS = {
 const strokeOf = ({color, dash}) =>
     `fill="none" stroke="${color}" stroke-width="0.46" stroke-dasharray="${dash}" stroke-linecap="round" stroke-linejoin="round"`
 
-function drawRoutes(town, grid) {
-    const [lines, marks] = [[], []]
+function drawRoutes(town) {
+    const [lines, marks] = [[], []],
+        wayBetween = streetsOf(town)
     for (const {title, mark, stops} of town.routes) {
         const route = ROUTES[mark]
         for (let at = 1; at < stops.length; at++) {
-            const way = wayBetween(town, grid, placeOf(town, stops[at - 1]), placeOf(town, stops[at])),
+            const way = wayBetween(stops[at - 1], stops[at]),
                 line = keptRight(plainer(way, 0.7), route.by)
             lines.push(`<path d="${curve(line)}" ${strokeOf(route)}><title>${escaped(title)}</title></path>`)
             const [x, z] = along(line, route.marks[(at - 1) % route.marks.length])
@@ -187,7 +193,7 @@ export function drawPlan(layout, roles) {
             `<path id="street-${id}" d="${curve(read)}" fill="none"/><text class="street" dy="0.6"><textPath href="#street-${id}" startOffset="${n(NAMED_AT[id] * 100)}%">${escaped(title)}</textPath></text>`
         )
     }
-    out.push(drawRoutes(town, walkGrid(town)))
+    out.push(drawRoutes(town))
     for (const {title, label} of town.districts) text(label[0], label[1] + 0.7, title.toUpperCase(), "district")
     for (const {id, at} of town.lots) text(at[0], at[1] + 0.85, id, "lot")
     for (const {number, at} of town.houses) {

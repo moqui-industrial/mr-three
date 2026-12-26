@@ -33,10 +33,11 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 
 | Way | What it answers | Rule |
 | --- | --- | --- |
-| `/apps/village/Map/town` GET, read only | `script/Town.js`: the town's plan, the texts of the page, and for each house its door, and for an open one its path | [What a door says](#what-a-door-says). No record of an app |
+| `/apps/village/Map/town` GET, read only | `script/Town.js`: the town's plan, the texts of the page, what the user chose in the settings, and for each house its door, and for an open one its path. The map and the town in 3D both read it | [What a door says](#what-a-door-says). No record of an app |
 | `/apps/village/Map/baskets` GET, read only | `ironstone.three.SpaceServices.get#Baskets`: for each house what waits, as numbers, each with the list it opens. It takes one parameter, `facilityId` | As `get#Readings` below, of the sources named `<app>.door.<what>`. Some answers are [kept for a while](#what-is-kept) |
 | `/apps/village/Directory` | The two above as a list; the parameters `townText` and `townWaiting` narrow it | The same. They are compared with names, and reach no query |
-| `/apps/village/Spike/readings` GET, read only | `ironstone.three.SpaceServices.get#Readings`: the readings of the trial walk's scene, counts with a link and no record. They come from the sources that are not at a door, of which there is one: `warehouse.street.sling`, receipts on the way at Warehouse | Who may enter. The service reads nothing itself: it calls the framework's `ShellServices.call#Providers` with the hook `world-source` |
+| `/apps/village/Town` | The page of the town in 3D, the same file for every user. It reads the two above; in a terminal, in plain HTML and in print it is the directory | Who may enter |
+| `/apps/village/Town/readings` GET, read only | `ironstone.three.SpaceServices.get#Readings`: the readings of the town's scene, counts with a link and no record. They come from the sources that are not at a door, of which there is one: `warehouse.street.sling`, receipts on the way at Warehouse | Who may enter. The service reads nothing itself: it calls the framework's `ShellServices.call#Providers` with the hook `world-source` |
 | `screen-extend/mr-boss/screen/<App>.xml`, the sources of an app | `ironstone.three.DoorSources` and `WarehouseSources` (`allow-remote="false"`): counts made by the services of the app's own lists | Each runs as its app, in the frame of a screen of the app, with that app's grant and entity filters. A user who may not view that screen does not get the source at all |
 
 - The grant hands nothing on: the village's screens and transitions are granted by name with `inheritAuthz` N, so an app's service called from one is refused by the framework (`test/WorldSources.spec.js`). The village's own services have it Y: `get#Readings` and `get#Baskets`, which read nothing but the sources, and `get#BoxView` ([below](#what-the-viewers-show)).
@@ -66,11 +67,20 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 - To name a shuttered house, the list of apps is read once with authorization off. Its names and titles are used and nothing else, and authorization is on again before anything more runs.
 - So a shuttered house tells staff that an app is installed which they may not open. `<three locked-doors="hide"/>` in the conf (`moqui_conf__three__locked_doors=hide` in the environment) makes each of them a garden.
 - `hide` is what any value but `show` does, so a misspelled one shows no more than was meant.
-- The plan as written (`mod/millrace/world/exterior.json`) is not served: the browser gets it from `Map/town` alone, with the gardens' names, apps, emblems and buildings taken out. A garden's id stays, there and in the plan's walls, views and trade routes. It is the trade name of the house (`counting`), the same in every installation, so it does not say whether the app is there. The drawing code under `/threestatic` is public and names the houses of the trial walk, in every installation alike; it says nothing of what is installed.
+- The plan as written (`mod/millrace/world/exterior.json`) is not served: the browser gets it from `Map/town` alone, with the gardens' names, apps, emblems and buildings taken out. A garden's id stays, there and in the plan's walls, views and trade routes. It is the trade name of the house (`counting`), the same in every installation, so it does not say whether the app is there. The drawing code under `/threestatic` is public and names houses of the town, in every installation alike; it says nothing of what is installed.
 
 ## What a user sets
 
-`/apps/village/Settings` has two transitions, `saveNames` and `saveStart`. Both are POST with the session token, and each writes one preference of the user who asks: `THREE_NAMES`, one of three values, and `SHELL_START_APP`, which is set to `village` or cleared. They take no user and no name of a preference.
+`/apps/village/Settings` has three transitions, `saveNames`, `saveTown` and `saveStart`. All are POST with the session token, and write preferences of the user who asks. They take no user and no name of a preference.
+
+| Transition | Preference | Values |
+| --- | --- | --- |
+| `saveNames` | `THREE_NAMES` | One of three; another is refused |
+| `saveTown` | `THREE_HUD` | One of three; another is refused |
+| `saveTown` | `THREE_STILL`, `THREE_WALK`, `THREE_MAP_ROTATE` | `Y`, or `N` for anything else |
+| `saveStart` | `SHELL_START_APP` | Set to `village`, or cleared when it was that |
+
+The map writes `THREE_VIEW`, and the town `THREE_VIEW`, `THREE_HUD`, `THREE_STILL` and `THREE_MAP_ROTATE`, through the shell's own `/apps/setPreference`, which takes any text. So `script/Town.js` reads each against its list of values, and any other is as if none were chosen. `THREE_VIEW` chooses which of two screens `/qapps/village` opens, both under the same rules, and is compared with one word, never used as a path.
 
 ## What the viewers show
 
@@ -89,3 +99,5 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 ## In the browser
 
 The scenes are drawn from static files, the readings and the views above. Names are set as text, never as markup. The scripts are the component's own modules and the built three.js library, served from this origin with a version in each address; nothing is loaded from another host.
+
+The browser keeps the level of detail for the device (`localStorage`), and for the tab where the figure stands and how the small map is shown (`sessionStorage`). Where the figure stands is kept for one user: another who signs in in the same tab does not get it, and a sign-out removes it. None of it says what is open to the user or what waits. `?measure=1` on the town's page shows how fast it is drawn, and sends nothing.

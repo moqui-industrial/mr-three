@@ -1,0 +1,73 @@
+// Pictures of the town in the live client, from fixed places: what it is judged by when its scenery, its light or its layout changes
+// (plan/millrace-arrival*.jpg show what it should come near). It checks only that each is drawn and what a view costs with everything in
+// it; whether it looks right is for whoever opens them. By hand, from the repository's root:
+//   target/debug/moqui test-client mr-three --acceptance --serve --spec TownPictures --out target/town-pictures
+// --param views=gate,square takes some of them, --param size=375x812 another size, --param light=dark one light, --param level=low
+// another level, --param all=true the page over the town too.
+spec({timeout: 180})
+const PLACES = {
+    // [where the person stands, how far the camera is, the way it looks in degrees: 0 is north, 90 west]; the gate's is the view of whoever arrives
+    gate: [[0, 42], 12, -11.5],
+    square: [[0, 3], 14, 0],
+    "square-from-above": [[0, 6], 45, 0],
+    market: [[0.5, 20], 12, -45],
+    landing: [[45.8, 1.5], 12, 0],
+    "landing-to-town": [[46, -6], 14, 45],
+    mill: [[30.8, -22], 12, -45],
+    "proof-lane": [[-18, 0], 13, 90],
+    "works-wall": [[-34, 1.6], 12, 90],
+    works: [[-52, 4], 18, 45],
+    forum: [[-3, 35], 12, 45],
+    door: [[20, -2.6], 8, 0],
+    town: [[0, 0], 85, 0],
+    map: [[-2, 0], 160, 0]
+}
+const [width, height] = (params.size || "1280x720").split("x").map(Number),
+    names = (params.views || Object.keys(PLACES).join()).split(","),
+    lights = params.light ? [params.light] : ["day", "dark"]
+
+feature("the town is drawn from each place, by day and in the evening, within the calls and triangles of a view", {
+    when() {
+        const page = browser.newPage({user: "john.doe", viewport: {width, height}, timeout: 30})
+        page.allowProblems(/userPhoto\?userId=|GPU stall|GL Driver/)
+        page.goto("/qapps/village/Town")
+        page.waitFor(() => !!(window.moqui && moqui.three && moqui.three.village))
+        // a chosen level is not judged by how slow this browser draws
+        page.evaluate(level => moqui.three.village.setLevel(level), params.level || "high")
+        page.waitFor(() => moqui.three.village.isFull)
+        page.evaluate(all => {
+            const {village} = moqui.three
+            village.setStill(true)
+            const style = document.createElement("style")
+            if (!all) style.textContent = "body > :not(.m-three-canvas) {visibility: hidden !important}"
+            document.head.append(style)
+            window.standAt = async ([at, distance, degrees], dark) => {
+                const {walker, world} = village,
+                    yaw = (degrees * Math.PI) / 180
+                if (world.dark !== dark) world.setDark(dark)
+                walker.stand(at, yaw + Math.PI)
+                world.look({distance, yaw}, true)
+                world.wake()
+                await new Promise(done => setTimeout(done, 400))
+                const {calls, triangles} = world.renderer.info.render
+                return {calls, triangles}
+            }
+        }, !!params.all)
+        const costs = {}
+        for (const light of lights)
+            for (const name of names) {
+                costs[`${name} ${light}`] = page.evaluate(({place, dark}) => standAt(place, dark), {
+                    place: PLACES[name],
+                    dark: light === "dark"
+                })
+                page.screenshot(`town-${name}-${light}`)
+            }
+        return {costs}
+    },
+    then({costs}) {
+        for (const [view, {calls, triangles}] of Object.entries(costs)) {
+            log.warn(`${view}: ${calls} calls, ${triangles} triangles`)
+            assert.ok(calls > 10 && calls <= 150 && triangles <= 300000, `${view}: ${calls} calls, ${triangles} triangles`)
+        }
+    }
+})

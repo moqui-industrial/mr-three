@@ -14,7 +14,7 @@
 // Triangles collected in plain arrays, for the scenery built in code. No three.js and no DOM, so Node tests it. The
 // caller turns the arrays of toArrays() into a BufferGeometry. Units are metres, y is up, and a face is drawn from the
 // side its points run counter-clockwise on. Every face has corners and a normal of its own: the scenery is flat shaded.
-import {uvOf, BASE_SHADE} from "./palette.mjs"
+import {uvAt, BASE_SHADE} from "./palette.mjs"
 
 /** Smaller triangles (square metres) are left out: they draw nothing and have no sound normal. */
 const SMALLEST = 1e-6
@@ -49,7 +49,8 @@ export function randomOf(seed = 1) {
     }
 }
 
-/** A paint is [role, shade], or a role alone for its own color. */
+/** A paint is [role, shade], or a role alone for its own color. In face() the shade may be a function of a corner's place in the
+ *  current group, [x, y, z], for a face that runs from dark to light. */
 const paintOf = paint => (typeof paint === "string" ? [paint, BASE_SHADE] : paint)
 
 /** The corner numbers of a box's faces. A corner is 1 for +x, 2 for +y and 4 for +z, added up. */
@@ -162,15 +163,15 @@ export class Mesh {
         return dot([m[0], m[1], m[2]], cross([m[4], m[5], m[6]], [m[8], m[9], m[10]])) < 0
     }
     /** Where a normal of the current group points in the whole mesh. The cofactors keep it upright to a scaled face. */
-    placeNormal(normal) {
+    /** What a normal is multiplied with: the rows of the matrix' own normals, which mirrors and scales turn otherwise than points. */
+    normalRows() {
         const m = this.matrix
         const [a, b, c] = [
             [m[0], m[1], m[2]],
             [m[4], m[5], m[6]],
             [m[8], m[9], m[10]]
         ]
-        const sign = this.mirrored ? -1 : 1
-        return unit([cross(b, c), cross(c, a), cross(a, b)].map(row => dot(row, normal) * sign))
+        return [cross(b, c), cross(c, a), cross(a, b)]
     }
 
     // Faces
@@ -179,33 +180,61 @@ export class Mesh {
      * A flat convex face from three or more points. Points that fall together are joined; an empty face is left out.
      */
     face(points, paint) {
-        let placed = points.map(point => this.place(point))
-        if (this.mirrored) placed.reverse()
-        placed = placed.filter((point, at) => lengthOf(subtract(point, placed.at(at - 1))) > 1e-5)
-        if (placed.length < 3) return this
+        let placed = points.map(point => this.place(point)),
+            corners = points
+        if (this.mirrored) {
+            placed.reverse()
+            corners = [...points].reverse()
+        }
+        let count = placed.length
+        const isApart = at => {
+            const [a, b] = [placed[at], placed[at ? at - 1 : count - 1]]
+            return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 1e-5
+        }
+        let together = false
+        for (let at = 0; at < count && !together; at++) together = !isApart(at)
+        if (together) {
+            const apart = placed.map((_, at) => isApart(at))
+            placed = placed.filter((_, at) => apart[at])
+            corners = corners.filter((_, at) => apart[at])
+            count = placed.length
+        }
+        if (count < 3) return this
         // Newell's sum, which is right for a face that is a little warped as well.
         let normal = [0, 0, 0]
-        placed.forEach((point, at) => {
-            const across = cross(point, placed[(at + 1) % placed.length])
-            normal = [normal[0] + across[0], normal[1] + across[1], normal[2] + across[2]]
-        })
+        for (let at = 0; at < count; at++) {
+            const [a, b] = [placed[at], placed[at + 1 < count ? at + 1 : 0]]
+            normal[0] += a[1] * b[2] - a[2] * b[1]
+            normal[1] += a[2] * b[0] - a[0] * b[2]
+            normal[2] += a[0] * b[1] - a[1] * b[0]
+        }
         if (lengthOf(normal) / 2 < SMALLEST) return this
         normal = unit(normal)
         const triangles = []
-        for (let at = 1; at + 1 < placed.length; at++) {
+        for (let at = 1; at + 1 < count; at++) {
             const area = lengthOf(cross(subtract(placed[at], placed[0]), subtract(placed[at + 1], placed[0]))) / 2
             if (area >= SMALLEST) triangles.push(at)
         }
         const [role, shade] = paintOf(paint)
-        const uv = uvOf(role, shade)
+        const plain = typeof shade === "function" ? null : uvAt(role, shade)
         const first = this.positions.length / 3
-        for (const point of placed) {
-            this.positions.push(...point)
-            this.normals.push(...normal)
-            this.uvs.push(...uv)
-        }
+        placed.forEach(([x, y, z], at) => {
+            const [u, v] = plain || uvAt(role, shade(corners[at]))
+            this.positions.push(x, y, z)
+            this.normals.push(normal[0], normal[1], normal[2])
+            this.uvs.push(u, v)
+        })
         for (const at of triangles) this.indices.push(first, first + at, first + at + 1)
         return this
+    }
+    /** A face whose corners may be given either way round: it is seen from the side that a direction points to. */
+    faceTo(points, toward, paint) {
+        let normal = [0, 0, 0]
+        points.forEach((point, at) => {
+            const across = cross(point, points[(at + 1) % points.length])
+            normal = [normal[0] + across[0], normal[1] + across[1], normal[2] + across[2]]
+        })
+        return this.face(dot(normal, toward) < 0 ? [...points].reverse() : points, paint)
     }
     /** An upright rectangle facing +z: x0 to x1, y0 to y1, at z. */
     panel(x0, x1, y0, y1, z, paint) {
@@ -410,18 +439,25 @@ export class Mesh {
 
     /** Adds another Mesh, or the arrays of one, under the current transform. */
     append(other) {
-        const mirrored = this.mirrored
-        const first = this.positions.length / 3
+        const {mirrored, positions, normals, uvs, indices} = this
+        const first = positions.length / 3
+        const [rows, m, sign] = [this.normalRows(), this.matrix, mirrored ? -1 : 1]
         for (let at = 0; at < other.positions.length; at += 3) {
-            const point = [other.positions[at], other.positions[at + 1], other.positions[at + 2]]
+            const [x, y, z] = [other.positions[at], other.positions[at + 1], other.positions[at + 2]]
+            positions.push(
+                m[0] * x + m[1] * y + m[2] * z + m[3],
+                m[4] * x + m[5] * y + m[6] * z + m[7],
+                m[8] * x + m[9] * y + m[10] * z + m[11]
+            )
             const normal = [other.normals[at], other.normals[at + 1], other.normals[at + 2]]
-            this.positions.push(...this.place(point))
-            this.normals.push(...this.placeNormal(normal))
+            const [i, j, k] = [dot(rows[0], normal) * sign, dot(rows[1], normal) * sign, dot(rows[2], normal) * sign]
+            const long = Math.hypot(i, j, k)
+            normals.push(i / long, j / long, k / long)
         }
-        for (const value of other.uvs) this.uvs.push(value)
+        for (let at = 0; at < other.uvs.length; at++) uvs.push(other.uvs[at])
         for (let at = 0; at < other.indices.length; at += 3) {
             const [a, b, c] = [other.indices[at], other.indices[at + 1], other.indices[at + 2]]
-            this.indices.push(first + a, first + (mirrored ? c : b), first + (mirrored ? b : c))
+            indices.push(first + a, first + (mirrored ? c : b), first + (mirrored ? b : c))
         }
         return this
     }
@@ -430,10 +466,12 @@ export class Mesh {
             [Infinity, Infinity, Infinity],
             [-Infinity, -Infinity, -Infinity]
         ]
-        this.positions.forEach((value, at) => {
-            min[at % 3] = Math.min(min[at % 3], value)
-            max[at % 3] = Math.max(max[at % 3], value)
-        })
+        const {positions} = this
+        for (let at = 0; at < positions.length; at++) {
+            const [axis, value] = [at % 3, positions[at]]
+            if (value < min[axis]) min[axis] = value
+            if (value > max[axis]) max[axis] = value
+        }
         return {min, max}
     }
     toArrays() {
@@ -445,6 +483,32 @@ export class Mesh {
             triangles: this.triangles,
             bounds: this.bounds()
         }
+    }
+}
+
+/** Arrays one after the other as one set, where they are. */
+export function joined(...parts) {
+    const lists = {}
+    for (const [name, List] of [
+        ["positions", Float32Array],
+        ["normals", Float32Array],
+        ["uvs", Float32Array],
+        ["indices", Uint32Array]
+    ]) {
+        const list = (lists[name] = new List(parts.reduce((sum, part) => sum + part[name].length, 0)))
+        let [at, first] = [0, 0]
+        for (const part of parts) {
+            list.set(part[name], at)
+            if (name === "indices" && first) for (let index = at; index < at + part.indices.length; index++) list[index] += first
+            at += part[name].length
+            first += part.positions.length / 3
+        }
+    }
+    const reach = (end, pick) => [0, 1, 2].map(axis => pick(...parts.map(({bounds}) => bounds[end][axis])))
+    return {
+        ...lists,
+        triangles: parts.reduce((sum, part) => sum + part.triangles, 0),
+        bounds: {min: reach("min", Math.min), max: reach("max", Math.max)}
     }
 }
 

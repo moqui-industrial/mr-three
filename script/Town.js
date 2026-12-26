@@ -33,6 +33,23 @@ function names() {
     return ["trade", "app"].includes(chosen) ? chosen : "both"
 }
 
+/** What the user chose about the town in 3D: `view`, whether the village opens as the map or the town; `hud`, how much lies over the
+ *  town; `still`, that nothing in it moves by itself; `walk`, that a long way is walked whole; `turns`, that the small map turns with
+ *  the view. Settings and the town's own page write them. */
+function choices() {
+    const of = (name, all) => {
+        const chosen = ec.user.getPreference("THREE_" + name)
+        return all.includes(chosen) ? chosen : all[0]
+    }
+    return {
+        view: of("VIEW", ["map", "town"]),
+        hud: of("HUD", ["full", "minimal", "off"]),
+        still: of("STILL", ["N", "Y"]) === "Y",
+        walk: of("WALK", ["N", "Y"]) === "Y",
+        turns: of("MAP_ROTATE", ["N", "Y"]) === "Y"
+    }
+}
+
 /** A house's name as one text; one with no app has only its own. */
 const nameOf = ({title, appTitle}, how = "both") =>
     !appTitle || how === "trade" ? title : how === "app" ? appTitle : `${title} · ${appTitle}`
@@ -70,6 +87,7 @@ function view(sri) {
         layout: plan,
         roles: palette.json.roles,
         names: names(),
+        choices: choices(),
         districts: file.json.districts.map(({id, title}) => ({id, title: L(title)})),
         houses,
         mapsPath: apps.open.has(MAPS) ? MAPS : null,
@@ -79,4 +97,4 @@ function view(sri) {
     }
 }
 
-;({layout, view, names, nameOf})
+;({layout, view, names, choices, nameOf})

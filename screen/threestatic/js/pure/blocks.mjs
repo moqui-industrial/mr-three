@@ -1,0 +1,77 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+// What of the town can stand between a view and a person, as boxes from the layout alone: {id, min, max, isOpen?}. The camera keeps out of
+// them, goes only past what is open, and what is in the way fades by its id (camera.mjs, town-stage.mjs). The houses are the stage's own.
+import {along} from "./walk.mjs"
+
+/** What a tree is called there. */
+export const treeId = ({at}) => "tree " + at.map(value => value.toFixed(1)).join(" ")
+
+/** Metres: half a wall, an arch with what is over it, and how far its leaves stand out on the side of the lesser coordinate. */
+const WALL = 0.45,
+    ARCH = 6,
+    LEAVES = {out: 3.1, high: 3.9}
+
+const around = ([x, z], half, low, high) => ({min: [x - half, low, z - half], max: [x + half, high, z + half]})
+const crownOf = ({at, size, y = 0}, half) => around(at, half * size, y + 2.6 * size, y + 6.5 * size)
+
+/** trees: those of the town (placeTrees); woods: those around it, among which nobody walks and the view may go. */
+export function blocksOf(town, {trees = [], woods = []} = {}) {
+    return [
+        ...(town.walls || []).flatMap(wallBlocks),
+        ...trees.map(tree => ({id: treeId(tree), ...crownOf(tree, 2.7)})),
+        ...woods.map(tree => ({id: treeId(tree), isOpen: true, ...crownOf(tree, 2.9)})),
+        // the two leaves of the gate stand open on the side of its front
+        ...(town.houses || [])
+            .filter(({gate}) => gate)
+            .flatMap(({id, at: [x, z], gate, turn}) =>
+                [-1, 1].map(side => {
+                    const way = Math.cos(turn) < 0 ? -1 : 1,
+                        [near, far] = [z, z + way * (gate / 2 + 0.6)]
+                    return {
+                        id,
+                        isOpen: true,
+                        min: [x + (side * gate) / 2 - 0.4, 0, Math.min(near, far)],
+                        max: [x + (side * gate) / 2 + 0.4, 2.4, Math.max(near, far)]
+                    }
+                })
+            ),
+        ...(town.objects || []).flatMap(({id, kind, at}) => {
+            if (kind === "fountain") return {id, ...around(at, 2.1, 0, 4)}
+            // its crown is wide, and people meet under it
+            return kind === "ceiba" ? {id: treeId({at}), isOpen: true, ...around(at, 5.4, 4.6, 11.5)} : []
+        })
+    ]
+}
+
+function wallBlocks({id, line, height = 3, arches = []}) {
+    const {heading} = along(line, 0),
+        way = [Math.sin(heading), Math.cos(heading)]
+    const box = (a, b, top, out = WALL) => {
+        // the leaves stand across the wall
+        const less = way.map(part => (Math.abs(part) > 0.7 ? WALL : out))
+        return {
+            id,
+            min: [Math.min(a[0], b[0]) - less[0], 0, Math.min(a[1], b[1]) - less[1]],
+            max: [Math.max(a[0], b[0]) + WALL, top, Math.max(a[1], b[1]) + WALL]
+        }
+    }
+    return [
+        ...line.slice(1).map((to, at) => box(line[at], to, height)),
+        ...arches.flatMap(({at, width}) => {
+            const ends = [-1, 1].map(side => at.map((value, axis) => value + side * way[axis] * (width / 2 + 0.7)))
+            return [box(...ends, ARCH), {...box(...ends, LEAVES.high, LEAVES.out), isOpen: true}]
+        })
+    ]
+}

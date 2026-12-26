@@ -29,12 +29,12 @@ Read the plan from the south. The gate opens onto Market Street. The print yard 
 
 | Walk from threshold to threshold | Distance along the streets | What guides the last turn |
 | --- | ---: | --- |
-| Gate to square centre | 39 m | Clock face stays ahead |
+| Gate to square centre | 36 m | Clock face stays ahead |
 | Square to Billing | 18 m | Black shutters and brass coin at the east door on Market Street |
 | Square to Warehouse | 41 m | Empty hoist on the skyline, staff door on the landward side |
 | Square to Smithy | 34 m | Post loft, then the double chimney on Proof Lane |
 | Receiving barn to mill | 28 m | North on Mill Lane, toward the wheel |
-| Square to market hall | 16 m | Two facing benches at the market arcade |
+| Square to market hall | 17 m | Two facing benches at the market arcade |
 
 Allow 4 m for cart streets, 3 m for side lanes and at least 2 m clear past a sign or bench. Give a portal a level landing on both sides, with benches and interaction points recessed from the line of travel. Keep roofs below the sightlines from the gate to clock, hoist and wheel. Use the close and district zoom settings to check the three gaps. Interior roofs are omitted and near walls are low in the [camera design](design-technical.md#12-movement-camera-and-physics). A discoverable feature never depends on seeing over another building.
 

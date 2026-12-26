@@ -11,71 +11,118 @@
  * along with this software (see the LICENSE.md file). If not, see
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
-// The names over the buildings: ordinary buttons over the canvas, so they stay sharp, are read by a screen reader and take the
-// keyboard. The nearest are placed first; one that would lie over another shrinks to its number, and hides if that does not fit.
-import {THREE} from "./kit.mjs"
+// The names over the town: ordinary links and buttons of the page (screen/village/Town.qvue makes them), which this puts over their
+// houses after each frame that is drawn. Which of them show and where is worked out in pure/places.mjs. A name that does not show is
+// still there for the keyboard and a screen reader, and shows as it is come to.
+import {crosses} from "./pure/camera.mjs"
+import {arrange, project} from "./pure/places.mjs"
 
-const GAP = 4,
-    DOT = 26
+/** How far the number of what waits stands out past the corner of its name (.m-three-card > .m-town-basket). */
+const OVER = {right: 18, top: 13}
+/** How far under the spot of its name something of a house has to be seen for the name to show, in metres. */
+const UNDER = 1.5
+/** How far from the middle of a roof its name may stand, as a part of the house's width, where the middle is hidden. */
+const ASIDE = [0, 0.3, -0.3]
 
 export class Labels {
-    /** items: {id, number, title, at: [x, y, z]}; the element goes to the body, below the page as the canvas is. */
-    constructor(items, onSelect) {
-        this.host = document.createElement("nav")
-        this.host.className = "m-three-labels"
-        this.host.setAttribute("aria-label", "Buildings")
-        this.point = new THREE.Vector3()
-        this.items = items.map(item => {
-            const button = document.createElement("button")
-            button.type = "button"
-            button.className = "m-three-label"
-            button.title = item.title
-            button.innerHTML = '<span class="m-three-label-number"></span><span class="m-three-label-text"></span>'
-            button.firstChild.textContent = item.number
-            button.lastChild.textContent = item.title
-            button.addEventListener("click", () => onSelect(item))
-            this.host.appendChild(button)
-            return {...item, button, width: 0, form: ""}
+    /** host: the element the names are in, as large as the part of the window the town is seen in. */
+    constructor(host) {
+        this.host = host
+        this.items = []
+        this.was = {}
+        this.sizes = new Map()
+        // a name says more or less as what waits there changes, or the size of the person's text
+        this.watch = new ResizeObserver(entries => {
+            for (const {target} of entries) this.sizes.delete(target)
+            if (this.again) this.again()
         })
-        document.body.appendChild(this.host)
+        this.measure()
     }
-    place(camera) {
-        const width = window.innerWidth,
-            height = window.innerHeight,
-            placed = []
-        for (const item of this.items) if (!item.width) item.width = item.button.offsetWidth || 0
-        for (const item of this.items) {
-            const point = this.point.set(...item.at)
-            item.distance = point.distanceTo(camera.position)
-            point.project(camera)
-            item.x = ((point.x + 1) / 2) * width
-            item.y = ((1 - point.y) / 2) * height
-            item.seen = point.z < 1 && item.x > 0 && item.x < width && item.y > 40 && item.y < height
+    /** The part of the window the names may take, and what lies over it. */
+    measure(covers = []) {
+        const rect = this.host.getBoundingClientRect()
+        this.edge = {left: rect.left, top: rect.top, width: rect.width, height: rect.height}
+        this.covers = covers
+            .map(element => element.getBoundingClientRect())
+            .filter(({width}) => width)
+            .map(({left, top, width, height}) => ({x: left - rect.left, y: top - rect.top, width, height}))
+    }
+    /** The names as the page has them, each {id, element, card (what is in it, which has its size whether it shows or not), at: [x, y, z] above its
+     *  house, and what arrange() goes by}. */
+    set(items) {
+        const before = new Set(this.items.map(({card}) => card))
+        this.items = items
+        for (const {card} of items) if (!before.delete(card)) this.watch.observe(card)
+        for (const card of before) {
+            this.watch.unobserve(card)
+            this.sizes.delete(card)
         }
-        const fits = (x, y, w, h) =>
-            !placed.some(
-                box =>
-                    x - w / 2 - GAP < box.x + box.w / 2 &&
-                    x + w / 2 + GAP > box.x - box.w / 2 &&
-                    Math.abs(y - box.y) < (h + box.h) / 2 + GAP
-            )
-        for (const item of [...this.items].sort((a, b) => a.distance - b.distance)) {
-            let form = "none"
-            if (item.seen && fits(item.x, item.y, item.width, DOT)) form = "full"
-            else if (item.seen && fits(item.x, item.y, DOT, DOT)) form = "dot"
-            if (form !== "none") {
-                placed.push({x: item.x, y: item.y, w: form === "full" ? item.width : DOT, h: DOT})
-                item.button.style.transform = `translate(-50%, -50%) translate(${Math.round(item.x)}px, ${Math.round(item.y)}px)`
+        this.was = Object.fromEntries(items.filter(({id}) => this.was[id]).map(({id}) => [id, this.was[id]]))
+    }
+    sizeOf(card) {
+        if (!this.sizes.has(card)) this.sizes.set(card, {width: card.offsetWidth, height: card.offsetHeight})
+        return this.sizes.get(card)
+    }
+    /** Puts the names over the town as the camera sees it. person: where the person is, here: the house they are at. asked: the name with
+     *  the focus or the pointer. houses: the stage's, which hide what is behind them; faded: those that are seen through. */
+    place(camera, {person, here, asked, most, houses = [], faded = []}) {
+        const {width, height, left, top} = this.edge
+        if (!width) return
+        const window_ = {width: window.innerWidth, height: window.innerHeight},
+            [view, projection] = [camera.matrixWorldInverse.elements, camera.projectionMatrix.elements]
+        // what stands between the camera and the person has its name over the person's back: it is left out
+        const nearest = project([person[0], 1, person[1]], view, projection, window_).deep * 0.75
+        const {x: ex, y: ey, z: ez} = camera.position,
+            // the window's right, in the town
+            right = [view[0], view[8]],
+            solid = houses.filter(({id, blocks}) => blocks && !faded.includes(id)),
+            byId = new Map(houses.map(house => [house.id, house]))
+        // the spot of a name: over the middle of its roof, else over a part of it that no other house hides, or null
+        const spotOf = ({id, at: [x, y, z]}) => {
+            const {box} = byId.get(id) || {},
+                wide = box ? Math.abs(right[0]) * (box.max[0] - box.min[0]) + Math.abs(right[1]) * (box.max[2] - box.min[2]) : 0
+            for (const part of wide ? ASIDE : [0]) {
+                const spot = [x + right[0] * wide * part, y, z + right[1] * wide * part],
+                    under = [spot[0], y - UNDER, spot[2]]
+                if (!solid.some(house => house.id !== id && house.blocks.some(block => crosses([ex, ey, ez], under, block))))
+                    return spot
             }
-            if (form !== item.form) {
-                item.button.dataset.form = form
-                item.form = form
-            }
+            return null
         }
-        this.counts = {full: 0, dot: 0, none: 0}
-        this.items.forEach(item => this.counts[item.form]++)
+        const items = this.items.map(item => {
+            const isAsked = item.id === asked,
+                {deep} = project(item.at, view, projection, window_),
+                // the house the person is at may be behind the camera, or between it and them when they turned round
+                isThere = isAsked ? deep > 0.5 : deep > (item.id === here ? 0.5 : nearest) && !faded.includes(item.id),
+                spot = isThere && spotOf(item),
+                before = isAsked ? isThere : !!spot,
+                {x, y} = project(spot || item.at, view, projection, window_)
+            return {
+                ...item,
+                ...this.sizeOf(item.card),
+                x: x - left,
+                y: y - top,
+                foot: project([item.at[0], 1.2, item.at[2]], view, projection, window_).y - top,
+                before,
+                far: Math.hypot(item.goal[0] - person[0], item.goal[1] - person[1]),
+                over: item.marked ? OVER : undefined,
+                here: item.id === here,
+                asked: isAsked
+            }
+        })
+        const now = arrange(items, {width, height}, {covers: this.covers, most, was: this.was})
+        for (const {id, element} of this.items) {
+            const {form, x, y} = now[id],
+                last = this.was[id] || {}
+            if (form !== "out" && (x !== last.x || y !== last.y || form !== last.form))
+                element.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
+            if (form !== last.form) element.dataset.form = form
+            const isAsked = id === asked ? "Y" : undefined
+            if (element.dataset.asked !== isAsked) isAsked ? (element.dataset.asked = "Y") : delete element.dataset.asked
+        }
+        this.was = now
     }
     dispose() {
-        this.host.remove()
+        this.watch.disconnect()
     }
 }

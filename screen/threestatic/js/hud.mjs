@@ -1,0 +1,105 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+// The parts of what lies over the town that are not the page's own (screen/village/Town.qvue): the way back from a screen that is open over
+// the town, which must be there when the town's page is not, and the stick for a finger. Styles: css/three-world.css.
+const t = (text, values) => window.moqui.t(text, values)
+
+/** The button that closes the screen over the town: beside the frame's corner, or a bar under the page where it fills a phone.
+ *  three-boot.js makes it once, with the first screen that is framed. */
+export function returnBar(three) {
+    const button = document.createElement("button"),
+        icon = document.createElement("span"),
+        text = document.createElement("span")
+    button.type = "button"
+    button.className = "m-three-return"
+    icon.className = "m-three-return-icon"
+    icon.setAttribute("aria-hidden", "true")
+    button.append(icon, text)
+    button.hidden = true
+    button.addEventListener("click", () => three.closeScreen())
+    document.body.append(button)
+    const page = () => document.querySelector(".m-layout-page")
+    // it stands beside the frame, whose edges move with the drawers and the windows
+    const place = () => {
+        const rect = !button.hidden && page() && page().getBoundingClientRect()
+        if (!rect) return
+        button.style.setProperty("--m-three-x", Math.round(rect.right) + "px")
+        button.style.setProperty("--m-three-y", Math.round(rect.top) + "px")
+    }
+    const watch = new ResizeObserver(place)
+    const update = () => {
+        const isOpen = !!three.framed
+        button.hidden = !isOpen
+        text.textContent = t("Back to the town")
+        button.title = t("Back to the town")
+        document.body.classList.toggle("m-three-returns", isOpen)
+        watch.disconnect()
+        if (isOpen && page()) watch.observe(page())
+        place()
+    }
+    window.addEventListener("resize", place)
+    update()
+    return {
+        button,
+        update,
+        dispose() {
+            window.removeEventListener("resize", place)
+            watch.disconnect()
+            document.body.classList.remove("m-three-returns")
+            button.remove()
+        }
+    }
+}
+
+/** Walking with a finger: `element` is the ring, its first child the knob. steer([x, z] | null, {run}) is the village's: x to the right, z
+ *  toward the viewer; pushed to the edge the person runs. Answers the function that lets go of it. */
+export function stick(element, steer) {
+    const knob = element.firstElementChild
+    let id = null
+    const move = event => {
+        if (event.pointerId !== id) return
+        const rect = element.getBoundingClientRect(),
+            reach = rect.width / 2,
+            [x, y] = [event.clientX - rect.left - reach, event.clientY - rect.top - reach],
+            far = Math.hypot(x, y) || 1,
+            part = Math.min(1, far / reach)
+        knob.style.transform = `translate(${(x / far) * part * reach * 0.6}px, ${(y / far) * part * reach * 0.6}px)`
+        steer(part < 0.18 ? null : [(x / far) * part, (y / far) * part], {run: far > reach * 0.9})
+    }
+    const end = event => {
+        if (event && event.pointerId !== id) return
+        id = null
+        knob.style.transform = ""
+        steer(null, {})
+    }
+    const start = event => {
+        if (id !== null) return
+        id = event.pointerId
+        element.setPointerCapture(id)
+        event.preventDefault()
+        move(event)
+    }
+    const on = [
+        ["pointerdown", start],
+        ["pointermove", move],
+        ["pointerup", end],
+        ["pointercancel", end],
+        ["lostpointercapture", end]
+    ]
+    for (const [name, listener] of on) element.addEventListener(name, listener)
+    return () => {
+        for (const [name, listener] of on) element.removeEventListener(name, listener)
+        if (id !== null) end()
+    }
+}

@@ -11,134 +11,216 @@
  * along with this software (see the LICENSE.md file). If not, see
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
-// One drawn world on one canvas behind the page: the renderer, the light, the camera and its input, and a loop that draws only
-// while something moves. What stands in it is a stage: {scene group, update(seconds) → still moving, targets, dispose}.
+// One drawn world on one canvas behind the page: the renderer, the light, the camera and its input, and a loop that draws only while
+// something moves. What it draws is a space, {id, stage, grid, entry, blocks}: the stage is what stands there, {group, targets,
+// update(seconds, {still}) → still moving, fade(ids), setLevel(level), setDark(dark), dispose()}; the blocks, {min, max, id?, isOpen?}, are
+// what the camera keeps out of or sees past. Who moves in it are its actors, {update(seconds) → still moving}. It knows no town.
 import {THREE} from "./kit.mjs"
-import {FIELD_OF_VIEW, cameraOf, clampDistance, clearView, ease, stepYaw} from "./pure/camera.mjs"
+import {FIELD_OF_VIEW, Rig, clampDistance, stepYaw} from "./pure/camera.mjs"
 import {paletteTexture} from "./material.mjs"
 
 /** What each level of detail draws. The level is the viewer's choice, or what measuring picks for them. */
 export const LEVELS = {
-    high: {pixelRatio: 2, shadow: 2048, antialias: true, far: true},
-    medium: {pixelRatio: 1.5, shadow: 1024, antialias: true, far: true},
-    low: {pixelRatio: 1, shadow: 0, antialias: false, far: false}
+    high: {pixelRatio: 2, shadow: 2048, antialias: true},
+    medium: {pixelRatio: 1.5, shadow: 1024, antialias: true},
+    low: {pixelRatio: 1, shadow: 0, antialias: false}
 }
 const SKY = {day: ["#CFE0DD", "#F6EBD2"], dark: ["#2B3A46", "#3A4650"]}
+/** Where nobody moves and only the scenery does, this many milliseconds are between two frames. */
+const CALM = 32
+/** How long the picture goes, and comes back, when a place is changed at once. */
+const CUT = 130
 
-/** The palette as a texture every piece shares: one material for all scenery, recolored by its roles. */
 export class World {
-    constructor({roles, level = "high", dark = false, onSelect = () => {}, onGround = () => {}, onFrame = () => {}}) {
+    constructor({
+        roles,
+        level = "high",
+        dark = false,
+        onSelect = () => {},
+        onGround = () => {},
+        onFrame = () => {},
+        onLost = () => {}
+    }) {
+        Object.assign(this, {onSelect, onGround, onFrame, onLost})
         this.level = LEVELS[level] ? level : "high"
-        const detail = LEVELS[this.level]
         this.canvas = document.createElement("canvas")
         this.canvas.className = "m-three-canvas"
         this.canvas.setAttribute("aria-hidden", "true")
-        // throws where the browser gives no WebGL2 context: the caller says so and leaves the page as it is
-        this.renderer = new THREE.WebGLRenderer({
-            canvas: this.canvas,
-            antialias: detail.antialias,
-            powerPreference: "high-performance"
-        })
-        this.renderer.shadowMap.enabled = detail.shadow > 0
+        // asked for here, so a browser without it says so in one sentence and prints nothing
+        const {antialias, shadow} = LEVELS[this.level],
+            context = this.canvas.getContext("webgl2", {antialias, alpha: false, powerPreference: "high-performance"})
+        if (!context) throw Object.assign(new Error("This browser gives no WebGL 2"), {code: "webgl"})
+        this.renderer = new THREE.WebGLRenderer({canvas: this.canvas, context, antialias, powerPreference: "high-performance"})
+        this.renderer.shadowMap.enabled = shadow > 0
         this.renderer.shadowMap.type = THREE.PCFShadowMap
         this.renderer.shadowMap.autoUpdate = false
         this.scene = new THREE.Scene()
         this.camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.5, 700)
         this.texture = paletteTexture(roles)
         this.material = new THREE.MeshLambertMaterial({map: this.texture})
-        this.onSelect = onSelect
-        this.onGround = onGround
-        this.onFrame = onFrame
-        this.rig = {target: [0, 0, 0], distance: 24, yaw: 0}
-        this.goal = {target: [0, 0, 0], distance: 24, yaw: 0}
-        this.pitch = undefined
-        this.stage = null
+        this.rig = new Rig()
+        this.space = null
+        this.actors = new Set()
+        // the camera goes with this actor, {at}; calm: who stands at a door, before which the view keeps clear
+        this.followed = null
+        this.calm = false
+        this.faded = ""
+        // still: nothing moves by itself, and the view is changed at once. held: a page covers the world
+        this.still = false
+        this.held = false
+        this.turns = 0
         this.frames = 0
+        // the milliseconds between the last frames that followed each other
+        this.times = []
         this.request = 0
         this.last = 0
-        this.light(detail)
+        this.light(LEVELS[this.level])
         this.setDark(dark)
         document.body.appendChild(this.canvas)
         this.listen()
         this.resize()
     }
 
-    light(detail) {
+    // ---- light and detail ----
+
+    light({shadow}) {
         this.hemisphere = new THREE.HemisphereLight("#EAF1EE", "#A08C6C", 1.85)
         // a low sun in the southwest: warm faces toward the gate, long shadows across the streets
         this.sun = new THREE.DirectionalLight("#FFE6BD", 2.35)
         this.sun.position.set(-60, 62, 70)
-        this.sun.castShadow = detail.shadow > 0
-        if (this.sun.castShadow) {
-            this.sun.shadow.mapSize.set(detail.shadow, detail.shadow)
-            Object.assign(this.sun.shadow.camera, {left: -48, right: 48, top: 48, bottom: -48, near: 10, far: 230})
-            this.sun.shadow.bias = -0.0006
-            this.sun.shadow.normalBias = 0.05
-        }
+        Object.assign(this.sun.shadow.camera, {left: -48, right: 48, top: 48, bottom: -48, near: 10, far: 230})
+        this.sun.shadow.bias = -0.0006
+        this.sun.shadow.normalBias = 0.05
+        this.shade(shadow)
         this.scene.add(this.hemisphere, this.sun, this.sun.target)
     }
+    shade(size) {
+        this.sun.castShadow = size > 0
+        if (size) this.sun.shadow.mapSize.set(size, size)
+    }
     setDark(dark) {
+        this.dark = dark
         const [near, haze] = SKY[dark ? "dark" : "day"]
         this.scene.background = new THREE.Color(near)
         this.scene.fog = new THREE.Fog(new THREE.Color(haze), 90, 420)
         this.hemisphere.intensity = dark ? 0.8 : 1.35
         this.sun.intensity = dark ? 0.9 : 2.6
+        // a space may have a sky and a light of its own
+        if (this.stage && this.stage.setDark) this.stage.setDark(dark)
         this.wake()
     }
+    /** Another level on the same canvas; only the smoothing of edges stays as it began. */
+    setLevel(level) {
+        if (!LEVELS[level] || level === this.level) return
+        const before = LEVELS[this.level].shadow,
+            {shadow} = LEVELS[level]
+        this.level = level
+        if (shadow !== before) {
+            this.shade(shadow)
+            if (this.sun.shadow.map) this.sun.shadow.map.dispose()
+            this.sun.shadow.map = null
+            this.renderer.shadowMap.enabled = shadow > 0
+            this.scene.traverse(part => {
+                for (const material of [part.material].flat()) if (material) material.needsUpdate = true
+            })
+        }
+        if (this.stage && this.stage.setLevel) this.stage.setLevel(level)
+        this.resize()
+    }
 
-    /** Put a stage in the world in place of the one there. */
-    show(stage) {
+    /** Put a space in the world in place of the one there. */
+    show(space) {
         if (this.stage) {
             this.scene.remove(this.stage.group)
             if (this.stage.dispose) this.stage.dispose()
         }
-        this.stage = stage
-        if (stage) this.scene.add(stage.group)
+        this.space = space
+        this.faded = ""
+        if (space) {
+            this.scene.add(space.stage.group)
+            if (space.stage.setDark) space.stage.setDark(this.dark)
+        }
+        this.rig.isCut = true
+        this.fence()
+    }
+    /** What the camera keeps out of, and what of it can be clicked, as the space has it by now. */
+    fence() {
+        const blocks = (this.space && this.space.blocks) || []
+        this.rig.setBlocks(blocks)
+        // what is there by now may have to fade, as what stood there before did
+        this.faded = ""
+        this.solids = new Map()
+        for (const {id, min, max} of blocks)
+            if (id) this.solids.set(id, [...(this.solids.get(id) || []), new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max))]) // prettier-ignore
         this.wake()
+    }
+    get stage() {
+        return this.space && this.space.stage
     }
 
     // ---- the camera ----
 
-    /** Move the camera toward a target, a distance or a yaw; at once for a cut. */
-    look({target, distance, yaw, pitch}, cut = false) {
-        if (target) this.goal.target = target.length === 2 ? [target[0], 0, target[1]] : target.slice()
-        if (distance !== undefined) this.goal.distance = clampDistance(distance)
-        if (yaw !== undefined) this.goal.yaw = yaw
-        this.pitch = pitch
-        if (cut) this.rig = {target: this.goal.target.slice(), distance: this.goal.distance, yaw: this.goal.yaw}
-        this.cut = this.cut || cut
+    /** What the view is asked to be: {target, distance, yaw}. */
+    get goal() {
+        return this.rig.goal
+    }
+
+    /** Move the camera toward a target, a distance or a yaw; at once for a cut, and in a world that is still. */
+    look({target, distance, yaw}, cut = false) {
+        const {rig} = this
+        if (target) rig.goal.target = target.length === 2 ? [target[0], 0, target[1]] : target.slice()
+        if (distance !== undefined) rig.goal.distance = clampDistance(distance)
+        if (yaw !== undefined) rig.goal.yaw = yaw
+        rig.isCut = rig.isCut || cut || this.still
+        rig.byHand = false
         this.wake()
     }
     turn(direction) {
-        this.look({yaw: stepYaw(this.goal.yaw, direction), pitch: this.pitch})
+        this.turns++
+        this.look({yaw: stepYaw(this.goal.yaw, direction)})
     }
     zoom(factor) {
-        this.look({distance: this.goal.distance * factor, pitch: this.pitch})
+        this.look({distance: this.goal.distance * factor})
     }
+    /** Turned and zoomed by a drag, a pinch or the wheel: the view goes with the hand. */
+    handle(yaw, factor) {
+        if (yaw) this.turns++
+        this.look({yaw: this.goal.yaw + yaw, distance: this.goal.distance * factor})
+        this.rig.byHand = true
+    }
+    /** The camera goes with the one it follows; true while it is not where it should be. */
     follow(seconds) {
-        const {rig, goal} = this
-        const step = (value, end, halfLife, near) => {
-            const next = ease(value, end, halfLife, seconds)
-            return Math.abs(next - end) < near ? end : next
+        const {rig, camera, followed} = this
+        if (followed) rig.goal.target = [followed.at[0], 0, followed.at[1]]
+        const turning = rig.step(seconds, {calm: this.calm})
+        camera.position.set(...rig.position)
+        camera.lookAt(...rig.look)
+        const faded = rig.faded.join()
+        if (faded !== this.faded) {
+            this.faded = faded
+            if (this.stage.fade) this.stage.fade(rig.faded)
         }
-        rig.target = rig.target.map((value, at) => step(value, goal.target[at], 0.1, 0.004))
-        rig.distance = step(rig.distance, goal.distance, 0.09, 0.01)
-        rig.yaw = step(rig.yaw, goal.yaw, 0.09, 0.0005)
-        // what stands between the camera and the person moves the camera, not the view that was asked for
-        const clear = clearView({...rig, pitch: this.pitch}, (this.stage && this.stage.blocks) || []),
-            seen = this.cut || !this.seen ? clear : this.seen
-        this.seen = {distance: step(seen.distance, clear.distance, 0.12, 0.01), pitch: step(seen.pitch, clear.pitch, 0.12, 0.05)}
-        this.cut = false
-        const {position, look} = cameraOf({...rig, ...this.seen})
-        this.camera.position.set(...position)
-        this.camera.lookAt(...look)
-        return (
-            this.seen.distance !== clear.distance ||
-            this.seen.pitch !== clear.pitch ||
-            rig.distance !== goal.distance ||
-            rig.yaw !== goal.yaw ||
-            rig.target.some((value, at) => value !== goal.target[at])
-        )
+        return turning
+    }
+    /** Change something at once behind a short fade of the picture; not animated where nobody would see it. */
+    change(what) {
+        const {canvas} = this
+        if (this.held || document.hidden || !canvas.animate) {
+            what()
+            this.look({}, true)
+            return
+        }
+        const fade = (from, to) => canvas.animate([{opacity: from}, {opacity: to}], {duration: CUT, fill: "forwards"})
+        fade(1, 0).onfinish = () => {
+            if (!this.scene) return
+            what()
+            this.look({}, true)
+            // it comes back with the first picture of the other place
+            requestAnimationFrame(() => {
+                const back = fade(0, 1)
+                back.onfinish = () => back.cancel()
+            })
+        }
     }
 
     // ---- the loop: a frame is drawn only while something moves ----
@@ -148,26 +230,71 @@ export class World {
     }
     frame(now) {
         this.request = 0
-        const seconds = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60
-        const turning = this.follow(seconds)
-        const moving = this.stage ? this.stage.update(seconds, this) : false
-        // the shadows follow the view: the map covers the 96 m around the person
-        const target = this.sun.target.position,
-            at = this.rig.target
-        const size = 8
-        const x = Math.round(at[0] / size) * size,
-            z = Math.round(at[2] / size) * size
-        if (target.x !== x || target.z !== z) {
-            target.set(x, 0, z)
-            this.sun.position.set(x - 60, 62, z + 70)
+        if (this.isCalm && now - this.last < CALM && !this.measuring && !this.rig.isCut) {
+            this.wake()
+            return
         }
-        this.renderer.shadowMap.needsUpdate = true
+        // a browser that rounds its clock gives two frames one time
+        const seconds = this.last ? Math.max(0.001, Math.min(0.1, (now - this.last) / 1000)) : 1 / 60
+        let moving = false
+        for (const actor of this.actors) moving = actor.update(seconds) || moving
+        const turning = this.follow(seconds),
+            scenery = this.stage ? this.stage.update(seconds, {still: this.still || this.held}) : false
+        this.shadows(now, moving)
         this.renderer.render(this.scene, this.camera)
         this.frames++
-        this.onFrame(now, this)
-        const again = turning || moving || this.busy
+        // what the page does with a frame does not stop the next one
+        try {
+            this.onFrame(now, this)
+        } catch (err) {
+            console.error("Village", err)
+        }
+        this.count(now, this.last)
+        const again = turning || moving || scenery || !!this.measuring
+        this.isCalm = scenery && !turning && !moving
         this.last = again ? now : 0
         if (again) this.wake()
+    }
+    /** The shadows go with the view: the map covers the 96 m around the person. They are drawn again when someone moves, and now and then
+     *  for the scenery. */
+    shadows(now, moving) {
+        const {position} = this.sun.target,
+            snap = value => Math.round(value / 8) * 8,
+            [x, z] = [snap(this.rig.now.target[0]), snap(this.rig.now.target[2])]
+        if (position.x !== x || position.z !== z) {
+            position.set(x, 0, z)
+            this.sun.position.set(x - 60, 62, z + 70)
+        }
+        const still = !moving && now - (this.shaded || 0) < 250 && this.shaded
+        if (still) return
+        this.shaded = now
+        this.renderer.shadowMap.needsUpdate = true
+    }
+
+    /** The milliseconds between frames for so many milliseconds in which it draws all it can. */
+    measure(time) {
+        return new Promise(done => {
+            this.measuring = {times: [], time, until: performance.now() + time, last: 0, done}
+            this.wake()
+        })
+    }
+    /** The milliseconds a frame takes by now, in the middle of the last ones. */
+    get pace() {
+        const last = this.times.slice(-15).sort((a, b) => a - b)
+        return last[last.length >> 1] || 0
+    }
+    count(now, last) {
+        if (last) {
+            this.times.push(now - last)
+            if (this.times.length > 240) this.times.shift()
+        }
+        const {measuring} = this
+        if (!measuring) return
+        if (measuring.last) measuring.times.push(now - measuring.last)
+        measuring.last = now
+        if (performance.now() < measuring.until) return
+        this.measuring = null
+        measuring.done(measuring.times)
     }
 
     resize() {
@@ -201,39 +328,38 @@ export class World {
             const [a, b] = [...pointers.values()]
             return Math.hypot(a.x - b.x, a.y - b.y)
         }
+        // a finger is less steady than a mouse
+        const isTap = event => moved <= (event.pointerType === "touch" ? 10 : 5)
         on(this.canvas, "pointerdown", event => {
-            if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur)
-                document.activeElement.blur()
+            const active = document.activeElement
+            if (active && active !== document.body && active.blur) active.blur()
             this.canvas.setPointerCapture(event.pointerId)
             pointers.set(event.pointerId, {x: event.clientX, y: event.clientY})
-            moved = pointers.size > 1 ? 99 : 0
+            // two fingers are no tap, not even when the first one goes
+            moved = pointers.size > 1 ? Infinity : 0
             pinch = pointers.size === 2 ? span() : 0
         })
         on(this.canvas, "pointermove", event => {
             const from = pointers.get(event.pointerId)
-            if (!from) return
+            if (!from) {
+                this.point(event)
+                return
+            }
             const dx = event.clientX - from.x,
                 dy = event.clientY - from.y
             moved += Math.hypot(dx, dy)
             pointers.set(event.pointerId, {x: event.clientX, y: event.clientY})
             if (pointers.size === 2) {
-                const now = span()
-                if (pinch) this.zoom(pinch / now)
-                pinch = now
-            } else if (moved > 5) {
-                const pan = event.pointerType === "touch" ? this.touchPans !== false : event.buttons === 2 || event.shiftKey
-                if (pan) this.pan(dx, dy)
-                else
-                    this.look({
-                        yaw: this.goal.yaw - dx * 0.006,
-                        distance: this.goal.distance * Math.exp(dy * 0.004),
-                        pitch: this.pitch
-                    })
+                const wide = span()
+                if (pinch) this.handle(0, pinch / wide)
+                pinch = wide
+            } else if (pointers.size === 1 && !isTap(event)) {
+                this.handle(-dx * 0.006, Math.exp(dy * 0.004))
             }
         })
         const end = event => {
             if (!pointers.delete(event.pointerId)) return
-            if (event.type === "pointerup" && moved <= 5) this.select(event.clientX, event.clientY)
+            if (event.type === "pointerup" && isTap(event)) this.select(event.clientX, event.clientY)
         }
         on(this.canvas, "pointerup", end)
         on(this.canvas, "pointercancel", end)
@@ -243,57 +369,72 @@ export class World {
             "wheel",
             event => {
                 event.preventDefault()
-                this.zoom(Math.exp(Math.max(-60, Math.min(60, event.deltaY)) * 0.004))
+                this.handle(0, Math.exp(Math.max(-60, Math.min(60, event.deltaY)) * 0.004))
             },
             {passive: false}
         )
         on(this.canvas, "webglcontextlost", event => {
             event.preventDefault()
             this.lost = true
+            this.onLost(true)
         })
         on(this.canvas, "webglcontextrestored", () => {
             this.lost = false
+            this.shaded = 0
+            this.onLost(false)
             this.wake()
         })
         on(window, "resize", () => this.resize())
         on(document, "visibilitychange", () => {
             this.last = 0
-            if (!document.hidden) this.wake()
+            if (document.hidden) return
+            // nothing was drawn meanwhile, which is not what a frame takes
+            const {measuring} = this
+            if (measuring) Object.assign(measuring, {times: [], last: 0, until: performance.now() + measuring.time})
+            this.wake()
         })
     }
-    pan(dx, dy) {
-        const metre = (this.rig.distance * 2 * Math.tan((this.camera.fov * Math.PI) / 360)) / Math.max(1, window.innerHeight)
-        const sin = Math.sin(this.rig.yaw),
-            cos = Math.cos(this.rig.yaw),
-            along = dy * metre * 1.6
-        const [x, y, z] = this.goal.target
-        this.look({target: [x - dx * metre * cos - along * sin, y, z + dx * metre * sin - along * cos], pitch: this.pitch})
+    /** The pointer over something that can be chosen says so. */
+    point(event) {
+        if (event.pointerType === "touch" || (this.pointed && event.timeStamp - this.pointed < 60)) return
+        this.pointed = event.timeStamp
+        this.canvas.style.cursor = this.targetAt(event.clientX, event.clientY) ? "pointer" : ""
     }
     ray(x, y) {
-        const point = new THREE.Vector2((x / window.innerWidth) * 2 - 1, 1 - (y / window.innerHeight) * 2)
-        const caster = new THREE.Raycaster()
+        const point = new THREE.Vector2((x / window.innerWidth) * 2 - 1, 1 - (y / window.innerHeight) * 2),
+            caster = new THREE.Raycaster()
         caster.setFromCamera(point, this.camera)
         return caster.ray
     }
-    /** What a click lands on: the nearest of the stage's targets by its box, else the ground. */
-    select(x, y) {
+    /** The nearest of the stage's targets: a house by its walls, so a gate is looked through, and a thing by its box. One that is faded is
+     *  looked through as well. */
+    targetAt(x, y) {
         const ray = this.ray(x, y),
             hit = new THREE.Vector3()
         let nearest = null,
             best = Infinity
         for (const target of (this.stage && this.stage.targets) || []) {
-            if (!ray.intersectBox(target.box, hit)) continue
-            const distance = hit.distanceTo(ray.origin)
-            if (distance < best) {
-                best = distance
-                nearest = target
+            if (this.rig.faded.includes(target.id)) continue
+            for (const box of this.solids.get(target.id) || [target.box]) {
+                if (!ray.intersectBox(box, hit)) continue
+                const distance = hit.distanceTo(ray.origin)
+                if (distance < best) {
+                    best = distance
+                    nearest = target
+                }
             }
         }
-        if (nearest) {
-            this.onSelect(nearest)
+        return nearest
+    }
+    /** What a click lands on: a target, else the ground. */
+    select(x, y) {
+        const target = this.targetAt(x, y)
+        if (target) {
+            this.onSelect(target)
             return
         }
-        if (ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) this.onGround([hit.x, hit.z])
+        const hit = this.ray(x, y).intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3())
+        if (hit) this.onGround([hit.x, hit.z])
     }
 
     dispose() {

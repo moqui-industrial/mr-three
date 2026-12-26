@@ -11,155 +11,306 @@
  * along with this software (see the LICENSE.md file). If not, see
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
-// The spike's town as arrays: what each building of town.mjs is built from, where its door, its name and its box are, and the
-// districts merged to a draw call each. A building that cannot be built is reported by name and stands as a plain block.
+// The town as arrays, from its layout (layout.mjs) and the state of each door: what each building is built from, what stands in the
+// streets and gardens, and what of it moves. A thing that cannot be built is reported by its id and the rest go on; a building
+// that cannot stands as a plain block.
+import {buildCeiba, buildForum} from "./forum.mjs"
 import {buildHouse} from "./house.mjs"
+import {EMBLEMS, buildBarn, buildClockHouse, buildEmblem, buildGatehouse, buildMill} from "./landmarks.mjs"
+import {TURN} from "./layout.mjs"
+import {buildMarketHall} from "./market.mjs"
 import {mergeParts, meshOf, randomOf} from "./mesh.mjs"
-import {EXTENT, HOUSES, RIVER, RIVER_WIDTH, SQUARE, STREETS, STREET_WIDTH} from "./town.mjs"
-import {buildGround} from "./ground.mjs"
+import {buildBench, buildCart, buildFlowerbed, buildHedge, buildLantern, drawBed} from "./nature.mjs"
+import {
+    bollardAt,
+    buildBoat,
+    buildFingerpost,
+    buildFountain,
+    buildGarden,
+    buildGoods,
+    buildMapTable,
+    buildNoticeBoard,
+    buildPlanter,
+    buildSwallow,
+    buildWorksWall,
+    drawBasket
+} from "./street.mjs"
+import {YARDS, drawTrade, hasTrade} from "./trades.mjs"
 
-const block = (width, height, depth, role = "limewash") => ({
-    ...meshOf(mesh => mesh.box(0, 0, 0, width, height, depth, [role, 4])),
-    footprint: [width, depth],
-    door: {at: [0, 0, depth / 2], width: 1.2, height: 2.3}
+/** How wide a tower of the gate is, which the camera and a person keep out of. */
+export const GATE_TOWER = 2
+
+/** The buildings of a kind of their own, from the layout's house and what every builder is told. */
+const KINDS = {
+    barn: ({size}, more) => buildBarn({width: size[0], depth: size[1], ...more}),
+    clockhouse: ({size}, more) => buildClockHouse({width: size[0], depth: size[1], ...more}),
+    gatehouse: ({gate, size}, more) =>
+        buildGatehouse({gap: gate, tower: GATE_TOWER, wall: (size[0] - gate) / 2 - GATE_TOWER, height: 2.3, ...more}),
+    mill: ({size}, more) => buildMill({width: size[0], depth: size[1], ...more}),
+    market: ({size}, more) => buildMarketHall({width: size[0], depth: size[1], ...more}),
+    forum: (_, more) => buildForum(more)
+}
+
+const block = ([width, depth], height = 5) => ({
+    ...meshOf(mesh => mesh.box(0, 0, 0, width, height, depth, ["limewash", 4])),
+    footprint: [width, depth]
 })
 
-/** What of a landmark moves, each with its place in the building: the hoist's sling on its rope, the wheel, the clock's hands. */
-export function movingParts(built) {
-    const parts = [],
-        add = (name, mesh, at, more = {}) => {
-            if (mesh && at) parts.push({name, mesh, at, ...more})
-        }
-    const {slingAt, wheelAt, hands} = built
-    // the sling hangs two metres below its pulley until a reading sets it
-    if (built.sling && slingAt) {
-        const drop = Math.min(2, built.travel || 2)
-        add("rope", built.rope, slingAt, {stretch: drop})
-        add("sling", built.sling, [slingAt[0], slingAt[1] - drop, slingAt[2]])
+/** A place of a building's own in the town: turned about y and moved to where the building stands. */
+export const placed = ({at, turn}, [x, y, z]) => {
+    const [sin, cos] = [Math.sin(turn), Math.cos(turn)]
+    return [at[0] + x * cos + z * sin, y, at[1] - x * sin + z * cos]
+}
+
+/** What a building of the layout is before anything of its trade is set on it, as its builder returns it. */
+export function structureOf(house, more = {}) {
+    const {kind, ...build} = house.build || {}
+    if (kind && !KINDS[kind]) throw new Error(`there is no building of kind ${kind}`)
+    if (kind) return KINDS[kind](house, {seed: house.number, ...more})
+    return buildHouse({seed: house.number, width: house.size[0], depth: house.size[1], ...build, ...more})
+}
+
+/**
+ * A building of the layout about its own middle, its front to +z: {mesh, moving, top, door, casts}. door: open, shuttered or none; plain: the
+ * cheap one that stands until the whole one is built. moving: [{name, mesh, at}], in the building's own frame. casts: from which of the
+ * mesh's triangles on it throws a shadow; what comes before is too fine or too low to be seen in one, and the plain building's stands for it.
+ */
+export function buildBuilding(house, {door = "open", plain = false, report = () => {}} = {}) {
+    const {kind} = house.build || {}
+    let built = null
+    try {
+        built = structureOf(house, {doorState: door === "shuttered" ? "shuttered" : "open", plain})
+    } catch (err) {
+        report(house.id, err)
+        built = block(house.size)
     }
-    add("wheel", built.wheel, wheelAt)
-    // one pair of hands for each face, turned to it
-    if (hands)
-        for (const face of built.faces || [])
-            for (const name of ["hour", "minute"]) add(name, hands[name], face.at, {face: face.angle ?? face.turn ?? 0})
+    const moving = movingParts(built)
+    let [mesh, casts] = [built, built.triangles]
+    if (!plain)
+        try {
+            const {emblem} = house
+            const random = randomOf(`${house.id} front`)
+            const before = meshOf(whole => {
+                whole.append(built)
+                if (!kind || kind === "mill") whole.group(() => drawFront(whole, randomOf(`${house.id} beds`), built, house))
+            })
+            mesh = meshOf(whole => {
+                whole.append(before)
+                if (hasTrade(emblem)) whole.group(() => drawTrade(whole, random, emblem, built, house, moving))
+                else if (built.emblemAt && EMBLEMS.includes(emblem) && !kind)
+                    whole.at(...built.emblemAt, 0, () => whole.append(buildEmblem(emblem)))
+            })
+            casts = before.triangles
+        } catch (err) {
+            report(`${house.id} ${house.emblem}`, err)
+        }
+    return {mesh, moving, top: mesh.bounds.max[1], door: built.door, casts}
+}
+
+/** Beds of flowers along a front, beside the door, where the trade has set nothing out. */
+function drawFront(mesh, random, {door, footprint: [width, depth]}, {emblem, district}) {
+    if (district === "works") return
+    const sides = YARDS[emblem] ? [1] : [-1, 1]
+    for (const way of sides) {
+        const [from, to] = [door.width / 2 + 0.55, width / 2 - way * door.at[0] - 0.25]
+        const long = to - from
+        if (long < 1.1) continue
+        const x = door.at[0] + way * (from + long / 2)
+        mesh.at(x, 0, depth / 2 + 0.46, 0, () => drawBed(mesh, random, {width: long, depth: 0.7, flowers: random.pick(["paper", "clothRed", "ochre", "paper"])})) // prettier-ignore
+    }
+}
+
+/** What of a building moves, each with its place in it: the hoist's sling on its rope, the wheel, and the clock's hands. */
+function movingParts({sling, rope, slingAt, travel = 2, wheel, wheelAt, hands, faces = []}) {
+    const parts = []
+    if (sling) parts.push({name: "sling", at: slingAt, rope, mesh: sling, drop: Math.min(2.4, travel)})
+    if (wheel) parts.push({name: "wheel", mesh: wheel, at: wheelAt})
+    if (hands) parts.push({name: "hands", hands, faces, at: [0, 0, 0]})
     return parts
 }
 
-/** landmarks and nature: the modules of those names, or null while the spike runs without them. */
-export function buildTown({
-    landmarks = null,
-    nature = null,
-    report = (id, err) => console.error(`Village: ${id} was not built`, err)
-} = {}) {
-    const districts = new Map(),
-        houses = [],
-        moving = []
-    const put = (district, part) => {
-        if (!districts.has(district)) districts.set(district, [])
-        districts.get(district).push(part)
-    }
-    const kinds = landmarks
-        ? {
-              barn: landmarks.buildBarn,
-              clockhouse: landmarks.buildClockHouse,
-              gatehouse: landmarks.buildGatehouse,
-              mill: landmarks.buildMill
-          }
-        : {}
-    for (const house of HOUSES) {
-        const {kind, slate, emblem, ...spec} = house.build
-        let built = null
-        try {
-            built = kind
-                ? kinds[kind]
-                    ? kinds[kind]({seed: house.number})
-                    : block(kind === "gatehouse" ? 5 : 8, kind === "clockhouse" ? 14 : 6, 6)
-                : buildHouse({seed: house.number, ...(slate ? {roofRole: "roofSlate"} : {}), ...spec})
-        } catch (err) {
-            report(house.id, err)
-        }
-        if (!built) built = block(7, 5, 5)
-        const at = [house.at[0], 0, house.at[1]],
-            sin = Math.sin(house.turn),
-            cos = Math.cos(house.turn)
-        const placed = ([x, y, z]) => [at[0] + x * cos + z * sin, y, at[2] - x * sin + z * cos]
-        put(house.district, {mesh: built, at, turn: house.turn})
-        for (const part of movingParts(built)) moving.push({house: house.id, ...part, at: placed(part.at), turn: house.turn})
-        if (emblem && landmarks && landmarks.buildEmblem && built.emblemAt) {
-            try {
-                put(house.district, {mesh: landmarks.buildEmblem(emblem), at: placed(built.emblemAt), turn: house.turn})
-            } catch (err) {
-                report(house.id + " emblem " + emblem, err)
-            }
-        }
-        const [width, depth] = built.footprint || [7, 5],
-            half = [
-                (Math.abs(cos) * width) / 2 + (Math.abs(sin) * depth) / 2,
-                (Math.abs(sin) * width) / 2 + (Math.abs(cos) * depth) / 2
-            ]
-        const top = built.bounds.max[1],
-            door = placed(built.door ? built.door.at : [0, 0, depth / 2])
-        // the way out of its door, which on the barn is not the front with the hoist
-        const [outX, , outZ] = (built.door && built.door.facing) || [0, 0, 1],
-            out = house.turn + Math.atan2(outX, outZ)
-        houses.push({
-            ...house,
-            footprint: [width, depth],
-            top,
-            triangles: built.triangles,
-            door,
-            out,
-            step: [door[0] + Math.sin(out) * 1.5, door[2] + Math.cos(out) * 1.5],
-            box: {min: [at[0] - half[0], 0, at[2] - half[1]], max: [at[0] + half[0], top, at[2] + half[1]]},
-            nameAt: [at[0], top + 0.9, at[2]]
-        })
-    }
-    const ground = buildGround({
-        extent: EXTENT,
-        streets: STREETS,
-        streetWidth: STREET_WIDTH,
-        square: SQUARE,
-        river: RIVER,
-        riverWidth: RIVER_WIDTH
-    })
-    const merged = [...districts].map(([id, parts]) => ({id, mesh: mergeParts(parts)}))
-    return {ground, districts: merged, houses, moving, trees: nature ? placeTrees(houses, moving) : []}
+// ---- the streets ----
+
+const turnOf = ({face = "south"}) => TURN[face] ?? 0
+/** A size on the ground is given from west to east and from north to south; what faces east or west has its length along z. */
+const longOf = ({size, face = "south"}) => (face === "east" || face === "west" ? size[1] : size[0])
+
+/** What an object of the layout is, by its kind: its arrays, its front to +z. */
+const OBJECTS = {
+    fountain: ({seed}) => buildFountain({seed}),
+    "map-table": ({seed}) => buildMapTable({seed}),
+    swallow: () => buildSwallow(),
+    "notice-board": ({seed}) => buildNoticeBoard({seed}),
+    cart: ({seed, load}) => buildCart({seed, ...(load ? {load} : {})}),
+    bench: object => buildBench({seed: object.seed, width: longOf(object), stone: object.stone}),
+    lantern: () => buildLantern(),
+    crates: ({seed}) => buildGoods({kind: "crates", seed}),
+    barrels: ({seed}) => buildGoods({kind: "barrels", seed}),
+    sacks: ({seed}) => buildGoods({kind: "sacks", seed}),
+    planter: ({seed, flowers}) => buildPlanter({seed, flowers}),
+    hedge: object =>
+        buildHedge({seed: object.seed, length: longOf(object), height: object.height ?? 0.95, depth: Math.min(...object.size)}),
+    bed: object => buildFlowerbed({seed: object.seed, width: longOf(object), depth: Math.min(...object.size)}),
+    boat: ({seed}) => buildBoat({seed}),
+    bollard: () => meshOf(mesh => bollardAt(mesh, 0, 0, 0)),
+    fingerpost: () => buildFingerpost()
 }
 
-/** Where the trees stand: scattered with a fixed seed, off the streets, the square, the water and the houses, and out of the view of
- *  each door and of each part that moves, on both of a building's fronts. */
-export function placeTrees(houses, moving = [], count = 90, seed = 11) {
-    const random = randomOf(seed),
-        out = []
-    const views = [
-        ...houses.map(({step, out}) => ({at: step, turn: out})),
-        ...moving.map(({at, turn}) => ({at: [at[0], at[2]], turn}))
-    ].flatMap(({at, turn}) => [0, 4, 8].map(far => [at[0] + Math.sin(turn) * far, at[1] + Math.cos(turn) * far]))
-    const near = ([x, z], line, reach) =>
-        line.some((point, at) => {
-            if (!at) return false
-            const [ax, az] = line[at - 1],
-                dx = point[0] - ax,
-                dz = point[1] - az,
-                squared = dx * dx + dz * dz || 1
-            const part = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / squared))
-            return Math.hypot(x - ax - dx * part, z - az - dz * part) < reach
+/** The great tree over the forum, which is no part of the streets' arrays, as its leaves have a tree's colors: {mesh, places}, or null. */
+export function greatTree(town) {
+    const tree = (town.objects || []).find(({kind}) => kind === "ceiba")
+    return tree ? {mesh: buildCeiba({seed: tree.id}), places: [{at: tree.at, turn: 1.15}]} : null
+}
+
+/** Every thing of the streets and gardens that does not move and is no building, as [{id, kind, x, build() → {mesh, at, turn, caster}}]. doors: a
+ *  Map of the state of each house's door. caster, where there is one, is a simpler mesh that throws the thing's shadow. */
+export function streetParts(town, doors) {
+    const parts = []
+    const isOpen = id => doors.get(id) === "open"
+    ;(town.objects || []).forEach((object, index) => {
+        if (!OBJECTS[object.kind]) return
+        const {id, kind, at} = object
+        parts.push({
+            id,
+            kind,
+            x: at[0],
+            build: () => ({
+                mesh: OBJECTS[kind]({...object, seed: `${id} ${index}`}),
+                at: [at[0], object.y ?? 0, at[1]],
+                turn: object.turn ?? turnOf(object)
+            })
         })
-    const [cx, cz] = [(EXTENT.min[0] + EXTENT.max[0]) / 2, (EXTENT.min[1] + EXTENT.max[1]) / 2]
-    for (let tries = 0; tries < count * 30 && out.length < count; tries++) {
-        const at = [cx + random.around(0, 80), cz + random.around(0, 68)]
-        if (
-            houses.some(
-                ({box}) =>
-                    at[0] > box.min[0] - 2.6 && at[0] < box.max[0] + 2.6 && at[1] > box.min[2] - 2.6 && at[1] < box.max[2] + 2.6
-            )
-        )
-            continue
-        if (STREETS.some(line => near(at, line, STREET_WIDTH / 2 + 1.8)) || near(at, RIVER, RIVER_WIDTH / 2 + 2)) continue
-        if (views.some(([x, z]) => Math.hypot(x - at[0], z - at[1]) < 5)) continue
-        if (at[0] > -12 && at[0] < 13 && at[1] > -1 && at[1] < 21) continue
-        if (out.some(other => Math.hypot(other.at[0] - at[0], other.at[1] - at[1]) < 3.4)) continue
-        out.push({at, turn: random.around(0, Math.PI), size: 1 + random.around(0, 0.22)})
+    })
+    // a lot is a kitchen garden, and so is the place of a house that is not there
+    const gardens = [...town.lots, ...town.houses.filter(({id}) => doors.get(id) === "garden")]
+    gardens.forEach(({id, at, size, turn}, index) =>
+        parts.push({
+            id: `garden ${id}`,
+            kind: "garden",
+            x: at[0],
+            build: () => {
+                const spec = {width: size[0], depth: size[1], seed: index + 1}
+                return {mesh: buildGarden(spec), caster: buildGarden({...spec, plain: true}), at: [at[0], 0, at[1]], turn}
+            }
+        })
+    )
+    for (const {id, line, height, arches = [], houses = []} of town.walls || []) {
+        const [[x0, z0], [x1, z1]] = [line[0], line.at(-1)]
+        const upright = Math.abs(x1 - x0) < Math.abs(z1 - z0)
+        const [from, to] = upright ? [z0, z1] : [x0, x1]
+        parts.push({
+            id,
+            kind: "wall",
+            x: x0,
+            build: () => ({
+                mesh: buildWorksWall({
+                    // seen from the east, which is the town's side, the south is on the left
+                    from: upright ? -to : from,
+                    to: upright ? -from : to,
+                    height,
+                    arches: arches.map(({at, width}) => ({x: upright ? -at[1] : at[0], width})).sort((a, b) => a.x - b.x),
+                    shut: houses.length > 0 && !houses.some(isOpen),
+                    seed: id
+                }),
+                at: [upright ? x0 : 0, 0, upright ? 0 : z0],
+                turn: upright ? Math.PI / 2 : 0
+            })
+        })
     }
-    return out
+    return parts
+}
+
+/** The parts of the streets joined to a few meshes, by where they stand, so that what is behind the camera is not drawn, as [{mesh, casts,
+ *  caster}]: a mesh throws its shadow itself from the triangle `casts` on, and the caster, or null, throws that of what comes before. */
+export function mergeStreets(parts, report = () => {}, cuts = [-30, 13]) {
+    const groups = cuts.concat(Infinity).map(() => [])
+    for (const {id, x, build} of parts)
+        try {
+            groups[cuts.filter(cut => x > cut).length].push(build())
+        } catch (err) {
+            report(id, err)
+        }
+    return groups
+        .filter(group => group.length)
+        .map(group => {
+            const [simpler, others] = [true, false].map(is => group.filter(({caster}) => !!caster === is))
+            return {
+                mesh: mergeParts([...simpler, ...others]),
+                casts: simpler.reduce((sum, {mesh}) => sum + mesh.triangles, 0),
+                caster: simpler.length ? mergeParts(simpler.map(({caster, ...place}) => ({...place, mesh: caster}))) : null
+            }
+        })
+}
+
+/** What a house sets out on the ground before it, as [{id, at, size}]: the layout has each as an object of kind "yard", so that nobody
+ *  walks through it and no tree stands there. */
+export function yardsOf(town) {
+    return town.houses
+        .filter(({emblem}) => YARDS[emblem])
+        .map(house => {
+            const {at, size} = YARDS[house.emblem](house.size)
+            const [x, , z] = placed(house, [at[0], 0, at[1]])
+            const side = Math.abs(Math.sin(house.turn)) > 0.5
+            return {id: `${house.id} yard`, at: [x, z], size: side ? [size[1], size[0]] : size}
+        })
+}
+
+/** Where light falls in the evening: under each lantern, before each open door, and in the arches while they are open. */
+export function lightsOf(town, doors) {
+    const lights = []
+    for (const {kind, at, ...object} of town.objects || [])
+        if (kind === "lantern") {
+            const turn = object.turn ?? turnOf(object)
+            lights.push({at: [at[0] + Math.cos(turn) * 0.5, at[1] - Math.sin(turn) * 0.5], reach: 4.6, solid: 0.6})
+        }
+    for (const {id, doorAt, out, app, ahead = 0} of town.houses)
+        if (app && doors.get(id) === "open")
+            lights.push({
+                at: [doorAt[0] + Math.sin(out) * (1.3 + ahead), doorAt[1] + Math.cos(out) * (1.3 + ahead)],
+                reach: 3,
+                solid: 0.5
+            })
+    for (const {arches = [], houses = []} of town.walls || [])
+        if (!houses.length || houses.some(id => doors.get(id) === "open"))
+            for (const {at} of arches) lights.push({at, reach: 4, solid: 0.45})
+    return lights
+}
+
+// ---- what waits ----
+
+/** The baskets at the doors, one set of arrays, or null when nothing waits anywhere. marks: markOf's answer (map.mjs) by house. */
+export function buildBaskets(town, marks) {
+    const mesh = meshOf(whole => {
+        for (const {id, number, doorAt, out, ahead = 0} of town.houses) {
+            const mark = marks.get(id)
+            if (!mark || !(mark.count || mark.failed)) continue
+            const [sin, cos] = [Math.sin(out), Math.cos(out)]
+            // in front of the bed of flowers, beside the way to the door
+            const [far, side] = [1.32 + Math.min(ahead, 1), 1.18]
+            whole.at(doorAt[0] + sin * far + cos * side, 0, doorAt[1] + cos * far - sin * side, out + 0.25, () => {
+                whole.scale(1.15)
+                drawBasket(whole, mark, number)
+            })
+        }
+    })
+    return mesh.triangles ? mesh : null
+}
+
+/** The load of the barn's sling: nothing at zero or without a reading, a crate to 4, two to 19, then three; its foot is the pan. */
+export function buildLoad(waiting) {
+    const crates = !(waiting > 0) ? 0 : waiting < 5 ? 1 : waiting < 20 ? 2 : 3
+    if (!crates) return null
+    return meshOf(mesh => {
+        const at = [
+            [-0.24, 0, 0.05, 0.62, 0.1],
+            [0.32, 0, -0.12, 0.5, 0.5],
+            [-0.04, 0.5, 0, 0.5, -0.3]
+        ]
+        at.slice(0, crates).forEach(([x, y, z, size, turn], index) =>
+            mesh.at(x, y, z, turn, () => {
+                mesh.box(0, 0, 0, size, size * 0.8, size * 0.85, ["straw", 4 + index * 0.5], {skip: "bottom"})
+                for (const level of [0.05, 0.6]) mesh.box(0, size * level, 0, size + 0.04, size * 0.14, size * 0.85 + 0.04, ["oakDark", 5], {skip: "bottom"}) // prettier-ignore
+            })
+        )
+    })
 }

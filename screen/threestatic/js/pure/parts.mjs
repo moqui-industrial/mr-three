@@ -13,7 +13,7 @@
  */
 // The parts walls are made of: masonry, quoins, timber frames, windows, doors, chimneys. Each is drawn in the frame of
 // a wall: x along it, y up from the ground, z outward from its face. house.mjs and landmarks.mjs put them together.
-import {BASE_SHADE} from "./palette.mjs"
+import {BASE_SHADE, PANE} from "./palette.mjs"
 
 const SIDES = {front: 0, right: Math.PI / 2, back: Math.PI, left: -Math.PI / 2}
 /** The length of a wall of a width by depth building, on one of its sides. */
@@ -32,15 +32,22 @@ const meets = (box, list, margin = 0) =>
             box.x0 < other.x1 + margin && box.x1 > other.x0 - margin && box.y0 < other.y1 + margin && box.y1 > other.y0 - margin
     )
 
+/** A piece of wall facing +z that is darker at the ground, where it is damp, and under the eaves at `top`, where little light comes. */
+export function wallPanel(mesh, x0, x1, y0, y1, [role, shade], top = y1) {
+    const tone = y => shade - 0.9 * Math.max(0, 1 - y / 0.7) - 0.7 * Math.max(0, 1 - (top - y) / 0.8)
+    const cuts = [y0, ...[0.7, top - 0.8].filter(y => y > y0 + 0.05 && y < y1 - 0.05), y1]
+    for (let at = 1; at < cuts.length; at++) mesh.panel(x0, x1, cuts[at - 1], cuts[at], 0, [role, ([, y]) => tone(y)])
+}
+
 /** A wall's face with real holes: `open` holds upright gaps {x0, x1, y1} from the ground, in order from the left. */
 export function wallFace(mesh, x0, x1, y1, paint, open = []) {
     let from = x0
     for (const gap of open) {
-        if (gap.x0 > from) mesh.panel(from, gap.x0, 0, y1, 0, paint)
-        mesh.panel(gap.x0, gap.x1, gap.y1, y1, 0, paint)
+        if (gap.x0 > from) wallPanel(mesh, from, gap.x0, 0, y1, paint)
+        wallPanel(mesh, gap.x0, gap.x1, gap.y1, y1, paint)
         from = gap.x1
     }
-    if (x1 > from) mesh.panel(from, x1, 0, y1, 0, paint)
+    if (x1 > from) wallPanel(mesh, from, x1, 0, y1, paint)
 }
 
 /**
@@ -214,7 +221,8 @@ function jamb(mesh, random, x, way, y0, y1, {role, width, deep, blocks}) {
 /**
  * A window with its middle at x and its opening from y up.
  * plan: {width, height, role (of the surround), full (toothed stones and fine bars), shutters (their width, or 0),
- * shutterRole, bars [across, up], flat (panels only, for a wall nobody comes near)}. Returns the rectangle it covers.
+ * shutterRole, bars [across, up], flat (panels only, for a wall nobody comes near), closed (its shutters lie over the glass, and no
+ * light is behind them)}. Returns the rectangle it covers.
  */
 export function windowAt(mesh, random, x, y, plan) {
     const {
@@ -224,6 +232,7 @@ export function windowAt(mesh, random, x, y, plan) {
         full = true,
         shutters = 0,
         shutterRole = "doorBlue",
+        closed = false,
         bars = full ? [2, 3] : [2, 2]
     } = plan
     const [half, edge, deep] = [width / 2, 0.13, 0.11]
@@ -232,10 +241,9 @@ export function windowAt(mesh, random, x, y, plan) {
     if (plan.flat) {
         mesh.group(() => {
             mesh.translate(x, y, 0)
-            mesh.panel(-half - edge, half + edge, -0.14, height + 0.18, 0.03, [role, 4]).panel(-half, half, 0, height, 0.042, [
-                "ink",
-                5
-            ])
+            mesh.panel(-half - edge, half + edge, -0.14, height + 0.18, 0.03, [role, 4])
+            mesh.panel(-half, half, 0, height, 0.042, closed ? [shutterRole, 3.4] : PANE)
+            if (closed) return
             mesh.panel(-0.03, 0.03, 0, height, 0.056, "paper").panel(
                 -half,
                 half,
@@ -253,19 +261,32 @@ export function windowAt(mesh, random, x, y, plan) {
     }
     mesh.group(() => {
         mesh.translate(x, y, 0)
-        mesh.panel(-half, half, 0, height, 0.025, ["ink", 5])
-        // The sash: a cream rim and thin bars, each a strip in front of the glass.
-        const sash = ["paper", 4]
-        const [rim, thin] = [0.065, 0.045]
-        mesh.panel(-half, half, 0, rim, 0.05, sash).panel(-half, half, height - rim, height, 0.05, sash)
-        mesh.panel(-half, -half + rim, rim, height - rim, 0.05, sash).panel(half - rim, half, rim, height - rim, 0.05, sash)
-        for (let bar = 1; bar < bars[0]; bar++) {
-            const at = -half + (width * bar) / bars[0]
-            mesh.panel(at - thin / 2, at + thin / 2, rim, height - rim, 0.045, sash)
-        }
-        for (let bar = 1; bar < bars[1]; bar++) {
-            const at = (height * bar) / bars[1]
-            mesh.panel(-half + rim, half - rim, at - thin / 2, at + thin / 2, 0.047, sash)
+        if (closed) {
+            // Two leaves of boards with a rail across each, shut over the glass.
+            for (const [left, right] of [
+                [-half, -0.012],
+                [0.012, half]
+            ]) {
+                mesh.planks(left, right, 0, height, 0.05, 2, [shutterRole, 3.6], random)
+                for (const level of [0.16, height - 0.26])
+                    mesh.panel(left + 0.03, right - 0.03, level, level + 0.1, 0.07, [shutterRole, 4.6])
+            }
+            mesh.panel(-0.012, 0.012, 0, height, 0.03, ["ink", 3])
+        } else {
+            mesh.panel(-half, half, 0, height, 0.025, PANE)
+            // The sash: a cream rim and thin bars, each a strip in front of the glass.
+            const sash = ["paper", 4]
+            const [rim, thin] = [0.065, 0.045]
+            mesh.panel(-half, half, 0, rim, 0.05, sash).panel(-half, half, height - rim, height, 0.05, sash)
+            mesh.panel(-half, -half + rim, rim, height - rim, 0.05, sash).panel(half - rim, half, rim, height - rim, 0.05, sash)
+            for (let bar = 1; bar < bars[0]; bar++) {
+                const at = -half + (width * bar) / bars[0]
+                mesh.panel(at - thin / 2, at + thin / 2, rim, height - rim, 0.045, sash)
+            }
+            for (let bar = 1; bar < bars[1]; bar++) {
+                const at = (height * bar) / bars[1]
+                mesh.panel(-half + rim, half - rim, at - thin / 2, at + thin / 2, 0.047, sash)
+            }
         }
         const stone = {role, width: edge, deep, blocks: full ? 3 : 1}
         jamb(mesh, random, -half, -1, 0, height, stone)
@@ -281,7 +302,7 @@ export function windowAt(mesh, random, x, y, plan) {
             random,
             uneven: 0.012
         })
-        if (shutters) {
+        if (shutters && !closed) {
             for (const way of [-1, 1]) {
                 const middle = way * (half + edge + 0.03 + shutters / 2)
                 mesh.at(middle, 0.02, 0.07, way * 0.07, () => {
@@ -308,7 +329,7 @@ export const DOORS = {
 
 /**
  * A door with its middle at x and its foot at y. plan: {kind, width, height, state, role (surround), leafRole}.
- * A shuttered door is boarded over with a bar across, so it differs in shape and not only in color.
+ * A shuttered one is a plain door without a pane, a handle or its trade's color: quiet, and not barred.
  */
 export function doorAt(mesh, random, x, y, plan) {
     const {kind, width, height, state = "open", role = "ironstone", leafRole = "doorBlue", blocks = 4} = plan
@@ -328,8 +349,15 @@ export function doorAt(mesh, random, x, y, plan) {
                 : [[-half, half]]
         for (const [left, right] of leaves) {
             const count = Math.max(4, Math.round((right - left) / (arch ? 0.19 : 0.24)))
-            mesh.planks(left, right, 0, topAt, 0.03, count, [leafRole, 4.2], random)
-            if (state === "shuttered") continue
+            const shut = state === "shuttered"
+            mesh.planks(left, right, 0, topAt, 0.03, count, shut ? ["bark", 3.4] : [leafRole, 4.2], random)
+            if (shut) {
+                for (const level of [0.34, spring - 0.5])
+                    mesh.box((left + right) / 2, level, 0.045, right - left - 0.1, 0.15, 0.05, ["bark", 4.4], {
+                        skip: "back bottom"
+                    })
+                continue
+            }
             const middle = (left + right) / 2
             const wide = right - left - 0.08
             for (const level of [0.24, spring - 0.42]) {
@@ -342,28 +370,12 @@ export function doorAt(mesh, random, x, y, plan) {
                 })
             } else {
                 // A lit pane tells an open door from afar.
-                mesh.panel(middle - 0.2, middle + 0.2, height * 0.62, height * 0.62 + 0.36, 0.06, ["straw", 5])
+                mesh.panel(middle - 0.24, middle + 0.24, height * 0.62 - 0.04, height * 0.62 + 0.4, 0.052, [leafRole, 6])
+                mesh.panel(middle - 0.2, middle + 0.2, height * 0.62, height * 0.62 + 0.36, 0.06, PANE)
                 mesh.panel(middle - 0.02, middle + 0.02, height * 0.62, height * 0.62 + 0.36, 0.066, [leafRole, 4])
             }
             const knob = kind === "double" ? (left < 0 ? -0.1 : 0.1) : half - 0.17
             mesh.box(knob, 1.02, 0.07, 0.09, 0.12, 0.09, "brass", {skip: "back"})
-        }
-        if (state === "shuttered") {
-            const rows = 5
-            for (let row = 0; row < rows; row++) {
-                const [low, high] = [0.12 + ((spring - 0.2) * row) / rows, 0.12 + ((spring - 0.2) * (row + 1)) / rows]
-                mesh.box(
-                    random.around(0, 0.02),
-                    low,
-                    0.07,
-                    width - 0.04,
-                    high - low - 0.05,
-                    0.07,
-                    ["oakDark", 4 + random.pick([-0.6, 0, 0.6, 1])],
-                    {skip: "back"}
-                )
-            }
-            mesh.box(0, spring * 0.5 - 0.09, 0.16, width + 0.1, 0.16, 0.1, "iron", {skip: "back"})
         }
         const stone = {role, width: 0.24, deep, blocks}
         jamb(mesh, random, -half, -1, 0, spring, stone)
@@ -409,8 +421,8 @@ export function counterAt(mesh, random, x, y, plan) {
         jamb(mesh, random, half, 1, 0, height, stone)
         mesh.box(0, height, deep / 2 + 0.01, width + 0.62, 0.27, deep + 0.03, [leafRole, 4], {skip: "back"})
         if (state === "shuttered") {
-            mesh.planks(-half, half, 0, height, 0.02, Math.round(width / 0.26), [leafRole, 3.6], random)
-            for (const level of [0.5, height - 0.6]) mesh.box(0, level, 0.05, width, 0.16, 0.08, "iron", {skip: "back"})
+            mesh.planks(-half, half, 0, height, 0.02, Math.round(width / 0.26), ["bark", 3.6], random)
+            for (const level of [0.5, height - 0.6]) mesh.box(0, level, 0.05, width, 0.16, 0.08, ["bark", 4.6], {skip: "back"})
             return
         }
         // The room: its inner faces only.

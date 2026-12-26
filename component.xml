@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- IronStone THREE: the town of Millrace as a second way into the apps, so far its map and directory and a trial walk
+<!-- IronStone THREE: the town of Millrace as a second way into the apps, its map, its directory and the town in 3D
     (plan/impl-initial.md), and a viewer of boxes. It decorates the IronStone BOSS apps (screen-extend/mr-boss); data/ also loads
     plan/ as a Knowledge space in a development runtime -->
 <component xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-moqui-conf.xsd"

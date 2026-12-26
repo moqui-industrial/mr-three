@@ -1,0 +1,527 @@
+// What lies over the town in 3D: the rules of where a name goes, which way a place is and what the small map shows (js/pure/places.mjs,
+// minimap.mjs), and the town's page (screen/village/Town.qvue) mounted once over a stand-in of the village with the same shape as
+// js/village.mjs makes: no engine, no WebGL and no server. With --param shots=true it saves pictures of the page.
+const AT = "/files/component/mr-three/"
+let page
+spec({
+    server: false,
+    timeout: 60,
+    setupSpec() {
+        page = browser.newPage({viewport: {width: 1280, height: 800}})
+        page.setContent(`<!doctype html><html><head><link rel="stylesheet" href="/libs/quasar/quasar.prod.css">
+            <link rel="stylesheet" href="/libs/material-symbols/outlined.css"><link rel="stylesheet" href="/css/WebrootVue.qvt.css"><link rel="stylesheet" href="${AT}screen/threestatic/css/three-world.css"></head>
+            <body class="m-three-on m-three-town" style="margin:0;background:#a0b174"><main class="q-page m-layout-page"><div id="app"></div></main></body></html>`)
+        for (const src of [
+            "/libs/vue/vue.global.prod.js",
+            "/libs/quasar/quasar.umd.prod.js",
+            "/js/MoquiLib.js",
+            "/js/MoquiL10n.js",
+            "/js/WebrootVue.qvt.js"
+        ])
+            page.addScript(src)
+        page.evaluate(async at => {
+            const js = at + "screen/threestatic/js/pure/"
+            const [places, minimap, layout] = await Promise.all(
+                ["places", "minimap", "layout"].map(name => import(js + name + ".mjs"))
+            )
+            const read = async path => (await fetch(at + path)).text()
+            const plan = JSON.parse(await read("mod/millrace/world/exterior.json")),
+                {roles} = JSON.parse(await read("screen/threestatic/kits/palette.json")),
+                town = layout.readLayout(plan)
+            // the works are closed as one, and the Survey loft is not there
+            const open = plan.houses
+                    .filter(({id, app, district}) => app && district !== "works" && !["seal", "survey"].includes(id))
+                    .map(({id}) => id),
+                view = {
+                    title: plan.title,
+                    layout: plan,
+                    roles,
+                    names: "both",
+                    choices: {view: "map", hud: "full", still: false, walk: false, turns: false},
+                    districts: plan.districts,
+                    houses: plan.houses.map(({id, title, app, district}) =>
+                        id === "survey"
+                            ? {id, district, door: "garden"}
+                            : {
+                                  id,
+                                  title,
+                                  district,
+                                  door: !app ? "none" : open.includes(id) ? "open" : "shuttered",
+                                  ...(app && {appTitle: app}),
+                                  ...(open.includes(id) && {path: app})
+                              }
+                    ),
+                    mapsPath: "maps",
+                    otherApps: []
+                }
+            Object.assign(window, {places, minimap, layout, read, at, town, view})
+        }, AT)
+    }
+})
+
+feature(
+    "names in the window cover neither each other nor what lies over the town, hold still, and what is open comes before what is closed",
+    {
+        when() {
+            return page.evaluate(() => {
+                const {arrange} = places,
+                    size = {width: 1000, height: 600},
+                    covers = [{x: 780, y: 0, width: 220, height: 240}]
+                const name = (id, x, y, more = {}) => ({id, x, y, before: true, far: 20, door: "open", kind: "house", width: 120, height: 40, ...more}) // prettier-ignore
+                const meets = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+                const crowd = Array.from(
+                    {length: 24},
+                    (_, at) =>
+                name("n" + at, 60 + ((at * 137) % 900), 60 + ((at * 83) % 500), {far: 5 + at * 3, waits: at % 3, door: at % 5 ? "open" : "shuttered"}) // prettier-ignore
+                )
+                const faults = []
+                let was = {}
+                for (let step = 0; step < 12; step++) {
+                    const items = crowd.map(item => ({...item, x: item.x + step * 3, asked: item.id === "n23"})),
+                        now = arrange(items, size, {covers, most: 8, was}),
+                        rooms = items
+                            .filter(({id}) => now[id].form !== "out")
+                            .map(({id, width, height, waits}) => {
+                                const {form, x, y} = now[id],
+                                    side = waits ? 24 : 12
+                                return form === "full" ? {id, x: x - width / 2, y: y - height, width, height} : {id, x: x - side / 2, y: y - side / 2, width: side, height: side} // prettier-ignore
+                            })
+                    for (const room of rooms) {
+                        if (covers.some(cover => meets(room, cover))) faults.push(`${room.id} is under a cover`)
+                        if (room.x < 0 || room.y < 0 || room.x + room.width > 1000 || room.y + room.height > 600)
+                            faults.push(`${room.id} is cut off`)
+                        for (const other of rooms)
+                            if (room.id < other.id && meets(room, other)) faults.push(`${room.id} covers ${other.id}`)
+                    }
+                    const full = Object.values(now).filter(({form}) => form === "full").length
+                    if (full > 9) faults.push(`${full} names`)
+                    if (now.n23.form !== "full") faults.push("the one asked for is not there")
+                    was = now
+                }
+                const forms = items => {
+                    const now = arrange(items, size, {covers})
+                    return items.map(({id}) => now[id].form).join(" ")
+                }
+                return {
+                    faults,
+                    // the nearer one has the room, and the other keeps its number; from afar only what is open is told, and nothing behind the camera
+                    near: forms([name("far", 505, 330, {far: 40, waits: 3, width: 500, height: 200}), name("near", 500, 300, {far: 10, width: 500, height: 200})]), // prettier-ignore
+                    told: forms([name("shut", 200, 300, {door: "shuttered", far: 60}), name("bird", 500, 300, {kind: "thing", door: "none", far: 20}), name("behind", 300, 100, {before: false})]), // prettier-ignore
+                    // a closed house has no room that an open one further off wants
+                    open: forms([name("shut", 500, 300, {door: "shuttered", far: 5, width: 500, height: 200}), name("open", 505, 330, {far: 60, width: 500, height: 200})]), // prettier-ignore
+                    // a house whose roof is over the window has its name at the edge, one that is over it as a whole has none
+                    edge: forms([name("near", 200, -90, {foot: 300}), name("above", 500, -90, {foot: -10})]),
+                    // where the person turned away from it, not even the house they are at
+                    turned: forms([name("back", 500, 300, {before: false, here: true, far: 1})])
+                }
+            })
+        },
+        then({faults, near, told, open, edge, turned}) {
+            assert.deepEqual(faults, [])
+            near == "dot full"
+            told == "out out out"
+            open == "out full"
+            edge == "full out"
+            turned == "out"
+        }
+    }
+)
+
+feature("a way is said as the view looks, the place line leads there, and the small map and the town lead to each other", {
+    when() {
+        return page.evaluate(() => {
+            const {wayTo, saidMetres, placesOf, placeLine, marksOf, spotOf, nearestFirst} = places,
+                {frameAt, pickedAt} = minimap
+            const all = placesOf(town, view),
+                line = state => placeLine(town, view, state, all).map(({texts, to}) => texts.join("/") + (to ? "" : "."))
+            const frames = [0, 40].flatMap(reach => [false, true].map(turns => frameAt(town, {at: [5, 12], yaw: 1.1, size: 200, reach, turns}))) // prettier-ignore
+            const back = frames
+                .map(({toPixel, toTown}) => toTown(toPixel([20, -7])))
+                .map(([x, z]) => Math.hypot(x - 20, z + 7) < 1e-9)
+            const turned = frameAt(town, {at: [0, 0], yaw: Math.PI / 2, size: 200, reach: 40, turns: true}),
+                whole = frames[0],
+                grid = layout.walkGrid(town)
+            return {
+                // a yaw of 0 looks north, a quarter turn west
+                ways: [wayTo([0, 0], 0, [0, -10]), wayTo([0, 0], 0, [10, -10]), wayTo([0, 0], Math.PI / 2, [-10, 0]), wayTo([0, 0], 0, [-10, 1]), wayTo([0, 0], 0, [0, 9])].map(({way}) => way), // prettier-ignore
+                metres: [1, 7, 38, 58].map(saidMetres),
+                works: all.filter(({district}) => district === "works").map(({id, names, door}) => [id, names, door]),
+                gone: all.some(({id}) => id === "survey"),
+                lines: [line({house: "bargain", street: "quay-street", district: "market"}), line({street: "market-street", district: "square"}), line({street: "square", district: "square"})], // prettier-ignore
+                walked: view.districts.filter(({id}) => !grid.isFree(...grid.cellOf(spotOf(town, id)))),
+                marks: Object.entries(marksOf([{house: "barn", parcels: [{state: "ok", value: 3}]}, {house: "seal", parcels: [{state: "ok", value: 3}]}], view)).map(([id, {count}]) => id + count), // prettier-ignore
+                nearest: nearestFirst(all, [0, 42]).slice(0, 2).map(({id}) => id), // prettier-ignore
+                back,
+                ahead: turned.toPixel([-10, 0]).map(Math.round),
+                picks: [
+                    pickedAt(whole, all, whole.toPixel([39, -11])).place.id,
+                    !!pickedAt(whole, all, whole.toPixel([-20, 50])).place
+                ]
+            }
+        })
+    },
+    then({ways, metres, works, gone, lines, walked, marks, nearest, back, ahead, picks}) {
+        assert.deepEqual(ways, ["ahead", "ahead to the right", "ahead", "to the left", "behind"])
+        assert.deepEqual(metres, [0, 5, 40, 60])
+        assert.deepEqual(works, [["works", ["The works"], "shuttered"]])
+        !gone
+        assert.deepEqual(lines, [
+            ["Millrace", "Marketside", "Bargain hall/Sales."],
+            ["Millrace", "The Square", "Market Street."],
+            ["Millrace", "The Square."]
+        ])
+        assert.deepEqual(walked, [])
+        assert.deepEqual(marks, ["barn3"])
+        assert.deepEqual(nearest, ["map-table", "swallow"])
+        back.every(Boolean)
+        assert.deepEqual(ahead, [100, 50])
+        assert.deepEqual(picks, ["barn", false])
+    }
+})
+
+feature("the page names what is near as links, says where the person is, and does with a key what it does with the pointer", {
+    when() {
+        page.allowProblems(/nowhere|The village is closed/)
+        const seen = page.evaluate(async () => {
+            const calls = [],
+                gone = [],
+                kept = [],
+                failed = []
+            // what is said a moment after the last step is said at once here
+            const soon = window.setTimeout
+            window.setTimeout = (run, ms, ...rest) => soon(run, ms === 400 ? 0 : ms, ...rest)
+            // a camera at a distance behind the person, as three.js would have it
+            const look = ({at, yaw}, {distance = 40, pitch = 0.6} = {}) => {
+                const [s, c, sp, cp] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)],
+                    eye = [at[0] + s * cp * distance, 2 + sp * distance, at[1] + c * cp * distance],
+                    [x, y, z] = [
+                        [c, 0, -s],
+                        [-s * sp, cp, -c * sp],
+                        [s * cp, sp, c * cp]
+                    ],
+                    dot = (a, b) => -(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]), // prettier-ignore
+                    f = 1 / Math.tan((25 * Math.PI) / 180)
+                return {
+                    position: {x: eye[0], y: eye[1], z: eye[2]},
+                    matrixWorldInverse: {elements: [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, dot(x, eye), dot(y, eye), dot(z, eye), 1]}, // prettier-ignore
+                    projectionMatrix: {elements: [f / (innerWidth / innerHeight), 0, 0, 0, 0, f, 0, 0, 0, 0, -1, -1, 0, 0, -1, 0]}
+                }
+            }
+            const listeners = new Set(),
+                state = {at: [0, 12], heading: Math.PI, yaw: 0, space: "exterior", house: null, street: "market-street", district: "square", near: [], action: null, moving: false, still: false, reduced: false, level: "high", looking: null} // prettier-ignore
+            const call = name => (...args) => void calls.push([name, ...args.map(arg => (typeof arg === "function" ? "fn" : arg))]) // prettier-ignore
+            const boxOf = ({box: {min, max}}) => ({min: [min[0], 0, min[1]], max: [max[0], 7.3, max[1]]})
+            const village = {
+                view,
+                town,
+                baskets: {},
+                data: {stale: false, asOf: "", read: call("read")},
+                world: {rig: {faded: []}},
+                state,
+                stage: {
+                    houses: town.houses.map(house => ({id: house.id, nameAt: [house.at[0], 8, house.at[1]], box: boxOf(house), blocks: [boxOf(house)]})), // prettier-ignore
+                    targets: []
+                },
+                on: fn => (listeners.add(fn), () => listeners.delete(fn)),
+                ...Object.fromEntries(["visit", "turn", "zoom", "face", "act", "openMap", "leave", "setStill", "steer", "people"].map(name => [name, call(name)])), // prettier-ignore
+                goTo: (to, more) => {
+                    call("goTo")(to, ...(more ? [more] : []))
+                    if (typeof to === "string") set({house: to, at: town.houseOf(to).step, district: town.houseOf(to).district})
+                },
+                look: id => set({looking: id}, "look")
+            }
+            const set = (values, what = "place") => {
+                Object.assign(state, values)
+                village.world.camera = look(state)
+                for (const listener of listeners) listener(village, what)
+            }
+            village.world.camera = look(state)
+            const three = (moqui.three = {
+                village,
+                listeners: new Set(),
+                sync: call("sync"),
+                failed: "",
+                // the page's own modules do not come the first time
+                base: () => (failed.length ? at + "screen/threestatic/" : "/nowhere/"),
+                fail(err, said) {
+                    failed.push(said)
+                    three.enter(null)
+                },
+                enter(one) {
+                    three.village = one
+                    three.failed = one ? "" : "It did not open"
+                    three.listeners.forEach(listener => listener())
+                }
+            })
+            const sheet = moqui.loadStylesheet
+            moqui.loadStylesheet = href => sheet(href.replace("/threestatic/", at + "screen/threestatic/"))
+            const text = await read("screen/village/Town.qvue"),
+                part = tag => text.slice(text.indexOf(`<${tag}>`) + tag.length + 2, text.lastIndexOf(`</${tag}>`)),
+                module = {}
+            new Function("module", part("script"))(module)
+            const app = Vue.createApp({
+                data: () => ({linkBasePath: "/qapps", currentLinkUrl: "/qapps/village", shown: true, keysHelpShow: false}),
+                methods: {
+                    setUrl: url => gone.push(url),
+                    setPreference: (...pair) => kept.push(pair.join("=")),
+                    openPalette: call("palette")
+                },
+                template: "<town-page v-if='shown' ref='page'/>"
+            })
+            app.use(Quasar)
+            app.component("town-page", Object.assign(module.exports, {template: part("template")}))
+            const root = app.mount("#app")
+            const until = async (holds, tries = 200) => {
+                for (; tries && !holds(); tries--) await new Promise(done => soon(done, 5))
+                return holds()
+            }
+            const one = selector => document.querySelector(selector),
+                all = selector => [...document.querySelectorAll(selector)],
+                plain = selector => (one(selector) ? one(selector).innerText.replace(/\s+/g, " ").trim() : ""),
+                labelOf = id => one(`[data-place="${id}"] .m-three-label`),
+                told = () => one("[role=status]").innerText,
+                full = () => all(".m-three-name[data-form=full]").map(({dataset}) => dataset.place)
+            const press = (key, element = document.body) => {
+                const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true})
+                element.dispatchEvent(event)
+                return moqui.keymap.handle(event)
+            }
+            const said = () => calls.splice(0).map(call => call.join(" "))
+            Object.assign(window, {root, village, set, calls, said, kept, one, all, plain, full, until, press, labelOf, told})
+            await until(() => one(".m-three-wait [role=alert]"))
+            const seen = {failed: [...failed, plain(".m-three-wait [role=alert]")]}
+            three.enter(village)
+            await until(() => one(".m-three-name[data-form=full]"))
+            await until(() => root.$refs.page.picture)
+            Object.assign(seen, {
+                style: getComputedStyle(one(".m-three-chart")).height,
+                focus: document.activeElement === document.body,
+                heading: one("h1").innerText,
+                names: one(".m-three-names").getAttribute("aria-label"),
+                first: all("[data-near] .m-three-label").slice(0, 3).map(label => label.getAttribute("aria-label")), // prettier-ignore
+                reached: all("[data-near]").length,
+                line: plain(".m-three-line"),
+                shown: full().length
+            })
+            await until(() => told())
+            seen.said = [told()]
+            // one house before all others hides their names, unless it is seen through
+            village.stage.houses.push({id: "tall", blocks: [{min: [-90, 0, 30], max: [90, 60, 31]}]})
+            set({})
+            seen.hidden = full().length
+            village.world.rig.faded = ["tall"]
+            set({})
+            seen.through = full().length
+            village.stage.houses.pop()
+            // what waits at a door, and the door that is reached
+            village.baskets = {barn: {house: "barn", state: "ok", parcels: [{key: "a", label: "Receipts", state: "ok", value: 3, path: "Warehouse/Receipts", parameters: {late: "Y"}}]}} // prettier-ignore
+            set({}, "baskets")
+            set({house: "barn", at: town.houseOf("barn").step, street: "mill-lane", district: "water", action: {kind: "open", house: "barn", label: "Open Warehouse"}}) // prettier-ignore
+            await until(() => /barn/.test(told()))
+            seen.said.push(told())
+            seen.act = plain(".m-three-act")
+            seen.basket = one(".m-three-act .m-town-basket").getAttribute("href")
+            // the house one stands at has its name, but not where the view is turned from it and it is seen through
+            seen.here = [[], ["barn"]].map(faded => {
+                village.world.rig.faded = faded
+                set({})
+                return full().includes("barn")
+            })
+            village.world.rig.faded = []
+            Object.assign(village.data, {stale: true, asOf: "2026-12-26T10:00:00Z"})
+            set({}, "baskets")
+            await Vue.nextTick()
+            seen.stale = plain(".m-three-stale")
+            village.data.stale = false
+            set({}, "baskets")
+            return seen
+        })
+        if (params.shots) page.screenshot("wide")
+        const keys = page.evaluate(async () => {
+            const seen = {},
+                tick = () => Vue.nextTick()
+            calls.length = 0
+            // the keys do what the buttons do; Enter on a link or a button is its own, and the prompt then does not promise it
+            for (const key of ["Enter", "q", "e", "+", "-", "m"]) press(key)
+            press("Enter", labelOf("bargain"))
+            one("[aria-label='Turn left']").click()
+            one(".m-three-act button").click()
+            seen.calls = said()
+            const wide = one(".m-three-act").offsetWidth
+            one("[aria-label='Turn left']").focus()
+            await tick()
+            // it does not move under a pointer that presses it
+            seen.prompt = [plain(".m-three-act"), one(".m-three-act").offsetWidth === wide]
+            // who walks by the keys lets go of it
+            village.steered = {}
+            set({})
+            village.steered = null
+            await tick()
+            seen.prompt.push(plain(".m-three-act"), document.activeElement === document.body)
+            seen.listed = moqui.keymap.describe().filter(({scope}) => scope === "village").length
+            // a plain click opens in the shell, one with a key is the browser's, and a closed house is gone to and says so
+            const click = (element, more) =>
+                element.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true, detail: 1, ...more}))
+            document.addEventListener("click", event => event.preventDefault())
+            click(labelOf("bargain"))
+            click(labelOf("bargain"), {ctrlKey: true})
+            click(labelOf("seal"))
+            await tick()
+            seen.closed = told()
+            seen.visits = said()
+            // the small map: a click goes there and leaves the keys to the town; an arrow picks the next house that way, Enter goes there, and
+            // once there does what the prompt says
+            const chart = one(".m-three-chart"),
+                {left, top} = chart.getBoundingClientRect(),
+                town = root.$refs.page
+            chart.focus()
+            const [x, y] = town.frameOf().toPixel(village.town.houseOf("proofyard").at)
+            click(chart, {clientX: left + x, clientY: top + y})
+            seen.pressed = document.activeElement === document.body
+            chart.focus()
+            town.picked = "clockhouse"
+            await tick()
+            press("ArrowRight", chart)
+            await tick()
+            seen.picked = one("#" + chart.getAttribute("aria-activedescendant")).innerText.split(",")[0]
+            press("Enter", chart)
+            press("Enter", chart)
+            seen.travel = said()
+            // the card of a thing, and back
+            village.look("swallow")
+            await until(() => one(".m-three-told"))
+            await tick()
+            seen.card = [one(".m-three-told h2").innerText.split("\n").pop(), all(".m-three-told a").map(link => link.getAttribute("href")), document.activeElement === one(".m-three-told")] // prettier-ignore
+            moqui.back.pop({popups: false})
+            await tick()
+            await tick()
+            seen.back = [!one(".m-three-told"), document.activeElement === chart]
+            // a name that is come to turns the view, and the order holds while one is among them
+            const order = () =>
+                all(".m-three-name")
+                    .map(({dataset}) => dataset.place)
+                    .join()
+            const was = order()
+            labelOf("bargain").focus()
+            set({house: null, at: [-30, 0]})
+            await tick()
+            seen.held = [said().join(), order() === was]
+            labelOf("bargain").blur()
+            set({at: [-20, 10], yaw: 0.5})
+            await tick()
+            seen.held.push(order() === was)
+            town.setTurns(true)
+            seen.turned = town.frameOf().turn
+            const shown = () => [".m-three-line", ".m-three-small", ".m-three-act", ".m-three-name[data-form=full]", "[aria-label=More]"].map(selector => (one(selector) ? 1 : 0)).join("") // prettier-ignore
+            seen.huds = []
+            for (const how of ["minimal", "off", "full"]) {
+                town.setHud(how)
+                await tick()
+                seen.huds.push(shown())
+            }
+            // the last choice is kept however old the answer is that a page was filled from
+            const {keepView} = await import(at + "screen/threestatic/js/town-data.mjs")
+            for (const view of ["map", "town", "map", "town", "town"]) keepView(root, view, "map")
+            seen.kept = kept
+            return seen
+        })
+        page.setViewport(375, 700)
+        const phone = page.evaluate(async () => {
+            await until(() => one(".m-three-compass"))
+            const tools = () => one("#TownTools").getClientRects().length > 0
+            const before = tools()
+            one(".m-three-compass").click()
+            await until(tools)
+            const small = all(".m-three-tools :is(button, a)").filter(element => element.getBoundingClientRect().height < 44)
+            // a finger on the stick, at its upper edge and off it
+            root.$refs.page.isTouch = true
+            await Vue.nextTick()
+            const stick = one(".m-three-stick"),
+                {left, top, width} = stick.getBoundingClientRect()
+            stick.setPointerCapture = () => {}
+            for (const type of ["pointerdown", "pointerup"])
+                stick.dispatchEvent(new PointerEvent(type, {pointerId: 5, clientX: left + width / 2, clientY: top}))
+            return {before, steered: calls.splice(0).map(([, way, more]) => JSON.stringify([way, more])), small: small.map(element => element.outerHTML.slice(0, 80)), wide: document.documentElement.scrollWidth - innerWidth} // prettier-ignore
+        })
+        if (params.shots) {
+            page.screenshot("phone-tools")
+            page.evaluate(async () => {
+                one(".m-three-compass").click()
+                await new Promise(done => setTimeout(done, 100))
+            })
+            page.screenshot("phone")
+        }
+        return {...seen, ...keys, ...phone, left: page.evaluate(async () => {
+            root.shown = false
+            await Vue.nextTick()
+            const left = [village.onFrame, moqui.keymap.describe().filter(({scope}) => scope === "village").length]
+            // back from an app, the focus is at its house
+            set({house: "barn", at: town.houseOf("barn").step})
+            village.left = "barn"
+            root.shown = true
+            await until(() => document.activeElement === labelOf("barn"))
+            return [...left, document.activeElement === labelOf("barn")]
+        })} // prettier-ignore
+    },
+    then(seen) {
+        assert.deepEqual(seen.failed, ["The town did not open, so here is the map.", "The town did not open."])
+        assert.equal(seen.focus, true, "nothing takes the focus on arrival")
+        seen.style == "212px"
+        seen.heading == "Millrace"
+        seen.names == "Places near you"
+        assert.deepEqual(seen.first, [
+            "Market hall, Commerce, 5 metres, behind to the right",
+            "Counting house, Accounting, 10 metres, behind",
+            "Guild kitchen, People, 20 metres, behind to the left"
+        ])
+        seen.reached == 10
+        seen.line == "Millrace The Square Market Street"
+        seen.shown > 3
+        seen.hidden == 0
+        seen.through == seen.shown
+        assert.deepEqual(seen.said, ["Market Street, The Square.", "Receiving barn, Warehouse. 3 waiting."])
+        seen.act == "Enter Open Warehouse 3"
+        seen.basket == "/qapps/Warehouse/Receipts?late=Y"
+        assert.deepEqual(seen.here, [true, false])
+        !!seen.stale.match(/What waits is as of \d/)
+        assert.deepEqual(seen.calls, [
+            "act",
+            "turn -1",
+            "turn 1",
+            "zoom 0.7142857142857143",
+            "zoom 1.4",
+            "openMap",
+            "turn -1",
+            "act"
+        ])
+        assert.deepEqual(seen.prompt, ["Open Warehouse 3", true, "Enter Open Warehouse 3", true])
+        seen.listed == 7
+        seen.closed == "Seal house, Admin: not open to you"
+        assert.deepEqual(seen.visits, ["visit bargain", "goTo seal"])
+        seen.pressed
+        seen.picked == "Pattern store"
+        assert.deepEqual(seen.travel, ["goTo proofyard", "goTo pattern", "act"])
+        assert.deepEqual(seen.card, ["Brass Swallow", ["/qapps/village/Map", "/qapps/village/Directory"], true])
+        assert.deepEqual(seen.back, [true, true])
+        assert.deepEqual(seen.held, ["face bargain", true, false])
+        seen.turned == 0.5
+        // the line, the small map, the prompt, the names and More
+        assert.deepEqual(seen.huds, ["01111", "00011", "11111"])
+        assert.deepEqual(seen.kept, [
+            "THREE_VIEW=town",
+            "THREE_MAP_ROTATE=Y",
+            "THREE_HUD=minimal",
+            "THREE_HUD=off",
+            "THREE_HUD=full",
+            "THREE_VIEW=map",
+            "THREE_VIEW=town",
+            "THREE_VIEW=map",
+            "THREE_VIEW=town"
+        ])
+        seen.before == false
+        assert.deepEqual(seen.steered, ['[[0,-1],{"run":true}]', "[null,{}]"])
+        assert.deepEqual(seen.small, [])
+        seen.wide <= 0
+        assert.deepEqual(seen.left, [null, 0, true])
+    }
+})

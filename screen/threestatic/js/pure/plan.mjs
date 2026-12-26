@@ -272,7 +272,7 @@ function drawDoor({doorAt, out}, ink) {
 }
 
 /** The path from a door to the street or the square it looks at. */
-function pathOf({at: middle, doorAt, out, ahead = 0, build}, town) {
+export function pathOf({at: middle, doorAt, out, ahead = 0, build}, town) {
     const way = [Math.sin(out), Math.cos(out)],
         along = far => [doorAt[0] + way[0] * far, doorAt[1] + way[1] * far]
     const paved = at =>

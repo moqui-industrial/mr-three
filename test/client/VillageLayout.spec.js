@@ -9,61 +9,38 @@ spec({
         page.setContent("<!doctype html><html><body></body></html>")
         page.evaluate(async at => {
             const js = at + "screen/threestatic/js/pure/"
-            const [layout, house, landmarks, drawing, plan] = await Promise.all(
-                [...["layout", "house", "landmarks", "plan"].map(name => js + name + ".mjs"), at + "build/plan.mjs"].map(
+            const [layout, scenery, drawing, plan] = await Promise.all(
+                [...["layout", "scenery", "plan"].map(name => js + name + ".mjs"), at + "build/plan.mjs"].map(
                     path => import(path)
                 )
             )
             const read = async path => (await fetch(at + path)).text()
             const [town, {roles}] = await Promise.all([plan.LAYOUT, plan.PALETTE].map(async path => JSON.parse(await read(path))))
-            Object.assign(window, {layout, house, landmarks, drawing, plan, read, town, roles})
+            Object.assign(window, {layout, scenery, drawing, plan, read, town, roles})
         }, "/files/component/mr-three/")
     }
 })
 let page
 
-feature("the town has no fault, its plan is what the layout gives, and a way between two doors keeps to the streets", {
+feature("the town has no fault, and its plan is what the layout gives", {
     when() {
-        return page.evaluate(async () => {
-            const built = layout.readLayout(town),
-                grid = layout.walkGrid(built),
-                step = id => built.houseOf(id).step,
-                way = layout.wayBetween(built, grid, step("barn"), step("counting"))
-            const paved = at =>
-                built.streets.some(({line, width}) => layout.distanceTo(at, line) < width / 2) ||
-                built.squares.some(({area}) => layout.inArea(at, area))
-            // the arches shut: the wall lets no one through
-            for (const [cell] of grid.blocked.entries())
-                if (Math.abs(grid.middle(cell % grid.columns, 0)[0] + 38.5) < 0.6) grid.blocked[cell] = 1
-            return {
-                faults: layout.checkLayout(town),
-                same: (await read(plan.PLAN)) === plan.drawPlan(town, roles),
-                long: Math.round(layout.lengthOf(way)),
-                off: way.slice(6, -6).filter(at => !paved(at)).length,
-                none: layout.wayBetween(built, grid, step("barn"), step("winding"))
-            }
-        })
+        return page.evaluate(async () => ({
+            faults: layout.checkLayout(town),
+            same: (await read(plan.PLAN)) === plan.drawPlan(town, roles)
+        }))
     },
-    then({faults, same, long, off, none}) {
+    then({faults, same}) {
         assert.deepEqual(faults, [])
         assert.ok(same, "plan/millrace-plan.svg is not what the layout gives: run node build/plan.mjs")
-        long == 54
-        off == 0
-        none == null
     }
 })
 
 feature("each builder makes a house as large as its place, and no farther out before its door than the layout says", {
     when() {
         return page.evaluate(() => {
-            const {buildBarn, buildClockHouse, buildGatehouse, buildMill} = landmarks
-            const kinds = {barn: buildBarn, clockhouse: buildClockHouse, gatehouse: buildGatehouse, mill: buildMill}
-            const faults = town.houses.flatMap(({id, size, ahead = 0, gate, build: {kind, roofRole, ...build}}) => {
-                // the Forum steps have no builder: they are drawn on the map alone
-                if (kind && !kinds[kind]) return kind === "forum" ? [] : [`${id}: nothing builds ${kind}`]
-                const built = kind
-                    ? kinds[kind]()
-                    : house.buildHouse({width: size[0], depth: size[1], slate: roofRole === "roofSlate", ...build})
+            const faults = town.houses.flatMap(one => {
+                const {id, size, ahead = 0, gate} = one,
+                    built = scenery.structureOf(one, {plain: true})
                 const {footprint, ahead: before = 0} = built
                 return [
                     footprint.join() !== size.join() && `${id}: ${footprint} m, not ${size}`,

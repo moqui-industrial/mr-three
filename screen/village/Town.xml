@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The town in 3D. The town itself is drawn behind the shell (threestatic/js/three-boot.js, village.mjs), and this page is what lies
+    over it (Town.qvue). It asks for the town and what waits where the map does (Map.xml). The terminal, the html client and paper show
+    the directory. -->
+<!-- hemp: mr-three:outline/TownWalk -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        require-authentication="true" default-menu-title="Town" default-menu-index="2" menu-image="sym_o_holiday_village" menu-image-type="icon"
+        description="The village in 3D: walk to a house and open its app"
+        render-modes="vue,qvue,tui,html,html-print" server-static="vue,qvue">
+    <!-- what the apps say of the things in the street, for this user: the barn's sling -->
+    <transition name="readings" method="get" read-only="true" begin-transaction="false">
+        <parameter name="sourceId"/>
+        <service-call name="ironstone.three.SpaceServices.get#Readings" in-map="{sourceId:sourceId}" web-send-json-response="true"/>
+        <default-response type="none"/>
+    </transition>
+    <widgets>
+        <render-mode>
+            <text type="qvue" location="component://mr-three/screen/village/Town.qvue" template="false"/>
+            <text type="tui"><![CDATA[${JSON.stringify([{t: 'dynamicContainer', id: 'TownDirectory',
+                url: sri.buildUrl('../Directory').getUrlWithParams()}])}]]></text>
+            <text type="html,html-print"><![CDATA[${sri.renderIncludeScreen('component://mr-three/screen/village/Directory.xml', 'false')}]]></text>
+        </render-mode>
+    </widgets>
+</screen>

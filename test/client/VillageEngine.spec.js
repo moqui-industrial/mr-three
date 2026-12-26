@@ -1,58 +1,492 @@
-// The village engine's own rules, in a page of its own: no server and no shell (the test browser draws in software).
-spec({server: false, timeout: 60})
+// The village's engine without a server and without a town: what the world (js/world.mjs) draws, when, and what a pointer and a key do to
+// it, on one small stage; and how the page and the town are kept together (js/three-boot.js and js/village.mjs), with a stand-in for the
+// shell. Frames are counted off by hand, so no time passes. The test browser draws WebGL in software.
+spec({
+    server: false,
+    timeout: 60,
+    setupSpec() {
+        page = browser.newPage({viewport: {width: 400, height: 300}})
+        page.setContent(
+            `<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "${AT}"}}</script></head><body><div class='m-layout-page' style='height:80px;overflow:auto'><h2>Orders</h2><form><input name='note'><i role='checkbox'></i></form><button>Find</button><p style='height:900px'></p></div></body></html>`
+        )
+        page.evaluate(async at => {
+            // the engine asks for its library at the address of a server
+            const ask = window.fetch
+            window.fetch = (what, options) =>
+                ask(String(what.url || what).replace(location.origin, "").replace(/^\/threestatic\//, at), options) // prettier-ignore
+            const js = at + "js/"
+            const [{World}, {THREE}, {walkingKeys}, {gaitOf}, palette] = await Promise.all([
+                ...["world", "kit", "keys", "figures"].map(name => import(js + name + ".mjs")),
+                fetch(at + "kits/palette.json").then(answer => answer.json())
+            ])
+            // the frames wait here until they are asked for, 16 milliseconds apart
+            let waiting = null,
+                now = 1000
+            window.requestAnimationFrame = call => ((waiting = call), 1)
+            window.cancelAnimationFrame = () => (waiting = null)
+            const run = (most, apart = 16) => {
+                let ran = 0
+                for (; waiting && ran < most; ran++) {
+                    const call = waiting
+                    waiting = null
+                    call((now += apart))
+                }
+                return ran
+            }
+            // a pointer that is not there cannot be held
+            Element.prototype.setPointerCapture = () => {}
+            const told = []
+            const build = () =>
+                new World({
+                    roles: palette.roles,
+                    level: "low",
+                    onSelect: ({id}) => told.push(id),
+                    onGround: ([x, z]) => told.push([Math.round(x), Math.round(z)].join()),
+                    onLost: isLost => told.push("lost " + isLost)
+                })
+            const world = build(),
+                box = (id, x, z) => ({id, min: [x - 2, 0, z - 2], max: [x + 2, 5, z + 2]}),
+                stage = {
+                    group: new THREE.Group(),
+                    moves: false,
+                    updates: [],
+                    update(seconds, {still}) {
+                        this.updates.push(still)
+                        return this.moves && !still
+                    },
+                    fade: ids => told.push("fade " + ids.join())
+                },
+                // a house, a gate open between its two towers, and a thing without a wall
+                blocks = [box("house", -7, -8), box("gate", 4, -14), box("gate", 12, -14)],
+                box3 = ({min, max}) => new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max))
+            stage.targets = [
+                {kind: "house", id: "house", box: box3(blocks[0])},
+                {kind: "house", id: "gate", box: box3({min: [2, 0, -16], max: [14, 5, -12]})}
+            ]
+            stage.group.add(new THREE.Mesh(new THREE.BoxGeometry(4, 5, 4), world.material))
+            world.followed = {at: [0, 0]}
+            world.goal.distance = 14
+            world.show({id: "yard", stage, blocks})
+            const fire = (type, x, y, more) =>
+                world.canvas.dispatchEvent(
+                    new PointerEvent(type, {clientX: x, clientY: y, pointerId: 1, pointerType: "mouse", bubbles: true, ...more})
+                )
+            const press = (key, target = document.body, more, type = "keydown") =>
+                target.dispatchEvent(new KeyboardEvent(type, {key, bubbles: true, cancelable: true, ...more}))
+            // where a point of the world is in the window
+            const spot = (...point) => {
+                const {x, y} = new THREE.Vector3(...point).project(world.camera)
+                return [(x + 1) * 200, (1 - y) * 150]
+            }
+            const click = (...at) => (fire("pointerdown", ...at), fire("pointerup", ...at), told.splice(0).join(" "))
+            Object.assign(window, {
+                world,
+                stage,
+                told,
+                run,
+                fire,
+                press,
+                spot,
+                click,
+                build,
+                walkingKeys,
+                gaitOf,
+                roles: palette.roles
+            })
+        }, AT)
+    }
+})
+const AT = "/files/component/mr-three/screen/threestatic/"
+let page
 
-const AT = "/files/component/mr-three/screen/threestatic/js/pure/"
-function inPage(body, args) {
-    const page = browser.newPage()
-    page.setContent("<!doctype html><html><body></body></html>")
-    return page.evaluate(body, Object.assign({at: AT}, args))
-}
-
-feature("the camera sees the person past a building: closer in when there is room, else over the roof", {
+feature("the world is drawn while something moves, and does what a pointer and the keys ask", {
     when() {
-        return inPage(async ({at}) => {
-            const {clearView, clearPart, cameraOf} = await import(at + "camera.mjs")
-            const box = {min: [-4, 0, 9], max: [4, 8, 17]},
-                view = {target: [0, 0, 0], distance: 14, yaw: 0}
-            const sees = from => {
-                const {position, look} = cameraOf({...from, ...clearView(from, [box])})
-                return clearPart(look, position, [box]) === 1
+        const loop = page.evaluate(() => {
+            const {renderer} = world,
+                {render} = renderer
+            const counted = most => {
+                const before = world.frames
+                run(most)
+                return world.frames - before
             }
-            const near = {...view, target: [0, 0, 5]}
+            const settled = counted(200),
+                rest = counted(200),
+                {calls} = renderer.info.render
+            // they are counted from here on, not painted
+            renderer.render = () => {}
+            world.turn(1)
+            const turned = counted(400)
+            stage.moves = true
+            world.wake()
+            counted(4)
+            const scenery = counted(100)
+            world.held = true
+            const behind = counted(100)
+            world.held = false
+            world.still = true
+            world.wake()
+            const still = counted(100)
+            world.turn(1)
+            const cut = counted(100)
+            stage.moves = world.still = false
+            // a browser that rounds its clock gives two frames one time
+            world.turn(-1)
+            run(5)
+            run(5, 0)
+            const same = world.rig.position.every(Number.isFinite)
+            world.turn(1)
+            run(400)
+            renderer.render = render
+            return {same, settled, rest, calls, turned, scenery, behind, still, cut, yaw: world.rig.now.yaw / (Math.PI / 4)}
+        })
+        const input = page.evaluate(() => {
+            const {goal} = world
+            world.look({yaw: 0, distance: 30}, true)
+            run(5)
+            told.length = 0
+            const house = click(...spot(-7, 2, -6)),
+                tower = click(...spot(4, 2, -12)),
+                gate = click(...spot(8, 0, -14)),
+                ground = click(...spot(3, 0, 4))
+            world.rig.faded = ["house"]
+            const faded = click(...spot(-7, 2, -6))
+            world.rig.faded = []
+            // a drag turns the view and chooses nothing
+            fire("pointerdown", 200, 150)
+            fire("pointermove", 230, 150)
+            fire("pointermove", 260, 150)
+            fire("pointerup", 260, 150)
+            const drag = {yaw: goal.yaw, distance: goal.distance, told: told.splice(0).length}
+            const second = {pointerId: 2, pointerType: "touch"}
+            fire("pointerdown", 150, 150, {pointerType: "touch"})
+            fire("pointerdown", 250, 150, second)
+            fire("pointermove", 350, 150, second)
+            fire("pointerup", 350, 150, second)
+            fire("pointerup", 150, 150, {pointerType: "touch"})
+            const pinch = {distance: goal.distance, told: told.splice(0).length}
+            for (let turn = 0; turn < 40; turn++)
+                world.canvas.dispatchEvent(new WheelEvent("wheel", {deltaY: -60, cancelable: true}))
+            const near = goal.distance
+            // the drawing goes and comes back
+            world.canvas.dispatchEvent(new Event("webglcontextlost", {cancelable: true}))
+            run(5)
+            const frames = world.frames
+            world.wake()
+            run(5)
+            const lost = world.frames - frames
+            world.canvas.dispatchEvent(new Event("webglcontextrestored"))
+            run(5)
+            const lose = {lost, back: world.frames > frames, told: told.splice(0).join()}
+            // held keys, a field that has the focus, and what is let go
+            const steered = [],
+                keys = walkingKeys({isOn: () => true, steer: (way, {run}) => steered.push(way ? way.map(x => +x.toFixed(2)) + (run ? " run" : "") : "stop")}) // prettier-ignore
+            press("w", document.querySelector("input"))
+            const dialog = document.body.appendChild(Object.assign(document.createElement("div"), {className: "q-dialog"}))
+            press("w")
+            dialog.remove()
+            // one that is only touched goes a step before it stops
+            const {setTimeout} = window,
+                waits = []
+            window.setTimeout = (then, wait) => waits.push([then, wait])
+            press("w")
+            press("w", document.body, {}, "keyup")
+            window.setTimeout = setTimeout
+            const tap = [steered.join(";"), waits.length, waits[0][1] > 60]
+            waits[0][0]()
+            tap.push(steered.splice(0).join(";"))
+            press("w")
+            press("ArrowRight")
+            press("D", document.body, {shiftKey: true})
+            press("k", document.body, {metaKey: true})
+            keys.end()
+            press("w")
+            // a browser that gives no WebGL
+            const {getContext} = HTMLCanvasElement.prototype
+            HTMLCanvasElement.prototype.getContext = () => null
+            let code = ""
+            try {
+                build()
+            } catch (err) {
+                code = err.code
+            }
+            HTMLCanvasElement.prototype.getContext = getContext
+            // the legs take over from each other without a jump
+            const gaits = Array.from({length: 105}, (_, at) => gaitOf(at / 20)),
+                jumps = gaits.filter(({idle, walk, run, seconds}, at) => {
+                    const last = gaits[Math.max(0, at - 1)]
+                    return Math.abs(idle + walk + run - 1) > 1e-9 || Math.abs(run - last.run) > 0.1 || Math.abs(seconds - last.seconds) > 0.2 // prettier-ignore
+                })
+            const canvases = document.querySelectorAll("canvas").length
+            world.dispose()
             return {
-                free: clearView(view, []),
-                behind: clearView({...view, yaw: Math.PI}, [box]),
-                room: clearView(view, [box]),
-                over: clearView(near, [box]),
-                sees: [sees(view), sees(near)]
+                ...{house, tower, gate, ground, faded, drag, pinch, near, lose, tap, steered, code, jumps: jumps.length},
+                canvases: [canvases, document.querySelectorAll("canvas").length]
             }
+        })
+        return {loop, input}
+    },
+    then({loop, input}) {
+        const {same, settled, calls, rest, turned, scenery, behind, still, cut, yaw} = loop
+        same == true
+        settled < 5
+        calls == 1
+        rest == 0
+        // a second and a half, with a gentle end, and a little more for a wall on the way
+        turned > 20
+        turned < 150
+        scenery >= 45
+        scenery <= 55
+        behind <= 1
+        still <= 2
+        cut <= 2
+        Math.abs(yaw - 2) < 0.001
+        const {house, tower, gate, ground, faded, drag, pinch, near, lose, tap, steered, code, jumps, canvases} = input
+        house == "house"
+        tower == "gate"
+        gate == "8,-14"
+        ground == "3,4"
+        faded != "house"
+        drag.yaw < -0.2
+        assert.deepEqual([drag.distance, drag.told], [30, 0])
+        pinch.distance == 15
+        pinch.told == 0
+        near == 6
+        assert.deepEqual(lose, {lost: 0, back: true, told: "lost true,lost false"})
+        assert.deepEqual(tap, ["0,-1", 1, true, "0,-1;stop"])
+        assert.deepEqual(steered, ["0,-1", "0.71,-0.71", "0.89,-0.45 run", "stop"])
+        code == "webgl"
+        jumps == 0
+        assert.deepEqual(canvases, [1, 0])
+    }
+})
+
+feature("a screen over the town takes the focus, and Esc leaves it unless something was typed or chosen", {
+    when() {
+        page.evaluate(at => {
+            const node = document.createElement("script"),
+                log = (window.log = [])
+            node.type = "application/json"
+            node.id = "moqui-config"
+            node.textContent = JSON.stringify({three: {base: at, world: true}})
+            document.body.append(node)
+            // what is asked for has no answer until there is one here
+            Object.assign(window, {asked: [], answers: {}})
+            window.moqui = {
+                t: (text, values) => text.replace(/{(\w+)}/g, (_, name) => values[name]),
+                back: {push: () => () => {}},
+                request: url => {
+                    const name = url.replace("/qapps/village/", "").split("?")[0]
+                    asked.push(name)
+                    return name in answers ? Promise.resolve({json: answers[name]}) : new Promise(() => {})
+                },
+                webrootVue: {
+                    linkBasePath: "/qapps",
+                    currentLinkUrl: "/qapps/AppList",
+                    userId: "ANN",
+                    addUrlListener: listener => (window.go = url => listener((moqui.webrootVue.currentLinkUrl = url))),
+                    setUrl: url => (log.push(url), go(url)),
+                    setPreference() {},
+                    $watch: () => () => {},
+                    $q: {dialog: ({message}) => (log.push(message), {onOk: leave => (window.leave = leave)})}
+                }
+            }
+            window.classes = () => document.body.className.trim()
+        }, AT)
+        page.addScript(AT + "js/three-boot.js")
+        return page.evaluate(async () => {
+            const {three} = moqui,
+                frame = document.querySelector(".m-layout-page"),
+                field = frame.querySelector("input"),
+                button = frame.querySelector("button"),
+                put = target => target.dispatchEvent(new Event("input", {bubbles: true}))
+            const outside = [log.length, classes()]
+            // gone elsewhere before the town has come: the page is as if it had never been asked for
+            go("/qapps/village/Town")
+            const load = three.loading
+            go("/qapps/Sales")
+            const early = [classes(), three.framed, !!three.loading, await load, document.querySelectorAll("canvas").length, three.failed] // prettier-ignore
+
+            three.village = {at: (path, isTown) => log.push(path + (isTown ? " town" : "")), close: () => log.push("closed")}
+            go("/qapps/village/Town?a=b")
+            const town = classes()
+            go("/qapps/village")
+            frame.scrollTop = 300
+            go("/qapps/Sales")
+            const screen = [classes(), frame.scrollTop]
+            const wayBack = () => document.querySelector(".m-three-return")
+            for (let wait = 0; wait < 80 && !(document.activeElement.tagName === "H2" && wayBack()); wait++)
+                await new Promise(done => setTimeout(done, 5))
+            const focus = document.activeElement.textContent,
+                before = log.splice(0),
+                way = wayBack(),
+                bar = [!way.hidden]
+            three.back()
+            const back = log.splice(0)
+            bar.push(way.hidden)
+            // typed in the field that has the focus, then beside it, with Esc held down and let go
+            go("/qapps/Sales")
+            field.focus()
+            put(field)
+            log.length = 0
+            three.back()
+            const inField = log.splice(0)
+            button.focus()
+            press("Escape")
+            three.back()
+            const asks = [log.length]
+            press("Escape", document.body, {}, "keyup")
+            await new Promise(done => setTimeout(done))
+            asks.push(...log.splice(0))
+            leave()
+            const left = log.splice(0)
+            // a box of the shell's that is chosen, by a click or by the Space key, and a form that was sent
+            const chosen = ["click", "keyup"].map(type => {
+                go("/qapps/Sales")
+                const box = frame.querySelector("[role=checkbox]")
+                if (type === "click") box.click()
+                else press(" ", box, {}, type)
+                log.length = 0
+                three.back()
+                return log.splice(0).join()
+            })
+            field.form.dispatchEvent(new Event("submit", {bubbles: true}))
+            three.back()
+            const sent = log.splice(0)
+            // what a tab keeps is one user's
+            three.store.write({at: [1, 2]})
+            const mine = three.store.read().at
+            moqui.webrootVue.userId = "BOB"
+            const theirs = three.store.read().at
+            moqui.webrootVue.userId = "ANN"
+            // the town cannot be drawn any more: said to who looked at it, and not to who has a screen open
+            const {error} = console,
+                fail = url => {
+                    three.village = {at() {}, close: () => log.push("closed")}
+                    go(url)
+                    log.length = 0
+                    three.fail(new Error("gone"), "Here is the map.")
+                    return [...log.splice(0), three.said]
+                }
+            console.error = () => {}
+            const failed = [fail("/qapps/Sales"), fail("/qapps/village/Town")]
+            console.error = error
+            return {outside, early, town, screen, focus, before, back, bar, inField, asks, left, chosen, sent, mine, theirs, failed, end: classes()} // prettier-ignore
         })
     },
-    then({free, behind, room, over, sees}) {
-        assert.deepEqual(behind, free, "a building behind the person changes nothing")
-        assert.ok(room.distance < free.distance && room.distance >= 6 && room.pitch === free.pitch)
-        assert.ok(over.pitch > free.pitch && over.distance === free.distance)
-        assert.deepEqual(sees, [true, true])
+    then({outside, early, town, screen, focus, before, back, bar, inField, asks, left, chosen, sent, mine, theirs, failed, end}) {
+        assert.deepEqual(outside, [0, ""])
+        assert.deepEqual(early, ["", false, false, null, 0, ""])
+        town == "m-three-on m-three-town"
+        assert.deepEqual(screen, ["m-three-on m-page-framed", 0])
+        focus == "Orders"
+        assert.deepEqual(before, ["/qapps/village/Town town", "/qapps/Sales"])
+        assert.deepEqual(back, ["/qapps/village/Town", "/qapps/village/Town town"])
+        assert.deepEqual(bar, [true, true])
+        assert.deepEqual(inField, [])
+        assert.deepEqual(asks, [0, "What you typed here is not saved."])
+        assert.deepEqual(left, back)
+        assert.deepEqual(chosen, [asks[1], asks[1]])
+        assert.deepEqual(sent, back)
+        assert.deepEqual([mine, theirs], [[1, 2], undefined])
+        assert.deepEqual(failed, [
+            ["closed", ""],
+            ["closed", "/qapps/village/Map", "Here is the map."]
+        ])
+        end == ""
     }
 })
 
-feature("arriving at a door turns the view to its front the short way round", {
-    expect() {
-        const [same, back, far] = inPage(async ({at}) => {
-            const {facing} = await import(at + "camera.mjs")
-            return [facing(Math.PI, 3 * Math.PI), facing(0, Math.PI / 4), facing(Math.PI, -2)]
-        })
-        assert.ok(Math.abs(same - 3 * Math.PI) < 1e-9)
-        assert.ok(Math.abs(back) < 1e-9)
-        assert.ok(Math.abs(far + Math.PI) < 1e-9)
-    }
-})
-
-feature("the test browser has WebGL 2, so what the engine draws can be checked", {
-    expect() {
-        assert.equal(
-            inPage(async () => !!document.createElement("canvas").getContext("webgl2")),
-            true
-        )
+feature("the town has the person at the house of the open screen, takes what the server says, and gives up when it cannot draw", {
+    when() {
+        return page.evaluate(async at => {
+            const {three} = moqui,
+                turn = () => new Promise(done => setTimeout(done)),
+                layout = await (await fetch(at.replace("screen/threestatic/", "mod/millrace/world/exterior.json"))).json(),
+                isHere = ({id}) => ["counting", "bargain", "barn"].includes(id)
+            const viewOf = (doors, choices = {}) => ({
+                ...{title: "Millrace", roles, names: "app", choices, districts: layout.districts},
+                layout: {...layout, houses: layout.houses.filter(isHere), views: [], routes: [], lots: []},
+                houses: layout.houses.filter(isHere).map(({id, number, title, app, district}) => ({
+                    ...{id, number, title, district, appTitle: app, door: doors[id] || "open"},
+                    path: doors[id] ? undefined : app
+                }))
+            })
+            const waits = value => ({baskets: [{house: "bargain", state: "ok", parcels: [{state: "ok", value}]}]})
+            sessionStorage.clear()
+            answers = {"Map/town": viewOf({}), "Map/baskets": waits(3), "Town/readings": {sources: []}}
+            go("/qapps/village/Town")
+            const village = await three.enter(),
+                {world, walker, state, stage} = village,
+                {counting, bargain} = Object.fromEntries(village.town.houses.map(house => [house.id, house])),
+                isAt = ({step}) => Math.hypot(walker.goal[0] - step[0], walker.goal[1] - step[1]) < 0.1
+            // nothing is painted, and no fade is waited for
+            world.renderer.render = () => {}
+            world.canvas.animate = null
+            await turn()
+            const starts = [isAt({step: village.space.entry.at}), village.left, stage.marks.get("bargain").count],
+                fading = new Set(world.space.blocks.map(({id}) => id.replace(/ .*/, "")))
+            // nothing is drawn or asked for behind a screen, wherever it was opened from
+            log.length = 0
+            go("/qapps/Sales")
+            const behind = [isAt(bargain), state.house, world.held, village.data.asleep]
+            // back in the town: what became of a right, a door and a choice meanwhile
+            answers["Map/town"] = viewOf({counting: "shuttered"}, {still: true, walk: true})
+            asked.length = 0
+            go("/qapps/village/Town")
+            await turn()
+            const back = [world.held, village.left, asked.includes("Map/town"), village.byId.get("counting").door, world.still, walker.still, walker.whole] // prettier-ignore
+            // the key that does what is offered: an open door, and one that is not
+            run(300)
+            const acts = [state.action.kind, village.act(), log.splice(0).join()]
+            go("/qapps/village/Town")
+            village.goTo("counting", {instant: true})
+            run(60)
+            acts.push(isAt(counting), state.action.kind, village.act(), log.length)
+            // the level: measured from the top once the town is seen, whatever was chosen before
+            three.setLevel("low")
+            village.setLevel("low")
+            three.setLevel("")
+            const levels = []
+            world.measure = () => (levels.push(world.level), Promise.resolve([world.level === "high" ? 40 : 20]))
+            village.isFull = true
+            document.dispatchEvent(new Event("visibilitychange"))
+            await turn()
+            levels.push(three.level(), three.measured(), stage.level)
+            three.setLevel("")
+            // refused by the server, and the drawing lost: once it is waited for, twice is too often
+            const {fail} = three,
+                {error} = console
+            console.error = () => {}
+            three.fail = (err, said) => log.push(said)
+            village.heard("refused")
+            const refused = log.splice(0).length
+            const lose = type => world.canvas.dispatchEvent(new Event("webglcontext" + type, {cancelable: true}))
+            lose("lost")
+            lose("restored")
+            const once = log.length
+            three.fail = fail
+            lose("lost")
+            const lost = [once, log.splice(0).join(), three.said, !!three.village, document.querySelectorAll("canvas").length]
+            // and a browser that gives no WebGL
+            const {getContext} = HTMLCanvasElement.prototype
+            HTMLCanvasElement.prototype.getContext = () => null
+            go("/qapps/village/Town")
+            await three.loading
+            HTMLCanvasElement.prototype.getContext = getContext
+            console.error = error
+            return {fading: [...fading].sort(), starts, behind, back, acts, levels, refused, lost, none: three.said}
+        }, AT)
+    },
+    then({fading, starts, behind, back, acts, levels, refused, lost, none}) {
+        assert.deepEqual(fading, ["bargain", "barn", "counting", "fountain", "tree", "works"])
+        assert.deepEqual(starts, [true, null, 3])
+        assert.deepEqual(behind, [true, "bargain", true, true])
+        assert.deepEqual(back, [false, "bargain", true, "shuttered", true, true, true])
+        assert.deepEqual(acts, ["open", true, "/qapps/Sales", true, "closed", true, 0])
+        // a moment to get ready, then a second at each level that is too slow
+        assert.deepEqual(levels, ["high", "high", "medium", "", "medium", "medium"])
+        refused == 1
+        assert.deepEqual(lost, [0, "/qapps/village/Map", "The town could not be drawn any more, so here is the map.", false, 0])
+        none == "This browser cannot draw the town, so here is the map."
     }
 })

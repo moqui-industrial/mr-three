@@ -11,17 +11,14 @@
  * along with this software (see the LICENSE.md file). If not, see
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
-/* The village behind the page (js/three-boot.js): the canvas and the names under the shell, the page framed over them (the
-   framework's body.m-page-framed, docs/ui/Qvt-Client.md), and the town's own page with nothing drawn but its controls. */
+/* The village behind the page (js/three-boot.js): the canvas under the shell, the page framed over it (the framework's
+   body.m-page-framed, docs/ui/Qvt-Client.md), and the town's own page (screen/village/Town.qvue), of which only its controls and the names
+   take the pointer. Its colors and what it has in common with the map are in three-map.css. */
 .m-three-canvas { position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; z-index:-1; display:block; touch-action:none; cursor:grab; }
 .m-three-canvas:active { cursor:grabbing; }
-.m-three-labels { position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden; }
-.m-three-label { position:absolute; left:0; top:0; display:flex; align-items:center; gap:6px; height:26px; padding:0 9px 0 3px; border:1px solid rgba(36,55,52,.55);
-    border-radius:13px; background:rgba(247,241,225,.94); color:#243734; font:600 13px/1 var(--m-font-body, sans-serif); white-space:nowrap; cursor:pointer; pointer-events:auto; }
-.m-three-label:hover, .m-three-label:focus-visible { background:#fff; outline:2px solid var(--q-primary); outline-offset:1px; z-index:1; }
-.m-three-label-number { display:grid; place-items:center; min-width:20px; height:20px; border-radius:10px; background:#a6533e; color:#fff; font-size:11px; }
-.m-three-label[data-form="dot"] { padding:0 2px; }
-.m-three-label[data-form="dot"] .m-three-label-text, .m-three-label[data-form="none"] { display:none; }
+/* a browser that puts the page together without a graphics card leaves out of the canvas what an opaque header covers, and does so at the
+   wrong end, the bottom; what is not quite opaque covers nothing */
+body.m-three-on #top { opacity:.999; }
 /* what lies over the canvas but shows nothing lets the pointer through to it */
 body.m-three-on, body.m-three-on > #apps-root { pointer-events:none; }
 /* no weight: it only undoes what they inherit, and what lets the pointer through by a rule of its own still does */
@@ -29,5 +26,160 @@ body.m-three-on, body.m-three-on > #apps-root { pointer-events:none; }
 body.m-three-on :is(.q-layout, #m-canvas) { pointer-events:none; background:none; }
 body.m-three-on :is(#top, .q-drawer, .m-layout-page, .m-assist-canvas, #m-canvas > :not(.m-layout-page)) { pointer-events:auto; }
 body.m-three-on.m-page-framed .m-layout-page { border-radius:10px 10px 0 0; box-shadow:0 10px 40px rgba(20,28,26,.45), 0 0 0 1px rgba(20,28,26,.18); }
-body.m-three-town .m-layout-page { background:none !important; pointer-events:none; }
-body.m-three-town .m-layout-page [data-three-controls] { pointer-events:auto; }
+body.m-three-town #m-canvas .m-layout-page { background:none !important; pointer-events:none; }
+body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-events:auto; }
+
+/* ---- what lies over the town ---- */
+.m-three-hud { --m-town-person:#c0482f; position:relative; overflow:clip; container-type:inline-size; margin:-8px -8px 0; color:var(--m-town-ink); font-size:.875rem; line-height:1.3; }
+.body--dark .m-three-hud { --m-town-person:#ff8f6b; }
+.m-three-hud > *, .m-three-tools > * { position:absolute; }
+.m-three-hud :is(button, a) { color:inherit; }
+.m-three-hud :is(.m-three-line, .m-three-small, .m-three-bar, .m-three-act, .m-three-told, .m-three-stale, .m-three-numbers, .m-three-wait, .m-three-compass) {
+    border:1px solid var(--m-town-line); border-radius:12px; background:var(--m-town-paper); box-shadow:0 2px 10px var(--m-town-shade); }
+.m-three-hud :is(ol, ul) { margin:0; padding:0; list-style:none; }
+.m-three-hud :is(.m-three-line, .m-three-small, .m-three-told, .m-three-act, .m-three-wait) :is(button:not(.q-btn, .m-town-basket), a:not(.m-town-basket)) { border:0; background:none; font:inherit; text-decoration:none; cursor:pointer; }
+.m-three-hud :is(.m-three-line, .m-three-ways, .m-three-told, .m-three-reach) :is(button, a):hover:not(:disabled) { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
+.m-three-hud :is(a, button, .m-three-chart):focus-visible { outline:3px solid var(--q-primary); outline-offset:1px; }
+.m-three-tools { inset:0; pointer-events:none; }
+
+.m-three-wait { left:50%; top:40%; display:flex; align-items:center; gap:10px; padding:10px 12px 10px 16px; transform:translateX(-50%); white-space:nowrap; }
+.m-three-wait p { margin:0; }
+.m-three-wait a { padding:6px 8px; border-radius:8px; text-decoration:underline !important; }
+
+.m-three-line { left:12px; top:12px; max-width:calc(100% - 260px); padding:3px 6px; border-radius:10px; }
+.m-three-line ol { display:flex; align-items:center; }
+.m-three-line li { display:flex; align-items:center; min-width:0; white-space:nowrap; }
+.m-three-line li + li::before { content:"\203a"; color:var(--m-town-soft); }
+.m-three-line li > :is(button, span) { min-height:28px; padding:4px 6px; border-radius:7px; }
+.m-three-line li > button { color:var(--m-town-soft); }
+.m-three-line li > span { overflow:hidden; font-weight:600; text-overflow:ellipsis; }
+.m-three-line small { font-size:inherit; font-weight:400; color:var(--m-town-soft); }
+
+/* a name stands above its house on a short stem; its own size does not change when it is not shown, so it can be measured */
+.m-three-names { inset:0; pointer-events:none; }
+.m-three-name { position:absolute; left:0; top:0; width:0; height:0; }
+.m-three-card { position:absolute; left:0; top:-7px; display:flex; width:max-content; transform:translate(-50%, -100%); border:1px solid var(--m-town-line); border-radius:8px; background:var(--m-town-paper); box-shadow:0 1px 4px var(--m-town-shade); pointer-events:auto; user-select:none; -webkit-user-select:none; }
+.m-three-card::after { content:""; position:absolute; left:50%; top:100%; width:2px; height:7px; margin-left:-1px; background:var(--m-town-paper); box-shadow:0 0 0 .5px var(--m-town-line); }
+.m-three-label { display:flex; align-items:center; gap:6px; padding:3px 9px 4px; border:0; border-radius:7px; background:none; font:inherit; line-height:1.22; text-align:left; text-decoration:none !important; cursor:pointer; }
+.m-three-name.is-landmark .m-town-first { font-size:1rem; font-weight:700; }
+.m-three-name.is-shut .m-three-card { opacity:.9; }
+.m-three-name.is-shut .m-town-first, .m-three-name.is-thing .m-town-first { font-size:.8rem; font-weight:500; }
+.m-three-name.is-shut .m-town-second { display:none; }
+.m-three-shut { display:block; font-size:.75rem; color:var(--m-town-soft); }
+.m-three-card > .m-town-basket { position:absolute; left:calc(100% - 9px); top:-.8rem; justify-content:center; padding:0 6px; box-shadow:0 0 0 1px var(--m-town-ink); }
+.m-three-card > .m-town-basket.is-long { padding:0 3px; font-size:.76rem; }
+.m-three-hud .m-town-basket:is(.is-failed, .is-unchosen) { background:var(--m-town-paper); box-shadow:0 0 0 1px var(--m-town-line); color:var(--m-town-soft) !important; }
+.m-three-name:not([data-form="full"]) > .m-three-card { opacity:0; pointer-events:none; }
+.m-three-name:not([data-form="full"], [data-near]) > .m-three-card { visibility:hidden; }
+.m-three-name[data-form="full"] { z-index:1; }
+.m-three-name[data-asked] { z-index:2; }
+.m-three-name[data-asked] .m-three-card { border-color:var(--m-town-ink); box-shadow:0 0 0 1px var(--m-town-ink), 0 4px 14px var(--m-town-shade); }
+.m-three-dot { position:absolute; display:none; width:12px; height:12px; border:2px solid var(--m-town-ink); border-radius:50%; background:var(--m-town-paper); transform:translate(-50%, -50%); pointer-events:auto; cursor:pointer; }
+.m-three-dot::after { content:""; position:absolute; inset:-8px; }
+.m-three-dot.is-waiting { place-items:center; width:max-content; min-width:1.5rem; height:1.5rem; padding:0 4px; border-width:1px; border-radius:.75rem; background:var(--m-town-straw); color:#22302c; font-size:.8rem; font-weight:700; line-height:1; }
+.m-three-name[data-form="dot"] > .m-three-dot { display:grid; }
+
+.m-three-small { right:12px; top:12px; width:226px; padding:6px; }
+.m-three-chart { position:relative; height:212px; border-radius:8px; cursor:pointer; }
+.m-three-chart canvas { display:block; width:212px; height:212px; }
+.m-three-caption { position:absolute; left:4px; right:4px; bottom:4px; padding:2px 6px; border-radius:6px; background:var(--m-town-paper); font-size:.8rem; font-weight:600; text-align:center; pointer-events:none; }
+.m-three-reach { position:absolute; right:10px; top:10px; display:flex; flex-direction:column; gap:2px; border-radius:8px; background:color-mix(in srgb, var(--m-town-paper) 86%, transparent); }
+.m-three-reach button { display:grid; place-items:center; width:26px; height:26px; padding:0; border-radius:7px; }
+.m-three-reach button:disabled { opacity:.4; cursor:default; }
+.m-three-north { font-size:.78rem; font-weight:700; line-height:1; text-decoration:overline; }
+.m-three-ways { display:flex; flex-wrap:wrap; justify-content:space-between; margin-top:4px !important; }
+.m-three-ways :is(button, a) { display:block; min-height:26px; padding:4px 6px; border-radius:7px; font-size:.84rem; line-height:1.3; white-space:nowrap; }
+
+.m-three-bar { right:12px; bottom:12px; display:flex; }
+.m-three-bar .q-btn { width:36px; height:36px; border-radius:11px; }
+.m-three-bar .q-btn.is-on { background:color-mix(in srgb, var(--m-town-ink) 16%, transparent); }
+.m-three-more { min-width:14rem; }
+
+.m-three-act { left:50%; bottom:16px; display:flex; align-items:center; gap:4px; max-width:calc(100% - 24px); min-height:44px; padding:4px 8px; transform:translateX(-50%); font-size:1rem; font-weight:600; white-space:nowrap; }
+.m-three-act > :is(button, a):not(.m-town-basket) { display:flex; align-items:center; gap:8px; min-height:36px; padding:0 8px; border-radius:8px; }
+.m-three-act .m-town-basket { position:static; flex:none; align-self:center; }
+.m-three-no { padding:0 8px; font-weight:500; color:var(--m-town-soft); }
+
+.m-three-told { left:50%; bottom:16px; width:min(22rem, calc(100% - 24px)); padding:12px 14px; transform:translateX(-50%); outline:none; }
+.m-three-told h2 { display:flex; align-items:center; gap:6px; margin:0; padding-right:32px; font-size:1.05rem; font-weight:700; line-height:1.4; letter-spacing:0; }
+.m-three-told p { margin:4px 0 8px; }
+.m-three-told > .q-btn { position:absolute; right:6px; top:6px; }
+.m-three-told ul { display:flex; flex-wrap:wrap; gap:4px; }
+.m-three-told li :is(a, button) { display:block; min-height:32px; padding:6px 10px; border:1px solid var(--m-town-line) !important; border-radius:8px; }
+
+.m-three-stale { left:44px; bottom:12px; display:flex; align-items:center; gap:6px; max-width:22rem; padding:3px 6px 3px 10px; font-size:.84rem; }
+.m-three-numbers { left:12px; top:64px; padding:8px 10px; font-size:.78rem; font-variant-numeric:tabular-nums; }
+.m-three-numbers dl { display:grid; grid-template-columns:auto auto; gap:0 10px; margin:0 0 6px; }
+.m-three-numbers dt { font-weight:600; } .m-three-numbers dd { margin:0; text-align:right; }
+
+/* a window too narrow for them beside the buttons has what can be done, and a card, above those */
+@container (max-width:64em) { .m-three-hud:not(.is-small) > :is(.m-three-act, .m-three-told) { bottom:68px; } }
+
+/* ---- for a finger, and on a phone ---- */
+.m-three-stick { left:20px; bottom:20px; width:116px; height:116px; border:2px solid var(--m-town-paper); border-radius:50%; background:color-mix(in srgb, var(--m-town-ink) 26%, transparent); box-shadow:0 0 0 1px var(--m-town-line); touch-action:none; }
+.m-three-stick > span { position:absolute; inset:32px; border-radius:50%; background:var(--m-town-paper); box-shadow:0 1px 6px var(--m-town-shade); pointer-events:none; }
+:is(.is-touch, .is-small) .m-three-bar .q-btn { width:44px; height:44px; }
+:is(.is-touch, .is-small) .m-three-label { min-height:44px; }
+/* what waits is touched past its small number, outward from the name it stands on */
+:is(.is-touch, .is-small) .m-town-basket::after { content:""; position:absolute; inset:-14px -16px -6px -4px; }
+:is(.is-touch, .is-small) .m-three-act .m-town-basket { position:relative; }
+:is(.is-touch, .is-small) .m-three-ways :is(button, a) { min-width:44px; min-height:44px; padding:12px 8px; text-align:center; }
+.is-touch:not(.is-small) .m-three-ways :is(button, a) { padding:12px 4px; }
+:is(.is-touch, .is-small) .m-three-told li :is(a, button) { min-height:44px; padding:12px 14px; }
+:is(.is-touch, .is-small) .m-three-told > .q-btn { width:44px; height:44px; right:2px; top:2px; }
+:is(.is-touch, .is-small) .m-three-reach button { width:44px; height:44px; }
+:is(.is-touch, .is-small) .m-three-line li > :is(button, span) { min-height:44px; padding:12px 6px; }
+:is(.is-touch, .is-small) .m-three-act .m-kbd { display:none; }
+.is-touch .m-three-stale { bottom:150px; left:12px; }
+
+.is-small .m-three-compass { right:8px; top:8px; display:grid; place-items:center; width:48px; height:48px; padding:0; border-radius:50%; cursor:pointer; }
+.m-three-compass svg { width:30px; height:30px; fill:var(--m-town-soft); }
+.m-three-compass .is-north { fill:var(--m-town-person); }
+.is-small .m-three-line { left:8px; top:8px; max-width:calc(100% - 72px); }
+.is-small .m-three-line li:not(:last-child) { display:none; }
+.is-small .m-three-line li + li::before { content:none; }
+.is-small .m-three-tools { inset:62px 8px auto auto; z-index:3; width:min(316px, calc(100% - 16px)); max-height:calc(100% - 70px); overflow:auto; border:1px solid var(--m-town-line); border-radius:14px; background:var(--m-town-paper); box-shadow:0 4px 18px var(--m-town-shade); pointer-events:auto; }
+.is-small .m-three-tools > * { position:relative; inset:auto; width:auto; border:0; box-shadow:none; }
+.is-small .m-three-chart { height:auto; aspect-ratio:1; }
+.is-small .m-three-chart canvas { width:100%; height:100%; }
+.is-small .m-three-bar { justify-content:space-between; padding:0 6px 6px; }
+/* a phone held across: the map, the ways and the buttons side by side */
+@media (max-height:480px) {
+    .is-small .m-three-tools { display:flex; width:auto; }
+    .is-small .m-three-small { display:flex; gap:4px; }
+    .is-small .m-three-chart { width:176px; height:176px; flex:none; }
+    .is-small .m-three-reach { right:auto; left:134px; }
+    .is-small .m-three-ways { flex-direction:column; margin-top:0 !important; }
+    .is-small .m-three-ways :is(button, a) { width:100%; text-align:start; }
+    .is-small .m-three-bar { display:grid; grid-template-columns:44px 44px; align-content:start; padding:6px 6px 6px 0; }
+}
+.is-small .m-three-act { left:auto; right:12px; bottom:20px; max-width:calc(100% - 164px); min-height:56px; transform:none; white-space:normal; }
+.is-small .m-three-act > button:not(.m-town-basket) { min-height:48px; }
+.is-small .m-three-told { bottom:12px; }
+
+/* the way back to the town: a button in the margin beside the frame's corner; on a phone the page fills the window and it is a bar under it */
+.m-three-return { position:fixed; z-index:1; left:calc(var(--m-three-x) + 6px); top:var(--m-three-y); display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:50%;
+    background:var(--m-panel-bg); color:var(--m-text); font:600 .95rem/1.2 var(--m-font-body, sans-serif); box-shadow:0 2px 10px rgba(20,28,26,.4); cursor:pointer; pointer-events:auto; }
+.m-three-return[hidden] { display:none; }
+.m-three-return:focus-visible { outline:3px solid var(--q-primary); outline-offset:1px; }
+.m-three-return > span:last-child { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.m-three-return-icon { width:16px; height:16px; background:linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat; transform:rotate(45deg); }
+@media (max-width:599.98px) {
+    body.m-three-returns.m-page-framed { --m-frame-bottom:calc(48px + env(safe-area-inset-bottom, 0px)); }
+    .m-three-return { inset:auto 0 0; display:flex; justify-content:center; gap:10px; width:auto; height:calc(48px + env(safe-area-inset-bottom, 0px)); padding-bottom:env(safe-area-inset-bottom, 0px); border-top:1px solid var(--m-border); border-radius:0; box-shadow:none; }
+    .m-three-return > span:last-child { position:static; width:auto; height:auto; clip-path:none; }
+}
+@media (forced-colors:active) { .m-three-card, .m-three-dot, .m-three-stick, .m-three-return { border:1px solid CanvasText; } .m-three-return-icon { background:none; } .m-three-return-icon::before { content:"+"; } }
+
+/* on paper a page has no town behind it and no frame, and the town's own page is the list of its places */
+@media print {
+    .m-three-canvas, .m-three-return, .m-three-hud > :not(h1, .m-three-names) { display:none !important; }
+    body.m-page-framed:not(.m-chat-single, .m-terminal-solo) .m-layout-page { height:auto !important; margin:0; overflow:visible; border-radius:0; box-shadow:none; }
+    .m-three-hud { height:auto !important; margin:0; overflow:visible; color:#000; }
+    .m-three-hud > :is(h1, .m-three-names) { position:static; width:auto; height:auto; margin:0 0 12px; clip-path:none; clip:auto; }
+    .m-three-name { position:static; width:auto; height:auto; transform:none !important; break-inside:avoid; }
+    .m-three-name > .m-three-card { position:static; align-items:center; transform:none; border:0; box-shadow:none; opacity:1 !important; visibility:visible !important; }
+    .m-three-card > .m-town-basket { position:static; }
+    .m-three-name .m-town-lines { flex-direction:row; align-items:baseline; gap:8px; }
+    .m-three-dot, .m-three-card::after { display:none !important; }
+}

@@ -12,13 +12,13 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- What a person chooses about the village: how its houses are named, and whether the apps open here. Each is a preference of the
-    user's own, saved by its own form. -->
+<!-- What a person chooses about the village: how its houses are named, how the town in 3D is shown, and whether the apps open here. Each is
+    a preference of the user's own, saved by its own form; the detail of the town is kept in the browser, as it is the device's. -->
 <!-- hemp: mr-three:outline/VillageSettings -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         require-authentication="true" default-menu-title="Settings" default-menu-index="9" menu-image="sym_o_settings" menu-image-type="icon"
-        description="How the village names its houses, and whether the apps open there">
+        description="How the village names its houses and shows the town, and whether the apps open there">
     <!-- hemp: mr-three:outline/VillageSettings#e3nms -->
     <transition name="saveNames" method="post">
         <parameter name="townNames"/>
@@ -26,6 +26,20 @@ along with this software (see the LICENSE.md file). If not, see
             if (!['both', 'trade', 'app'].includes(townNames)) ec.message.addError(ec.l10n.localize('Choose how houses are named'))
             else {
                 ec.user.setPreference('THREE_NAMES', townNames)
+                ec.message.addMessage(ec.l10n.localize('Saved'), 'success')
+            }
+        ]]></script></actions>
+        <default-response url="."/>
+    </transition>
+    <!-- hemp: mr-three:outline/VillageSettings#e5twn -->
+    <transition name="saveTown" method="post">
+        <parameter name="townHud"/><parameter name="townStill"/><parameter name="townWalk"/><parameter name="townTurns"/>
+        <actions><script><![CDATA[
+            if (!['full', 'minimal', 'off'].includes(townHud)) ec.message.addError(ec.l10n.localize('Choose what is shown over the town'))
+            else {
+                ec.user.setPreference('THREE_HUD', townHud)
+                for (const [name, chosen] of [['THREE_STILL', townStill], ['THREE_WALK', townWalk], ['THREE_MAP_ROTATE', townTurns]])
+                    ec.user.setPreference(name, chosen === 'Y' ? 'Y' : 'N')
                 ec.message.addMessage(ec.l10n.localize('Saved'), 'success')
             }
         ]]></script></actions>
@@ -47,7 +61,12 @@ along with this software (see the LICENSE.md file). If not, see
 
     <actions><script><![CDATA[
         const town = ec.resource.script('component://mr-three/script/Town.js'), view = town.view(sri)
-        settings = {townNames: view.names, startHere: ec.user.getPreference('SHELL_START_APP') === 'village' ? 'Y' : 'N'}
+        const {hud, still, walk, turns} = view.choices, flag = (on) => on ? 'Y' : 'N'
+        settings = {townNames: view.names, townHud: hud, townStill: flag(still), townWalk: flag(walk), townTurns: flag(turns),
+            startHere: flag(ec.user.getPreference('SHELL_START_APP') === 'village')}
+        // for an attribute of the browser's template
+        details = JSON.stringify([['', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]
+            .map(([value, label]) => ({value, label: ec.l10n.localize(label)}))).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
         // a house of an app the user has says what each choice looks like
         const house = view.houses.find((one) => one.path)
         example = Object.fromEntries(['both', 'trade', 'app'].map((how) => [how, house ? ': ' + town.nameOf(house, how) : '']))
@@ -63,6 +82,29 @@ along with this software (see the LICENSE.md file). If not, see
                     </radio></default-field></field>
                     <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                 </form-single>
+            </box-body></container-box>
+            <container-box><box-header title="The town in 3D"/><box-body>
+                <form-single name="TownWalk" transition="saveTown" map="settings">
+                    <field name="townHud"><default-field title="Shown over the town"><radio>
+                        <option key="full" text="Everything"/>
+                        <option key="minimal" text="Small map and prompt"/>
+                        <option key="off" text="Only the names"/>
+                    </radio></default-field></field>
+                    <field name="townStill"><default-field title="Movement"><check><option key="Y" text="Still world: nothing moves by itself"/></check></default-field></field>
+                    <field name="townWalk"><default-field title="Walking"><check><option key="Y" text="Walk all the way, however far"/></check></default-field></field>
+                    <field name="townTurns"><default-field title="Small map"><check><option key="Y" text="Turns with the view"/></check></default-field></field>
+                    <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
+                </form-single>
+                <!-- the device's own, kept in the browser by threestatic/js/three-boot.js -->
+                <render-mode><text type="qvt"><![CDATA[
+                    <div v-if="$mq.three" class="q-mt-md q-px-sm" role="radiogroup" aria-labelledby="TownDetailTitle" data-three-kept>
+                        <div id="TownDetailTitle" class="text-caption m-muted">${ec.l10n.localize('Detail on this device, kept at once')}</div>
+                        <label v-for="one in ${details}" :key="one.value" class="q-mr-md" style="display:inline-flex;align-items:center;gap:8px;min-height:32px">
+                            <input type="radio" name="townDetail" :value="one.value" :checked="$mq.three.level() === one.value" style="width:18px;height:18px;margin:0;accent-color:var(--q-primary)"
+                                @change="one.value && $mq.three.village ? $mq.three.village.setLevel(one.value) : $mq.three.setLevel(one.value)">{{one.label}}</label>
+                        <p class="text-caption m-muted q-mb-none">${ec.l10n.localize('Less detail draws faster. Automatic measures it when the town opens.')}</p>
+                    </div>
+                ]]></text><text type="tui" template="false">[]</text></render-mode>
             </box-body></container-box>
             <container-box><box-header title="Start"/><box-body>
                 <form-single name="TownStart" transition="saveStart" map="settings">

@@ -131,7 +131,7 @@ Q3, Q4 and Q7 to Q10 can wait for later phases ([§9](#9-decisions-and-open-ques
 | P0 Spike | Yes or no on every unproven point; the art route chosen from a picture | before T0 | mr-three, mr-moqui (N3, N14, N16, N19) | M | Built and measured on the Mac on December 26, 2026 ([results](#p0-results)); the art route is chosen, Linux and Android wait for another machine |
 | P1 Foundation | The component, library build, `m-three-view`, box type viewer | T0, part of T2 | mr-three | M | Built on December 26, 2026 ([what was built](#p1--foundation)) |
 | P2 The town on paper | Exterior layout, map mode, directory, doors, the world grant, the access gate, the seven baskets that are ready | part of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p2--the-town-on-paper)); the generated plan waits for your approval |
-| P3 The town | World mode, houses, camera, figure, first HUD | rest of T1 | mr-three | L | |
+| P3 The town | World mode, houses, camera, figure, first HUD | rest of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p3--the-town)); its look, landmarks and names wait for your approval, the speed test needs people |
 | P4 Viewers | Warehouse racks, product size, packing | rest of T2 | mr-three | M | |
 | P5 Three rooms | Receiving barn, counting house, proof yard; the station card; the other baskets | first half of T3 | mr-three; mr-boss, mr-mantle, mr-moqui (N17) | L | |
 | **Use test** | Four weeks of voluntary use, then you decide whether P6 onward goes ahead | | | | |
@@ -439,7 +439,7 @@ without the grant sees nothing of it; and all of it works in the terminal.
 its list is `test/acceptance/BasketLists.spec.js`.
 
 - The town is one file, `mod/millrace/world/exterior.json`, with its check in `js/pure/layout.mjs`. The map and the atlas's
-  plan are drawn from it by the same module, and `build/plan.mjs` writes the plan. The trial walk still has its own.
+  plan are drawn from it by the same module, and `build/plan.mjs` writes the plan. The town in 3D (P3) is drawn from it too.
 - All 14 buildings that can have a basket have one, not only the seven. An answer is kept on the server for the source's own
   time, 60 seconds or more, and says when it was counted.
 - **What waits never moves a name.** Every open house has room kept for its number, and the places of the names do not
@@ -467,6 +467,27 @@ its list is `test/acceptance/BasketLists.spec.js`.
 
 **Usable when:** the four paper walks can be done as far as the doors by mouse, touch, keyboard and screen reader; the
 minimap matches the layout; P0's pass values hold on the target devices; and the speed test (B14) is recorded.
+
+**Built, December 26, 2026.** How it is used and extended is in [docs/Village.md](../docs/Village.md). The walks above are
+`test/acceptance/client/TownWalks.spec.js`, by pointer and by keyboard, and `TownPictures` takes the pictures to judge it by. The
+trial walk and its screen are gone.
+
+- **A door opens its app at once** (B3); the figure goes there behind the page, and a long way is cut short. From the town an app
+  opened as fast as from the App List: 209 to 260 ms against 216 to 270 ms for most, and about a second for the two slow ones
+  either way.
+- **Drawing:** at most 94 calls and 286,333 triangles in 30,900 views of the whole town at High. On the Mac's M1 Pro it holds 60
+  frames a second while walking, 16.8 ms at worst. The first picture comes 1.7 s after the engine in a browser that draws
+  in software; it was not timed on a graphics card.
+- **The camera** keeps out of houses, comes nearer or rises where it must, and whatever hides the person fades: houses, trees, the
+  fountain, the wall. In 648 views on the graphics card the person was hidden in none; roofs and signs cover part of them in three.
+- **The arrival** is 3 m further in than the plan had it, so the gate's towers no longer stand before the street. From there one sees
+  the clock, the coin, the awning, the wheel and the barn. The hoist's tip lies under the small map in a wide window.
+- **The day** is light or evening by the shell's theme, with lit windows and lamps in the evening.
+- **Without WebGL 2**, or when the drawing is lost twice, the map opens and says why.
+- **Open:** the ten timed tasks with people (B14); how the feet stand, which slip by about 0.3 to 0.6 m/s at a walk, on a real screen;
+  the names over the town, which jump more than 30 px about once in 36 frames of a walk.
+- **Not tried:** another browser than Chromium, a phone or a finger, a screen reader that speaks, Linux, Android and the desktop app
+  ([§13](#13-verification)).
 
 ### P4 — Viewers
 
@@ -820,8 +841,8 @@ opens `/qapps/village`. Its art page went once the route was chosen. Specs: `moq
 WorldSources`, `moqui test-client mr-three --offline --spec VillageEngine,VillageBuilders,VillageKits`. By hand in
 `build/kits`: `node kits.mjs --check` and `npm test`.
 
-**To pick up on another machine** (Q5). Each needs only a checkout with mr-three and the spike's page, and its result
-goes in [§10](#10-findings).
+**To pick up on another machine** (Q5). Each needs only a checkout with mr-three and the town's page with its measurements,
+`/qapps/village/Town?measure=1`, and its result goes in [§10](#10-findings).
 
 | Where | Checks |
 | --- | --- |

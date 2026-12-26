@@ -30,7 +30,8 @@ along with this software (see the LICENSE.md file). If not, see
             <div class="m-town-head">
                 <h1 ref="heading" tabindex="-1">{{ town.title }}</h1>
                 <a class="m-town-tool" :href="siblingOf('Directory')" @click="go($event, siblingOf('Directory'))"><q-icon name="sym_o_list_alt" size="1.35em"></q-icon><span>{{ t('Directory') }}</span></a>
-                <a class="m-town-tool is-icon" :href="siblingOf('Spike')" :aria-label="t('Walk in the town (trial)')" @click="go($event, siblingOf('Spike'))"><q-icon name="sym_o_directions_walk" size="1.35em"></q-icon><q-tooltip>{{ t('Walk in the town (trial)') }}</q-tooltip></a>
+                <!-- hemp: mr-three:outline/TownWalk#eopen -->
+                <a class="m-town-tool" :href="siblingOf('Town')" @click="go($event, siblingOf('Town'))"><q-icon name="sym_o_directions_walk" size="1.35em"></q-icon><span>{{ t('Walk') }}</span><q-tooltip>{{ t('Walk in the town in 3D') }}</q-tooltip></a>
             </div>
             <q-input ref="search" v-model="query" dense outlined clearable clear-icon="sym_o_close" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" for="TownSearch"
                     :placeholder="t('Find a building or an app')" :aria-label="t('Find a building or an app')" role="combobox" aria-autocomplete="list" aria-controls="TownMatches"
@@ -71,33 +72,7 @@ along with this software (see the LICENSE.md file). If not, see
                                 <span class="m-town-lines"><span class="m-town-first">{{ house.lines[0] }}</span><span v-if="house.lines[1]" class="m-town-second">{{ house.lines[1] }}</span>
                                     <span v-if="!house.href" class="m-town-shut">{{ t('Not open to you') }}</span></span>
                             </a>
-                            <template v-if="house.mark">
-                                <a v-if="house.only" class="m-town-basket" :class="{ 'is-stale': house.mark.stale, 'is-unchosen': house.mark.unchosen, 'is-long': house.mark.count > 99 }" :href="house.only.href" :tabindex="house.id === current ? 0 : -1"
-                                    :aria-label="house.lines[0] + ', ' + waitsText(house.mark) + (house.mark.unchosen ? '' : ': ' + house.only.label)" :title="house.only.label + (house.only.note ? ' · ' + house.only.note : '')"
-                                    draggable="false" @click="go($event, house.only.href, house.id)">{{ house.mark.unchosen ? '?' : shortCount(house.mark.count) }}</a>
-                                <button v-else type="button" class="m-town-basket" :class="{ 'is-stale': house.mark.stale, 'is-failed': house.mark.failed, 'is-long': house.mark.count > 99 }" aria-haspopup="menu"
-                                        :tabindex="house.id === current ? 0 : -1" :aria-label="house.lines[0] + ', ' + waitsText(house.mark)" :title="waitsText(house.mark)">
-                                    <q-icon v-if="house.mark.failed" name="sym_o_build" size="1em"></q-icon>
-                                    <template v-else>{{ shortCount(house.mark.count) }}</template>
-                                    <q-menu anchor="bottom middle" self="top middle" class="m-town-parcels">
-                                        <q-list>
-                                            <q-item-label header>{{ house.spokenName }}</q-item-label>
-                                            <template v-for="parcel in house.mark.parcels" :key="parcel.key">
-                                                <q-item v-if="parcel.href" clickable v-close-popup tag="a" :href="parcel.href" @click="go($event, parcel.href, house.id)">
-                                                    <q-item-section><q-item-label>{{ parcel.label }}</q-item-label><q-item-label v-if="parcel.note" caption>{{ parcel.note }}</q-item-label></q-item-section>
-                                                    <q-item-section side class="m-town-count">{{ parcel.value }}</q-item-section>
-                                                </q-item>
-                                                <q-item v-else>
-                                                    <q-item-section><q-item-label>{{ parcel.label }}</q-item-label><q-item-label caption>{{ t('Reading unavailable') }}</q-item-label></q-item-section>
-                                                    <q-item-section side><q-icon name="sym_o_build" size="xs"></q-icon></q-item-section>
-                                                </q-item>
-                                            </template>
-                                            <q-item v-if="!house.mark.parcels.length"><q-item-section>{{ t('Reading unavailable') }}</q-item-section></q-item>
-                                            <q-item-label v-if="house.mark.stale && house.mark.asOf" caption class="q-px-md q-pb-sm">{{ t('As of {time}', { time: timeText(house.mark.asOf) }) }}</q-item-label>
-                                        </q-list>
-                                    </q-menu>
-                                </button>
-                            </template>
+                            <component v-if="house.mark" :is="basket" :house="house" :tabindex="house.id === current ? 0 : -1" @go="(event, href) => go(event, href, house.id)"></component>
                         </div>
                     </template>
 
@@ -130,7 +105,9 @@ along with this software (see the LICENSE.md file). If not, see
             <q-btn flat dense icon="sym_o_fit_screen" :aria-label="t('Show the whole town')" @click="fit"><q-tooltip>{{ t('Show the whole town') }}</q-tooltip></q-btn>
         </div>
 
-        <div v-if="stale" class="m-town-stale"><q-icon name="sym_o_schedule" size="1.2em"></q-icon>
+        <div v-if="notice" class="m-town-stale" role="alert"><q-icon name="sym_o_info" size="1.2em"></q-icon><span>{{ notice }}</span>
+            <q-btn flat round dense size="sm" icon="sym_o_close" :aria-label="t('Close')" @click="notice = ''"></q-btn></div>
+        <div v-else-if="stale" class="m-town-stale"><q-icon name="sym_o_schedule" size="1.2em"></q-icon>
             <span>{{ asOf ? t('What waits is as of {time}.', { time: timeText(asOf) }) : t('What waits could not be read.') }}</span>
             <q-btn flat dense no-caps :label="t('Try again')" @click="readBaskets"></q-btn></div>
     </template>
@@ -146,9 +123,11 @@ module.exports = {
             scale: 7, least: 0.2, most: 2.4, unit: 16, places: {}, placed: false,
             // the house under the pointer, the one with the focus, the one the search or a finger points at; and the one that takes the Tab key
             under: '', focused: '', pointed: '', current: '',
-            query: '', picked: 0, listShown: false, said: '' };
+            // why the town in 3D is not shown, for who asked for it (js/three-boot.js)
+            query: '', picked: 0, listShown: false, said: '', notice: '' };
     },
     computed: {
+        basket() { return this.basketOf.Basket; },
         base() { return (this.mScreen && this.mScreen.path) || '/qapps/village/Map'; },
         dark() { return !!(this.$q && this.$q.dark && this.$q.dark.isActive); },
         plan() { return this.town && this.pure ? Vue.markRaw(this.pure.layout.readLayout(this.town.layout)) : null; },
@@ -174,11 +153,10 @@ module.exports = {
         houses() {
             if (!this.plan) return [];
             return this.town.houses.filter((house) => ['open', 'shuttered'].includes(house.door) && !(this.worksShut && this.wall.houses.includes(house.id))).map((house) => {
-                const place = this.plan.houseOf(house.id), names = this.namesOf(house), found = house.door === 'open' ? this.marks[house.id] : null;
-                const mark = found && { ...found, stale: found.stale || this.stale, parcels: found.parcels.map((parcel) => ({ ...parcel, href: parcel.state === 'failed' ? '' : this.hrefOf(parcel.path, parcel.parameters) })) };
+                const place = this.plan.houseOf(house.id), names = this.namesOf(house);
                 return { ...house, box: place.box, at: place.at, doorAt: place.doorAt, side: place.door || place.front, landmark: place.landmark || '',
-                    lines: names, spokenName: names.join(', '), mark, href: house.path ? this.hrefOf(house.path) : '',
-                    only: mark && mark.parcels.length === 1 && mark.parcels[0].href ? mark.parcels[0] : null };
+                    lines: names, spokenName: names.join(', '), href: house.path ? this.hrefOf(house.path) : '',
+                    ...this.basketOf.shownMark(house.door === 'open' ? this.baskets.find((basket) => basket.house === house.id) : null, this.hrefOf, this.stale) };
             });
         },
         table() {
@@ -222,14 +200,6 @@ module.exports = {
         this.onResize = () => this.resize();
         window.addEventListener('resize', this.onResize);
         this.contentObserver = window.moqui.observeContent(this.$refs.frame, this.onResize);
-        this.onVisible = () => { if (!document.hidden && this.town && Date.now() - (this.readTime || 0) > this.every()) this.readBaskets(); };
-        document.addEventListener('visibilitychange', this.onVisible);
-        // a push that something's count changed (the shell's own badges); their first answer is no change
-        this.stopCounts = this.$watch(() => this.$root.shellCounts, (counts, before) => {
-            if (!before || !Object.keys(before).length) return;
-            clearTimeout(this.countsTimer);
-            this.countsTimer = setTimeout(() => this.readBaskets(), 1000);
-        });
         const keymap = window.moqui.keymap;
         if (keymap) this.offKeys = keymap.registerScope('village', [
             { keys: 'f', action: 'find', label: this.t('Find a building or an app'), run: () => this.$refs.search && this.$refs.search.focus() },
@@ -238,17 +208,23 @@ module.exports = {
             { keys: '0', action: 'fit', label: this.t('Show the whole town'), run: () => this.fit() }
         ]);
         this.measureFrame();
+        const { three } = window.moqui;
+        if (three) {
+            this.notice = three.said || '';
+            three.said = '';
+            // the bare address of the village says neither map nor town: this page does
+            if (three.sync) three.sync(this.$root.currentLinkUrl || location.pathname);
+        }
         this.load();
     },
     beforeUnmount() {
         this.shown = false;
         window.removeEventListener('resize', this.onResize);
-        document.removeEventListener('visibilitychange', this.onVisible);
         if (this.contentObserver) this.contentObserver.disconnect();
         if (this.sizeObserver) this.sizeObserver.disconnect();
-        if (this.stopCounts) this.stopCounts();
+        if (this.answers) this.answers.stop();
         if (this.offKeys) this.offKeys();
-        for (const timer of [this.readTimer, this.countsTimer, this.keepTimer, this.motionTimer]) clearTimeout(timer);
+        clearTimeout(this.keepTimer);
         this.keep();
     },
     methods: {
@@ -265,52 +241,50 @@ module.exports = {
             return !link || link.sheet ? Promise.resolve() : new Promise((done) => { link.addEventListener('load', done, { once: true }); link.addEventListener('error', done, { once: true }); });
         },
         parts() {
-            const moqui = window.moqui, base = ((moqui.config && moqui.config.three && moqui.config.three.base) || '/threestatic/') + 'js/pure/';
+            const moqui = window.moqui, base = ((moqui.config && moqui.config.three && moqui.config.three.base) || '/threestatic/') + 'js/';
             return Promise.all([
-                Promise.all(['layout', 'plan', 'map'].map((name) => import(base + name + '.mjs'))),
+                Promise.all(['pure/layout', 'pure/plan', 'pure/map', 'pure/places', 'town-data', 'basket'].map((name) => import(base + name + '.mjs'))),
                 moqui.loadScript('/js/WebrootCode.js', null, () => !!(moqui.codeEditor && moqui.codeEditor.components)),
                 this.styled
-            ]).then(([[layout, plan, map]]) => { this.pure = Vue.markRaw({ layout, plan, map }); });
+            ]).then(([[layout, plan, map, places, { TownData, keepView }, basketOf]]) => {
+                this.keepView = keepView;
+                this.pure = Vue.markRaw({ layout, plan, map, places });
+                this.basketOf = Vue.markRaw(basketOf);
+                if (!this.answers && this.shown) this.answers = new TownData({ shell: this.$root, base: this.base, changed: (what, news) => this.answered(what, news) });
+            });
         },
-        // the town last shown in this page stands at once while it is asked for again: coming back from an app is immediate. It stays when
-        // the answer does not come, with what waits read or marked as old
+        // the town is asked for at once, beside what draws it; how it is kept, asked for again and marked as old is TownData's
         async load() {
-            const moqui = window.moqui, user = this.$root.userId || '', kept = moqui.threeTown && moqui.threeTown.user === user ? moqui.threeTown : null;
             this.failed = false;
-            const asked = moqui.request(this.base + '/town');
+            const asked = window.moqui.request(this.base + '/town');
             asked.catch(() => {});
             try {
                 await this.parts();
-                if (kept && this.shown && !this.town) this.show(kept.town, kept.baskets);
-                const { json } = await asked;
-                if (!this.shown) return;
-                if (!json || !json.layout) throw new Error('no town');
-                moqui.threeTown = { user, town: json, baskets: kept ? kept.baskets : null };
-                if (!this.town || JSON.stringify(this.town) !== JSON.stringify(json)) this.show(json, kept && kept.baskets);
+                if (this.shown) await this.answers.load(asked);
             } catch (err) {
                 if (!this.shown) return;
                 console.error('The village map did not load', err);
-                if (this.isRefused(err)) this.drop();
-                if (!this.town) { this.failed = true; return; }
+                if (!this.town) this.failed = true;
             }
-            this.readBaskets();
         },
-        // someone who may no longer enter keeps nothing of what was shown
-        isRefused(err) { return !!err && (err.status === 401 || err.status === 403); },
-        drop() {
-            window.moqui.threeTown = null;
-            this.town = null;
-            this.baskets = [];
-            this.stale = false;
-            this.failed = true;
+        answered(what, news) {
+            const { town, baskets, stale } = this.answers;
+            if (what === 'town') { this.show(town, baskets); return; }
+            if (!town) this.town = null;
+            this.failed = !town;
+            this.baskets = baskets;
+            this.stale = stale;
+            if (what === 'baskets') this.sayChanges(news);
         },
         show(town, baskets) {
             const first = !this.town;
             // the style is there by now, and with it the page's own edges
             this.measureFrame();
-            if (baskets) this.baskets = baskets;
+            this.baskets = baskets;
             this.town = Vue.markRaw(town);
             this.ready = true;
+            // who comes to the map finds it the next time they open the village, not who has it in place of a town that did not open
+            if (!this.notice) this.keepView(this.$root, 'map', (town.choices || {}).view);
             if (!this.current || !this.houses.some((house) => house.id === this.current)) this.current = (this.houses.find((house) => house.href) || this.houses[0] || { id: '' }).id;
             this.$nextTick(() => {
                 if (!this.shown || !this.town) return;
@@ -319,29 +293,9 @@ module.exports = {
                 this.place(true);
             });
         },
-        async readBaskets() {
-            clearTimeout(this.readTimer);
-            const turn = (this.turn = (this.turn || 0) + 1);
-            try {
-                const { json } = await window.moqui.request(this.base + '/baskets');
-                if (!this.shown || turn !== this.turn) return;
-                const before = this.baskets, first = !this.readTime, after = (json && json.baskets) || [];
-                this.baskets = after;
-                this.stale = false;
-                this.readTime = Date.now();
-                if (window.moqui.threeTown) window.moqui.threeTown.baskets = after;
-                if (!first) this.sayChanges(before, after);
-            } catch (err) {
-                if (!this.shown || turn !== this.turn) return;
-                console.info('What waits in the village was not read', err && err.status);
-                if (this.isRefused(err)) { this.drop(); return; }
-                this.stale = true;
-            }
-            this.readTimer = setTimeout(() => { if (!document.hidden) this.readBaskets(); }, this.every());
-        },
-        every() { return 1000 * Math.max(15, Math.min(600, ...this.baskets.map((basket) => Number(basket.refreshSeconds) || 60), this.baskets.length ? 600 : 60)); },
-        sayChanges(before, after) {
-            const changes = this.pure.map.changedCounts(before, after).map(({ house, count }) => {
+        readBaskets() { return this.answers ? this.answers.read(true) : null; },
+        sayChanges(news) {
+            const changes = news.map(({ house, count }) => {
                 const item = this.houses.find((one) => one.id === house);
                 return item ? this.t('{house}: {count} waiting', { house: item.spokenName, count }) : '';
             }).filter(Boolean);
@@ -351,19 +305,13 @@ module.exports = {
         // ---- names ----
 
         // both names, or the one the person chose (Settings)
-        namesOf({ title, appTitle }) { return this.town.names === 'app' && appTitle ? [appTitle] : this.town.names === 'trade' ? [title] : [title, appTitle].filter(Boolean); },
-        waitsText({ count, failed, unchosen }) { return failed ? this.t('Reading unavailable') : unchosen || this.t('{count} waiting', { count }); },
+        namesOf(house) { return this.pure.places.namesOf(house, this.town.names); },
+        waitsText(mark) { return this.basketOf.waitsText(mark); },
         timeText(time) { return window.moqui.l10n.formatZoned(time, { hour: 'numeric', minute: '2-digit' }); },
-        shortCount(count) { return count > 999 ? '999+' : String(count); },
+        shortCount(count) { return this.basketOf.shortCount(count); },
         spoken(house) { return [house.spokenName, house.href ? house.mark && this.waitsText(house.mark) : this.t('Not open to you').toLowerCase()].filter(Boolean).join(', '); },
         spokenEntry(entry) { return [...entry.names, entry.href ? entry.count && this.waitsText(entry) : this.t('Not open to you')].filter(Boolean).join(', '); },
-        hrefOf(path, parameters) {
-            const query = new URLSearchParams();
-            for (const [name, value] of Object.entries(parameters || {}))
-                for (const one of [].concat(value)) if (one !== null && one !== undefined && one !== '') query.append(name, one);
-            const text = String(query);
-            return (this.$root.linkBasePath || '/qapps') + '/' + path + (text ? '?' + text : '');
-        },
+        hrefOf(path, parameters) { return this.basketOf.addressOf(this.$root.linkBasePath || '/qapps', path, parameters); },
         siblingOf(name) { return this.hrefOf('village/' + name); },
         watchNames() {
             if (!this.sizeObserver || !this.$refs.names) return;

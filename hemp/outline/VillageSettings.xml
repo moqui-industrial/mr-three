@@ -25,7 +25,7 @@ along with this software (see the LICENSE.md file). If not, see
         <element id="e1app" kind="link" label="Village">
             <shows>in the list of applications, in the account menu and in the search of commands, only to who may enter;
                 the search also knows each application that is open to the user by the name of its house</shows>
-            <response>the map opens; from the name of a house, its application</response>
+            <response>the map opens, or the town in 3D for who was there last; from the name of a house, its application</response>
             <link type="designs" ref="story/LetPeopleIn#aed6u"/>
             <link type="designs" ref="story/LetPeopleIn#al536"/>
             <link type="designs" ref="story/GoToWork#a2g9p"/>
@@ -35,9 +35,22 @@ along with this software (see the LICENSE.md file). If not, see
         <element id="e3nms" kind="field" label="Name a house by">
             <shows>both names, its trade or its application, each with an example</shows>
             <interaction>one is chosen and saved</interaction>
-            <response>the map and the directory name the houses so; the search finds both names all the same</response>
+            <response>the map, the town and the directory name the houses so; the search finds both names all the same</response>
             <link type="designs" ref="story/GoToWork#a4rbf"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveNames:post"/>
+        </element>
+        <element id="e5twn" kind="field" label="The town in 3D">
+            <shows>how much lies over the town, whether anything in it moves by itself, whether a long way is walked whole, and
+                whether the small map turns with the view</shows>
+            <interaction>chosen and saved</interaction>
+            <response>the town is so the next time it is seen, on every device</response>
+            <link type="designs" ref="story/GoToWork#a7kqn"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveTown:post"/>
+        </element>
+        <element id="e9dtl" kind="field" label="Detail on this device">
+            <interaction>high, medium, low, or automatic</interaction>
+            <response>the town is drawn so in this browser alone; automatic measures it as the town opens</response>
+            <link type="designs" ref="story/GoToWork#a7kqn"/>
         </element>
         <element id="e7str" kind="field" label="Start in the village">
             <interaction>switched on or off, and saved</interaction>

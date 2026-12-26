@@ -45,9 +45,13 @@ const ask = (path, parameters = {}, method = null) =>
     screenTest("apps/village").renderMode("tui").render(path, parameters, method)
 // how many of the village's screens and transitions are refused for the user's rights (a 403 in a request), and how many are not
 function answers() {
-    const all = ["Map", "Directory", "Settings", "Spike", "Viewers", "Map/town", "Map/baskets", "Spike/readings"]
+    const all = ["Map", "Directory", "Settings", "Town", "Viewers", "Map/town", "Map/baskets", "Town/readings"]
         .map(path => ask(path))
-        .concat(ask("Settings/saveNames", {townNames: "app"}, "post"), ask("Settings/saveStart", {startHere: "Y"}, "post"))
+        .concat(
+            ask("Settings/saveNames", {townNames: "app"}, "post"),
+            ask("Settings/saveTown", {townHud: "off"}, "post"),
+            ask("Settings/saveStart", {startHere: "Y"}, "post")
+        )
     const refused = all.filter(({errorMessages}) => /is not authorized for/.test(errorMessages.join()))
     return {refused: refused.length, others: all.length - refused.length}
 }
@@ -118,7 +122,7 @@ feature("a user without the grant finds no village: no tile, no script and no an
         page.includes("/threestatic/js/three-view.js")
         page.includes('"world":false')
         !page.includes("three-boot.js")
-        assert.deepEqual(answers, {refused: 10, others: 0})
+        assert.deepEqual(answers, {refused: 11, others: 0})
     }
 })
 
@@ -146,10 +150,10 @@ feature("staff with the grant enter; someone from outside or of no organization 
     then({staff, external, marked, alone, unmarked}) {
         assert.deepEqual(staff, {menu: true, town: true})
         const no = "You may not enter the village"
-        assert.deepEqual(external, {menu: false, answers: {refused: 10, others: 0}, served: [no, no]})
+        assert.deepEqual(external, {menu: false, answers: {refused: 11, others: 0}, served: [no, no]})
         assert.deepEqual(marked, [false, false])
         unmarked == true
-        assert.deepEqual(alone, {menu: false, answers: {refused: 10, others: 0}})
+        assert.deepEqual(alone, {menu: false, answers: {refused: 11, others: 0}})
     }
 })
 
@@ -292,33 +296,54 @@ feature("in the terminal each line of what waits is a link or a text of the cell
     }
 })
 
-feature("a person starts in the village or not, and names houses their way; the start app alone is touched", {
-    when() {
-        const preference = name => ec.user.getPreference(name) || ""
-        return as(STAFF, () => {
-            const save = (name, parameters) => ask("Settings/" + name, parameters, "post").errorMessages.length
-            ec.user.setPreference("SHELL_DENSITY", "compact")
-            const errors = [save("saveStart", {startHere: "Y"}), save("saveNames", {townNames: "trade"})],
-                here = [preference("SHELL_START_APP"), preference("SHELL_DENSITY"), town.names()]
-            save("saveStart", {})
-            const back = preference("SHELL_START_APP")
-            // another app, chosen elsewhere, stays
-            ec.user.setPreference("SHELL_START_APP", "Commons")
-            save("saveStart", {})
-            return {errors, here, back, other: preference("SHELL_START_APP"), refused: save("saveNames", {townNames: "none"})}
-        })
-    },
-    then({errors, here, back, other, refused}) {
-        assert.deepEqual(errors, [0, 0])
-        assert.deepEqual(here, ["village", "compact", "trade"])
-        back == ""
-        other == "Commons"
-        refused == 1
-    },
-    cleanup() {
-        for (const name of ["SHELL_START_APP", "SHELL_DENSITY", "THREE_NAMES"]) as(STAFF, () => ec.user.setPreference(name, null))
+feature(
+    "a person starts in the village or not, and has its houses' names and its town their way; the start app alone is touched",
+    {
+        when() {
+            const preference = name => ec.user.getPreference(name) || ""
+            return as(STAFF, () => {
+                const save = (name, parameters) => ask("Settings/" + name, parameters, "post").errorMessages.length
+                ec.user.setPreference("SHELL_DENSITY", "compact")
+                const errors = [save("saveStart", {startHere: "Y"}), save("saveNames", {townNames: "trade"})],
+                    here = [preference("SHELL_START_APP"), preference("SHELL_DENSITY"), town.names()]
+                save("saveStart", {})
+                const back = preference("SHELL_START_APP")
+                const before = town.choices()
+                errors.push(save("saveTown", {townHud: "minimal", townStill: "Y", townTurns: "Y"}))
+                // the browser may write any text here; one that is no choice is as none
+                ec.user.setPreference("THREE_VIEW", "../Admin")
+                const chosen = [before, town.choices()]
+                // the village's own address opens the page of the two that a person was on last
+                const opens = view => {
+                    ec.user.setPreference("THREE_VIEW", view)
+                    return screenTest().render("menuData/apps/village").jsonObject.pop().name
+                }
+                const opened = [opens("../Admin"), opens("town")]
+                // another app, chosen elsewhere, stays
+                ec.user.setPreference("SHELL_START_APP", "Commons")
+                save("saveStart", {})
+                const refused = [save("saveNames", {townNames: "none"}), save("saveTown", {townHud: "none"})]
+                return {errors, here, back, chosen, opened, other: preference("SHELL_START_APP"), refused}
+            })
+        },
+        then({errors, here, back, chosen, opened, other, refused}) {
+            assert.deepEqual(errors, [0, 0, 0])
+            assert.deepEqual(here, ["village", "compact", "trade"])
+            back == ""
+            assert.deepEqual(chosen, [
+                {view: "map", hud: "full", still: false, walk: false, turns: false},
+                {view: "map", hud: "minimal", still: true, walk: false, turns: true}
+            ])
+            assert.deepEqual(opened, ["Map", "Town"])
+            other == "Commons"
+            assert.deepEqual(refused, [1, 1])
+        },
+        cleanup() {
+            const names = ["SHELL_START_APP", "SHELL_DENSITY", "NAMES", "VIEW", "HUD", "STILL", "WALK", "MAP_ROTATE"]
+            as(STAFF, () => names.forEach(name => ec.user.setPreference(name.startsWith("SHELL") ? name : "THREE_" + name, null)))
+        }
     }
-})
+)
 
 feature("the palette finds each app of BOSS by the name of its house, as the layout writes it", {
     when() {

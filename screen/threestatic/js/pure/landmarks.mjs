@@ -20,7 +20,7 @@ import {buildRoof, leanTo} from "./roof.mjs"
 import {THRESHOLD, buildHouse} from "./house.mjs"
 import {SIDE_NAMES, STONE, TIMBER, shell, sizeOf, within} from "./shell.mjs"
 
-export {buildClockHouse} from "./clock-house.mjs"
+export {buildClockHouse, handsAt} from "./clock-house.mjs"
 export {EMBLEMS, buildEmblem} from "./emblems.mjs"
 export {LANDMARK_LIMIT} from "./shell.mjs"
 
@@ -63,14 +63,14 @@ function barrel(mesh, x, z) {
  * The receiving barn. The water side is +z: it has the big door and the hoist. The staff door is on the landward side,
  * -z, and a lean-to store is on the west side, -x.
  * spec: width (9), depth (11), eaves (3.6), pitch (degrees, 34), tip (the hoist's height, 8), reach (how far the tip
- * stands out from the wall, 3.6), seed.
+ * stands out from the wall, 3.6), doorState (open, shuttered), seed.
  *
  * Returns the arrays with door (the staff door, as buildHouse gives one), bigDoor (the same), footprint, and the parts
  * of the hoist: sling (arrays, whose origin is its hook), rope (arrays of one metre of rope hanging from its origin, to
  * be scaled in y), slingAt (where the rope leaves the pulley) and travel (how many metres below slingAt the hook is
  * when the sling's pan stands on the ground).
  */
-export const buildBarn = (spec = {}) => within("barn", detail => drawBarn(spec, detail))
+export const buildBarn = (spec = {}) => within("barn", detail => drawBarn(spec, detail), spec)
 
 function drawBarn(spec, detail) {
     const size = (...rest) => sizeOf("barn", spec, ...rest)
@@ -79,6 +79,7 @@ function drawBarn(spec, detail) {
     const random = randomOf(spec.seed ?? 1)
     const mesh = new Mesh()
     const [bigWidth, bigHeight] = [3.3, 2.95]
+    const closed = spec.doorState === "shuttered"
     shell(
         mesh,
         random,
@@ -98,15 +99,22 @@ function drawBarn(spec, detail) {
                     })
                 ]
                 for (const x of [-half + 1.25, half - 1.25])
-                    holes.push(windowAt(mesh, random, x, 1.75, {width: 0.5, height: 0.6, full: false}))
+                    holes.push(windowAt(mesh, random, x, 1.75, {width: 0.5, height: 0.6, full: false, closed}))
                 return holes
             }
             if (side === "back") {
                 const holes = [
-                    doorAt(mesh, random, 0, THRESHOLD, {kind: "single", width: 1.1, height: 2.4, role: STONE, leafRole: TIMBER})
+                    doorAt(mesh, random, 0, THRESHOLD, {
+                        kind: "single",
+                        width: 1.1,
+                        height: 2.4,
+                        role: STONE,
+                        leafRole: TIMBER,
+                        state: spec.doorState
+                    })
                 ]
                 for (const x of [-half * 0.55, half * 0.55])
-                    holes.push(windowAt(mesh, random, x, 1.1, {width: 0.85, height: 1.1, full: false}))
+                    holes.push(windowAt(mesh, random, x, 1.1, {width: 0.85, height: 1.1, full: false, closed}))
                 return holes
             }
             const count = side === "right" ? 3 : 1
@@ -114,7 +122,8 @@ function drawBarn(spec, detail) {
                 windowAt(mesh, random, side === "right" ? (at - 1) * depth * 0.3 : -half + 1.6, 1.3, {
                     width: 0.7,
                     height: 0.85,
-                    full: false
+                    full: false,
+                    closed
                 })
             )
         },
@@ -259,16 +268,16 @@ function drawBarn(spec, detail) {
 /**
  * The gatehouse: two towers of ironstone with an open gate between them, its leaves folded back into the town, and a
  * piece of the town wall on each side. Its front, +z, is the town side, so a visitor comes in from -z.
- * spec: gap (between the towers, 4.6, at least 4.2, which leaves 4 m clear), tower (width, 2.6), height (4.4, without
+ * spec: gap (between the towers, 4.6, at least 4.2, which leaves 4 m clear), tower (width, 2.6), height (2.7, without
  * the cap), wall (length of each piece of wall, 4; 0 for none), seed. Returns the arrays with gate {at, width},
- * footprint and fingerpost, where the signpost stands.
+ * and footprint.
  */
 export function buildGatehouse(spec = {}) {
     const size = (...rest) => sizeOf("gatehouse", spec, ...rest)
     const [gap, tower, height, wall] = [
         size("gap", 4.6, 4.2, 8),
         size("tower", 2.6, 1.8, 4),
-        size("height", 4.4, 3, 7),
+        size("height", 2.7, 2.2, 7),
         size("wall", 4, 0, 12)
     ]
     const random = randomOf(spec.seed ?? 1)
@@ -329,9 +338,9 @@ export function buildGatehouse(spec = {}) {
                 [
                     ring(cap + 0.05, height),
                     ring(cap + 0.2, height + 0.1),
-                    ring(cap + 0.2, height + 0.5),
-                    ring(cap * 0.6, height + 1.15),
-                    ring(0.12, height + 1.5)
+                    ring(cap + 0.2, height + 0.38),
+                    ring(cap * 0.6, height + 0.82),
+                    ring(0.12, height + 1.08)
                 ],
                 [STONE, 4],
                 {
@@ -346,7 +355,7 @@ export function buildGatehouse(spec = {}) {
             )
             // The town wall, with its merlons.
             if (wall) {
-                const [thick, high] = [0.8, 2.0]
+                const [thick, high] = [0.8, 1.35]
                 mesh.at(way * (tower / 2 + wall / 2), 0, 0, 0, () => {
                     mesh.box(0, 0, 0, wall, high, thick, [STONE, 3.6], {skip: "bottom"})
                     for (const side of ["front", "back"]) {
@@ -383,51 +392,12 @@ export function buildGatehouse(spec = {}) {
         // A leaf of the gate, hung on the tower's inner corner and folded back almost flat against the way in.
         mesh.at(way * (gap / 2 + 0.08), 0, tower / 2 + 0.12, way * 1.62, () => gateLeaf(mesh, random, way, gap / 2 - 0.25))
     }
-    // The fingerpost of the street sign, inside the gate and clear of the way.
-    const post = [-middle, 0, tower / 2 + 1.5]
-    mesh.at(...post, 0, () => {
-        mesh.box(0, 0, 0, 0.3, 0.2, 0.3, ["stone", 4], {skip: "bottom"})
-        mesh.box(0, 0.2, 0, 0.13, 2.5, 0.13, [TIMBER, 4], {skip: "bottom", taper: 0.01, chamfer: 0.03})
-        for (const [y, turn, way] of [
-            [2.25, 0.25, 1],
-            [1.95, -0.5, -1],
-            [1.65, 0.9, 1]
-        ]) {
-            mesh.group(() =>
-                mesh
-                    .translate(0, y, 0)
-                    .rotateY(turn)
-                    .translate(way > 0 ? 0 : -1.0, 0, 0.07)
-                    .extrude(
-                        way > 0
-                            ? [
-                                  [-0.12, 0],
-                                  [0.85, 0],
-                                  [1.0, 0.12],
-                                  [0.85, 0.24],
-                                  [-0.12, 0.24]
-                              ]
-                            : [
-                                  [0, 0.12],
-                                  [0.15, 0],
-                                  [1.12, 0],
-                                  [1.12, 0.24],
-                                  [0.15, 0.24]
-                              ],
-                        0.05,
-                        ["paper", 4],
-                        {side: ["oak", 4]}
-                    )
-            )
-        }
-    })
     return {
         ...mesh.toArrays(),
         gate: {at: [0, 0, 0], width: gap},
-        fingerpost: post,
-        footprint: [gap + 2 * tower + 2 * wall, tower],
+        footprint: [Math.round((gap + 2 * tower + 2 * wall) * 1000) / 1000, tower],
         emblemAt: [middle, height * 0.62, tower / 2 + 0.12],
-        top: height + 1.5
+        top: height + 1.08
     }
 }
 
@@ -458,7 +428,7 @@ function gateLeaf(mesh, random, way, width) {
 
 /**
  * The mill: a house of two storeys with its millwheel on the east side, +x. The wheel turns about x.
- * spec: width (9), depth (6), eaves (5.5), wheel (its diameter, 5), seed. Returns the arrays with what buildHouse
+ * spec: width (9), depth (6), eaves (5.5), wheel (its diameter, 5), doorState, seed. Returns the arrays with what buildHouse
  * gives, and wheel (arrays about its own middle), wheelAt, axis (a unit vector) and wheelWidth.
  */
 export function buildMill(spec = {}) {
@@ -480,6 +450,8 @@ export function buildMill(spec = {}) {
         shutters: false,
         pitch: 36,
         blind: ["right"],
+        doorState: spec.doorState ?? "open",
+        plain: !!spec.plain,
         seed
     })
     const random = randomOf(`${seed} wheel`)
