@@ -27,9 +27,9 @@ can ask about a change under review. It can tell you whether a check failed or w
 The characters take their places in the town first, and their conversations come later.
 Walking is optional. The directory takes you straight to the same desks, screens and specialists.
 
-![Town plan of Millrace, north up: 23 numbered buildings around a square, the river to the east, the works behind their wall to the west, and marked routes for order to cash and procure to pay.](plan/millrace-plan.svg)
+![Town plan of Millrace, north up: 23 numbered buildings around a square, the river to the east, the works behind their wall to the west, and three paths of the business with numbered stops: procurement, improvement and distribution, joined into one full walk.](plan/millrace-plan.svg)
 
-*Two trades share the road between the receiving barn and the counting house.* [Explore the world atlas](plan/design-world.md)
+*Procurement and distribution share the road between the receiving barn and the counting house.* [Explore the world atlas](plan/design-world.md)
 
 ## 3D at the workbench
 
@@ -62,6 +62,8 @@ The project is in design, and its documents are drafts. Three things run:
   `THREE_WORLD_USERS`: a map on which each house opens its app and shows how much waits there for the user, the directory,
   which is the same as text in the browser, the terminal and on paper, and settings for the names and for starting here.
   An app that is not open to the user is a shuttered house, or a garden where the setting `three@locked-doors` is `hide`.
+  *Paths* shows how the work goes from house to house: procurement, improvement, distribution, and the full walk that chains
+  them, each turned on and off by itself, here and in the town ([docs/Village.md](docs/Village.md#the-paths-of-the-business)).
 - **The town in 3D**, at `/qapps/village/Town` and from *Walk* on the map: the same houses to walk among with a figure, by pointer,
   touch or keys. A house opens its app over the town; closing it leads back to the door. Three houses can be gone into: at each place
   in the Receiving barn, the Counting house and the Proof yard a card says what waits there and leads to its list ([docs/Village.md](docs/Village.md#going-into-a-house)).
@@ -100,7 +102,8 @@ and `RoomPictures` take pictures of the town and of the rooms, by day and in the
 
 The last command above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in
 [build/kits](build/kits/README.md) tells whether the committed kits are what the sources give. After a change to the town's layout
-(`mod/millrace/world/exterior.json`), `node build/plan.mjs` draws the atlas's plan again; `VillageLayout` fails until it has.
+or to a path of the business (`mod/millrace/world/exterior.json`), `node build/plan.mjs` draws the atlas's plan again and says how long
+each path is; `VillageLayout` fails until it has.
 
 ## License and Contributing
 

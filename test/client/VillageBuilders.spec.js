@@ -21,7 +21,19 @@ function holds(body) {
 }
 
 async function village(at) {
-    const names = ["palette", "layout", "mesh", "house", "landmarks", "nature", "street", "scenery", "planting"]
+    const names = [
+        "palette",
+        "layout",
+        "mesh",
+        "house",
+        "landmarks",
+        "nature",
+        "street",
+        "scenery",
+        "planting",
+        "paths",
+        "ribbon"
+    ]
     const modules = names.map(name => import(`${at}screen/threestatic/js/pure/${name}.mjs`))
     const [palette, layout, ...builders] = await Promise.all(modules)
     const town = layout.readLayout(await (await fetch(at + "mod/millrace/world/exterior.json")).json())
@@ -191,7 +203,21 @@ async function village(at) {
         least: {width: 3, depth: 3}
     }
     window.village = Object.assign(
-        {faults, check, each, near, pointAt, roleOf, same, refuses, sound, looksRight, town, houses: Object.entries(houses)},
+        {
+            faults,
+            check,
+            each,
+            near,
+            pointAt,
+            roleOf,
+            same,
+            refuses,
+            sound,
+            looksRight,
+            town,
+            walkGrid: layout.walkGrid,
+            houses: Object.entries(houses)
+        },
         ...builders
     )
 }
@@ -580,6 +606,67 @@ feature(
                 )
                 const loads = [1, 5, 20].map(count => buildLoad(count).triangles)
                 check(loads[0] < loads[1] && loads[1] < loads[2], `the sling carries ${loads} triangles`)
+            })
+            // the paths of the business in the paving: flat, looking up, in no house, and a plate for each stop where one can stand
+            holds(({check, town, pathsOf, shownOf, laid, arrowsOf, walkGrid, buildRibbon, platesOf, OVER, SIZES}) => {
+                const offered = pathsOf(town),
+                    lay = chosen => laid(shownOf(offered, chosen), town),
+                    all = lay(offered.map(({id}) => id)),
+                    inHouse = (x, z) => town.houses.find(({box: {min, max}, gate}) => !gate && x > min[0] && x < max[0] && z > min[1] && z < max[1]) // prettier-ignore
+                const [near, far, dark] = [{}, {far: true}, {dark: true}].map(how => buildRibbon(all, town, how))
+                for (const [name, {positions, colors, indices, triangles, bounds}] of Object.entries({near, far})) {
+                    check(triangles > 2000 && triangles <= 8000, `the ribbon from ${name}: ${triangles} triangles`)
+                    check(positions.every(Number.isFinite) && colors.every(part => part >= 0 && part <= 1), `the ribbon from ${name}: numbers`) // prettier-ignore
+                    check(bounds.min[1] === OVER && bounds.max[1] === OVER, `the ribbon from ${name} is not flat`)
+                    let [down, inside] = [0, new Set()]
+                    for (let at = 0; at < indices.length; at += 3) {
+                        const [a, b, c] = [0, 1, 2].map(corner => positions.subarray(indices[at + corner] * 3))
+                        if ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) <= 0) down++
+                        const house = inHouse(a[0], a[2])
+                        if (house) inside.add(house.id)
+                    }
+                    check(!down, `the ribbon from ${name}: ${down} triangles look down`)
+                    check(!inside.size, `the ribbon from ${name} runs into ${[...inside]}`)
+                }
+                check(
+                    near.colors.some((part, at) => part !== dark.colors[at]),
+                    "the ribbon is the same by night"
+                )
+                check(buildRibbon([], town) === null && buildRibbon(null, town) === null, "a ribbon of no path")
+                // with no plate there, the large triangles are those of the arrowheads: two of each and two of its edge
+                const farOf = paths => buildRibbon(paths, town, {far: true}),
+                    bare = farOf(all.map(path => ({...path, stops: []}))),
+                    corner = at => bare.positions.subarray(bare.indices[at] * 3),
+                    large = Array.from({length: bare.triangles}, (_, at) => [0, 1, 2].map(next => corner(at * 3 + next))).filter(
+                        ([a, b, c]) => Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) > 1
+                    ).length,
+                    arrows = all.flatMap(({legs}) => legs).reduce((sum, leg) => sum + arrowsOf(leg, 0).length, 0)
+                check(arrows > 0 && large === arrows * 4, `${large} triangles for ${arrows} arrowheads`)
+                // what is painted last is the number, upright from high up: 8 points of a square plate and its edge come before it
+                const square = all.find(({mark}) => mark === "bale"),
+                    before = farOf([{...square, stops: []}]).positions.length + 8 * 3
+                const highOf = number => {
+                    const {positions} = farOf([{...square, stops: [{...square.stops[0], number}]}]),
+                        up = positions.subarray(before).filter((_, at) => at % 3 === 2)
+                    return Math.max(...up) - Math.min(...up)
+                }
+                const [eight, ...lined] = [8, 6, 9].map(highOf)
+                check(eight > SIZES.far.digits && eight < SIZES.far.plate, `the number on a plate is ${eight} m high`)
+                check(Math.min(...lined) > eight * 1.15, `no line under the 6 or the 9: ${lined} m`)
+                // the numbers of a house read as walked: from the side of its door, and from high up as on a map
+                for (const [at, next] of platesOf(all, town, true).map((plate, index, plates) => [plate, plates[index + 1]]))
+                    if (next?.house === at.house)
+                        check(next.at[0] - at.at[0] + next.at[1] - at.at[1] > SIZES.far.plate, `from high up ${next.number} comes before ${at.number} at ${at.house}`) // prettier-ignore
+                const grid = walkGrid(town),
+                    plates = platesOf(all, town),
+                    stops = all.reduce((sum, path) => sum + path.stops.length, 0)
+                check(plates.length === stops, `${plates.length} plates for ${stops} stops`)
+                plates.forEach(({house, number, at}, index) => {
+                    check(grid.isFree(...grid.cellOf(at)), `the plate ${number} at ${house} lies where nobody can stand`)
+                    const next = plates[index + 1]
+                    if (next?.house === house)
+                        check(next.number > number && Math.hypot(next.at[0] - at[0], next.at[1] - at[1]) > SIZES.near.plate * 1.1, `the plates ${number} and ${next.number} at ${house}`) // prettier-ignore
+                })
             })
         }
     }

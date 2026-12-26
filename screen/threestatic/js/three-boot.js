@@ -274,7 +274,7 @@
             root.dispatchEvent(new Event("resize"))
             if (three.village) {
                 three.village.at(path, isTown, three.room)
-                if (!isTown && wasTown) focusPage(path)
+                if (!isTown && wasTown) focusPage(path, String(url).split("#")[1])
             } else if (isTown) three.enter()
             else enterSoon()
             showBar()
@@ -355,9 +355,9 @@
                 })
     }
 
-    // a screen opened from the town takes the focus to its heading when it is there, or to the page where it has none, unless
-    // something in it or over it has taken the focus by then
-    function focusPage(path) {
+    // a screen opened from the town takes the focus to its heading when it is there, to the one with the id that its address ends with where
+    // it has that, or to the page where it has none, unless something in it or over it has taken the focus by then
+    function focusPage(path, id) {
         const since = Date.now()
         let idle = 0
         ;(function wait() {
@@ -368,14 +368,19 @@
                 isTown = !frame || !!frame.querySelector("[data-three-controls]")
             if (!isTown && active && active !== doc.body && active.getClientRects().length) return
             const isLoading = isTown || !!(vm() && vm().loading),
+                named = !isLoading && id && frame.querySelector("#" + CSS.escape(id)),
                 heading =
-                    !isLoading &&
-                    [...frame.querySelectorAll("h1, h2, h3, h4, h5, h6, [role=heading]")].find(one => one.getClientRects().length)
+                    named ||
+                    (!isLoading &&
+                        [...frame.querySelectorAll("h1, h2, h3, h4, h5, h6, [role=heading]")].find(
+                            one => one.getClientRects().length
+                        ))
             idle = isLoading ? 0 : idle + 1
             if (heading || (frame && (idle > 8 || Date.now() - since > 8000))) {
                 const target = heading || frame
                 if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1")
                 target.focus({preventScroll: true})
+                if (named) named.scrollIntoView()
                 return
             }
             root.setTimeout(wait, 60)

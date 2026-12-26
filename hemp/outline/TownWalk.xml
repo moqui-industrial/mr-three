@@ -77,6 +77,28 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#a2g9p"/>
             <link type="designs" ref="story/GoToWork#a8w2g"/>
         </element>
+        <element id="epath" kind="button" label="Paths">
+            <shows>the paths of the business the town has, a switch for each: its name, how many stops and how long, and
+                whether it is on. The full walk chains the others. Without a path there is nothing of this. It is by the small
+                map, and in More where there is no small map</shows>
+            <interaction>each is turned on or off by itself; the full walk goes with all of the others</interaction>
+            <response>the path is there, or gone, in the streets, on the small map and at the names; the choice is kept
+                and is the map's too. The stops as text are a link away, in the directory (outline/TownDirectory)</response>
+            <link type="designs" ref="story/GoToWork#azqy2"/>
+            <link type="designs" ref="story/GoToWork#a4rbf"/>
+        </element>
+        <element id="eplay" kind="label" label="Lines of the paths">
+            <shows>for each path that is on, the way from stop to stop in the order of the work: in the paving of the
+                streets and on the small map, in its color, its dashes and on its side of the street, with arrows. They lie
+                under people, carts and houses, and nothing can be chosen on them</shows>
+            <link type="designs" ref="story/GoToWork#azqy2"/>
+        </element>
+        <element id="epsto" kind="label" label="Numbers of the stops">
+            <shows>with the name of a house that is a stop, on the small map, and on a plate in the ground before its
+                door: which stop of which path it is, in the shape of the path; one number for each time the path comes there.
+                To a screen reader in words</shows>
+            <link type="designs" ref="story/GoToWork#azqy2"/>
+        </element>
         <element id="eways" kind="link" label="Square, Gate, Map, All places">
             <response>the figure goes to the square or the gate; the map or the directory opens</response>
             <link type="designs" ref="story/GoToWork#a7kqn"/>

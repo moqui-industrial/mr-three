@@ -296,7 +296,7 @@ Turn the attention rack to see one group from ironstone.insights.RegistryService
 | Attention rack | Home | The owners' cards · *slips* |
 | Signal mast | `Alerts` | One flag per firing alert series, and one ring when a series starts firing. org.moqui.report.ReportServices.get#AlertState answers one rule at a time, so the mast waits for a list of those that fire · *flag*, *bell* |
 | Chart table | `Dashboards`, `Panels`, `Playlists` | — |
-| Route table | `Flows` | The two trade routes in miniature, with the same handcarts as the street · *model* |
+| Route table | `Flows` | The three paths of the business in miniature, with the same handcarts as the street · *model* |
 | Report press | `Reports`, `ReportBuilder`, `SavedReports`, `ScheduledReports`, `ManagementDigest` | — |
 | Reckoning grid | `CalcGrid` | — |
 

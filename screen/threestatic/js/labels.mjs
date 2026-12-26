@@ -19,6 +19,8 @@ import {arrange, arrangeInside, project} from "./pure/places.mjs"
 
 /** How far the number of what waits stands out past the corner of its name (.m-three-card > .m-town-basket). */
 const OVER = {right: 18, top: 13}
+/** The same of the numbers of its stops, over its left end (.m-three-card > .m-three-stops). */
+const STOPS_OVER = 19
 /** How far under the spot of its name something of a house has to be seen for the name to show, in metres. */
 const UNDER = 1.5
 /** The stem of a name that is over what it names: in its middle, and no longer than it is drawn. */
@@ -113,7 +115,7 @@ export class Labels {
                 body: isWhole && item.middle ? pixelOf(item.middle) : null,
                 before,
                 far: Math.hypot(item.goal[0] - person[0], item.goal[1] - person[1]),
-                over: item.marked ? OVER : undefined,
+                over: item.marked || item.stops ? {right: item.marked ? OVER.right : 0, top: item.stops ? STOPS_OVER : OVER.top} : undefined, // prettier-ignore
                 here: item.id === here,
                 asked: isAsked
             }

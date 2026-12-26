@@ -75,6 +75,7 @@ spec({
                     this.closed = true
                 }
             }
+            Stand.prototype.setPaths = function (laid) { this.laid = laid } // prettier-ignore
             for (const name of ["setView", "setBaskets", "setReadings", "setSling", "setDark", "setLevel", "fade", "nudge"]) Stand.prototype[name] = () => {} // prettier-ignore
             window.standIns = {TownStage: Stand, RoomStage: Stand, figureMaker: () => new Promise(() => {})}
             const isHere = ({id}) => ["counting", "bargain", "barn"].includes(id)
@@ -88,7 +89,7 @@ spec({
                     choices: {hud: "full", ...choices},
                     districts: plan.districts
                 },
-                layout: {...plan, houses: plan.houses.filter(isHere), views: [], paths: [], lots: []},
+                layout: {...plan, houses: plan.houses.filter(isHere), views: [], lots: []},
                 houses: plan.houses.filter(isHere).map(({id, number, title, app, district}) => ({
                     ...{id, number, title, district, appTitle: app, door: id === "counting" ? door : "open"},
                     ...((id !== "counting" || door === "open") && {path: app}),
@@ -154,7 +155,7 @@ spec({
                 ]
             })
             // what it answers now, by the last part of the address: a status, the answer itself, or a promise of either
-            Object.assign(window, {asked: [], answers: {}, went: []})
+            Object.assign(window, {asked: [], answers: {}, went: [], kept: []})
             moqui.request = async url => {
                 const [name, query] = url.replace("/qapps/village/", "").split("?"),
                     {house = "", part = "", anew} = Object.fromEntries(new URLSearchParams(query)),
@@ -179,7 +180,7 @@ spec({
                         for (const listener of this.listeners) listener(url)
                     },
                     addUrlListener(listener) { this.listeners.push(listener) }, // prettier-ignore
-                    setPreference() {}
+                    setPreference: (...pair) => void kept.push(pair.join("="))
                 },
                 template: "<town-page v-if='isTown' ref='page'/><div v-else><h2>A list</h2><input></div>"
             })
@@ -243,10 +244,12 @@ const goIn = () =>
 feature("a door leads into its room by the address and out again, and the street is kept as it was meanwhile", {
     when() {
         const door = page.evaluate(async () => {
-            Object.assign(answers, {town: town(), baskets: {baskets: []}, readings: {sources: []}, "room counting": inside(), "state counting": readings(2), "state counting close": checks()}) // prettier-ignore
+            Object.assign(answers, {town: town("open", {paths: ["distribution"]}), baskets: {baskets: []}, readings: {sources: []}, "room counting": inside(), "state counting": readings(2), "state counting close": checks()}) // prettier-ignore
             root.setUrl("/qapps/village/Town")
             await until(() => one(".m-three-name"))
             here()
+            // the paths they had on when they were here last
+            await until(() => village.stage.laid)
             village.goTo("counting", {instant: true})
             await calm()
             await until(() => /Go in/.test(plain(".m-three-act")))
@@ -296,7 +299,8 @@ feature("a door leads into its room by the address and out again, and the street
                     .map(({dataset}) => dataset.place)
                     .sort()
                     .join(" "),
-                ways: plain(".m-three-ways")
+                ways: plain(".m-three-ways"),
+                paths: [!!one(".m-three-paths"), press("p", document.body)]
             }
         })
         if (params.shots) page.screenshot("inside")
@@ -310,6 +314,34 @@ feature("a door leads into its room by the address and out again, and the street
                 at: [Math.hypot(walker.at[0] - step[0], walker.at[1] - step[1]) < 0.3, walker.heading === out],
                 street: [world.space === village.street, !!village.stage.closed, village.data.asleep, !!space.stage.closed]
             }
+            // the paths of the business: one whose houses are not there is not offered; one that is turned on is in the streets and kept, and what
+            // the map changed meanwhile is there as it is closed, while it is still on its way to the server
+            const laid = () => (village.stage.laid || []).map(({id, legs}) => id + legs.length).join(" ")
+            seen.paths = [village.paths.map(({id}) => id).join(" "), laid()]
+            kept.length = 0
+            village.togglePath("full")
+            await until(() => /full walk/.test(labelOf("counting").getAttribute("aria-label")))
+            seen.paths.push(laid(), kept.join())
+            const come = async (choices, meanwhile = () => {}) => {
+                root.setUrl("/qapps/village/Map")
+                meanwhile()
+                answers.town = town("open", choices)
+                asked.length = 0
+                root.setUrl("/qapps/village/Town")
+                const atOnce = laid()
+                await until(() => asked.includes("baskets"))
+                return [atOnce, laid()]
+            }
+            seen.paths.push(await come({paths: ["full"]}, () => (moqui.threePaths = {user: "ANN", ids: ["distribution"], since: Infinity}))) // prettier-ignore
+            village.togglePath("distribution")
+            seen.paths.push(village.stage.laid)
+            // and what they changed in another window, once this one's last change has come to the server
+            const isKept = () => until(() => moqui.threePaths.since < performance.now())
+            await isKept()
+            seen.paths.push(await come({paths: ["procurement"]}))
+            village.togglePath("procurement")
+            await isKept()
+            seen.paths.push(await come({paths: ["procurement"]}), await come({}))
             // no such room for them: before the door of that house, at an address that says so
             root.setUrl("/qapps/village/Town?room=barn")
             await until(() => went.at(-1) === "village/Town")
@@ -348,10 +380,22 @@ feature("a door leads into its room by the address and out again, and the street
             said: "Counting house, Accounting. Front office.",
             // what stands in the bay is named there
             names: "banking cashier counterfoil door-staff door-street home index ledger payables receivables settings stores",
-            ways: "Street Map This room as text"
+            ways: "Street Map This room as text",
+            paths: [false, false]
         })
         assert.deepEqual(back.at, [true, true])
         assert.deepEqual(back.street, [true, false, false, true])
+        assert.deepEqual(back.paths, [
+            "procurement distribution full",
+            "distribution2",
+            "full1 procurement1 distribution2",
+            "THREE_PATHS=procurement,distribution,full",
+            ["distribution2", "distribution2"],
+            null,
+            ["", "procurement1"],
+            ["", "procurement1"],
+            ["procurement1", ""]
+        ])
         assert.deepEqual(back.none, ["", "exterior", "barn"])
         assert.deepEqual(again, [true, "ledger", true])
     }

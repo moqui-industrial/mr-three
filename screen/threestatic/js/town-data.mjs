@@ -29,6 +29,29 @@ export function keepView(shell, view, answered) {
     if (view !== last && shell.setPreference) shell.setPreference("THREE_VIEW", view)
 }
 
+/** The paths of the business that are on, as their ids: what was last kept in this page or answered to it, else what the server `answered` as
+ *  the page was filled. */
+export function keptPaths(shell, answered) {
+    const kept = window.moqui.threePaths
+    return kept && kept.user === (shell.userId || "") ? kept.ids : answered || []
+}
+/** Keeps them for the user (THREE_PATHS), and in the page, so the map and the town show the same without a reload. `since` is when the server
+ *  had them, once it has. */
+export async function keepPaths(shell, ids) {
+    const kept = (window.moqui.threePaths = {user: shell.userId || "", ids, since: Infinity})
+    if (shell.setPreference) await shell.setPreference("THREE_PATHS", ids.join(","))
+    kept.since = performance.now()
+}
+/** What the server says is on, which another window of the person's may have changed. It counts where it was asked for, `at` that time, after
+ *  the last choice of this page had come to it. Answers whether other paths are on by it. */
+function answeredPaths(user, ids = [], at) {
+    const kept = window.moqui.threePaths,
+        isOurs = !!kept && kept.user === user
+    if (isOurs && !(kept.since < at)) return false
+    window.moqui.threePaths = {user, ids, since: 0}
+    return isOurs && kept.ids.join() !== ids.join()
+}
+
 export class TownData extends Reader {
     /** shell: the page's root component. base: where the two addresses are. changed(what, news) is called with "town", "baskets" (news
      *  are the houses where another number waits than before: {house, count}), "stale", "failed" or "refused". */
@@ -47,9 +70,9 @@ export class TownData extends Reader {
         const kept = window.moqui.threeTown
         return kept && kept.user === this.user ? kept : null
     }
-    /** Shows what was kept, which another page may have asked for since, asks for the town, and then for what waits. asked: the request,
-     *  where the page sent it before this module was there. */
-    async load(asked = this.ask("town")) {
+    /** Shows what was kept, which another page may have asked for since, asks for the town, and then for what waits. asked: the request, and
+     *  `at` its time (performance.now), where the page sent it before this module was there. */
+    async load(asked = this.ask("town"), at = performance.now()) {
         const kept = this.kept(),
             isOther = town => JSON.stringify(this.town) !== JSON.stringify(town)
         this.failed = this.asleep = false
@@ -59,7 +82,8 @@ export class TownData extends Reader {
             if (this.stopped) return
             if (!json || !json.layout) throw new Error("no town")
             window.moqui.threeTown = {user: this.user, town: json, baskets: kept ? kept.baskets : null}
-            if (isOther(json)) this.show(json, kept && kept.baskets)
+            const isChanged = answeredPaths(this.user, json.choices?.paths, at)
+            if (isChanged || isOther(json)) this.show(json, kept && kept.baskets)
         } catch (err) {
             if (this.stopped) return
             console.error("The village did not load", err)

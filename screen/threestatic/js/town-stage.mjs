@@ -24,6 +24,7 @@ import {markOf} from "./pure/map.mjs"
 import {buildTree} from "./pure/nature.mjs"
 import {joined} from "./pure/mesh.mjs"
 import {placeTrees, treesAround} from "./pure/planting.mjs"
+import {buildRibbon} from "./pure/ribbon.mjs"
 import {
     GATE_TOWER,
     buildBaskets,
@@ -97,6 +98,13 @@ export class TownStage {
             new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false, fog: false})
         )
         this.pooled.blending = ADDITIVE
+        // the paths of the business lie on the stones: drawn after them and a little nearer than they are, however far away, and under all
+        // that stands on them. By day the shadows fall on them; in the evening they are as bright as they are to be read
+        const inlaid = {vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -12} // prettier-ignore
+        this.inlay = {
+            day: this.own(new THREE.MeshLambertMaterial(inlaid)),
+            dark: this.own(new THREE.MeshBasicMaterial({...inlaid, color: "#C9C9D6"}))
+        }
         this.meadow = this.own(world.material.clone())
         this.meadow.color.setRGB(1.14, 1.13, 0.84)
         this.hollow = this.own(new THREE.MeshBasicMaterial({colorWrite: false, transparent: true}))
@@ -460,6 +468,19 @@ export class TownStage {
         this.baskets = mesh && this.add(mesh, {name: "baskets"})
         this.world.wake()
     }
+    /** The paths of the business that are on, as `laid` of pure/paths.mjs has them; null or none for no path. */
+    setPaths(laid) {
+        this.paths = laid
+        this.showPaths()
+    }
+    showPaths() {
+        const arrays = buildRibbon(this.paths, this.town, {dark: this.dark, far: this.isHigh})
+        this.drop(this.ribbon)
+        this.ribbon = arrays && this.add(arrays, {casts: false, material: this.inlay[this.dark ? "dark" : "day"], name: "paths"})
+        // before the light of the lamps, the glints and the houses that fade
+        if (this.ribbon) this.ribbon.renderOrder = -1
+        this.world.wake()
+    }
     /** What waits at receiving, on the barn's sling; null when there is no reading. */
     setSling(waiting) {
         this.waiting = waiting
@@ -547,6 +568,7 @@ export class TownStage {
         this.dome.renderOrder = -10
         this.clouds.renderOrder = -9
         for (const mesh of [this.dome, this.clouds]) mesh.frustumCulled = false
+        if (this.ribbon) this.showPaths()
         this.showLevel()
         world.wake()
     }
@@ -581,6 +603,7 @@ export class TownStage {
             if (isHigh !== this.isHigh) {
                 this.isHigh = isHigh
                 this.showLevel()
+                if (this.ribbon) this.showPaths()
             }
             if (this.haze) Object.assign(this.haze, {near: 70 + high * 1.6, far: 460 + high * 2.4})
         }

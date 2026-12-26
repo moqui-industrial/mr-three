@@ -7,7 +7,7 @@ spec({
     setupSpec() {
         page = browser.newPage({viewport: {width: 400, height: 300}})
         page.setContent(
-            `<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "${AT}"}}</script></head><body><div class='m-layout-page' style='height:80px;overflow:auto'><h2>Orders</h2><form><input name='note'><i role='checkbox'></i></form><button>Find</button><p style='height:900px'></p></div></body></html>`
+            `<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "${AT}"}}</script></head><body><div class='m-layout-page' style='height:80px;overflow:auto'><h2>Orders</h2><form><input name='note'><i role='checkbox'></i></form><button>Find</button><p style='height:900px'></p><h3 id='Late'>Late orders</h3></div></body></html>`
         )
         page.evaluate(async at => {
             // the engine asks for its library at the address of a server
@@ -330,6 +330,17 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             log.length = 0
             three.back()
             const inField = log.splice(0)
+            // an address that names a heading further down leads to that, and to the first where there is no such one
+            const named = ["Late", "Gone"].map(id => {
+                field.form.dispatchEvent(new Event("submit", {bubbles: true}))
+                go("/qapps/village/Town")
+                document.activeElement.blur()
+                go("/qapps/Sales#" + id)
+                return document.activeElement.textContent + (frame.scrollTop ? " below" : "")
+            })
+            field.focus()
+            put(field)
+            log.length = 0
             button.focus()
             press("Escape")
             three.back()
@@ -370,7 +381,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             console.error = () => {}
             const failed = [fail("/qapps/Sales"), fail("/qapps/village/Town")]
             console.error = error
-            return {outside, early, town, screen, focus, before, back, bar, inField, asks, left, chosen, sent, mine, theirs, failed, end: classes()} // prettier-ignore
+            return {outside, early, town, screen, focus: [focus, ...named], before, back, bar, inField, asks, left, chosen, sent, mine, theirs, failed, end: classes()} // prettier-ignore
         })
     },
     then({outside, early, town, screen, focus, before, back, bar, inField, asks, left, chosen, sent, mine, theirs, failed, end}) {
@@ -378,7 +389,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
         assert.deepEqual(early, ["", false, false, null, 0, ""])
         town == "m-three-on m-three-town"
         assert.deepEqual(screen, ["m-three-on m-page-framed", 0])
-        focus == "Orders"
+        assert.deepEqual(focus, ["Orders", "Late orders below", "Orders"])
         assert.deepEqual(before, ["/qapps/village/Town town", "/qapps/Sales"])
         assert.deepEqual(back, ["/qapps/village/Town", "/qapps/village/Town town"])
         assert.deepEqual(bar, [true, true])
@@ -425,6 +436,25 @@ feature("the town has the person at the house of the open screen, takes what the
             await turn()
             const starts = [isAt({step: village.space.entry.at}), village.left, stage.marks.get("bargain").count],
                 fading = new Set(world.space.blocks.map(({id}) => id.replace(/ .*/, "")))
+            // the paths of the business are one mesh over the stones, built again for the view from high up and for another light, given back
+            const line = [counting.step, [0, 12], bargain.step],
+                owned = stage.owned.size,
+                ribbons = new Set()
+            const lay = what => {
+                what()
+                ribbons.add(stage.ribbon)
+                return stage.group.getObjectsByProperty("name", "paths").length
+            }
+            const paths = [
+                lay(() => stage.setPaths([{mark: "order", stops: [{at: "bargain", number: 1}], legs: [{line, long: 40}]}])),
+                lay(() => (world.look({distance: 160}, true), run(1))),
+                lay(() => world.setDark(true)),
+                lay(() => stage.setPaths(null)),
+                ribbons.size,
+                stage.owned.size - owned
+            ]
+            world.look({distance: 12}, true)
+            world.setDark(false)
             // nothing is drawn or asked for behind a screen, wherever it was opened from
             log.length = 0
             go("/qapps/Sales")
@@ -474,12 +504,13 @@ feature("the town has the person at the house of the open screen, takes what the
             await three.loading
             HTMLCanvasElement.prototype.getContext = getContext
             console.error = error
-            return {fading: [...fading].sort(), starts, behind, back, acts, levels, refused, lost, none: three.said}
+            return {fading: [...fading].sort(), starts, paths, behind, back, acts, levels, refused, lost, none: three.said}
         }, AT)
     },
-    then({fading, starts, behind, back, acts, levels, refused, lost, none}) {
+    then({fading, starts, paths, behind, back, acts, levels, refused, lost, none}) {
         assert.deepEqual(fading, ["bargain", "barn", "counting", "fountain", "tree", "works"])
         assert.deepEqual(starts, [true, null, 3])
+        assert.deepEqual(paths, [1, 1, 1, 0, 4, 0])
         assert.deepEqual(behind, [true, "bargain", true, true])
         assert.deepEqual(back, [false, "bargain", true, "shuttered", true, true, true])
         assert.deepEqual(acts, ["open", true, "/qapps/Sales", true, "closed", true, 0])

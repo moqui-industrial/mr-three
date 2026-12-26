@@ -125,6 +125,7 @@ feature("every rule of the check finds what breaks it, and names it", {
                 ["trade", "what is done at b", t => delete t.paths[0].stops[1].what],
                 ["chain", "no path sale to chain", t => (t.paths[2].of = ["trade", "sale"])],
                 ["chain", "two paths or more", t => t.paths[2].of.pop()],
+                ["chain", "chains trade after craft", t => t.paths[2].of.reverse()],
                 ["trade", "no house L with an app", t => (t.paths[0].stops[1].at = "L")],
                 ["anchors", "no gate", t => (t.anchors[0].id = "door")],
                 ["c", "no way leads to its door", t => (t.walls[0].arches = [])],

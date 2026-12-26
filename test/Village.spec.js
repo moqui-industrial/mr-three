@@ -239,7 +239,11 @@ feature("the directory lists the houses with what waits, and finds them by eithe
             {house: "barn", state: "ok", parcels: sling},
             {house: "counting", state: "zero", parcels: [{...parcel, state: "zero", value: 0}]}
         ]
-        const sri = sriOf(["Warehouse", "Accounting", "marble", "maps"], ["Sales", "system", "tools"], ["Marketing"])
+        const sri = sriOf(
+            ["Warehouse", "Accounting", "marble", "maps"],
+            ["Sales", "system", "tools"],
+            ["Marketing", "Manufacturing"]
+        )
         const finds = [{}, {waiting: true}, {text: "COUNTING hoüse"}, {text: "warehouse"}, {text: "winding"}]
         const [all, ...found] = checked(() => finds.map(find => rows(sri, baskets, find)))
         // one house of the works is open, Maps is not, and the person has houses named by their trade
@@ -250,6 +254,11 @@ feature("the directory lists the houses with what waits, and finds them by eithe
             works: found[3].houses[0],
             last: all.houses[all.houses.length - 1].houseId,
             others: all.others.map(({path}) => path).join(),
+            stops: all.stops.map(one =>
+                [one.pathTitle, one.stopNumber, one.stopHouse, one.stopPath || one.stopDoorText].join(" / ")
+            ),
+            walks: all.walks.map(({joins}) => joins),
+            same: found[0].stops.length,
             other: {
                 barn: other.houses.find(({houseId}) => houseId === "barn").houseName,
                 works: other.houses.filter(({houseDistrict}) => houseDistrict === "The Works").map(({houseDoor}) => houseDoor),
@@ -258,7 +267,7 @@ feature("the directory lists the houses with what waits, and finds them by eithe
             of: id => all.houses.find(({houseId}) => houseId === id)
         }
     },
-    then({found, works, last, others, other, of}) {
+    then({found, works, last, others, stops, walks, same, other, of}) {
         assert.deepEqual(of("barn").houseParcels, [
             {text: "Picklists: 3", note: "Ziret", path: "Warehouse/Picking/Picklists", parameters: {facilityId: "Z"}},
             {text: "Picklists: Reading unavailable", note: "Ziret", path: null, parameters: {}},
@@ -280,6 +289,20 @@ feature("the directory lists the houses with what waits, and finds them by eithe
         works.houseDoor == "shuttered"
         last == "works"
         others == "maps,marble"
+        // a garden is no stop of a path, and a path left with one house is not there; a shut house is a stop. A search leaves them alone
+        assert.deepEqual(stops, [
+            "Procurement / 1 / Pattern store · Products / Not open to you",
+            "Procurement / 2 / Factors’ scales · Purchasing / Not open to you",
+            "Procurement / 3 / Receiving barn · Warehouse / Warehouse",
+            "Procurement / 4 / Counting house · Accounting / Accounting",
+            "Distribution / 1 / Market hall · Commerce / Not open to you",
+            "Distribution / 2 / Bargain hall · Sales / Not open to you",
+            "Distribution / 3 / Receiving barn · Warehouse / Warehouse",
+            "Distribution / 4 / Counting house · Accounting / Accounting",
+            "Distribution / 5 / Mending porch · CustomerService / Not open to you"
+        ])
+        assert.deepEqual(walks, ["Procurement, Distribution"])
+        same == 9
         other.barn == "Receiving barn"
         other.works.length > 1
         other.works[0] == "open"
@@ -296,15 +319,29 @@ feature("in the terminal each line of what waits is a link or a text of the cell
             {jsonObject} = as(STAFF, () => ask("Directory"))
         picker.delete()
         const {rows} = jsonObject.c.find(({id}) => id === "TownHouses"),
-            [barn] = rows.map(({cells}) => cells).filter(([number]) => number === "12")
-        return {waits: barn[4], kinds: new Set(rows.flatMap(({cells}) => cells.flat().map(part => part.t || "string")))}
+            [barn] = rows.map(({cells}) => cells).filter(([number]) => number === "12"),
+            named = (node, id) => (node && typeof node === "object" ? (node.id === id ? node : Object.values(node).map(one => named(one, id)).find(Boolean)) : null), // prettier-ignore
+            stops = named(jsonObject, "TownPathStops").rows.map(({cells}) => cells)
+        return {
+            waits: barn[4],
+            stops,
+            said: JSON.stringify(jsonObject),
+            kinds: new Set(rows.flatMap(({cells}) => cells.flat().map(part => part.t || "string")))
+        }
     },
-    then({waits, kinds}) {
+    then({waits, stops, said, kinds}) {
         // no facility is chosen yet, and the link leads to where it is
         waits.t == "link"
         waits.text == "Choose a facility"
         waits.url == "/apps/Warehouse/Home"
         !kinds.has("container")
+        // the paths of the business, with every house of theirs, whoever may open it
+        stops.length == 13
+        assert.deepEqual([stops[2][0], stops[2][1], stops[2][2].url], ["Procurement", "3", "/apps/Warehouse/Home"])
+        JSON.stringify(stops[3]).includes("Not open to you")
+        said.includes("Full walk: Procurement, Improvement, Distribution, one after the other.")
+        // where the town's own link to them leads (Town.qvue, stopsHref)
+        said.includes('"TownPathsTitle"')
     }
 })
 

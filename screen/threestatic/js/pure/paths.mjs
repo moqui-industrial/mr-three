@@ -29,6 +29,13 @@ export const LOOKS = {
     order: {day: "#A13C0B", dark: "#FFB583", dash: [1.7, 0.85], by: 1.45, shape: "tag"},
     walk: {day: "#22332F", dark: "#F4E8CE", dash: [0.3, 1.5], by: 0.95, shape: "round"}
 }
+/** An arrowhead that points to the right, about the point it stands on, in metres. */
+export const ARROW = [
+    [1, 0],
+    [-0.7, 0.85],
+    [-0.25, 0],
+    [-0.7, -0.85]
+]
 /** How wide a path's line is, and how far its light edge stands out past it on each side, in metres. */
 export const WIDE = 0.46,
     EDGE = 0.2
@@ -62,6 +69,9 @@ export function chosenOf(kept, paths) {
     for (const {id, of} of paths) if (of && ids.has(id)) of.forEach(one => ids.add(one))
     return paths.map(({id}) => id).filter(id => ids.has(id))
 }
+
+/** Whether a chain is among the chosen: its stops are counted through all of its paths. */
+export const isChained = (paths, chosen) => paths.some(({id, of}) => of && chosen.includes(id))
 
 /** The choice with one path turned on or off. A chain goes with all of its paths, and is off again as soon as one of them is. */
 export function toggled(chosen, id, paths) {
@@ -183,23 +193,28 @@ export const arrowsOf = ({line, long}, by) => {
 
 const n = value => String(Math.round(value * 100) / 100)
 
-/** The laid paths as SVG in metres, to lie over drawTown's ground: each leg with a light edge, its own dashes and arrows, and no text. */
-export function drawPaths(paths, {dark = false} = {}) {
+/** The laid paths as SVG in metres, to lie over drawTown's ground: each leg with a light edge, its own dashes and arrows, and no text.
+ *  `wider` is how much larger than in the street all of it is, for a map too small to show it so. */
+export function drawPaths(paths, {dark = false, wider = 1} = {}) {
     const edge = EDGES[dark ? "dark" : "day"],
-        round = 'fill="none" stroke-linecap="round" stroke-linejoin="round"'
+        round = 'fill="none" stroke-linecap="round" stroke-linejoin="round"',
+        head = `M${ARROW.map(point => point.join(" ").replace(" -", "-")).join("L")}Z`
     const [under, over] = [[], []]
     for (const {id, mark, legs} of paths) {
-        const {dash, by} = LOOKS[mark],
+        const dash = LOOKS[mark].dash.map(metres => n(metres * wider)),
+            by = LOOKS[mark].by * wider,
             color = colorOf(mark, dark)
         for (const leg of legs) {
             const path = curve(keptRight(leg.line, by))
-            under.push(`<path d="${path}" ${round} stroke="${edge}" stroke-width="${n(WIDE + EDGE * 2)}" stroke-opacity="0.75"/>`)
+            under.push(
+                `<path d="${path}" ${round} stroke="${edge}" stroke-width="${n((WIDE + EDGE * 2) * wider)}" stroke-opacity="0.75"/>`
+            )
             over.push(
-                `<path data-path="${id}" d="${path}" ${round} stroke="${color}" stroke-width="${WIDE}" stroke-dasharray="${dash.join(" ")}"/>`
+                `<path data-path="${id}" d="${path}" ${round} stroke="${color}" stroke-width="${n(WIDE * wider)}" stroke-dasharray="${dash.join(" ")}"/>`
             )
             for (const {at, way} of arrowsOf(leg, by))
                 over.push(
-                    `<path d="M1 0L-0.7 0.85L-0.25 0L-0.7-0.85Z" transform="translate(${n(at[0])} ${n(at[1])}) rotate(${n((Math.atan2(way[1], way[0]) * 180) / Math.PI)})" fill="${color}" stroke="${edge}" stroke-width="0.24" stroke-linejoin="round"/>`
+                    `<path d="${head}" transform="translate(${n(at[0])} ${n(at[1])}) rotate(${n((Math.atan2(way[1], way[0]) * 180) / Math.PI)})${wider === 1 ? "" : ` scale(${n(wider)})`}" fill="${color}" stroke="${edge}" stroke-width="0.24" stroke-linejoin="round"/>`
                 )
         }
     }

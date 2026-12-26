@@ -163,7 +163,7 @@ const SKIES = {
 /** The light comes from the southwest. */
 const LIGHT = Math.atan2(-60, 70)
 
-const linear = value => ((value / 255 + 0.055) / 1.055) ** 2.4
+export const linear = value => ((value / 255 + 0.055) / 1.055) ** 2.4
 const mixed = (a, b, part) => a.map((value, at) => value + (b[at] - value) * part)
 const colorAt = (stops, up) => {
     const next = stops.findIndex(([height]) => height >= up)

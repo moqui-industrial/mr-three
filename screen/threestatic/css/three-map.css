@@ -13,10 +13,10 @@
  */
 /* The town's map (screen/village/Map.qvue): names on ink and limewash over the drawing, the card with the search, the zoom. Sizes of
    text are in rem, so they grow with the person's own; the places are worked out from the sizes the names then have. */
-:is(.m-town-map, .m-three-hud) { --m-town-paper:#fdf8ea; --m-town-ink:#22332f; --m-town-soft:#50635d; --m-town-line:rgba(34,51,47,.22); --m-town-shade:rgba(30,38,30,.28);
+:is(.m-town-map, .m-three-hud, .m-town-paths) { --m-town-paper:#fdf8ea; --m-town-ink:#22332f; --m-town-soft:#50635d; --m-town-line:rgba(34,51,47,.22); --m-town-shade:rgba(30,38,30,.28);
     --m-town-straw:#f0c869; --m-town-ground:#a0b174; --m-town-halo:rgba(253,248,234,.72); }
-.m-town-map { position:relative; overflow:hidden; margin:-8px -8px 0; background:var(--m-town-ground); color:var(--m-town-ink); }
-.body--dark :is(.m-town-map, .m-three-hud) { --m-town-paper:#1f2b29; --m-town-ink:#f3ead6; --m-town-soft:#b9c3b6; --m-town-line:rgba(243,234,214,.24); --m-town-shade:rgba(0,0,0,.5);
+.m-town-map { container-type:inline-size; position:relative; overflow:hidden; margin:-8px -8px 0; background:var(--m-town-ground); color:var(--m-town-ink); }
+.body--dark :is(.m-town-map, .m-three-hud, .m-town-paths) { --m-town-paper:#1f2b29; --m-town-ink:#f3ead6; --m-town-soft:#b9c3b6; --m-town-line:rgba(243,234,214,.24); --m-town-shade:rgba(0,0,0,.5);
     --m-town-straw:#e3b95a; --m-town-ground:#525f4a; --m-town-halo:rgba(24,32,30,.7); }
 .m-town-message { display:grid; place-items:center; align-content:center; height:100%; gap:8px; }
 .m-town-message p { margin:0; padding:4px 12px; border-radius:6px; background:var(--m-town-paper); }
@@ -83,10 +83,42 @@
 .is-table .m-town-name + .m-town-name { border-left:1px solid var(--m-town-line); border-radius:0 7px 7px 0; }
 .is-table .m-town-name { padding-block:6px; }
 
-.m-town-card { position:absolute; z-index:1; left:12px; top:12px; width:min(20.5rem, calc(100% - 24px)); padding:8px 10px 10px; border:1px solid var(--m-town-line); border-radius:12px; background:var(--m-town-paper); box-shadow:0 2px 12px var(--m-town-shade); }
-.m-town-head { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-bottom:6px; }
+/* the paths of the business: the number of a stop in its path's shape, with a light edge, and the switches (js/path-list.mjs), which
+   also stand in a menu of the page over the town */
+.m-town-stop { --m-stop-cut:inset(0 round 4px); position:relative; isolation:isolate; display:inline-grid; place-items:center; flex:none; box-sizing:border-box; min-width:1.4rem; height:1.4rem; padding:0 3px;
+    clip-path:var(--m-stop-cut); background:var(--m-stop-edge); color:var(--m-stop-edge); font:700 .8rem/1 var(--m-font-body, sans-serif); font-variant-numeric:tabular-nums; forced-color-adjust:none; }
+.m-town-stop::before { content:""; position:absolute; z-index:-1; inset:1.5px; clip-path:var(--m-stop-cut); background:var(--m-stop); }
+.m-town-stop.is-round { --m-stop-cut:inset(0 round 1rem); }
+.m-town-stop.is-tag { --m-stop-cut:polygon(0 0, calc(100% - .42rem) 0, 100% .42rem, 100% 100%, 0 100%); }
+/* on the map the numbers of a house stand in a row at its door, each --m-town-number rem wide, which Map.qvue reads to place them */
+.m-town-names { --m-town-number:1.4; }
+.m-town-names > .m-town-row { display:flex; gap:2px; pointer-events:none; }
+.m-town-row > .m-town-stop { min-width:0; width:calc(var(--m-town-number) * 1rem); height:calc(var(--m-town-number) * 1rem); padding:0; }
+/* where they would be taken for another house's there are the shapes alone, .6rem wide */
+.m-town-row.is-shapes { --m-town-number:.6; }
+.m-town-row.is-shapes > .m-town-stop { --m-stop-cut:inset(0 round 2px); color:transparent; font-size:0; }
+.m-town-row.is-shapes > .m-town-stop.is-round { --m-stop-cut:inset(0 round 1rem); }
+.m-town-row.is-shapes > .m-town-stop.is-tag { --m-stop-cut:polygon(0 0, calc(100% - .24rem) 0, 100% .24rem, 100% 100%, 0 100%); }
+.m-town-paths { color:var(--m-town-ink); }
+.m-town-switch, .m-town-to-stop { display:flex; align-items:center; gap:8px; width:100%; min-height:42px; padding:3px 8px; border:0; border-radius:8px; background:none; color:inherit; font:inherit; line-height:1.25; text-align:left; cursor:pointer; }
+.m-town-switch > .m-town-lines { flex:1 1 auto; }
+.m-town-switch:hover, .m-town-to-stop:hover { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
+.m-town-switch:focus-visible, .m-town-to-stop:focus-visible { outline:3px solid var(--q-primary); outline-offset:-2px; }
+.m-town-sample { flex:none; width:42px; height:9px; }
+.m-town-stops { margin:0 0 4px; padding:0 0 0 14px; list-style:none; }
+.m-town-to-stop { min-height:36px; padding:2px 8px; }
+.m-town-to-stop .m-town-first { font-size:.84rem; }
+
+.m-town-card { position:absolute; z-index:1; left:12px; top:12px; width:min(21.75rem, calc(100% - 24px)); padding:8px 10px 10px; border:1px solid var(--m-town-line); border-radius:12px; background:var(--m-town-paper); box-shadow:0 2px 12px var(--m-town-shade); }
+.m-town-head { display:flex; flex-wrap:wrap; align-items:center; gap:2px; margin-bottom:6px; }
 .m-town-head h1 { flex:1 1 auto; margin:0; padding-left:2px; font-size:1.3rem; font-weight:700; line-height:1.3; letter-spacing:0; outline:none; }
-.m-town-tool { display:flex; align-items:center; gap:5px; min-height:34px; padding:0 8px; border-radius:8px; color:var(--m-town-ink); font-size:.875rem; text-decoration:none !important; }
+.m-town-tool { display:flex; align-items:center; gap:5px; min-height:34px; padding:0 7px; border-radius:8px; color:var(--m-town-ink); font-size:.875rem; text-decoration:none !important; }
+button.m-town-tool { border:0; background:none; font:inherit; font-size:.875rem; cursor:pointer; }
+.m-town-tool[aria-expanded=true] { background:color-mix(in srgb, var(--m-town-ink) 14%, transparent); }
+/* how many paths are on while their switches are shut, on the corner of the icon */
+.m-town-tool > .q-icon { position:relative; overflow:visible; }
+.m-town-on { position:absolute; left:-.4rem; top:-.4rem; min-width:.95rem; padding:0 3px; border-radius:.5rem; background:var(--m-town-ink); color:var(--m-town-paper); box-shadow:0 0 0 1.5px var(--m-town-paper);
+    font:700 .68rem/.95rem var(--m-font-body, sans-serif); text-align:center; }
 .m-town-tool.is-icon { margin-left:auto; }
 .m-town-tool:hover, .m-town-match.is-picked { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
 .m-town-matches { max-height:min(24rem, 60vh); margin:6px -4px -4px; overflow:auto; }
@@ -94,6 +126,10 @@
 .m-town-match.is-shut { color:var(--m-town-soft); cursor:default; }
 .m-town-match.is-shut .m-town-first { font-weight:500; }
 .m-town-matches p { margin:0; padding:8px; color:var(--m-town-soft); }
+/* the switches of the paths scroll where they are longer than what is left of the map */
+.m-town-panel { max-height:calc(var(--m-town-high) - 11.5rem); margin:6px -6px -4px; overflow:auto; }
+/* the card takes more than half of the width, and the town is under it: on a phone, and with large text on more */
+@container (max-width:40rem) { .m-town-panel { max-height:calc(var(--m-town-high) * .45); } }
 
 .m-town-zoom { position:absolute; right:12px; bottom:12px; display:flex; flex-direction:column; border:1px solid var(--m-town-line); border-radius:10px; background:var(--m-town-paper); box-shadow:0 2px 8px var(--m-town-shade); }
 .m-town-zoom .q-btn { width:40px; height:40px; }
@@ -104,6 +140,7 @@
 @media (max-width:699.98px) {
     .m-town-first, .is-landmark .m-town-first { font-size:.84rem; } .m-town-second { font-size:.74rem; } .m-town-name { padding:2px 6px 3px; }
     .is-works .m-town-first { max-width:7rem; white-space:normal; }
-    .m-town-card { left:8px; top:8px; width:calc(100% - 16px); padding:4px 8px 8px; } .m-town-head { margin-bottom:2px; } .m-town-zoom { right:8px; bottom:8px; } .m-town-zoom .q-btn { width:44px; height:44px; } .m-town-stale { left:8px; bottom:8px; }
+    .m-town-names { --m-town-number:1.2; } .m-town-row > .m-town-stop { font-size:.74rem; }
+    .m-town-card { left:8px; top:8px; width:calc(100% - 16px); padding:4px 8px 8px; } .m-town-head { margin-bottom:2px; } .m-town-panel { max-height:calc(var(--m-town-high) * .45); } .m-town-switch, .m-town-to-stop { min-height:44px; } .m-town-zoom { right:8px; bottom:8px; } .m-town-zoom .q-btn { width:44px; height:44px; } .m-town-stale { left:8px; bottom:8px; }
 }
 @media (forced-colors:active) { .m-town-house, .m-town-basket, .m-town-dot { border:1px solid CanvasText; } .m-town-wicker { background:CanvasText; } }

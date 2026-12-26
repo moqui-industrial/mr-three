@@ -44,6 +44,29 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#a2z8m"/>
             <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownHouses"/>
         </element>
+        <element id="epway" kind="button" label="Paths">
+            <shows>the paths of the business the town has, a switch for each: its name, how many stops and how long, and
+                whether it is on. The full walk chains the others. Under a path that is on, its stops in order: the number,
+                the house and what is done there. Without a path there is nothing of this</shows>
+            <interaction>each is turned on or off by itself; the full walk goes with all of the others. A stop is
+                chosen</interaction>
+            <response>the path is drawn, or gone; the choice is kept and is the town's too. A stop that is chosen is shown
+                on the map, and nothing opens</response>
+            <link type="designs" ref="story/GoToWork#azqy2"/>
+            <link type="designs" ref="story/GoToWork#a4rbf"/>
+        </element>
+        <element id="eplin" kind="label" label="Lines of the paths">
+            <shows>for each path that is on, the way from stop to stop in the order of the work, in its color, its dashes
+                and on its side of the street, with arrows; under the names and what waits, and nothing can be chosen on
+                them</shows>
+            <link type="designs" ref="story/GoToWork#azqy2"/>
+        </element>
+        <element id="epnum" kind="label" label="Numbers of the stops">
+            <shows>at a house that is a stop, which stop of which path it is, in the shape of the path; one number for
+                each time the path comes there. To a screen reader in words, with the name of the house</shows>
+            <link type="designs" ref="story/GoToWork#azqy2"/>
+            <link type="designs" ref="story/GoToWork#av957"/>
+        </element>
     </section>
     <section id="skb53" title="Directory">
         <element id="enq8u" kind="field" label="Search">
@@ -60,6 +83,15 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#av957"/>
             <link type="designs" ref="story/GoToWork#a2g9p"/>
             <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownHouses"/>
+        </element>
+        <element id="eptab" kind="table" label="Paths">
+            <shows>every path of the business with its stops in order: the number, the house, with a link where it is open
+                and that it is not open where it is not, and what is done there; of the full walk, what it chains. It says the
+                same whether a path is on or not, and the search leaves it alone</shows>
+            <response>the application of the house opens</response>
+            <link type="designs" ref="story/GoToWork#azqy2"/>
+            <link type="designs" ref="story/GoToWork#av957"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownPathStops"/>
         </element>
     </section>
 </screen-outline>

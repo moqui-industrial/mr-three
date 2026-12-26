@@ -248,8 +248,12 @@ export function checkLayout(layout) {
     for (const {id, stops, of} of town.paths || []) {
         if (of) {
             if (of.length < 2) say(id, "a walk chains two paths or more")
-            for (const one of of)
-                if (!town.paths.some(path => path.id === one && path.stops)) say(id, `there is no path ${one} to chain`)
+            const places = of.map(one => town.paths.findIndex(path => path.id === one && path.stops))
+            places.forEach((place, at) => {
+                if (place < 0) say(id, `there is no path ${of[at]} to chain`)
+                // the stops are counted through in the order of the list, and the walk goes in the order of the chain
+                else if (place <= places[at - 1]) say(id, `it chains ${of[at]} after ${of[at - 1]}, and the list has it before`)
+            })
             continue
         }
         if (!(stops?.length > 1)) say(id, "a path has two stops or more")

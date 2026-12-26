@@ -11,13 +11,13 @@
  * along with this software (see the LICENSE.md file). If not, see
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
-// What the town's map (screen/village/Map.qvue) works out: which part of the town is in view, where the names go and which are left
-// out, what a search finds, and the house the next arrow key leads to. No page and no Vue here.
+// What the town's map (screen/village/Map.qvue) works out: which part of the town is in view, where the names and the numbers of the
+// stops go and which names are left out, what a search finds, and the house the next arrow key leads to. No page and no Vue here.
 
 /** Pixels of the pan and zoom layer to a metre: at its scale of 1 the town is this large, which is near enough to read a door. */
 export const UNIT = 16
 /** The ground drawn around the town, in metres past its extent: enough that no window shows an edge. */
-export const AROUND = {side: 170, north: 110, south: 130}
+export const AROUND = {side: 170, north: 170, south: 130}
 /** The nearest a person comes: 40 m across a phone. */
 export const NEAREST = 2.4
 
@@ -43,15 +43,43 @@ export function builtOf({houses, lots}, margin = 4) {
 }
 
 /** The view, as m-pan-zoom has it ({x, y, k}), that shows a part of the town whole in a window of `size`, clear of what lies over the
- *  window's edges (`insets`). */
-export function viewOf({min, max}, {width, height}, {top = 0, right = 0, bottom = 0, left = 0} = {}) {
-    const [w, h] = [Math.max(40, width - left - right), Math.max(40, height - top - bottom)],
-        k = Math.min(w / (max[0] - min[0]), h / (max[1] - min[1]), NEAREST * UNIT) / UNIT
-    return {
-        x: left + w / 2 - ((min[0] + max[0]) / 2) * UNIT * k,
-        y: top + h / 2 - ((min[1] + max[1]) / 2) * UNIT * k,
-        k
-    }
+ *  window's edges (`insets`). At a scale `k` at which it has no room, `about` is in the middle, a box in metres. */
+export function viewOf({min, max}, size, {top = 0, right = 0, bottom = 0, left = 0} = {}, {k, about = {min, max}} = {}) {
+    const free = [
+        [left, Math.max(40, size.width - left - right)],
+        [top, Math.max(40, size.height - top - bottom)]
+    ]
+    k ||= Math.min(...free.map(([, long], axis) => long / (max[axis] - min[axis])), NEAREST * UNIT) / UNIT
+    const [x, y] = free.map(([from, long], axis) => {
+        const [low, high, middle] = [min[axis], max[axis], (about.min[axis] + about.max[axis]) / 2].map(at => at * UNIT * k)
+        return high - low < long + 0.01
+            ? from + long / 2 - (low + high) / 2
+            : clamp(from + long / 2 - middle, from + long - high, from - low)
+    })
+    return {x, y, k}
+}
+
+/** The part of its scale that the town keeps at the least as the card over its corner grows. */
+const KEPT = 0.9
+/**
+ * The views of a map with a card in the corner of its window, {width, height, shut}: `shut` is how high it is without the switches of the
+ * paths. `whole` is all of the town, beside the card or under it, whichever is larger. `first` is what the map shows by itself: the same with
+ * the switches shut. Open they are too large for that, so there the town keeps its scale, nearly at the least, and `about` is in view, a box
+ * in metres around the stops of the paths that are on.
+ */
+export function viewsOf(built, size, card, about = built) {
+    const clearOf = height =>
+        [
+            {top: 10, right: 10, bottom: 10, left: card.width + 22},
+            {top: height + 12, right: 4, bottom: 8, left: 4}
+        ].reduce((a, b) => (viewOf(built, size, b).k > viewOf(built, size, a).k ? b : a))
+    // a card that is low and not wide lies over woods
+    const shut = card.width > size.width * 0.45 ? clearOf(card.shut) : {top: 10, right: 10, bottom: 10, left: 10},
+        free = card.height > card.shut ? clearOf(card.height) : shut,
+        most = viewOf(built, size, shut).k,
+        whole = viewOf(built, size, free),
+        k = clamp(viewOf(about, size, free).k, most * KEPT, most)
+    return {whole, first: viewOf(built, size, free, {k, about})}
 }
 
 /** The view moved as little as it must be for the window to show ground alone, never what lies past the frame. */
@@ -195,15 +223,15 @@ export function roomOf({box, text, width, height, mark}, place, scale, bounds) {
  * weight (what it costs to leave it out), first (the place it likes best), small ({width, height}: what is left of it where it has no
  * room), text (it stands for no house)}; `houses` are {id, box, doorAt, open} of every house that stands, named or not.
  *
- * No name covers another, the door of an open house, or the middle of an open house whose name is left out, so an open house always
- * keeps a mark. The names of closed houses come after all others: they take the room that is left, cover no door at all, and stand
+ * No name covers another, the door of an open house, what else stands on the map (`things`, boxes in pixels: the numbers of the stops), or
+ * the middle of an open house whose name is left out, so an open house always keeps a mark. The names of closed houses come after all others: they take the room that is left, cover no door at all, and stand
  * by their own house or not at all.
  *
  * Returns {id: {place, form}}: `full`, `small` (in the middle of its house) or `out`, with the place the name takes when it is asked
  * for. As houses only move apart, what is right at a scale is right at a larger one too, so a map works it out in steps and the
  * names hold still in between.
  */
-export function placeNames(names, houses, scale, bounds) {
+export function placeNames(names, houses, scale, bounds, things = []) {
     const roofs = houses.map(({id, box}) => ({id, ...pixels(box, scale)})),
         reach = Math.max(5, 1.1 * scale),
         doors = houses
@@ -232,6 +260,7 @@ export function placeNames(names, houses, scale, bounds) {
         for (const door of doors)
             if (door.id !== id && (meet(name, door.box) || (mark && meet(mark, door.box))))
                 cost += open && !door.open ? AT_CLOSED : Infinity
+        if (things.some(thing => meet(name, thing, BY_ROW) || (mark && meet(mark, thing, BY_ROW)))) return Infinity
         for (const roof of roofs)
             if (roof.id !== id) cost += (text ? 40 : 7) * (shared(name, roof) / (roof.width * roof.height || 1))
         const isAstray = !text && [scale, scale * STEP].some(at => isNearOther({...item, id}, place, at))
@@ -305,6 +334,127 @@ export function placeNames(names, houses, scale, bounds) {
             ]
         })
     )
+}
+
+// ---- the numbers of the stops ----
+
+/** Pixels kept between the numbers of two houses, and between them and a name. */
+const BY_ROW = 2
+/** How far a row of numbers goes from its door, or from its name, at the most: farther off no one can tell whose it is. In its own heights. */
+const ROW_FAR = 1
+/** What it costs a row to stand close by the door or the name of another house, in its own heights that it goes farther from its door for it. */
+const ROW_CLOSE = 2
+/** Where the numbers of a house's stops can stand: before its door, and round about, in halves of their height. The nearest come first. */
+const BY_DOOR = Array.from({length: 13 * 9}, (_, at) => [(at % 13) - 6, Math.floor(at / 13) - 4]).sort(
+    (a, b) => Math.hypot(...a) - Math.hypot(...b)
+)
+
+/**
+ * The room a house's row of numbers takes at a scale, in pixels from the town's origin. A row is {at, step, out (the house's middle, where one
+ * stands before its door, and the way out of it), width, height, small ({width, height}: the shapes of its stops without their numbers), clear}:
+ * `clear` is how far, in pixels, it keeps from the middle of an open house, where the number of what waits may stand.
+ */
+export function roomOfRow({at, step, out, clear, small, ...full}, {place, form}, scale) {
+    const {width, height} = form === "full" ? full : small,
+        [aside, down] = BY_DOOR[place],
+        [dx, dz] = [Math.round(Math.sin(out)), Math.round(Math.cos(out))],
+        far = ((step[0] - at[0]) * dx + (step[1] - at[1]) * dz + 0.9) * scale,
+        // the end that is nearest the door stands where a single number does, however long the row
+        away = Math.max(far, clear + height / 2) + (dx ? (width - height) / 2 : 0),
+        [x, y] = dx ? [at[0] * scale + dx * away, step[1] * scale] : [step[0] * scale, at[1] * scale + dz * away]
+    return {x: x + (aside * full.height - width) / 2, y: y + (down * full.height - height) / 2, width, height}
+}
+
+const gapOf = (a, b) =>
+    Math.hypot(Math.max(0, a.x - b.x - b.width, b.x - a.x - a.width), Math.max(0, a.y - b.y - b.height, b.y - a.y - a.height))
+
+/**
+ * What finds where the rows stand at a scale. `rows` are those of roomOfRow with the `id` of their house, and `houses` {id, at, step, open} of
+ * every house that stands. A row keeps to the part of the town that is shown (`bounds`), and off the other rows and the middle of each house,
+ * where its dot is or what waits there. The longest have the first choice.
+ *
+ * It is a function that gives {id: {place, form}} between `names`, the boxes of names with the `id` of their house. The numbers (`full`) stand
+ * on none of them, and nowhere they would be taken for another house's: their own door or name is near, and no other is nearer. Where they
+ * have no such place there are the shapes of the stops alone (`small`), at the door, or where a name is on that, in the room the row has in
+ * `first`, which the names make room for.
+ */
+function rowPlacer(rows, houses, scale, bounds) {
+    const around = ([x, z], by) => ({x: x * scale - by, y: z * scale - by, width: by * 2, height: by * 2}),
+        isOn = (room, boxes) => boxes.some(box => meet(room, box, BY_ROW)),
+        edge = pixels(bounds, scale),
+        doors = houses.map(({id, step}) => ({id, ...around(step, 0)})),
+        order = [...rows].sort((a, b) => b.width - a.width)
+    /** The place nearest to the door for a row in a form: `costOf` a room is added to the way there, null where the row may not stand. */
+    const nearest = (row, form, costOf) => {
+        const start = roomOfRow(row, {place: 0, form}, scale),
+            middles = houses.map(({at, open}) => around(at, open ? row.clear - 0.5 : 5))
+        let best = null
+        for (const place of BY_DOOR.keys()) {
+            const room = roomOfRow(row, {place, form}, scale),
+                far = Math.hypot(room.x - start.x, room.y - start.y) / row.height
+            if (best && far >= best.cost) break
+            if (room.x < edge.x || room.x + room.width > edge.x + edge.width || middles.some(box => meet(room, box))) continue
+            const more = costOf(room)
+            if (more !== null && far + more < (best?.cost ?? Infinity)) best = {place, form, cost: far + more}
+        }
+        return best && {place: best.place, form}
+    }
+    const shapes = []
+    for (const row of order) {
+        const its = nearest(row, "small", room => (isOn(room, shapes) ? null : 0)) || {place: 0, form: "small"}
+        shapes.push({its, ...roomOfRow(row, its, scale)})
+    }
+    return (names, first = {}) => {
+        const taken = [...names],
+            places = {}
+        for (const [index, row] of order.entries()) {
+            const isIts = ({id}) => id === row.id,
+                signs = [...doors, ...names],
+                [its, others] = [signs.filter(isIts), signs.filter(sign => !isIts(sign))],
+                things = [...taken, ...shapes.slice(index + 1)]
+            places[row.id] =
+                nearest(row, "full", room => {
+                    if (isOn(room, things)) return null
+                    const [own, other] = [its, others].map(boxes => Math.min(...boxes.map(box => gapOf(room, box))))
+                    if (own > row.height * ROW_FAR || other < own) return null
+                    return other < row.height / 2 ? ROW_CLOSE : 0
+                }) || (first[row.id] && isOn(shapes[index], names) ? {...first[row.id], form: "small"} : shapes[index].its)
+            taken.push(roomOfRow(row, places[row.id], scale))
+        }
+        return places
+    }
+}
+
+/**
+ * The places of the names (placeNames) and of the rows of numbers (rowPlacer) together: {names, rows}, both {id: {place, form}}. The rows stand
+ * at their doors and the names make room for them. As long as another name is lost by that, all are placed again, and the rows leave free the
+ * room it has without them. What keeps most names is taken.
+ */
+export function placeBoth(names, rows, houses, scale, bounds) {
+    const alone = placeNames(names, houses, scale, bounds)
+    if (!rows.length) return {names: alone, rows: {}}
+    const place = rowPlacer(rows, houses, scale, bounds),
+        isFull = ({form}) => form === "full",
+        boxesOf = places =>
+            names
+                .filter(({id}) => isFull(places[id]))
+                .flatMap(item => {
+                    const {name, mark} = roomOf(item, places[item.id].place, scale, bounds)
+                    return [name, mark].filter(Boolean).map(box => ({id: item.id, ...box}))
+                }),
+        free = boxesOf(alone),
+        lost = new Set()
+    let best = null
+    for (let known = -1; known < lost.size; ) {
+        known = lost.size
+        const first = place(free.filter(({id}) => lost.has(id))),
+            placed = placeNames(names, houses, scale, bounds, rows.map(row => roomOfRow(row, first[row.id], scale))), // prettier-ignore
+            places = place(boxesOf(placed), first),
+            worth = names.reduce((sum, {id, weight}) => sum + (isFull(placed[id]) ? weight : 0), 0)
+        if (!best || worth > best.worth) best = {names: placed, rows: places, worth}
+        for (const {id} of free) if (!isFull(placed[id])) lost.add(id)
+    }
+    return {names: best.names, rows: best.rows}
 }
 
 /** The scale the places are worked out for: the steps go up and down from the one that shows the whole town. */

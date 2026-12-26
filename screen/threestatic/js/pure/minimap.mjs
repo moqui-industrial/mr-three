@@ -14,13 +14,16 @@
 // The small map in the corner of the town's page: the drawing of the town from above (plan.mjs), painted once for a look and a set of
 // doors, and over it what changes: the person, what waits at the doors, the place that is picked. It asks for no picture and draws
 // no second scene. Metres of the layout: x east, z south.
-import {drawTown, inksOf} from "./plan.mjs"
+import {curve, drawTown, inksOf} from "./plan.mjs"
 import {builtOf} from "./map.mjs"
+import {ARROW, EDGES, LOOKS, WIDE, arrowsOf, colorOf, keptRight} from "./paths.mjs"
 
 /** How many metres it shows across, from near to far; the last, 0, is the whole town. */
 export const REACHES = [40, 80, 0]
 /** The ground painted past the town's edge, so that a view at the gate has some. */
 const AROUND = 32
+/** Below so many pixels to a metre a house is too small for a number at its door: its landmark's sign and dots stand for it. */
+const SMALL = 2.5
 /** Pixels to a metre of what is painted once. */
 const FINE = 7
 /** The same of a room, and the metres of ground around one. */
@@ -114,9 +117,152 @@ const SIGNS = {
     chimneys: "M-3 3.6V-3.6M3 3.6V-3.6M-4.4 3.6H4.4"
 }
 
-/** Paints the small map: the picture of the town and the markers over it. `colors` are {paper, ink, straw, person}; `marks` say what
- *  waits at a house (places.mjs, marksOf); `picked` is the id of a place with a ring. */
-export function paint(context, picture, {town, places, marks, person, heading, picked, frame, size, ratio, colors}) {
+/** The number of what waits, and how far it stands out to each side, in pixels. */
+const countOf = ({count}) => (count > 99 ? "99+" : String(count)),
+    halfOf = (context, mark) => (mark.count ? Math.max(7.5, context.measureText(countOf(mark)).width / 2 + 4) : 5)
+
+// ---- the paths of the business ----
+
+/** In pixels: how wide a path's line is at least, how far its light edge stands out on each side, how far those that share a street are kept
+ *  apart at least, and the side of a stop's number, and of its shape where there is no room for the number. */
+const LINE = {wide: 2, edge: 1, apart: 2.8},
+    PLATE = 14,
+    CHIP = 6
+
+const lines = new WeakMap()
+/** The lines of laid paths (paths.mjs) for so many pixels to a metre, in metres, kept until another scale is asked for. */
+function linesOf(laid, scale) {
+    const last = lines.get(laid)
+    if (last && last.scale === scale) return last.paths
+    // where metres would lay them on each other, each takes the place that is free next to the middle of the street
+    const sides = [...new Set(laid.map(({mark}) => LOOKS[mark].by))].sort((a, b) => a - b),
+        wide = Math.max(WIDE, LINE.wide / scale)
+    const paths = laid.map(({mark, legs}) => {
+        const {by, dash} = LOOKS[mark],
+            aside = Math.max(by, ((sides.indexOf(by) + 0.5) * LINE.apart) / scale)
+        return {
+            mark,
+            wide,
+            dash: dash.map(long => (long * wide) / WIDE),
+            line: new Path2D(legs.map(leg => curve(keptRight(leg.line, aside))).join("")),
+            arrows: legs.flatMap(leg => arrowsOf(leg, aside))
+        }
+    })
+    lines.set(laid, {scale, paths})
+    return paths
+}
+
+/** A stop's shape about a point: square, round, or a tag with a corner cut. */
+function plate(context, shape, x, y, side) {
+    const half = side / 2,
+        cut = side * 0.3
+    context.beginPath()
+    if (shape === "round") context.arc(x, y, half, 0, Math.PI * 2)
+    else if (shape === "square") context.roundRect(x - half, y - half, side, side, side * 0.15)
+    else {
+        context.moveTo(x - half, y - half)
+        context.lineTo(x + half - cut, y - half)
+        context.lineTo(x + half, y - half + cut)
+        context.lineTo(x + half, y + half)
+        context.lineTo(x - half, y + half)
+        context.closePath()
+    }
+}
+
+/** The middle of a stop's numbers, which take so many pixels to each side: that of its house, or farther from the door where something waits
+ *  there, which is `count` pixels to each side of it. */
+export function roofSpot({at, doorAt}, toPixel, [wide, high], count) {
+    const [middle, door] = [toPixel(at), toPixel(doorAt)],
+        way = middle.map((value, axis) => value - door[axis]),
+        long = Math.hypot(...way) || 1,
+        clear = count
+            ? Math.min((wide + count + 1) / (Math.abs(way[0]) || 0.01), (high + 9) / (Math.abs(way[1]) || 0.01)) * long
+            : 0
+    return door.map((value, axis) => value + (way[axis] / long) * Math.max(long, clear))
+}
+
+/** Paints the lines of the chosen paths, which turn with the map, and at each house that is a stop its numbers, upright: on its roof, clear of
+ *  what waits at its door. Where the drawing is small each number is its shape alone, before the door. */
+function paintPaths(context, {laid, stops, dark}, {town, marks, frame, size, font}) {
+    const {scale, middle, turn, toPixel} = frame,
+        edge = EDGES[dark ? "dark" : "day"],
+        paths = linesOf(laid, scale)
+    context.save()
+    context.translate(size / 2, size / 2)
+    context.rotate(turn)
+    context.scale(scale, scale)
+    context.translate(-middle[0], -middle[1])
+    context.lineCap = context.lineJoin = "round"
+    context.strokeStyle = edge
+    for (const {line, wide} of paths) {
+        context.lineWidth = wide + (2 * LINE.edge) / scale
+        context.stroke(line)
+    }
+    for (const {mark, line, wide, dash} of paths) {
+        context.strokeStyle = colorOf(mark, dark)
+        context.lineWidth = wide
+        context.setLineDash(dash)
+        context.stroke(line)
+    }
+    context.setLineDash([])
+    context.lineWidth = 1 / scale
+    for (const {mark, wide, arrows} of paths)
+        for (const {at, way} of arrows) {
+            context.save()
+            context.translate(...at)
+            context.rotate(Math.atan2(way[1], way[0]))
+            context.scale(wide * 1.7, wide * 1.7)
+            context.beginPath()
+            for (const point of ARROW) context.lineTo(...point)
+            context.closePath()
+            context.lineWidth = 1.2 / (wide * 1.7 * scale)
+            context.strokeStyle = edge
+            context.stroke()
+            context.fillStyle = colorOf(mark, dark)
+            context.fill()
+            context.restore()
+        }
+    context.restore()
+
+    const isSmall = scale < SMALL,
+        side = isSmall ? CHIP : PLATE,
+        step = side + 1
+    context.save()
+    context.font = `700 9.5px ${font || "sans-serif"}`
+    context.textAlign = "center"
+    context.textBaseline = "middle"
+    context.lineWidth = 1.2
+    context.strokeStyle = edge
+    for (const [id, list] of Object.entries(stops)) {
+        const house = town.houseOf(id),
+            // more than two stand in two rows, so that they stay on their house
+            wide = list.length > 2 && !isSmall ? Math.ceil(list.length / 2) : list.length,
+            rows = Math.ceil(list.length / wide),
+            half = [(wide * step) / 2, (rows * step) / 2],
+            [x, y] = isSmall ? toPixel(house.step) : roofSpot(house, toPixel, half, marks[id] ? halfOf(context, marks[id]) : 0)
+        list.forEach(({mark, number}, index) => {
+            const row = Math.floor(index / wide),
+                inRow = Math.min(wide, list.length - row * wide),
+                left = x + ((index % wide) - (inRow - 1) / 2) * step,
+                top = y + (row - (rows - 1) / 2) * step
+            plate(context, LOOKS[mark].shape, left, top, side)
+            context.fillStyle = colorOf(mark, dark)
+            context.fill()
+            context.stroke()
+            if (isSmall) return
+            context.fillStyle = edge
+            context.fillText(String(number), left, top + 0.5)
+        })
+    }
+    context.restore()
+}
+
+// ---- all of it ----
+
+/** Paints the small map: the picture of the town, the chosen paths and the markers over it. `colors` are {paper, ink, straw, person}; `marks` say
+ *  what waits at a house (places.mjs, marksOf); `picked` is the id of a place with a ring; `trail` is what is chosen of the paths, {laid, stops
+ *  (stopsAt), dark}, or null. */
+export function paint(context, picture, {town, places, marks, person, heading, picked, trail, frame, size, ratio, colors}) {
     const {scale, middle, turn} = frame,
         dot = (x, y, r, fill, line = 1.5) => {
             context.beginPath()
@@ -140,9 +286,18 @@ export function paint(context, picture, {town, places, marks, person, heading, p
     context.scale(scale / picture.scale, scale / picture.scale)
     context.drawImage(picture.image, (picture.min[0] - middle[0]) * picture.scale, (picture.min[1] - middle[1]) * picture.scale)
     context.restore()
+    if (trail) {
+        // the lines end where the picture does
+        context.save()
+        context.beginPath()
+        context.roundRect(0, 0, size, size, 8)
+        context.clip()
+        paintPaths(context, trail, {town, marks, frame, size, font: colors.font})
+        context.restore()
+    }
     const isSeen = ([x, y], by = 0) => x > -by && y > -by && x < size + by && y < size + by
     // the landmarks by their signs where the drawing is too small to tell them
-    if (scale < 2.5)
+    if (scale < SMALL)
         for (const place of places) {
             const sign = SIGNS[place.landmark],
                 [x, y] = frame.toPixel(place.at)
@@ -166,14 +321,14 @@ export function paint(context, picture, {town, places, marks, person, heading, p
         if (!mark) continue
         const {doorAt = place.at} = (town.houseOf && town.houseOf(place.id)) || {},
             // at the door where there is room to tell it from the house, else at the corner of the landmark's sign
-            [x, y] = scale < 2.5 ? frame.toPixel(place.at).map((value, axis) => value + (place.landmark ? (axis ? -7 : 7) : 0)) : frame.toPixel(doorAt) // prettier-ignore
+            [x, y] = scale < SMALL ? frame.toPixel(place.at).map((value, axis) => value + (place.landmark ? (axis ? -7 : 7) : 0)) : frame.toPixel(doorAt) // prettier-ignore
         if (!isSeen([x, y])) continue
-        if (scale < 2.5 || !mark.count) {
-            dot(x, y, scale < 2.5 ? 3.5 : 5, mark.count ? colors.straw : colors.paper, 1)
+        if (scale < SMALL || !mark.count) {
+            dot(x, y, scale < SMALL ? 3.5 : 5, mark.count ? colors.straw : colors.paper, 1)
             continue
         }
-        const text = mark.count > 99 ? "99+" : String(mark.count),
-            half = Math.max(7.5, context.measureText(text).width / 2 + 4)
+        const text = countOf(mark),
+            half = halfOf(context, mark)
         context.beginPath()
         context.roundRect(x - half, y - 7.5, half * 2, 15, 7.5)
         context.fillStyle = colors.straw

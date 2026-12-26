@@ -1,4 +1,4 @@
-// The directory's rows: the town's view and the baskets as text, for the user, by district and number (screen/village/Directory.xml).
+// The directory's rows: the town's view, the baskets and the paths of the business as text, for the user (screen/village/Directory.xml).
 const town = ec.resource.script("component://mr-three/script/Town.js")
 const L = text => ec.l10n.localize(text)
 // hemp: mr-three:outline/TownDirectory
@@ -28,8 +28,43 @@ function parcelRows(parcels) {
         : lines
 }
 
+/** The paths of the business there are for the user, as rows: `stops`, each stop of each path in order, and `walks`, what each chain of
+ *  paths joins. As pathsOf of js/pure/paths.mjs has it, which a script of the server cannot load: a garden is no stop, a house that comes
+ *  twice in a row is one, and a path of less than two stops, or a chain of less than two paths, is not there. */
+function pathRows({layout, houses, names}) {
+    const houseOf = id => houses.find(house => house.id === id && house.door !== "garden"),
+        all = Array.from(layout.paths || [])
+    const paths = all
+        .filter(({stops}) => stops)
+        .map(path => ({
+            ...path,
+            stops: path.stops.filter(({at}) => houseOf(at)).filter(({at}, index, there) => at !== there[index - 1]?.at)
+        }))
+        .filter(({stops}) => stops.length > 1)
+    const walks = all
+        .filter(({of}) => of)
+        .map(({title, of}) => ({title, joins: of.map(one => paths.find(({id}) => id === one)?.title).filter(Boolean)}))
+        .filter(({joins}) => joins.length > 1)
+    return {
+        stops: paths.flatMap(({title, stops}) =>
+            stops.map(({at, what}, index) => {
+                const house = houseOf(at)
+                return {
+                    pathTitle: title,
+                    stopNumber: String(index + 1),
+                    stopHouse: town.nameOf(house, names),
+                    stopPath: house.path || null,
+                    stopDoorText: house.door === "shuttered" ? L("Not open to you") : "",
+                    stopWhat: what
+                }
+            })
+        ),
+        walks: walks.map(({title, joins}) => ({title, joins: joins.join(", ")}))
+    }
+}
+
 /** The houses that fit the search, as rows of the list, and what is open beside them. find: text, part of a name; waiting, only
- *  houses where something waits. */
+ *  houses where something waits. The paths of the business are there whole, whatever is searched for. */
 function rows(sri, baskets, {text, waiting} = {}) {
     const view = town.view(sri),
         waits = new Map(Array.from(baskets || []).map(basket => [basket.house, basket])),
@@ -78,7 +113,8 @@ function rows(sri, baskets, {text, waiting} = {}) {
     const others = [...(view.mapsPath ? [{title: L("Maps"), path: view.mapsPath}] : []), ...view.otherApps]
     return {
         houses: houses.filter(row => fits(row.houseNames) && (!waiting || row.houseWaiting)),
-        others: waiting ? [] : others.filter(({title}) => fits(title))
+        others: waiting ? [] : others.filter(({title}) => fits(title)),
+        ...pathRows(view)
     }
 }
 

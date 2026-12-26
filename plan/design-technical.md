@@ -294,13 +294,14 @@ decides its elements and layout; this section decides how it is built.
 - **It does not fork the shell.** The header keeps the palette, tray, Assist and account. The work tracker shows three
   lines and hands off to the tray's Today. The sound panel drives `moqui.call`. The scope pennant opens the app's own
   scope selector.
-- **Elements and their data.** The first four are built; the tracker, the pennant and the satchel come with P6 and the
+- **Elements and their data.** The first five are built; the tracker, the pennant and the satchel come with P6 and the
   sound panel with P9.
 
   | Element | Data | From |
   | --- | --- | --- |
   | Place line | Town, district, house or street | The layout and where the figure is |
-  | Small map | Doors, what waits, landmarks, the person | The layout, the doors and the baskets |
+  | Small map | Doors, what waits, landmarks, the person, and the paths of the business that are on | The layout, the doors and the baskets |
+  | Paths | A switch for each path of the business, beside the small map | The layout and the doors; `THREE_PATHS` |
   | Action prompt | What Enter does here, with "Go in" second where the house has a room | The layout and the doors |
   | Station card | A station's readings, books, blank slips | The room as the server cut it ([§9.3](#93-front-office-back-office-and-the-glass)) |
   | Scope pennant | Active organization, facility, store | The scope the readings were made under ([§10](#10-functional-decorations)) |
@@ -315,6 +316,15 @@ decides its elements and layout; this section decides how it is built.
   into 2D shapes and draws the map, the small map and the [plan](millrace-plan.svg) of the atlas, so none can drift from
   the world. The small map paints them once onto a 2D canvas and draws its marks over that. It makes no second 3D render
   and costs no WebGL context.
+- **The paths of the business** ([the atlas](design-world.md#1-town-plan)) are data of the layout and are worked out in the
+  browser. `js/pure/paths.mjs` says which there are for someone, what is drawn for a choice, where each runs (over the walk grid, on
+  the streets) and what it looks like, and the big map, the small one, the town in 3D and the atlas's plan all have them from it. The
+  switches are one component, `js/path-list.mjs`, and the choice is one preference, `THREE_PATHS`, so the map and the town show the
+  same. Nothing is asked of the server for a path. The ways are found once, when the first path is shown or the switches are opened.
+- **In the streets** they are one flat mesh of about 6,000 triangles, made in about 10 ms (`js/pure/ribbon.mjs`), one draw call in all.
+  Its pieces are painted in the order of its triangles, over the paving and before anything see-through, and are drawn a little nearer
+  than they are, so nothing in it flickers from any distance. By day shadows fall on it; in the evening it is drawn unlit, to be read
+  as well. From above about 40 m it has broader lines and larger plates.
 - **What a marker may be.** The small map draws only what this browser already holds: the doors, what waits, the tracked
   item, and presence records. Of a back zone's people a front-office viewer gets only veiled records
   ([§13](#13-presence)); the small map draws no veiled record at all, and leaves a back zone blank for a viewer whom the
@@ -377,7 +387,7 @@ In short:
 - **`reading` is a key that a source answers** ([§10](#10-functional-decorations)); a layout never names a service, an
   entity or a query.
 - **The exterior** holds districts, streets, squares, water, houses with their app, emblem and front, lots held for
-  buildings that arrive later, the works wall, objects, named routes and views. A house has a room when there is a
+  buildings that arrive later, the works wall, objects, the paths of the business and views. A house has a room when there is a
   document of its id.
 - **Slots**, areas where another mod's patch may add a station or a decoration, are added with mods
   ([§17.3](#173-lots-slots-and-generated-rooms)), and meeting rooms with [§14.1](#141-meeting-rooms).
@@ -410,9 +420,9 @@ Two settings are the installation's: `three@locked-doors` ([§9.2](#92-doors)) a
 the counters open ([§11](#11-screens-in-the-world)).
 
 A person's own state is [preferences](../docs/Village.md#settings): how houses are named, where a door leads, how much
-lies over the town, Still world, the walk, the small map, and the last page used. *Proposed* beside them: `THREE_AVATAR`
-(figure and colors), whether and how one is shown ([§13](#13-presence)), `THREE_AUDIO`, `THREE_SATCHEL`, `THREE_THEME`,
-and `THREE_MODS` for the optional mods a person has turned off or on. Where the figure stood is kept per tab, and the
+lies over the town, Still world, the walk, the small map, the paths of the business that are on, and the last page used.
+*Proposed* beside them: `THREE_AVATAR` (figure and colors), whether and how one is shown ([§13](#13-presence)),
+`THREE_AUDIO`, `THREE_SATCHEL`, `THREE_THEME`, and `THREE_MODS` for the optional mods a person has turned off or on. Where the figure stood is kept per tab, and the
 level of detail in the browser, since both belong to a device.
 
 An installation's settings for a theme pack (accent color, banner image, town name) will be a document at
@@ -604,8 +614,8 @@ The privacy window is a rule about data first and a material second. What a brow
 
 ### 10.1 World-state services
 
-Some state belongs to the world, not to one room: what waits at each door, how much stands at each handoff of a trade
-route, what day it is in town, the few readings on the ridge. The owning apps answer it, each for its own part, and
+Some state belongs to the world, not to one room: what waits at each door, how much stands at each handoff of a path
+of the business, what day it is in town, the few readings on the ridge. The owning apps answer it, each for its own part, and
 mr-three's own services only join what spans apps.
 
 - **What waits at a door** is a basket on the step of each open building. A basket holds one or more parcels, each a
@@ -619,7 +629,7 @@ mr-three's own services only join what spans apps.
 
   | Part | Holds | Read from |
   | --- | --- | --- |
-  | `handoffs` | Per stop of the two trade routes the viewer may read: a count and its list | One source per stop, of the app that owns it; mr-three joins them to a route. The stops are data in the layout, so a route can gain one without engine work |
+  | `handoffs` | Per stop of the paths of the business the viewer may read: a count and its list | One source per stop, of the app that owns it; mr-three joins them to a path. The stops are data in the layout, so a path can gain one without engine work |
   | `jobs` | The first few unassigned items in the viewer's own queues, each with its record link | One source per app that has queues: Customer Service and Maintenance at first |
   | `day` | Whether today is a holiday for the viewer's organization, and the events of today they may read | Mantle's working schedules and work efforts |
   | `terrace` | The active organization; the month to close as an hourglass; the readiness checks not ready | Scope selection; the latest month that is over and not closed; `org.moqui.admin.ReadinessServices.get#Readiness` with `state` `notReady`, each only for a viewer it answers |
@@ -710,8 +720,8 @@ a `station.json` beside its brief. [Cast, bindings and limitations](design-world
   ([the keys](../docs/Village.md#using-the-town)); with a window open the keys are the screen's, as they are today. Esc
   closes what was opened last, and asks where something was typed ([§7.2](#72-how-it-sits-in-the-page)).
 - **The guide line** (P6). Tracking an item in the HUD draws the walk-grid path from the figure to the item's door or
-  station as a dotted ribbon on the ground, redrawn when the figure leaves it. A guided walk uses the same ribbon in
-  another color, with a numbered post at each stop.
+  station as a dotted ribbon on the ground, redrawn when the figure leaves it. A guided walk is drawn as
+  a path of the business is ([§7.5](#75-the-hud-and-the-minimap)), with a numbered plate at each stop.
 - **Doors.** Walls and doors are closed cells of the walk grid. A figure that reaches a door it may use is moved to the
   door's far side with a short fade; the door itself does not animate open, so there is never an open doorway to draw,
   see through or hear through. Entering a building from the street is the same act, with the interior loaded during the
@@ -909,7 +919,7 @@ settings with a schema, locales, and assets named by digest.
 | File | Holds |
 | --- | --- |
 | `theme.json` | `{theme, title, schemaVersion, vocabulary, extends, kits, tiers}`: the pack's identifier, the piece vocabulary version it maps, the pack it extends, its kits, and what each level of detail drops |
-| `palette.json` | Named color roles (stone, wash, wood, water, ink, roofs by district), the state colors and the two route colors. The palette image is drawn from this file, so a recolor is one small image and no kit is reprocessed |
+| `palette.json` | Named color roles (stone, wash, wood, water, ink, roofs by district), the state colors and the colors of the paths of the business, which `LOOKS` of `js/pure/paths.mjs` has today. The palette image is drawn from this file, so a recolor is one small image and no kit is reprocessed |
 | `materials.json` | Per role: flat or textured, a pattern, roughness |
 | `pieces.json` | Vocabulary piece → a builder of the engine, or a kit and node, with a fallback piece |
 | `marks.json` | The emblem glyph of each building, the seven action marks, the six state looks, as sanitized SVG paths drawn to canvas textures and reused by the HUD and the directory |
@@ -929,7 +939,7 @@ settings with a schema, locales, and assets named by digest.
 - **One pack ships**, `millrace`, the art direction of [the atlas](design-world.md#2-art-direction). On the Low level it
   drops the clouds and what is far, so it needs no plain twin. A second pack is made when someone wants another look.
 - **Nothing differs by color alone.** Every state, mark and look differs from every other by geometry or text, and the
-  state and route colors stay distinct in grayscale, which is checked on the pictures.
+  state and path colors stay distinct in grayscale, which is checked on the pictures.
 - **Settings an installation changes** (accent color, a banner or logo image, the town's name, the clock face)
   are values against the pack's schema, kept at `dbresource://three/theme/<themeId>/settings.json` with
   revisions. An uploaded image is an asset by digest, as in the Shop package. The art itself is not edited in
@@ -1096,7 +1106,7 @@ export default function (api) {
 | `millrace` | The town: its exterior, the three furnished interiors, the room groupings for the rest, the pack `millrace` |
 | `cast` | The seven specialists |
 | `venues` | The four meeting worlds and their packs |
-| `walks` | The four guided walks, and "where an order goes" |
+| `walks` | The four guided walks, and one along each path of the business |
 | `lot-dev-aide`, `lot-gallery`, `lot-marble` | One building each, present with its component |
 
 ## 18. Clients

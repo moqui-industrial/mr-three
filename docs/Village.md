@@ -29,6 +29,7 @@ house, or use the arrow keys. A long way is cut short, unless *Walk all the way*
 | +, - | Nearer, further |
 | G | Go into the house you are at, and out again |
 | M | The map |
+| P | The paths of the business: which of them are shown |
 | Tab | The names near you, the nearest first. The view turns to each |
 | Esc | Close what is open over the town, the last first |
 | ? | The list of the keys |
@@ -47,6 +48,30 @@ Names stand over the houses you can see. Where there is no room for all, those o
 a dot, or the number of what waits.
 
 A house with closed shutters is an app that is installed and not open to you. A garden is a lot with no house on it.
+
+### The paths of the business
+
+*Paths*, under the small map and on the map, shows how the work goes from house to house. Each path is turned on and off by itself:
+
+| Path | From house to house |
+| --- | --- |
+| Procurement | A product and who supplies it, the order to the supplier, its receipt, the bill |
+| Improvement | Materials out of stock, the product made of them, and back in stock |
+| Distribution | A campaign, the store, the order, its shipment, the invoice, help and returns |
+| Full walk | The three in that order, with their stops counted through. It turns them all on, and turning one of them off turns it off |
+
+A path has its own color, its own dashes and its own side of the street, so two that share a street lie beside each other, and one
+that comes back by the way it went has a line for each way. The arrows say which way the work goes. On the map, on the small map
+and in the streets the lines lie under names, people and houses, and nothing on them can be clicked.
+
+Each stop has a number, in a shape of its path: a square, a circle or a tag with a corner cut. It stands with the name of the house and
+on a plate in the paving before the door, where a 6 and a 9 have a line under them. A house where a path comes twice has two. On the
+map the panel lists the stops of what is on, each with what is done there; a click on one shows its house and opens nothing. The
+directory lists the stops of every path, whether it is on or not.
+
+What is on is kept for you, and is the same on the map and in the town. No path is on until you turn one on. A house where the app
+is not open to you is a stop like any other, and says so. An app that is not installed is no stop, and a path with fewer than two
+stops left is not offered.
 
 ### Going into a house
 
@@ -93,7 +118,8 @@ or an organization has to be chosen in the app first, the room says so, with the
 | Small map turns with the view | `THREE_MAP_ROTATE` | `Y` |
 | Start in the village | `SHELL_START_APP` | `village` |
 
-`THREE_VIEW` (`map` or `town`) is the page the user opened last. A system set to reduce motion has the still world, whatever
+`THREE_VIEW` (`map` or `town`) is the page the user opened last, and `THREE_PATHS` has the ids of the paths that are on, with commas
+between them; the map and the town write both. A system set to reduce motion has the still world, whatever
 is chosen. *Detail on this device* is kept in the browser and not for the user: `high`, `medium` or `low`, measured when the
 town first opens.
 
@@ -107,6 +133,32 @@ The town's plan is `mod/millrace/world/exterior.json`. A house there names its `
 `title`, `district`, place, size and `emblem`. Nothing else has to know of it: the map, the town, the directory, the small
 map and the search read the plan, and `script/Doors.js` works out from the user's own menu whether its door is open. After a
 change run `node build/plan.mjs` and the spec `VillageLayout`.
+
+### A path of the business
+
+`paths` of `mod/millrace/world/exterior.json` has them, in the order they are offered:
+
+```json
+{"id": "improvement", "title": "Improvement", "mark": "wheel", "stops": [
+    {"at": "barn", "what": "Take the materials from stock"},
+    {"at": "wheelmill", "what": "Make the product and inspect it"},
+    {"at": "barn", "what": "Put what was made in stock"}]},
+{"id": "full", "title": "Full walk", "of": ["procurement", "improvement", "distribution"]}
+```
+
+- A stop is a house of the plan with an app, by its id, and `what` says in a few words what is done there. To move a stop, add one or
+  change their order, change the list; the numbers and the ways between the doors are worked out from it.
+- `mark` names how it is drawn: an entry of `LOOKS` in `js/pure/paths.mjs`, with a color for day and one for the evening, the dashes, how far to the
+  right of the middle of the street it is kept, and the shape of its numbers. A path more needs a look that differs from the others in
+  all of these.
+- `of` in place of `stops` chains other paths, in the order the list has them: the stops are counted through in that order. To walk them in
+  another order, change it in both. The ways between them are drawn as a line of their own, without stops.
+- `title` and `what` are translated as every text of the plan is.
+
+After a change run `node build/plan.mjs`. It draws the plan of the atlas again and says how long each path is, door by door, how long it would
+be in a straight line, and how much of the ground of the full walk is walked more than once. `VillageLayout` refuses a stop that is
+not there, one without its text, and a chain of what is no path or in another order than the list. Only one chain is meant: with two on,
+the stops are counted through in the first.
 
 ### What waits at a door
 
@@ -170,7 +222,9 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/room-stage.mjs`, `js/pure/room.mjs` | How a room looks, and where one can walk in it |
 | `js/pure/station.mjs` | The card, the names, the place line and what is said of a station, worked out of the server's answer |
 | `js/labels.mjs`, `js/pure/places.mjs` | Where the names go, which are left out, how far and which way a place is |
-| `js/pure/minimap.mjs` | The small map: the drawing of `js/pure/plan.mjs`, painted once, with the marks over it |
+| `js/pure/minimap.mjs` | The small map: the drawing of `js/pure/plan.mjs`, painted once, with the paths and the marks over it |
+| `js/pure/paths.mjs`, `js/path-list.mjs` | The paths of the business: which there are, what each looks like and where it runs; and their switches, for the map and the town |
+| `js/pure/ribbon.mjs` | The same paths in the paving of the streets, for `setPaths` of `js/town-stage.mjs`: finer for who walks there, broader from high up |
 | `js/basket.mjs` | The number of what waits, and its menu |
 | `js/hud.mjs` | The way back from an open app, and the stick |
 | `css/three-world.css` | The styles; the colors are those of the map, `css/three-map.css` |

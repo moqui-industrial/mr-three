@@ -3,7 +3,7 @@
 // it; whether it looks right is for whoever opens them. By hand, from the repository's root:
 //   target/debug/moqui test-client mr-three --acceptance --serve --spec TownPictures --out target/town-pictures
 // --param views=gate,square takes some of them, --param size=375x812 another size, --param light=dark one light, --param level=low
-// another level, --param all=true the page over the town too.
+// another level, --param all=true the page over the town too, --param paths=full the paths of the business (procurement,improvement for two).
 spec({timeout: 180})
 const PLACES = {
     // [where the person stands, how far the camera is, the way it looks in degrees: 0 is north, 90 west]; the gate's is the view of whoever arrives
@@ -34,25 +34,31 @@ feature("the town is drawn from each place, by day and in the evening, within th
         page.waitFor(() => !!(window.moqui && moqui.three && moqui.three.village))
         // a chosen level is not judged by how slow this browser draws
         page.evaluate(level => moqui.three.village.setLevel(level), params.level || "high")
-        page.waitFor(() => moqui.three.village.isFull)
-        page.evaluate(all => {
-            const {village} = moqui.three
-            village.setStill(true)
-            const style = document.createElement("style")
-            if (!all) style.textContent = "body > :not(.m-three-canvas) {visibility: hidden !important}"
-            document.head.append(style)
-            window.standAt = async ([at, distance, degrees], dark) => {
-                const {walker, world} = village,
-                    yaw = (degrees * Math.PI) / 180
-                if (world.dark !== dark) world.setDark(dark)
-                walker.stand(at, yaw + Math.PI)
-                world.look({distance, yaw}, true)
-                world.wake()
-                await new Promise(done => setTimeout(done, 400))
-                const {calls, triangles} = world.renderer.info.render
-                return {calls, triangles}
-            }
-        }, !!params.all)
+        page.waitFor(() => moqui.three.village.isFull && moqui.three.village.paths.length)
+        page.evaluate(
+            ({all, paths}) => {
+                const {village} = moqui.three
+                village.setStill(true)
+                // kept from an earlier run or not, these are on and no other
+                for (const {id} of village.paths) if (village.chosen.includes(id)) village.togglePath(id)
+                paths.forEach(id => village.togglePath(id))
+                const style = document.createElement("style")
+                if (!all) style.textContent = "body > :not(.m-three-canvas) {visibility: hidden !important}"
+                document.head.append(style)
+                window.standAt = async ([at, distance, degrees], dark) => {
+                    const {walker, world} = village,
+                        yaw = (degrees * Math.PI) / 180
+                    if (world.dark !== dark) world.setDark(dark)
+                    walker.stand(at, yaw + Math.PI)
+                    world.look({distance, yaw}, true)
+                    world.wake()
+                    await new Promise(done => setTimeout(done, 400))
+                    const {calls, triangles} = world.renderer.info.render
+                    return {calls, triangles}
+                }
+            },
+            {all: !!params.all, paths: (params.paths || "").split(",").filter(Boolean)}
+        )
         const costs = {}
         for (const light of lights)
             for (const name of names) {

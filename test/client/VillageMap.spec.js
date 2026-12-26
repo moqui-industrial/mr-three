@@ -1,10 +1,11 @@
-// The town's map: what js/pure/map.mjs works out (where the names go, what a search finds, where an arrow key leads, what a basket
-// shows), and the page itself (screen/village/Map.qvue) mounted once with a sample answer made from the real layout. No server.
+// The town's map: what js/pure/map.mjs works out (where the names and the numbers of the stops go, what a search finds, where an arrow
+// key leads, what a basket shows, the view beside the card), and the page itself with its paths of the business
+// (screen/village/Map.qvue) mounted once with a sample answer made from the real layout. No server.
 spec({
     server: false,
     timeout: 60,
     setupSpec() {
-        page = browser.newPage({viewport: {width: 900, height: 640}})
+        page = browser.newPage({viewport: {width: 768, height: 900}})
         page.allowProblems(/The village( map)? did not load/)
         page.setContent(`<!doctype html><html><head><link rel="stylesheet" href="/libs/quasar/quasar.prod.css"></head><body style="margin:0">
             <main class="q-page m-layout-page"><div id="app"></div></main></body></html>`)
@@ -18,24 +19,27 @@ spec({
             page.addScript(src)
         page.evaluate(async at => {
             const js = at + "screen/threestatic/js/pure/"
-            const [map, layout] = await Promise.all([import(js + "map.mjs"), import(js + "layout.mjs")])
+            const [map, layout, paths] = await Promise.all(["map", "layout", "paths"].map(name => import(`${js}${name}.mjs`)))
             const read = async path => (await fetch(at + path)).text()
             const town = JSON.parse(await read("mod/millrace/world/exterior.json"))
-            Object.assign(window, {map, layout, read, at, town, plan: layout.readLayout(town)})
+            Object.assign(window, {map, layout, paths, read, at, town, plan: layout.readLayout(town)})
         }, "/files/component/mr-three/")
     }
 })
 let page
 
 feature(
-    "names cover neither each other nor an open door, keep by their own houses, and every open house keeps a mark, at any scale",
+    "names cover neither each other nor an open door nor a stop's number, names and numbers keep by their own houses, and every open house keeps a mark, at any scale",
     {
         when() {
             return page.evaluate(() => {
-                const {placeNames, roomOf, stepOf, viewOf, builtOf, weightOf, UNIT} = map
+                const {placeNames, placeBoth, roomOf, roomOfRow, stepOf, viewOf, builtOf, weightOf, UNIT} = map
+                const all = paths.pathsOf(plan),
+                    stops = Object.entries(paths.stopsAt(paths.shownOf(all, paths.chosenOf("full", all))))
                 const built = builtOf(plan),
                     faults = [],
-                    named = {}
+                    named = {},
+                    paid = {}
                 const meets = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
                 const around = ([x, z], scale, by) => ({x: x * scale - by, y: z * scale - by, width: by * 2, height: by * 2})
                 const far = ({x, y, width, height}, {min, max}, scale) => {
@@ -43,15 +47,17 @@ feature(
                     const [aside, down] = [[a, min[0], max[0]], [b, min[1], max[1]]].map(([at, low, high]) => Math.max(low * scale - at, 0, at - high * scale)) // prettier-ignore
                     return Math.hypot(aside, down)
                 }
-                for (const [size, width, height, text, few] of [
+                const gap = (a, b) => Math.hypot(Math.max(0, a.x - b.x - b.width, b.x - a.x - a.width), Math.max(0, a.y - b.y - b.height, b.y - a.y - a.height)) // prettier-ignore
+                // the numbers of the stops stand in four of them
+                for (const [size, width, height, text, few, isWalked] of [
                     ["small phone", 360, 640, 1, true],
-                    ["phone", 375, 761, 1, true],
-                    ["phone, all open", 375, 761, 1],
+                    ["phone", 375, 761, 1, true, true],
+                    ["phone, all open", 375, 761, 1, false, true],
                     ["laptop", 1024, 717, 1, true],
                     ["laptop, all open", 1280, 669, 1],
-                    ["desk", 1440, 850, 1],
+                    ["desk", 1440, 850, 1, false, true],
                     ["large text", 1280, 800, 2, true],
-                    ["large text, all open", 1280, 800, 2]
+                    ["large text, all open", 1280, 800, 2, false, true]
                 ]) {
                     const isOpen = ({id, app}) => !!app && (!few || ["barn", "clockhouse", "postloft"].includes(id)),
                         houses = plan.houses.map(house => ({
@@ -80,7 +86,7 @@ feature(
                         if (!(step <= scale * 1.0001 && scale < step * 1.1201)) say(`its step is ${step}`)
                         if (scale === whole) named[size] = names.filter(({id, open}) => open && places[id].form === "full").length
                         // the names of closed houses take only the room that is left
-                        const alone = placeNames(names.filter(({open}) => open), houses, step, built) // prettier-ignore
+                        const alone = few ? placeNames(names.filter(({open}) => open), houses, step, built) : {} // prettier-ignore
                         for (const [id, {place, form}] of Object.entries(alone))
                             if (place !== places[id].place || form !== places[id].form) say(`${id} gives way to a closed house`)
                         // the names hold still within a step, so they are looked at where it ends as well
@@ -108,12 +114,54 @@ feature(
                             }
                         }
                         for (const {id, open} of names) if (open && places[id].form === "out") say(`nothing is left of ${id}`)
+                        if (!isWalked || scale > whole * 2) continue
+                        // with the full walk on, about the scale of the whole town: its numbers stand free of each other, of every name and of
+                        // what waits, and each by its own house; and where there is no such place, the shapes without them
+                        const rows = stops.map(([id, {length}]) => {
+                                const {at, step, out} = plan.houseOf(id),
+                                    wide = side => ({width: (length * (side + 2) - 2) * text, height: side * text})
+                                return {id, at, step, out, ...wide(22), small: wide(10), clear: 16 * text}
+                            }),
+                            both = placeBoth(names, rows, houses, step, built),
+                            boxes = rows.map(row => ({
+                                id: row.id,
+                                ...both.rows[row.id],
+                                ...roomOfRow(row, both.rows[row.id], step)
+                            })),
+                            kept = names.filter(({id}) => both.names[id].form === "full"),
+                            signs = [
+                                ...houses.map(({id, step: at}) => ({id, ...around(at, step, 0)})),
+                                ...kept.flatMap(item => Object.values(roomOf(item, both.names[item.id].place, step, built)).filter(part => part?.width).map(part => ({id: item.id, ...part}))) // prettier-ignore
+                            ]
+                        let close = 0
+                        for (const box of boxes) {
+                            const covers = thing => meets(box, thing),
+                                nearest = (...ids) =>
+                                    Math.min(...signs.filter(({id}) => ids.includes(id)).map(sign => gap(box, sign)))
+                            for (const other of [...boxes, ...signs.slice(houses.length)])
+                                if (other !== box && covers(other)) say(`the number at ${box.id} covers ${other.id}`)
+                            for (const {id, at, open} of houses)
+                                if (covers(around(at, step, open ? 12 * text : 4)))
+                                    say(`the number at ${box.id} covers the middle of ${id}`)
+                            if (box.x < built.min[0] * step || box.x + box.width > built.max[0] * step)
+                                say(`the number at ${box.id} is cut off`)
+                            if (box.form !== "full") continue
+                            const own = nearest(box.id)
+                            if (own > 22 * text) say(`the number at ${box.id} is far from it`)
+                            const [by] = houses.filter(({id}) => id !== box.id).sort((a, b) => nearest(a.id) - nearest(b.id))
+                            if (nearest(by.id) < own) say(`the number at ${box.id} stands by ${by.id}`)
+                            if (nearest(by.id) < 11 * text) close++
+                        }
+                        const count = places => names.filter(({id, open}) => open && places[id].form === "full").length
+                        const small = boxes.filter(({form}) => form !== "full").length
+                        if (scale >= whole)
+                            paid[size] = [...(paid[size] || []), {lost: count(places) - count(both.names), small, close}]
                     }
                 }
-                return {faults, named}
+                return {faults, named, paid}
             })
         },
-        then({faults, named}) {
+        then({faults, named, paid}) {
             assert.deepEqual(faults, [])
             // who can open three has the three names on any window, and who can open all has them on a desk
             assert.deepEqual(
@@ -122,14 +170,35 @@ feature(
             )
             named.desk == 21
             named["phone, all open"] >= 5
+            // what the numbers cost: names that go, stops that have their shape alone, and numbers close by another house. None on a desk
+            assert.deepEqual(paid.desk, [
+                {lost: 0, small: 0, close: 0},
+                {lost: 0, small: 0, close: 0}
+            ])
+            const most = what => Math.max(...Object.values(paid).flatMap(all => all.map(one => one[what]))) // prettier-ignore
+            most("lost") <= 2
+            most("small") <= 4
         }
     }
 )
 
-feature("a search knows either name, the district, no case and no accents; keys, baskets and the view follow their rules", {
+feature("a search knows either name, the district, no case and no accents; keys, baskets, view and paths follow their rules", {
     when() {
-        return page.evaluate(() => {
-            const {found, nextPlace, markOf, changedCounts, viewOf, heldView, viewWith, houseAt, frameOf, UNIT} = map
+        return page.evaluate(async () => {
+            const {
+                found,
+                nextPlace,
+                markOf,
+                changedCounts,
+                viewOf,
+                viewsOf,
+                heldView,
+                viewWith,
+                houseAt,
+                frameOf,
+                builtOf,
+                UNIT
+            } = map
             const entries = [
                 {id: "counting", names: ["Counting house", "Contabilidad"], place: "The Square"},
                 {id: "clock", names: ["Clock house", "Común"], place: "The Square"},
@@ -157,6 +226,64 @@ feature("a search knows either name, the district, no case and no accents; keys,
                 return [1200 + x, -380 + y]
             }
             const at = ([x, z], {x: left, y: top, k}) => [x * UNIT * k + left, z * UNIT * k + top]
+            // the switches of the paths open over the corner, on windows and with text of any size: the town keeps nine tenths of its scale,
+            // and the stops are in view beside the card or under it, but for one window that is too low for that (a tablet, text at 150 %);
+            // shut, and when it is asked for, all of the town is in view
+            const built = builtOf(plan),
+                stops = {min: [-10, -36], max: [44, 40]},
+                crowded = []
+            for (const [width, height, card, high, shut, isLow] of [
+                [375, 650, 344, 384, 90],
+                [760, 650, 348, 568, 100],
+                [768, 974, 348, 755, 100],
+                [768, 974, 522, 546, 106, true],
+                [1024, 718, 522, 550, 106],
+                [1280, 750, 348, 668, 100]
+            ]) {
+                const size = {width, height},
+                    {first, whole} = viewsOf(built, size, {width: card, height: high, shut}, stops),
+                    alone = viewsOf(built, size, {width: card, height: shut, shut}, stops).first,
+                    isClear = (part, view, low) => {
+                        const [[left, top], [right, bottom]] = [at(part.min, view), at(part.max, view)]
+                        return right <= width && bottom <= height && (left >= card || top >= low)
+                    }
+                const faults = [
+                    first.k < alone.k * 0.899 && "small",
+                    !isLow && !isClear(stops, first, high) && "stops",
+                    !isClear(built, whole, high) && "whole",
+                    card > width * 0.45 && !isClear(built, alone, shut) && "shut"
+                ].filter(Boolean)
+                if (faults.length) crowded.push(`${width}x${height}, a card of ${card}: ${faults}`)
+            }
+            // a map too small for the street's own widths has all of a line as much wider
+            const line = {id: "one", mark: "bale", legs: [{line: [[0, 0], [9, 0]], long: 9}]} // prettier-ignore
+            const wide = [1, 2].map(wider => /stroke-width="([\d.]+)" stroke-dash/.exec(paths.drawPaths([line], {wider}))[1])
+            // the directory, on the server, has the rule of what is offered written again: with a garden, and a chain in another order
+            const source = /function pathRows[^]*?\n}\n/.exec(await read("script/Directory.js"))[0],
+                pathRows = new Function("town", "L", source + "return pathRows")({nameOf: ({id}) => id}, text => text),
+                turned = {...plan, paths: plan.paths.map(path => (path.of ? {...path, of: path.of.toReversed()} : path))},
+                listed = [
+                    [plan, ""],
+                    [plan, "wheelmill"],
+                    [turned, ""]
+                ].map(([layoutOf, garden]) => {
+                    const houses = town.houses.map(({id}) => ({id, door: id === garden ? "garden" : "open"})),
+                        rows = pathRows({layout: layoutOf, houses}),
+                        offered = paths.pathsOf(layoutOf, {[garden]: "garden"}),
+                        titleOf = id => offered.find(path => path.id === id).title
+                    return [
+                        [
+                            rows.stops.map(({pathTitle, stopNumber, stopHouse}) => [pathTitle, stopNumber, stopHouse].join(" ")),
+                            rows.walks.map(({joins}) => joins)
+                        ],
+                        [
+                            offered.flatMap(({title, stops}) =>
+                                (stops || []).map((stop, index) => [title, index + 1, stop.at].join(" "))
+                            ),
+                            offered.filter(({of}) => of).map(({of}) => of.map(titleOf).join(", "))
+                        ]
+                    ].map(one => JSON.stringify(one))
+                })
             return {
                 find: [
                     find("CONTA"),
@@ -190,11 +317,14 @@ feature("a search knows either name, the district, no case and no accents; keys,
                     shown({x: 0, y: 0, width: 400, height: 100}),
                     shown({x: 340, y: 0, width: 60, height: 300}, {x: 0, y: 0, width: 300, height: 100})
                 ],
-                roof: [houseAt(plan.houses, [39, -11])?.id, houseAt(plan.houses, [0, -3])]
+                roof: [houseAt(plan.houses, [39, -11])?.id, houseAt(plan.houses, [0, -3])],
+                crowded,
+                wide: wide[1] / wide[0],
+                listed
             }
         })
     },
-    then({find, keys, nothing, failed, stale, unchosen, changed, fits, edge, seen, roof}) {
+    then({find, keys, nothing, failed, stale, unchosen, changed, fits, edge, seen, roof, crowded, wide, listed}) {
         assert.deepEqual(find, [
             "counting",
             "clock",
@@ -222,6 +352,9 @@ feature("a search knows either name, the district, no case and no accents; keys,
             [228, 112]
         ])
         assert.deepEqual(roof, ["barn", null])
+        assert.deepEqual(crowded, [])
+        wide == 2
+        for (const [directory, map] of listed) assert.equal(directory, map)
     }
 })
 
@@ -240,7 +373,7 @@ feature(
                 })
                 const basket = (house, state, parcels, more = {}) => ({house, state, parcels, asOf: "2026-12-26T10:00:00Z", refreshSeconds: 60, ...more}) // prettier-ignore
                 const {roles} = JSON.parse(await read("screen/threestatic/kits/palette.json"))
-                const townWith = (open, names) => ({
+                const townWith = (open, names, gardens = ["modelshed"]) => ({
                     title: "Millrace",
                     layout: town,
                     roles,
@@ -248,7 +381,7 @@ feature(
                     choices: {view: "town"},
                     districts: town.districts,
                     houses: town.houses.map(({id, title, app, district}) =>
-                        id === "modelshed"
+                        gardens.includes(id)
                             ? {id, district, door: "garden"}
                             : {
                                   id,
@@ -283,7 +416,7 @@ feature(
                 const waits = new Promise(done => (answered = done))
                 // what is to run in a second or more runs when the spec says so
                 const soon = window.setTimeout
-                window.setTimeout = (run, ms, ...rest) => (ms >= 1000 ? later.push({run, ms}) : soon(run, ms, ...rest))
+                window.setTimeout = (run, ms, ...rest) => (ms >= 1000 ? later.push({run, ms}) : soon(run, 0, ...rest))
                 const text = await read("screen/village/Map.qvue"),
                     part = tag => text.slice(text.indexOf(`<${tag}>`) + tag.length + 2, text.lastIndexOf(`</${tag}>`)),
                     module = {}
@@ -457,8 +590,76 @@ feature(
                 seen.focus = document.activeElement.getAttribute("aria-label")
                 seen.unanswered = old()
                 seen.last = kept.join()
+                // the paths of the business: none is on, and the switches are shut, until a person says so
+                const button = () => one("button.m-town-tool"),
+                    turn = async id => {
+                        one(`.m-town-switch[data-path=${id}]`).click()
+                        await Vue.nextTick()
+                        await until(() => !!root.$refs.map.chosen.length === !!one(".m-town-row"))
+                    },
+                    label = id => name(id).getAttribute("aria-label"),
+                    key = () => moqui.keymap.active().find(({binding}) => binding.action === "paths")
+                seen.paths = {
+                    none: [
+                        button().getAttribute("aria-expanded"),
+                        one(".m-town-row"),
+                        one(".m-town-ways").innerHTML,
+                        one("#TownPaths")
+                    ]
+                }
+                root.$refs.map.fit()
+                const bare = root.$refs.map.scale
+                button().click()
+                await until(() => one("#TownPaths")?.innerText.includes(" m"))
+                seen.paths.offered = all(".m-town-switch").map(item => [item.getAttribute("aria-pressed"), item.querySelector(".m-town-lines").innerText.replace(/\s+/g, " ").trim()].join(" ")) // prettier-ignore
+                await turn("distribution")
+                seen.paths.one = [
+                    status(),
+                    label("barn"),
+                    all("#TownPaths li").length,
+                    one(".m-town-ways").innerHTML.match(/data-path/g).length
+                ]
+                await turn("full")
+                const numbers = () => all(".m-town-row .m-town-stop").filter(stop => getComputedStyle(stop).visibility === "visible") // prettier-ignore
+                seen.paths.all = [status(), label("barn"), label("postloft"), numbers().length, getComputedStyle(one(".m-town-row")).pointerEvents] // prettier-ignore
+                // the town keeps its scale beside the switches, with every stop in view, on a tablet and with large text
+                const seenBeside = () => {
+                    const {right, bottom} = one(".m-town-card").getBoundingClientRect(),
+                        clear = numbers().map(stop => stop.getBoundingClientRect()).filter(({left, top}) => left >= right || top >= bottom) // prettier-ignore
+                    return [clear.length, (root.$refs.map.scale / bare).toFixed(1)].join(" at ")
+                }
+                seen.paths.beside = [seenBeside()]
+                document.documentElement.style.fontSize = "24px"
+                await turn("improvement")
+                seen.paths.beside.push(seenBeside())
+                // the numbers, and the shapes that stand for them, are as wide as the places are worked out for
+                const {rows, rowPlaces} = root.$refs.map
+                seen.paths.rows = rows.map(({id, small, width}) => {
+                    const {form} = rowPlaces[id]
+                    return [
+                        form,
+                        Math.abs(one(`[data-stops=${id}]`).offsetWidth - (form === "full" ? width : small.width)) < 1
+                    ].join(" ")
+                })
+                document.documentElement.style.fontSize = ""
+                seen.paths.off = [status(), label("barn")]
+                await turn("full")
+                // a stop is pointed at, and nothing opens
+                const opened = gone.length
+                const stop = all("#TownPaths li button")[1]
+                stop.focus()
+                stop.click()
+                await until(() => one("[data-name=scales].is-asked"))
+                seen.paths.stop = [status(), gone.length - opened]
+                await turn("full")
+                seen.paths.none.push(status())
+                seen.paths.kept = kept.filter(pair => pair.startsWith("THREE_PATHS")).map(pair => pair.split("=")[1])
                 // one name for each, as the person chose, and the works by their own names where one of them is open
-                answers.town = townWith([...open, "winding"], "trade")
+                // the mill is a garden there, and no path leads to it. The switches are open as they were left
+                answers.town = townWith([...open, "winding"], "trade", ["modelshed", "wheelmill"])
+                // what is on is what the server says by now, and no more what this page kept last
+                answers.town.choices.paths = ["distribution"]
+                window.moqui.threePaths.ids = []
                 answers.baskets = basketsWith(4)
                 await remount()
                 await until(() => name("winding"))
@@ -466,6 +667,19 @@ feature(
                     name("counting").innerText.trim(),
                     name("counting").getAttribute("aria-label"),
                     one("[data-name=works]")
+                ]
+                await until(() => one(".m-town-row"))
+                seen.paths.without = all(".m-town-switch").map(
+                    item => item.dataset.path + " " + item.getAttribute("aria-pressed")
+                )
+                key().binding.run()
+                await Vue.nextTick()
+                seen.paths.shut = [
+                    one("#TownPaths"),
+                    [...button().children]
+                        .slice(1)
+                        .map(part => part.innerText)
+                        .join(" ")
                 ]
                 // someone who may no longer enter keeps nothing of it
                 answers.town = {status: 403}
@@ -510,7 +724,44 @@ feature(
             seen.focus == "Receiving barn, Warehouse"
             assert.deepEqual(seen.unanswered, [true, "as of 6:41"])
             seen.last == "THREE_VIEW=map"
-            assert.deepEqual(seen.one_name, ["Counting house", "Counting house, 4 waiting", null])
+            assert.deepEqual(seen.one_name, ["Counting house", "Counting house, 4 waiting, stop 5 of Distribution", null])
+            const {paths} = seen
+            assert.deepEqual(paths.none, ["false", null, "", null, "Full walk is not shown, nor any of its paths"])
+            assert.deepEqual(paths.beside, ["13 at 1.0", "10 at 0.9"])
+            assert.deepEqual([...new Set(paths.rows)].sort(), ["full true", "small true"])
+            assert.deepEqual(paths.offered, [
+                "false Procurement 4 stops, 127 m",
+                "false Improvement 3 stops, 55 m",
+                "false Distribution 6 stops, 156 m",
+                "false Full walk 13 stops, 464 m"
+            ])
+            assert.deepEqual(paths.one, [
+                "Distribution is shown: 6 stops, 156 m",
+                "Receiving barn, Warehouse, stop 4 of Distribution",
+                6,
+                5
+            ])
+            assert.deepEqual(paths.all, [
+                "Full walk is shown: 13 stops, 464 m",
+                "Receiving barn, Warehouse, stop 3 of the full walk, Procurement, stop 5 of the full walk, Improvement, stop 7 of the full walk, Improvement, stop 11 of the full walk, Distribution",
+                "Post loft, Comms, not open to you",
+                13,
+                "none"
+            ])
+            assert.deepEqual(paths.off, [
+                "Improvement is not shown. Full walk is not shown",
+                "Receiving barn, Warehouse, stop 3 of Procurement, stop 4 of Distribution"
+            ])
+            assert.deepEqual(paths.stop, ["Factors’ scales, Purchasing, stop 2 of the full walk, Procurement", 0])
+            assert.deepEqual(paths.kept, [
+                "distribution",
+                "procurement,improvement,distribution,full",
+                "procurement,distribution",
+                "procurement,improvement,distribution,full",
+                ""
+            ])
+            assert.deepEqual(paths.without, ["procurement false", "distribution true", "full false"])
+            assert.deepEqual(paths.shut, [null, "Paths 1 shown"])
             assert.deepEqual(seen.refused, [true, 0, null])
         }
     }

@@ -21,8 +21,8 @@ spec({
             page.addScript(src)
         page.evaluate(async at => {
             const js = at + "screen/threestatic/js/pure/"
-            const [places, minimap, layout] = await Promise.all(
-                ["places", "minimap", "layout"].map(name => import(js + name + ".mjs"))
+            const [places, minimap, layout, paths] = await Promise.all(
+                ["places", "minimap", "layout", "paths"].map(name => import(js + name + ".mjs"))
             )
             const read = async path => (await fetch(at + path)).text()
             const plan = JSON.parse(await read("mod/millrace/world/exterior.json")),
@@ -54,7 +54,7 @@ spec({
                     mapsPath: "maps",
                     otherApps: []
                 }
-            Object.assign(window, {places, minimap, layout, read, at, town, view})
+            Object.assign(window, {places, minimap, layout, paths, read, at, town, view})
         }, AT)
     }
 })
@@ -72,7 +72,7 @@ feature(
                 const crowd = Array.from(
                     {length: 24},
                     (_, at) =>
-                name("n" + at, 60 + ((at * 137) % 900), 60 + ((at * 83) % 500), {far: 5 + at * 3, waits: at % 3, door: at % 5 ? "open" : "shuttered"}) // prettier-ignore
+                name("n" + at, 60 + ((at * 137) % 900), 60 + ((at * 83) % 500), {far: 5 + at * 3, waits: at % 3, stops: at % 7 ? 0 : 1 + (at % 4), door: at % 5 ? "open" : "shuttered"}) // prettier-ignore
                 )
                 const faults = []
                 let was = {}
@@ -81,9 +81,11 @@ feature(
                         now = arrange(items, size, {covers, most: 8, was}),
                         rooms = items
                             .filter(({id}) => now[id].form !== "out")
-                            .map(({id, width, height, waits}) => {
+                            .map(({id, width, height, waits, stops, door}) => {
                                 const {form, x, y} = now[id],
-                                    side = waits ? 24 : 12
+                                    side = door !== "open" ? 0 : waits ? 24 : 12
+                                // the numbers of its stops are before the dot
+                                if (form === "stops") return {id, x: x - side / 2 - stops * 24, y: y - 12, width: side + stops * 24, height: 24} // prettier-ignore
                                 return form === "full" ? {id, x: x - width / 2, y: y - height, width, height} : {id, x: x - side / 2, y: y - side / 2, width: side, height: side} // prettier-ignore
                             })
                     for (const room of rooms) {
@@ -112,17 +114,48 @@ feature(
                     // a house whose roof is over the window has its name at the edge, one that is over it as a whole has none
                     edge: forms([name("near", 200, -90, {foot: 300}), name("above", 500, -90, {foot: -10})]),
                     // where the person turned away from it, not even the house they are at
-                    turned: forms([name("back", 500, 300, {before: false, here: true, far: 1})])
+                    turned: forms([name("back", 500, 300, {before: false, here: true, far: 1})]),
+                    // a stop of a chosen path is told from afar, also where it is not open, and goes before a house as near, but not before the nearest
+                    stops: [
+                        [
+                            name("shut", 200, 300, {door: "shuttered", far: 60, stops: 1}),
+                            name("other", 700, 300, {door: "shuttered", far: 60})
+                        ],
+                        [name("near", 100, 100, {far: 5}), name("house", 505, 330, {far: 20, width: 500, height: 200}), name("stop", 500, 300, {far: 25, width: 500, height: 200, stops: 2})], // prettier-ignore
+                        [name("stop", 505, 330, {far: 12, width: 500, height: 200, stops: 2}), name("nearest", 500, 300, {far: 10, width: 500, height: 200})], // prettier-ignore
+                        // the nearest does so where it is closed too, before an open one
+                        [name("nearest", 500, 300, {door: "shuttered", far: 5, width: 500, height: 200}), name("open", 505, 330, {far: 20, width: 500, height: 200}), name("stop", 60, 500, {far: 60, stops: 1})], // prettier-ignore
+                        // the numbers of a stop whose name has no room go before the name of a house that is no stop, and over or under
+                        // another name, and so does the name of one that is closed. A stop whose numbers have no room has a dot as any house
+                        [name("near", 100, 100, {far: 5}), name("stop", 500, 300, {far: 10, width: 1200, stops: 2}), name("wide", 500, 590, {far: 30, width: 900, height: 340})], // prettier-ignore
+                        ...[320, 300].map(y => [name("near", 500, y, {far: 5}), name("stop", 500, 300, {far: 10, width: 1200, stops: 2})]), // prettier-ignore
+                        [name("near", 100, 100, {far: 5}), name("stop", 500, 300, {door: "shuttered", far: 10, width: 500, height: 200, stops: 1}), name("open", 505, 330, {far: 20, width: 500, height: 200})], // prettier-ignore
+                        [
+                            ...[["left", 425, 300], ["right", 575, 300], ["up", 500, 252], ["down", 500, 345]].map(([id, x, y], at) => name(id, x, y, {far: 5 + at})), // prettier-ignore
+                            name("stop", 500, 292, {far: 60, stops: 1})
+                        ]
+                    ].map(forms)
                 }
             })
         },
-        then({faults, near, told, open, edge, turned}) {
+        then({faults, near, told, open, edge, turned, stops}) {
             assert.deepEqual(faults, [])
             near == "dot full"
             told == "out out out"
             open == "out full"
             edge == "full out"
             turned == "out"
+            assert.deepEqual(stops, [
+                "full out",
+                "full dot full",
+                "stops full",
+                "full dot full",
+                "full stops dot",
+                "full stops",
+                "full stops",
+                "full full dot",
+                "full full full full dot"
+            ])
         }
     }
 )
@@ -140,8 +173,45 @@ feature("a way is said as the view looks, the place line leads there, and the sm
                 .map(([x, z]) => Math.hypot(x - 20, z + 7) < 1e-9)
             const turned = frameAt(town, {at: [0, 0], yaw: Math.PI / 2, size: 200, reach: 40, turns: true}),
                 whole = frames[0],
-                grid = layout.walkGrid(town)
+                grid = layout.walkGrid(town),
+                barn = town.houseOf("barn")
+            // what the small map paints of the paths: the pixels of a color, and their middle
+            const context = new OffscreenCanvas(200, 200).getContext("2d", {willReadFrequently: true}),
+                picture = {image: new OffscreenCanvas(1, 1), min: [0, 0], scale: 1}
+            const painted = (frame, laid, stops = {}) => {
+                minimap.paint(context, picture, {town, places: [], marks: {}, person: [0, 99], heading: 0, trail: {laid, stops}, frame, size: 200, ratio: 1, colors: {}}) // prettier-ignore
+                const {data} = context.getImageData(0, 0, 200, 200)
+                const of = mark => {
+                    const color = paths.colorOf(mark),
+                        [r, g, b] = [1, 3, 5].map(from => parseInt(color.slice(from, from + 2), 16)),
+                        found = []
+                    for (let at = 0; at < 40000; at++)
+                        if (data[at * 4] === r && data[at * 4 + 1] === g && data[at * 4 + 2] === b) found.push([(at % 200) + 0.5, Math.floor(at / 200) + 0.5]) // prettier-ignore
+                    return {count: found.length, middle: [0, 1].map(axis => found.reduce((sum, one) => sum + one[axis], 0) / found.length)} // prettier-ignore
+                }
+                return {of, alphaAt: (x, y) => data[(y * 200 + x) * 4 + 3]}
+            }
+            // two paths of one street, that leads east: how many pixels each is to the right of its middle, and whether it is wide enough to see
+            const street = ["bale", "order"].map(mark => ({mark, legs: [{line: [[-10, 12], [20, 12]], long: 30}]})) // prettier-ignore
+            const drawn = frames.map(frame => {
+                const {of} = painted(frame, street)
+                return [
+                    ...["bale", "order"].map(mark => (frame.toTown(of(mark).middle)[1] - 12) * frame.scale),
+                    of("order").count > 20
+                ]
+            })
+            const [atHome, atDoor] = [frameAt(town, {at: barn.at, size: 200, reach: 40}), whole].map((frame, index) => {
+                const {count, middle} = painted(frame, [], {barn: [{mark: "order", number: 3}]}).of("order"),
+                    [x, y] = frame.toPixel(index ? barn.step : barn.at)
+                return [count > 60, Math.hypot(middle[0] - x, middle[1] - y) < 1]
+            })
+            // a line that leaves by the round corner ends with the picture
+            const away = [[100, 100], [-50, -50]].map(pixel => frames[2].toTown(pixel)).map(([x, z]) => [x - 0.67, z + 0.67]), // prettier-ignore
+                {alphaAt} = painted(frames[2], [{mark: "wheel", legs: [{line: away, long: 42}]}])
             return {
+                drawn,
+                plates: [atHome, atDoor],
+                corner: [alphaAt(20, 20) > 0, alphaAt(1, 1)],
                 // a yaw of 0 looks north, a quarter turn west
                 ways: [wayTo([0, 0], 0, [0, -10]), wayTo([0, 0], 0, [10, -10]), wayTo([0, 0], Math.PI / 2, [-10, 0]), wayTo([0, 0], 0, [-10, 1]), wayTo([0, 0], 0, [0, 9])].map(({way}) => way), // prettier-ignore
                 metres: [1, 7, 38, 58].map(saidMetres),
@@ -153,6 +223,12 @@ feature("a way is said as the view looks, the place line leads there, and the sm
                 nearest: nearestFirst(all, [0, 42]).slice(0, 2).map(({id}) => id), // prettier-ignore
                 back,
                 ahead: turned.toPixel([-10, 0]).map(Math.round),
+                // the numbers of a stop on its roof, clear of what waits at its door, however the map lies
+                roofs: frames.map(({toPixel}) => {
+                    const [x, y] = minimap.roofSpot(barn, toPixel, [15, 15], 7.5),
+                        [doorX, doorY] = toPixel(barn.doorAt)
+                    return Math.abs(x - doorX) > 22.5 || Math.abs(y - doorY) > 22.5
+                }),
                 picks: [
                     pickedAt(whole, all, whole.toPixel([39, -11])).place.id,
                     !!pickedAt(whole, all, whole.toPixel([-20, 50])).place
@@ -160,7 +236,7 @@ feature("a way is said as the view looks, the place line leads there, and the sm
             }
         })
     },
-    then({ways, metres, works, gone, lines, walked, marks, nearest, back, ahead, picks}) {
+    then({ways, metres, works, gone, lines, walked, marks, nearest, back, ahead, roofs, picks, drawn, plates, corner}) {
         assert.deepEqual(ways, ["ahead", "ahead to the right", "ahead", "to the left", "behind"])
         assert.deepEqual(metres, [0, 5, 40, 60])
         assert.deepEqual(works, [["works", ["The works"], "shuttered"]])
@@ -175,6 +251,15 @@ feature("a way is said as the view looks, the place line leads there, and the sm
         assert.deepEqual(nearest, ["map-table", "swallow"])
         back.every(Boolean)
         assert.deepEqual(ahead, [100, 50])
+        roofs.every(Boolean)
+        // as in the street where that is far enough apart, however the map lies, and kept apart where it is not
+        assert.deepEqual(
+            drawn.map(([one, other, isSeen]) => [one.toFixed(), other.toFixed(), isSeen].join(" ")),
+            ["1 4 true", "1 4 true", "2 7 true", "2 7 true"]
+        )
+        // the number on its roof, and its shape alone before the door
+        assert.deepEqual(plates, [[true, true], [false, true]]) // prettier-ignore
+        assert.deepEqual(corner, [true, 0])
         assert.deepEqual(picks, ["barn", false])
     }
 })
@@ -229,7 +314,14 @@ feature("the page names what is near as links, says where the person is, and doe
                     if (typeof to === "string") set({house: to, at: town.houseOf(to).step, district: town.houseOf(to).district})
                 },
                 cover() {},
-                look: id => set({looking: id}, "look")
+                look: id => set({looking: id}, "look"),
+                ...{paths: paths.pathsOf(town), chosen: [], laid: null, stops: {}, isChained: false},
+                togglePath(id) {
+                    const chosen = paths.toggled(village.chosen, id, village.paths),
+                        shown = paths.shownOf(village.paths, chosen)
+                    Object.assign(village, {chosen, laid: paths.laid(shown, town), stops: paths.stopsAt(shown), isChained: paths.isChained(village.paths, chosen)}) // prettier-ignore
+                    set({}, "paths")
+                }
             }
             const set = (values, what = "place") => {
                 Object.assign(state, values)
@@ -289,6 +381,7 @@ feature("the page names what is near as links, says where the person is, and doe
             }
             const said = () => calls.splice(0).map(call => call.join(" "))
             Object.assign(window, {root, village, set, calls, said, kept, one, all, plain, full, until, press, labelOf, told})
+            window.look = look
             await until(() => one(".m-three-wait [role=alert]"))
             const seen = {failed: [...failed, plain(".m-three-wait [role=alert]")]}
             three.enter(village)
@@ -420,8 +513,68 @@ feature("the page names what is near as links, says where the person is, and doe
                 await tick()
                 seen.huds.push(shown())
             }
+            // the paths: the key opens their switches, one that is on is at the names, in their words and on the small map, with its number there,
+            // and is said, as the stop is where one comes to it
+            const inked = color => {
+                const {data} = one(".m-three-chart canvas").getContext("2d").getImageData(0, 0, 212, 212),
+                    [r, g, b] = [1, 3, 5].map(from => parseInt(color.slice(from, from + 2), 16))
+                let count = 0
+                for (let i = 0; i < data.length; i += 4) if (data[i] === r && data[i + 1] === g && data[i + 2] === b) count++
+                return count > 60
+            }
+            const barn = () => [
+                all("[data-place=barn] .m-three-card .m-town-stop").map(({textContent, className}) => textContent + className.split("-").pop()).join(" "), // prettier-ignore
+                labelOf("barn").getAttribute("aria-label").split(", ").slice(2, -3).join(", "),
+                inked("#0F5C52")
+            ]
+            seen.paths = [barn()]
+            press("p")
+            await until(() => one(".q-menu .m-town-switch"))
+            const switches = () => all(".q-menu .m-town-switch").map(({innerText}) => innerText.split("\n").slice(-2).join(": "))
+            const link = new URL(one(".q-menu a").href)
+            seen.paths.push(switches(), link.pathname + link.hash)
+            for (const id of ["procurement", "full"]) {
+                one(`.q-menu [data-path=${id}]`).click()
+                await tick()
+                await tick()
+                seen.paths.push(barn(), told())
+            }
+            seen.paths.push(one(".m-three-paths").getAttribute("aria-label"))
+            // a house that is no stop any more while the switches are open
+            const offered = village.paths
+            village.paths = paths.pathsOf(village.town, {wheelmill: "garden"})
+            set({}, "paths")
+            await tick()
+            seen.paths.push(switches())
+            village.paths = offered
+            set({}, "paths")
+            press("p")
+            // the numbers over a name at the edge of the window are whole
+            set({house: "barn", at: village.town.houseOf("barn").step, yaw: 0})
+            village.world.camera = look(village.state, {distance: 9, pitch: 0.1})
+            root.$refs.page.place()
+            const card = one("[data-place=barn][data-form=full] .m-three-card")
+            seen.edge = card && [card.getBoundingClientRect().top < 40, card.querySelector(".m-three-stops").getBoundingClientRect().top >= one(".m-three-names").getBoundingClientRect().top] // prettier-ignore
+            await until(() => /barn/.test(told()))
+            seen.paths.push(told())
+            // without the small map they are in More, and where no path is offered nothing says of any
+            town.setHud("off")
+            await tick()
+            press("p")
+            await until(() => one(".m-three-more .m-town-switch"))
+            press("p")
+            town.setHud("full")
+            Object.assign(village, {paths: [], chosen: [], laid: null, stops: {}})
+            set({}, "paths")
+            await tick()
+            await tick()
+            seen.none = [!!one(".m-three-paths, .m-town-stop"), press("p"), inked("#0F5C52")]
             // the last choice is kept however old the answer is that a page was filled from
-            const {keepView} = await import(at + "screen/threestatic/js/town-data.mjs")
+            const {keepView, keptPaths} = await import(at + "screen/threestatic/js/town-data.mjs")
+            seen.theirs = ["BOB", ""].map(user => {
+                moqui.threePaths = {user, ids: ["full"]}
+                return keptPaths(root, ["improvement"])
+            })
             for (const view of ["map", "town", "map", "town", "town"]) keepView(root, view, "map")
             seen.kept = kept
             return seen
@@ -496,7 +649,7 @@ feature("the page names what is near as links, says where the person is, and doe
             "act"
         ])
         assert.deepEqual(seen.prompt, ["Open Warehouse 3", true, "Enter Open Warehouse 3", true])
-        seen.listed == 8
+        seen.listed == 9
         seen.closed == "Seal house, Admin: not open to you"
         assert.deepEqual(seen.visits, ["visit bargain", "goTo seal"])
         seen.pressed
@@ -508,10 +661,35 @@ feature("the page names what is near as links, says where the person is, and doe
         seen.turned == 0.5
         // the line, the small map, the prompt, the names and More
         assert.deepEqual(seen.huds, ["01111", "00011", "11111"])
+        const every = "3square 5round 7round 11tag",
+            chained = ["3 of the full walk, Procurement", "5 of the full walk, Improvement", "7 of the full walk, Improvement", "11 of the full walk, Distribution"] // prettier-ignore
+        assert.deepEqual(seen.paths, [
+            ["", "", false],
+            [
+                "Procurement: 4 stops, 127 m",
+                "Improvement: 3 stops, 55 m",
+                "Distribution: 6 stops, 156 m",
+                "Full walk: 13 stops, 464 m"
+            ],
+            "/qapps/village/Directory#TownPathsTitle",
+            ["3square", "stop 3 of Procurement", true],
+            "Procurement is shown: 4 stops, 127 m",
+            [every, chained.map(text => "stop " + text).join(", "), true],
+            "Full walk is shown: 13 stops, 464 m",
+            "Paths, Procurement, Improvement, Distribution, Full walk",
+            ["Procurement: 4 stops, 127 m", "Distribution: 6 stops, 156 m", "Full walk: 10 stops, 303 m"],
+            `Receiving barn, Warehouse, ${chained.map(text => "stop " + text).join(", ")}. 3 waiting.`
+        ])
+        assert.deepEqual(seen.edge, [true, true])
+        // whose a choice is that is kept in the page
+        assert.deepEqual(seen.theirs, [["improvement"], ["full"]])
+        assert.deepEqual(seen.none, [false, false, false])
         assert.deepEqual(seen.kept, [
             "THREE_VIEW=town",
             "THREE_MAP_ROTATE=Y",
             "THREE_HUD=minimal",
+            "THREE_HUD=off",
+            "THREE_HUD=full",
             "THREE_HUD=off",
             "THREE_HUD=full",
             "THREE_VIEW=map",

@@ -16,9 +16,9 @@
    take the pointer. Its colors and what it has in common with the map are in three-map.css. */
 .m-three-canvas { position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; z-index:-1; display:block; touch-action:none; cursor:grab; }
 .m-three-canvas:active { cursor:grabbing; }
-/* a browser that puts the page together without a graphics card leaves out of the canvas what an opaque header covers, and does so at the
+/* a browser that puts the page together without a graphics card leaves out of the canvas what an opaque header or menu covers, and does so at the
    wrong end, the bottom; what is not quite opaque covers nothing */
-body.m-three-on #top { opacity:.999; }
+body.m-three-on #top, :where(body.m-three-on .q-menu) { opacity:.999; }
 /* what lies over the canvas but shows nothing lets the pointer through to it */
 body.m-three-on, body.m-three-on > #apps-root { pointer-events:none; }
 /* no weight: it only undoes what they inherit, and what lets the pointer through by a rule of its own still does */
@@ -81,7 +81,7 @@ body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-event
 .is-inside .m-three-dot::after { inset:-3px; }
 .is-inside .m-three-dot.is-waiting::after { content:none; }
 .m-three-dot.is-waiting { place-items:center; width:max-content; min-width:1.5rem; height:1.5rem; padding:0 4px; border-width:1px; border-radius:.75rem; background:var(--m-town-straw); color:#22302c; font-size:.8rem; font-weight:700; line-height:1; }
-.m-three-name[data-form="dot"] > .m-three-dot { display:grid; }
+.m-three-name:is([data-form="dot"], [data-form="stops"]) > .m-three-dot { display:grid; }
 
 /* the way into the room behind a door, on the name of its house, and how much waits at a station, in its name */
 .m-three-in { display:grid; place-items:center; width:30px; padding:0; border:0; border-left:1px solid var(--m-town-line); border-radius:0 7px 7px 0; background:none; cursor:pointer; }
@@ -89,6 +89,14 @@ body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-event
 .m-three-count { display:grid; place-items:center; min-width:1.4rem; height:1.4rem; padding:0 5px; border-radius:.7rem; background:var(--m-town-straw); color:#22302c; font-size:.82rem; font-weight:700; font-variant-numeric:tabular-nums; line-height:1; }
 .m-three-count.is-stale { background:repeating-linear-gradient(135deg, var(--m-town-straw) 0 4px, color-mix(in srgb, var(--m-town-straw) 62%, var(--m-town-paper)) 4px 8px); }
 .m-three-count.is-failed { background:none; box-shadow:0 0 0 1px var(--m-town-line); color:var(--m-town-soft); }
+/* the numbers of the stops of a house: on the upper edge of its name, clear of its words, or before the dot that is left of it (pure/places.mjs) */
+.m-three-stops { position:absolute; right:0; top:-.7rem; display:none; gap:2px; pointer-events:none; }
+.m-three-card { min-width:calc(var(--m-stops, 0) * (1.4rem + 2px) + 4px); }
+.m-three-card > .m-three-stops { left:4px; right:auto; top:calc(4px - 1.4rem); display:flex; }
+.m-three-dot + .m-three-stops { right:8px; }
+.m-three-dot.is-waiting + .m-three-stops { right:14px; }
+.m-three-name[data-form="stops"] > .m-three-stops { display:flex; }
+
 .m-three-tip { z-index:3; max-width:18rem; padding:4px 9px 5px; border-radius:7px; background:var(--m-town-ink); color:var(--m-town-paper); font-size:.84rem; transform:translate(14px, 14px); pointer-events:none; }
 .m-three-tip.is-left { transform:translate(calc(-100% - 8px), 14px); }
 
@@ -102,6 +110,16 @@ body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-event
 .m-three-north { font-size:.78rem; font-weight:700; line-height:1; text-decoration:overline; }
 .m-three-ways { display:flex; flex-wrap:wrap; justify-content:space-between; margin-top:4px !important; }
 .m-three-ways :is(button, a) { display:block; min-height:26px; padding:4px 6px; border-radius:7px; font-size:.84rem; line-height:1.3; white-space:nowrap; }
+
+/* the paths of the business: the button under the small map, with the lines of those that are on, and its menu */
+.m-three-paths { display:flex; align-items:center; gap:6px; width:100%; min-height:28px; margin-top:2px; padding:4px 6px; border-radius:7px; font-size:.84rem !important; line-height:1.3; text-align:start; }
+.m-three-paths:hover, .m-three-as-text:hover { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
+.m-three-paths > .m-three-go { margin-left:auto; }
+.m-three-paths > .m-town-sample { width:24px; height:6px; margin-right:-3px; }
+.m-three-switches { width:19rem; max-width:calc(100vw - 16px); padding:6px; }
+.m-three-more .m-town-paths { padding:0 8px; }
+.m-three-switches .m-town-switch { min-height:44px; }
+.m-three-as-text { display:block; padding:12px 8px; border-radius:8px; color:inherit; font-size:.875rem; text-decoration:underline !important; }
 
 .m-three-bar { right:12px; bottom:12px; display:flex; }
 .m-three-bar .q-btn { width:36px; height:36px; border-radius:11px; }
@@ -170,6 +188,7 @@ body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-event
 :is(.is-touch, .is-small) .m-three-station :is(.m-three-reading, .m-three-open, .m-three-books a, .m-three-books button) { min-height:44px; }
 :is(.is-touch, .is-small) .m-three-rows a { min-height:44px; padding:12px 6px; }
 :is(.is-touch, .is-small) .m-three-reach button { width:44px; height:44px; }
+:is(.is-touch, .is-small) .m-three-paths { min-height:44px; padding:8px; }
 :is(.is-touch, .is-small) .m-three-line li > :is(button, span) { min-height:44px; padding:12px 6px; }
 :is(.is-touch, .is-small) .m-three-act .m-kbd { display:none; }
 .is-touch .m-three-stale { bottom:150px; left:12px; }
@@ -193,6 +212,7 @@ body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-event
     .is-small .m-three-reach { right:auto; left:134px; }
     .is-small .m-three-ways { flex-direction:column; margin-top:0 !important; }
     .is-small .m-three-ways :is(button, a) { width:100%; text-align:start; }
+    .is-small .m-three-paths { align-self:start; width:auto; }
     .is-small .m-three-bar { display:grid; grid-template-columns:44px 44px; align-content:start; padding:6px 6px 6px 0; }
 }
 .is-small .m-three-act { left:auto; right:12px; bottom:20px; max-width:calc(100% - 156px); min-height:56px; padding:4px; gap:2px; transform:none; white-space:normal; }
@@ -226,7 +246,7 @@ body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-event
     .m-three-hud > :is(h1, .m-three-names) { position:static; width:auto; height:auto; margin:0 0 12px; clip-path:none; clip:auto; }
     .m-three-name { position:static; width:auto; height:auto; transform:none !important; break-inside:avoid; }
     .m-three-name > .m-three-card { position:static; align-items:center; transform:none; border:0; box-shadow:none; opacity:1 !important; visibility:visible !important; }
-    .m-three-card > .m-town-basket { position:static; }
+    .m-three-card > :is(.m-town-basket, .m-three-stops) { position:static; }
     .m-three-name .m-town-lines { flex-direction:row; align-items:baseline; gap:8px; }
-    .m-three-dot, .m-three-card::after { display:none !important; }
+    .m-three-dot, .m-three-name > .m-three-stops, .m-three-card::after { display:none !important; }
 }

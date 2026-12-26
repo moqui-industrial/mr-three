@@ -157,6 +157,9 @@ export function project([x, y, z], view, projection, {width, height}) {
 /** How far off a place may be for its name to show in full, in metres: one that is closed is told only near by, a thing nearer still. */
 const REACH = {open: 90, shuttered: 26, none: 26, thing: 14}
 
+/** The pixels one number of a stop takes in its row (.m-three-stops). */
+const STOP = 24
+
 /** The spots a name tries, in its own widths and heights from above its house: there, higher, or a little aside. */
 const TRIES = [
     [0, 0],
@@ -178,13 +181,14 @@ const SPOTS = [...TRIES, ...LOWER]
 /**
  * Which names show and where. `items` are {id, x, y (the pixel above the house where its name stands), foot (the pixel of its door's height, down
  * to which a name may come), before (it is in the view: not behind the camera, nor hidden), far (metres from the person), door, kind, landmark, width,
- * height, waits (a number to show where the name has no room), here (the person is at it), asked (it has the focus or the pointer), over ({right,
- * top}: how far its number stands out)}. `covers` are what lies over the town. `was` is the last answer: a name that shows keeps its place as
- * long as it can, so names do not flicker while one walks.
+ * height, waits (a number to show where the name has no room), stops (how many numbers of the chosen paths stand with it), here (the person is at
+ * it), asked (it has the focus or the pointer), over ({right, top}: how far its numbers stand out)}. `covers` are what lies over the town. `was` is
+ * the last answer: a name that shows keeps its place as long as it can, so names do not flicker while one walks.
  *
- * Returns {id: {form, x, y, at}}: "full" with the middle of its lower edge, "dot" with its middle, or "out". No two meet, none lies under
- * a cover, and `most` names show in full. The one that is asked for always shows. What is open comes before what is closed, which has the
- * room that is left.
+ * Returns {id: {form, x, y, at}}: "full" with the middle of its lower edge, "dot" with its middle, "stops" with the middle of the dot that its
+ * numbers stand before, or "out". No two meet, none lies under a cover, and `most` names show in full. The one that is asked for always
+ * shows. What is open comes before what is closed, which has the room that is left. A stop of a chosen path is told from as far as a landmark,
+ * whatever its door, and keeps its numbers where its name has no room; but the name of the nearest house goes before those of all stops.
  */
 export function arrange(items, size, {covers = [], most = 8, was = {}} = {}) {
     const placed = [],
@@ -196,10 +200,18 @@ export function arrange(items, size, {covers = [], most = 8, was = {}} = {}) {
         width: width + over.right,
         height: height + over.top
     })
+    const reachOf = ({kind, door, stops}) => (stops ? REACH.open : REACH[kind === "thing" ? "thing" : door] || 0)
+    const nearest =
+        items.some(({stops}) => stops) &&
+        items
+            .filter(item => item.before && item.kind === "house" && item.door !== "none" && item.far <= reachOf(item))
+            .reduce((best, item) => (best && best.far <= item.far ? best : item), null)
     // the house the person stands at comes first, then what is near; what is known from afar and what waits count as nearer
-    const worth = ({id, far, landmark, waits, here, asked}) =>
-        asked ? -2 : here ? -1 : far * (landmark ? 0.7 : 1) * (waits ? 0.8 : 1) * (was[id] && was[id].form === "full" ? 0.75 : 1)
-    const reachOf = ({kind, door}) => REACH[kind === "thing" ? "thing" : door] || 0
+    const worth = item => {
+        const {id, far, landmark, waits, stops, here, asked} = item
+        if (asked || here || item === nearest) return asked ? -3 : here ? -2 : -1
+        return far * (landmark || stops ? 0.7 : 1) * (waits ? 0.8 : 1) * (was[id] && was[id].form === "full" ? 0.75 : 1)
+    }
     // a house with nothing behind its door is told by the place line; its name need not be in the way
     const isWanted = ({asked, here, before, door}) => asked || (here && before && door !== "none")
     // a house so near that its roof is out of the window keeps its name at the edge, over its own walls
@@ -234,21 +246,30 @@ export function arrange(items, size, {covers = [], most = 8, was = {}} = {}) {
         shown++
         out[item.id] = {form: "full", x: room.x + half, y: room.y + room.height, at: spot ? SPOTS.indexOf(spot) : 0}
     }
-    // what is left of an open house whose name has no room: its number, or a dot
-    const dot = item => {
+    // what is left of an open house whose name has no room: its number, or a dot. Before it are the numbers of a stop, over their spot or
+    // under it where another name is; where the house is not open they have no dot, and its middle is the end of their row
+    const dot = (item, stops = 0) => {
         if (out[item.id].form !== "out") return
-        const side = item.waits ? 24 : 12,
-            y = heldTop(item, side),
-            room = {x: item.x - side / 2, y: y - side, width: side, height: side}
-        if (!isFree(room)) return
+        const side = item.door !== "open" ? 0 : item.waits ? 24 : 12,
+            row = stops * STOP,
+            [width, height] = [row + side, row ? STOP : side],
+            top = heldTop(item, height) - height,
+            rooms = (row ? [0, -1, 1] : [0]).map(up => ({x: item.x - width / 2, y: top + up * (height + APART), width, height})),
+            room = rooms.find(isFree)
+        if (!room) return
         placed.push(room)
-        out[item.id] = {form: "dot", x: item.x, y: y - side / 2}
+        out[item.id] = {form: row ? "stops" : "dot", x: room.x + row + side / 2, y: room.y + height / 2}
     }
-    const isShut = ({door}) => door === "shuttered",
+    const isShut = item => item.door === "shuttered" && !item.stops && item !== nearest,
         others = order.filter(item => item.before && !isWanted(item))
     order.filter(isWanted).forEach(name)
-    others.filter(item => !isShut(item)).forEach(name)
-    order.filter(({before, door}) => before && door === "open").forEach(dot)
+    for (const item of others.filter(one => !isShut(one))) {
+        name(item)
+        // the numbers of a stop go before the name of a house that is no stop
+        if (item.stops) dot(item, item.stops)
+    }
+    // a stop whose numbers have no room either is marked as any other house
+    for (const item of order.filter(({before, door}) => before && door === "open")) dot(item)
     others.filter(isShut).forEach(name)
     return out
 }

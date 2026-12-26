@@ -135,7 +135,7 @@ Q3, Q4 and Q7 to Q10 can wait for later phases ([§9](#9-decisions-and-open-ques
 | P4 Viewers | Warehouse racks, product size, packing | rest of T2 | mr-three; mr-boss, mr-mantle (the reads) | M | Built on December 26, 2026 ([what was built](#p4--viewers)) |
 | P5 Three rooms | Receiving barn, counting house, proof yard; the station card; the other baskets | first half of T3 | mr-three; mr-boss, mr-mantle, mr-moqui (N17) | L | Built on December 26, 2026 ([what was built](#p5--three-rooms)) |
 | **Use test** | Four weeks of voluntary use, then you decide whether P6 onward goes ahead | | | | |
-| P6 Every room and the street | Generated rooms, remaining kinds, signs, trade routes, rest of the HUD, guided walks | second half of T3 | mr-three; mr-boss, mr-moqui (N17) | L | |
+| P6 Every room and the street | Generated rooms, remaining kinds, signs, handcarts on the paths, rest of the HUD, guided walks | second half of T3 | mr-three; mr-boss, mr-moqui (N17) | L | |
 | P7 People | Presence rooms, figures of others, point, follow, the glass | T4 | mr-moqui (N1, N11), mr-three | L | |
 | P8 Meetings | Bound meeting rooms, the first venue with big screen and board | part of T5 | mr-moqui (N4, N6, N13, N15), mr-three | M | |
 | P9 Sound and venues | Distance sound; the other three venues | rest of T5 | mr-moqui (N4, N15), mr-three | M | |
@@ -484,6 +484,11 @@ trial walk and its screen are gone.
   the clock, the coin, the awning, the wheel and the barn. The hoist's tip lies under the small map in a wide window.
 - **The day** is light or evening by the shell's theme, with lit windows and lamps in the evening.
 - **Without WebGL 2**, or when the drawing is lost twice, the map opens and says why.
+- **The paths of the business** came after it, at your request: Procurement, Improvement, Distribution and the full walk that chains
+  them, each turned on and off by itself, on the map, the small map and in the streets, and as text in the directory
+  ([how they are used](../docs/Village.md#the-paths-of-the-business)). They take the place of the two trade routes of the first plan. The
+  full walk is 464 m, and 59 % of its ground is walked more than once. **Open:** whether houses or stops change places for a cleaner way
+  through the town, which is yours to say once you have seen them; `node build/plan.mjs` measures each try.
 - **Open:** the ten timed tasks with people (B14); how the feet stand, which slip by about 0.3 to 0.6 m/s at a walk, on a real screen;
   the names over the town, which jump more than 30 px about once in 36 frames of a walk.
 - **Not tried:** another browser than Chromium, a phone or a finger, a screen reader that speaks, Linux, Android and the desktop app
@@ -592,17 +597,18 @@ walks are `RoomWalks`, `RoomLists` and `RoomPictures` in `test/acceptance/`.
 - The remaining kinds: balance, trend, pegs, tray and bell; and an administrator's normal range for a reading.
 - Signs bound to dashboards (`WorldSign`) with the page that binds them, and the notice board.
 - The bodies of Grok the Rock and Survey Glass in their rooms.
-- The street: handcarts on the two trade routes, job board, calendar dressing, ridge terrace. Holidays come from an
-  organization's working schedule, since facilities have none.
+- The street: handcarts on the paths of the business (which are drawn, [P3](#p3--the-town)), job board, calendar dressing,
+  ridge terrace. Holidays come from an organization's working schedule, since facilities have none.
 - The acts with a real effect, each run as the app that owns it, so that a view-only grant refuses it, and each finished
   in the real form where it posts, pays or ships.
 - The rest of the HUD: scope pennant, work tracker (from the apps' existing Today sources), waypoint, satchel, and the
   room plan on the minimap.
 - Ambience and effect sounds, off until a person turns them on.
-- The four guided walks and a fifth, "where an order goes", as data.
+- The four guided walks, and one along each path of the business, as data: Procurement, Improvement, Distribution and the full
+  walk have their stops and a sentence for each.
 
-**Usable when:** every building has a room, the ochre route's counts match the lists they open, a user who may only
-view an app is refused its act, and a new hire can follow "where an order goes" from end to end.
+**Usable when:** every building has a room, the counts along each path match the lists they open, a user who may only
+view an app is refused its act, and a new hire can follow Distribution from end to end.
 
 ### P7 — People
 
@@ -733,6 +739,7 @@ This replaces the table of technical §20. N14 to N19 are new.
 | Date | Decision |
 | --- | --- |
 | December 26, 2026 | All of A1–A8, B1–B14 and C1–C11 are approved, and with them that the atlas's plan is drawn from the layout file. A6 replaces the direction of November 17 that mr-three writes its own counts. |
+| December 26, 2026 | **Three paths of the business and a full walk**, Procurement, Improvement and Distribution in that order, in place of the two trade routes, each turned on and off by itself. |
 | December 26, 2026 | **The art route:** houses and landmarks are built in code, people and furniture are KayKit's. The kits keep no houses, only extras for the street (A1, A2). |
 
 The answers to §2.4, December 26, 2026:

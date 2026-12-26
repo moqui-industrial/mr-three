@@ -73,7 +73,7 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 - To name a shuttered house, the list of apps is read once with authorization off. Its names and titles are used and nothing else, and authorization is on again before anything more runs.
 - So a shuttered house tells staff that an app is installed which they may not open. `<three locked-doors="hide"/>` in the conf (`moqui_conf__three__locked_doors=hide` in the environment) makes each of them a garden.
 - `hide` is what any value but `show` does, so a misspelled one shows no more than was meant.
-- The plan as written (`mod/millrace/world/exterior.json`) is not served: the browser gets it from `Map/town` alone, with the gardens' names, apps, emblems and buildings taken out. A garden's id stays, there and in the plan's walls, views and trade routes. It is the trade name of the house (`counting`), the same in every installation, so it does not say whether the app is there. The drawing code under `/threestatic` is public and names houses of the town, in every installation alike; it says nothing of what is installed.
+- The plan as written (`mod/millrace/world/exterior.json`) is not served: the browser gets it from `Map/town` alone, with the gardens' names, apps, emblems and buildings taken out. A garden's id stays, there and in the plan's walls, views and paths of the business, where each stop also says in a few words what is done at the house. The id is the trade name of the house (`counting`), and both are the same in every installation, so they do not say whether the app is there. The drawing code under `/threestatic` is public and names houses of the town, in every installation alike; it says nothing of what is installed.
 
 ### What a room says
 
@@ -102,7 +102,7 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 | `saveTown` | `THREE_STILL`, `THREE_WALK`, `THREE_MAP_ROTATE` | `Y`, or `N` for anything else |
 | `saveStart` | `SHELL_START_APP` | Set to `village`, or cleared when it was that |
 
-The map writes `THREE_VIEW`, and the town `THREE_VIEW`, `THREE_HUD`, `THREE_STILL` and `THREE_MAP_ROTATE`, through the shell's own `/apps/setPreference`, which takes any text. So `script/Town.js` reads each against its list of values, and any other is as if none were chosen. `THREE_VIEW` chooses which of two screens `/qapps/village` opens, both under the same rules, and is compared with one word, never used as a path.
+The map writes `THREE_VIEW` and `THREE_PATHS`, and the town these two, `THREE_HUD`, `THREE_STILL` and `THREE_MAP_ROTATE`, through the shell's own `/apps/setPreference`, which takes any text. So `script/Town.js` reads each against its list of values, and any other is as if none were chosen. `THREE_PATHS` is a list of ids with commas between them: only those of paths of the plan are read from it, for the map and the town of the user who chose them, and nothing is asked of an app for a path. `THREE_VIEW` chooses which of two screens `/qapps/village` opens, both under the same rules, and is compared with one word, never used as a path.
 
 ## What the viewers show
 

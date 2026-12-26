@@ -19,9 +19,9 @@ Millrace is one world among several, drawn by a theme pack and built from mods a
 
 ## 1. Town plan
 
-![Site plan with north up: 23 numbered buildings around the square and along eight named streets, the ridge to the north, the river to the east, six lettered gardens, the works wall to the west, a scale and the two business routes. The key gives each building’s name and app; the text below gives the ways between them.](millrace-plan.svg)
+![Site plan with north up: 23 numbered buildings around the square and along eight named streets, the ridge to the north, the river to the east, six lettered gardens, the works wall to the west, a scale and the three paths of the business with their numbered stops. The key gives each building’s name and app; the text below gives the ways between them.](millrace-plan.svg)
 
-This plan, the map and the town in 3D are drawn from one layout, [exterior.json](../mod/millrace/world/exterior.json), so they cannot differ. `node build/plan.mjs` draws this plan and measures the walks below.
+This plan, the map and the town in 3D are drawn from one layout, [exterior.json](../mod/millrace/world/exterior.json), so they cannot differ. `node build/plan.mjs` draws this plan and measures the walks and the paths below.
 
 The settled ground occupies roughly 110 × 95 m. North is up. The ironstone ridge closes the north skyline, and the dome of the sky stands far outside it. The water enters from the northeast, drops at the mill, slows at the receiving landing and leaves to the southeast. All everyday destinations are on the near bank. Ridge and river are scenery, with low coping stones at the water. The town is level, without a step in any street.
 
@@ -46,7 +46,16 @@ Cart streets are 4 m wide and side lanes 3 m, and a house keeps a metre clear of
 
 **Spare lots.** Six garden plots, lettered A to F on the plan, are held for buildings that arrive later: A and B in Marketside, C and D on Mill Lane in Waterside, and E and F inside the works wall. A component with an app of its own will claim one by district and house type ([lots](design-technical.md#173-lots-slots-and-generated-rooms)). An unclaimed lot stays a kitchen garden with a low fence, and so does the place of a house whose app is not installed, such as the Drawing office, 22, and the Model shed, 23. Marble's coach house is to take the first market lot.
 
-**Two trades share one street.** Follow the broken ochre line from Sales at the bargain hall along Quay Street to Warehouse for picking and shipping, then back through the square to Accounting for invoice and receipt. Shop at the market is the storefront branch, and returns come through the mending porch. The green dotted route starts at Purchasing, crosses its own Supplier counter for acknowledgement, then runs up Mill Lane to Receiving and Putaway. The bill comes in at the factors' counter and matching and payment belong to the counting house. Each route carries a mark of its own, a folded order or a tied bale, so they still differ in grayscale. In the streets they are to be brass inlays with a [handcart](#on-the-street) at each handoff the viewer may read. The inlays teach a route and execute no work. The steps between and the record links live on the actual Insights maps. [Customer flow](../../mr-boss/report/insights-flowmap-customer.json) · [Supplier flow](../../mr-boss/report/insights-flowmap-supplier.json) · [Internal flow](../../mr-boss/report/insights-flowmap-internal.json)
+**Three paths of the business, and one walk.** The work of the company goes from house to house, and three paths show it. *Procurement* describes a product at the pattern store, orders it at the factors’ scales, receives it at the barn and pays the bill at the counting house. *Improvement* takes materials from the barn to the wheel mill and brings what was made of them back. *Distribution* starts with a campaign at the print yard, offers the goods in the market hall, takes the order at the bargain hall, ships it from the barn, invoices it at the counting house and looks after the customer at the mending porch. The *full walk* chains the three in that order, with their stops counted through.
+
+| Path | Stops | Along the streets | Line | Number |
+| --- | ---: | ---: | --- | --- |
+| Procurement | 4 | 127 m | Green dots, nearest the middle of the street | In a square |
+| Improvement | 3 | 55 m | Violet dashes | In a circle |
+| Distribution | 6 | 156 m | Long rust-red dashes, nearest the edge | In a tag with a corner cut |
+| Full walk | 13 | 464 m | The three, joined by a line in ink | As in its paths |
+
+Each keeps to the right of the street, so a path that comes back by the way it went has a line for each way, and two paths on one street lie beside each other. They meet on Quay Street and Market Street: 59 % of the ground of the full walk is walked more than once. A person turns each path on and off, on the map and in the town, and none is on until they do. In the streets a path lies in the paving as inlays with a light edge, with arrowheads and a numbered plate before the door of each stop, and it is to have a [handcart](#on-the-street) at each handoff the viewer may read. The inlays teach the way of the work and execute none of it. How to change a path is in [The village](../docs/Village.md#a-path-of-the-business). The steps between and the record links live on the actual Insights maps. [Customer flow](../../mr-boss/report/insights-flowmap-customer.json) · [Supplier flow](../../mr-boss/report/insights-flowmap-supplier.json) · [Internal flow](../../mr-boss/report/insights-flowmap-internal.json)
 
 ## 2. Art direction
 
@@ -153,7 +162,7 @@ The map, the gate, the counters and the directory are there. Meetings, sound, ot
 
 **On a bench or in the terminal.** The text directory has the same houses, names, door looks and numbers as the town, by district, and each room has a page in words with the same stations and sentences. Over the town the names are links and buttons of the page, nearest first, and every move of the camera has a button, so Tab, Enter and Esc cover the entire journey.
 
-**Guided walks.** A walk is a short route with numbered stops, drawn as a ribbon on the ground and as a list in the directory. Each stop has one sentence, a focused object and an optional “try it” that opens the real screen. The [four paper walks](design-world-interiors.md#four-paper-walks) are the first. A walk is data in a mod, so a company can write its own for a new hire. On any focus label, “What is this?” opens the Knowledge article for that station where one exists, or the local specialist.
+**Guided walks.** A walk is a short way with numbered stops, drawn as a ribbon on the ground and as a list in the directory, as the [paths of the business](#1-town-plan) are. Each stop has one sentence, a focused object and an optional “try it” that opens the real screen. The [four paper walks](design-world-interiors.md#four-paper-walks) are the first, and each path of the business is to be one: its stops and their sentences are there. A walk is data in a mod, so a company can write its own for a new hire. On any focus label, “What is this?” opens the Knowledge article for that station where one exists, or the local specialist.
 
 ### The HUD and the minimap
 
@@ -179,7 +188,7 @@ The first five are there. The others come with the other rooms, and Sound with t
 | Element | Shows and does | Source |
 | --- | --- | --- |
 | Place line | World › district › building, or the street; in a room, the station. Selecting a part travels there. | The layout and the current route |
-| Small map | The space around the person, described below, with ways under it: Square, Gate, Map and All places. In a room: Street, Map and the room as text. | The current space's layout |
+| Small map | The space around the person, described below, with ways under it: Square, Gate, Map and All places, and the switches of the [paths of the business](#1-town-plan). In a room: Street, Map and the room as text. | The current space's layout |
 | View | Turn, zoom, *Still world*, and *More*: how much is shown, the keys, the settings and Leave. | — |
 | Names | Both names over each house in view, with the number of what waits. | The layout, the doors and the baskets |
 | Action prompt | What Enter or a tap does here: “Open Accounting”, “Open the map”. *Go in* stands beside it. | The place the person is at |
@@ -200,7 +209,7 @@ The first five are there. The others come with the other rooms, and Sound with t
 
 | | |
 | --- | --- |
-| Shows | The person and their heading. Landmarks by their signs. Each street door as open to them or shuttered. What waits at a door, as a number or a dot. To come: the waypoint and guide line, meeting rooms in session that they may join, and people they receive in full, as dots. Names and the two trade routes are for the full map only. |
+| Shows | The person and their heading. Landmarks by their signs. Each street door as open to them or shuttered. What waits at a door, as a number or a dot. The paths of the business that are on, with the numbers of their stops where there is room. To come: the waypoint and guide line, meeting rooms in session that they may join, and people they receive in full, as dots. Names are for the full map only. |
 | Never shows | A veiled figure, anything behind the pane for a front-office viewer, or another person's readings. |
 | Use | Select a place to travel there. Zoom from about 40 m across to the whole town. North stays up, or the map turns with the camera, as the person prefers. |
 | Indoors | The room plan: stations, doors, the line of the pane, and a blank back zone for someone standing in the front. |
@@ -259,7 +268,7 @@ Every street reading is drawn for the viewer alone. Nothing on the street is the
 | Fitting | What it shows | Source |
 | --- | --- | --- |
 | Doorstep basket | One basket on the step of each building where something waits for this person, with one to three parcels in it and the count on the house's name. From the square, and on the maps, a person sees where they are needed. A basket may count several lists, each with its own number, and selecting one opens exactly those items. | The owning app's own count of that list, read as the viewer. [What waits at each door](design-world-buildings.md#what-waits-at-each-door) |
-| Handcarts on the two routes | A cart at each handoff with a stack for what stands there. On the ochre route: orders approved and waiting to be picked, shipments packed and not yet invoiced, invoices sent and unpaid. On the green route: purchase orders sent and not acknowledged, orders due at the landing, receipts waiting for their bill, bills approved and unpaid. A cart is drawn only at a stop the viewer may read in its own app. | One count per stop from the app that owns it, joined by mr-three |
+| Handcarts on the paths | A cart at each handoff with a stack for what stands there. On Procurement: purchase orders sent and not acknowledged, orders due at the landing, receipts waiting for their bill, bills approved and unpaid. On Improvement: work orders waiting for their materials, and finished goods not yet put away. On Distribution: orders approved and waiting to be picked, shipments packed and not yet invoiced, invoices sent and unpaid. A cart is drawn only at a stop the viewer may read in its own app. | One count per stop from the app that owns it, joined by mr-three |
 | Calendar dressing | Shutters closed on the houses on the organization's holidays. Bunting across the square on an event day. | The organization's working schedule, since a facility has no holidays, and calendar events the viewer may read |
 | Job board in the square | Slips for unassigned work in the viewer's own queues. Taking a slip assigns it to them through the owning screen's action. | The unassigned lists of Customer Service and Maintenance |
 | Ridge terrace | The banner of the active organization. An hourglass for the period to close, for someone who may read the organization's periods. The close checks stay in the counting house, since reading them runs them all. A beacon basket with one brand per readiness check that is not ready, for administrators. | Scope selection · the organization's latest month that is over and not closed · org.moqui.admin.ReadinessServices.get#Readiness |

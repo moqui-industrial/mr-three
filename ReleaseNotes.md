@@ -8,7 +8,9 @@ them. Warehouse shows its box types to scale beside a person, a facility's racks
 pack a shipment step by step; Product 360 shows a product's size beside something everyone knows. The town is there on
 paper, for administrators and the staff they choose: a map and a directory that open the apps and show what waits in each. The same town can be walked in 3D, from house to
 house, with each app opening over it. Three houses have a room to go into, the Receiving barn, the Counting house and the Proof yard,
-where each piece of furniture says what waits there and leads to its list.
+where each piece of furniture says what waits there and leads to its list. On the map, the small map and in the streets the paths of the
+business can be shown, from house to house with a number at each stop: procurement, improvement, distribution, and a full walk through
+all three.
 
 What is here is recorded in these files:
 

@@ -19,10 +19,11 @@ import {World} from "./world.mjs"
 import {blocksOf} from "./pure/blocks.mjs"
 import {facing} from "./pure/camera.mjs"
 import {TURN, readLayout, walkGrid} from "./pure/layout.mjs"
+import {chosenOf, isChained, laid, pathsOf, shownOf, stopsAt, toggled} from "./pure/paths.mjs"
 import {placeTrees} from "./pure/planting.mjs"
 import {whereIs} from "./pure/walk.mjs"
 import {TownStage} from "./town-stage.mjs"
-import {TownData} from "./town-data.mjs"
+import {TownData, keepPaths, keptPaths} from "./town-data.mjs"
 import {Walker} from "./walker.mjs"
 import {figureMaker} from "./figures.mjs"
 import {walkingKeys} from "./keys.mjs"
@@ -88,6 +89,8 @@ class Village {
             {choices = {}} = view
         Object.assign(this, {three, shell, data, view, town, choices})
         this.baskets = {}
+        // the paths of the business there are for the person and the ids of those that are on; what is drawn of these, and at each house
+        Object.assign(this, {paths: [], chosen: [], laid: null, stops: {}, isChained: false})
         this.listeners = new Set()
         this.onFrame = null
         // where the focus goes back to when a screen over the town closes: a house, or "" for none; null while there is no such way back
@@ -183,6 +186,9 @@ class Village {
         if (room) world.keep(space)
         if (!room || !(await this.enter(room, {...this.insideKept(room), isFirst: true}))) world.show(space)
         if (this.closed) throw new Error("The village was left")
+        // where they run takes a moment to find, which nobody waits for before they can walk
+        const soon = window.requestIdleCallback ? run => requestIdleCallback(run, {timeout: 1000}) : setTimeout
+        soon(() => !this.closed && this.readPaths())
         figureMaker(world).then(make => {
             if (this.closed) return
             this.make = make
@@ -326,6 +332,7 @@ class Village {
                 if (!this.inside) this.world.fence()
             }
             this.where(true)
+            if (stage) this.readPaths()
             this.tell("view")
         }
         this.baskets = Object.fromEntries((data.baskets || []).map(basket => [basket.house, basket]))
@@ -334,6 +341,38 @@ class Village {
         this.tell("baskets")
         if (what === "baskets") this.readSling()
     }
+
+    // ---- the paths of the business ----
+
+    /** Which paths there are for the person and which of them are on. The map changes them too, so they are read again as its page is closed. */
+    readPaths() {
+        const {view, town, shell, choices} = this,
+            paths = pathsOf(town, Object.fromEntries(view.houses.map(({id, door}) => [id, door]))),
+            chosen = chosenOf(keptPaths(shell, choices.paths), paths)
+        if (JSON.stringify([paths, chosen]) === JSON.stringify([this.paths, this.chosen])) return
+        this.paths = paths
+        this.layPaths(chosen)
+    }
+    /** One path on or off, which is kept. */
+    togglePath(id) {
+        if (!this.paths.some(path => path.id === id)) return
+        const chosen = toggled(this.chosen, id, this.paths)
+        keepPaths(this.shell, chosen)
+        this.layPaths(chosen)
+    }
+    /** Puts the chosen paths in the streets, and tells the page. */
+    layPaths(chosen) {
+        const {paths, town, stage} = this,
+            shown = shownOf(paths, chosen)
+        this.chosen = chosen
+        this.laid = shown.length ? laid(shown, town) : null
+        this.stops = stopsAt(shown)
+        this.isChained = isChained(paths, chosen)
+        if (stage) stage.setPaths(this.laid)
+        if (!this.inside) this.world.wake()
+        this.tell("paths")
+    }
+
     /** What waits at receiving hangs on the barn's hoist: asked for with the baskets, for who has the barn open. */
     async readSling() {
         const {house, source} = SLING,
@@ -684,6 +723,7 @@ class Village {
             if (room) this.enter(room)
             else this.leaveRoom()
         } else if (wasOpen) reading.load()
+        if (isTown && wasOpen && this.stage) this.readPaths()
         this.where(true)
         this.keep()
         world.wake()

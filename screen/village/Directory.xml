@@ -13,13 +13,13 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- The town as text: every house with both its names, its district, whether it is open to the user and what waits there, each a
-    link. The browser, the terminal, the html client and paper show the same list, and the map shows it where it cannot be drawn.
+    link, and the paths of the business with their stops. The browser, the terminal, the html client and paper show the same list, and the map shows it where it cannot be drawn.
     It asks for nothing but the town (script/Town.js) and the baskets. -->
 <!-- hemp: mr-three:outline/TownDirectory -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         require-authentication="true" default-menu-title="Directory" default-menu-index="3" menu-image="sym_o_list_alt" menu-image-type="icon"
-        description="The houses of the village as a list: which app each opens and what waits there">
+        description="The houses of the village as a list: which app each opens and what waits there; and the paths of the business through them">
     <!-- named so that no list a link opens has a parameter of the name: a link would carry it there -->
     <parameter name="townText"/>
     <parameter name="townWaiting"/>
@@ -95,6 +95,30 @@ along with this software (see the LICENSE.md file). If not, see
             <label type="p" text="No house has that name." condition="townText &amp;&amp; townWaiting !== 'Y'"/>
             <label type="p" text="Nothing waits for you." condition="!townText &amp;&amp; townWaiting === 'Y'"/>
             <label type="p" text="Nothing waits at a house with that name." condition="townText &amp;&amp; townWaiting === 'Y'"/>
+        </widgets></section>
+        <!-- the same whatever is on in the map and the town, and whatever is searched for above -->
+        <section name="TownPaths" condition="townRows.stops.length"><widgets>
+            <label type="h6" id="TownPathsTitle" text="Paths"/>
+            <!-- hemp: mr-three:outline/TownDirectory#eptab -->
+            <form-list name="TownPathStops" list="townRows.stops" paginate="false">
+                <field name="pathTitle"><default-field title="Path"><display/></default-field></field>
+                <field name="stopNumber"><default-field title="Stop"><display/></default-field></field>
+                <field name="stopHouse">
+                    <conditional-field condition="stopPath" title="House"><link url="//${stopPath}" text="${stopHouse}" link-type="anchor"/></conditional-field>
+                    <default-field title="House">
+                        <label text="${stopHouse}" type="span"/>
+                        <label text="${stopDoorText}" type="span" style="text-caption m-muted q-ml-xs" condition="stopDoorText"/>
+                    </default-field>
+                </field>
+                <field name="stopWhat"><default-field title="What is done there"><display/></default-field></field>
+                <columns type="mobile">
+                    <column><field-ref name="stopHouse"/><field-ref name="stopWhat"/></column>
+                    <column><field-ref name="pathTitle"/><field-ref name="stopNumber"/></column>
+                </columns>
+            </form-list>
+            <section-iterate name="TownWalks" list="townRows.walks" entry="townWalk"><widgets>
+                <label type="p" text="${townWalk.title}: ${townWalk.joins}, one after the other."/>
+            </widgets></section-iterate>
         </widgets></section>
         <section name="TownOtherApps" condition="townRows.others.length"><widgets>
             <label type="h6" text="Other apps"/>
