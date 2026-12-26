@@ -273,7 +273,7 @@ export function drawPlan(layout, roles) {
     return out.join("\n") + "\n</svg>\n"
 }
 
-if (typeof process !== "undefined" && process.argv?.[1] && import.meta.url.endsWith("/build/plan.mjs")) {
+if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("/build/plan.mjs")) {
     const [{readFileSync, writeFileSync}, {fileURLToPath}] = await Promise.all([import("node:fs"), import("node:url")])
     const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8")
     const layout = JSON.parse(read(LAYOUT)),
