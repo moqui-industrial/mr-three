@@ -625,8 +625,8 @@ feature("the page names what is near as links, says where the person is, and doe
         seen.names == "Places near you"
         assert.deepEqual(seen.first, [
             "Market hall, Commerce, 5 metres, behind to the right",
-            "Counting house, Accounting, 10 metres, behind",
-            "Guild kitchen, People, 20 metres, behind to the left"
+            "Guild kitchen, People, 20 metres, behind to the left",
+            "Post loft, Comms, 25 metres, ahead to the left"
         ])
         seen.reached == 10
         seen.line == "Millrace The Square Market Street"
@@ -666,18 +666,18 @@ feature("the page names what is near as links, says where the person is, and doe
         assert.deepEqual(seen.paths, [
             ["", "", false],
             [
-                "Procurement: 4 stops, 127 m",
+                "Procurement: 4 stops, 50 m",
                 "Improvement: 3 stops, 55 m",
-                "Distribution: 6 stops, 156 m",
-                "Full walk: 13 stops, 464 m"
+                "Distribution: 6 stops, 124 m",
+                "Full walk: 13 stops, 323 m"
             ],
             "/qapps/village/Directory#TownPathsTitle",
             ["3square", "stop 3 of Procurement", true],
-            "Procurement is shown: 4 stops, 127 m",
+            "Procurement is shown: 4 stops, 50 m",
             [every, chained.map(text => "stop " + text).join(", "), true],
-            "Full walk is shown: 13 stops, 464 m",
+            "Full walk is shown: 13 stops, 323 m",
             "Paths, Procurement, Improvement, Distribution, Full walk",
-            ["Procurement: 4 stops, 127 m", "Distribution: 6 stops, 156 m", "Full walk: 10 stops, 303 m"],
+            ["Procurement: 4 stops, 50 m", "Distribution: 6 stops, 124 m", "Full walk: 10 stops, 225 m"],
             `Receiving barn, Warehouse, ${chained.map(text => "stop " + text).join(", ")}. 3 waiting.`
         ])
         assert.deepEqual(seen.edge, [true, true])

@@ -339,7 +339,7 @@ feature("a search knows either name, the district, no case and no accents; keys,
             "",
             ""
         ])
-        assert.deepEqual(keys, ["mending", "bargain", null])
+        assert.deepEqual(keys, ["mending", "counting", null])
         assert.deepEqual(nothing, [null, null])
         assert.deepEqual(failed, [0, true])
         assert.deepEqual(stale, [2, true, "", 2])
@@ -711,7 +711,7 @@ feature(
             seen.order
             assert.deepEqual(seen.left, [false, true, true, false, false])
             assert.deepEqual(seen.gone, ["/qapps/Accounting", "/qapps/Warehouse", "/qapps/Warehouse"])
-            seen.up == "Post loft, Comms, not open to you"
+            seen.up == "Bargain hall, Sales"
             seen.pointed
             seen.said.includes("Receiving barn, Warehouse")
             assert.deepEqual(seen.timed, ["baskets"])
@@ -730,19 +730,19 @@ feature(
             assert.deepEqual(paths.beside, ["13 at 1.0", "10 at 0.9"])
             assert.deepEqual([...new Set(paths.rows)].sort(), ["full true", "small true"])
             assert.deepEqual(paths.offered, [
-                "false Procurement 4 stops, 127 m",
+                "false Procurement 4 stops, 50 m",
                 "false Improvement 3 stops, 55 m",
-                "false Distribution 6 stops, 156 m",
-                "false Full walk 13 stops, 464 m"
+                "false Distribution 6 stops, 124 m",
+                "false Full walk 13 stops, 323 m"
             ])
             assert.deepEqual(paths.one, [
-                "Distribution is shown: 6 stops, 156 m",
+                "Distribution is shown: 6 stops, 124 m",
                 "Receiving barn, Warehouse, stop 4 of Distribution",
                 6,
                 5
             ])
             assert.deepEqual(paths.all, [
-                "Full walk is shown: 13 stops, 464 m",
+                "Full walk is shown: 13 stops, 323 m",
                 "Receiving barn, Warehouse, stop 3 of the full walk, Procurement, stop 5 of the full walk, Improvement, stop 7 of the full walk, Improvement, stop 11 of the full walk, Distribution",
                 "Post loft, Comms, not open to you",
                 13,

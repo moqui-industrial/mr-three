@@ -487,8 +487,9 @@ trial walk and its screen are gone.
 - **The paths of the business** came after it, at your request: Procurement, Improvement, Distribution and the full walk that chains
   them, each turned on and off by itself, on the map, the small map and in the streets, and as text in the directory
   ([how they are used](../docs/Village.md#the-paths-of-the-business)). They take the place of the two trade routes of the first plan. The
-  full walk is 464 m, and 59 % of its ground is walked more than once. **Open:** whether houses or stops change places for a cleaner way
-  through the town, which is yours to say once you have seen them; `node build/plan.mjs` measures each try.
+  full walk was 464 m, with 59 % of its ground walked more than once, most of it between the barn and the counting house. So houses
+  changed places, as you chose from three tries: Accounting across from the barn on Mill Lane, and Purchasing where Maintenance was. It is
+  323 m now, and 46 %. `node build/plan.mjs` measures each try.
 - **Open:** the ten timed tasks with people (B14); how the feet stand, which slip by about 0.3 to 0.6 m/s at a walk, on a real screen;
   the names over the town, which jump more than 30 px about once in 36 frames of a walk.
 - **Not tried:** another browser than Chromium, a phone or a finger, a screen reader that speaks, Linux, Android and the desktop app
@@ -740,6 +741,7 @@ This replaces the table of technical §20. N14 to N19 are new.
 | --- | --- |
 | December 26, 2026 | All of A1–A8, B1–B14 and C1–C11 are approved, and with them that the atlas's plan is drawn from the layout file. A6 replaces the direction of November 17 that mr-three writes its own counts. |
 | December 26, 2026 | **Three paths of the business and a full walk**, Procurement, Improvement and Distribution in that order, in place of the two trade routes, each turned on and off by itself. |
+| December 26, 2026 | **Layout B:** Accounting moves to lot B on Mill Lane, across from the barn, and Purchasing and Maintenance trade places, so the full walk is 323 m and no longer 464 m. |
 | December 26, 2026 | **The art route:** houses and landmarks are built in code, people and furniture are KayKit's. The kits keep no houses, only extras for the street (A1, A2). |
 
 The answers to §2.4, December 26, 2026:

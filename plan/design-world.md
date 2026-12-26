@@ -50,12 +50,12 @@ Cart streets are 4 m wide and side lanes 3 m, and a house keeps a metre clear of
 
 | Path | Stops | Along the streets | Line | Number |
 | --- | ---: | ---: | --- | --- |
-| Procurement | 4 | 127 m | Green dots, nearest the middle of the street | In a square |
+| Procurement | 4 | 50 m | Green dots, nearest the middle of the street | In a square |
 | Improvement | 3 | 55 m | Violet dashes | In a circle |
-| Distribution | 6 | 156 m | Long rust-red dashes, nearest the edge | In a tag with a corner cut |
-| Full walk | 13 | 464 m | The three, joined by a line in ink | As in its paths |
+| Distribution | 6 | 124 m | Long rust-red dashes, nearest the edge | In a tag with a corner cut |
+| Full walk | 13 | 323 m | The three, joined by a line in ink | As in its paths |
 
-Each keeps to the right of the street, so a path that comes back by the way it went has a line for each way, and two paths on one street lie beside each other. They meet on Quay Street and Market Street: 59 % of the ground of the full walk is walked more than once. A person turns each path on and off, on the map and in the town, and none is on until they do. In the streets a path lies in the paving as inlays with a light edge, with arrowheads and a numbered plate before the door of each stop, and it is to have a [handcart](#on-the-street) at each handoff the viewer may read. The inlays teach the way of the work and execute none of it. How to change a path is in [The village](../docs/Village.md#a-path-of-the-business). The steps between and the record links live on the actual Insights maps. [Customer flow](../../mr-boss/report/insights-flowmap-customer.json) · [Supplier flow](../../mr-boss/report/insights-flowmap-supplier.json) · [Internal flow](../../mr-boss/report/insights-flowmap-internal.json)
+Each keeps to the right of the street, so a path that comes back by the way it went has a line for each way, and two paths on one street lie beside each other. Procurement comes along Ridge Row to the barn, Improvement goes up Mill Lane and back, and Distribution goes once around the block. They meet between the barn and the counting house: 46 % of the ground of the full walk is walked more than once. A person turns each path on and off, on the map and in the town, and none is on until they do. In the streets a path lies in the paving as inlays with a light edge, with arrowheads and a numbered plate before the door of each stop, and it is to have a [handcart](#on-the-street) at each handoff the viewer may read. The inlays teach the way of the work and execute none of it. How to change a path is in [The village](../docs/Village.md#a-path-of-the-business). The steps between and the record links live on the actual Insights maps. [Customer flow](../../mr-boss/report/insights-flowmap-customer.json) · [Supplier flow](../../mr-boss/report/insights-flowmap-supplier.json) · [Internal flow](../../mr-boss/report/insights-flowmap-internal.json)
 
 ## 2. Art direction
 

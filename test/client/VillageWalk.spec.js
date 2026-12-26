@@ -210,7 +210,7 @@ feature("a far way is cut short, a still world has nobody walk, and a hand steer
         return page.evaluate(() => {
             const {Walker} = walker,
                 far = town.houseOf("wheelmill"),
-                near = town.houseOf("counting"),
+                near = town.houseOf("mending"),
                 step = town.houseOf("markethall").step
             const goTo = ({step: to, out}, set) => {
                 const person = Object.assign(new Walker(space), set)
