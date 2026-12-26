@@ -1,0 +1,6 @@
+<!-- What the village reads of Admin, as Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="admin.door.checks" service="ironstone.three.DoorSources.get#AdminChecks" screen="Admin/Operations/Health" sequence="10"/>
+    </shell-providers>
+</screen-extend>

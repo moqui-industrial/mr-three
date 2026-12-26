@@ -1,7 +1,7 @@
 # IronStone THREE
 
 > **In design (before 0.1.0).** THREE is a design with its first parts built: this repository has the plans, the concept
-> art, the characters' briefs, a viewer of box sizes for Warehouse, and a trial of the town. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the
+> art, the characters' briefs, a viewer of box sizes for Warehouse, the town's map and directory, and a trial walk. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the
 > IronStone suites it will build on are in early development and not ready for production: their data model changes
 > without migrations and a security review is under way, so they run on development machines only, with no real
 > data. The full notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
@@ -27,7 +27,7 @@ can ask about a change under review. It can tell you whether a check failed or w
 The characters take their places in the town first, and their conversations come later.
 Walking is optional. The directory takes you straight to the same desks, screens and specialists.
 
-![Town plan of Millrace with 23 numbered destinations and marked routes for order to cash and procure to pay.](plan/millrace-plan.svg)
+![Town plan of Millrace, north up: 23 numbered buildings around a square, the river to the east, the works behind their wall to the west, and marked routes for order to cash and procure to pay.](plan/millrace-plan.svg)
 
 *Two trades share the road between the receiving barn and the counting house.* [Explore the world atlas](plan/design-world.md)
 
@@ -48,13 +48,17 @@ big screen for the app being shown.
 
 ## State
 
-The project is in design, and its documents are drafts. Two things run:
+The project is in design, and its documents are drafts. Three things run:
 
 - **The box viewer**, for everyone who may read the screens it is on: Warehouse › Locations › Box types and a facility's
-  Box types tab show the boxes at true proportion beside a person, with the same facts as text.
-- **A trial of the town**, for administrators at `/qapps/village`: the 23 houses at their places behind the application
-  shell, one figure to walk with, and one live reading on the barn's hoist. `/qapps/village/Viewers` shows the viewer on
-  sample boxes.
+  Box types tab show the boxes at true proportion beside a person, with the same facts as text. `/qapps/village/Viewers`
+  shows it on sample boxes.
+- **The village on paper**, at `/qapps/village`, for administrators and the staff they add to the group
+  `THREE_WORLD_USERS`: a map on which each house opens its app and shows how much waits there for the user, the directory,
+  which is the same as text in the browser, the terminal and on paper, and settings for the names and for starting here.
+  An app that is not open to the user is a shuttered house, or a garden where the setting `three@locked-doors` is `hide`.
+- **A trial walk**, linked from the map (`/qapps/village/Spike`): the houses at their places behind the application shell, one
+  figure to walk with, and one live reading on the barn's hoist.
 
 The demo data loads `plan/` as the Knowledge space *Plans: mr-three*. THREE depends on
 [IronStone BOSS](https://github.com/moqui/mr-boss), whose apps it decorates, with
@@ -81,10 +85,12 @@ The demo data loads `plan/` as the Knowledge space *Plans: mr-three*. THREE depe
 node --test runtime/components/addon/mr-three/build/kits/kits.test.mjs   # what the kits' pipeline refuses
 ```
 
-The walk in `test/acceptance/client/` runs when asked: `./moq accept mr-three --spec BoxTypeViewer`.
+The acceptance specs run when asked, one at a time with `./moq accept mr-three --spec <name>`: `BoxTypeViewer` and `VillageVisit` are
+walks in the browser, and `BasketLists` compares what each house says waits there with the rows of the list it opens.
 
 The last command above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in
-[build/kits](build/kits/README.md) tells whether the committed kits are what the sources give.
+[build/kits](build/kits/README.md) tells whether the committed kits are what the sources give. After a change to the town's layout
+(`mod/millrace/world/exterior.json`), `node build/plan.mjs` draws the atlas's plan again; `VillageLayout` fails until it has.
 
 ## License and Contributing
 

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What a person chooses about the village: how its houses are named, and whether the apps open here. Each is a preference of the
+    user's own, saved by its own form. -->
+<!-- hemp: mr-three:outline/VillageSettings -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        require-authentication="true" default-menu-title="Settings" default-menu-index="9" menu-image="sym_o_settings" menu-image-type="icon"
+        description="How the village names its houses, and whether the apps open there">
+    <!-- hemp: mr-three:outline/VillageSettings#e3nms -->
+    <transition name="saveNames" method="post">
+        <parameter name="townNames"/>
+        <actions><script><![CDATA[
+            if (!['both', 'trade', 'app'].includes(townNames)) ec.message.addError(ec.l10n.localize('Choose how houses are named'))
+            else {
+                ec.user.setPreference('THREE_NAMES', townNames)
+                ec.message.addMessage(ec.l10n.localize('Saved'), 'success')
+            }
+        ]]></script></actions>
+        <default-response url="."/>
+    </transition>
+    <!-- SHELL_START_APP alone, where the preferences of Commons save it with the rest of the appearance. Another app that was chosen
+        there is not touched by leaving the box empty here -->
+    <!-- hemp: mr-three:outline/VillageSettings#e7str -->
+    <transition name="saveStart" method="post">
+        <parameter name="startHere"/>
+        <actions><script><![CDATA[
+            const here = 'village', chosen = ec.user.getPreference('SHELL_START_APP') || ''
+            if (startHere === 'Y') ec.user.setPreference('SHELL_START_APP', here)
+            else if (chosen === here) ec.user.setPreference('SHELL_START_APP', '')
+            ec.message.addMessage(ec.l10n.localize('Saved'), 'success')
+        ]]></script></actions>
+        <default-response url="."/>
+    </transition>
+
+    <actions><script><![CDATA[
+        const town = ec.resource.script('component://mr-three/script/Town.js'), view = town.view(sri)
+        settings = {townNames: view.names, startHere: ec.user.getPreference('SHELL_START_APP') === 'village' ? 'Y' : 'N'}
+        // a house of an app the user has says what each choice looks like
+        const house = view.houses.find((one) => one.path)
+        example = Object.fromEntries(['both', 'trade', 'app'].map((how) => [how, house ? ': ' + town.nameOf(house, how) : '']))
+    ]]></script></actions>
+    <widgets>
+        <container-row><row-col lg="6" md="8">
+            <container-box><box-header title="Names"/><box-body>
+                <form-single name="TownNames" transition="saveNames" map="settings">
+                    <field name="townNames"><default-field title="Name a house by"><radio>
+                        <option key="both" text="${ec.l10n.localize('Both names')}${example.both}"/>
+                        <option key="trade" text="${ec.l10n.localize('Its trade')}${example.trade}"/>
+                        <option key="app" text="${ec.l10n.localize('Its app')}${example.app}"/>
+                    </radio></default-field></field>
+                    <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
+                </form-single>
+            </box-body></container-box>
+            <container-box><box-header title="Start"/><box-body>
+                <form-single name="TownStart" transition="saveStart" map="settings">
+                    <field name="startHere"><default-field title="When the apps open"><check>
+                        <option key="Y" text="Start in the village"/></check></default-field></field>
+                    <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
+                </form-single>
+                <label type="p" text="Without it the list of apps opens first, or the app chosen in your preferences." style="text-caption m-muted q-mb-none"/>
+            </box-body></container-box>
+        </row-col></container-row>
+    </widgets>
+</screen>

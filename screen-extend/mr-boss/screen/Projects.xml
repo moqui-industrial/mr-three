@@ -1,0 +1,8 @@
+<!-- What the village reads of Projects, as Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="projects.door.items" service="ironstone.three.DoorSources.get#ProjectsItems" screen="Projects/WorkItems/List" sequence="10"/>
+        <world-source name="projects.door.reviews" service="ironstone.three.DoorSources.get#ProjectsReviews" screen="Projects/Code/MergeRequests" sequence="20"/>
+        <world-source name="projects.door.weeks" service="ironstone.three.DoorSources.get#ProjectsWeeks" screen="Projects/Time/Timesheets" sequence="30"/>
+    </shell-providers>
+</screen-extend>

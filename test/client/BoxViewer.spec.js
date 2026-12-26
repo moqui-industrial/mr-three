@@ -552,17 +552,13 @@ feature("only the town's own page starts the town, not another screen under it",
         page.addScript(AT + "js/three-boot.js")
         return inPage(() => ({
             started: !!moqui.three.loading,
-            town: [
-                "/qapps/village",
-                "/qapps/village/",
-                "/apps/village/Spike?a=b",
-                "/qapps/village/Viewers",
-                "/qapps/villages"
-            ].map(moqui.three.isTown)
+            town: ["/qapps/village/Spike", "/apps/village/Spike?a=b", "/qapps/village", "/qapps/village/Viewers"].map(
+                moqui.three.isTown
+            )
         }))
     },
     then({started, town}) {
         started == false
-        assert.deepEqual(town, [true, true, true, false, false])
+        assert.deepEqual(town, [true, true, false, false])
     }
 })

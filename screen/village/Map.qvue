@@ -1,0 +1,638 @@
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The town's map (Map.xml). The ground and the houses are one SVG drawn by threestatic/js/pure/plan.mjs, for the eye only; the names on
+    it are HTML links that keep their size at every scale, on the shell's m-pan-zoom. What can be worked out without a page is in
+    threestatic/js/pure/map.mjs. The names take one stop of the Tab key, and the arrow keys go from house to house. A name with no room
+    is still a link for the keyboard and in the search, and shows when it is come to. What waits is a number on the corner of a name,
+    for which there is room whether or not one is there, so an answer moves no name.
+    The styles are threestatic/css/three-map.css. -->
+<!-- hemp: mr-three:outline/TownDirectory#std3f -->
+<template><div class="m-page-fill"><div ref="frame" class="m-town-map" :style="{ height: height + 'px' }">
+    <h1 v-if="!town" class="m-visually-hidden">{{ t('Map') }}</h1>
+    <div v-if="failed" class="m-town-message" role="alert">
+        <p>{{ t('The map did not load.') }}</p>
+        <q-btn unelevated no-caps color="primary" :label="t('Try again')" @click="load"></q-btn>
+    </div>
+    <div v-else-if="!ready || !town" class="m-town-message"><q-spinner size="2em" :aria-label="t('Loading the map…')"></q-spinner></div>
+    <template v-else>
+        <section class="m-town-card" ref="card" :aria-label="t('Find a building or an app')">
+            <div class="m-town-head">
+                <h1 ref="heading" tabindex="-1">{{ town.title }}</h1>
+                <a class="m-town-tool" :href="siblingOf('Directory')" @click="go($event, siblingOf('Directory'))"><q-icon name="sym_o_list_alt" size="1.35em"></q-icon><span>{{ t('Directory') }}</span></a>
+                <a class="m-town-tool is-icon" :href="siblingOf('Spike')" :aria-label="t('Walk in the town (trial)')" @click="go($event, siblingOf('Spike'))"><q-icon name="sym_o_directions_walk" size="1.35em"></q-icon><q-tooltip>{{ t('Walk in the town (trial)') }}</q-tooltip></a>
+            </div>
+            <q-input ref="search" v-model="query" dense outlined clearable clear-icon="sym_o_close" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" for="TownSearch"
+                    :placeholder="t('Find a building or an app')" :aria-label="t('Find a building or an app')" role="combobox" aria-autocomplete="list" aria-controls="TownMatches"
+                    :aria-expanded="listed ? 'true' : 'false'" :aria-activedescendant="listed && matches.length ? 'TownMatch' + picked : undefined"
+                    @keydown="onSearchKey" @focus="listShown = true">
+                <template v-slot:prepend><q-icon name="sym_o_search" size="1.2em"></q-icon></template>
+            </q-input>
+            <div v-show="listed" id="TownMatches" class="m-town-matches" role="listbox" :aria-label="t('Buildings and apps found')">
+                <a v-for="(match, at) in matches.slice(0, 8)" :key="match.id" :id="'TownMatch' + at" class="m-town-match" :class="{ 'is-picked': at === picked, 'is-shut': !match.href }" role="option" tabindex="-1"
+                        :aria-selected="at === picked ? 'true' : 'false'" :href="match.href || undefined" @mouseenter="pick(at, false)" @mousedown.prevent @click="openMatch($event, match)">
+                    <span class="m-town-lines"><span class="m-town-first">{{ match.names[0] }}</span><span v-if="match.names[1] || !match.href" class="m-town-second">{{ match.href ? match.names[1] : t('Not open to you') }}</span></span>
+                    <span v-if="match.count" class="m-town-basket"><span class="m-town-wicker" aria-hidden="true"></span>{{ shortCount(match.count) }}</span>
+                </a>
+                <p v-if="!matches.length">{{ t('Nothing here has that name.') }}</p>
+            </div>
+        </section>
+
+        <div class="m-town-pane" :class="{ 'is-over-house': !!under }" @pointerdown.capture="onDown" @pointermove.capture="onMove" @pointerup.capture="onUp"
+                @pointercancel.capture="onUp" @pointerleave="under = ''" @click.capture="onClickFirst" @click="onClick" @auxclick="onClick"
+                @keydown.capture="onFrameKey">
+            <m-pan-zoom ref="layer" wheel-zoom height="100%" :min-zoom="least" :max-zoom="most" role="group" :aria-label="t('Map of {town}', { town: town.title })"
+                    @view="onView">
+                <template v-slot:under>
+                    <svg width="1" height="1" aria-hidden="true"><g :transform="'scale(' + unit + ')'" v-html="drawing"></g></svg>
+                </template>
+                <div class="m-town-names" :class="{ 'is-placed': placed }" ref="names" role="group" :aria-label="t('Buildings')" :style="{ '--m-town-k': unit / scale }">
+                    <span v-for="district in town.layout.districts" :key="district.id" class="m-town-district" :class="formOf('district ' + district.id)"
+                        :style="spotOf('district ' + district.id)" :data-name="'district ' + district.id" aria-hidden="true">{{ district.title }}</span>
+
+                    <template v-for="house in houses" :key="house.id">
+                        <span v-if="formOf(house.id) === 'is-small'" class="m-town-dot" :class="{ 'is-shut': !house.href, 'is-waiting': house.mark && house.mark.count, 'is-dim': dimmed(house.id) }"
+                            :style="middleOf(house)" aria-hidden="true">{{ house.mark && house.mark.count || '' }}</span>
+                        <div class="m-town-house" :class="classOf(house)" :style="spotOf(house.id)" :data-name="house.id"
+                                @mouseenter="under = house.id" @mouseleave="under = ''" @focusin="onFocus(house, $event)" @focusout="focused = ''" @keydown="onHouseKey(house, $event)">
+                            <a class="m-town-name" :href="house.href || undefined" :role="house.href ? undefined : 'link'" :aria-disabled="house.href ? undefined : 'true'"
+                                    :aria-label="spoken(house)" :tabindex="house.id === current ? 0 : -1" draggable="false" @click="open($event, house)">
+                                <svg v-if="!house.href" class="m-town-shutters" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h5.2v11H2zM8.8 2.5H14v11H8.8zM3.4 5h2.4M3.4 8h2.4M3.4 11h2.4M10.2 5h2.4M10.2 8h2.4M10.2 11h2.4"></path></svg>
+                                <span class="m-town-lines"><span class="m-town-first">{{ house.lines[0] }}</span><span v-if="house.lines[1]" class="m-town-second">{{ house.lines[1] }}</span>
+                                    <span v-if="!house.href" class="m-town-shut">{{ t('Not open to you') }}</span></span>
+                            </a>
+                            <template v-if="house.mark">
+                                <a v-if="house.only" class="m-town-basket" :class="{ 'is-stale': house.mark.stale, 'is-unchosen': house.mark.unchosen, 'is-long': house.mark.count > 99 }" :href="house.only.href" :tabindex="house.id === current ? 0 : -1"
+                                    :aria-label="house.lines[0] + ', ' + waitsText(house.mark) + (house.mark.unchosen ? '' : ': ' + house.only.label)" :title="house.only.label + (house.only.note ? ' · ' + house.only.note : '')"
+                                    draggable="false" @click="go($event, house.only.href, house.id)">{{ house.mark.unchosen ? '?' : shortCount(house.mark.count) }}</a>
+                                <button v-else type="button" class="m-town-basket" :class="{ 'is-stale': house.mark.stale, 'is-failed': house.mark.failed, 'is-long': house.mark.count > 99 }" aria-haspopup="menu"
+                                        :tabindex="house.id === current ? 0 : -1" :aria-label="house.lines[0] + ', ' + waitsText(house.mark)" :title="waitsText(house.mark)">
+                                    <q-icon v-if="house.mark.failed" name="sym_o_build" size="1em"></q-icon>
+                                    <template v-else>{{ shortCount(house.mark.count) }}</template>
+                                    <q-menu anchor="bottom middle" self="top middle" class="m-town-parcels">
+                                        <q-list>
+                                            <q-item-label header>{{ house.spokenName }}</q-item-label>
+                                            <template v-for="parcel in house.mark.parcels" :key="parcel.key">
+                                                <q-item v-if="parcel.href" clickable v-close-popup tag="a" :href="parcel.href" @click="go($event, parcel.href, house.id)">
+                                                    <q-item-section><q-item-label>{{ parcel.label }}</q-item-label><q-item-label v-if="parcel.note" caption>{{ parcel.note }}</q-item-label></q-item-section>
+                                                    <q-item-section side class="m-town-count">{{ parcel.value }}</q-item-section>
+                                                </q-item>
+                                                <q-item v-else>
+                                                    <q-item-section><q-item-label>{{ parcel.label }}</q-item-label><q-item-label caption>{{ t('Reading unavailable') }}</q-item-label></q-item-section>
+                                                    <q-item-section side><q-icon name="sym_o_build" size="xs"></q-icon></q-item-section>
+                                                </q-item>
+                                            </template>
+                                            <q-item v-if="!house.mark.parcels.length"><q-item-section>{{ t('Reading unavailable') }}</q-item-section></q-item>
+                                            <q-item-label v-if="house.mark.stale && house.mark.asOf" caption class="q-px-md q-pb-sm">{{ t('As of {time}', { time: timeText(house.mark.asOf) }) }}</q-item-label>
+                                        </q-list>
+                                    </q-menu>
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+
+                    <div v-if="worksShut" class="m-town-house is-shut is-works" :class="stateOf('works')" :style="spotOf('works')" data-name="works"
+                            @mouseenter="under = 'works'" @mouseleave="under = ''">
+                        <div class="m-town-name"><svg class="m-town-shutters" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h5.2v11H2zM8.8 2.5H14v11H8.8zM3.4 5h2.4M3.4 8h2.4M3.4 11h2.4M10.2 5h2.4M10.2 8h2.4M10.2 11h2.4"></path></svg>
+                            <span class="m-town-lines"><span class="m-town-first">{{ t('The works: not open to you') }}</span></span></div>
+                    </div>
+                    <div v-if="town.mapsPath || town.otherApps.length" class="m-town-house is-table" :class="stateOf('table')" :style="spotOf('table')" data-name="table"
+                            @focusin="onFocus(table, $event)" @focusout="focused = ''" @mouseenter="under = 'table'" @mouseleave="under = ''">
+                        <a v-if="town.mapsPath" class="m-town-name" :href="hrefOf(town.mapsPath)" draggable="false" @click="go($event, hrefOf(town.mapsPath), 'table')">
+                            <q-icon name="sym_o_map" size="1.2em"></q-icon><span class="m-town-first">{{ t('Maps') }}</span></a>
+                        <button v-if="town.otherApps.length" type="button" class="m-town-name" aria-haspopup="menu">
+                            <q-icon name="sym_o_apps" size="1.2em"></q-icon><span class="m-town-first">{{ t('Other apps') }}</span>
+                            <q-menu anchor="bottom middle" self="top middle">
+                                <q-list>
+                                    <q-item v-for="app in town.otherApps" :key="app.path" clickable v-close-popup tag="a" :href="hrefOf(app.path)" @click="go($event, hrefOf(app.path), 'table')">
+                                        <q-item-section>{{ app.title }}</q-item-section></q-item>
+                                </q-list>
+                            </q-menu>
+                        </button>
+                    </div>
+                </div>
+            </m-pan-zoom>
+        </div>
+
+        <div class="m-town-zoom" role="group" :aria-label="t('Zoom')">
+            <q-btn flat dense icon="sym_o_add" :aria-label="t('Zoom in')" :disable="scale >= unit * most * 0.999" @click="zoom(1.4)"><q-tooltip>{{ t('Zoom in') }}</q-tooltip></q-btn>
+            <q-btn flat dense icon="sym_o_remove" :aria-label="t('Zoom out')" :disable="scale <= unit * least * 1.001" @click="zoom(1 / 1.4)"><q-tooltip>{{ t('Zoom out') }}</q-tooltip></q-btn>
+            <q-btn flat dense icon="sym_o_fit_screen" :aria-label="t('Show the whole town')" @click="fit"><q-tooltip>{{ t('Show the whole town') }}</q-tooltip></q-btn>
+        </div>
+
+        <div v-if="stale" class="m-town-stale"><q-icon name="sym_o_schedule" size="1.2em"></q-icon>
+            <span>{{ asOf ? t('What waits is as of {time}.', { time: timeText(asOf) }) : t('What waits could not be read.') }}</span>
+            <q-btn flat dense no-caps :label="t('Try again')" @click="readBaskets"></q-btn></div>
+    </template>
+    <div class="m-visually-hidden" role="status" aria-live="polite">{{ said }}</div>
+</div></div></template>
+
+<script>
+module.exports = {
+    name: 'ThreeTownMap',
+    inject: { mScreen: { default: null } },
+    data() {
+        return { ready: false, failed: false, town: null, baskets: [], stale: false, height: 480,
+            scale: 7, least: 0.2, most: 2.4, unit: 16, places: {}, placed: false,
+            // the house under the pointer, the one with the focus, the one the search or a finger points at; and the one that takes the Tab key
+            under: '', focused: '', pointed: '', current: '',
+            query: '', picked: 0, listShown: false, said: '' };
+    },
+    computed: {
+        base() { return (this.mScreen && this.mScreen.path) || '/qapps/village/Map'; },
+        dark() { return !!(this.$q && this.$q.dark && this.$q.dark.isActive); },
+        plan() { return this.town && this.pure ? Vue.markRaw(this.pure.layout.readLayout(this.town.layout)) : null; },
+        doors() { return Object.fromEntries(this.town.houses.map((house) => [house.id, house.door])); },
+        drawing() {
+            const { drawTown, inksOf } = this.pure.plan;
+            return drawTown(this.plan, inksOf(this.town.roles, { dark: this.dark }), { doors: this.doors, frame: this.ground });
+        },
+        ground() { return this.pure.map.frameOf(this.plan.extent); },
+        wall() { return this.plan.walls.find((wall) => (wall.houses || []).length); },
+        // none of the works is open: one word at the arch stands for the houses behind the wall. None at all when all are gardens
+        worksShut() { return !!this.wall && this.behind.length > 0 && this.behind.every((house) => house.door === 'shuttered'); },
+        // the houses a name keeps off. One that leads nowhere has no door to keep clear, and where the word at the arch stands for the works, theirs are none
+        standing() {
+            return this.plan.houses.filter(({ id }) => this.doors[id] !== 'garden').map(({ id, box, doorAt, app }) =>
+                ({ id, box, open: this.doors[id] === 'open', doorAt: app && !(this.worksShut && this.wall.houses.includes(id)) ? doorAt : null }));
+        },
+        behind() { return this.town.houses.filter((house) => this.wall.houses.includes(house.id) && house.door !== 'garden'); },
+        // when the oldest of what is shown was counted: the server keeps an answer for a while, so it can be before it was asked
+        asOf() { return this.baskets.map((basket) => basket.asOf).filter(Boolean).sort()[0] || ''; },
+        marks() { return Object.fromEntries(this.baskets.map((basket) => [basket.house, this.pure.map.markOf(basket)])); },
+        // the houses with a name on the map, as they are shown
+        houses() {
+            if (!this.plan) return [];
+            return this.town.houses.filter((house) => ['open', 'shuttered'].includes(house.door) && !(this.worksShut && this.wall.houses.includes(house.id))).map((house) => {
+                const place = this.plan.houseOf(house.id), names = this.namesOf(house), found = house.door === 'open' ? this.marks[house.id] : null;
+                const mark = found && { ...found, stale: found.stale || this.stale, parcels: found.parcels.map((parcel) => ({ ...parcel, href: parcel.state === 'failed' ? '' : this.hrefOf(parcel.path, parcel.parameters) })) };
+                return { ...house, box: place.box, at: place.at, doorAt: place.doorAt, side: place.door || place.front, landmark: place.landmark || '',
+                    lines: names, spokenName: names.join(', '), mark, href: house.path ? this.hrefOf(house.path) : '',
+                    only: mark && mark.parcels.length === 1 && mark.parcels[0].href ? mark.parcels[0] : null };
+            });
+        },
+        table() {
+            const thing = (this.plan.objects || []).find((item) => item.kind === 'map-table'), [x, z] = thing ? thing.at : this.plan.houseOf('gatehouse').at;
+            return { id: 'table', at: [x, z], box: { min: [x - 1, z - 0.4], max: [x + 1, z + 1.6] } };
+        },
+        entries() {
+            const district = Object.fromEntries(this.town.districts.map((item) => [item.id, item.title]));
+            const houses = this.town.houses.filter((house) => ['open', 'shuttered'].includes(house.door)).map((house) => ({ id: house.id, names: [house.title, house.appTitle].filter(Boolean),
+                place: district[house.district], closed: house.door !== 'open', href: house.path ? this.hrefOf(house.path) : '', count: this.marks[house.id] && house.door === 'open' ? this.marks[house.id].count : 0 }));
+            const others = this.town.otherApps.map((app) => ({ id: 'app ' + app.path, names: [app.title], place: '', closed: false, href: this.hrefOf(app.path), count: 0 }));
+            if (this.town.mapsPath) others.unshift({ id: 'app maps', names: [this.t('Maps')], place: '', closed: false, href: this.hrefOf(this.town.mapsPath), count: 0 });
+            return houses.concat(others);
+        },
+        matches() { return this.pure.map.found(this.entries, this.query); },
+        searching() { return !!String(this.query || '').trim(); },
+        listed() { return this.searching && this.listShown; },
+        found() { return new Set(this.matches.map((match) => this.markedBy(match.id))); },
+        asked() { return this.under || this.focused || this.pointed; }
+    },
+    watch: {
+        query() {
+            this.picked = 0;
+            this.listShown = true;
+            // the pointer that rests on a house does not hide what is found
+            this.under = '';
+            if (!this.searching) { this.pointed = ''; this.said = ''; return; }
+            this.pick(0, true);
+            this.say(this.matches.length ? this.t('{count} found. {name}', { count: this.matches.length, name: this.spokenEntry(this.matches[0]) }) : this.t('Nothing here has that name.'));
+        },
+        // another name, number or language changes the size of what is placed
+        houses() { this.$nextTick(() => { this.watchNames(); this.place(true); }); }
+    },
+    beforeMount() { this.styled = this.loadStyle(); },
+    mounted() {
+        this.shown = true;
+        this.fitted = true;
+        this.sizes = new Map();
+        this.held = new Map();
+        this.sizeObserver = window.ResizeObserver ? new ResizeObserver(() => this.place(true)) : null;
+        this.onResize = () => this.resize();
+        window.addEventListener('resize', this.onResize);
+        this.contentObserver = window.moqui.observeContent(this.$refs.frame, this.onResize);
+        this.onVisible = () => { if (!document.hidden && this.town && Date.now() - (this.readTime || 0) > this.every()) this.readBaskets(); };
+        document.addEventListener('visibilitychange', this.onVisible);
+        // a push that something's count changed (the shell's own badges); their first answer is no change
+        this.stopCounts = this.$watch(() => this.$root.shellCounts, (counts, before) => {
+            if (!before || !Object.keys(before).length) return;
+            clearTimeout(this.countsTimer);
+            this.countsTimer = setTimeout(() => this.readBaskets(), 1000);
+        });
+        const keymap = window.moqui.keymap;
+        if (keymap) this.offKeys = keymap.registerScope('village', [
+            { keys: 'f', action: 'find', label: this.t('Find a building or an app'), run: () => this.$refs.search && this.$refs.search.focus() },
+            { keys: '+', action: 'zoomIn', label: this.t('Zoom in'), run: () => this.zoom(1.4) },
+            { keys: '-', action: 'zoomOut', label: this.t('Zoom out'), run: () => this.zoom(1 / 1.4) },
+            { keys: '0', action: 'fit', label: this.t('Show the whole town'), run: () => this.fit() }
+        ]);
+        this.measureFrame();
+        this.load();
+    },
+    beforeUnmount() {
+        this.shown = false;
+        window.removeEventListener('resize', this.onResize);
+        document.removeEventListener('visibilitychange', this.onVisible);
+        if (this.contentObserver) this.contentObserver.disconnect();
+        if (this.sizeObserver) this.sizeObserver.disconnect();
+        if (this.stopCounts) this.stopCounts();
+        if (this.offKeys) this.offKeys();
+        for (const timer of [this.readTimer, this.countsTimer, this.keepTimer, this.motionTimer]) clearTimeout(timer);
+        this.keep();
+    },
+    methods: {
+        t(text, values) { return window.moqui.t(text, values); },
+        say(text) { this.said = this.said === text ? text + '\u00a0' : text; },
+
+        // ---- what the map is made of ----
+
+        // the style sheet, there before the first name is measured
+        loadStyle() {
+            const path = '/threestatic/css/three-map.css';
+            window.moqui.loadStylesheet(path);
+            const link = [...document.querySelectorAll('link[rel=stylesheet]')].find((item) => item.href.includes('/css/three-map.css'));
+            return !link || link.sheet ? Promise.resolve() : new Promise((done) => { link.addEventListener('load', done, { once: true }); link.addEventListener('error', done, { once: true }); });
+        },
+        parts() {
+            const moqui = window.moqui, base = ((moqui.config && moqui.config.three && moqui.config.three.base) || '/threestatic/') + 'js/pure/';
+            return Promise.all([
+                Promise.all(['layout', 'plan', 'map'].map((name) => import(base + name + '.mjs'))),
+                moqui.loadScript('/js/WebrootCode.js', null, () => !!(moqui.codeEditor && moqui.codeEditor.components)),
+                this.styled
+            ]).then(([[layout, plan, map]]) => { this.pure = Vue.markRaw({ layout, plan, map }); });
+        },
+        // the town last shown in this page stands at once while it is asked for again: coming back from an app is immediate. It stays when
+        // the answer does not come, with what waits read or marked as old
+        async load() {
+            const moqui = window.moqui, user = this.$root.userId || '', kept = moqui.threeTown && moqui.threeTown.user === user ? moqui.threeTown : null;
+            this.failed = false;
+            const asked = moqui.request(this.base + '/town');
+            asked.catch(() => {});
+            try {
+                await this.parts();
+                if (kept && this.shown && !this.town) this.show(kept.town, kept.baskets);
+                const { json } = await asked;
+                if (!this.shown) return;
+                if (!json || !json.layout) throw new Error('no town');
+                moqui.threeTown = { user, town: json, baskets: kept ? kept.baskets : null };
+                if (!this.town || JSON.stringify(this.town) !== JSON.stringify(json)) this.show(json, kept && kept.baskets);
+            } catch (err) {
+                if (!this.shown) return;
+                console.error('The village map did not load', err);
+                if (this.isRefused(err)) this.drop();
+                if (!this.town) { this.failed = true; return; }
+            }
+            this.readBaskets();
+        },
+        // someone who may no longer enter keeps nothing of what was shown
+        isRefused(err) { return !!err && (err.status === 401 || err.status === 403); },
+        drop() {
+            window.moqui.threeTown = null;
+            this.town = null;
+            this.baskets = [];
+            this.stale = false;
+            this.failed = true;
+        },
+        show(town, baskets) {
+            const first = !this.town;
+            // the style is there by now, and with it the page's own edges
+            this.measureFrame();
+            if (baskets) this.baskets = baskets;
+            this.town = Vue.markRaw(town);
+            this.ready = true;
+            if (!this.current || !this.houses.some((house) => house.id === this.current)) this.current = (this.houses.find((house) => house.href) || this.houses[0] || { id: '' }).id;
+            this.$nextTick(() => {
+                if (!this.shown || !this.town) return;
+                this.watchNames();
+                if (first) this.arrive();
+                this.place(true);
+            });
+        },
+        async readBaskets() {
+            clearTimeout(this.readTimer);
+            const turn = (this.turn = (this.turn || 0) + 1);
+            try {
+                const { json } = await window.moqui.request(this.base + '/baskets');
+                if (!this.shown || turn !== this.turn) return;
+                const before = this.baskets, first = !this.readTime, after = (json && json.baskets) || [];
+                this.baskets = after;
+                this.stale = false;
+                this.readTime = Date.now();
+                if (window.moqui.threeTown) window.moqui.threeTown.baskets = after;
+                if (!first) this.sayChanges(before, after);
+            } catch (err) {
+                if (!this.shown || turn !== this.turn) return;
+                console.info('What waits in the village was not read', err && err.status);
+                if (this.isRefused(err)) { this.drop(); return; }
+                this.stale = true;
+            }
+            this.readTimer = setTimeout(() => { if (!document.hidden) this.readBaskets(); }, this.every());
+        },
+        every() { return 1000 * Math.max(15, Math.min(600, ...this.baskets.map((basket) => Number(basket.refreshSeconds) || 60), this.baskets.length ? 600 : 60)); },
+        sayChanges(before, after) {
+            const changes = this.pure.map.changedCounts(before, after).map(({ house, count }) => {
+                const item = this.houses.find((one) => one.id === house);
+                return item ? this.t('{house}: {count} waiting', { house: item.spokenName, count }) : '';
+            }).filter(Boolean);
+            if (changes.length) this.say(changes.slice(0, 3).join('. '));
+        },
+
+        // ---- names ----
+
+        // both names, or the one the person chose (Settings)
+        namesOf({ title, appTitle }) { return this.town.names === 'app' && appTitle ? [appTitle] : this.town.names === 'trade' ? [title] : [title, appTitle].filter(Boolean); },
+        waitsText({ count, failed, unchosen }) { return failed ? this.t('Reading unavailable') : unchosen || this.t('{count} waiting', { count }); },
+        timeText(time) { return window.moqui.l10n.formatZoned(time, { hour: 'numeric', minute: '2-digit' }); },
+        shortCount(count) { return count > 999 ? '999+' : String(count); },
+        spoken(house) { return [house.spokenName, house.href ? house.mark && this.waitsText(house.mark) : this.t('Not open to you').toLowerCase()].filter(Boolean).join(', '); },
+        spokenEntry(entry) { return [...entry.names, entry.href ? entry.count && this.waitsText(entry) : this.t('Not open to you')].filter(Boolean).join(', '); },
+        hrefOf(path, parameters) {
+            const query = new URLSearchParams();
+            for (const [name, value] of Object.entries(parameters || {}))
+                for (const one of [].concat(value)) if (one !== null && one !== undefined && one !== '') query.append(name, one);
+            const text = String(query);
+            return (this.$root.linkBasePath || '/qapps') + '/' + path + (text ? '?' + text : '');
+        },
+        siblingOf(name) { return this.hrefOf('village/' + name); },
+        watchNames() {
+            if (!this.sizeObserver || !this.$refs.names) return;
+            for (const element of this.$refs.names.querySelectorAll('[data-name]')) this.sizeObserver.observe(element);
+        },
+        // which place each name takes, for this step of the scale. Asked again when a name changes its size
+        place(again) {
+            const names = this.$refs.names;
+            if (!this.shown || !names || !this.plan || !this.built) return;
+            const { placeNames, stepOf } = this.pure.map;
+            if (again || !this.items) { this.items = this.measured(names); this.steps = new Map(); }
+            const step = stepOf(this.scale, this.whole.k * this.unit), key = step.toFixed(4);
+            if (!this.steps.has(key)) this.steps.set(key, placeNames([...this.items.values()], this.standing, step, this.built));
+            this.places = this.steps.get(key);
+            this.placed = true;
+        },
+        // the names as they are to be placed; a name's own size does not change with the scale
+        measured(names) {
+            const { weightOf } = this.pure.map, items = new Map(), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+            const add = (id, item) => {
+                const element = names.querySelector('[data-name="' + id + '"]'), was = this.items && this.items.get(id);
+                if (!element || !element.offsetWidth) return;
+                // a closed house says a line more while it is asked for, and the others do not move for that
+                const { width, height } = was && !item.open && this.asked === id ? was : { width: element.offsetWidth, height: element.offsetHeight };
+                items.set(id, { id, ...item, width, height });
+            };
+            // the corner of a name where its number goes, as .m-town-basket has it
+            const mark = { width: 1.7 * rem, height: 1.5 * rem, past: 1.7 * rem - 7, over: 0.8 * rem };
+            for (const house of this.houses) add(house.id, { box: house.box, side: house.side, weight: weightOf(house), ...(house.href
+                ? { open: true, mark, small: { width: rem, height: rem } } : { small: { width: 8, height: 8 } }) });
+            // the word for the works stands by their wall: at the first arch where it can, else on the way to the last
+            const arches = this.worksShut ? this.wall.arches : [], [from, to] = [arches[0], arches[arches.length - 1]];
+            if (from) add('works', { box: { min: [from.at[0] - 0.7, from.at[1] - from.width / 2], max: [to.at[0] + 0.7, to.at[1] + to.width / 2] }, weight: 20, first: 8 });
+            // the map table's names stand to the right of it, where there is grass
+            add('table', { box: this.table.box, open: true, weight: 500, first: 2 });
+            for (const { id, label: [x, z] } of this.plan.districts) add('district ' + id, { box: { min: [x, z], max: [x, z] }, text: true, weight: 5 });
+            return items;
+        },
+        roomFor(id) {
+            const place = this.places[id], item = place && this.items.get(id);
+            return item ? this.pure.map.roomOf(item, place.place, this.scale, this.built) : null;
+        },
+        // a name before its house is held by its end
+        spotOf(id) {
+            const room = this.roomFor(id), k = this.scale / this.unit;
+            return room && { left: (room.name.x + (room.before ? room.name.width : 0)) / k + 'px', top: room.name.y / k + 'px' };
+        },
+        middleOf({ at }) { return { left: at[0] * this.unit + 'px', top: at[1] * this.unit + 'px' }; },
+        formOf(id) { return 'is-' + ((this.places[id] || {}).form || 'out'); },
+        classOf(house) {
+            return [this.stateOf(house.id), { 'is-shut': !house.href, 'is-landmark': house.landmark && house.href }];
+        },
+        stateOf(id) { return [this.formOf(id), { 'is-before': (this.roomFor(id) || {}).before, 'is-asked': this.asked === id, 'is-dim': this.dimmed(id) }]; },
+        dimmed(id) { return this.searching && !this.found.has(id); },
+        // the mark on the map that stands for an entry of the search
+        markedBy(id) {
+            if (id.startsWith('app ')) return 'table';
+            return this.worksShut && this.wall.houses.includes(id) ? 'works' : id;
+        },
+        spotFor(id) { return id === 'table' ? this.table.at : id === 'works' ? this.wall.arches[0].at : this.plan.houseOf(id).at; },
+
+        // ---- the view ----
+
+        measureFrame() { if (this.$refs.frame) this.height = Math.max(320, Math.round(window.moqui.contentHeight(this.$refs.frame, 320))); },
+        layerSize() { return this.$refs.layer ? this.$refs.layer.size() : { width: 0, height: 0 }; },
+        // what the card covers: on a narrow window it takes the top, elsewhere it lies over woods
+        insets() {
+            const card = this.$refs.card, size = this.layerSize();
+            return card && card.offsetWidth > size.width * 0.45 ? { top: card.offsetHeight + 12, right: 4, bottom: 8, left: 4 } : { top: 10, right: 10, bottom: 10, left: 10 };
+        },
+        resize() {
+            this.measureFrame();
+            this.$nextTick(() => {
+                const size = this.layerSize(), last = this.lastSize;
+                if (!this.shown || !size.width || !this.plan || (last && last.width === size.width && last.height === size.height)) return;
+                this.lastSize = size;
+                const view = this.$refs.layer.view;
+                this.limit();
+                if (this.fitted || !last) this.fit();
+                else this.$refs.layer.setView({ x: view.x + (size.width - last.width) / 2, y: view.y + (size.height - last.height) / 2, k: view.k });
+            });
+        },
+        limit() {
+            const { viewOf, NEAREST } = this.pure.map;
+            this.built = this.pure.map.builtOf(this.plan);
+            this.whole = viewOf(this.built, this.layerSize(), this.insets());
+            this.least = this.whole.k * 0.8;
+            this.most = Math.max(NEAREST, this.whole.k);
+        },
+        fit() {
+            if (!this.$refs.layer) return;
+            this.limit();
+            this.fitting = true;
+            this.$refs.layer.setView(this.whole);
+            this.fitting = false;
+            this.fitted = true;
+        },
+        zoom(factor) { if (this.$refs.layer) this.$refs.layer.zoomBy(factor); },
+        onView(view) {
+            const layer = this.$refs.layer, held = this.pure.map.heldView(view, this.layerSize(), this.ground);
+            if (Math.abs(held.x - view.x) > 0.5 || Math.abs(held.y - view.y) > 0.5) { layer.setView(held); return; }
+            if (!this.fitting) this.fitted = false;
+            const scale = view.k * this.unit;
+            if (Math.abs(scale - this.scale) > 1e-6) { this.scale = scale; this.place(); }
+            clearTimeout(this.keepTimer);
+            this.keepTimer = setTimeout(() => this.keep(), 400);
+        },
+        // brings a name and the middle of its house into the window, clear of what lies over the map
+        async reveal(id) {
+            // a name that is asked for, and the list of what a search found, have their size then
+            await this.$nextTick();
+            const layer = this.$refs.layer, room = id && layer && this.roomFor(id);
+            if (!room) return;
+            const element = this.$refs.names.querySelector('[data-name="' + id + '"]'), { name, mark, before } = room, at = this.spotFor(id).map((metres) => metres * this.scale);
+            const [width, height] = [Math.max(name.width, element.offsetWidth), Math.max(name.height, element.offsetHeight)], x = before ? name.x + name.width - width : name.x;
+            const xs = [x, x + width, at[0]], ys = [name.y, name.y + height, at[1]];
+            if (mark) { xs.push(mark.x, mark.x + mark.width); ys.push(mark.y); }
+            const [left, top] = [Math.min(...xs), Math.min(...ys)], edge = layer.$el.getBoundingClientRect();
+            // the last is the shell's own, in the corner of the page
+            const covers = [...document.querySelectorAll('.m-town-card, .m-town-zoom, .m-town-stale, #m-float-arrange')].map((cover) => {
+                const rect = cover.getBoundingClientRect();
+                return { x: rect.left - edge.left, y: rect.top - edge.top, width: rect.width, height: rect.height };
+            });
+            const view = this.pure.map.viewWith(layer.view, { x: left, y: top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }, this.layerSize(), covers);
+            if (view.x !== layer.view.x || view.y !== layer.view.y) layer.setView(view);
+        },
+        key() { return window.moqui.scopedKey ? window.moqui.scopedKey('three.map') : 'three.map'; },
+        stored() { try { return JSON.parse(sessionStorage.getItem(this.key())) || {}; } catch (err) { return {}; } },
+        store(values) { try { sessionStorage.setItem(this.key(), JSON.stringify({ ...this.stored(), ...values })); } catch (err) { /* a full or refused store: the view is not kept */ } },
+        // the view by its middle, so another window shows the same place
+        keep() {
+            const layer = this.$refs.layer, size = this.layerSize();
+            if (!layer || !size.width || !this.plan) return;
+            this.store({ view: this.fitted ? null : { scale: this.scale, at: [(size.width / 2 - layer.view.x) / this.scale, (size.height / 2 - layer.view.y) / this.scale] } });
+        },
+        // the view as it was left, and the focus where the person was: at the house whose app they come from, else at the heading
+        arrive() {
+            const { view, left } = this.stored(), size = this.layerSize();
+            this.lastSize = size;
+            this.fit();
+            if (view && view.at) {
+                const k = Math.max(this.least, Math.min(this.most, view.scale / this.unit)), scale = k * this.unit;
+                this.$refs.layer.setView({ x: size.width / 2 - view.at[0] * scale, y: size.height / 2 - view.at[1] * scale, k });
+            }
+            this.store({ left: '' });
+            if (left && this.houses.some((house) => house.id === left)) this.current = left;
+            if (document.activeElement && document.activeElement !== document.body) return;
+            this.$nextTick(() => {
+                if (left && left === this.current) this.focusHouse(left);
+                else if (this.$refs.heading) this.$refs.heading.focus({ preventScroll: true });
+            });
+        },
+
+        // ---- pointer ----
+
+        // a drag or a pinch may begin on a name: it is the map's once it moves or a second finger comes, and else the name's click
+        onDown(event) {
+            const link = event.target.closest('.m-town-names a, .m-town-names button');
+            this.press = { x: event.clientX, y: event.clientY, moved: false, touch: event.pointerType === 'touch' };
+            this.listShown = false;
+            if (link) this.held.set(event.pointerId, { pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY });
+            if (this.held.size && this.held.size + Object.keys(this.$refs.layer.pointers).length > 1) for (const id of [...this.held.keys()]) this.handOver(id);
+        },
+        handOver(id) {
+            const held = this.held.get(id), layer = this.$refs.layer;
+            this.held.delete(id);
+            if (this.press) this.press.moved = true;
+            layer.onDown({ ...held, target: layer.$el });
+        },
+        onMove(event) {
+            if (this.press && Math.hypot(event.clientX - this.press.x, event.clientY - this.press.y) > 6) {
+                this.press.moved = true;
+                if (this.held.has(event.pointerId)) this.handOver(event.pointerId);
+            }
+            if (event.pointerType === 'mouse' && !event.buttons && !event.target.closest('.m-town-house')) {
+                const house = this.houseUnder(event);
+                this.under = house ? house.id : '';
+            }
+        },
+        onUp(event) { this.held.delete(event.pointerId); },
+        onClickFirst(event) { if (this.press && this.press.moved && event.detail) { event.preventDefault(); event.stopPropagation(); } },
+        houseUnder(event) {
+            const rect = this.$refs.layer.$el.getBoundingClientRect(), view = this.$refs.layer.view;
+            const at = [(event.clientX - rect.left - view.x) / this.scale, (event.clientY - rect.top - view.y) / this.scale];
+            const house = this.pure.map.houseAt(this.plan.houses, at, this.press && this.press.touch ? 20 / this.scale : 0.4);
+            return !house ? null : this.worksShut && this.wall.houses.includes(house.id) ? { id: 'works' } : this.houses.find((one) => one.id === house.id) || null;
+        },
+        // a roof opens its house as its name does, for the pointer. A finger on one whose name is left out shows the name first
+        onClick(event) {
+            if (event.target.closest('a, button')) return;
+            const house = this.houseUnder(event), known = this.press && this.press.touch ? this.pointed : null;
+            this.pointed = house ? house.id : '';
+            if (!house) return;
+            if (!house.href) { this.say(house.id === 'works' ? this.t('The works: not open to you') : this.spoken(house)); return; }
+            if (known !== null && known !== house.id && (this.places[house.id] || {}).form !== 'full') { this.say(this.spoken(house)); return; }
+            if (event.button === 1) { window.open(house.href, '_blank', 'noopener'); return; }
+            if (event.type === 'click') this.open(event, house, true);
+        },
+        open(event, house, roof) {
+            if (!house.href) { event.preventDefault(); this.pointed = house.id; this.say(this.spoken(house)); return; }
+            if (roof && (event.ctrlKey || event.metaKey || event.shiftKey)) { window.open(house.href, '_blank', 'noopener'); return; }
+            this.go(event, house.href, house.id);
+        },
+        // as every link of the shell: a plain click stays in it, any other is the browser's
+        go(event, href, from) {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+            event.preventDefault();
+            if (from) this.store({ left: from });
+            this.$root.setUrl(href);
+        },
+
+        // ---- keys and search ----
+
+        onFocus(house, event) {
+            this.focused = house.id;
+            if (house.id !== 'table') this.current = house.id;
+            // a name come to by the keyboard is brought into view; one that is clicked is there
+            if (event.target.matches(':focus-visible')) this.reveal(house.id);
+        },
+        focusHouse(id) {
+            this.current = id;
+            this.$nextTick(() => { const link = this.$refs.names && this.$refs.names.querySelector('[data-name="' + id + '"] .m-town-name'); if (link) link.focus({ preventScroll: true }); });
+        },
+        onHouseKey(house, event) {
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+            let to = null;
+            if (event.key === 'Home') to = this.houses[0];
+            else if (event.key === 'End') to = this.houses[this.houses.length - 1];
+            else if (/^Arrow/.test(event.key)) to = this.pure.map.nextPlace(this.houses, house.id, event.key);
+            else return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (to) this.focusHouse(to.id);
+        },
+        // 0 on the map itself is the whole town, as the button has it
+        onFrameKey(event) {
+            if (event.key !== '0' || event.target !== this.$refs.layer.$el || event.ctrlKey || event.metaKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            this.fit();
+        },
+        pick(at, show) {
+            this.picked = at;
+            const match = this.matches[at];
+            this.pointed = match ? this.markedBy(match.id) : '';
+            if (match && show) this.reveal(this.pointed);
+        },
+        onSearchKey(event) {
+            const most = Math.min(8, this.matches.length);
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                this.listShown = true;
+                if (most) { this.pick((this.picked + (event.key === 'ArrowDown' ? 1 : most - 1)) % most, true); }
+            } else if (event.key === 'Enter') {
+                event.preventDefault();
+                if (this.matches[this.picked]) this.openMatch(event, this.matches[this.picked]);
+            } else if (event.key === 'Escape' && this.query) {
+                event.preventDefault();
+                event.stopPropagation();
+                this.query = '';
+            }
+        },
+        openMatch(event, match) {
+            if (match.href) { this.go(event, match.href, this.markedBy(match.id)); return; }
+            event.preventDefault();
+            this.pointed = this.markedBy(match.id);
+            this.reveal(this.pointed);
+            this.say(this.spokenEntry(match));
+        }
+    }
+};
+</script>

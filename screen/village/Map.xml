@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The town's map (Map.qvue), drawn in the browser from what its two transitions answer: `town`, the layout with the names and the
+    doors as they are for the user (script/Town.js), and `baskets`, what waits for the user at each house. The terminal, the html
+    client and paper show the directory, which is the town as text. -->
+<!-- hemp: mr-three:outline/TownDirectory -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        require-authentication="true" default-menu-title="Map" default-menu-index="1" menu-image="sym_o_map" menu-image-type="icon"
+        description="The village as a map: every house opens its app and shows what waits there"
+        render-modes="vue,qvue,tui,html,html-print" server-static="vue,qvue">
+    <transition name="town" method="get" read-only="true" begin-transaction="false">
+        <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-three/script/Town.js').view(sri))</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="baskets" method="get" read-only="true">
+        <service-call name="ironstone.three.SpaceServices.get#Baskets" web-send-json-response="true"/>
+        <default-response type="none"/>
+    </transition>
+    <widgets>
+        <render-mode>
+            <text type="qvue" location="component://mr-three/screen/village/Map.qvue" template="false"/>
+            <text type="tui"><![CDATA[${JSON.stringify([{t: 'dynamicContainer', id: 'TownDirectory',
+                url: sri.buildUrl('../Directory').getUrlWithParams()}])}]]></text>
+            <text type="html,html-print"><![CDATA[${sri.renderIncludeScreen('component://mr-three/screen/village/Directory.xml', 'false')}]]></text>
+        </render-mode>
+    </widgets>
+</screen>

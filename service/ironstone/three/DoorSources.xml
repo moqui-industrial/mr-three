@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The sources of the baskets at the doors (the .door. sources of screen-extend/mr-boss/screen/*.xml), one service each, since a
+    source is a service that its app declares with the list that guards it. What each counts, and the list it opens, is in
+    DoorSources.js. None is ever a member of the world grant's artifact group: a grant of its own would stand in for the app's and
+    drop the app's filters. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="define" noun="Source" type="interface">
+        <description>What a door source is asked and answers.</description>
+        <in-parameters>
+            <parameter name="facilityId"><description>For a warehouse: this facility, not the one the user chose.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="readings" type="List"><description>Maps of key, label, state (ok, zero or missing), value, late, unit, note,
+                asOf, screen (a path under the apps root) and parameters. The note of a missing one says what the user has to choose, and its
+                screen is where.</description></parameter>
+            <parameter name="refreshSeconds" type="Integer"/>
+        </out-parameters>
+    </service>
+    <service verb="get" noun="CommonsTasks" allow-remote="false" authz-action="view">
+        <description>The user's tasks overdue and due today.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('commons.door.tasks', context))</script></actions>
+    </service>
+    <service verb="get" noun="CommsInbox" allow-remote="false" authz-action="view">
+        <description>The user's unread mail and internal messages in the Inbox.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('comms.door.inbox', context))</script></actions>
+    </service>
+    <service verb="get" noun="CommsVoicemail" allow-remote="false" authz-action="view">
+        <description>The user's unheard voicemail; nothing for one without a voicemail box.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('comms.door.voicemail', context))</script></actions>
+    </service>
+    <service verb="get" noun="CommerceOrders" allow-remote="false" authz-action="view">
+        <description>The placed orders that wait for an approval in the user's stores, whoever's they are.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('commerce.door.orders', context))</script></actions>
+    </service>
+    <service verb="get" noun="AccountingBills" allow-remote="false" authz-action="view">
+        <description>The bills of the user's organization that await approval, for one who may approve them.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('accounting.door.bills', context))</script></actions>
+    </service>
+    <service verb="get" noun="SalesOpportunities" allow-remote="false" authz-action="view">
+        <description>The user's own open opportunities.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('sales.door.opportunities', context))</script></actions>
+    </service>
+    <service verb="get" noun="SalesQuotes" allow-remote="false" authz-action="view">
+        <description>The user's own open quotes.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('sales.door.quotes', context))</script></actions>
+    </service>
+    <service verb="get" noun="SalesOrders" allow-remote="false" authz-action="view">
+        <description>The user's own orders that await approval or are held.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('sales.door.orders', context))</script></actions>
+    </service>
+    <service verb="get" noun="MarketingApprovals" allow-remote="false" authz-action="view">
+        <description>The user's unread approvals of Marketing.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('marketing.door.approvals', context))</script></actions>
+    </service>
+    <service verb="get" noun="CustomerServiceCases" allow-remote="false" authz-action="view">
+        <description>The open and paused cases assigned to the user.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('customerservice.door.cases', context))</script></actions>
+    </service>
+    <service verb="get" noun="PurchasingApprovals" allow-remote="false" authz-action="view">
+        <description>The user's unread approvals of Purchasing.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('purchasing.door.approvals', context))</script></actions>
+    </service>
+    <service verb="get" noun="PurchasingRequests" allow-remote="false" authz-action="view">
+        <description>The user's open purchase requests and, for a buyer, those of their organizations that await sourcing.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('purchasing.door.requests', context))</script></actions>
+    </service>
+    <service verb="get" noun="WarehousePicks" allow-remote="false" authz-action="view">
+        <description>The open picklists of the facility assigned to the user.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('warehouse.door.picks', context))</script></actions>
+    </service>
+    <service verb="get" noun="WarehouseInspections" allow-remote="false" authz-action="view">
+        <description>The open inspections of the facility assigned to the user.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('warehouse.door.inspections', context))</script></actions>
+    </service>
+    <service verb="get" noun="WarehouseCounts" allow-remote="false" authz-action="view">
+        <description>The open counts of the facility assigned to the user.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('warehouse.door.counts', context))</script></actions>
+    </service>
+    <service verb="get" noun="ManufacturingOrders" allow-remote="false" authz-action="view">
+        <description>The open work orders the user is assigned to, or to an operation of.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('manufacturing.door.orders', context))</script></actions>
+    </service>
+    <service verb="get" noun="MaintenanceOrders" allow-remote="false" authz-action="view">
+        <description>The open maintenance work orders assigned to the user.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('maintenance.door.orders', context))</script></actions>
+    </service>
+    <service verb="get" noun="PeopleDecisions" allow-remote="false" authz-action="view">
+        <description>The requests of people the user may decide now, as My team lists them.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('people.door.decisions', context))</script></actions>
+    </service>
+    <service verb="get" noun="PeopleApprovals" allow-remote="false" authz-action="view">
+        <description>The unread approvals of People of a user who decides and has no My team.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('people.door.approvals', context))</script></actions>
+    </service>
+    <service verb="get" noun="ProjectsItems" allow-remote="false" authz-action="view">
+        <description>The open work items assigned to the user.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('projects.door.items', context))</script></actions>
+    </service>
+    <service verb="get" noun="ProjectsReviews" allow-remote="false" authz-action="view">
+        <description>The reviews of merge requests the user was asked for and has not given.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('projects.door.reviews', context))</script></actions>
+    </service>
+    <service verb="get" noun="ProjectsWeeks" allow-remote="false" authz-action="view">
+        <description>The submitted weeks the user may approve.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('projects.door.weeks', context))</script></actions>
+    </service>
+    <service verb="get" noun="AdminChecks" allow-remote="false" authz-action="view">
+        <description>The readiness checks the user may read that are not ready.</description>
+        <implements service="ironstone.three.DoorSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/DoorSources.js').read('admin.door.checks', context))</script></actions>
+    </service>
+</services>

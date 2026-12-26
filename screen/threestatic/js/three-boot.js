@@ -28,8 +28,8 @@
     }
     if (!moqui || !settings || !settings.world) return
 
-    // the town's own page; any other screen under /village is framed over it, as an app's is
-    const TOWN = /^\/q?apps\/village(\/Spike)?\/?$/
+    // the town's own page; any other screen under /village, the map it opens on among them, is framed over it, as an app's is
+    const TOWN = /^\/q?apps\/village\/Spike\/?$/
     const KEY = typeof moqui.scopedKey === "function" ? moqui.scopedKey("three.village") : "three.village"
     const store = {
         read() {

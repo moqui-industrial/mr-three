@@ -1,0 +1,105 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+/* The town's map (screen/village/Map.qvue): names on ink and limewash over the drawing, the card with the search, the zoom. Sizes of
+   text are in rem, so they grow with the person's own; the places are worked out from the sizes the names then have. */
+.m-town-map { --m-town-paper:#fdf8ea; --m-town-ink:#22332f; --m-town-soft:#50635d; --m-town-line:rgba(34,51,47,.22); --m-town-shade:rgba(30,38,30,.28);
+    --m-town-straw:#f0c869; --m-town-ground:#a0b174; --m-town-halo:rgba(253,248,234,.72);
+    position:relative; overflow:hidden; margin:-8px -8px 0; background:var(--m-town-ground); color:var(--m-town-ink); }
+.body--dark .m-town-map { --m-town-paper:#1f2b29; --m-town-ink:#f3ead6; --m-town-soft:#b9c3b6; --m-town-line:rgba(243,234,214,.24); --m-town-shade:rgba(0,0,0,.5);
+    --m-town-straw:#e3b95a; --m-town-ground:#525f4a; --m-town-halo:rgba(24,32,30,.7); }
+.m-town-message { display:grid; place-items:center; align-content:center; height:100%; gap:8px; }
+.m-town-message p { margin:0; padding:4px 12px; border-radius:6px; background:var(--m-town-paper); }
+.m-town-pane { position:absolute; inset:0; z-index:0; }
+/* the ring lies over the drawing, in two tones that show on grass, stone and water */
+.m-town-pane:has(> .m-pan-zoom:focus-visible)::after { content:""; position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 0 3px var(--m-town-ink), inset 0 0 0 5px var(--m-town-paper); }
+.m-town-pane.is-over-house .m-pan-zoom { cursor:pointer; }
+
+/* a name keeps its size: the layer's scale is taken back */
+.m-town-names { position:absolute; left:0; top:0; width:0; height:0; visibility:hidden; }
+.m-town-names.is-placed { visibility:visible; }
+.m-town-names > * { position:absolute; width:max-content; transform:scale(var(--m-town-k)); transform-origin:0 0; white-space:nowrap; user-select:none; -webkit-user-select:none; }
+.m-town-names > .is-before { transform:scale(var(--m-town-k)) translateX(-100%); }
+.m-town-names > .is-out, .m-town-names > .is-small { opacity:0; pointer-events:none; }
+.m-town-district { padding:0 4px; font-size:.8rem; font-weight:600; line-height:1.3; letter-spacing:.14em; text-transform:uppercase; color:var(--m-town-ink); opacity:.86; pointer-events:none;
+    -webkit-text-stroke:4px var(--m-town-halo); paint-order:stroke fill; }
+.m-town-house { display:flex; align-items:center; border:1px solid var(--m-town-line); border-radius:8px; background:var(--m-town-paper); box-shadow:0 1px 4px var(--m-town-shade); }
+.m-town-name { display:flex; align-items:center; gap:6px; padding:3px 8px 4px; border:0; border-radius:7px; background:none; color:var(--m-town-ink); font:inherit; line-height:1.22; text-align:left; text-decoration:none !important; cursor:pointer; }
+.m-town-lines { display:flex; flex-direction:column; min-width:0; }
+.m-town-first { font-size:.875rem; font-weight:600; }
+.m-town-second { font-size:.78rem; color:var(--m-town-soft); }
+.is-landmark .m-town-first { font-size:1rem; font-weight:700; }
+.is-landmark.m-town-house { border-color:var(--m-town-ink); }
+.m-town-house.is-asked { z-index:3; opacity:1; pointer-events:auto; border-color:var(--m-town-ink); box-shadow:0 0 0 1px var(--m-town-ink), 0 4px 14px var(--m-town-shade); }
+.m-town-house.is-dim:not(.is-asked), .m-town-dot.is-dim { opacity:.28; }
+.m-town-house.is-out.is-dim:not(.is-asked), .m-town-house.is-small.is-dim:not(.is-asked) { opacity:0; }
+.m-town-name:focus-visible, .m-town-basket:focus-visible, .m-town-tool:focus-visible { outline:3px solid var(--q-primary); outline-offset:1px; }
+
+/* a closed house is quiet: no card, its shutters closed; asked for, it says what it is */
+.m-town-house.is-shut { border-color:transparent; background:none; box-shadow:none; }
+.is-shut > .m-town-name { gap:4px; padding:1px 4px; cursor:default; }
+.is-shut:not(.is-asked) > .m-town-name { -webkit-text-stroke:3px var(--m-town-halo); paint-order:stroke fill; }
+.is-shut .m-town-first { font-size:.8rem; font-weight:500; }
+.is-shut .m-town-second { font-size:.74rem; color:inherit; }
+.m-town-shut { display:none; font-size:.78rem; }
+.m-town-house.is-shut.is-asked { border-color:var(--m-town-line); background:var(--m-town-paper); box-shadow:0 2px 10px var(--m-town-shade); }
+.is-shut.is-asked .m-town-shut { display:block; }
+.m-town-shutters { flex:none; width:.9rem; height:.9rem; fill:var(--m-town-halo); stroke:currentColor; stroke-width:1.2; opacity:.8; }
+
+.m-town-basket { display:inline-flex; align-items:center; gap:4px; min-width:1.5rem; height:1.5rem; padding:0 7px 0 5px; border:0; border-radius:.75rem; background:var(--m-town-straw); color:#22302c !important;
+    font:700 .84rem/1 var(--m-font-body, sans-serif); font-variant-numeric:tabular-nums; text-decoration:none !important; cursor:pointer; }
+.m-town-basket:hover { filter:brightness(1.07); }
+.m-town-basket.is-stale { background:repeating-linear-gradient(135deg, var(--m-town-straw) 0 4px, color-mix(in srgb, var(--m-town-straw) 62%, var(--m-town-paper)) 4px 8px); }
+/* on the map it sits on the corner of the name that is away from the house: measured() in Map.qvue keeps this room for it */
+.m-town-house > .m-town-basket { position:absolute; left:calc(100% - 7px); top:-.8rem; justify-content:center; padding:0 6px; box-shadow:0 0 0 1px var(--m-town-ink); }
+.m-town-house > .m-town-basket.is-long { padding:0 3px; font-size:.76rem; }
+.m-town-house.is-before > .m-town-basket { left:auto; right:calc(100% - 7px); }
+.m-town-house > .m-town-basket:is(.is-failed, .is-unchosen) { background:var(--m-town-paper); box-shadow:0 0 0 1px var(--m-town-line); color:var(--m-town-soft) !important; }
+.m-town-wicker { flex:none; width:.95rem; height:.95rem; background:currentColor; mask:var(--m-town-wicker) center / contain no-repeat; -webkit-mask:var(--m-town-wicker) center / contain no-repeat;
+    --m-town-wicker:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 7.4C3.6 4.2 5.5 2 8 2s4.4 2.2 4.6 5.4' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M1.2 7h13.6v1.7H1.2zM2.3 9.7h11.4l-.35 1.7H2.65zM2.9 12.4h10.2l-.3 1.6H3.2z'/%3E%3C/svg%3E"); }
+.m-town-count { color:var(--m-text) !important; font-weight:700; font-variant-numeric:tabular-nums; }
+
+/* what is left of a name that has no room */
+.m-town-names > .m-town-dot { z-index:1; width:12px; height:12px; margin:0; border:2px solid var(--m-town-ink); border-radius:50%; background:var(--m-town-paper); pointer-events:none;
+    transform:scale(var(--m-town-k)) translate(-50%, -50%); }
+.m-town-names > .m-town-dot.is-shut { width:8px; height:8px; border-width:1px; opacity:.6; }
+.m-town-names > .m-town-dot.is-waiting { display:grid; place-items:center; width:max-content; min-width:1.5rem; height:1.5rem; padding:0 4px; border-width:1px; border-radius:.75rem; background:var(--m-town-straw); color:#22302c; font-size:.8rem; font-weight:700; line-height:1; }
+
+.m-town-house.is-table { gap:0; }
+.is-table .m-town-name + .m-town-name { border-left:1px solid var(--m-town-line); border-radius:0 7px 7px 0; }
+.is-table .m-town-name { padding-block:6px; }
+
+.m-town-card { position:absolute; z-index:1; left:12px; top:12px; width:min(20.5rem, calc(100% - 24px)); padding:8px 10px 10px; border:1px solid var(--m-town-line); border-radius:12px; background:var(--m-town-paper); box-shadow:0 2px 12px var(--m-town-shade); }
+.m-town-head { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-bottom:6px; }
+.m-town-head h1 { flex:1 1 auto; margin:0; padding-left:2px; font-size:1.3rem; font-weight:700; line-height:1.3; letter-spacing:0; outline:none; }
+.m-town-tool { display:flex; align-items:center; gap:5px; min-height:34px; padding:0 8px; border-radius:8px; color:var(--m-town-ink); font-size:.875rem; text-decoration:none !important; }
+.m-town-tool.is-icon { margin-left:auto; }
+.m-town-tool:hover, .m-town-match.is-picked { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
+.m-town-matches { max-height:min(24rem, 60vh); margin:6px -4px -4px; overflow:auto; }
+.m-town-match { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:42px; padding:4px 8px; border-radius:8px; color:var(--m-town-ink); line-height:1.25; text-decoration:none !important; cursor:pointer; }
+.m-town-match.is-shut { color:var(--m-town-soft); cursor:default; }
+.m-town-match.is-shut .m-town-first { font-weight:500; }
+.m-town-matches p { margin:0; padding:8px; color:var(--m-town-soft); }
+
+.m-town-zoom { position:absolute; right:12px; bottom:12px; display:flex; flex-direction:column; border:1px solid var(--m-town-line); border-radius:10px; background:var(--m-town-paper); box-shadow:0 2px 8px var(--m-town-shade); }
+.m-town-zoom .q-btn { width:40px; height:40px; }
+.m-town-zoom .q-btn + .q-btn { border-top:1px solid var(--m-town-line); }
+/* beside the shell's own button for the layout */
+.m-town-stale { position:absolute; left:44px; bottom:12px; display:flex; align-items:center; gap:6px; max-width:calc(100% - 116px); padding:3px 6px 3px 10px; border:1px solid var(--m-town-line); border-radius:10px; background:var(--m-town-paper); font-size:.84rem; box-shadow:0 2px 8px var(--m-town-shade); }
+.m-town-card .q-field__native, .m-town-card .q-field__prepend { font-size:.95rem; }
+@media (max-width:699.98px) {
+    .m-town-first, .is-landmark .m-town-first { font-size:.84rem; } .m-town-second { font-size:.74rem; } .m-town-name { padding:2px 6px 3px; }
+    .is-works .m-town-first { max-width:7rem; white-space:normal; }
+    .m-town-card { left:8px; top:8px; width:calc(100% - 16px); padding:4px 8px 8px; } .m-town-head { margin-bottom:2px; } .m-town-zoom { right:8px; bottom:8px; } .m-town-zoom .q-btn { width:44px; height:44px; } .m-town-stale { left:8px; bottom:8px; }
+}
+@media (forced-colors:active) { .m-town-house, .m-town-basket, .m-town-dot { border:1px solid CanvasText; } .m-town-wicker { background:CanvasText; } }

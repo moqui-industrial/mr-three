@@ -1,0 +1,8 @@
+<!-- What the village reads of Sales, as Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="sales.door.opportunities" service="ironstone.three.DoorSources.get#SalesOpportunities" screen="Sales/Pipeline/Opportunities" sequence="10"/>
+        <world-source name="sales.door.quotes" service="ironstone.three.DoorSources.get#SalesQuotes" screen="Sales/Quotes/Quotes" sequence="20"/>
+        <world-source name="sales.door.orders" service="ironstone.three.DoorSources.get#SalesOrders" screen="Sales/Orders/Orders" sequence="30"/>
+    </shell-providers>
+</screen-extend>

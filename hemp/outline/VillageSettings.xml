@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<screen-outline title="Way into the village and its settings" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>The village is one application among the others, for those who may enter it; nobody else finds a trace of
+        it. Whoever does not care for it leaves it closed and loses nothing. What a user chooses here holds for that user
+        alone.</description>
+    <link type="implements" artifact="screen:component://mr-three/screen/village/Settings.xml"/>
+    <link type="implements" artifact="screen-extend:component://mr-three/screen-extend/webroot/screen/webroot/apps/AppList.xml"/>
+    <link type="implements" artifact="screen:component://mr-three/screen/village.xml"/>
+    <link type="code" file="script/Entry.js"/>
+    <section id="s4way" title="Way in">
+        <element id="e1app" kind="link" label="Village">
+            <shows>in the list of applications, in the account menu and in the search of commands, only to who may enter;
+                the search also knows each application that is open to the user by the name of its house</shows>
+            <response>the map opens; from the name of a house, its application</response>
+            <link type="designs" ref="story/LetPeopleIn#aed6u"/>
+            <link type="designs" ref="story/LetPeopleIn#al536"/>
+            <link type="designs" ref="story/GoToWork#a2g9p"/>
+        </element>
+    </section>
+    <section id="s8set" title="Settings">
+        <element id="e3nms" kind="field" label="Name a house by">
+            <shows>both names, its trade or its application, each with an example</shows>
+            <interaction>one is chosen and saved</interaction>
+            <response>the map and the directory name the houses so; the search finds both names all the same</response>
+            <link type="designs" ref="story/GoToWork#a4rbf"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveNames:post"/>
+        </element>
+        <element id="e7str" kind="field" label="Start in the village">
+            <interaction>switched on or off, and saved</interaction>
+            <response>the applications open in the village, or again as they did for everyone; another start the user chose
+                elsewhere stays</response>
+            <link type="designs" ref="story/GoToWork#a2g9p"/>
+            <link type="designs" ref="story/GoToWork#ahn1x"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveStart:post"/>
+        </element>
+    </section>
+</screen-outline>

@@ -1,0 +1,82 @@
+// The town as the server knows it: its layout, read from the world's own file, and what a browser, the directory and a basket need
+// of it for the user. The layout is the only place where a house or a street is written, and it is sent through the village's
+// transitions only, so nobody reads it as a file.
+// hemp: mr-three:outline/TownDirectory
+const WORLD = "millrace"
+const LAYOUT = "component://mr-three/mod/millrace/world/exterior.json"
+const PALETTE = "component://mr-three/screen/threestatic/kits/palette.json"
+const VILLAGE = "component://mr-three/screen/village.xml"
+/** The app at the map table by the gate; it has no house. */
+const MAPS = "maps"
+
+const L = text => (text ? ec.l10n.localize(text) : text)
+
+// a JSON file, parsed once and kept until the file changes
+function kept(location) {
+    const file = ec.resource.getLocationReference(location),
+        stamp = `${file.lastModified} ${file.size}`,
+        cache = ec.cache.getCache("mr-three.world"),
+        found = cache.get(location)
+    if (found?.stamp === stamp) return found
+    const text = file.getText(),
+        made = {stamp, hash: ec.resource.digestText(text), json: JSON.parse(text)}
+    cache.put(location, made)
+    return made
+}
+
+/** The layout as it is written, for the server: exterior.json parsed. */
+const layout = () => kept(LAYOUT).json
+
+/** How the user wants houses named: both, trade or app (Settings). */
+function names() {
+    const chosen = ec.user.getPreference("THREE_NAMES")
+    return ["trade", "app"].includes(chosen) ? chosen : "both"
+}
+
+/** A house's name as one text; one with no app has only its own. */
+const nameOf = ({title, appTitle}, how = "both") =>
+    !appTitle || how === "trade" ? title : how === "app" ? appTitle : `${title} · ${appTitle}`
+
+/** What a browser needs of the town for the user, in the user's language; sri is the calling screen's. */
+function view(sri) {
+    const doors = ec.resource.script("component://mr-three/script/Doors.js"),
+        file = kept(LAYOUT),
+        palette = kept(PALETTE),
+        apps = doors.apps(sri)
+    const houses = file.json.houses.map(({number, id, title, district, app}) => {
+        const {door, appTitle} = doors.door(app, apps)
+        if (door === "garden") return {id, number, district, door}
+        const house = {id, number, title: L(title), district, door}
+        if (appTitle) house.appTitle = appTitle
+        if (door === "open") house.path = app
+        return house
+    })
+    const gardens = new Set(houses.filter(({door}) => door === "garden").map(({id}) => id)),
+        housed = new Set(file.json.houses.map(({app}) => app).filter(Boolean))
+    // the layout itself in the user's language. A garden keeps the lot alone: its id, number, place, size and district, which are the same
+    // in every installation and so do not say whether an app is there
+    const plan = {...file.json}
+    for (const [list, items] of Object.entries(plan))
+        if (Array.isArray(items)) plan[list] = items.map(item => (item?.title ? {...item, title: L(item.title)} : item))
+    plan.houses = plan.houses.map(house => {
+        if (!gardens.has(house.id)) return house
+        const {title, app, component, emblem, landmark, build, ahead, ...lot} = house
+        return lot
+    })
+    return {
+        world: WORLD,
+        title: L(file.json.title),
+        version: ec.resource.digestText(file.hash + palette.hash).slice(0, 12),
+        layout: plan,
+        roles: palette.json.roles,
+        names: names(),
+        districts: file.json.districts.map(({id, title}) => ({id, title: L(title)})),
+        houses,
+        mapsPath: apps.open.has(MAPS) ? MAPS : null,
+        otherApps: Array.from(apps.open.values())
+            .filter(item => !housed.has(item.name) && item.name !== MAPS && item.location !== VILLAGE)
+            .map(item => ({title: doors.titleOf(item), path: String(item.name)}))
+    }
+}
+
+;({layout, view, names, nameOf})

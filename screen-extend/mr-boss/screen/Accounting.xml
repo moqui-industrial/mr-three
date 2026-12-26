@@ -1,0 +1,6 @@
+<!-- What the village reads of Accounting, as Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="accounting.door.bills" service="ironstone.three.DoorSources.get#AccountingBills" screen="Accounting/Payables/Bills" sequence="10"/>
+    </shell-providers>
+</screen-extend>

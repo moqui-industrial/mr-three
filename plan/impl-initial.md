@@ -130,7 +130,7 @@ Q3, Q4 and Q7 to Q10 can wait for later phases ([§9](#9-decisions-and-open-ques
 | --- | --- | --- | --- | --- | --- |
 | P0 Spike | Yes or no on every unproven point; the art route chosen from a picture | before T0 | mr-three, mr-moqui (N3, N14, N16, N19) | M | Built and measured on the Mac on December 26, 2026 ([results](#p0-results)); the art route is chosen, Linux and Android wait for another machine |
 | P1 Foundation | The component, library build, `m-three-view`, box type viewer | T0, part of T2 | mr-three | M | Built on December 26, 2026 ([what was built](#p1--foundation)) |
-| P2 The town on paper | Exterior layout, map mode, directory, doors, the world grant, the access gate, the seven baskets that are ready | part of T1 | mr-three | L | |
+| P2 The town on paper | Exterior layout, map mode, directory, doors, the world grant, the access gate, the seven baskets that are ready | part of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p2--the-town-on-paper)); the generated plan waits for your approval |
 | P3 The town | World mode, houses, camera, figure, first HUD | rest of T1 | mr-three | L | |
 | P4 Viewers | Warehouse racks, product size, packing | rest of T2 | mr-three | M | |
 | P5 Three rooms | Receiving barn, counting house, proof yard; the station card; the other baskets | first half of T3 | mr-three; mr-boss, mr-mantle, mr-moqui (N17) | L | |
@@ -434,6 +434,23 @@ The names test (B14) uses only the existing drawing, so it runs before the layou
 **Usable when:** a user opens any of their apps from the map in one click; each basket opens exactly the rows it
 counted; a building that is not theirs is shuttered and says only that it is not open to them, naming nobody; a user
 without the grant sees nothing of it; and all of it works in the terminal.
+
+**Built, December 26, 2026.** The walk above is `test/acceptance/client/VillageVisit.spec.js`, and that each basket counts
+its list is `test/acceptance/BasketLists.spec.js`.
+
+- The town is one file, `mod/millrace/world/exterior.json`, with its check in `js/pure/layout.mjs`. The map and the atlas's
+  plan are drawn from it by the same module, and `build/plan.mjs` writes the plan. The trial walk still has its own.
+- All 14 buildings that can have a basket have one, not only the seven. An answer is kept on the server for the source's own
+  time, 60 seconds or more, and says when it was counted.
+- **What waits never moves a name.** Every open house has room kept for its number, and the places of the names do not
+  depend on the answer. Where a name has no room its house shows the number, or a dot. So a house with a basket stays by its
+  number, not by its name as first meant.
+- Names of open houses come before those of closed ones, and a closed house's name stands by its own house or is left
+  out. An open one may cover a closed door, never an open one.
+- An installation can hide the houses of apps that are not open to a user: `three@locked-doors`.
+- **Open:** your approval of the plan, its landmarks and its district names; the names test (B14); the ten timed tasks (B3).
+  In one run in a debug build the map came as fast as the App List, not faster.
+- **Not tried:** another browser than Chromium, a touch screen, a screen reader that speaks, translated texts.
 
 ### P3 — The town
 

@@ -1,0 +1,267 @@
+// The baskets at the doors (get#Baskets, DoorSources.js): what a parcel says waits is the number of rows of the list it opens, asked
+// for by that list's own service, in its app, with the parameters the parcel gives; each person is shown the parcels that are
+// theirs and nothing of another; an answer is kept for one person and for as long as what it was counted by holds; and a source
+// that fails is said to have failed while the others answer. Each person's baskets are read once. Every parcel there is, for people
+// who have work in every app, is the acceptance spec BasketLists.
+// Run: ./moq test mr-three --spec Baskets
+const {FACILITY, call, inside, readBaskets, parcelsOf, count, store, accountOf, notify, write, join, giveRetailWork} =
+    ec.resource.script("component://mr-three/test/BasketsLib.js")
+/** A group that may do nothing yet. */
+const CLERKS = "THREE_SPEC_CLERKS"
+const doors = ec.resource.script("component://mr-three/service/ironstone/three/DoorSources.js")
+/** Each in the demo's groups and these: a picker of Retail who has a hand in more of it, a service agent who may ask for a purchase, an
+ *  approver of bills who is HR and picks too, a clerk of bills, who approves none, and one who works in one of the stores only. */
+const PEOPLE = {
+    "warehouse.pick": ["BOSS_WAREHOUSE_INSPECT", "BOSS_WAREHOUSE_COUNT", "BOSS_PURCHASING", "BOSS_PURCHASING_BUYER"],
+    "customerservice.agent": ["BOSS_PURCHASING", "BOSS_PURCHASING_REQUESTER"],
+    "finance.approve": ["BOSS_PEOPLE", "BOSS_PEOPLE_HR", "BOSS_WAREHOUSE", "BOSS_WAREHOUSE_PICK"],
+    "finance.ap": [CLERKS],
+    "commerce.storestaff": []
+}
+/** Let a party work in an organization. */
+const employ = (partyId, toPartyId) =>
+    store("mantle.party.PartyRelationship", {
+        relationshipTypeEnumId: "PrtAgent",
+        fromPartyId: partyId,
+        toPartyId,
+        toRoleTypeId: "OrgInternal",
+        fromDate: ec.user.nowTimestamp
+    })
+/** Give a group a permission. */
+const grant = (userGroupId, userPermissionId) =>
+    store("moqui.security.UserGroupPermission", {userGroupId, userPermissionId, fromDate: ec.user.nowTimestamp})
+
+spec({
+    setupSpec() {
+        login("john.doe")
+        ec.artifactExecution.disableAuthz()
+        store("moqui.security.UserGroup", {userGroupId: CLERKS, description: "Spec"})
+        join(PEOPLE)
+        giveRetailWork("BOSS_WH_PICK")
+        // one more to approve, in a store of the other organization
+        store("mantle.order.OrderHeader", {
+            orderId: "BOSS_CS_SO_OTHER",
+            productStoreId: "BOSS_COM_DIGITAL",
+            statusId: "OrderPlaced"
+        })
+        write("customerservice.agent")
+        // the last is not People's to list
+        notify("finance.approve", "PeopleLeaveApproval", "PayrollRunApproval", "PurchaseOrderApproval")
+    },
+    cleanupSpec() {
+        login("john.doe")
+    }
+})
+
+feature("a parcel's number is the rows of the list it opens, and each person has the parcels that are theirs", {
+    when() {
+        const seen = {},
+            counted = {}
+        for (const username of Object.keys(PEOPLE)) {
+            login(username)
+            seen[username] = readBaskets(username === "finance.approve" ? "THREE_SPEC_NONE" : FACILITY)
+            count(counted, parcelsOf(seen[username]))
+        }
+        const basket = (username, name) => seen[username].find(({house}) => house === name)
+        return {
+            counted,
+            shown: Object.fromEntries(
+                Object.entries(seen).map(([username, baskets]) => [
+                    username,
+                    parcelsOf(baskets)
+                        .map(({key}) => key)
+                        .filter(key => !/^comm(on)?s\./.test(key))
+                        .sort()
+                ])
+            ),
+            houses: seen["customerservice.agent"].map(({house}) => house).sort(),
+            clock: basket("warehouse.pick", "clockhouse"),
+            picker: basket("warehouse.pick", "barn"),
+            barn: basket("finance.approve", "barn"),
+            scales: basket("customerservice.agent", "scales")
+        }
+    },
+    then({counted, shown, houses, clock, picker, barn, scales}) {
+        Object.entries(counted).filter(([, {value, rows}]) => value !== rows) == []
+        // none of them has tasks, which is said too
+        Object.entries(counted)
+            .filter(([, {rows}]) => !rows)
+            .map(([key]) => key) == ["commons.tasks.overdue", "commons.tasks.today"]
+        clock.state == "zero"
+        clock.count == 0
+        clock.refreshSeconds == 60
+        // beside everyone's tasks and Inbox. To source requests is a buyer's work and to approve bills an approver's, and
+        // nothing says that there is more
+        shown["warehouse.pick"] ==
+            [
+                "purchasing.requests.mine",
+                "purchasing.requests.sourcing",
+                "warehouse.counts.mine",
+                "warehouse.inspections.mine",
+                "warehouse.picks.mine"
+            ]
+        shown["customerservice.agent"] == ["customerservice.cases.mine", "purchasing.requests.mine"]
+        shown["finance.approve"] == ["accounting.bills.review", "people.approvals", "warehouse.picks.mine"]
+        shown["finance.ap"] == []
+        shown["commerce.storestaff"] == ["commerce.orders.toApprove"]
+        houses == ["clockhouse", "mending", "postloft", "scales"]
+        // of the two that wait, the one of their store
+        counted["commerce.orders.toApprove"].value == 1
+        counted["comms.inbox.unread"].value == 1
+        // a basket is the sum of its parcels, and is asked for again after its sources' own time
+        picker.state == "ok"
+        picker.count == 3
+        picker.parcels[0].note == "Biziwork Retail Warehouse"
+        scales.refreshSeconds == 300
+        // a facility that is not theirs is none
+        barn.state == "missing"
+        barn.count == 0
+        barn.parcels.map(({key, label, state, value, note}) => [key, label, state, value, note]) ==
+            [["warehouse.picks.mine", "Picklists assigned to you", "missing", null, "Choose a facility"]]
+    }
+})
+
+feature("an answer is kept for one person, for what they see and what they may do", {
+    when() {
+        const picks = "warehouse.door.picks"
+        // two people of one organization, in no group
+        const [first, second] = ["three.spec.first", "three.spec.second"].map(username => {
+            const {partyId} = store("mantle.party.Party", {partyTypeEnumId: "PtyPerson"})
+            employ(partyId, "ORG_ZIZI_RETAIL")
+            const {userId} = store("moqui.security.UserAccount", {username, partyId})
+            return {username, userId, partyId}
+        })
+        // each changes one thing of what an answer is kept by
+        const keys = [
+            () => ec.user.internalLoginUser(first.username),
+            () => ec.user.internalLoginUser(second.username),
+            () => ec.user.setPreference("FacilityActive", FACILITY),
+            () => ec.user.setPreference("ACTIVE_ORGANIZATION", "ORG_ZIZI_RETAIL"),
+            () => ec.user.setLocale("fr"),
+            () => ec.user.setTimeZone("Asia/Tokyo"),
+            () =>
+                store("moqui.security.UserGroupMember", {
+                    userGroupId: CLERKS,
+                    userId: second.userId,
+                    fromDate: ec.user.nowTimestamp
+                }),
+            () => grant(CLERKS, "SALES_APPROVE"),
+            () => employ(second.partyId, "ORG_ZIZI_SERVICES")
+        ].map(change => {
+            change()
+            return doors.keyOf(picks)
+        })
+        const orders = "sales.door.orders",
+            asked = {facilityId: "BOSS_WH_RETURNS"}
+        const same = [
+            [doors.keyOf(picks), keys[keys.length - 1]],
+            [doors.keyOf(orders, asked), doors.keyOf(orders)]
+        ]
+        keys.push(doors.keyOf(picks, asked), doors.keyOf(orders))
+        // one the shell tells of, and sessions that may do less than the person: their agent's, and by an access token
+        const none = [
+            doors.keyOf("commons.door.tasks"),
+            withWithheld({permissions: ["PURCHASE_REQUEST_CREATE"]}, () => doors.keyOf(picks))
+        ]
+        const {accessToken} = call("org.moqui.impl.UserServices.create#UserAccessToken", {description: "Spec"})
+        ec.user.logoutUser()
+        const signedIn = ec.user.loginUserKey(accessToken, "git")
+        none.push(doors.keyOf(picks))
+        return {keys, same, none, signedIn}
+    },
+    then({keys, same, none, signedIn}) {
+        keys.every(key => /^[0-9a-f]{64}$/.test(key))
+        new Set(keys).size == 11
+        same.filter(([key, other]) => key !== other) == []
+        signedIn
+        none == [null, null, null]
+    }
+})
+
+feature("an answer is given again until its time is over, and not once the right it was counted by has ended", {
+    when() {
+        const start = Number(ec.user.nowTimestamp),
+            at = seconds => ec.user.setEffectiveTime(start + seconds * 1000),
+            // each parcel's state, and how many seconds after the start it was counted
+            bills = () =>
+                inside("component://mr-boss/screen/Accounting.xml", () => doors.read("accounting.door.bills", {}).readings).map(
+                    ({state, asOf}) => [state, (Date.parse(asOf) - start) / 1000]
+                )
+        at(0)
+        login("finance.ap")
+        const {userGroupPermissionId} = grant(CLERKS, "INVOICE_APPROVE")
+        const read = [0, 59, 60].map(seconds => {
+            at(seconds)
+            return bills()
+        })
+        // in two organizations, with none of them chosen
+        const {partyRelationshipId} = employ(ec.user.userAccount.partyId, "ORG_ZIZI_SERVICES")
+        read.push(bills())
+        store("mantle.party.PartyRelationship", {partyRelationshipId, thruDate: ec.user.nowTimestamp})
+        store("moqui.security.UserGroupPermission", {userGroupPermissionId, thruDate: ec.user.nowTimestamp})
+        read.push(bills())
+        return {read}
+    },
+    then({read}) {
+        read == [[["ok", 0]], [["ok", 0]], [["ok", 60]], [["missing", 60]], []]
+    }
+})
+
+feature(
+    "notices are nobody's who may not approve, though their list opens to an administrator, nor theirs who decide in My team",
+    {
+        when() {
+            const notices = (username, name) => {
+                login(username)
+                return doors.read(name, {}).readings.map(({key, state}) => [key, state])
+            }
+            return {
+                clerk: notices("finance.ap", "marketing.door.approvals"),
+                manager: notices("people.manager", "people.door.approvals"),
+                hr: notices("finance.approve", "people.door.approvals")
+            }
+        },
+        then({clerk, manager, hr}) {
+            clerk == []
+            manager == []
+            hr == [["people.approvals", "ok"]]
+        }
+    }
+)
+
+feature("a source that fails is said to have failed, by the names of its parcels, and the others answer", {
+    when() {
+        // the framework names a source that failed (call#Providers, failedParts), and tells nothing else of it
+        const answers = {"warehouse.door.picks": null, "warehouse.door.counts": [{key: "counts", state: "ok", value: 2}]},
+            services = {
+                "get#Providers": () => ({
+                    providerList: Object.keys(answers).map(sourceId => ({sourceId, app: "Warehouse"}))
+                }),
+                "call#Providers": ({sourceId}) =>
+                    answers[sourceId]
+                        ? {results: [{readings: answers[sourceId], refreshSeconds: 60}]}
+                        : {failedParts: [{sourceId}]}
+            }
+        const module = ec.resource.getLocationText("component://mr-three/service/ironstone/three/Space.js", false)
+        const {baskets} = runInContext(module, {
+            ec: {
+                message: {messageInfos: []},
+                resource: {
+                    script: location =>
+                        location.endsWith("/ScriptLib.js")
+                            ? {checkedCall: (name, parameters) => services[name.split(".").pop()](parameters)}
+                            : ec.resource.script(location)
+                }
+            }
+        })
+        return {baskets: baskets({}).map(({house, state, count, parcels}) => [house, state, count, parcels])}
+    },
+    then({baskets}) {
+        baskets.map(([house, state, count]) => [house, state, count]) == [["barn", "ok", 2]]
+        baskets[0][3].map(({key, label, state, value}) => [key, label, state, value]) ==
+            [
+                ["warehouse.picks.mine", "Picklists assigned to you", "failed", null],
+                ["counts", null, "ok", 2]
+            ]
+    }
+})

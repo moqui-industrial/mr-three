@@ -1,0 +1,6 @@
+<!-- What the village reads of Maintenance, as Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="maintenance.door.orders" service="ironstone.three.DoorSources.get#MaintenanceOrders" screen="Maintenance/WorkOrders/Find" sequence="10"/>
+    </shell-providers>
+</screen-extend>

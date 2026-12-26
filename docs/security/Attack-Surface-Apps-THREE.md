@@ -8,24 +8,69 @@ THREE draws a town behind the application shell and reads what a building shows 
 
 | Path | Screen | Who |
 | --- | --- | --- |
-| `/qapps/village`, `/apps/village` | `screen/village.xml` | A user with a grant on the artifact group `THREE_WORLD`: the groups `THREE_WORLD_USERS` and `ADMIN` (`data/ThreeSetupData.xml`) |
+| `/qapps/village`, `/apps/village` | `screen/village.xml` | Staff who may enter the village ([Who may enter](#who-may-enter)) |
 | `/threestatic` | `screen/threestatic.xml` | Anyone (`anonymous-view`): scripts, styles, the 3D library and the art kits (`.glb`). No data |
 
 `screen-extend/webroot/screen/webroot/qapps.xml` adds to the shell's page, and never to a page of the password vault:
 
 - for every signed-in user, `threestatic/js/three-view.js`, which registers the component `m-three-view`, and the setting `three`: `base`, where the engine's files are (a path of this origin), and `world`, whether this user may enter the village. Neither says anything of an app;
-- for a user with the permission `THREE_WORLD_ENTER` only, the town's boot script and its styles.
+- for a user who may enter the village only, the town's boot script and its styles.
+
+As for every app, `/qapps/village` itself answers any signed-in user with the shell's page, and what the village shows is asked for under `/apps/village`, where the rules below hold. For a user who may not enter, that page has nothing of the village.
+
+## Who may enter
+
+A user needs both of these, and the root screen refuses anyone else (403) before a screen or a transition under it runs:
+
+- the grant on the artifact group `THREE_WORLD`, which the groups `THREE_WORLD_USERS` and `ADMIN` have (`data/ThreeSetupData.xml`);
+- a yes of `script/Entry.js`, which asks for the permission `THREE_WORLD_ENTER` and for staff: a member of an organization of the installation, or an administrator. A user with the permission `EXTERNAL_USER` or `PROJECT_CLIENT` is refused, and so is an account without an organization, as the public site makes them, even in a group that has the grant.
+
+The same script decides whether the village is in the menu, whether the shell's page has its script, and whether its services answer, so none of them says more than another. `test/Village.spec.js` asks every screen and transition as each kind of user.
+
+The group `THREE_WORLD_USERS` has a row in the capability registry, which describes it in Admin › Access as for staff only (`data/ThreeSetupInitialData.xml`). Its grant has the filter set `MANTLE_USER_ORG`, and that of `ADMIN` has `MANTLE_ACTIVE_ORG`: the village reads no app's records itself, and a service that came to do so would be bound to the user's organizations.
 
 ## What the village reads
 
 | Way | What it answers | Rule |
 | --- | --- | --- |
-| `/apps/village/Spike/readings` GET, read only | `ironstone.three.SpaceServices.get#Readings`: each app's readings, counts with a link and no record | The grant above and `THREE_WORLD_ENTER`. The service reads nothing itself: it calls the framework's `ShellServices.call#Providers` with the hook `world-source` |
-| `screen-extend/mr-boss/screen/Warehouse.xml`, the source `warehouse.queues` | `ironstone.three.WarehouseSources.get#Queues` (`allow-remote="false"`): the receiving counts of the user's selected facility | Runs as the Warehouse app in the frame of `Warehouse/Home`, with that app's grant and entity filters. A user who may not view that screen does not get the source at all |
+| `/apps/village/Map/town` GET, read only | `script/Town.js`: the town's plan, the texts of the page, and for each house its door, and for an open one its path | [What a door says](#what-a-door-says). No record of an app |
+| `/apps/village/Map/baskets` GET, read only | `ironstone.three.SpaceServices.get#Baskets`: for each house what waits, as numbers, each with the list it opens. It takes one parameter, `facilityId` | As `get#Readings` below, of the sources named `<app>.door.<what>`. Some answers are [kept for a while](#what-is-kept) |
+| `/apps/village/Directory` | The two above as a list; the parameters `townText` and `townWaiting` narrow it | The same. They are compared with names, and reach no query |
+| `/apps/village/Spike/readings` GET, read only | `ironstone.three.SpaceServices.get#Readings`: the readings of the trial walk's scene, counts with a link and no record. They come from the sources that are not at a door, of which there is one: `warehouse.street.sling`, receipts on the way at Warehouse | Who may enter. The service reads nothing itself: it calls the framework's `ShellServices.call#Providers` with the hook `world-source` |
+| `screen-extend/mr-boss/screen/<App>.xml`, the sources of an app | `ironstone.three.DoorSources` and `WarehouseSources` (`allow-remote="false"`): counts made by the services of the app's own lists | Each runs as its app, in the frame of a screen of the app, with that app's grant and entity filters. A user who may not view that screen does not get the source at all |
 
-- The grant hands nothing on: the village's screens and transitions are granted by name with `inheritAuthz` N, so an app's service called from one is refused by the framework (`test/WorldSources.spec.js`).
+- The grant hands nothing on: the village's screens and transitions are granted by name with `inheritAuthz` N, so an app's service called from one is refused by the framework (`test/WorldSources.spec.js`). The village's own services have it Y: `get#Readings` and `get#Baskets`, which read nothing but the sources, and `get#BoxView` ([below](#what-the-viewers-show)).
 - A service that reads an app's data is never a member of `THREE_WORLD`. A grant of its own would stand in for the app's and drop the app's filters.
-- What the browser is sent is what the user may read: there is no "hidden" building or reading in the page. The town's plan, names and art are public files.
+- `facilityId` is the caller's word. Only the sources of Warehouse take it, and they look for it among the facilities Warehouse lets this user choose. One that is not theirs is answered as one that does not exist: as if no facility were chosen, without a number or a name. Without the parameter they count in the facility the user chose in Warehouse.
+- What the browser is sent is what the user may read: there is no "hidden" building or reading in the page. The drawing code and the art are public files.
+
+### What is kept
+
+`DoorSources.js` keeps the counts of some lists in the server's cache `mr-three.doors`, for 60 seconds, for 300 where a count is dear, and for 600 for `admin.door.checks`. What is kept is a parcel as it is sent: its number, texts and the way to its list, and no record.
+
+- The framework decides who may ask before the cache is looked at: a user who may no longer open the source's screen gets nothing that was kept.
+- An answer is kept for one user, and by what it was counted with: the user's organizations and the active one, the facility asked for or chosen, the language, the time zone, the user's groups and the permissions these have. When one of them changes, the list is counted again.
+- What it does not notice is a change of the rows, of the facilities an organization has, or of the grants and filters inside a group. The number can be as old as the time above; the list it opens is always read anew.
+- Nothing is kept for an agent at work or an access token, which may do less than the user, nor of the lists whose changes the shell tells the page of.
+
+### What a door says
+
+`script/Doors.js` works out which apps are open to the user as the App List does, from the menu under `/apps` as that user.
+
+| Door | When | What the browser is sent |
+| --- | --- | --- |
+| Open | The app is in the user's menu | Both names and the path |
+| Shuttered | The app is installed and shown, but not open to this user | Both names. Not why, not which grant, and not who has it |
+| Garden | The app is not installed, or the installation hides it from the menu | Its lot: id, number, place, size and district. No name, no app, no emblem and nothing of how the house is built. The two cases are not told apart |
+
+- To name a shuttered house, the list of apps is read once with authorization off. Its names and titles are used and nothing else, and authorization is on again before anything more runs.
+- So a shuttered house tells staff that an app is installed which they may not open. `<three locked-doors="hide"/>` in the conf (`moqui_conf__three__locked_doors=hide` in the environment) makes each of them a garden.
+- `hide` is what any value but `show` does, so a misspelled one shows no more than was meant.
+- The plan as written (`mod/millrace/world/exterior.json`) is not served: the browser gets it from `Map/town` alone, with the gardens' names, apps, emblems and buildings taken out. A garden's id stays, there and in the plan's walls, views and trade routes. It is the trade name of the house (`counting`), the same in every installation, so it does not say whether the app is there. The drawing code under `/threestatic` is public and names the houses of the trial walk, in every installation alike; it says nothing of what is installed.
+
+## What a user sets
+
+`/apps/village/Settings` has two transitions, `saveNames` and `saveStart`. Both are POST with the session token, and each writes one preference of the user who asks: `THREE_NAMES`, one of three values, and `SHELL_START_APP`, which is set to `village` or cleared. They take no user and no name of a preference.
 
 ## What the viewers show
 
@@ -35,7 +80,7 @@ THREE draws a town behind the application shell and reads what a building shows 
 | --- | --- | --- |
 | `/qapps/Warehouse/Locations/BoxTypes` | The names and sizes of the box types in the screen's own list | The rows the screen has read for this user. The extension finds nothing itself, and adds no transition and no parameter |
 | `FacilityDetail/BoxTypes`, wherever an app mounts it | The same, of the facility's box types | The same. Only the Warehouse app's tab reads rows |
-| `/qapps/village/Viewers` | Fixed sample boxes | A user with a grant on `THREE_WORLD` |
+| `/qapps/village/Viewers` | Fixed sample boxes | Who may enter the village |
 
 - The service is `allow-remote="false"` and reads the units and their conversions only. It has a row of its own in `THREE_WORLD`, since the village's screens hand nothing on. That opens no data: what it answers is made of what its caller gives it.
 - It runs with the grant of the screen that calls it, so a user of Warehouse needs no grant of THREE.

@@ -1,15 +1,27 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- No copyright or license for configuration file, details here are not considered a creative work. -->
 <moqui-conf xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-moqui-conf.xsd">
+    <!-- THREE's settings, each also an environment name (moqui_conf__three__locked_doors). locked-doors is what the village shows of an
+        app that is installed and not open to the user: "show" its house, shuttered and marked "Not open to you", or "hide" it (as any
+        other value does), so that its place is a garden as an app's that is not installed is, and nobody learns from the town that it
+        is there. -->
+    <three locked-doors="show"/>
     <screen-facade>
         <!-- the engine's files (screen/threestatic/: the three.js build, the modules, the styles and the models), sent to anyone
             as every screen's files are: nothing private goes there -->
         <screen location="component://webroot/screen/webroot.xml">
             <subscreens-item name="threestatic" location="component://mr-three/screen/threestatic.xml" menu-include="false"/>
         </screen>
-        <!-- the village (screen/village.xml), out of the menu while it is a spike (plan/impl-initial.md, P0) -->
+        <!-- the village (screen/village.xml), in the menu, and so on the App List, for who may enter it: the grant alone would
+            leave a tile that is then refused -->
         <screen location="component://webroot/screen/webroot/apps.xml">
-            <subscreens-item name="village" menu-title="Village" menu-index="98" menu-include="false" location="component://mr-three/screen/village.xml"/>
+            <subscreens-item name="village" menu-title="Village" menu-index="98" location="component://mr-three/screen/village.xml"
+                    menu-include="ec.resource.script('component://mr-three/script/Entry.js').mayEnter()"/>
         </screen>
     </screen-facade>
+    <cache-list>
+        <!-- what a person's baskets said (service/ironstone/three/DoorSources.js), each for its source's own seconds, 600 at most;
+            bounded, as each change of person, organization, facility or right leaves the earlier answers behind -->
+        <cache name="mr-three.doors" type="local" max-elements="10000" expire-time-live="600"/>
+    </cache-list>
 </moqui-conf>

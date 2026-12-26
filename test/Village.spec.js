@@ -1,0 +1,351 @@
+// The village on the server: who may enter it (script/Entry.js), which doors are open (script/Doors.js, Town.js), what its
+// directory says of them, and what a person sets. The readings of an app are WorldSources' and Baskets'.
+const {review} = ec.resource.script("component://framework/test/TransitionReader.js")
+const town = ec.resource.script("component://mr-three/script/Town.js")
+const STAFF = "warehouse.receive",
+    STAFF_ID = "BOSS_WH_RECEIVE",
+    PUBLIC_ID = "THREE_TEST_PUBLIC",
+    VILLAGE = "component://mr-three/screen/village.xml"
+
+const since = (entity, fields) =>
+    ec.entity
+        .makeValue("moqui.security." + entity)
+        .setAll({...fields, fromDate: ec.user.nowTimestamp})
+        .setSequencedIdPrimary()
+        .create()
+const membership = (userId, userGroupId) => since("UserGroupMember", {userGroupId, userId})
+// runs with one permission more for the staff account, from a group that has nothing else
+function holding(userPermissionId, run) {
+    const userGroupId = "THREE_TEST_" + userPermissionId
+    const made = [
+        ec.entity.makeValue("moqui.security.UserGroup").set("userGroupId", userGroupId).create(),
+        since("UserGroupPermission", {userGroupId, userPermissionId}),
+        membership(STAFF_ID, userGroupId)
+    ]
+    try {
+        return run()
+    } finally {
+        made.reverse().forEach(value => value.delete())
+    }
+}
+// a request of a user, under that user's own grants
+function as(username, run) {
+    const artifacts = ec.artifactExecution
+    if (!ec.user.internalLoginUser(username)) throw new Error("Unable to sign in as " + username)
+    artifacts.enableAuthz()
+    try {
+        return run()
+    } finally {
+        artifacts.disableAuthz()
+        ec.message.clearErrors()
+        ec.user.internalLoginUser("john.doe")
+    }
+}
+const ask = (path, parameters = {}, method = null) =>
+    screenTest("apps/village").renderMode("tui").render(path, parameters, method)
+// how many of the village's screens and transitions are refused for the user's rights (a 403 in a request), and how many are not
+function answers() {
+    const all = ["Map", "Directory", "Settings", "Spike", "Viewers", "Map/town", "Map/baskets", "Spike/readings"]
+        .map(path => ask(path))
+        .concat(ask("Settings/saveNames", {townNames: "app"}, "post"), ask("Settings/saveStart", {startHere: "Y"}, "post"))
+    const refused = all.filter(({errorMessages}) => /is not authorized for/.test(errorMessages.join()))
+    return {refused: refused.length, others: all.length - refused.length}
+}
+function inMenu() {
+    const [apps] = screenTest().render("menuData/apps/AppList").jsonObject
+    return apps.subscreens.some(({name}) => name === "village")
+}
+const townOf = () => ask("Map/town").jsonObject
+// what the village's own services say, called as its screens call them but past the root's check
+function served() {
+    const artifacts = ec.artifactExecution
+    artifacts.push(VILLAGE, "AT_XML_SCREEN", "AUTHZA_VIEW", true)
+    try {
+        return ["get#Readings", "get#Baskets"].map(name => {
+            ec.service
+                .sync()
+                .name("ironstone.three.SpaceServices." + name)
+                .call()
+            const said = ec.message.getErrorsString()
+            ec.message.clearErrors()
+            return said.trim()
+        })
+    } finally {
+        artifacts.pop()
+    }
+}
+// the calling screen's sri as Doors asks it: the user's apps, and the others with authorization off
+const sriOf = (open, others = [], hidden = []) => ({
+    getMenuItems: (path, hiddenToo) =>
+        [...open, ...(ec.artifactExecution.authzDisabled() ? others : []), ...(hiddenToo ? hidden : [])].map(name => ({
+            name,
+            title: name,
+            location: name === "village" ? VILLAGE : null
+        }))
+})
+// with authorization on, as a screen runs
+function checked(run) {
+    ec.artifactExecution.enableAuthz()
+    try {
+        return run()
+    } finally {
+        ec.artifactExecution.disableAuthz()
+    }
+}
+
+spec({
+    setupSpec() {
+        login("john.doe")
+        ec.artifactExecution.disableAuthz()
+    },
+    // the specs share a database, and another asks as the same person without the grant
+    cleanupSpec() {
+        ec.artifactExecution.disableAuthz()
+        const drop = (entity, where) => ec.entity.find(entity).condition(where).deleteAll()
+        drop("moqui.security.UserGroupMember", {userGroupId: "THREE_WORLD_USERS", userId: STAFF_ID})
+        drop("moqui.security.UserGroupMember", {userId: PUBLIC_ID})
+        drop("moqui.security.UserAccount", {userId: PUBLIC_ID})
+    }
+})
+
+feature("a user without the grant finds no village: no tile, no script and no answer from any of its screens", {
+    when() {
+        return as(STAFF, () => ({menu: inMenu(), page: screenTest().render("qapps").output, answers: answers()}))
+    },
+    then({menu, page, answers}) {
+        menu == false
+        // the script every signed-in user has, and not the village's
+        page.includes("/threestatic/js/three-view.js")
+        page.includes('"world":false')
+        !page.includes("three-boot.js")
+        assert.deepEqual(answers, {refused: 10, others: 0})
+    }
+})
+
+feature("staff with the grant enter; someone from outside or of no organization does not, though they have it", {
+    when() {
+        membership(STAFF_ID, "THREE_WORLD_USERS")
+        const staff = as(STAFF, () => ({menu: inMenu(), town: !!townOf()}))
+        // the same person, marked as a client's contact is
+        const outside = membership(STAFF_ID, "BOSS_PROJECT_CLIENT")
+        const external = as(STAFF, () => ({menu: inMenu(), answers: answers(), served: served()}))
+        outside.delete()
+        // either mark is enough
+        const {mayEnter} = ec.resource.script("component://mr-three/script/Entry.js")
+        const marked = ["EXTERNAL_USER", "PROJECT_CLIENT"].map(mark => holding(mark, () => as(STAFF, mayEnter)))
+        // an account as the public site makes one
+        ec.entity
+            .makeValue("moqui.security.UserAccount")
+            .setAll({userId: PUBLIC_ID, username: "three.public", userFullName: "Public Account"})
+            .create()
+        membership(PUBLIC_ID, "BOSS_USERS")
+        membership(PUBLIC_ID, "THREE_WORLD_USERS")
+        const alone = as("three.public", () => ({menu: inMenu(), answers: answers()}))
+        return {staff, external, marked, alone, unmarked: as(STAFF, mayEnter)}
+    },
+    then({staff, external, marked, alone, unmarked}) {
+        assert.deepEqual(staff, {menu: true, town: true})
+        const no = "You may not enter the village"
+        assert.deepEqual(external, {menu: false, answers: {refused: 10, others: 0}, served: [no, no]})
+        assert.deepEqual(marked, [false, false])
+        unmarked == true
+        assert.deepEqual(alone, {menu: false, answers: {refused: 10, others: 0}})
+    }
+})
+
+feature("a house is open, shuttered or a garden as its app is to the user, and a shut one says nothing more", {
+    when() {
+        // a value that is not one of the two hides as well
+        const {shown, hidden} = as(STAFF, () => ({shown: townOf(), hidden: withConf("three@locked-doors", "hidden", townOf)}))
+        const of = (view, id) => view.houses.find(house => house.id === id)
+        const lot = hidden.layout.houses.find(({id}) => id === "counting")
+        return {shown, of, hidden, lot}
+    },
+    then({shown, of, hidden, lot}) {
+        assert.deepEqual(of(shown, "barn"), {
+            id: "barn",
+            number: 12,
+            title: "Receiving barn",
+            district: "water",
+            door: "open",
+            appTitle: "Warehouse",
+            path: "Warehouse"
+        })
+        // nothing of why it is shut or who could open it: these fields and no other
+        assert.deepEqual(of(shown, "counting"), {
+            id: "counting",
+            number: 6,
+            title: "Counting house",
+            district: "square",
+            door: "shuttered",
+            appTitle: "Accounting"
+        })
+        assert.deepEqual(of(shown, "gatehouse"), {
+            id: "gatehouse",
+            number: 1,
+            title: "Gatehouse",
+            district: "square",
+            door: "none"
+        })
+        assert.deepEqual(of(hidden, "counting"), {id: "counting", number: 6, district: "square", door: "garden"})
+        of(hidden, "barn").door == "open"
+        // nor does the plan sent with it say what could have stood there
+        !["title", "app", "emblem", "landmark", "build"].some(name => name in lot)
+    }
+})
+
+feature("an app that the installation hides and one that is not there are both gardens", {
+    when() {
+        const {apps, door} = ec.resource.script("component://mr-three/script/Doors.js")
+        const {found, checksAgain} = checked(() => ({
+            found: apps(sriOf(["Commons"], ["Admin"], ["Sales"])),
+            checksAgain: !ec.artifactExecution.authzDisabled()
+        }))
+        return {checksAgain, doors: ["Commons", "Admin", "Sales", "NotInstalled", null].map(name => door(name, found).door)}
+    },
+    then({checksAgain, doors}) {
+        checksAgain == true
+        assert.deepEqual(doors, ["open", "shuttered", "garden", "garden", "none"])
+    }
+})
+
+feature("the directory lists the houses with what waits, and finds them by either name", {
+    when() {
+        const {rows} = ec.resource.script("component://mr-three/script/Directory.js")
+        const parcel = {label: "Picklists", note: "Ziret", path: "Warehouse/Picking/Picklists", parameters: {facilityId: "Z"}}
+        const sling = [
+            {...parcel, state: "ok", value: 3},
+            {...parcel, state: "failed"},
+            {...parcel, state: "missing", note: "Choose a facility", path: "Warehouse/Home"},
+            {...parcel, state: "missing", note: "Choose a facility", path: "Warehouse/Home"}
+        ]
+        const baskets = [
+            {house: "barn", state: "ok", parcels: sling},
+            {house: "counting", state: "zero", parcels: [{...parcel, state: "zero", value: 0}]}
+        ]
+        const sri = sriOf(["Warehouse", "Accounting", "marble", "maps"], ["Sales", "system", "tools"], ["Marketing"])
+        const finds = [{}, {waiting: true}, {text: "COUNTING hoüse"}, {text: "warehouse"}, {text: "winding"}]
+        const [all, ...found] = checked(() => finds.map(find => rows(sri, baskets, find)))
+        // one house of the works is open, Maps is not, and the person has houses named by their trade
+        ec.user.setPreference("THREE_NAMES", "trade")
+        const other = checked(() => rows(sriOf(["Warehouse", "system", "village"], ["tools"]), baskets, {}))
+        return {
+            found: found.map(({houses}) => houses.map(({houseName}) => houseName).join()),
+            works: found[3].houses[0],
+            last: all.houses[all.houses.length - 1].houseId,
+            others: all.others.map(({path}) => path).join(),
+            other: {
+                barn: other.houses.find(({houseId}) => houseId === "barn").houseName,
+                works: other.houses.filter(({houseDistrict}) => houseDistrict === "The Works").map(({houseDoor}) => houseDoor),
+                others: other.others.length
+            },
+            of: id => all.houses.find(({houseId}) => houseId === id)
+        }
+    },
+    then({found, works, last, others, other, of}) {
+        assert.deepEqual(of("barn").houseParcels, [
+            {text: "Picklists: 3", note: "Ziret", path: "Warehouse/Picking/Picklists", parameters: {facilityId: "Z"}},
+            {text: "Picklists: Reading unavailable", note: "Ziret", path: null, parameters: {}},
+            {text: "Choose a facility", note: "", path: "Warehouse/Home", parameters: {}}
+        ])
+        // a garden is not in the list, not even as one
+        of("printyard") == null
+        // a list with nothing in it has no line of its own
+        of("counting").houseWaitsNone == true
+        of("counting").houseParcels.length == 0
+        // no house of the works is open: one line for them all, found by any of their names
+        assert.deepEqual(found, [
+            "Receiving barn · Warehouse",
+            "Counting house · Accounting",
+            "Receiving barn · Warehouse",
+            "The Works"
+        ])
+        assert.match(works.houseNumber, /^19–2\d$/)
+        works.houseDoor == "shuttered"
+        last == "works"
+        others == "maps,marble"
+        other.barn == "Receiving barn"
+        other.works.length > 1
+        other.works[0] == "open"
+        other.others == 0
+    },
+    cleanup() {
+        ec.user.setPreference("THREE_NAMES", null)
+    }
+})
+
+feature("in the terminal each line of what waits is a link or a text of the cell itself, all that it draws of one", {
+    when() {
+        const picker = membership(STAFF_ID, "BOSS_WAREHOUSE_PICK"),
+            {jsonObject} = as(STAFF, () => ask("Directory"))
+        picker.delete()
+        const {rows} = jsonObject.c.find(({id}) => id === "TownHouses"),
+            [barn] = rows.map(({cells}) => cells).filter(([number]) => number === "12")
+        return {waits: barn[4], kinds: new Set(rows.flatMap(({cells}) => cells.flat().map(part => part.t || "string")))}
+    },
+    then({waits, kinds}) {
+        // no facility is chosen yet, and the link leads to where it is
+        waits.t == "link"
+        waits.text == "Choose a facility"
+        waits.url == "/apps/Warehouse/Home"
+        !kinds.has("container")
+    }
+})
+
+feature("a person starts in the village or not, and names houses their way; the start app alone is touched", {
+    when() {
+        const preference = name => ec.user.getPreference(name) || ""
+        return as(STAFF, () => {
+            const save = (name, parameters) => ask("Settings/" + name, parameters, "post").errorMessages.length
+            ec.user.setPreference("SHELL_DENSITY", "compact")
+            const errors = [save("saveStart", {startHere: "Y"}), save("saveNames", {townNames: "trade"})],
+                here = [preference("SHELL_START_APP"), preference("SHELL_DENSITY"), town.names()]
+            save("saveStart", {})
+            const back = preference("SHELL_START_APP")
+            // another app, chosen elsewhere, stays
+            ec.user.setPreference("SHELL_START_APP", "Commons")
+            save("saveStart", {})
+            return {errors, here, back, other: preference("SHELL_START_APP"), refused: save("saveNames", {townNames: "none"})}
+        })
+    },
+    then({errors, here, back, other, refused}) {
+        assert.deepEqual(errors, [0, 0])
+        assert.deepEqual(here, ["village", "compact", "trade"])
+        back == ""
+        other == "Commons"
+        refused == 1
+    },
+    cleanup() {
+        for (const name of ["SHELL_START_APP", "SHELL_DENSITY", "THREE_NAMES"]) as(STAFF, () => ec.user.setPreference(name, null))
+    }
+})
+
+feature("the palette finds each app of BOSS by the name of its house, as the layout writes it", {
+    when() {
+        const text = ec.resource.getLocationText("component://mr-three/screen/village.xml")
+        const actions = Array.from(text.matchAll(/<palette-action label="([^"]*)" icon="[^"]*" screen="([^"]*)"/g))
+        const isBoss = ({app}) => app && ec.resource.getLocationReference(`component://mr-boss/screen/${app}.xml`).exists
+        return {
+            found: actions.map(([, label, app]) => `${label} ${app}`),
+            wanted: Array.from(town.layout().houses)
+                .filter(isBoss)
+                .map(({title, app}) => `${title} ${app}`)
+        }
+    },
+    then({found, wanted}) {
+        found.length == 16
+        assert.deepEqual(found, wanted)
+    }
+})
+
+feature("v5.0.0-3.5.3 and v5.0.0-4.1.4: each transition declares its method and a GET writes nothing", {
+    when() {
+        // the user's organizations, put in the request's user context
+        return review(["mr-three/screen", "mr-three/screen-extend", "mr-three/template"], {}, ["setup#UserOrganizationInfo"])
+    },
+    then({count, undeclared, unreviewed}) {
+        count > 5
+        undeclared.join("\n") == ""
+        unreviewed.join("\n") == ""
+    }
+})

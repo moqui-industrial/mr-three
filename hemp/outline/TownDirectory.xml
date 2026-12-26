@@ -17,6 +17,13 @@ along with this software (see the LICENSE.md file). If not, see
     <description>What the approved plan settles of the town on paper (plan/impl-initial.md, P2). Where the houses stand and
         what the districts are called is approved with the drawn plan of the town, not here. Only who may enter the town
         can open it.</description>
+    <link type="implements" artifact="screen:component://mr-three/screen/village/Map.xml"/>
+    <link type="implements" artifact="screen:component://mr-three/screen/village/Directory.xml"/>
+    <link type="code" file="service/ironstone/three/Space.js"/>
+    <link type="code" file="service/ironstone/three/DoorSources.js"/>
+    <link type="code" file="script/Town.js"/>
+    <link type="code" file="script/Doors.js"/>
+    <link type="code" file="script/Directory.js"/>
     <section id="std3f" title="Map">
         <element id="ewid0" kind="link" label="House">
             <shows>every house at its fixed place, with the name of its trade and of its application</shows>
@@ -30,10 +37,12 @@ along with this software (see the LICENSE.md file). If not, see
             <response>the list with exactly what was counted opens</response>
             <link type="designs" ref="story/GoToWork#a8w2g"/>
             <link type="designs" ref="story/GoToWork#alb5q"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownHouses"/>
         </element>
         <element id="ei53a" kind="label" label="Closed house">
             <shows>that the house is not open to the user, and nothing else of it; told by more than its color</shows>
             <link type="designs" ref="story/GoToWork#a2z8m"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownHouses"/>
         </element>
     </section>
     <section id="skb53" title="Directory">
@@ -41,6 +50,7 @@ along with this software (see the LICENSE.md file). If not, see
             <interaction>part of either name of a house is given</interaction>
             <response>the houses that have it are left</response>
             <link type="designs" ref="story/GoToWork#a4rbf"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownFind"/>
         </element>
         <element id="exvvv" kind="table" label="Houses">
             <shows>the houses by district, with the same names, what waits and which are closed; in a terminal this is all
@@ -49,6 +59,7 @@ along with this software (see the LICENSE.md file). If not, see
             <response>as on the map</response>
             <link type="designs" ref="story/GoToWork#av957"/>
             <link type="designs" ref="story/GoToWork#a2g9p"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownHouses"/>
         </element>
     </section>
 </screen-outline>

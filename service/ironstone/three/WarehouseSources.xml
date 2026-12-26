@@ -12,14 +12,14 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The Warehouse app's sources (screen-extend/mr-boss/screen/Warehouse.xml), each run as Warehouse for a user who may open the
-    screen it names. None is ever a member of the world grant's artifact group: a grant of its own would stand in for the app's
-    and drop the app's filters. -->
+<!-- The Warehouse app's sources for the town's scene (screen-extend/mr-boss/screen/Warehouse.xml; what waits at its door is in
+    DoorSources.xml), each run as Warehouse for a user who may open the screen it names. None is ever a member of the world grant's
+    artifact group: a grant of its own would stand in for the app's and drop the app's filters. -->
 <services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
-    <service verb="get" noun="Queues" allow-remote="false" authz-action="view">
-        <description>The receiving queue of the user's selected facility as readings: receipts expected (waiting) and overdue
-            (late), the counts Warehouse › Home shows. The person's organization is set up first, as the app's root does before
-            any of its screens.</description>
+    <service verb="get" noun="Sling" allow-remote="false" authz-action="view">
+        <description>What the barn's hoist carries: the purchase receipts expected at the user's facility (the one asked for, else the
+            one they chose in Warehouse), and how many of them are overdue. Each is counted by the find of the Receipts list with the
+            parameters the reading opens it with, so the list has exactly the rows counted.</description>
         <in-parameters>
             <parameter name="facilityId"/>
         </in-parameters>
@@ -29,18 +29,22 @@ along with this software (see the LICENSE.md file). If not, see
         </out-parameters>
         <actions>
             <service-call name="mantle.party.PartyServices.setup#UserOrganizationInfo" out-map="organization"/>
+            <service-call name="ironstone.warehouse.AccessServices.get#SharedContext" out-map="warehouse"
+                    in-map="{appRoot:'Warehouse', facilityId:facilityId || null}"/>
             <script><![CDATA[
                 const started = Date.now()
-                const home = ec.service.sync().name('ironstone.warehouse.HomeServices.get#Home')
-                    .parameters({appRoot: 'Warehouse', facilityId: facilityId || null}).call() || {}
-                if (ec.message.hasError()) return
+                const reading = (key, filters) => {
+                    const parameters = {...filters, facilityId: warehouse.facilityId || null}
+                    const found = parameters.facilityId ? ec.service.sync().name('ironstone.warehouse.ReceiptServices.get#Receipts')
+                        .parameters({...parameters, pageSize: 1}).call() || {} : {}
+                    const value = found.receiptRowsCount == null ? null : Number(found.receiptRowsCount)
+                    return {key: 'warehouse.receiving.' + key, state: value == null ? 'missing' : value ? 'ok' : 'zero', value, unit: 'count',
+                        scope: {facilityId: warehouse.facilityId || null, facilityName: warehouse.facilityName || null},
+                        asOf: new Date(started).toISOString(), screen: 'Warehouse/Receiving/Receipts',
+                        parameters: value == null ? {} : parameters}
+                }
+                readings = [reading('waiting', {sourceType: 'purchase'}), reading('late', {sourceType: 'purchase', overdue: 'Y'})]
                 milliseconds = Date.now() - started
-                const row = Array.from(home.queueRows || []).find((queue) => queue.operation === 'receiving')
-                const reading = (key, value, parameters) => ({key: 'warehouse.receiving.' + key,
-                    state: !home.facilityId || value == null ? 'missing' : value ? 'ok' : 'empty', value: value ?? null, unit: 'count',
-                    scope: {facilityId: home.facilityId || null, facilityName: home.facilityName || null},
-                    asOf: new Date(started).toISOString(), screen: 'Warehouse/Receiving/Receipts', parameters})
-                readings = [reading('waiting', row?.waitingCount, {}), reading('late', row?.lateCount, {overdue: 'Y'})]
             ]]></script>
         </actions>
     </service>

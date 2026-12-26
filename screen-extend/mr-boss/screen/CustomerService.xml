@@ -1,0 +1,6 @@
+<!-- What the village reads of CustomerService, as Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="customerservice.door.cases" service="ironstone.three.DoorSources.get#CustomerServiceCases" screen="CustomerService/Cases/Cases" sequence="10"/>
+    </shell-providers>
+</screen-extend>

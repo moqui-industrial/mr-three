@@ -1,0 +1,7 @@
+<!-- What the village reads of Purchasing, as Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="purchasing.door.approvals" service="ironstone.three.DoorSources.get#PurchasingApprovals" screen="Purchasing/Approvals/Notifications" sequence="10"/>
+        <world-source name="purchasing.door.requests" service="ironstone.three.DoorSources.get#PurchasingRequests" screen="Purchasing/Requests/PurchaseRequests" sequence="20"/>
+    </shell-providers>
+</screen-extend>

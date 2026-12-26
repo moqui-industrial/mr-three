@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What Admin › Access shows of the village's group and gives with it (the framework's moqui.security.CapabilityBundle), and the
+    filters of its grant. Loaded once, so that what an installation changes stays. The registry describes and never grants: the
+    grant is in ThreeSetupData.xml. -->
+<entity-facade-xml type="seed-initial">
+    <moqui.security.CapabilityBundle userGroupId="THREE_WORLD_USERS" appName="Village" description="Village: may enter (staff only)" scopeDependency="each app's own" sequenceNum="900"/>
+    <moqui.security.CapabilityBundlePermission userGroupId="THREE_WORLD_USERS" userPermissionId="THREE_WORLD_ENTER" capabilityKindEnumId="CpkView"/>
+    <moqui.security.CapabilityBundleArtifact userGroupId="THREE_WORLD_USERS" artifactGroupId="THREE_WORLD" description="Village launcher" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL"/>
+    <!-- The village reads no app's records itself: what it shows of an app is read as that app, with that app's filters. These are
+        for a service of the village's own that would read some: the village's root sets the user's organizations they ask for. -->
+    <moqui.security.CapabilityBundleArtifactFilter userGroupId="THREE_WORLD_USERS" artifactGroupId="THREE_WORLD" entityFilterSetId="MANTLE_USER_ORG"/>
+    <moqui.security.ArtifactAuthzFilter artifactAuthzId="THREE_WORLD_USERS" entityFilterSetId="MANTLE_USER_ORG"/>
+    <moqui.security.ArtifactAuthzFilter artifactAuthzId="THREE_WORLD_ADMIN" entityFilterSetId="MANTLE_ACTIVE_ORG"/>
+</entity-facade-xml>

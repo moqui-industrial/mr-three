@@ -1,0 +1,6 @@
+<!-- What the village reads of Marketing, as Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="marketing.door.approvals" service="ironstone.three.DoorSources.get#MarketingApprovals" screen="Marketing/Campaigns/Approvals/Notifications" sequence="10"/>
+    </shell-providers>
+</screen-extend>

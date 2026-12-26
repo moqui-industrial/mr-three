@@ -12,11 +12,42 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The village's app root. The THREE_WORLD grant opens it; it says nothing of any app a building stands for. -->
+<!-- The village's app root. The THREE_WORLD grant opens it to staff only (script/Entry.js); it says nothing of any app a building
+    stands for. The 3D trial (Spike) is not in the menu: the map links it. -->
+<!-- hemp: mr-three:outline/VillageSettings -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         require-authentication="true" default-menu-title="Village" menu-image="sym_o_holiday_village" menu-image-type="icon">
-    <subscreens default-item="Spike"/>
+    <!-- run before each screen and transition below -->
+    <always-actions>
+        <script>ec.resource.script('component://mr-three/script/Entry.js').check('component://mr-three/screen/village.xml')</script>
+        <!-- the organizations the grant's filters go by; its own right, since the village hands none on -->
+        <service-call name="mantle.party.PartyServices.setup#UserOrganizationInfo" disable-authz="true"/>
+    </always-actions>
+    <subscreens default-item="Map"/>
+    <shell-providers>
+        <!-- The palette finds an app by its own title; these find it by its house's name too, as the layout writes it
+            (mod/millrace/world/exterior.json; test/Village.spec.js compares them). Only houses of apps that are always there with
+            this component: naming one that is not mounted logs an error. -->
+        <palette-action label="Clock house" icon="sym_o_holiday_village" screen="Commons" sequence="3"/>
+        <palette-action label="Post loft" icon="sym_o_holiday_village" screen="Comms" sequence="4"/>
+        <palette-action label="Market hall" icon="sym_o_holiday_village" screen="Commerce" sequence="5"/>
+        <palette-action label="Counting house" icon="sym_o_holiday_village" screen="Accounting" sequence="6"/>
+        <palette-action label="Bargain hall" icon="sym_o_holiday_village" screen="Sales" sequence="7"/>
+        <palette-action label="Print yard" icon="sym_o_holiday_village" screen="Marketing" sequence="8"/>
+        <palette-action label="Mending porch" icon="sym_o_holiday_village" screen="CustomerService" sequence="9"/>
+        <palette-action label="Pattern store" icon="sym_o_holiday_village" screen="Products" sequence="10"/>
+        <palette-action label="Factors’ scales" icon="sym_o_holiday_village" screen="Purchasing" sequence="11"/>
+        <palette-action label="Receiving barn" icon="sym_o_holiday_village" screen="Warehouse" sequence="12"/>
+        <palette-action label="Wheel mill" icon="sym_o_holiday_village" screen="Manufacturing" sequence="13"/>
+        <palette-action label="Repair shed" icon="sym_o_holiday_village" screen="Maintenance" sequence="14"/>
+        <palette-action label="Guild kitchen" icon="sym_o_holiday_village" screen="People" sequence="15"/>
+        <palette-action label="Proof yard" icon="sym_o_holiday_village" screen="Projects" sequence="16"/>
+        <palette-action label="Survey loft" icon="sym_o_holiday_village" screen="Insights" sequence="17"/>
+        <palette-action label="Seal house" icon="sym_o_holiday_village" screen="Admin" sequence="18"/>
+
+        <account-menu-item label="Village" icon="sym_o_holiday_village" screen="village" sequence="60"/>
+    </shell-providers>
     <widgets>
         <subscreens-panel id="VillagePanel" type="popup" title="Village"/>
     </widgets>

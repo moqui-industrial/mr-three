@@ -1,0 +1,6 @@
+<!-- What the village reads of Manufacturing, as Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="manufacturing.door.orders" service="ironstone.three.DoorSources.get#ManufacturingOrders" screen="Manufacturing/WorkOrders/Find" sequence="10"/>
+    </shell-providers>
+</screen-extend>

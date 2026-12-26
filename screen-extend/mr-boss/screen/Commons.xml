@@ -1,0 +1,6 @@
+<!-- What the village reads of Commons, as Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="commons.door.tasks" service="ironstone.three.DoorSources.get#CommonsTasks" screen="Commons/Tasks/List" sequence="10"/>
+    </shell-providers>
+</screen-extend>

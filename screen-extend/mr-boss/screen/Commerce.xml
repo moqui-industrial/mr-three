@@ -1,0 +1,6 @@
+<!-- What the village reads of Commerce, as Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="commerce.door.orders" service="ironstone.three.DoorSources.get#CommerceOrders" screen="Commerce/Orders/Orders" sequence="10"/>
+    </shell-providers>
+</screen-extend>

@@ -17,7 +17,8 @@ along with this software (see the LICENSE.md file). If not, see
     shell (threestatic/js/three-boot.js). -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        require-authentication="true" default-menu-title="Village spike" render-modes="vue,qvue,tui" server-static="vue,qvue">
+        require-authentication="true" default-menu-title="Walk in the town (trial)" default-menu-include="false"
+        render-modes="vue,qvue,tui" server-static="vue,qvue">
     <transition name="readings" method="get" read-only="true" begin-transaction="false">
         <parameter name="sourceId"/>
         <service-call name="ironstone.three.SpaceServices.get#Readings" in-map="{sourceId:sourceId}" web-send-json-response="true"/>

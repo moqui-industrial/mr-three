@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The town as text: every house with both its names, its district, whether it is open to the user and what waits there, each a
+    link. The browser, the terminal, the html client and paper show the same list, and the map shows it where it cannot be drawn.
+    It asks for nothing but the town (script/Town.js) and the baskets. -->
+<!-- hemp: mr-three:outline/TownDirectory -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        require-authentication="true" default-menu-title="Directory" default-menu-index="2" menu-image="sym_o_list_alt" menu-image-type="icon"
+        description="The houses of the village as a list: which app each opens and what waits there">
+    <!-- named so that no list a link opens has a parameter of the name: a link would carry it there -->
+    <parameter name="townText"/>
+    <parameter name="townWaiting"/>
+
+    <actions>
+        <service-call name="ironstone.three.SpaceServices.get#Baskets" out-map="townWaits" optional="true" failure-field="townWaitsFailure"/>
+        <script><![CDATA[
+            townRows = ec.resource.script('component://mr-three/script/Directory.js')
+                .rows(sri, townWaits?.baskets, {text: townText, waiting: townWaiting === 'Y'})
+        ]]></script>
+    </actions>
+    <widgets>
+        <!-- paper has the list alone -->
+        <section name="TownSearch" condition="sri.getRenderMode() !== 'html-print'"><widgets>
+            <!-- hemp: mr-three:outline/TownDirectory#enq8u -->
+            <form-single name="TownFind" transition="." map="context">
+                <field name="townText"><default-field title="Name"><text-line size="24"/></default-field></field>
+                <field name="townWaiting"><default-field title=""><check><option key="Y" text="Only where something waits"/></check></default-field></field>
+                <field name="findButton"><default-field title="Find"><submit/></default-field></field>
+                <field-layout><field-row-big><field-ref name="townText"/><field-ref name="townWaiting"/><field-ref name="findButton"/></field-row-big></field-layout>
+            </form-single>
+        </widgets></section>
+        <label type="p" id="TownWaitsFailed" text="What waits could not be read. Open the directory again to try." condition="townWaitsFailure"/>
+        <!-- hemp: mr-three:outline/TownDirectory#exvvv -->
+        <form-list name="TownHouses" list="townRows.houses" paginate="false">
+            <field name="houseNumber" align="right"><default-field title="No."><display/></default-field></field>
+            <field name="houseName">
+                <conditional-field condition="housePath" title="House"><link url="//${housePath}" text="${houseName}" link-type="anchor"/></conditional-field>
+                <default-field title="House"><display/></default-field>
+            </field>
+            <field name="houseDistrict"><default-field title="District"><display/></default-field></field>
+            <field name="houseDoor">
+                <!-- hemp: mr-three:outline/TownDirectory#ei53a -->
+                <conditional-field condition="houseDoor === 'shuttered'" title="Door"><status-chip text="${houseDoorText}" color="grey-7"/></conditional-field>
+                <default-field title="Door"><label text="${houseDoorText}" type="span"/></default-field>
+            </field>
+            <field name="houseWaits">
+                <!-- hemp: mr-three:outline/TownDirectory#eqhbn -->
+                <!-- the terminal draws the links and texts of a cell, a line each, and not what a container in it holds -->
+                <conditional-field condition="sri.getRenderMode() === 'tui'" title="What waits">
+                    <section-iterate name="TownParcelLines" list="houseParcels" entry="townParcel"><widgets>
+                        <link url="//${townParcel.path}" text="${townParcel.text}${townParcel.note ? ' · ' + townParcel.note : ''}" link-type="anchor"
+                                parameter-map="townParcel.parameters" condition="townParcel.path"/>
+                        <label text="${townParcel.text}${townParcel.note ? ' · ' + townParcel.note : ''}" type="span" condition="!townParcel.path"/>
+                    </widgets></section-iterate>
+                    <label text="Nothing" type="span" condition="houseWaitsNone"/>
+                </conditional-field>
+                <default-field title="What waits">
+                <section-iterate name="TownParcels" list="houseParcels" entry="townParcel"><widgets>
+                    <container>
+                        <link url="//${townParcel.path}" text="${townParcel.text}" link-type="anchor" parameter-map="townParcel.parameters"
+                                condition="townParcel.path"/>
+                        <label text="${townParcel.text}" type="span" condition="!townParcel.path"/>
+                        <label text="${townParcel.note}" type="span" style="text-caption m-muted q-ml-xs" condition="townParcel.note"/>
+                    </container>
+                </widgets></section-iterate>
+                <label text="Nothing" type="span" style="m-muted" condition="houseWaitsNone"/>
+            </default-field></field>
+            <columns type="mobile">
+                <column><field-ref name="houseName"/><field-ref name="houseDistrict"/></column>
+                <column><field-ref name="houseDoor"/><field-ref name="houseWaits"/></column>
+            </columns>
+        </form-list>
+        <section name="TownNoHouse" condition="!townRows.houses.length"><widgets>
+            <label type="p" text="No house has that name." condition="townText &amp;&amp; townWaiting !== 'Y'"/>
+            <label type="p" text="Nothing waits for you." condition="!townText &amp;&amp; townWaiting === 'Y'"/>
+            <label type="p" text="Nothing waits at a house with that name." condition="townText &amp;&amp; townWaiting === 'Y'"/>
+        </widgets></section>
+        <section name="TownOtherApps" condition="townRows.others.length"><widgets>
+            <label type="h6" text="Other apps"/>
+            <container style="row items-center q-gutter-sm">
+                <section-iterate name="TownOthers" list="townRows.others" entry="townOther"><widgets>
+                    <link url="//${townOther.path}" text="${townOther.title}" link-type="anchor"/>
+                </widgets></section-iterate>
+            </container>
+        </widgets></section>
+    </widgets>
+</screen>
