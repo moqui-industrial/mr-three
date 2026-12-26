@@ -78,7 +78,11 @@ feature("every rule of the check finds what breaks it, and names it", {
                 walls: [{id: "wall", line: [[-12, -20], [-12, 20]], arches: [{id: "arch", at: [-12, 0], width: 4}], houses: ["c"]}], // prettier-ignore
                 objects: [{id: "well", at: [-4, -8], size: [1, 1]}],
                 anchors: [{id: "gate", at: [0, 14]}],
-                routes: [{id: "trade", stops: ["a", "b"]}],
+                paths: [
+                    {id: "trade", stops: [{at: "a", what: "Sell"}, {at: "b", what: "Ship"}]}, // prettier-ignore
+                    {id: "craft", stops: [{at: "b", what: "Take"}, {at: "a", what: "Make"}]}, // prettier-ignore
+                    {id: "chain", of: ["trade", "craft"]}
+                ],
                 views: [{from: "gate", to: "a"}]
             })
             const broken = [
@@ -117,8 +121,11 @@ feature("every rule of the check finds what breaks it, and names it", {
                 ["wall", "no house d", t => t.walls[0].houses.push("d")],
                 ["b", "it is not behind the wall", t => t.walls[0].houses.push("b")],
                 ["b", "which does not say so", t => (t.walls[0].houses = ["a"])],
-                ["trade", "two stops or more", t => t.routes[0].stops.pop()],
-                ["trade", "no house L with an app", t => (t.routes[0].stops = ["a", "L"])],
+                ["trade", "two stops or more", t => t.paths[0].stops.pop()],
+                ["trade", "what is done at b", t => delete t.paths[0].stops[1].what],
+                ["chain", "no path sale to chain", t => (t.paths[2].of = ["trade", "sale"])],
+                ["chain", "two paths or more", t => t.paths[2].of.pop()],
+                ["trade", "no house L with an app", t => (t.paths[0].stops[1].at = "L")],
                 ["anchors", "no gate", t => (t.anchors[0].id = "door")],
                 ["c", "no way leads to its door", t => (t.walls[0].arches = [])],
                 ["far", "no way leads there", t => t.anchors.push({id: "far", at: [22, -14]})],
@@ -134,7 +141,7 @@ feature("every rule of the check finds what breaks it, and names it", {
             })
             // a town may do without these, and is drawn without them
             const bare = small()
-            for (const list of ["squares", "water", "lots", "walls", "objects", "routes", "views"]) delete bare[list]
+            for (const list of ["squares", "water", "lots", "walls", "objects", "paths", "views"]) delete bare[list]
             const drawn = drawing.drawTown(layout.readLayout(bare), drawing.inksOf(roles))
             return {
                 good: [...layout.checkLayout(small()), ...layout.checkLayout(bare)],
@@ -151,3 +158,67 @@ feature("every rule of the check finds what breaks it, and names it", {
         drawn.includes("<path")
     }
 })
+
+// what a town offers of its paths, what a choice of them draws, and that each keeps to the streets
+feature(
+    "the paths of the business: a garden is no stop, the full walk goes with all it chains, and each runs from door to door",
+    {
+        when() {
+            return page.evaluate(async () => {
+                const rules = await import(location.origin + "/files/component/mr-three/screen/threestatic/js/pure/paths.mjs"),
+                    place = layout.readLayout(town),
+                    {pathsOf, chosenOf, toggled, shownOf, stopsAt, laid, drawPaths} = rules
+                const all = pathsOf(place),
+                    full = toggled([], "full", all),
+                    numbers = shown =>
+                        shown.map(({mark, stops}) => `${mark} ${stops.map(({number}) => number).join(" ")}`.trim()),
+                    walk = laid(shownOf(all, full), place),
+                    noMill = pathsOf(place, {wheelmill: "garden"}),
+                    noStore = pathsOf(place, {markethall: "garden", mending: "shuttered"})
+                const streets = place.streets.map(({line, width}) => ({line, width}))
+                const legs = walk.flatMap(({legs}) => legs)
+                return {
+                    full,
+                    less: toggled(full, "improvement", all),
+                    none: toggled(full, "full", all),
+                    brought: chosenOf("full", all),
+                    unknown: chosenOf("sale,improvement", all),
+                    one: numbers(shownOf(all, ["distribution"])),
+                    chained: numbers(walk),
+                    joins: walk[0].legs.map(({from, to}) => `${from} ${to}`),
+                    barn: stopsAt(shownOf(all, full)).barn.map(({path, number}) => `${path} ${number}`),
+                    noMill: noMill.map(({id, of}) => [id, ...(of || [])].join(" ")),
+                    noStore: noStore.find(({id}) => id === "distribution").stops.map(({at}) => at),
+                    // half of each leg at least is on a street or the square, and none is shorter than the way a bird has
+                    astray: legs.filter(({from, to, line, long}) => {
+                        const [a, b] = [from, to].map(id => place.houseOf(id).step),
+                            points = line.slice(1, -1),
+                            on = points.filter(
+                                at =>
+                                    streets.some(({line, width}) => layout.distanceTo(at, line) <= width / 2 + 0.6) ||
+                                    place.squares.some(({area}) => layout.inArea(at, area))
+                            )
+                        return long < Math.hypot(a[0] - b[0], a[1] - b[1]) - 1 || on.length < points.length / 2
+                    }),
+                    drawn: ["", "dark"].map(dark => drawPaths(walk, {dark: !!dark}).match(/data-path/g).length),
+                    legs: legs.length
+                }
+            })
+        },
+        then({full, less, none, brought, unknown, one, chained, joins, barn, noMill, noStore, astray, drawn, legs}) {
+            assert.deepEqual(full, ["procurement", "improvement", "distribution", "full"])
+            assert.deepEqual(less, ["procurement", "distribution"])
+            assert.deepEqual(none, [])
+            assert.deepEqual(brought, full)
+            assert.deepEqual(unknown, ["improvement"])
+            assert.deepEqual(one, ["order 1 2 3 4 5 6"])
+            assert.deepEqual(chained, ["walk", "bale 1 2 3 4", "wheel 5 6 7", "order 8 9 10 11 12 13"])
+            assert.deepEqual(joins, ["counting barn", "barn printyard"])
+            assert.deepEqual(barn, ["procurement 3", "improvement 5", "improvement 7", "distribution 11"])
+            assert.deepEqual(noMill, ["procurement", "distribution", "full procurement distribution"])
+            assert.deepEqual(noStore, ["printyard", "bargain", "barn", "counting", "mending"])
+            assert.deepEqual(astray, [])
+            assert.deepEqual(drawn, [legs, legs])
+        }
+    }
+)

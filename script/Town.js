@@ -48,8 +48,8 @@ function names() {
 
 /** What the user chose about the town in 3D: `view`, whether the village opens as the map or the town; `hud`, how much lies over the
  *  town; `still`, that nothing in it moves by itself; `walk`, that a long way is walked whole; `turns`, that the small map turns with
- *  the view; `door`, whether a door leads to the app or into the room, where there is one. Settings and the town's own page write
- *  them. */
+ *  the view; `door`, whether a door leads to the app or into the room, where there is one; `paths`, the paths of the business that are
+ *  shown, as their ids. Settings, the map and the town's own page write them. */
 function choices() {
     const of = (name, all) => {
         const chosen = ec.user.getPreference("THREE_" + name)
@@ -61,7 +61,10 @@ function choices() {
         still: of("STILL", ["N", "Y"]) === "Y",
         walk: of("WALK", ["N", "Y"]) === "Y",
         turns: of("MAP_ROTATE", ["N", "Y"]) === "Y",
-        door: of("DOOR", ["app", "room"])
+        door: of("DOOR", ["app", "room"]),
+        paths: String(ec.user.getPreference("THREE_PATHS") || "")
+            .split(",")
+            .filter(id => (layout().paths || []).some(path => path.id === id))
     }
 }
 
@@ -92,6 +95,9 @@ function view(sri) {
     const plan = {...file.json}
     for (const [list, items] of Object.entries(plan))
         if (Array.isArray(items)) plan[list] = items.map(item => (item?.title ? {...item, title: L(item.title)} : item))
+    plan.paths = (plan.paths || []).map(path =>
+        path.stops ? {...path, stops: path.stops.map(stop => ({...stop, what: L(stop.what)}))} : path
+    )
     plan.houses = plan.houses.map(house => {
         if (!gardens.has(house.id)) return house
         const {title, app, component, emblem, landmark, build, ahead, ...lot} = house

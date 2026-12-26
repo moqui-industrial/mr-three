@@ -142,9 +142,27 @@
         {"id": "mill", "title": "Mill yard", "at": [30.8, -22], "face": "east"},
         {"id": "works", "title": "The Works", "at": [-53, 0], "face": "west"}
     ],
-    "routes": [
-        {"id": "order-to-cash", "title": "Order to cash", "mark": "order", "stops": ["bargain", "barn", "counting"]},
-        {"id": "procure-to-pay", "title": "Procure to pay", "mark": "bale", "stops": ["scales", "barn", "counting"]}
+    "paths": [
+        {"id": "procurement", "title": "Procurement", "mark": "bale", "stops": [
+            {"at": "pattern", "what": "Describe the product and who supplies it"},
+            {"at": "scales", "what": "Order it from a supplier"},
+            {"at": "barn", "what": "Receive it and put it away"},
+            {"at": "counting", "what": "Match the bill and pay it"}
+        ]},
+        {"id": "improvement", "title": "Improvement", "mark": "wheel", "stops": [
+            {"at": "barn", "what": "Take the materials from stock"},
+            {"at": "wheelmill", "what": "Make the product and inspect it"},
+            {"at": "barn", "what": "Put what was made in stock"}
+        ]},
+        {"id": "distribution", "title": "Distribution", "mark": "order", "stops": [
+            {"at": "printyard", "what": "Tell customers about it"},
+            {"at": "markethall", "what": "Offer it in the store"},
+            {"at": "bargain", "what": "Quote and take the order"},
+            {"at": "barn", "what": "Pick, pack and ship"},
+            {"at": "counting", "what": "Invoice and collect the payment"},
+            {"at": "mending", "what": "Help the customer and take returns"}
+        ]},
+        {"id": "full", "title": "Full walk", "of": ["procurement", "improvement", "distribution"]}
     ],
     "views": [
         {"from": "gate", "to": "clockhouse"},

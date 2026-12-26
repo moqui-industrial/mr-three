@@ -76,7 +76,7 @@ export function placeHouse(house) {
 }
 
 /** The lists a town may do without. The others, and its extent, it must have. */
-const MAY_LACK = ["squares", "water", "bridges", "lots", "walls", "objects", "routes", "views"]
+const MAY_LACK = ["squares", "water", "bridges", "lots", "walls", "objects", "paths", "views"]
 const MUST_HAVE = ["districts", "streets", "houses", "anchors"]
 
 /** The layout as the map, the walk grid and the town read it. */
@@ -245,9 +245,18 @@ export function checkLayout(layout) {
     for (const {id, size} of town.lots)
         if (size[0] < LEAST[0] || size[1] < LEAST[1]) say(id, `a lot of ${size.join(" by ")} m has no room for a house`)
     for (const wall of town.walls || []) checkWall(wall, town, say)
-    for (const {id, stops = []} of town.routes || []) {
-        if (stops.length < 2) say(id, "a route has two stops or more")
-        for (const stop of stops) if (!town.houseOf(stop)?.app) say(id, `there is no house ${stop} with an app to stop at`)
+    for (const {id, stops, of} of town.paths || []) {
+        if (of) {
+            if (of.length < 2) say(id, "a walk chains two paths or more")
+            for (const one of of)
+                if (!town.paths.some(path => path.id === one && path.stops)) say(id, `there is no path ${one} to chain`)
+            continue
+        }
+        if (!(stops?.length > 1)) say(id, "a path has two stops or more")
+        for (const {at, what} of stops || []) {
+            if (!town.houseOf(at)?.app) say(id, `there is no house ${at} with an app to stop at`)
+            if (!what) say(id, `it does not say what is done at ${at}`)
+        }
     }
 
     const grid = walkGrid(town),

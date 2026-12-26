@@ -88,7 +88,7 @@ spec({
                     choices: {hud: "full", ...choices},
                     districts: plan.districts
                 },
-                layout: {...plan, houses: plan.houses.filter(isHere), views: [], routes: [], lots: []},
+                layout: {...plan, houses: plan.houses.filter(isHere), views: [], paths: [], lots: []},
                 houses: plan.houses.filter(isHere).map(({id, number, title, app, district}) => ({
                     ...{id, number, title, district, appTitle: app, door: id === "counting" ? door : "open"},
                     ...((id !== "counting" || door === "open") && {path: app}),

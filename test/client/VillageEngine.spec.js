@@ -405,7 +405,7 @@ feature("the town has the person at the house of the open screen, takes what the
                 isHere = ({id}) => ["counting", "bargain", "barn"].includes(id)
             const viewOf = (doors, choices = {}) => ({
                 ...{title: "Millrace", roles, names: "app", choices, districts: layout.districts},
-                layout: {...layout, houses: layout.houses.filter(isHere), views: [], routes: [], lots: []},
+                layout: {...layout, houses: layout.houses.filter(isHere), views: [], paths: [], lots: []},
                 houses: layout.houses.filter(isHere).map(({id, number, title, app, district}) => ({
                     ...{id, number, title, district, appTitle: app, door: doors[id] || "open"},
                     path: doors[id] ? undefined : app
