@@ -324,6 +324,7 @@ feature(
                 errors.push(save("saveTown", {townHud: "minimal", townStill: "Y", townTurns: "Y", townDoor: "room"}))
                 // the browser may write any text here; one that is no choice is as none
                 ec.user.setPreference("THREE_VIEW", "../Admin")
+                ec.user.setPreference("THREE_PATHS", "distribution,../Admin,procurement")
                 const chosen = [before, town.choices()]
                 // the village's own address opens the page of the two that a person was on last
                 const opens = view => {
@@ -343,15 +344,34 @@ feature(
             assert.deepEqual(here, ["village", "compact", "trade"])
             back == ""
             assert.deepEqual(chosen, [
-                {view: "map", hud: "full", still: false, walk: false, turns: false, door: "app"},
-                {view: "map", hud: "minimal", still: true, walk: false, turns: true, door: "room"}
+                {view: "map", hud: "full", still: false, walk: false, turns: false, door: "app", paths: []},
+                {
+                    view: "map",
+                    hud: "minimal",
+                    still: true,
+                    walk: false,
+                    turns: true,
+                    door: "room",
+                    paths: ["distribution", "procurement"]
+                }
             ])
             assert.deepEqual(opened, ["Map", "Town"])
             other == "Commons"
             assert.deepEqual(refused, [1, 1])
         },
         cleanup() {
-            const names = ["SHELL_START_APP", "SHELL_DENSITY", "NAMES", "VIEW", "HUD", "STILL", "WALK", "MAP_ROTATE", "DOOR"]
+            const names = [
+                "SHELL_START_APP",
+                "SHELL_DENSITY",
+                "NAMES",
+                "VIEW",
+                "HUD",
+                "STILL",
+                "WALK",
+                "MAP_ROTATE",
+                "DOOR",
+                "PATHS"
+            ]
             as(STAFF, () => names.forEach(name => ec.user.setPreference(name.startsWith("SHELL") ? name : "THREE_" + name, null)))
         }
     }
