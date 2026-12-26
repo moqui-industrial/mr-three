@@ -1,0 +1,23 @@
+{
+  "about": "KayKit Halloween Bits 1.0, halloweenbits_texture.png: 8 by 4 cells, each darker downward.",
+  "grid": [8, 4],
+  "cells": {
+    "3,0": {
+      "role": "iron",
+      "stops": { "#aab8be": 6, "#919da2": 5, "#727c80": 4, "#596064": 3 },
+      "is": "chain, rings"
+    },
+    "2,0": {
+      "role": "iron",
+      "stops": { "#596064": 3, "#50575b": 3, "#454b4f": 2, "#3c4246": 2 },
+      "is": "a lantern's roof and frame"
+    },
+    "2,3": {
+      "role": "ochre",
+      "stops": { "#fed566": 6, "#fbb856": 6, "#f79c47": 5, "#f48038": 5 },
+      "is": "a lantern's lit panes"
+    },
+    "7,1": { "role": "oak", "stops": { "#837265": 5, "#74655a": 4, "#62544c": 3, "#534741": 3 }, "is": "a bench" }
+  },
+  "islands": []
+}

@@ -1,0 +1,68 @@
+{
+  "about": "KayKit Furniture Bits 1.0, furniturebits_texture.png: 8 by 4 cells, each darker downward.",
+  "grid": [8, 4],
+  "cells": {
+    "0,0": {
+      "role": "oak",
+      "stops": { "#b27052": 5, "#a4624a": 4, "#904f3c": 4, "#7d3d2c": 3 },
+      "is": "tables, chairs, cabinets"
+    },
+    "1,0": {
+      "role": "oak",
+      "stops": { "#b27052": 5, "#a4624a": 4, "#904f3c": 4, "#7d3d2c": 3 },
+      "is": "table tops, chair seats and backs"
+    },
+    "2,0": {
+      "role": "oak",
+      "stops": { "#b27052": 5, "#a4624a": 4, "#904f3c": 4, "#7d3d2c": 3 },
+      "is": "the gaps round a drawer"
+    },
+    "3,0": {
+      "role": "oak",
+      "stops": { "#c8855f": 6, "#ba7857": 5, "#a9684d": 5, "#9b5a45": 4 },
+      "is": "shelf brackets, picture frames"
+    },
+    "4,0": {
+      "role": "brass",
+      "stops": { "#c8855f": 5, "#ba7857": 4, "#a9684d": 4, "#9b5a45": 3 },
+      "is": "drawer knobs"
+    },
+    "5,0": {
+      "role": "oak",
+      "stops": { "#e9c89b": 7, "#dfb687": 6, "#d5a674": 6, "#cb945f": 5 },
+      "is": "drawer fronts"
+    },
+    "2,1": {
+      "role": "clothBlue",
+      "stops": { "#88d2ea": 6, "#6eb0d8": 5, "#5790c8": 4, "#3d6eb6": 3 },
+      "is": "blue covers"
+    },
+    "0,1": {
+      "role": "ochre",
+      "stops": { "#fed566": 5, "#fbb856": 4, "#f89d47": 4, "#f48038": 3 },
+      "is": "yellow book covers, rugs"
+    },
+    "7,1": {
+      "role": "ironstone",
+      "stops": { "#f17c36": 5, "#d26c33": 4, "#ae552d": 4, "#803123": 3 },
+      "is": "plant pots; red book covers"
+    },
+    "7,2": { "role": "leafDark", "stops": { "#a0cc3a": 6, "#6bb543": 5, "#3aa04c": 4, "#058955": 3 }, "is": "plants" },
+    "6,2": {
+      "role": "leaf",
+      "stops": { "#c8da52": 5, "#81c461": 4, "#42a579": 4, "#228993": 3 },
+      "is": "plants, paler"
+    },
+    "5,2": {
+      "role": "bark",
+      "stops": { "#b27052": 3, "#a4624a": 3, "#904f3c": 2, "#7d3d2c": 2 },
+      "is": "soil in a pot"
+    },
+    "7,0": {
+      "role": "paper",
+      "stops": { "#fdfdfd": 5, "#e1e6e8": 4, "#c8d1d5": 4, "#adbac0": 3 },
+      "is": "pages, pictures"
+    }
+  },
+  "islands": []
+}

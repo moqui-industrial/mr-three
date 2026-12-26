@@ -1,0 +1,7 @@
+<!-- What the village reads of Warehouse: each is a source the framework runs as this app, and leaves out for a user who may not
+    open the screen it names (docs/ui/Qvt-Client.md of mr-moqui, Shell data and providers). -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="warehouse.queues" service="ironstone.three.WarehouseSources.get#Queues" screen="Warehouse/Home" sequence="10"/>
+    </shell-providers>
+</screen-extend>

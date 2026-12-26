@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The village's boot script on the shell's page, for a user who may enter (THREE_WORLD_ENTER) and never on a vault screen's
+    page, whose policy allows no other script. Anyone else gets neither the script nor the setting. -->
+<screen-extend>
+    <actions-extend type="pre-actions" when="after"><script><![CDATA[
+        if (qvtConfig && !qvtConfig.vaultDocument && ec.user.userId && ec.user.hasPermission('THREE_WORLD_ENTER')) {
+            const engine = ec.resource.script('component://mr-three/script/Engine.js')
+            qvtConfig.three = {world: true, base: '/threestatic/~v=' + engine.version(ec, sri) + '/'}
+            html_stylesheets.add('/threestatic/css/three-world.css')
+            footer_scripts.add('/threestatic/js/three-boot.js')
+        }
+    ]]></script></actions-extend>
+</screen-extend>

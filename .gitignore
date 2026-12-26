@@ -1,0 +1,9 @@
+.DS_Store
+*.swp
+node_modules
+# browser libraries built from the locks by ./moq build-js; the manifest, notices and licenses are reviewed and kept
+/screen/threestatic/libs/*
+!/screen/threestatic/libs/MANIFEST.json
+!/screen/threestatic/libs/NOTICES.md
+!/screen/threestatic/libs/licenses/
+/screen/threestatic/.libs-*

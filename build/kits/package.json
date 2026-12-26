@@ -1,0 +1,21 @@
+{
+  "name": "mr-three-kits",
+  "private": true,
+  "description": "The art pipeline of IronStone THREE: CC0 kit pieces to palette-colored .glb files",
+  "license": "CC0-1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "fetch": "node kits.mjs --fetch",
+    "build": "node kits.mjs",
+    "check": "node kits.mjs --check"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "meshoptimizer": "1.3.0",
+    "pngjs": "7.0.0"
+  }
+}

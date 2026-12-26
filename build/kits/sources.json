@@ -1,0 +1,234 @@
+{
+  "about": "The packs the kits are made from, each CC0 by the license text inside it. `files` holds the SHA-256 of every file fetched. README.md says how to add a pack.",
+  "sources": [
+    {
+      "id": "kaykit-hexagon",
+      "creator": "Kay Lousberg (KayKit)",
+      "title": "KayKit Medieval Hexagon Pack",
+      "version": "1.0",
+      "commit": "84fa4e91af6a88989be7c99e0891cede11f2ca38",
+      "page": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/",
+      "base": "addons/kaykit_medieval_hexagon_pack/Assets/gltf/",
+      "roles": "kaykit-hexagon",
+      "scale": 8.5,
+      "license": {
+        "id": "CC0-1.0",
+        "file": "LICENSE.txt",
+        "sha256": "881e50d3629fba90629bedc65e9e6f47cfab3609598c296dcb7f70ea83174360"
+      },
+      "files": {
+        "LICENSE.txt": "881e50d3629fba90629bedc65e9e6f47cfab3609598c296dcb7f70ea83174360",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_blacksmith_blue.bin": "2b5f91972249f3b4acee5d293b0291769213f3bd6272bd3fdacbd2b113b82853",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_blacksmith_blue.gltf": "b9b76474cde5a379334b31cf8ef108c26e8051b6f7560402cd7c2a100fb4bf54",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_church_blue.bin": "f1609a2910972dd82f948b7265e65646a93cbe303d5deb7c69d5b3d6f4f50dda",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_church_blue.gltf": "ac2d9dfbdcffd1604e1522ddb26fe27c1feae2bc01bf90664c8044b22926867b",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_home_A_blue.bin": "31c30bc9d4fb9ac6182e20331f2501ec153131ca01a57d8412a6b8e6219c23fd",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_home_A_blue.gltf": "60b3568e086d586b491eed8168c46acb61bb9670fb2c296faa64929b18dfcbea",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_home_B_blue.bin": "a9736eef43b33d8963f1f54b709eb4395cd5069aa6317b09856687d4045059ca",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_home_B_blue.gltf": "bf503f4edcd3a744a021ccdd5b9215f6c8934ef87fa44d95632cb653422797eb",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_market_blue.bin": "35713e17b24a26274ba38def66f17fe838987e4e8f803cf680140b3754676442",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_market_blue.gltf": "24874a4651dfff0d1aea31e15a32b9c35122958764c6f968ca55f286285ffbe9",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_tavern_blue.bin": "00a4f91c275d168a4fcaea5f35cd4839047b498232f5f807d29ec17aa9490fe9",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_tavern_blue.gltf": "58a3573cf468f9c5f1d03a6da74fbc884f5f662ccddbfef2a10860abfe50109b",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_watermill_blue.bin": "043cdc74fab6d256ddac1eeb512c99d03f1cefd6ef90b7b2ac8d572effdae003",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_watermill_blue.gltf": "281a21d9965f3c09126482412a52442b8c008a26a148ee51a73d6dd090bc3d78",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_well_blue.bin": "5c50811c6666df2a9b43afc1a83ccccf19678c0f8e40c3ca0bf341722dc5133f",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_well_blue.gltf": "66305823322b2e6a7f1cb8d8bf0d91ed9b94b8d96f61d0f7af77bd0d09f6463e",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/hexagons_medieval.png": "5301a06866ba3be68dcc14cc429bd6d0f69004b72884283715d7e233f2e9782e",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/hexagons_medieval.png": "5301a06866ba3be68dcc14cc429bd6d0f69004b72884283715d7e233f2e9782e",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/tree_single_A.bin": "437deac68f35338bb309b01e4d346dd4be37557d7a2f033d04765f63e1b88825",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/tree_single_A.gltf": "ac913af6eaed6f15d26a2b75a877aa8dd10de90f26298f3f953abad86a4b4606",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/tree_single_B.bin": "c6a7423ce62f61216f7d8c77e1bd1d8665cbbee59718e59e0e42485f9acfca36",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/tree_single_B.gltf": "1c038591301947c485937e9fdbab182c813ef32df48c02fad3daeb2f1f0421e0",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props/hexagons_medieval.png": "5301a06866ba3be68dcc14cc429bd6d0f69004b72884283715d7e233f2e9782e",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props/sack.bin": "5c3e6f5c63f8c4420ed3dfb2027beffc981740b5af9c89be148b56c19b993e02",
+        "addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props/sack.gltf": "b61929d6161907aff4f1fd211cd0a8300d002d1a686ba43d07c4aff171fbd9f0"
+      }
+    },
+    {
+      "id": "kenney-fantasy-town",
+      "creator": "Kenney",
+      "title": "Fantasy Town Kit",
+      "version": "2.0",
+      "page": "https://kenney.nl/assets",
+      "url": "https://opengameart.org/sites/default/files/",
+      "archive": "kenney_fantasy-town-kit_2.0.zip",
+      "base": "Models/GLB format/",
+      "roles": "kenney-fantasy-town",
+      "scale": 3.2,
+      "license": {
+        "id": "CC0-1.0",
+        "file": "License.txt",
+        "sha256": "fb8e4817197ef9f62215e95b4451a0f09c769c8e03e416e3a2ce108dfa6117e4"
+      },
+      "files": {
+        "kenney_fantasy-town-kit_2.0.zip": "1a7530c09f4d2fa2cdee259876f089334f8b1f27fa86a0c4f54ef86cdd8676ef"
+      }
+    },
+    {
+      "id": "kaykit-furniture",
+      "creator": "Kay Lousberg (KayKit)",
+      "title": "KayKit Furniture Bits",
+      "version": "1.0",
+      "commit": "96d5930a8dbdb363409bbc2d3341718b00e17c9c",
+      "page": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0/96d5930a8dbdb363409bbc2d3341718b00e17c9c/",
+      "base": "addons/kaykit_furniture_bits/Assets/gltf/",
+      "roles": "kaykit-furniture",
+      "scale": 0.773,
+      "license": {
+        "id": "CC0-1.0",
+        "file": "LICENSE.txt",
+        "sha256": "cd675f2adc31eb5fedaedc1072d8ddc27b917f523682f0561837c03dc56393cb"
+      },
+      "files": {
+        "LICENSE.txt": "cd675f2adc31eb5fedaedc1072d8ddc27b917f523682f0561837c03dc56393cb",
+        "addons/kaykit_furniture_bits/Assets/gltf/book_set.bin": "3aa3fcc774b46c7ffe2b1a3109bf006749163bbb392cfca930b34bfba4b67853",
+        "addons/kaykit_furniture_bits/Assets/gltf/book_set.gltf": "437bfaba3f3413a0b825627a1cb905765a191f4708be51838c9b60c8132cbe61",
+        "addons/kaykit_furniture_bits/Assets/gltf/book_single.bin": "0aa0921f471184039e85488a80041a0b4aee6f68589ad53077eea03f4659d66c",
+        "addons/kaykit_furniture_bits/Assets/gltf/book_single.gltf": "7b86695b060681fc6de8ac70fc1f24b870edcaf84bfe4ed98b7e706ae594d464",
+        "addons/kaykit_furniture_bits/Assets/gltf/cabinet_medium.bin": "3fc4bff757a36226ecb9504dd6e9d031a5a6c957cb9cc2bb636f12ab49e877e6",
+        "addons/kaykit_furniture_bits/Assets/gltf/cabinet_medium.gltf": "139419c479c6f8b38ac24e12ce85bf81a199e05067a544db879f7e403446c9dc",
+        "addons/kaykit_furniture_bits/Assets/gltf/cabinet_small.bin": "b29dfd659c0b0f7b5a97377e42b52ebcd8245780bcbf024b383f45ec0e59641d",
+        "addons/kaykit_furniture_bits/Assets/gltf/cabinet_small.gltf": "06ce4ee6232ee68e791927e838bb8e77c11391b7de9ba3141374626a910772e5",
+        "addons/kaykit_furniture_bits/Assets/gltf/cactus_medium_A.bin": "be9378a1328b82751ac651de9387d7b20db4ffbb5e1c087b0e634a00ebf7cc0f",
+        "addons/kaykit_furniture_bits/Assets/gltf/cactus_medium_A.gltf": "902c48a87bf8e48a2d72055485eaaeae3aefd91224e5af914aeb42fca99759a8",
+        "addons/kaykit_furniture_bits/Assets/gltf/chair_A_wood.bin": "726ea8962909becf3d925d272928a8e26a1f345fc9f8f165e7424221c69be733",
+        "addons/kaykit_furniture_bits/Assets/gltf/chair_A_wood.gltf": "e17a16127b9a3e44ef8888c9d52fe7ec09a06b348934627816a538720793af8d",
+        "addons/kaykit_furniture_bits/Assets/gltf/furniturebits_texture.png": "de62db37a80d1801c3d9eb674890ae04b04469e0c149481a51fa250562c628dc",
+        "addons/kaykit_furniture_bits/Assets/gltf/pictureframe_large_A.bin": "85368442c0af0cc12cd32fa512284391905219dd7a88e3360d69a1a25db2262c",
+        "addons/kaykit_furniture_bits/Assets/gltf/pictureframe_large_A.gltf": "b12aadc4e0179aa9c27a18cd31f5a980159188a20d11cc62b9c5a97e4381c59f",
+        "addons/kaykit_furniture_bits/Assets/gltf/rug_oval_A.bin": "4d55cba0cc3e86c930b320a14a25d2742e8bd214f298bfbf23f73329b0cea32e",
+        "addons/kaykit_furniture_bits/Assets/gltf/rug_oval_A.gltf": "5d49e065dcb89c0585a17c41823b19788c6e41ab2d8dd45299250241911b1231",
+        "addons/kaykit_furniture_bits/Assets/gltf/rug_rectangle_stripes_A.bin": "4ce28e95c940d486b3bb94e91b79a8ad9633b3628dbd6f07be03a6ec6b3ac579",
+        "addons/kaykit_furniture_bits/Assets/gltf/rug_rectangle_stripes_A.gltf": "daeafdd3efd5c2d3781426d1bb48ac6dc31893dea30abd3e6f2b22ff70890c55",
+        "addons/kaykit_furniture_bits/Assets/gltf/shelf_A_big.bin": "d133c5a07e63360d69a1363d6a96cc011b4db9e645358824fb8f274b02a59700",
+        "addons/kaykit_furniture_bits/Assets/gltf/shelf_A_big.gltf": "e2f1e24576e603a390f29f5c55c2013389cebaddb0255e1a4808e35ef1279873",
+        "addons/kaykit_furniture_bits/Assets/gltf/shelf_B_large_decorated.bin": "80b560eac9dd1d2750149f96f4845ead4c734f446088975a5c0a1c259dd50611",
+        "addons/kaykit_furniture_bits/Assets/gltf/shelf_B_large_decorated.gltf": "fc613ad31e07529ad1ec9044a8e7e900821c8636efbd714a3238292326a49fad",
+        "addons/kaykit_furniture_bits/Assets/gltf/table_medium_long.bin": "b436c4b982a7defac5310f6ca17bf387f24c8c9b843e035c09d23094ace9b788",
+        "addons/kaykit_furniture_bits/Assets/gltf/table_medium_long.gltf": "e3ba8f08ce5964d602cde13ecba2b837f90b3ed22d092e28fa489f3c216e2488",
+        "addons/kaykit_furniture_bits/Assets/gltf/table_small.bin": "e18bad66ad227a4a374fd58fbe6870a73c0f3f3687cb363506e0d77e07964066",
+        "addons/kaykit_furniture_bits/Assets/gltf/table_small.gltf": "6ae46ef60d18cf1fe507fbb2fb20235144af2ac7101f410269a761ac91ae9aee"
+      }
+    },
+    {
+      "id": "kaykit-dungeon",
+      "creator": "Kay Lousberg (KayKit)",
+      "title": "KayKit Dungeon Remastered",
+      "version": "1.0",
+      "commit": "b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07",
+      "page": "https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/",
+      "base": "addons/kaykit_dungeon_remastered/Assets/gltf/",
+      "roles": "kaykit-dungeon",
+      "scale": 0.773,
+      "license": {
+        "id": "CC0-1.0",
+        "file": "LICENSE.txt",
+        "sha256": "c5f17abf619731f57f6bbff450f6484214605c13aa96bb75bbcfc70930941ff7"
+      },
+      "files": {
+        "LICENSE.txt": "c5f17abf619731f57f6bbff450f6484214605c13aa96bb75bbcfc70930941ff7",
+        "addons/kaykit_dungeon_remastered/Assets/gltf/barrel_small.gltf.glb": "f46d0c421e46080aff079286ce9459a22da25e1b4f3489a04243f17617175212",
+        "addons/kaykit_dungeon_remastered/Assets/gltf/box_small.gltf.glb": "3052015d7cd670c170742317fd9c728e5643221450857abbae9eefe6dbc66092",
+        "addons/kaykit_dungeon_remastered/Assets/gltf/candle_lit.gltf.glb": "a884f27540b8b91e3d47914453cbf2c4d48f4ca8504ace9960a8d9b4e79a6c48",
+        "addons/kaykit_dungeon_remastered/Assets/gltf/shelves.gltf.glb": "8df148ae0f4909512295302491f2b40dc3ae84d072f2cacdfd929c7848d7062e",
+        "addons/kaykit_dungeon_remastered/Assets/gltf/stool.gltf.glb": "f9170499ea599e6283d35be600150d2171d9a7af1ae0e8a1ccbe98ef29b71d8e",
+        "addons/kaykit_dungeon_remastered/Assets/gltf/table_long.gltf.glb": "83996a7a544a257630510b61eadebb8842e4313ca3c774b35774cad9b6f949c8",
+        "addons/kaykit_dungeon_remastered/Assets/gltf/table_medium.gltf.glb": "9686a202ea2f825062dfab02d89cded25d7acc07847b88c1e39f0e09e085872a",
+        "addons/kaykit_dungeon_remastered/Assets/gltf/trunk_large_A.gltf.glb": "fb915dc521a92708dfe548922cfb09af23392a83a356e65c837cfbc406f237a9"
+      }
+    },
+    {
+      "id": "kaykit-restaurant",
+      "creator": "Kay Lousberg (KayKit)",
+      "title": "KayKit Restaurant Bits",
+      "version": "1.0",
+      "commit": "153c8a7535b48237854cb54ff6890679f8c574d1",
+      "page": "https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0/153c8a7535b48237854cb54ff6890679f8c574d1/",
+      "base": "addons/kaykit_restaurant_bits/Assets/gltf/",
+      "roles": "kaykit-restaurant",
+      "scale": 0.773,
+      "license": {
+        "id": "CC0-1.0",
+        "file": "LICENSE.txt",
+        "sha256": "4da4ad3a3face68a71c11c8adc8e93017fdeb8fd67fcb0ca8286bd9c3dbbf674"
+      },
+      "files": {
+        "LICENSE.txt": "4da4ad3a3face68a71c11c8adc8e93017fdeb8fd67fcb0ca8286bd9c3dbbf674",
+        "addons/kaykit_restaurant_bits/Assets/gltf/crate.bin": "252687039209b62a3283319d2836d0e0d6745dd638ea53e2315df981c75a6c07",
+        "addons/kaykit_restaurant_bits/Assets/gltf/crate.gltf": "f745014f6239147f2528ac24ef988a5833d048bd3aede81085f4c4fc879a8e16",
+        "addons/kaykit_restaurant_bits/Assets/gltf/restaurantbits_texture.png": "1bfff8f880c5e5e1b793bc46fa1f91149b7f70766174a817b3d5962495c5e40f"
+      }
+    },
+    {
+      "id": "kaykit-halloween",
+      "creator": "Kay Lousberg (KayKit)",
+      "title": "KayKit Halloween Bits",
+      "version": "1.0",
+      "commit": "6dc69bf6b2fa766a985754f35ec6a0324090e6c6",
+      "page": "https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0/6dc69bf6b2fa766a985754f35ec6a0324090e6c6/",
+      "base": "addons/kaykit_halloween_bits/Assets/gltf/",
+      "roles": "kaykit-halloween",
+      "scale": 0.773,
+      "license": {
+        "id": "CC0-1.0",
+        "file": "LICENSE.txt",
+        "sha256": "a514c41d8d5f2a07c94c55acd29ba94f50b86837f972e37edb4cbdeb7ba0e0e0"
+      },
+      "files": {
+        "LICENSE.txt": "a514c41d8d5f2a07c94c55acd29ba94f50b86837f972e37edb4cbdeb7ba0e0e0",
+        "addons/kaykit_halloween_bits/Assets/gltf/bench.bin": "9176f239a3783d116b6cc5f68f4000a17c891d0f944841ccf06c6f9dbc1e734e",
+        "addons/kaykit_halloween_bits/Assets/gltf/bench.gltf": "3d01b23bf2cb341b16304c4264053248863af9df4d94c72e09793621dea79a06",
+        "addons/kaykit_halloween_bits/Assets/gltf/halloweenbits_texture.png": "1e671e9b176b290a35ce8f5f22c773b3f5e9c7a9cf0e1991de51e44dd3a23e7c",
+        "addons/kaykit_halloween_bits/Assets/gltf/lantern_standing.bin": "aaaf6525e6a7d70c50f631fff91b8931e1571418e097ef0ecc99c8da9cc24387",
+        "addons/kaykit_halloween_bits/Assets/gltf/lantern_standing.gltf": "7fbaed7c4f33181d22c015e11aa9b3d8d04f77f1658b6a80ed2dc23746fb7fc5"
+      }
+    },
+    {
+      "id": "kaykit-adventurers",
+      "creator": "Kay Lousberg (KayKit)",
+      "title": "KayKit Adventurers Character Pack",
+      "version": "1.0",
+      "commit": "672074b73ba276876a19e8816ecdc5241817ab47",
+      "page": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/",
+      "base": "addons/kaykit_character_pack_adventures/Characters/gltf/",
+      "roles": "kaykit-rogue",
+      "scale": 0.773,
+      "license": {
+        "id": "CC0-1.0",
+        "file": "LICENSE.txt",
+        "sha256": "ae322141814056dda0deea7540d74c41d87aee1da319977cd1bd84ee5a923629"
+      },
+      "files": {
+        "LICENSE.txt": "ae322141814056dda0deea7540d74c41d87aee1da319977cd1bd84ee5a923629",
+        "addons/kaykit_character_pack_adventures/Characters/gltf/Mage.glb": "cf898585da33fab50c724d31605fb931eb2912e6d2280092141e98ca81ad507d",
+        "addons/kaykit_character_pack_adventures/Characters/gltf/Rogue.glb": "e825437cd4d2ee9c1960b517a74a69101e33eb409ae7fa8cedc7134a998fbb7d"
+      }
+    },
+    {
+      "id": "kaykit-character-animations",
+      "creator": "Kay Lousberg (KayKit)",
+      "title": "KayKit Character Animations",
+      "version": "1.1",
+      "page": "https://kaylousberg.itch.io/kaykit-character-animations",
+      "archive": "KayKit_Character_Animations_1.1.zip",
+      "base": "KayKit_Character_Animations_1.1/Animations/gltf/Rig_Medium/",
+      "roles": "kaykit-rogue",
+      "scale": 0.773,
+      "license": {
+        "id": "CC0-1.0",
+        "file": "KayKit_Character_Animations_1.1/License.txt",
+        "sha256": "373b159044d1a886ed15f57ca5a7673ba14e2623c460283452705f2056912ed9"
+      },
+      "files": {
+        "KayKit_Character_Animations_1.1.zip": "65882f31f905ad2e953819648a59287cdeab8f623908d5ef701971d3758be20f"
+      }
+    }
+  ]
+}

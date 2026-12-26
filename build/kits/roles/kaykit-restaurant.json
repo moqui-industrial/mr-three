@@ -1,0 +1,12 @@
+{
+  "about": "KayKit Restaurant Bits 1.0, restaurantbits_texture.png: 8 by 4 cells. Only the crate's is listed.",
+  "grid": [8, 4],
+  "cells": {
+    "6,0": {
+      "role": "oak",
+      "stops": { "#b27052": 6, "#a4624a": 5, "#904f3c": 4, "#7d3d2c": 3 },
+      "is": "crates and their lid"
+    }
+  },
+  "islands": []
+}

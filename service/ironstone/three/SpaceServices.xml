@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What the village asks for the person in it. These services are the world grant's own (THREE_WORLD) and read no app's data
+    themselves: each source runs as the app that declares it (the world-source hook, plan/impl-initial.md §5.3), so its rows are
+    what that app shows the same user, and a source of an app the user may not open is not there at all. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="Readings" authz-action="view">
+        <description>The readings of the apps the user may open, or of one source. One source that fails is one failed entry, and
+            the others answer.</description>
+        <in-parameters>
+            <parameter name="sourceId"><description>Only this source.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="sources" type="List"><description>Each source's sourceId, state (ok or failed), milliseconds and
+                readings: maps of key, state (ok, empty, stale, missing, withheld or failed), value, unit, scope, asOf, screen (a
+                path under the apps root) and parameters.</description></parameter>
+        </out-parameters>
+        <actions><script><![CDATA[
+            if (!ec.user.hasPermission('THREE_WORLD_ENTER')) { ec.message.addError(ec.l10n.localize('You may not enter the village')); return }
+            const out = ec.service.sync().name('org.moqui.ui.ShellServices.call#Providers')
+                .parameters({hook: 'world-source', sourceId: sourceId || null, parameters: {}}).call() || {}
+            if (ec.message.hasError()) return
+            sources = Array.from(out.results || []).map((answer) => ({sourceId: answer.sourceId, state: 'ok',
+                milliseconds: answer.milliseconds ?? null, readings: Array.from(answer.readings || [])}))
+                .concat(Array.from(out.failedParts || []).map((part) => ({sourceId: part.sourceId, state: 'failed', readings: []})))
+        ]]></script></actions>
+    </service>
+</services>

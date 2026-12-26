@@ -1,0 +1,75 @@
+{
+  "about": "KayKit Medieval Hexagon Pack 1.0, hexagons_medieval.png: 8 by 4 cells, each darker downward. The blue set.",
+  "grid": [8, 4],
+  "cells": {
+    "6,0": {
+      "role": "doorBlue",
+      "stops": { "#b27052": 5, "#a4624a": 4, "#904f3c": 3, "#7d3d2c": 2 },
+      "is": "timber frames, beams, posts"
+    },
+    "5,0": {
+      "role": "oak",
+      "stops": { "#c8855f": 5, "#ba7857": 5, "#a9674d": 4, "#9b5a45": 3 },
+      "is": "door leaves, ladders, ropes"
+    },
+    "2,0": {
+      "role": "ironstone",
+      "stops": { "#aab8be": 5, "#919da2": 4, "#727c80": 4, "#596064": 3 },
+      "is": "foundations, steps, chimneys, hoops"
+    },
+    "3,0": {
+      "role": "ironstone",
+      "stops": { "#596064": 3, "#50575b": 3, "#454b4f": 2, "#3c4246": 2 },
+      "is": "chimney caps"
+    },
+    "4,0": {
+      "role": "charcoal",
+      "stops": { "#4d4d4d": 4, "#3d3d3d": 4, "#2a2a2a": 3, "#1a1a1a": 3 },
+      "is": "the hole of a chimney"
+    },
+    "0,3": {
+      "role": "roofOchre",
+      "stops": { "#29abe2": 5, "#2793ce": 4, "#2264a7": 3, "#1f428b": 2, "#1c1c6b": 2 },
+      "is": "roof boards and awnings"
+    },
+    "1,0": {
+      "role": "limewash",
+      "stops": { "#fdfdfd": 5, "#e1e6e8": 4, "#c8d1d5": 4, "#adbac0": 3 },
+      "is": "plaster walls and their bricks"
+    },
+    "6,1": {
+      "role": "glass",
+      "stops": { "#a8a29d": 3, "#9d968f": 3, "#877d76": 2, "#6d605c": 2 },
+      "is": "window panes; the market's side awning"
+    },
+    "5,1": {
+      "role": "straw",
+      "stops": { "#e9c89b": 5, "#dfb687": 5, "#d5a673": 4, "#cb945f": 3 },
+      "is": "sacks"
+    },
+    "1,2": {
+      "role": "leafDark",
+      "stops": { "#00ad5d": 6, "#009157": 5, "#007751": 4, "#005c4b": 3 },
+      "is": "conifers"
+    },
+    "4,3": { "role": "ochre", "stops": { "#fed465": 6, "#f9ab50": 5, "#f6863b": 4, "#f15e26": 3 }, "is": "fire" },
+    "0,1": {
+      "role": "water",
+      "stops": { "#88d2ea": 5, "#6eb0d8": 4, "#5790c8": 4, "#3d6eb6": 3 },
+      "is": "water in a well or bucket"
+    }
+  },
+  "islands": [
+    { "is": "a barrel", "has": "2,0", "triangles": 224, "recolor": { "6,0": "oak", "2,0": "iron" } },
+    { "is": "a bucket", "has": "0,1", "triangles": 128, "recolor": { "6,0": "oak", "2,0": "iron" } },
+    { "is": "a window with its frame", "has": "6,1", "recolor": { "6,0": "ironstone" } },
+    {
+      "is": "a door's leaf, the same in every building",
+      "only": "5,0",
+      "triangles": 8,
+      "recolor": { "5,0": "doorBlue" }
+    },
+    { "is": "a door's frame", "only": "6,0", "triangles": 48, "recolor": { "6,0": "ironstone" } },
+    { "is": "a door's handle", "only": "6,0", "triangles": 24, "recolor": { "6,0": "brass" } }
+  ]
+}

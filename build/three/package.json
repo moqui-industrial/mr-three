@@ -1,0 +1,11 @@
+{
+  "name": "mr-three-browser-libraries",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.187.0"
+  }
+}

@@ -1,0 +1,33 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+/* The village behind the page (js/three-boot.js): the canvas and the names under the shell, the page framed over them (the
+   framework's body.m-page-framed, docs/ui/Qvt-Client.md), and the town's own page with nothing drawn but its controls. */
+.m-three-canvas { position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; z-index:-1; display:block; touch-action:none; cursor:grab; }
+.m-three-canvas:active { cursor:grabbing; }
+.m-three-labels { position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden; }
+.m-three-label { position:absolute; left:0; top:0; display:flex; align-items:center; gap:6px; height:26px; padding:0 9px 0 3px; border:1px solid rgba(36,55,52,.55);
+    border-radius:13px; background:rgba(247,241,225,.94); color:#243734; font:600 13px/1 var(--m-font-body, sans-serif); white-space:nowrap; cursor:pointer; pointer-events:auto; }
+.m-three-label:hover, .m-three-label:focus-visible { background:#fff; outline:2px solid var(--q-primary); outline-offset:1px; z-index:1; }
+.m-three-label-number { display:grid; place-items:center; min-width:20px; height:20px; border-radius:10px; background:#a6533e; color:#fff; font-size:11px; }
+.m-three-label[data-form="dot"] { padding:0 2px; }
+.m-three-label[data-form="dot"] .m-three-label-text, .m-three-label[data-form="none"] { display:none; }
+/* what lies over the canvas but shows nothing lets the pointer through to it */
+body.m-three-on, body.m-three-on > #apps-root { pointer-events:none; }
+/* no weight: it only undoes what they inherit, and what lets the pointer through by a rule of its own still does */
+:where(body.m-three-on > :not(#apps-root), body.m-three-on > #apps-root > :not(.q-layout)) { pointer-events:auto; }
+body.m-three-on :is(.q-layout, #m-canvas) { pointer-events:none; background:none; }
+body.m-three-on :is(#top, .q-drawer, .m-layout-page, .m-assist-canvas, #m-canvas > :not(.m-layout-page)) { pointer-events:auto; }
+body.m-three-on.m-page-framed .m-layout-page { border-radius:10px 10px 0 0; box-shadow:0 10px 40px rgba(20,28,26,.45), 0 0 0 1px rgba(20,28,26,.18); }
+body.m-three-town .m-layout-page { background:none !important; pointer-events:none; }
+body.m-three-town .m-layout-page [data-three-controls] { pointer-events:auto; }

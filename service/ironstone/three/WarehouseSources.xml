@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The Warehouse app's sources (screen-extend/mr-boss/screen/Warehouse.xml), each run as Warehouse for a user who may open the
+    screen it names. None is ever a member of the world grant's artifact group: a grant of its own would stand in for the app's
+    and drop the app's filters. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="Queues" allow-remote="false" authz-action="view">
+        <description>The receiving queue of the user's selected facility as readings: receipts expected (waiting) and overdue
+            (late), the counts Warehouse › Home shows. The person's organization is set up first, as the app's root does before
+            any of its screens.</description>
+        <in-parameters>
+            <parameter name="facilityId"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="readings" type="List"/>
+            <parameter name="milliseconds" type="Long"/>
+        </out-parameters>
+        <actions>
+            <service-call name="mantle.party.PartyServices.setup#UserOrganizationInfo" out-map="organization"/>
+            <script><![CDATA[
+                const started = Date.now()
+                const home = ec.service.sync().name('ironstone.warehouse.HomeServices.get#Home')
+                    .parameters({appRoot: 'Warehouse', facilityId: facilityId || null}).call() || {}
+                if (ec.message.hasError()) return
+                milliseconds = Date.now() - started
+                const row = Array.from(home.queueRows || []).find((queue) => queue.operation === 'receiving')
+                const reading = (key, value, parameters) => ({key: 'warehouse.receiving.' + key,
+                    state: !home.facilityId || value == null ? 'missing' : value ? 'ok' : 'empty', value: value ?? null, unit: 'count',
+                    scope: {facilityId: home.facilityId || null, facilityName: home.facilityName || null},
+                    asOf: new Date(started).toISOString(), screen: 'Warehouse/Receiving/Receipts', parameters})
+                readings = [reading('waiting', row?.waitingCount, {}), reading('late', row?.lateCount, {overdue: 'Y'})]
+            ]]></script>
+        </actions>
+    </service>
+</services>

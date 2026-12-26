@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Who may enter the village: the group is given both the artifact group, which opens the village's own screens and services,
+    and the permission its services check. The grant is an allow, never an always-allow, and no service that reads an app's data
+    is ever named in it: such a service runs as the app that owns the data (world-source, plan/impl-initial.md §5.3). The
+    screens and their transitions are granted by name and hand nothing on (inheritAuthz N), so an app's service called from one is
+    refused by the framework, whatever that service checks itself. -->
+<entity-facade-xml type="seed">
+    <moqui.security.UserGroup userGroupId="THREE_WORLD_USERS" description="Village: may enter"/>
+    <moqui.security.UserPermission userPermissionId="THREE_WORLD_ENTER" description="Village: enter it"/>
+    <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_USERS_ENTER" userGroupId="THREE_WORLD_USERS" userPermissionId="THREE_WORLD_ENTER" fromDate="0"/>
+    <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_ADMIN_ENTER" userGroupId="ADMIN" userPermissionId="THREE_WORLD_ENTER" fromDate="0"/>
+
+    <artifactGroups artifactGroupId="THREE_WORLD" description="IronStone THREE village (via root screen)">
+        <artifacts artifactName="component://mr-three/screen/village.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/.*" artifactTypeEnumId="AT_XML_SCREEN" nameIsPattern="Y" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/.*" artifactTypeEnumId="AT_XML_SCREEN_TRANS" nameIsPattern="Y" inheritAuthz="N"/>
+        <artifacts artifactName="ironstone.three.SpaceServices.get#Readings" artifactTypeEnumId="AT_SERVICE" inheritAuthz="Y"/>
+        <authz artifactAuthzId="THREE_WORLD_USERS" userGroupId="THREE_WORLD_USERS" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL"/>
+        <authz artifactAuthzId="THREE_WORLD_ADMIN" userGroupId="ADMIN" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL"/>
+    </artifactGroups>
+</entity-facade-xml>

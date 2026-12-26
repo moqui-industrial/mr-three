@@ -1,0 +1,5 @@
+{
+  "output": "screen/threestatic/libs",
+  "projects": ["three"],
+  "script": "build.mjs"
+}

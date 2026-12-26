@@ -1,0 +1,14 @@
+{
+  "shades": 8,
+  "columns": 32,
+  "roles": {
+    "ironstone": "#AB694C", "limewash": "#F4E8CE", "oak": "#987047", "oakDark": "#6B4A2E",
+    "riverGreen": "#587E70", "ink": "#243734", "roofOchre": "#C98A43", "roofSlate": "#5E6F7E",
+    "stone": "#B9AE9A", "road": "#D3BE98", "grass": "#93A765", "leaf": "#6F9150",
+    "leafDark": "#4C7150", "bark": "#7A5A41", "water": "#5C94A3", "foam": "#CFE3DF",
+    "doorBlue": "#2F4A63", "brass": "#C9A24B", "iron": "#4A4F55", "glass": "#9DB8BC",
+    "skinLight": "#E9BF9C", "skinMid": "#B9825B", "skinDark": "#7A4F37", "hairDark": "#3A2B24",
+    "hairLight": "#B07A3F", "clothRed": "#A5503F", "clothBlue": "#4C6F8F", "clothGreen": "#61825A",
+    "straw": "#DDBB72", "paper": "#F7F1E1", "charcoal": "#2B2B2B", "ochre": "#D9A441"
+  }
+}

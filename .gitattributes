@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# kept byte for byte: the browser libraries MANIFEST.json hashes, and the models
+screen/threestatic/libs/** -text
+*.glb binary

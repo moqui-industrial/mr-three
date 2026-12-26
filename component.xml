@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- THREE is a design so far: as a component it loads its plan/ folder as a Knowledge space (data/), nothing else -->
+<!-- IronStone THREE: the town of Millrace behind the application shell, so far a spike (plan/impl-initial.md). It decorates the
+    IronStone BOSS apps (screen-extend/mr-boss); data/ also loads plan/ as a Knowledge space in a development runtime -->
 <component xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-moqui-conf.xsd"
-        name="mr-three" version="0.1.0"/>
+        name="mr-three" version="0.1.0">
+    <depends-on name="mr-boss" version="0.1.0"/>
+</component>

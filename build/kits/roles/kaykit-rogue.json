@@ -1,0 +1,49 @@
+{
+  "about": "KayKit Adventurers 1.0, the texture inside Rogue.glb: 8 by 4 cells, each darker downward. A townswoman.",
+  "grid": [8, 4],
+  "cells": {
+    "0,0": {
+      "role": "skinLight",
+      "stops": { "#f8ccab": 5, "#f7c5a2": 4, "#f5b791": 4, "#f2a87e": 3 },
+      "is": "face, ears, knees"
+    },
+    "1,0": { "role": "hairDark", "stops": { "#b27052": 6, "#a4624a": 5, "#904f3c": 5, "#7d3d2c": 4 }, "is": "hair" },
+    "2,0": { "role": "charcoal", "stops": { "#263236": 4, "#1a2225": 4, "#0c1011": 3, "#000000": 3 }, "is": "eyes" },
+    "3,0": {
+      "role": "brass",
+      "stops": { "#aab8be": 5, "#919da2": 4, "#727c80": 4, "#596064": 3 },
+      "is": "buckle, earring"
+    },
+    "0,1": {
+      "role": "clothBlue",
+      "stops": { "#068d6c": 5, "#08705b": 4, "#09544c": 4, "#0b383c": 3 },
+      "is": "tunic and sleeves"
+    },
+    "1,1": {
+      "role": "limewash",
+      "stops": { "#00ad5c": 5, "#009156": 4, "#007651": 4, "#005b4b": 3 },
+      "is": "kerchief, sleeve ends"
+    },
+    "5,0": {
+      "role": "limewash",
+      "stops": { "#c8855f": 4, "#ba7857": 4, "#a9674d": 3, "#9b5a45": 3 },
+      "is": "arm bands, belt"
+    },
+    "6,0": { "role": "oakDark", "stops": { "#b27052": 5, "#a4624a": 4, "#904f3c": 4, "#7d3d2c": 3 }, "is": "pouches" },
+    "7,1": { "role": "ink", "stops": { "#b27052": 5, "#a4624a": 5, "#904f3c": 4, "#7d3d2c": 4 }, "is": "breeches" },
+    "3,2": { "role": "oakDark", "stops": { "#c8855f": 5, "#ba7857": 4, "#a9674d": 4, "#9b5a45": 3 }, "is": "boots" },
+    "5,2": {
+      "role": "skinLight",
+      "stops": { "#b27052": 5, "#a4624a": 4, "#904f3c": 4, "#7d3d2c": 3 },
+      "is": "gloves, shown as hands"
+    }
+  },
+  "islands": [
+    {
+      "is": "an eyebrow: drawn down in anger, which no neighbor should be",
+      "only": "1,0",
+      "triangles": 63,
+      "drop": true
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "about": "KayKit Dungeon Remastered 1.0, the texture inside each .gltf.glb: 8 by 4 cells, each darker downward.",
+  "grid": [8, 4],
+  "cells": {
+    "4,0": {
+      "role": "oak",
+      "stops": { "#b27052": 5, "#a4624a": 4, "#904f3c": 4, "#7d3d2c": 3 },
+      "is": "boards, barrels, trunks"
+    },
+    "2,0": {
+      "role": "oak",
+      "stops": { "#c8855f": 6, "#ba7857": 5, "#a9674d": 5, "#9b5a45": 4 },
+      "is": "a barrel's bung"
+    },
+    "1,0": {
+      "role": "iron",
+      "stops": { "#aab8be": 6, "#919da2": 5, "#727c80": 4, "#596064": 3 },
+      "is": "hoops, box corners, straps"
+    },
+    "7,2": {
+      "role": "ochre",
+      "stops": { "#fbef93": 6, "#fdda62": 6, "#fdbc3c": 5, "#f99f39": 4, "#f58236": 4, "#ee6b2e": 3, "#e64827": 3 },
+      "is": "coins, a flame"
+    },
+    "7,0": {
+      "role": "charcoal",
+      "stops": { "#837265": 5, "#74655a": 5, "#62544c": 4, "#534741": 4 },
+      "is": "a candle's wick"
+    },
+    "0,3": { "role": "paper", "stops": { "#fdfcfc": 5, "#e7ded6": 4, "#d2c2b1": 3, "#bda48c": 3 }, "is": "candle wax" }
+  },
+  "islands": []
+}

@@ -1,0 +1,583 @@
+{
+  "about": "What each kit holds. README.md explains the words.",
+  "panes": {
+    "wall-window-shutters.glb": [
+      [0.47, 0.29, -0.16],
+      [0.48, 0.71, 0.16]
+    ],
+    "wall-window-small.glb": [
+      [0.47, 0.29, -0.07],
+      [0.48, 0.71, 0.07]
+    ]
+  },
+  "kits": [
+    {
+      "name": "exterior-hex",
+      "pieces": [
+        {
+          "name": "home-a",
+          "class": "house",
+          "source": "kaykit-hexagon",
+          "file": "buildings/blue/building_home_A_blue.gltf"
+        },
+        {
+          "name": "home-b",
+          "class": "house",
+          "source": "kaykit-hexagon",
+          "file": "buildings/blue/building_home_B_blue.gltf"
+        },
+        {
+          "name": "blacksmith",
+          "class": "house",
+          "source": "kaykit-hexagon",
+          "file": "buildings/blue/building_blacksmith_blue.gltf",
+          "islands": [
+            {
+              "is": "the anvil and tools, drawn for a map: 2.3 m long here",
+              "box": [
+                [-0.32, -0.02, 0.19],
+                [0.2, 0.31, 0.7]
+              ],
+              "drop": true
+            },
+            { "is": "the bucket, 1.2 m wide here", "has": "0,1", "triangles": 128, "drop": true }
+          ]
+        },
+        {
+          "name": "watermill",
+          "class": "house",
+          "source": "kaykit-hexagon",
+          "file": "buildings/blue/building_watermill_blue.gltf",
+          "ground": "source",
+          "moving": {
+            "node": "building_watermill_wheel_blue",
+            "name": "wheel",
+            "axis": "z",
+            "recolor": { "6,0": "oak" }
+          }
+        },
+        {
+          "name": "market",
+          "class": "house",
+          "source": "kaykit-hexagon",
+          "file": "buildings/blue/building_market_blue.gltf",
+          "islands": [
+            { "is": "the side awning's cloth", "has": "6,1", "triangles": 14, "recolor": { "6,1": "limewash+1" } },
+            {
+              "is": "the door's frame, of more triangles than the other buildings'",
+              "only": "6,0",
+              "triangles": 52,
+              "recolor": { "6,0": "ironstone" }
+            },
+            {
+              "is": "a barrel and goods before the door, drawn for a map: the barrel is 2.7 m high here",
+              "box": [
+                [-0.81, -0.02, 0.07],
+                [0.9, 0.41, 0.7]
+              ],
+              "drop": true
+            },
+            { "is": "a crate, 1.8 m high here", "has": "5,0", "triangles": 132, "drop": true },
+            {
+              "is": "pallets under the awning",
+              "box": [
+                [0.54, -0.02, -0.5],
+                [0.86, 0.09, -0.14]
+              ],
+              "drop": true
+            },
+            {
+              "is": "pallets on the roof",
+              "box": [
+                [0.01, 0.55, -0.51],
+                [0.33, 0.65, -0.19]
+              ],
+              "drop": true
+            },
+            {
+              "is": "a fence, 2.1 m high here",
+              "box": [
+                [-1, -0.02, -0.6],
+                [-0.8, 0.3, 0.6]
+              ],
+              "drop": true
+            }
+          ]
+        },
+        {
+          "name": "tavern",
+          "class": "house",
+          "source": "kaykit-hexagon",
+          "file": "buildings/blue/building_tavern_blue.gltf",
+          "why": "one tavern in the town, with its casks and tables",
+          "islands": [
+            { "is": "the great cask", "only": "6,0", "triangles": 346, "recolor": { "6,0": "oak" } },
+            {
+              "is": "its hoops",
+              "only": "2,0",
+              "box": [
+                [-0.6, 0.5, -0.36],
+                [0.32, 1.41, 0.22]
+              ],
+              "recolor": { "2,0": "iron" }
+            },
+            {
+              "is": "tables and stools on the ground",
+              "box": [
+                [0.08, -0.01, 0.36],
+                [0.53, 0.11, 0.61]
+              ],
+              "recolor": { "6,0": "oak" }
+            },
+            {
+              "is": "tables and stools on the porch",
+              "box": [
+                [0.22, 0.2, -0.09],
+                [0.51, 0.32, 0.35]
+              ],
+              "recolor": { "6,0": "oak" }
+            }
+          ]
+        },
+        {
+          "name": "church",
+          "class": "house",
+          "source": "kaykit-hexagon",
+          "file": "buildings/blue/building_church_blue.gltf"
+        },
+        {
+          "name": "well",
+          "class": "prop",
+          "source": "kaykit-hexagon",
+          "file": "buildings/blue/building_well_blue.gltf",
+          "scale": 4,
+          "why": "one well in the town, in the middle of the square",
+          "islands": [
+            {
+              "is": "the winch and its iron collar",
+              "box": [
+                [-0.35, 0.2, -0.06],
+                [0.35, 0.39, 0.06]
+              ],
+              "recolor": { "6,0": "oak", "2,0": "iron" }
+            }
+          ]
+        },
+        {
+          "name": "tree-fir",
+          "class": "prop",
+          "source": "kaykit-hexagon",
+          "file": "decoration/nature/tree_single_A.gltf",
+          "recolor": { "6,0": "bark" }
+        },
+        {
+          "name": "tree-spruce",
+          "class": "prop",
+          "source": "kaykit-hexagon",
+          "file": "decoration/nature/tree_single_B.gltf",
+          "recolor": { "6,0": "bark" }
+        }
+      ]
+    },
+    {
+      "name": "exterior-kenney",
+      "pieces": [
+        {
+          "name": "house-kenney",
+          "class": "house",
+          "source": "kenney-fantasy-town",
+          "parts": [
+            {
+              "file": "wall-window-shutters.glb",
+              "turn": 90,
+              "at": [-0.7292, 0, 1.18125],
+              "scale": [1, 1, 0.7292],
+              "islands": [
+                {
+                  "is": "the post beside the door",
+                  "box": [
+                    [0.39, -0.01, 0.39],
+                    [0.51, 1.01, 0.51]
+                  ],
+                  "recolor": { "9,3": "doorBlue" }
+                }
+              ]
+            },
+            {
+              "file": "wall-door.glb",
+              "turn": 90,
+              "at": [0, 0, 1.18125],
+              "scale": [1, 1, 0.7292],
+              "islands": [{ "is": "the posts", "only": "9,3", "triangles": 12, "recolor": { "9,3": "doorBlue" } }]
+            },
+            {
+              "file": "wall-window-shutters.glb",
+              "turn": 90,
+              "at": [0.7292, 0, 1.18125],
+              "scale": [1, 1, 0.7292],
+              "islands": [
+                {
+                  "is": "the post beside the door",
+                  "box": [
+                    [0.39, -0.01, -0.51],
+                    [0.51, 1.01, -0.39]
+                  ],
+                  "recolor": { "9,3": "doorBlue" }
+                }
+              ]
+            },
+            { "file": "wall.glb", "turn": -90, "at": [-0.546875, 0, -1.18125], "scale": [1, 1, 1.09375] },
+            { "file": "wall-window-small.glb", "turn": -90, "at": [0.546875, 0, -1.18125], "scale": [1, 1, 1.09375] },
+            { "file": "wall.glb", "turn": 180, "at": [1.49375, 0, 0.390625], "scale": [1, 1, 0.78125] },
+            { "file": "wall-window-small.glb", "turn": 180, "at": [1.49375, 0, -0.390625], "scale": [1, 1, 0.78125] },
+            { "file": "wall-window-small.glb", "turn": 0, "at": [-1.49375, 0, 0.390625], "scale": [1, 1, 0.78125] },
+            { "file": "wall.glb", "turn": 0, "at": [-1.49375, 0, -0.390625], "scale": [1, 1, 0.78125] },
+            {
+              "file": "roof-left.glb",
+              "turn": 90,
+              "at": [-0.546875, 1, 0.390625],
+              "scale": [0.78125, 1, 1.09375],
+              "recolor": { "9,3": "doorBlue", "3,2": "limewash" },
+              "cut": [
+                [
+                  [-1, -1, 0.499],
+                  [1, 1, 0.501]
+                ],
+                [
+                  [0.499, -1, -1],
+                  [0.501, 0.51, 1]
+                ]
+              ]
+            },
+            {
+              "file": "roof-right.glb",
+              "turn": 90,
+              "at": [0.546875, 1, 0.390625],
+              "scale": [0.78125, 1, 1.09375],
+              "recolor": { "9,3": "doorBlue", "3,2": "limewash" },
+              "cut": [
+                [
+                  [-1, -1, -0.501],
+                  [1, 1, -0.499]
+                ],
+                [
+                  [0.499, -1, -1],
+                  [0.501, 0.51, 1]
+                ]
+              ]
+            },
+            {
+              "file": "roof-left.glb",
+              "turn": -90,
+              "at": [0.546875, 1, -0.390625],
+              "scale": [0.78125, 1, 1.09375],
+              "recolor": { "9,3": "doorBlue", "3,2": "limewash" },
+              "cut": [
+                [
+                  [-1, -1, 0.499],
+                  [1, 1, 0.501]
+                ],
+                [
+                  [0.499, -1, -1],
+                  [0.501, 0.51, 1]
+                ]
+              ]
+            },
+            {
+              "file": "roof-right.glb",
+              "turn": -90,
+              "at": [-0.546875, 1, -0.390625],
+              "scale": [0.78125, 1, 1.09375],
+              "recolor": { "9,3": "doorBlue", "3,2": "limewash" },
+              "cut": [
+                [
+                  [-1, -1, -0.501],
+                  [1, 1, -0.499]
+                ],
+                [
+                  [0.499, -1, -1],
+                  [0.501, 0.51, 1]
+                ]
+              ]
+            },
+            { "file": "chimney-top.glb", "at": [-1.0, 1.36, 0], "recolor": { "3,2": "ironstone+1" } }
+          ]
+        },
+        {
+          "name": "wall",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "wall.glb",
+          "turn": 90,
+          "origin": "cell"
+        },
+        {
+          "name": "wall-door",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "wall-door.glb",
+          "turn": 90,
+          "origin": "cell"
+        },
+        {
+          "name": "wall-window",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "wall-window-shutters.glb",
+          "turn": 90,
+          "origin": "cell"
+        },
+        {
+          "name": "wall-window-small",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "wall-window-small.glb",
+          "turn": 90,
+          "origin": "cell"
+        },
+        {
+          "name": "roof",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "roof.glb",
+          "turn": 90,
+          "origin": "cell",
+          "recolor": { "9,3": "doorBlue", "3,2": "limewash" }
+        },
+        {
+          "name": "roof-left",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "roof-left.glb",
+          "turn": 90,
+          "origin": "cell",
+          "recolor": { "9,3": "doorBlue", "3,2": "limewash" }
+        },
+        {
+          "name": "roof-right",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "roof-right.glb",
+          "turn": 90,
+          "origin": "cell",
+          "recolor": { "9,3": "doorBlue", "3,2": "limewash" }
+        },
+        {
+          "name": "roof-gable",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "roof-gable-detail.glb",
+          "turn": 90,
+          "origin": "cell",
+          "recolor": { "9,3": "doorBlue", "3,2": "limewash" }
+        },
+        {
+          "name": "chimney-top",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "chimney-top.glb",
+          "recolor": { "3,2": "ironstone+1" }
+        },
+        {
+          "name": "waterwheel",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "watermill.glb",
+          "turn": 90,
+          "why": "a landmark, seen close at the millrace",
+          "recolor": { "3,2": "iron" },
+          "moving": { "node": "watermill", "name": "wheel", "axis": "z", "recolor": { "3,2": "iron" } }
+        },
+        {
+          "name": "cart",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "cart.glb",
+          "turn": 180,
+          "scale": 1.8,
+          "why": "its two spoked wheels are most of it, and few carts stand in the town",
+          "recolor": { "3,2": "iron" }
+        },
+        {
+          "name": "stall",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "stall-green.glb",
+          "turn": 90,
+          "scale": 2.4
+        },
+        {
+          "name": "stall-red",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "stall-red.glb",
+          "turn": 90,
+          "scale": 2.4
+        },
+        {
+          "name": "lantern-post",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "lantern.glb",
+          "scale": 2,
+          "recolor": { "3,2": "iron", "15,3": "iron-1" }
+        },
+        { "name": "fence", "class": "prop", "source": "kenney-fantasy-town", "file": "fence.glb", "turn": -90 },
+        {
+          "name": "hedge",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "hedge.glb",
+          "turn": -90,
+          "recolor": { "3,2": "ironstone" }
+        },
+        {
+          "name": "hedge-large",
+          "class": "prop",
+          "source": "kenney-fantasy-town",
+          "file": "hedge-large.glb",
+          "turn": -90,
+          "recolor": { "3,2": "ironstone" }
+        },
+        { "name": "fountain", "class": "prop", "source": "kenney-fantasy-town", "file": "fountain-square-detail.glb" }
+      ]
+    },
+    {
+      "name": "furniture",
+      "pieces": [
+        { "name": "table", "class": "prop", "source": "kaykit-dungeon", "file": "table_medium.gltf.glb" },
+        {
+          "name": "table-long",
+          "class": "prop",
+          "source": "kaykit-dungeon",
+          "file": "table_long.gltf.glb",
+          "turn": 90
+        },
+        { "name": "table-small", "class": "prop", "source": "kaykit-furniture", "file": "table_small.gltf" },
+        {
+          "name": "desk",
+          "class": "prop",
+          "source": "kaykit-furniture",
+          "parts": [
+            { "file": "table_medium_long.gltf", "scale": [0.75, 1, 0.6] },
+            { "file": "cabinet_small.gltf", "at": [0.62, 0, 0.08], "scale": [0.6, 0.74, 0.9] }
+          ]
+        },
+        { "name": "chair", "class": "prop", "source": "kaykit-furniture", "file": "chair_A_wood.gltf" },
+        { "name": "stool", "class": "prop", "source": "kaykit-dungeon", "file": "stool.gltf.glb" },
+        { "name": "bench", "class": "prop", "source": "kaykit-halloween", "file": "bench.gltf" },
+        { "name": "cabinet", "class": "prop", "source": "kaykit-furniture", "file": "cabinet_medium.gltf" },
+        { "name": "cabinet-small", "class": "prop", "source": "kaykit-furniture", "file": "cabinet_small.gltf" },
+        { "name": "wall-shelf", "class": "prop", "source": "kaykit-furniture", "file": "shelf_A_big.gltf" },
+        {
+          "name": "wall-shelf-books",
+          "class": "prop",
+          "source": "kaykit-furniture",
+          "file": "shelf_B_large_decorated.gltf"
+        },
+        {
+          "name": "wall-shelves-books",
+          "class": "prop",
+          "source": "kaykit-furniture",
+          "parts": [
+            { "source": "kaykit-dungeon", "file": "shelves.gltf.glb" },
+            { "file": "book_set.gltf", "at": [-0.35, 1.45, 0.5] },
+            { "file": "book_single.gltf", "at": [0.45, 1.45, 0.5] },
+            { "file": "book_single.gltf", "at": [0.3, 2.95, 0.5], "recolor": { "0,1": "clothRed" } }
+          ]
+        },
+        { "name": "book", "class": "prop", "source": "kaykit-furniture", "file": "book_single.gltf" },
+        { "name": "books", "class": "prop", "source": "kaykit-furniture", "file": "book_set.gltf" },
+        { "name": "crate", "class": "prop", "source": "kaykit-restaurant", "file": "crate.gltf", "scale": 0.5 },
+        {
+          "name": "crate-stack",
+          "class": "prop",
+          "source": "kaykit-restaurant",
+          "scale": 0.5,
+          "parts": [
+            { "file": "crate.gltf" },
+            { "file": "crate.gltf", "at": [0.06, 0.8, 0.04], "turn": 4 },
+            { "file": "crate.gltf", "at": [-0.05, 1.6, -0.03], "turn": -6 }
+          ]
+        },
+        { "name": "box", "class": "prop", "source": "kaykit-dungeon", "file": "box_small.gltf.glb" },
+        { "name": "barrel", "class": "prop", "source": "kaykit-dungeon", "file": "barrel_small.gltf.glb" },
+        {
+          "name": "sack",
+          "class": "prop",
+          "source": "kaykit-hexagon",
+          "file": "decoration/props/sack.gltf",
+          "scale": 5.5
+        },
+        {
+          "name": "sack-stack",
+          "class": "prop",
+          "source": "kaykit-hexagon",
+          "scale": 5.5,
+          "parts": [
+            { "file": "decoration/props/sack.gltf", "at": [-0.06, 0, 0] },
+            { "file": "decoration/props/sack.gltf", "at": [0.06, 0, 0.01], "turn": 8 },
+            { "file": "decoration/props/sack.gltf", "at": [0.18, 0, -0.01], "turn": 176 },
+            { "file": "decoration/props/sack.gltf", "at": [0, 0.055, 0], "turn": -6 },
+            { "file": "decoration/props/sack.gltf", "at": [0.12, 0.055, 0.01], "turn": 5 }
+          ]
+        },
+        { "name": "trunk", "class": "prop", "source": "kaykit-dungeon", "file": "trunk_large_A.gltf.glb" },
+        {
+          "name": "lantern",
+          "class": "prop",
+          "source": "kaykit-halloween",
+          "file": "lantern_standing.gltf",
+          "scale": 0.5
+        },
+        { "name": "candle", "class": "prop", "source": "kaykit-dungeon", "file": "candle_lit.gltf.glb", "scale": 0.25 },
+        {
+          "name": "rug",
+          "class": "prop",
+          "source": "kaykit-furniture",
+          "file": "rug_rectangle_stripes_A.gltf",
+          "recolor": { "0,1": "clothRed" }
+        },
+        {
+          "name": "rug-oval",
+          "class": "prop",
+          "source": "kaykit-furniture",
+          "file": "rug_oval_A.gltf",
+          "recolor": { "0,1": "clothBlue" }
+        },
+        { "name": "plant-pot", "class": "prop", "source": "kaykit-furniture", "file": "cactus_medium_A.gltf" },
+        { "name": "picture", "class": "prop", "source": "kaykit-furniture", "file": "pictureframe_large_A.gltf" }
+      ]
+    },
+    {
+      "name": "people",
+      "source": "kaykit-adventurers",
+      "rig": { "file": "Rogue.glb", "keep": ["handslot.l", "handslot.r"] },
+      "clips": {
+        "idle": { "source": "kaykit-character-animations", "file": "Rig_Medium_General.glb", "clip": "Idle_A" },
+        "walk": { "source": "kaykit-character-animations", "file": "Rig_Medium_MovementBasic.glb", "clip": "Walking_B" },
+        "run": { "source": "kaykit-character-animations", "file": "Rig_Medium_MovementBasic.glb", "clip": "Running_B" },
+        "sit": { "source": "kaykit-character-animations", "file": "Rig_Medium_Simulation.glb", "clip": "Sit_Chair_Idle" },
+        "wave": { "source": "kaykit-character-animations", "file": "Rig_Medium_Simulation.glb", "clip": "Waving" },
+        "hold": { "source": "kaykit-character-animations", "file": "Rig_Medium_Tools.glb", "clip": "Holding_B" }
+      },
+      "figures": [
+        {
+          "name": "townswoman",
+          "class": "figure",
+          "file": "Rogue.glb",
+          "roles": "kaykit-rogue",
+          "nodes": ["Rogue_ArmLeft", "Rogue_ArmRight", "Rogue_Body", "Rogue_Head", "Rogue_LegLeft", "Rogue_LegRight"]
+        },
+        {
+          "name": "clerk",
+          "class": "figure",
+          "file": "Mage.glb",
+          "roles": "kaykit-mage",
+          "nodes": ["Mage_ArmLeft", "Mage_ArmRight", "Mage_Body", "Mage_Head", "Mage_LegLeft", "Mage_LegRight"]
+        },
+        { "name": "townswoman-far", "class": "figure-far", "of": "townswoman", "to": 1400 }
+      ]
+    }
+  ]
+}

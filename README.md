@@ -1,7 +1,7 @@
 # IronStone THREE
 
-> **In design (before 0.1.0).** THREE is a design so far: this repository has the plans, the concept art and the
-> characters' briefs, and nothing to install or run. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the
+> **In design (before 0.1.0).** THREE is a design with a first spike: this repository has the plans, the concept art, the
+> characters' briefs, and a trial of the town to look at, not to work with. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the
 > IronStone suites it will build on are in early development and not ready for production: their data model changes
 > without migrations and a security review is under way, so they run on development machines only, with no real
 > data. The full notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
@@ -48,8 +48,11 @@ big screen for the app being shown.
 
 ## State
 
-The project is in design: the documents are drafts and nothing is built. Its `component.xml` only loads `plan/` as the
-Knowledge space *Plans: mr-three* in a development runtime (demo data). THREE will depend on
+The project is in design, and its documents are drafts. A spike shows what the
+[implementation plan](plan/impl-initial.md) needs to know first: the 23 houses at their places behind the application
+shell, one figure to walk with, and one live reading on the barn's hoist. In a development runtime an administrator opens
+`/qapps/village`; its *Art* page compares three ways to make a house. The demo data loads `plan/` as the Knowledge space
+*Plans: mr-three*. THREE depends on
 [IronStone BOSS](https://github.com/moqui/mr-boss), whose apps it decorates, with
 [IronStone PASS](https://github.com/moqui/mr-pass) optional. The planned order is a foundation, the village alone,
 the first viewers in BOSS screens, interiors and live decorations, people, sound and venues, visitors from outside,
@@ -61,6 +64,17 @@ and then mods opened to other components.
   [characters](plan/design-world-agents.md) and the [venues](plan/design-world-venues.md).
 - [Technical design](plan/design-technical.md): how rendering, permissions, shared spaces, theme packs and mods fit
   together.
+- [Implementation plan](plan/impl-initial.md): the phases, what the spike found, and the open decisions.
+- [Kits](build/kits/README.md): how the CC0 art becomes the committed `.glb` files.
+- [Attack surface](docs/security/Attack-Surface-Apps-THREE.md): what the component serves and to whom.
+
+## Tests
+
+```bash
+./moq test mr-three                         # the access gate
+./moq test-client mr-three --offline        # the engine's rules, in the test browser
+node --test runtime/components/addon/mr-three/test/js/*.test.mjs   # the houses and the kits
+```
 
 ## License and Contributing
 

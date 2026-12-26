@@ -1,0 +1,59 @@
+{
+  "about": "KayKit Adventurers 1.0, the texture inside Mage.glb: 8 by 4 cells, each darker downward. A clerk.",
+  "grid": [8, 4],
+  "cells": {
+    "0,0": {
+      "role": "skinMid",
+      "stops": { "#f8ccab": 5, "#f7c5a2": 4, "#f5b791": 4, "#f2a87e": 3 },
+      "is": "face, ears"
+    },
+    "7,2": { "role": "skinMid", "stops": { "#f8ccab": 5, "#f7c5a2": 4, "#f5b791": 4, "#f2a87e": 3 }, "is": "hands" },
+    "1,0": { "role": "charcoal", "stops": { "#373236": 5, "#262225": 4, "#111011": 4, "#000000": 3 }, "is": "hair" },
+    "2,0": { "role": "charcoal", "stops": { "#263236": 4, "#1a2225": 4, "#0c1011": 3, "#000000": 3 }, "is": "eyes" },
+    "1,1": {
+      "role": "clothRed",
+      "stops": { "#7570a5": 5, "#575282": 4, "#38355c": 4, "#16142f": 3 },
+      "is": "hair band"
+    },
+    "0,1": { "role": "riverGreen", "stops": { "#7570a5": 5, "#575282": 4, "#38355c": 4, "#16142f": 3 }, "is": "coat" },
+    "7,1": {
+      "role": "ink",
+      "stops": { "#43406a": 5, "#333055": 4, "#242242": 4, "#15132d": 3 },
+      "is": "coat lining, breeches"
+    },
+    "4,0": {
+      "role": "limewash",
+      "stops": { "#aab8be": 5, "#919da2": 4, "#727c80": 4, "#596064": 3 },
+      "is": "cuffs and hem"
+    },
+    "3,0": {
+      "role": "brass",
+      "stops": { "#aab8be": 5, "#919da2": 4, "#727c80": 4, "#596064": 3 },
+      "is": "buttons, buckle"
+    },
+    "5,0": {
+      "role": "oakDark",
+      "stops": { "#f18339": 5, "#c8662e": 4, "#a04a24": 4, "#772e19": 3 },
+      "is": "belt, pouch"
+    },
+    "2,2": {
+      "role": "clothRed",
+      "stops": { "#28898c": 5, "#2d767b": 4, "#30636c": 4, "#35505c": 3 },
+      "is": "the book at the belt"
+    },
+    "0,2": {
+      "role": "paper",
+      "stops": { "#fdfdfd": 5, "#e1e6e8": 4, "#c8d1d5": 4, "#adbac0": 3 },
+      "is": "the book's pages"
+    },
+    "3,2": { "role": "oakDark", "stops": { "#b27052": 4, "#a4624a": 4, "#904f3c": 3, "#7d3d2c": 3 }, "is": "boots" }
+  },
+  "islands": [
+    {
+      "is": "an eyebrow: drawn down in anger, which no neighbor should be",
+      "only": "1,0",
+      "triangles": 63,
+      "drop": true
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "generatedBy": "build/build.mjs",
+  "notices": {
+    "path": "NOTICES.md",
+    "sha256": "46c742fccf4d164e37d02f608376c06dc041431217aa5e1d163a7546a180b676"
+  },
+  "libraries": [
+    {
+      "id": "three",
+      "name": "three.js",
+      "version": "0.187.0",
+      "license": "MIT",
+      "source": "https://registry.npmjs.org/three/-/three-0.187.0.tgz",
+      "npm": "three@0.187.0",
+      "tarballIntegrity": "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==",
+      "files": [
+        {
+          "path": "chunks/chunk-S74UZHMZ.min.js",
+          "size": 596171,
+          "sha256": "ec5446089734fd9d32965f945ebebdcf5a80bc9d090b46874de023dd9efacbb6"
+        },
+        {
+          "path": "three-main-YJM2WA7Z.min.js",
+          "size": 1175,
+          "sha256": "e0325b5ed87f09988431cd8a8b882c150a433e946dd136c5e4c140a79188a810"
+        },
+        {
+          "path": "three-models-J5L2YWTS.min.js",
+          "size": 73125,
+          "sha256": "88964ea0cf4fe650681d20de97142331fd04bea8014c625bceb6373389654e7b"
+        },
+        {
+          "path": "three.json",
+          "size": 99,
+          "sha256": "275991c152f63509e15b08f7c9bca99a51868bdcc044a66bdcff2211ef8edc5f"
+        }
+      ]
+    }
+  ]
+}
