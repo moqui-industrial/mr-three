@@ -481,7 +481,8 @@ trial walk and its screen are gone.
 - **The camera** keeps out of houses, comes nearer or rises where it must, and whatever hides the person fades: houses, trees, the
   fountain, the wall. In 648 views on the graphics card the person was hidden in none; roofs and signs cover part of them in three.
 - **The arrival** is 3 m further in than the plan had it, so the gate's towers no longer stand before the street. From there one sees
-  the clock, the coin, the awning, the wheel and the barn. The hoist's tip lies under the small map in a wide window.
+  the clock, the coin over the roofs, the awning and the roof of the barn. The hoist's tip lies under the small map in a wide window,
+  and the wheel is behind the counting house.
 - **The day** is light or evening by the shell's theme, with lit windows and lamps in the evening.
 - **Without WebGL 2**, or when the drawing is lost twice, the map opens and says why.
 - **The paths of the business** came after it, at your request: Procurement, Improvement, Distribution and the full walk that chains

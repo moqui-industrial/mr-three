@@ -321,7 +321,7 @@ decides its elements and layout; this section decides how it is built.
   the streets) and what it looks like, and the big map, the small one, the town in 3D and the atlas's plan all have them from it. The
   switches are one component, `js/path-list.mjs`, and the choice is one preference, `THREE_PATHS`, so the map and the town show the
   same. Nothing is asked of the server for a path. The ways are found once, when the first path is shown or the switches are opened.
-- **In the streets** they are one flat mesh of about 6,000 triangles, made in about 10 ms (`js/pure/ribbon.mjs`), one draw call in all.
+- **In the streets** they are one flat mesh of about 4,000 triangles, made in about 10 ms (`js/pure/ribbon.mjs`), one draw call in all.
   Its pieces are painted in the order of its triangles, over the paving and before anything see-through, and are drawn a little nearer
   than they are, so nothing in it flickers from any distance. By day shadows fall on it; in the evening it is drawn unlit, to be read
   as well. From above about 40 m it has broader lines and larger plates.

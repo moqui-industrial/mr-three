@@ -63,7 +63,8 @@ along with this software (see the LICENSE.md file). If not, see
         </element>
         <element id="epnum" kind="label" label="Numbers of the stops">
             <shows>at a house that is a stop, which stop of which path it is, in the shape of the path; one number for
-                each time the path comes there. To a screen reader in words, with the name of the house</shows>
+                each time the path comes there. Where there is no room for the number its shape stands alone. To a screen
+                reader in words, with the name of the house</shows>
             <link type="designs" ref="story/GoToWork#azqy2"/>
             <link type="designs" ref="story/GoToWork#av957"/>
         </element>

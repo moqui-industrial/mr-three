@@ -58,16 +58,17 @@ A house with closed shutters is an app that is installed and not open to you. A 
 | Procurement | A product and who supplies it, the order to the supplier, its receipt, the bill |
 | Improvement | Materials out of stock, the product made of them, and back in stock |
 | Distribution | A campaign, the store, the order, its shipment, the invoice, help and returns |
-| Full walk | The three in that order, with their stops counted through. It turns them all on, and turning one of them off turns it off |
+| Full walk | The three in that order, with their stops counted through. It turns them all on and off, and turning one of them off turns it off |
 
 A path has its own color, its own dashes and its own side of the street, so two that share a street lie beside each other, and one
 that comes back by the way it went has a line for each way. The arrows say which way the work goes. On the map, on the small map
 and in the streets the lines lie under names, people and houses, and nothing on them can be clicked.
 
-Each stop has a number, in a shape of its path: a square, a circle or a tag with a corner cut. It stands with the name of the house and
-on a plate in the paving before the door, where a 6 and a 9 have a line under them. A house where a path comes twice has two. On the
-map the panel lists the stops of what is on, each with what is done there; a click on one shows its house and opens nothing. The
-directory lists the stops of every path, whether it is on or not.
+Each stop has a number, in a shape of its path: a square, a circle or a tag with a corner cut. In the town it stands with the
+name of the house and on a plate in the paving before the door, where a 6 and a 9 have a line under them; on the map it stands
+at the door. A house where a path comes twice has two. Where a map has no room for the number its shape stands there alone; the
+lists and the spoken names have all numbers. On the map the panel lists the stops of what is on, each with what is done there; a
+click on one shows its house and opens nothing. The directory lists the stops of every path, whether it is on or not.
 
 What is on is kept for you, and is the same on the map and in the town. No path is on until you turn one on. A house where the app
 is not open to you is a stop like any other, and says so. An app that is not installed is no stop, and a path with fewer than two

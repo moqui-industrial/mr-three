@@ -94,7 +94,7 @@ body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-event
 .m-three-card { min-width:calc(var(--m-stops, 0) * (1.4rem + 2px) + 4px); }
 .m-three-card > .m-three-stops { left:4px; right:auto; top:calc(4px - 1.4rem); display:flex; }
 .m-three-dot + .m-three-stops { right:8px; }
-.m-three-dot.is-waiting + .m-three-stops { right:14px; }
+.m-three-dot.is-waiting + .m-three-stops { right:calc(.75rem + 2px); }
 .m-three-name[data-form="stops"] > .m-three-stops { display:flex; }
 
 .m-three-tip { z-index:3; max-width:18rem; padding:4px 9px 5px; border-radius:7px; background:var(--m-town-ink); color:var(--m-town-paper); font-size:.84rem; transform:translate(14px, 14px); pointer-events:none; }
@@ -115,7 +115,7 @@ body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-event
 .m-three-paths { display:flex; align-items:center; gap:6px; width:100%; min-height:28px; margin-top:2px; padding:4px 6px; border-radius:7px; font-size:.84rem !important; line-height:1.3; text-align:start; }
 .m-three-paths:hover, .m-three-as-text:hover { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
 .m-three-paths > .m-three-go { margin-left:auto; }
-.m-three-paths > .m-town-sample { width:24px; height:6px; margin-right:-3px; }
+.m-three-paths > .m-town-sample { flex:0 1 24px; min-width:0; height:6px; margin-right:-3px; }
 .m-three-switches { width:19rem; max-width:calc(100vw - 16px); padding:6px; }
 .m-three-more .m-town-paths { padding:0 8px; }
 .m-three-switches .m-town-switch { min-height:44px; }

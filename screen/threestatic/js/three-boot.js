@@ -193,6 +193,7 @@
             if (three.loading) return three.loading
             // asked for beside the engine, which takes longer
             const kept = moqui.threeTown && moqui.threeTown.user === userId()
+            three.askedAt = performance.now()
             three.asked = kept ? null : moqui.request(three.mapUrl() + "/town")
             if (three.asked) three.asked.catch(() => {})
             // it can be left while it loads, and entered again before that has ended

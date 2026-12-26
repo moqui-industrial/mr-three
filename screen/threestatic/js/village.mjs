@@ -39,7 +39,7 @@ const AHEAD = 5
  *  would wait for each. */
 const BEHIND = 14,
     SLOW = 40
-/** The view of whoever arrives at the gate, turned a little to the right, so that the wheel and the hoist are in it with the clock. */
+/** The view of whoever arrives at the gate, turned a little to the right, so that the coin over the roofs and the hoist are in it with the clock. */
 const START = {distance: 12, yaw: -0.2}
 /** What hangs on the barn's hoist: the source of the number, and the house it is asked for. */
 const SLING = {house: "barn", source: "warehouse.street.sling"}
@@ -68,7 +68,9 @@ export async function open(three, isWanted = () => true) {
     })
     const data = new TownData({shell, changed: what => (village ? village.heard(what) : hear(what))})
     try {
-        data.load(three.asked || undefined)
+        // a path may have been turned on since it was asked for
+        if (three.asked) data.load(three.asked, three.askedAt)
+        else data.load()
         await answered
         wanted()
         village = new Village(three, shell, data)

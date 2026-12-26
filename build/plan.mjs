@@ -64,10 +64,10 @@ const APPS = {
 }
 /** How far along its street each name is written, where no route runs. */
 const NAMED_AT = {
-    "market-street": 0.4,
+    "market-street": 0.24,
     "quay-street": 0.8,
     "proof-lane": 0.24,
-    "mill-lane": 0.83,
+    "mill-lane": 0.93,
     "fair-lane": 0.4,
     "ridge-row": 0.17,
     "kitchen-lane": 0.24,
@@ -115,7 +115,7 @@ const everyPath = town => {
 
 /**
  * How each path of the business runs: [{title, long, straight (from door to door as the crow flies), legs: [[from, to, metres]]}], the
- * chain of them last, and how much of the ground is walked more than once, as a part of it all.
+ * chain of them last, and how much of the ground is walked more than once, as a part of it all: null where no chain is.
  */
 export function measurePaths(town) {
     const drawn = everyPath(town),
@@ -127,7 +127,7 @@ export function measurePaths(town) {
         straight: Math.round(legs.reduce((sum, leg) => sum + crow(leg), 0)),
         legs: legs.map(({from, to, long}) => [nameOf(from), nameOf(to), Math.round(long)])
     })
-    const [joins, ...paths] = drawn[0].mark === "walk" ? drawn : [null, ...drawn],
+    const [joins, ...paths] = drawn[0]?.mark === "walk" ? drawn : [null, ...drawn],
         whole = [...(joins?.legs || []), ...paths.flatMap(({legs}) => legs)],
         trodden = new Map()
     for (const {line} of whole) {
@@ -141,7 +141,7 @@ export function measurePaths(town) {
             )
         for (const square of seen) trodden.set(square, (trodden.get(square) || 0) + 1)
     }
-    const again = [...trodden.values()].filter(times => times > 1).length / trodden.size
+    const again = joins && [...trodden.values()].filter(times => times > 1).length / trodden.size
     return {paths: [...paths.map(({title, legs}) => told(title, legs)), ...(joins ? [told(joins.title, whole)] : [])], again}
 }
 
@@ -195,7 +195,7 @@ export function drawPlan(layout, roles) {
     out.push(
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" role="img" aria-labelledby="title desc">`,
         `<title id="title">${town.title}: the plan of the town, north up</title>`,
-        `<desc id="desc">The south gate opens onto Market Street, with the counting house on the left and the market hall on the right, and the square with the clock house at its north side beyond. Quay Street leads east from the square to the receiving barn on the river, and Mill Lane north past it to the wheel mill. Proof Lane leads west under an arch to the works behind their slate wall. Six lettered gardens, A to F, are lots for later buildings. Three paths of the business are marked on the streets with a number at each stop, and joined into one walk: procurement, from the pattern store by the factors’ scales and the receiving barn to the counting house; improvement, from the receiving barn to the wheel mill and back; and distribution, from the print yard by the market hall, the bargain hall, the receiving barn and the counting house to the mending porch. The key gives each building’s number, name and app.</desc>`,
+        `<desc id="desc">The south gate opens onto Market Street, with a garden, lot B, on the left and the market hall on the right, and the square with the clock house at its north side beyond. Quay Street leads east from the square to the river and crosses Mill Lane, which leads north past the receiving barn to the wheel mill, and south between the counting house and the repair shed. Proof Lane leads west under an arch to the works behind their slate wall. Six lettered gardens, A to F, are lots for later buildings. Three paths of the business are marked on the streets with a number at each stop, and joined into one walk: procurement, from the pattern store by the factors’ scales and the receiving barn to the counting house; improvement, from the receiving barn to the wheel mill and back; and distribution, from the print yard by the market hall, the bargain hall, the receiving barn and the counting house to the mending porch. The key gives each building’s number, name and app.</desc>`,
         `<style>text{fill:${INK};font-family:Arial,Helvetica,sans-serif}.head{font:italic 36px Georgia,serif}.sub{font-size:14px;letter-spacing:3px}.small{font-size:13px}.number{font:bold 14px Georgia,serif}.name{font:bold 14.5px Georgia,serif}.app{font-size:12px}.district{font-size:1.85px;letter-spacing:.3px;font-weight:bold;text-anchor:middle;paint-order:stroke;stroke:${CARD};stroke-opacity:.8;stroke-width:.8px;stroke-linejoin:round}.street{font:italic 1.75px Georgia,serif;text-anchor:middle}.plate{font:bold 1.95px Arial,Helvetica,sans-serif;text-anchor:middle;fill:${CARD}}.stop{font:bold 1.6px Arial,Helvetica,sans-serif;text-anchor:middle;fill:${CARD}}.lot{font:bold 2.4px Georgia,serif;text-anchor:middle;paint-order:stroke;stroke:${CARD};stroke-width:.7px;stroke-linejoin:round}</style>`,
         `<rect width="${n(width)}" height="${n(height)}" fill="${PAPER}"/>`
     )
@@ -292,6 +292,6 @@ if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("/build/plan.m
             console.log(
                 `${title}: ${long} m (${straight} m straight): ${legs.map(([from, to, metres]) => `${from} to ${to} ${metres}`).join(", ")}`
             )
-        console.log(`${Math.round(again * 100)} % of the ground of the full walk is walked more than once`)
+        if (again !== null) console.log(`${Math.round(again * 100)} % of the ground of the full walk is walked more than once`)
     }
 }

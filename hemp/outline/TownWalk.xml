@@ -96,7 +96,7 @@ along with this software (see the LICENSE.md file). If not, see
         <element id="epsto" kind="label" label="Numbers of the stops">
             <shows>with the name of a house that is a stop, on the small map, and on a plate in the ground before its
                 door: which stop of which path it is, in the shape of the path; one number for each time the path comes there.
-                To a screen reader in words</shows>
+                On the small map its shape stands alone where there is no room for the number. To a screen reader in words</shows>
             <link type="designs" ref="story/GoToWork#azqy2"/>
         </element>
         <element id="eways" kind="link" label="Square, Gate, Map, All places">

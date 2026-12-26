@@ -36,9 +36,9 @@ along with this software (see the LICENSE.md file). If not, see
                 <!-- hemp: mr-three:outline/TownWalk#eopen -->
                 <a class="m-town-tool" :href="siblingOf('Town')" @click="go($event, siblingOf('Town'))"><q-icon name="sym_o_directions_walk" size="1.35em"></q-icon><span>{{ t('Walk') }}</span><q-tooltip>{{ t('Walk in the town in 3D') }}</q-tooltip></a>
                 <!-- hemp: mr-three:outline/TownDirectory#epway -->
-                <button v-if="offered.length" ref="pathsButton" type="button" class="m-town-tool" :aria-expanded="pathsOpen ? 'true' : 'false'" :aria-controls="pathsOpen ? 'TownPaths' : undefined" @click="openPaths(!pathsOpen)">
-                    <q-icon name="sym_o_conversion_path" size="1.35em"><span v-if="shownCount && !pathsOpen" class="m-town-on" aria-hidden="true">{{ shownCount }}</span></q-icon><span>{{ t('Paths') }}</span>
-                    <span v-if="shownCount && !pathsOpen" class="m-visually-hidden">{{ t('{count} shown', { count: shownCount }) }}</span>
+                <button v-if="offered.length" ref="pathsButton" type="button" class="m-town-tool" :aria-expanded="pathsShown ? 'true' : 'false'" :aria-controls="pathsShown ? 'TownPaths' : undefined" @click="openPaths(!pathsShown)">
+                    <q-icon name="sym_o_conversion_path" size="1.35em"><span v-if="shownCount && !pathsShown" class="m-town-on" aria-hidden="true">{{ shownCount }}</span></q-icon><span>{{ t('Paths') }}</span>
+                    <span v-if="shownCount && !pathsShown" class="m-visually-hidden">{{ t('{count} shown', { count: shownCount }) }}</span>
                     <q-tooltip>{{ t('Paths of the business through the town') }}</q-tooltip></button>
             </div>
             <q-input ref="search" v-model="query" dense outlined clearable clear-icon="sym_o_close" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" for="TownSearch"
@@ -55,7 +55,7 @@ along with this software (see the LICENSE.md file). If not, see
                 </a>
                 <p v-if="!matches.length">{{ t('Nothing here has that name.') }}</p>
             </div>
-            <div v-if="offered.length && pathsOpen" v-show="!listed" id="TownPaths" ref="paths" class="m-town-panel" @keydown.esc.stop.prevent="openPaths(false, true)">
+            <div v-if="offered.length && pathsOpen" v-show="pathsShown" id="TownPaths" ref="paths" class="m-town-panel" @keydown.esc.stop.prevent="openPaths(false, true)">
                 <component :is="pathParts.PathList" :paths="offered" :chosen="chosen" :laid="laidPaths" :lengths="lengths" :name-of="pathStopName" :dark="dark" @toggle="togglePath" @stop="toStop"></component>
             </div>
         </section>
@@ -194,6 +194,8 @@ module.exports = {
         matches() { return this.pure.map.found(this.entries, this.query); },
         searching() { return !!String(this.query || '').trim(); },
         listed() { return this.searching && this.listShown; },
+        // the list of what a search finds takes the place of the switches, and they take its place as they are asked for
+        pathsShown() { return this.pathsOpen && !this.listed; },
         found() { return new Set(this.matches.map((match) => this.markedBy(match.id))); },
         asked() { return this.under || this.focused || this.pointed; },
 
@@ -250,7 +252,7 @@ module.exports = {
             { keys: '+', action: 'zoomIn', label: this.t('Zoom in'), run: () => this.zoom(1.4) },
             { keys: '-', action: 'zoomOut', label: this.t('Zoom out'), run: () => this.zoom(1 / 1.4) },
             { keys: '0', action: 'fit', label: this.t('Show the whole town'), run: () => this.fit() },
-            { keys: 'p', action: 'paths', label: this.t('Paths of the business through the town'), when: () => this.offered.length > 0, run: () => this.openPaths(!this.pathsOpen, true) }
+            { keys: 'p', action: 'paths', label: this.t('Paths of the business through the town'), when: () => this.offered.length > 0, run: () => this.openPaths(!this.pathsShown, true) }
         ]);
         this.measureFrame();
         const { three } = window.moqui;
@@ -541,6 +543,7 @@ module.exports = {
         // open or shut as the person leaves it in this tab. By the key the focus goes along, there and back
         openPaths(isOpen, goes) {
             this.pathsOpen = isOpen;
+            if (isOpen) this.listShown = false;
             this.store({ paths: isOpen });
             if (!isOpen) this.pointed = '';
             // the switches come first, and how long each path is a moment after

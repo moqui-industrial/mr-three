@@ -54,7 +54,7 @@ feature(
                     ["phone", 375, 761, 1, true, true],
                     ["phone, all open", 375, 761, 1, false, true],
                     ["laptop", 1024, 717, 1, true],
-                    ["laptop, all open", 1280, 669, 1],
+                    ["laptop, all open", 1280, 669, 1, false, true],
                     ["desk", 1440, 850, 1, false, true],
                     ["large text", 1280, 800, 2, true],
                     ["large text, all open", 1280, 800, 2, false, true]
@@ -78,6 +78,11 @@ feature(
                             small: open ? {width: 16 * text, height: 16 * text} : {width: 8, height: 8},
                             ...(open && {mark: {width: 27 * text, height: 24 * text, past: 27 * text - 7, over: 13 * text}})
                         }))
+                    // another house that a name would be read as: any for a closed one, and for an open one another that is open and plainly nearer
+                    const nearer = (id, open, room, scale) => {
+                        const own = far(room, plan.houseOf(id).box, scale) - (open ? 12.01 : 0.01)
+                        return houses.find(house => house.id !== id && (house.open || !open) && far(room, house.box, scale) < own)
+                    }
                     const whole = viewOf(built, {width, height}, width < 700 ? {top: 110} : {}).k * UNIT
                     for (const scale of [whole * 0.8, whole, whole * 1.3, whole * 2.21]) {
                         const step = stepOf(scale, whole),
@@ -106,10 +111,7 @@ feature(
                                     if (places[other]?.form === "small" && isEntered && covers(around(at, seen, 6)))
                                         say(`${id} covers the mark of ${other}`)
                                 }
-                                const own = far(room.name, houses.find(house => house.id === id).box, seen)
-                                const near = open
-                                    ? null
-                                    : houses.find(house => house.id !== id && far(room.name, house.box, seen) < own - 0.01)
+                                const near = nearer(id, open, room.name, seen)
                                 if (near) say(`${id} stands by ${near.id}`)
                             }
                         }
@@ -133,6 +135,10 @@ feature(
                                 ...houses.map(({id, step: at}) => ({id, ...around(at, step, 0)})),
                                 ...kept.flatMap(item => Object.values(roomOf(item, both.names[item.id].place, step, built)).filter(part => part?.width).map(part => ({id: item.id, ...part}))) // prettier-ignore
                             ]
+                        for (const item of kept) {
+                            const near = nearer(item.id, item.open, roomOf(item, both.names[item.id].place, step, built).name, step) // prettier-ignore
+                            if (near) say(`with the numbers ${item.id} stands by ${near.id}`)
+                        }
                         let close = 0
                         for (const box of boxes) {
                             const covers = thing => meets(box, thing),
@@ -672,6 +678,14 @@ feature(
                 seen.paths.without = all(".m-town-switch").map(
                     item => item.dataset.path + " " + item.getAttribute("aria-pressed")
                 )
+                // what a search finds takes the place of the switches, and the button brings them back
+                const switches = () => [button().getAttribute("aria-expanded"), one("#TownPaths")?.offsetHeight > 0].join(" ")
+                root.$refs.map.query = "barn"
+                await Vue.nextTick()
+                seen.paths.beneath = [switches()]
+                button().click()
+                await Vue.nextTick()
+                seen.paths.beneath.push(switches())
                 key().binding.run()
                 await Vue.nextTick()
                 seen.paths.shut = [
@@ -761,6 +775,7 @@ feature(
                 ""
             ])
             assert.deepEqual(paths.without, ["procurement false", "distribution true", "full false"])
+            assert.deepEqual(paths.beneath, ["false false", "true true"])
             assert.deepEqual(paths.shut, [null, "Paths 1 shown"])
             assert.deepEqual(seen.refused, [true, 0, null])
         }

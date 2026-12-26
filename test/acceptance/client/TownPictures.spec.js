@@ -7,10 +7,13 @@
 spec({timeout: 180})
 const PLACES = {
     // [where the person stands, how far the camera is, the way it looks in degrees: 0 is north, 90 west]; the gate's is the view of whoever arrives
-    gate: [[0, 42], 12, -11.5],
+    gate: [[0, 38.8], 12, -11.5],
     square: [[0, 3], 14, 0],
     "square-from-above": [[0, 6], 45, 0],
     market: [[0.5, 20], 12, -45],
+    // the counting house with its coin, across from the repair shed; and the barn's door with the plates of its stops
+    "mill-lane": [[28.8, 2.4], 12, 180],
+    "barn-door": [[32, -11], 12, -90],
     landing: [[45.8, 1.5], 12, 0],
     "landing-to-town": [[46, -6], 14, 45],
     mill: [[30.8, -22], 12, -45],

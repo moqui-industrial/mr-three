@@ -187,6 +187,15 @@ feature(
                     one: numbers(shownOf(all, ["distribution"])),
                     chained: numbers(walk),
                     joins: walk[0].legs.map(({from, to}) => `${from} ${to}`),
+                    // a path that begins where the one before ends
+                    unjoined: shownOf(
+                        [
+                            {id: "a", mark: "bale", stops: [{at: "barn"}, {at: "seal"}]},
+                            {id: "b", mark: "wheel", stops: [{at: "seal"}, {at: "barn"}]},
+                            {id: "ab", of: ["a", "b"]}
+                        ],
+                        ["a", "b", "ab"]
+                    )[0].legs.length,
                     barn: stopsAt(shownOf(all, full)).barn.map(({path, number}) => `${path} ${number}`),
                     noMill: noMill.map(({id, of}) => [id, ...(of || [])].join(" ")),
                     noStore: noStore.find(({id}) => id === "distribution").stops.map(({at}) => at),
@@ -206,7 +215,7 @@ feature(
                 }
             })
         },
-        then({full, less, none, brought, unknown, one, chained, joins, barn, noMill, noStore, astray, drawn, legs}) {
+        then({full, less, none, brought, unknown, one, chained, joins, unjoined, barn, noMill, noStore, astray, drawn, legs}) {
             assert.deepEqual(full, ["procurement", "improvement", "distribution", "full"])
             assert.deepEqual(less, ["procurement", "distribution"])
             assert.deepEqual(none, [])
@@ -215,6 +224,7 @@ feature(
             assert.deepEqual(one, ["order 1 2 3 4 5 6"])
             assert.deepEqual(chained, ["walk", "bale 1 2 3 4", "wheel 5 6 7", "order 8 9 10 11 12 13"])
             assert.deepEqual(joins, ["counting barn", "barn printyard"])
+            unjoined == 0
             assert.deepEqual(barn, ["procurement 3", "improvement 5", "improvement 7", "distribution 11"])
             assert.deepEqual(noMill, ["procurement", "distribution", "full procurement distribution"])
             assert.deepEqual(noStore, ["printyard", "bargain", "barn", "counting", "mending"])

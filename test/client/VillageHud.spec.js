@@ -106,6 +106,10 @@ feature(
                 }
                 return {
                     faults,
+                    // the numbers of three stops take more room where the text is larger: how far right of the middle their dot is
+                    grown: [1, 1.5].map(
+                        text => arrange([name("stop", 500, 300, {width: 1200, stops: 3})], size, {text}).stop.x - 500
+                    ),
                     // the nearer one has the room, and the other keeps its number; from afar only what is open is told, and nothing behind the camera
                     near: forms([name("far", 505, 330, {far: 40, waits: 3, width: 500, height: 200}), name("near", 500, 300, {far: 10, width: 500, height: 200})]), // prettier-ignore
                     told: forms([name("shut", 200, 300, {door: "shuttered", far: 60}), name("bird", 500, 300, {kind: "thing", door: "none", far: 20}), name("behind", 300, 100, {before: false})]), // prettier-ignore
@@ -138,8 +142,9 @@ feature(
                 }
             })
         },
-        then({faults, near, told, open, edge, turned, stops}) {
+        then({faults, grown, near, told, open, edge, turned, stops}) {
             assert.deepEqual(faults, [])
+            assert.deepEqual(grown, [36, 54])
             near == "dot full"
             told == "out out out"
             open == "out full"
@@ -564,11 +569,14 @@ feature("the page names what is near as links, says where the person is, and doe
             await until(() => one(".m-three-more .m-town-switch"))
             press("p")
             town.setHud("full")
+            await tick()
+            // open as the last path goes, as in a room: they are not open where there are paths again
+            press("p")
             Object.assign(village, {paths: [], chosen: [], laid: null, stops: {}})
             set({}, "paths")
             await tick()
             await tick()
-            seen.none = [!!one(".m-three-paths, .m-town-stop"), press("p"), inked("#0F5C52")]
+            seen.none = [!!one(".m-three-paths, .m-town-stop"), press("p"), inked("#0F5C52"), town.pathsShown]
             // the last choice is kept however old the answer is that a page was filled from
             const {keepView, keptPaths} = await import(at + "screen/threestatic/js/town-data.mjs")
             seen.theirs = ["BOB", ""].map(user => {
@@ -587,6 +595,14 @@ feature("the page names what is near as links, says where the person is, and doe
             one(".m-three-compass").click()
             await until(tools)
             const small = all(".m-three-tools :is(button, a)").filter(element => element.getBoundingClientRect().height < 44)
+            // the switches of the paths go with what is behind the compass
+            const {page} = root.$refs
+            page.pathsShown = true
+            page.opened = false
+            await Vue.nextTick()
+            const switches = page.pathsShown
+            page.opened = true
+            await Vue.nextTick()
             // a finger on the stick, at its upper edge and off it
             root.$refs.page.isTouch = true
             await Vue.nextTick()
@@ -595,7 +611,7 @@ feature("the page names what is near as links, says where the person is, and doe
             stick.setPointerCapture = () => {}
             for (const type of ["pointerdown", "pointerup"])
                 stick.dispatchEvent(new PointerEvent(type, {pointerId: 5, clientX: left + width / 2, clientY: top}))
-            return {before, steered: calls.splice(0).map(([, way, more]) => JSON.stringify([way, more])), small: small.map(element => element.outerHTML.slice(0, 80)), wide: document.documentElement.scrollWidth - innerWidth} // prettier-ignore
+            return {before, switches, steered: calls.splice(0).map(([, way, more]) => JSON.stringify([way, more])), small: small.map(element => element.outerHTML.slice(0, 80)), wide: document.documentElement.scrollWidth - innerWidth} // prettier-ignore
         })
         if (params.shots) {
             page.screenshot("phone-tools")
@@ -683,7 +699,7 @@ feature("the page names what is near as links, says where the person is, and doe
         assert.deepEqual(seen.edge, [true, true])
         // whose a choice is that is kept in the page
         assert.deepEqual(seen.theirs, [["improvement"], ["full"]])
-        assert.deepEqual(seen.none, [false, false, false])
+        assert.deepEqual(seen.none, [false, false, false, false])
         assert.deepEqual(seen.kept, [
             "THREE_VIEW=town",
             "THREE_MAP_ROTATE=Y",
@@ -698,6 +714,7 @@ feature("the page names what is near as links, says where the person is, and doe
             "THREE_VIEW=town"
         ])
         seen.before == false
+        seen.switches == false
         assert.deepEqual(seen.steered, ['[[0,-1],{"run":true}]', "[null,{}]"])
         assert.deepEqual(seen.small, [])
         seen.wide <= 0

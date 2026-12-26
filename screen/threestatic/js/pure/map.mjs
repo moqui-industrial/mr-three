@@ -132,8 +132,9 @@ const APART = 4
 /** What a place may cost at the most: a name may cover a roof or two, and no more. */
 const MOST = 40
 /** What it costs a name to stand nearer another house than its own, and to cover the door of a closed one. A closed house's own name
- *  does neither. */
+ *  does neither. No name is nearer another open house by more than so many pixels: it would be read as that one's, and a dot is not. */
 const ASTRAY = 25
+const ASTRAY_BY = 12
 const AT_CLOSED = 3
 const meet = (a, b, apart = 0) =>
     a.x < b.x + b.width + apart && b.x < a.x + a.width + apart && a.y < b.y + b.height + apart && b.y < a.y + a.height + apart
@@ -263,15 +264,16 @@ export function placeNames(names, houses, scale, bounds, things = []) {
         if (things.some(thing => meet(name, thing, BY_ROW) || (mark && meet(mark, thing, BY_ROW)))) return Infinity
         for (const roof of roofs)
             if (roof.id !== id) cost += (text ? 40 : 7) * (shared(name, roof) / (roof.width * roof.height || 1))
-        const isAstray = !text && [scale, scale * STEP].some(at => isNearOther({...item, id}, place, at))
-        return cost + (isAstray ? (open ? ASTRAY : Infinity) : 0)
+        const others = text ? [] : [scale, scale * STEP].flatMap(at => nearerThanOwn({...item, id}, place, at))
+        if (others.some(other => !open || (other.open && other.by > ASTRAY_BY))) return Infinity
+        return cost + (others.length ? ASTRAY : 0)
     }
-    /** Whether the middle of a name is nearer another house than its own. What the edge of the map holds back moves within a step. */
-    const isNearOther = (item, place, at) => {
+    /** The houses the middle of a name is nearer to than to its own, and by how much. What the edge of the map holds back moves within a step. */
+    const nearerThanOwn = (item, place, at) => {
         const {x, y, width, height} = roomOf(item, place, at, bounds).name,
-            far = houses.map(({id, box}) => ({id, by: farFrom(x + width / 2, y + height / 2, pixels(box, at))})),
-            own = far.find(({id}) => id === item.id)
-        return !!own && far.some(({by}) => by < own.by)
+            farOf = ({box}) => farFrom(x + width / 2, y + height / 2, pixels(box, at)),
+            own = houses.find(({id}) => id === item.id)
+        return own ? houses.map(other => ({open: other.open, by: farOf(own) - farOf(other)})).filter(({by}) => by > 0) : []
     }
     const order = [...names].sort((a, b) => b.weight - a.weight),
         weights = new Map(order.map(({id, weight}) => [id, weight])),

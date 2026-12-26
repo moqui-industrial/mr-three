@@ -1,12 +1,12 @@
 # Millrace · IronStone THREE world atlas
 
-Stand just inside the south gate. Straight ahead, the clock face is a pale disc against a seam of red rock. To the right, a barn sticks one dark timber out over the landing like a fishing rod. Beyond it, a wheel dips its paddles into the millrace. A person giving directions has three good sentences already. Meet under the clock. Collect at the hoist. Make at the wheel.
+Stand just inside the south gate. Straight ahead, the clock face is a pale disc against a seam of red rock. To the right, a barn sticks one dark timber out over the landing like a fishing rod. Beyond it, out of sight from here, a wheel dips its paddles into the millrace. A person giving directions has three good sentences already. Meet under the clock. Collect at the hoist. Make at the wheel.
 
 ![Arrival key painting looking north, from before the counting house moved to Mill Lane. It is on the left, market arcade on the right, clock ahead, receiving hoist and millwheel upstream to the right.](millrace-arrival.jpg)
 
 *Arrival study.* The painting sets the silhouette, warmth and order in which the eye finds things. The plan sets walking distances and door locations. The camera stands close behind the person and looks nearly level, so the skyline is in view with sky above it, as painted. Keep the foreground street clear.
 
-Two studies revisit the same arrival. The play view looks down from farther out, and brings the mill closer to the receiving barn to keep both in frame. Use the numbered plan for the length of a walk.
+Two studies revisit the same arrival, both from before the counting house moved as well. The play view looks down from farther out, and brings the mill closer to the receiving barn to keep both in frame. Use the numbered plan for the length of a walk.
 
 | [South-gate painting](millrace-arrival-painting.jpg) | [Game-camera study](millrace-arrival-play-view.jpg) |
 | --- | --- |
@@ -27,12 +27,12 @@ The settled ground occupies roughly 110 × 95 m. North is up. The ironstone ridg
 
 Read the plan from the south. The gate stands open between its two towers and leads onto Market Street. The Forum steps are on the left as you come in and the print yard on the right, then Fair Lane crosses. Beyond it are the covered market to the east and a garden, lot B, to the west. Straight on is the square with the clock house at its northern end. Quay Street leads east from there to the landing, and Mill Lane crosses it: south past the counting house and the repair shed to Fair Lane, north past the receiving barn to the wheel mill. Proof Lane leads west past the post loft to the proof yard, then into the works. Ridge Row runs along the north side of the square, from the factors’ scales by the barn to the Seal house.
 
-**Five districts, six landmarks.** The Square has the clock. Marketside has the market arcade, and the brass coin of the counting house on Mill Lane. Waterside has the hoist and the millwheel, Proof Lane the double chimney of the proof yard. The Works has its slate wall. People steer by these, so the other houses are quieter. Each still has one emblem of its own over the door, leaning back so that it reads from above.
+**Five districts, six landmarks.** The Square has the clock. Marketside has the market arcade, and the brass coin of the counting house on Mill Lane: one at its door, and one on its ridge, to be found over the roofs from the square and the gate. Waterside has the hoist and the millwheel, Proof Lane the double chimney of the proof yard. The Works has its slate wall. People steer by these, so the other houses are quieter. Each still has one emblem of its own over the door, leaning back so that it reads from above.
 
 | Walk from threshold to threshold | Distance along the streets | What guides the last turn |
 | --- | ---: | --- |
 | Gate to square centre | 36 m | Clock face stays ahead |
-| Square to Billing | 36 m | Along Quay Street, then right: black shutters and brass coin at the east door on Mill Lane |
+| Square to Billing | 36 m | Brass coin over the roof. Along Quay Street, then right: black shutters and the coin again at the east door on Mill Lane |
 | Square to Warehouse | 41 m | Empty hoist on the skyline, staff door on the landward side |
 | Square to Smithy | 34 m | Post loft, then the double chimney on Proof Lane |
 | Receiving barn to mill | 28 m | North on Mill Lane, toward the wheel |
@@ -55,7 +55,7 @@ Cart streets are 4 m wide and side lanes 3 m, and a house keeps a metre clear of
 | Distribution | 6 | 124 m | Long rust-red dashes, nearest the edge | In a tag with a corner cut |
 | Full walk | 13 | 323 m | The three, joined by a line in ink | As in its paths |
 
-Each keeps to the right of the street, so a path that comes back by the way it went has a line for each way, and two paths on one street lie beside each other. Procurement comes along Ridge Row to the barn, Improvement goes up Mill Lane and back, and Distribution goes once around the block. They meet between the barn and the counting house: 46 % of the ground of the full walk is walked more than once. A person turns each path on and off, on the map and in the town, and none is on until they do. In the streets a path lies in the paving as inlays with a light edge, with arrowheads and a numbered plate before the door of each stop, and it is to have a [handcart](#on-the-street) at each handoff the viewer may read. The inlays teach the way of the work and execute none of it. How to change a path is in [The village](../docs/Village.md#a-path-of-the-business). The steps between and the record links live on the actual Insights maps. [Customer flow](../../mr-boss/report/insights-flowmap-customer.json) · [Supplier flow](../../mr-boss/report/insights-flowmap-supplier.json) · [Internal flow](../../mr-boss/report/insights-flowmap-internal.json)
+Each keeps to the right of the street, so a path that comes back by the way it went has a line for each way, and two paths on one street lie beside each other. Procurement comes along Ridge Row to the barn, Improvement goes up Mill Lane and back, and Distribution goes once around the block. Procurement and Distribution share the way from the barn to the counting house, and Improvement meets them at the barn. With the lines that join the paths, 46 % of the ground of the full walk is walked more than once: this way, the way to the mill and back, and the one by Quay Street, the square and Market Street. A person turns each path on and off, on the map and in the town, and none is on until they do. In the streets a path lies in the paving as inlays with a light edge, with arrowheads and a numbered plate before the door of each stop, and it is to have a [handcart](#on-the-street) at each handoff the viewer may read. The inlays teach the way of the work and execute none of it. How to change a path is in [The village](../docs/Village.md#a-path-of-the-business). The steps between and the record links live on the actual Insights maps. [Customer flow](../../mr-boss/report/insights-flowmap-customer.json) · [Supplier flow](../../mr-boss/report/insights-flowmap-supplier.json) · [Internal flow](../../mr-boss/report/insights-flowmap-internal.json)
 
 ## 2. Art direction
 
@@ -170,7 +170,7 @@ What belongs to the person rather than to a place sits in a heads-up display ove
 
 ```text
 ┌ shell header: palette · tray · Assist · account ───────────────────────────┐
-│ Millrace › The Square › Counting house · Accounting        ┌─────────────┐ │
+│ Millrace › Marketside › Counting house · Accounting        ┌─────────────┐ │
 │                                                            │ small map N │ │
 │            ┌────────────────┐                              │    ▲ you  + │ │
 │            │ Counting house │ 3                            │           − │ │

@@ -157,8 +157,9 @@ export function project([x, y, z], view, projection, {width, height}) {
 /** How far off a place may be for its name to show in full, in metres: one that is closed is told only near by, a thing nearer still. */
 const REACH = {open: 90, shuttered: 26, none: 26, thing: 14}
 
-/** The pixels one number of a stop takes in its row (.m-three-stops). */
+/** The pixels one number of a stop takes in its row (.m-three-stops), and the number of what waits in place of a dot, where a rem is 16. */
 const STOP = 24
+const WAITS = 24
 
 /** The spots a name tries, in its own widths and heights from above its house: there, higher, or a little aside. */
 const TRIES = [
@@ -183,14 +184,15 @@ const SPOTS = [...TRIES, ...LOWER]
  * to which a name may come), before (it is in the view: not behind the camera, nor hidden), far (metres from the person), door, kind, landmark, width,
  * height, waits (a number to show where the name has no room), stops (how many numbers of the chosen paths stand with it), here (the person is at
  * it), asked (it has the focus or the pointer), over ({right, top}: how far its numbers stand out)}. `covers` are what lies over the town. `was` is
- * the last answer: a name that shows keeps its place as long as it can, so names do not flicker while one walks.
+ * the last answer: a name that shows keeps its place as long as it can, so names do not flicker while one walks. `text` is how large the
+ * person's text is, 1 where a rem is 16 pixels: the numbers grow with it.
  *
  * Returns {id: {form, x, y, at}}: "full" with the middle of its lower edge, "dot" with its middle, "stops" with the middle of the dot that its
  * numbers stand before, or "out". No two meet, none lies under a cover, and `most` names show in full. The one that is asked for always
  * shows. What is open comes before what is closed, which has the room that is left. A stop of a chosen path is told from as far as a landmark,
  * whatever its door, and keeps its numbers where its name has no room; but the name of the nearest house goes before those of all stops.
  */
-export function arrange(items, size, {covers = [], most = 8, was = {}} = {}) {
+export function arrange(items, size, {covers = [], most = 8, was = {}, text = 1} = {}) {
     const placed = [],
         out = Object.fromEntries(items.map(({id}) => [id, {form: "out", x: 0, y: 0}]))
     const isFree = room => isInside(room, size) && ![...covers, ...placed].some(one => meets(room, one, APART))
@@ -250,9 +252,9 @@ export function arrange(items, size, {covers = [], most = 8, was = {}} = {}) {
     // under it where another name is; where the house is not open they have no dot, and its middle is the end of their row
     const dot = (item, stops = 0) => {
         if (out[item.id].form !== "out") return
-        const side = item.door !== "open" ? 0 : item.waits ? 24 : 12,
-            row = stops * STOP,
-            [width, height] = [row + side, row ? STOP : side],
+        const side = item.door !== "open" ? 0 : item.waits ? WAITS * text : 12,
+            row = stops * STOP * text,
+            [width, height] = [row + side, row ? STOP * text : side],
             top = heldTop(item, height) - height,
             rooms = (row ? [0, -1, 1] : [0]).map(up => ({x: item.x - width / 2, y: top + up * (height + APART), width, height})),
             room = rooms.find(isFree)
@@ -288,7 +290,7 @@ const BODY = 14
  * Returns {id: {form, x, y, at, stem}}: `stem` is how far from the middle of the name its stem stands and how much longer it is, in pixels, null
  * where it stands on nothing.
  */
-export function arrangeInside(items, size, {covers = [], person = null, finger = false, most = 8, was = {}} = {}) {
+export function arrangeInside(items, size, {covers = [], person = null, finger = false, most = 8, was = {}, text = 1} = {}) {
     const out = Object.fromEntries(items.map(({id}) => [id, {form: "out", x: 0, y: 0}])),
         dots = new Map(),
         names = [],
@@ -303,7 +305,7 @@ export function arrangeInside(items, size, {covers = [], person = null, finger =
         bodies = items.filter(({body}) => finger && body).map(({id, body}) => ({id, ...around(body, BODY)})),
         bodiesBut = id => bodies.filter(one => one.id !== id)
     for (const {id, x, y, waits} of [...stations.filter(({waits}) => waits), ...stations.filter(({waits}) => !waits)]) {
-        const side = waits ? 24 : 12,
+        const side = waits ? WAITS * text : 12,
             // a little aside where another is, and over it or before the person where there is no other room
             spots = [0, -0.6, 0.6, -1.1, 1.1, -1.6, 1.6].flatMap(part =>
                 [-0.5, 0.5].map(up => ({x: x + part * side, y: y + up * side}))

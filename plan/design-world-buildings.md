@@ -121,7 +121,7 @@ A tied purse shows payment holds in the viewer’s stores. mantle.order.StoreOpe
 
 ### 06 · Counting house / Accounting
 
-Black shutters and a brass coin on an iron arm. At the street counter a hinged writing slope meets the visitor’s hand.
+Black shutters and a brass coin on an iron arm. A larger coin stands on the ridge, so the house is found from the square, which it turns its back to. At the street counter a hinged writing slope meets the visitor’s hand.
 
 The ruled staff ledger shows what customers owe past its date, from ironstone.accounting.HomeServices.get#Summary, for someone who may read receivables. It opens [Receivables/Collections](../../mr-boss/screen/Accounting/Receivables/Collections.xml). The room is [furnished by hand](design-world-interiors.md#06--counting-house). [Home source](../../mr-boss/screen/Accounting/Home.xml)
 

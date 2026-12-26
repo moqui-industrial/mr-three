@@ -17,10 +17,9 @@
 import {crosses} from "./pure/camera.mjs"
 import {arrange, arrangeInside, project} from "./pure/places.mjs"
 
-/** How far the number of what waits stands out past the corner of its name (.m-three-card > .m-town-basket). */
-const OVER = {right: 18, top: 13}
-/** The same of the numbers of its stops, over its left end (.m-three-card > .m-three-stops). */
-const STOPS_OVER = 19
+/** How far the number of what waits stands out past the corner of its name (.m-three-card > .m-town-basket), and how far the numbers of its
+ *  stops stand over its left end (.m-three-card > .m-three-stops), for text of a size (1 where a rem is 16 pixels). */
+const overOf = (waits, stops, text) => ({right: waits ? 18 * text : 0, top: stops ? 22.4 * text - 3 : 13 * text})
 /** How far under the spot of its name something of a house has to be seen for the name to show, in metres. */
 const UNDER = 1.5
 /** The stem of a name that is over what it names: in its middle, and no longer than it is drawn. */
@@ -48,6 +47,7 @@ export class Labels {
     measure(covers = []) {
         const rect = this.host.getBoundingClientRect()
         this.edge = {left: rect.left, top: rect.top, width: rect.width, height: rect.height}
+        this.text = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16
         this.covers = covers
             .map(element => element.getBoundingClientRect())
             .filter(({width}) => width)
@@ -73,7 +73,8 @@ export class Labels {
      *  the focus or the pointer. houses: the stage's, which hide what is behind them; faded: those that are seen through. isWhole: a room, all of
      *  which is before the camera, wherever the person is in it. finger: it is touched, and not pointed at. */
     place(camera, {person, here, asked, most, houses = [], faded = [], isWhole = false, finger = false}) {
-        const {width, height, left, top} = this.edge
+        const {text} = this,
+            {width, height, left, top} = this.edge
         if (!width) return
         const window_ = {width: window.innerWidth, height: window.innerHeight},
             [view, projection] = [camera.matrixWorldInverse.elements, camera.projectionMatrix.elements]
@@ -115,15 +116,15 @@ export class Labels {
                 body: isWhole && item.middle ? pixelOf(item.middle) : null,
                 before,
                 far: Math.hypot(item.goal[0] - person[0], item.goal[1] - person[1]),
-                over: item.marked || item.stops ? {right: item.marked ? OVER.right : 0, top: item.stops ? STOPS_OVER : OVER.top} : undefined, // prettier-ignore
+                over: item.marked || item.stops ? overOf(item.marked, item.stops, text) : undefined,
                 here: item.id === here,
                 asked: isAsked
             }
         })
         const {covers, was} = this,
             now = isWhole
-                ? arrangeInside(items, {width, height}, {covers, most, was, finger, person: this.figureAt(person, pixelOf)})
-                : arrange(items, {width, height}, {covers, most, was})
+                ? arrangeInside(items, {width, height}, {covers, most, was, text, finger, person: this.figureAt(person, pixelOf)})
+                : arrange(items, {width, height}, {covers, most, was, text})
         for (const item of this.items) {
             const {id, element} = item,
                 {form, x, y, stem = STILL} = now[id],

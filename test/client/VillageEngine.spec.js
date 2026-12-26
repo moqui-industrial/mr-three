@@ -426,6 +426,8 @@ feature("the town has the person at the house of the open screen, takes what the
             sessionStorage.clear()
             answers = {"Map/town": viewOf({}), "Map/baskets": waits(3), "Town/readings": {sources: []}}
             go("/qapps/village/Town")
+            // turned on in the map while the engine came: the town was asked for before that
+            moqui.threePaths = {user: "ANN", ids: ["trade"], since: performance.now()}
             const village = await three.enter(),
                 {world, walker, state, stage} = village,
                 {counting, bargain} = Object.fromEntries(village.town.houses.map(house => [house.id, house])),
@@ -434,15 +436,22 @@ feature("the town has the person at the house of the open screen, takes what the
             world.renderer.render = () => {}
             world.canvas.animate = null
             await turn()
-            const starts = [isAt({step: village.space.entry.at}), village.left, stage.marks.get("bargain").count],
+            // a path that is not offered is not turned on, and leaves what is kept
+            village.togglePath("sale")
+            const starts = [isAt({step: village.space.entry.at}), village.left, stage.marks.get("bargain").count, moqui.threePaths.ids.join()], // prettier-ignore
                 fading = new Set(world.space.blocks.map(({id}) => id.replace(/ .*/, "")))
             // the paths of the business are one mesh over the stones, built again for the view from high up and for another light, given back
             const line = [counting.step, [0, 12], bargain.step],
                 owned = stage.owned.size,
+                over = [],
                 ribbons = new Set()
+            // nearer than the stones it lies on, and drawn before all that is seen through
+            const isOver = ({material, renderOrder}) =>
+                material.polygonOffset && material.polygonOffsetUnits < 0 && renderOrder < 0
             const lay = what => {
                 what()
                 ribbons.add(stage.ribbon)
+                over.push(!stage.ribbon || isOver(stage.ribbon))
                 return stage.group.getObjectsByProperty("name", "paths").length
             }
             const paths = [
@@ -504,13 +513,14 @@ feature("the town has the person at the house of the open screen, takes what the
             await three.loading
             HTMLCanvasElement.prototype.getContext = getContext
             console.error = error
-            return {fading: [...fading].sort(), starts, paths, behind, back, acts, levels, refused, lost, none: three.said}
+            return {fading: [...fading].sort(), starts, paths, over, behind, back, acts, levels, refused, lost, none: three.said}
         }, AT)
     },
-    then({fading, starts, paths, behind, back, acts, levels, refused, lost, none}) {
+    then({fading, starts, paths, over, behind, back, acts, levels, refused, lost, none}) {
         assert.deepEqual(fading, ["bargain", "barn", "counting", "fountain", "tree", "works"])
-        assert.deepEqual(starts, [true, null, 3])
+        assert.deepEqual(starts, [true, null, 3, "trade"])
         assert.deepEqual(paths, [1, 1, 1, 0, 4, 0])
+        assert.deepEqual(over, [true, true, true, true])
         assert.deepEqual(behind, [true, "bargain", true, true])
         assert.deepEqual(back, [false, "bargain", true, "shuttered", true, true, true])
         assert.deepEqual(acts, ["open", true, "/qapps/Sales", true, "closed", true, 0])

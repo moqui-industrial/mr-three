@@ -37,7 +37,7 @@ export function placeTrees(town, {count = 150, seed = 11} = {}) {
             [a, [a[0], a[1] + 14]]
         ]
     })
-    // from the gate the hoist over the water and the wheel are seen past what stands between
+    // from the gate no tree stands before the hoist over the water, nor before the wheel, which a house may hide
     const gate = town.anchors[0]?.at
     for (const {at, landmark} of gate ? town.houses : [])
         if (landmark === "hoist" || landmark === "wheel") views.push([[gate[0], gate[1] + 11], at])

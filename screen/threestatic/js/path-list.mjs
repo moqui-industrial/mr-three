@@ -32,7 +32,7 @@ export const lengthsOf = (paths, town) =>
 export const stopCount = ({stops, of}, paths) =>
     stops ? stops.length : of.reduce((sum, id) => sum + paths.find(path => path.id === id).stops.length, 0)
 
-/** "4 stops, 127 m", the metres where they are known. */
+/** "4 stops, 50 m", the metres where they are known. */
 export function pathWords(path, paths, metres) {
     const {l10n} = window.moqui,
         count = l10n.format(stopCount(path, paths), "#,##0")

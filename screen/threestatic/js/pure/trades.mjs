@@ -70,13 +70,21 @@ const bird = (mesh, x, y, z, turn, role = "paper") =>
 const TRADES = {
     coin(mesh, random, built, house) {
         const [width, depth] = built.footprint
-        const x = (southOf(house) || -1) * (width / 2 - 1.25)
-        hang(mesh, x, 3.42, depth / 2, 1.0, () => {
-            for (const turn of [-1, 1])
-                mesh.at(0, -0.68, 0, (turn * Math.PI) / 2, () => {
-                    mesh.translate(0, 0, 0.03).scale(1.12)
+        const [ridge, top] = built.ridgeAt
+        const south = southOf(house) || -1
+        const bothSides = (y, turn, scale) => {
+            for (const side of [0, Math.PI])
+                mesh.at(0, y, 0, turn + side, () => {
+                    mesh.translate(0, 0, 0.03).scale(scale)
                     drawEmblem(mesh, "coin")
                 })
+        }
+        hang(mesh, south * (width / 2 - 1.25), 3.42, depth / 2, 1.0, () => bothSides(-0.68, Math.PI / 2, 1.12))
+        // a larger one on the ridge: the sign is seen from the lane alone, and this over the roofs from the square and the gate
+        mesh.at(ridge + (south * width) / 5, top - 0.1, 0, 0, () => {
+            mesh.box(0, 0, 0, 0.5, 0.3, 0.5, IRON, {skip: "bottom"})
+            mesh.box(0, 0.3, 0, 0.14, 0.5, 0.14, IRON, {skip: "bottom top"})
+            bothSides(1.7, 0, 1.5)
         })
         // the pigeon on the ridge is scenery and carries nothing
         bird(mesh, built.ridgeAt[0] + 1.2, built.ridgeAt[1] + 0.12, 0, 1.2, "roofSlate")
@@ -482,7 +490,7 @@ const TRADES = {
         overDoor(mesh, built, house, () => drawEmblem(mesh, "dollhouse"), {scale: 1.3, lean: 0.08})
     },
     scales(mesh, random, built, house) {
-        // a beam and its pans on the ridge, over the end that is seen from the gate and the square
+        // a beam and its pans on the ridge: over its middle, or on a house that looks east or west over the end to the south
         const {ridgeAt, footprint} = built
         const south = southOf(house)
         mesh.at(ridgeAt[0] + (south * footprint[0]) / 4, ridgeAt[1] - 0.1, ridgeAt[2], -house.turn, () => {
