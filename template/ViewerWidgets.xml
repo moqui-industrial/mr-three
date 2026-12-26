@@ -45,5 +45,72 @@ along with this software (see the LICENSE.md file). If not, see
                 </section>
             </widgets>
         </section>
+        <!-- A product at its recorded size, beside a thing everyone knows. In: threeProduct, a map of productId, label and rows, the
+            ProductUomDimension rows the page has read; and threeProductAdd, for who may add a dimension, the parameters which make this
+            screen open its own dialog for that. Without a size it says which sides are recorded and which are not, and leads to that
+            dialog for each that is missing; that needs nothing of the engine. -->
+        <!-- hemp: mr-three:outline/ProductSizeViewer -->
+        <section name="ProductViewer" condition="threeProduct">
+            <actions>
+                <set field="threeProductAnswer" from="null"/>
+                <service-call name="ironstone.three.ViewerServices.get#ProductView" out-map="threeProductAnswer" optional="true"
+                        in-map="threeProduct"/>
+                <set field="threeProductView" from="threeProductAnswer?.view || null"/>
+                <set field="threeProductItem" from="threeProductView?.items[0] || null"/>
+            </actions>
+            <widgets>
+                <section name="ProductViewerView" condition="threeProductItem?.size">
+                    <widgets>
+                        <container id="ProductViewerContainer" style="q-py-md">
+                            <!-- a plain attribute, as the box viewer's -->
+                            <render-mode>
+                                <text type="qvt"><![CDATA[<m-three-view
+                            view="${WebUtilities.encodeHtml(JSON.stringify(threeProductView))}" height="340px"></m-three-view>]]></text>
+                                <text type="html,html-print"><![CDATA[${ec.resource.script(
+                        'component://mr-three/service/ironstone/three/ProductView.js').html(threeProductView)}]]></text>
+                                <text type="tui"><![CDATA[${JSON.stringify(ec.resource.script(
+                        'component://mr-three/service/ironstone/three/ProductView.js').tui(threeProductView))}]]></text>
+                            </render-mode>
+                        </container>
+                    </widgets>
+                </section>
+                <section name="ProductViewerSides" condition="threeProductItem &amp;&amp; !threeProductItem.size">
+                    <widgets>
+                        <container id="ProductViewerSidesContainer" style="q-py-md">
+                            <label type="h6" text="${threeProductView.title}"/>
+                            <container style="row items-center q-gutter-x-lg">
+                                <render-mode>
+                                    <text type="qvt"><![CDATA[${ec.resource.script(
+                        'component://mr-three/service/ironstone/three/ProductView.js').outline(threeProductView)}]]></text>
+                                    <text type="html,html-print,tui"/>
+                                </render-mode>
+                                <container>
+                                    <section-iterate name="ProductViewerSide" list="threeProductView.sides" entry="threeSide">
+                                        <widgets>
+                                            <container>
+                                                <label text="${threeSide.name}" type="strong"/>
+                                                <label text="${threeSide.text}" condition="!threeSide.missing"/>
+                                                <label text="Not recorded" style="m-muted" condition="threeSide.missing"/>
+                                            </container>
+                                        </widgets>
+                                    </section-iterate>
+                                </container>
+                            </container>
+                            <label type="p" style="text-warning" text="${threeProductItem.note}" condition="threeProductItem.note"/>
+                            <label type="p" style="text-caption m-muted" condition="!threeProductItem.note"
+                                    text="Once these are recorded, the product is drawn here to scale, beside something everyone knows."/>
+                            <section-iterate name="ProductViewerAdd" entry="threeSide"
+                                    list="threeProductAdd ? threeProductView.sides.filter(side =&gt; side.missing) : []">
+                                <widgets>
+                                    <link url="." text="${threeSide.add}" icon="sym_o_add" link-type="anchor-button"
+                                            parameter-map="Object.assign({}, threeProductAdd, {uomDimensionTypeId: threeSide.type,
+                                                uomId: threeProductView.uomId})"/>
+                                </widgets>
+                            </section-iterate>
+                        </container>
+                    </widgets>
+                </section>
+            </widgets>
+        </section>
     </widgets>
 </screen>

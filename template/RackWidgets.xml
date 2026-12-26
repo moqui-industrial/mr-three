@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The racks viewer as a section for a business screen's section-include (docs/Viewers.md): a facility's locations by aisle as a
+    list, which every output has, and in the browser the racks themselves. -->
+<!-- hemp: mr-three:outline/RackViewer -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd">
+    <widgets>
+        <!-- In: threeRacks, a map of facilityId, includeClosed and webBase (get#FacilityRacks), and threeRacksUrl, the address of a
+            read-only transition that answers the same view: the page has the view itself of a small facility, and of a larger one
+            this address, which the browser asks once the page stands. A page that has the locations itself gives them in threeRacks as
+            map, as get#LocationMap answers them, and nothing is read (get#RackView). The page can do without all of it: when the
+            service fails or is refused, that is logged, the user gets a short notice, and the page is as without the section. -->
+        <section name="RackViewer" condition="threeRacks != null">
+            <actions>
+                <set field="threeRackAnswer" from="null"/>
+                <if condition="threeRacks.map">
+                    <service-call name="ironstone.three.RackServices.get#RackView" in-map="threeRacks"
+                            out-map="threeRackAnswer" optional="true"/>
+                    <else>
+                        <service-call name="ironstone.three.RackServices.get#FacilityRacks" in-map="threeRacks"
+                                out-map="threeRackAnswer" optional="true"/>
+                    </else>
+                </if>
+                <set field="threeRackGroups" from="threeRackAnswer?.groups || []"/>
+                <set field="threeRackSummary" from="threeRackAnswer?.summary || ''"/>
+                <set field="threeRackShows" from="threeRackAnswer?.view?.shows || {}"/>
+                <set field="threeRackModule" value="component://mr-three/service/ironstone/three/RackView.js"/>
+                <set field="threeRackView" from="threeRackAnswer?.view
+                        ? ec.resource.script(threeRackModule).carried(threeRackAnswer.view, threeRacksUrl) : null"/>
+            </actions>
+            <widgets>
+                <section name="RackViewerBox" condition="threeRackGroups.length">
+                    <widgets>
+                        <container-box id="RackViewerBox">
+                            <box-header title="Aisles"/>
+                            <box-body-nopad>
+                                <container style="q-pa-md">
+                                    <label id="RackSummary" type="p" style="q-mb-none" text="${threeRackSummary}"/>
+                                </container>
+                                <container style="m-rack-groups">
+                                    <form-list name="RackGroups" list="threeRackGroups" paginate="false">
+                                        <field name="placeText">
+                                            <default-field title="Aisle">
+                                                <display/>
+                                            </default-field>
+                                        </field>
+                                        <field name="shareText" align="right">
+                                            <default-field title="Capacity in use"
+                                                    tooltip="Of the locations with a capacity whose stock can be measured in its unit. Empty: there is none">
+                                                <display text="${shareText}${measuredText ? ' (' + measuredText + ')' : ''}"/>
+                                            </default-field>
+                                        </field>
+                                        <field name="locationCount">
+                                            <default-field title="Locations">
+                                                <display format="#,##0"/>
+                                            </default-field>
+                                        </field>
+                                        <field name="stockedCount">
+                                            <default-field title="With stock">
+                                                <display format="#,##0"/>
+                                            </default-field>
+                                        </field>
+                                        <field name="heldCount">
+                                            <default-field title="With stock on hold"
+                                                    tooltip="On hold, in quarantine, damaged or defective">
+                                                <display format="#,##0"/>
+                                            </default-field>
+                                        </field>
+                                        <field name="pickCount" hide="!threeRackShows.picks">
+                                            <default-field title="Open picks">
+                                                <display format="#,##0"/>
+                                            </default-field>
+                                        </field>
+                                        <field name="countingCount" hide="!threeRackShows.counts">
+                                            <default-field title="In an open count">
+                                                <display format="#,##0"/>
+                                            </default-field>
+                                        </field>
+                                        <!-- all of it in words, for a phone, which has no room for the columns -->
+                                        <field name="factsText">
+                                            <default-field title="Locations">
+                                                <display/>
+                                            </default-field>
+                                        </field>
+                                        <columns>
+                                            <column><field-ref name="placeText"/></column>
+                                            <column><field-ref name="shareText"/></column>
+                                            <column><field-ref name="locationCount"/></column>
+                                            <column><field-ref name="stockedCount"/></column>
+                                            <column><field-ref name="heldCount"/></column>
+                                            <column><field-ref name="pickCount"/></column>
+                                            <column><field-ref name="countingCount"/></column>
+                                        </columns>
+                                        <columns type="mobile">
+                                            <column>
+                                                <field-ref name="placeText"/>
+                                                <field-ref name="factsText"/>
+                                            </column>
+                                        </columns>
+                                    </form-list>
+                                </container>
+                                <container style="q-pa-md">
+                                    <!-- the list above is all of it in the outputs with no picture. The view is a plain attribute, never a
+                                        bound one, so no text of a record is compiled as code -->
+                                    <render-mode>
+                                        <text type="qvt"><![CDATA[<m-three-view ${threeRackView.name}="${WebUtilities.encodeHtml(threeRackView.value)}" height="440px"></m-three-view>]]></text>
+                                        <text type="tui"><![CDATA[[]]]></text>
+                                        <text type="html,html-print"><![CDATA[]]></text>
+                                    </render-mode>
+                                </container>
+                            </box-body-nopad>
+                        </container-box>
+                    </widgets>
+                </section>
+            </widgets>
+        </section>
+    </widgets>
+</screen>

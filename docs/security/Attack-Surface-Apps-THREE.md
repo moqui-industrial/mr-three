@@ -40,7 +40,7 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 | `/apps/village/Town/readings` GET, read only | `ironstone.three.SpaceServices.get#Readings`: the readings of the town's scene, counts with a link and no record. They come from the sources that are not at a door, of which there is one: `warehouse.street.sling`, receipts on the way at Warehouse | Who may enter. The service reads nothing itself: it calls the framework's `ShellServices.call#Providers` with the hook `world-source` |
 | `screen-extend/mr-boss/screen/<App>.xml`, the sources of an app | `ironstone.three.DoorSources` and `WarehouseSources` (`allow-remote="false"`): counts made by the services of the app's own lists | Each runs as its app, in the frame of a screen of the app, with that app's grant and entity filters. A user who may not view that screen does not get the source at all |
 
-- The grant hands nothing on: the village's screens and transitions are granted by name with `inheritAuthz` N, so an app's service called from one is refused by the framework (`test/WorldSources.spec.js`). The village's own services have it Y: `get#Readings` and `get#Baskets`, which read nothing but the sources, and `get#BoxView` ([below](#what-the-viewers-show)).
+- The grant hands nothing on: the village's screens and transitions are granted by name with `inheritAuthz` N, so an app's service called from one is refused by the framework (`test/WorldSources.spec.js`). The village's own services have it Y: `get#Readings` and `get#Baskets`, which read nothing but the sources, and the views of the sample viewers ([below](#what-the-viewers-show)).
 - A service that reads an app's data is never a member of `THREE_WORLD`. A grant of its own would stand in for the app's and drop the app's filters.
 - `facilityId` is the caller's word. Only the sources of Warehouse take it, and they look for it among the facilities Warehouse lets this user choose. One that is not theirs is answered as one that does not exist: as if no facility were chosen, without a number or a name. Without the parameter they count in the facility the user chose in Warehouse.
 - What the browser is sent is what the user may read: there is no "hidden" building or reading in the page. The drawing code and the art are public files.
@@ -84,20 +84,26 @@ The map writes `THREE_VIEW`, and the town `THREE_VIEW`, `THREE_HUD`, `THREE_STIL
 
 ## What the viewers show
 
-`template/ViewerWidgets.xml` puts a viewer on a screen, and `ironstone.three.ViewerServices.get#BoxView` makes what it draws ([Viewers](../Viewers.md)).
+`template/ViewerWidgets.xml` puts a viewer on a screen, and `get#BoxView` and `get#ProductView` of `ironstone.three.ViewerServices` make what it draws ([Viewers](../Viewers.md)).
 
 | Screen | What a viewer is given | Rule |
 | --- | --- | --- |
 | `/qapps/Warehouse/Locations/BoxTypes` | The names and sizes of the box types in the screen's own list | The rows the screen has read for this user. The extension finds nothing itself, and adds no transition and no parameter |
 | `FacilityDetail/BoxTypes`, wherever an app mounts it | The same, of the facility's box types | The same. Only the Warehouse app's tab reads rows |
-| `/qapps/village/Viewers` | Fixed sample boxes | Who may enter the village |
+| `Product360/Dimensions` (Products, Purchasing, Warehouse, Manufacturing, Customer Service) | The product's name and its dimension rows | The rows the tab has read for this user. For who may edit them there are links to the tab itself, with the parameter that opens its own dialog; what is posted from it is the tab's, with its own check |
+| `FacilityDetail/Locations` under Warehouse | Each location's address, stock, holds and capacity, and its open picks and counts | Warehouse's own read (`get#LocationMap`), which refuses a facility outside the user's scope like a missing one, and answers no picks and no counts to who may not open those areas |
+| `FacilityDetail/Locations/threeRacks` (GET, read-only), added by the extension | The same as JSON, for a facility with more than 300 locations | The same read. Its parameters are `facilityId` and `includeClosed`. Under another app than Warehouse it is refused |
+| `/qapps/Warehouse/Shipping/Pack` | The lines and packages of the shipment on the page, and the sizes and weights of their products and of the facility's box types | The page's own rows, and `ironstone.warehouse.PackingServices.get#PackSizes` for the rest, which checks the pack capability and the shipment's facility itself and answers for the products of that shipment only. Its parameter `packIn` names a package or a box type among those, and any other value counts as none. No transition, and nothing is written. The search for an arrangement ends after a fixed amount of work and takes 60 pieces at most, so no shipment can hold a request up |
+| `/qapps/village/Viewers` | Fixed samples. Its parameters `product` and `shipmentId` each choose one of them and are compared with their ids, and `packIn` is as on Pack. No record is read by any of the three | Who may enter the village |
 
-- The service is `allow-remote="false"` and reads the units and their conversions only. It has a row of its own in `THREE_WORLD`, since the village's screens hand nothing on. That opens no data: what it answers is made of what its caller gives it.
-- It runs with the grant of the screen that calls it, so a user of Warehouse needs no grant of THREE.
+- The services are `allow-remote="false"` and read the units and their conversions only. They have rows of their own in `THREE_WORLD`, since the village's screens hand nothing on. That opens no data: what they answer is made of what their caller gives them.
+- They run with the grant of the screen that calls them, so a user of Warehouse needs no grant of THREE.
+- `get#RackView` and `get#FacilityRacks` of `ironstone.three.RackServices` are `allow-remote="false"` too. The first makes a view of what it is given; the second calls `get#LocationMap` as the user. Only the first has a row in `THREE_WORLD`, as the views above do: nothing in the village can have a facility read.
+- A viewer with a `url` asks only a path of this server, by GET, and a link of a view that is no path of this server is written as text.
 - A record's name reaches the browser as JSON in a plain attribute, HTML-escaped with `{` among the characters, and never in a bound attribute, so it is neither markup nor an expression (`test/BoxView.spec.js`). The html, print and terminal texts escape it in their own way.
 
 ## In the browser
 
 The scenes are drawn from static files, the readings and the views above. Names are set as text, never as markup. The scripts are the component's own modules and the built three.js library, served from this origin with a version in each address; nothing is loaded from another host.
 
-The browser keeps the level of detail for the device (`localStorage`), and for the tab where the figure stands and how the small map is shown (`sessionStorage`). Where the figure stands is kept for one user: another who signs in in the same tab does not get it, and a sign-out removes it. None of it says what is open to the user or what waits. `?measure=1` on the town's page shows how fast it is drawn, and sends nothing.
+The browser keeps the level of detail for the device, and for the racks whether they are shown in 2D or 3D and by which color (`localStorage`), and for the tab where the figure stands and how the small map is shown (`sessionStorage`). Where the figure stands is kept for one user: another who signs in in the same tab does not get it, and a sign-out removes it. None of it says what is open to the user or what waits. `?measure=1` on the town's page shows how fast it is drawn, and sends nothing.

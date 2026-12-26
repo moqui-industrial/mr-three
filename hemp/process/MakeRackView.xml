@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<process-outline title="Make the view of a facility's racks" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>The table, the drawing and the 3D picture all show this one view (outline/RackViewer).</description>
+    <link type="designs" ref="story/JudgeSizes#aw3zd"/>
+    <link type="designs" ref="story/JudgeSizes#ao6e6"/>
+    <link type="implements" artifact="service:ironstone.three.RackServices.get#RackView"/>
+    <link type="implements" artifact="service:ironstone.three.RackServices.get#FacilityRacks"/>
+    <link type="code" file="service/ironstone/three/RackView.js"/>
+    <trigger>The page with a facility's locations is opened in Warehouse.</trigger>
+    <step id="tw5bn"><text>Have Warehouse read the facility's locations for the user: the address of each, its stock, what of it is on
+        hold, its capacity and how much of that is in use, and the open picks and counts if the user may see them.</text></step>
+    <step id="tk9dm"><text>Put a location with an aisle, a section and a level in its rack, in the order people number them, and any
+        other on the floor by its type.</text></step>
+    <step id="tv2rx"><text>Reckon the share in use of each aisle from the locations with a capacity whose stock can be measured in its
+        unit, and say how many those are if they are not all.</text></step>
+    <step id="tg6jc"><text>Say which aisles are full, or which is the fullest, and of how many it cannot be told.</text></step>
+</process-outline>

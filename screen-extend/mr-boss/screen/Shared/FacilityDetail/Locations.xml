@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The facility's locations by aisle, and its racks, over the lists of FacilityDetail's Locations tab (docs/Viewers.md). The
+    extension is of the file, so it holds wherever an app mounts the tab, and shows racks only under Warehouse, whose services
+    decide what the user may see of the facility. -->
+<!-- hemp: mr-three:outline/RackViewer -->
+<screen-extend xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd">
+    <!-- the view of the racks, for a facility whose page does not carry it -->
+    <transition name="threeRacks" method="get" read-only="true">
+        <parameter name="facilityId" required="true"/>
+        <parameter name="includeClosed"/>
+        <actions>
+            <if condition="appRoot !== 'Warehouse'"><return error="true" message="The racks are shown in Warehouse"/></if>
+            <service-call name="ironstone.three.RackServices.get#FacilityRacks" out-map="threeRackAnswer"
+                    in-map="{facilityId, includeClosed: includeClosed === 'Y', webBase: warehouse.webBase}"/>
+            <script>ec.web.sendJsonResponse(threeRackAnswer.view)</script>
+        </actions>
+        <default-response type="none"/>
+    </transition>
+    <actions-extend type="actions" when="after">
+        <if condition="recordFound">
+            <set field="threeRacks" from="{facilityId, includeClosed: includeClosed === 'Y', webBase: warehouse.webBase}"/>
+            <set field="threeRacksUrl" from="sri.buildUrl('threeRacks')
+                    .addParameters({facilityId, includeClosed: includeClosed === 'Y' ? 'Y' : null}).getUrlWithParams()"/>
+        </if>
+    </actions-extend>
+    <widgets-extend name="FacilityLocations" where="before">
+        <section-include name="RackViewer" location="component://mr-three/template/RackWidgets.xml"/>
+    </widgets-extend>
+</screen-extend>

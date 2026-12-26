@@ -213,7 +213,7 @@ feature("Warehouse's Box types shows one view of its rows in the browser and in 
     }
 })
 
-feature("the example screen opens to a holder of the village's grant, with its boxes, and not to another user", {
+feature("the example screen opens to a holder of the village's grant, with its viewers, and not to another user", {
     when() {
         stored(() =>
             ec.entity
@@ -239,6 +239,9 @@ feature("the example screen opens to a holder of the village's grant, with its b
         assert.ok(cells.includes("Medium carton | 12 × 9 × 6 in | 30.5 × 22.9 × 15.2 cm | 10.6 L"), cells)
         assert.ok(cells.includes("Flat mailer | 14 × 10 × ? in | No height recorded"), cells)
         assert.ok(cells.includes("4 × 3 × 2 hand | No conversion from Hand (horse's height) to metres"), cells)
+        assert.ok(cells.includes("22 in wide × 18 in deep × 16 in high | 55.9 × 45.7 × 40.6 cm"), cells)
+        for (const text of ["Full: Aisle 1 (95%).", "Arrangement found: Large box holds everything left to pack."])
+            assert.ok(holder.output.includes(text), "it lacks: " + text)
         assert.match(other.errors.join("\n"), /not authorized/)
         assert.doesNotMatch(other.output, /Medium carton/)
     }

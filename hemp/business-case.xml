@@ -34,6 +34,7 @@ along with this software (see the LICENSE.md file). If not, see
         <objective id="oii0q" priority="medium">
             <text>A missing size is noticed before someone packs by it.</text>
             <link type="objective" ref="story/JudgeSizes#aj9u7"/>
+            <link type="objective" ref="story/JudgeSizes#am4tz"/>
         </objective>
         <objective id="or3hl" priority="medium">
             <text>A packer has a way to pack before the first product is in the box.</text>

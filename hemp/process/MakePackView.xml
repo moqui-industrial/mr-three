@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<process-outline title="Make a packing plan" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>The sentence, the list of steps, the picture, the terminal and the print all show this one plan
+        (outline/PackingPlan). A search that finds nothing does not prove that nothing fits, so the plan says "cannot" only where a
+        size, the space or the weight alone decides it.</description>
+    <link type="designs" ref="story/JudgeSizes#ad0h6"/>
+    <link type="designs" ref="story/JudgeSizes#a55gz"/>
+    <link type="implements" artifact="service:ironstone.three.PackServices.get#PackView"/>
+    <link type="code" file="service/ironstone/three/PackView.js"/>
+    <link type="code" file="service/ironstone/three/Packer.js"/>
+    <trigger>Pack is opened for a shipment, or a package or a box is chosen in the plan.</trigger>
+    <step id="t2tak"><text>Take the lines and packages the page has read, and the sizes of their products and of the facility's
+        boxes.</text></step>
+    <step id="t4siz"><text>Take a product's shipping size if all its sides are recorded, else its own; if neither is complete, or the
+        quantity is no number of pieces, name the product and arrange nothing.</text></step>
+    <step id="t5man"><text>If there are more pieces than a plan holds, say so and arrange nothing.</text></step>
+    <step id="t6box"><text>Take the open package with what is in it and everything left; without one, every box the facility
+        packs in, the smallest first. With nothing left and the open one empty, take the last package that has something in it.</text></step>
+    <step id="t7sur"><text>If it would be too heavy, or a piece or the space alone shows that it cannot fit, say that; of several
+        boxes, only what is so for each, and the weight first where a box is large enough.</text></step>
+    <step id="t8sea"><text>Search an arrangement: each piece let down to where it stands on the bottom or on others with most of its
+        base, with no overlap. The same pieces and box give the same arrangement every time.</text></step>
+    <step id="t9non"><text>If none is found in the time a page may take, say that it may still fit, and show how most of it goes
+        in.</text></step>
+    <step id="tawrd"><text>Put the pieces in the order they can go in, and say of each where it goes and how it lies.</text></step>
+</process-outline>

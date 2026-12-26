@@ -132,7 +132,7 @@ Q3, Q4 and Q7 to Q10 can wait for later phases ([§9](#9-decisions-and-open-ques
 | P1 Foundation | The component, library build, `m-three-view`, box type viewer | T0, part of T2 | mr-three | M | Built on December 26, 2026 ([what was built](#p1--foundation)) |
 | P2 The town on paper | Exterior layout, map mode, directory, doors, the world grant, the access gate, the seven baskets that are ready | part of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p2--the-town-on-paper)); the generated plan waits for your approval |
 | P3 The town | World mode, houses, camera, figure, first HUD | rest of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p3--the-town)); its look, landmarks and names wait for your approval, the speed test needs people |
-| P4 Viewers | Warehouse racks, product size, packing | rest of T2 | mr-three | M | |
+| P4 Viewers | Warehouse racks, product size, packing | rest of T2 | mr-three; mr-boss, mr-mantle (the reads) | M | Built on December 26, 2026 ([what was built](#p4--viewers)) |
 | P5 Three rooms | Receiving barn, counting house, proof yard; the station card; the other baskets | first half of T3 | mr-three; mr-boss, mr-mantle, mr-moqui (N17) | L | |
 | **Use test** | Four weeks of voluntary use, then you decide whether P6 onward goes ahead | | | | |
 | P6 Every room and the street | Generated rooms, remaining kinds, signs, trade routes, rest of the HUD, guided walks | second half of T3 | mr-three; mr-boss, mr-moqui (N17) | L | |
@@ -508,6 +508,26 @@ Each viewer is injected with a `screen-extend` and has a text twin. The host scr
 
 **Usable when:** a warehouse manager finds a location and sees which aisle is full, and a packer sees an arrangement
 for a demo shipment or is told none was found.
+
+**Built, December 26, 2026** ([Viewers](../docs/Viewers.md)). The walks are `WarehouseRacks`, `PackingPlan` and `ProductSizeViewer` in
+`test/acceptance/client/`.
+
+- **One mechanism for all viewers.** A viewer is a *preset* of the component `m-three-view`: a panel (its controls and text, without
+  three.js) and a view (the picture). The box viewer moved onto it.
+- **Racks** answer in words first: "Full: Area 01 · Aisle 03 (92%)", then a table by aisle, then the picture. An aisle is full from
+  90 % of its recorded capacity, and the sentence says of how many locations that is known. States differ in shape as well as color.
+  The 2D plan loads no three.js. mr-boss's new `get#LocationMap` reads up to 3,000 locations at once, in about 0.3 s with a product in each.
+- **Packing**: the packer in `Packer.js` lets each piece down onto what is under it, so its order can be followed by hand. It says
+  "cannot" only when a side, the volume or the weight proves it, and else "none found". The plan holds while it is carried out,
+  since it counts what is packed together with what is left. mr-boss's new `get#PackSizes` reads the sizes.
+- **Product size**: the shipping size, else the product's own, never a mix of the two; beside a person, a chair, a book, a cup or a
+  coin. A missing side is named and added with the tab's own dialog. A service or a download asks for no size.
+- **Demo data**: aisle 03 of the Biziwork Retail Warehouse is 92 % full, shipment `BOSS_WH_SHIP_BOXES` fits the Medium carton, and
+  four products have sizes.
+- **Known limits:** the packer knows nothing of what must stay upright (the page says so) or of what a carton bears; above about 70 %
+  fill with 25 or more mixed pieces it rarely finds an arrangement that may exist; the picture of the racks is of standard racks, not
+  to scale, since no size of a rack is recorded.
+- **Not tried:** a real phone, another browser than Chromium, a screen reader that speaks, paper print, a translated language.
 
 ### P5 — Three rooms
 

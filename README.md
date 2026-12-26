@@ -1,8 +1,8 @@
 # IronStone THREE
 
 > **In design (before 0.1.0).** THREE is a design with its first parts built: this repository has the plans, the concept
-> art, the characters' briefs, a viewer of box sizes for Warehouse, and the town as a map, a directory and in 3D. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the
-> IronStone suites it will build on are in early development and not ready for production: their data model changes
+> art, the characters' briefs, viewers of boxes, racks, packing and product sizes in the business screens, and the town as a
+> map, a directory and in 3D. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the IronStone suites it will build on are in early development and not ready for production: their data model changes
 > without migrations and a security review is under way, so they run on development machines only, with no real
 > data. The full notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
 
@@ -50,9 +50,14 @@ big screen for the app being shown.
 
 The project is in design, and its documents are drafts. Three things run:
 
-- **The box viewer**, for everyone who may read the screens it is on: Warehouse › Locations › Box types and a facility's
-  Box types tab show the boxes at true proportion beside a person, with the same facts as text. `/qapps/village/Viewers`
-  shows it on sample boxes.
+- **The viewers**, for everyone who may read the screens they are on, each with the same facts as text. `/qapps/village/Viewers`
+  shows them on samples.
+  - *Boxes*: Warehouse › Locations › Box types and a facility's Box types tab show the boxes at true proportion beside a person.
+  - *Racks*: a facility's Locations tab says which aisle is full, finds a location, and shows stock, holds or open work on a plan
+    or in 3D.
+  - *Packing*: Warehouse › Shipping › Pack says whether what is left fits a box, and how to pack it, one step at a time.
+  - *Product size*: Product 360 › Dimensions & units shows a product beside something everyone knows, or names the sides that
+    are not recorded, with a way to add them.
 - **The village on paper**, at `/qapps/village`, for administrators and the staff they add to the group
   `THREE_WORLD_USERS`: a map on which each house opens its app and shows how much waits there for the user, the directory,
   which is the same as text in the browser, the terminal and on paper, and settings for the names and for starting here.
@@ -74,7 +79,7 @@ The demo data loads `plan/` as the Knowledge space *Plans: mr-three*. THREE depe
 - [Implementation plan](plan/impl-initial.md): the phases, what the spike found, and the open decisions.
 - `hemp/`: why THREE exists, its stories, requirements and outlines, for Dev AIDE.
 - [The village](docs/Village.md): its map, town and directory: the keys, the settings, and how to add a house or what waits at one.
-- [Viewers](docs/Viewers.md): how a component puts the box viewer on a screen.
+- [Viewers](docs/Viewers.md): the viewers in use, and how a component puts one on a screen.
 - [Kits](build/kits/README.md): how the CC0 art becomes the committed `.glb` files.
 - [Attack surface](docs/security/Attack-Surface-Apps-THREE.md): what the component serves and to whom.
 
@@ -86,9 +91,9 @@ The demo data loads `plan/` as the Knowledge space *Plans: mr-three*. THREE depe
 node --test runtime/components/addon/mr-three/build/kits/kits.test.mjs   # what the kits' pipeline refuses
 ```
 
-The acceptance specs run when asked, one at a time with `./moq accept mr-three --spec <name>`: `BoxTypeViewer`, `VillageVisit` and
-`TownWalks` are walks in the browser, `BasketLists` compares what each house says waits there with the rows of the list it opens, and
-`TownPictures` takes pictures of the town, by day and in the evening, to look at after a change to how it is drawn.
+The acceptance specs run when asked, one at a time with `./moq accept mr-three --spec <name>`: `BoxTypeViewer`,
+`WarehouseRacks`, `PackingPlan`, `ProductSizeViewer`, `VillageVisit` and `TownWalks` are walks in the browser,
+`BasketLists` compares what each house says waits there with the rows of the list it opens, and `TownPictures` takes pictures of the town, by day and in the evening, to look at after a change to how it is drawn.
 
 The last command above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in
 [build/kits](build/kits/README.md) tells whether the committed kits are what the sources give. After a change to the town's layout

@@ -41,4 +41,32 @@ along with this software (see the LICENSE.md file). If not, see
             view = ec.resource.script('component://mr-three/service/ironstone/three/BoxView.js').boxView({boxes, title, limit})
         </script></actions>
     </service>
+    <!-- hemp: mr-three:process/MakeProductView -->
+    <service verb="get" noun="ProductView" allow-remote="false" authz-action="view">
+        <description>The product viewer's view of a product's recorded size: its shipping width, depth and height when all three are
+            recorded, else its own three, else its diameter and height as a cylinder; never sides of two of these. A size that is
+            whole and cannot be used (a side not above zero, a unit no conversion leads from to metres) gives way to the next, and
+            is the answer only when no other can be drawn, with a note that says why. When none is whole, the answer names the
+            sides of the one that lacks the least. A row for a market segment or with no value does not count, and of several
+            of one type the first by id does. Each side is converted from its own unit, as get#BoxView's are.</description>
+        <in-parameters>
+            <parameter name="productId"/>
+            <parameter name="label" allow-html="any"><description>The product's name. It is only ever written as text, so one with a
+                less-than sign in it may be shown.</description></parameter>
+            <parameter name="productTypeEnumId"><description>The product's type. One that is no thing (a service, a download, the use
+                of an asset or a facility) has no view until a side of it is recorded.</description></parameter>
+            <parameter name="rows" type="List">
+                <description>The product's ProductUomDimension rows, as maps of productUomDimensionId, uomDimensionTypeId,
+                    marketSegmentId, value and uomId.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="view" type="Map"><description>preset (product), title, kind (shipping or product), items (the one product,
+                as an item of the box viewer's with a shape, box or cylinder, and the texts of its sides), sides (each side's type,
+                name, text and whether it is missing), uomId (of a side that is recorded), references (things everyone knows, by
+                id, height and label) and reference (the id of the one nearest in size, empty without a size).</description></parameter>
+        </out-parameters>
+        <actions><script>
+            view = ec.resource.script('component://mr-three/service/ironstone/three/ProductView.js').productView({productId, label, productTypeEnumId, rows})
+        </script></actions>
+    </service>
 </services>

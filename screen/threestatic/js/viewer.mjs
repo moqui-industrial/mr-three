@@ -14,12 +14,11 @@
 // The pictures of the m-three-view elements of a page (three-view.js). One renderer draws them all: each picture is drawn on its
 // canvas at the picture's size and copied into the picture's own 2D canvas in the same task, where the lines and names are
 // written over it. A picture is drawn when its camera, size, theme or data changed, and at rest never. What stands in it is a
-// preset's (js/views).
+// preset's (js/views/<preset>.mjs; js/views/box.mjs says what one must have).
 import {THREE} from "./kit.mjs"
 import {paletteRoles, paletteTexture} from "./material.mjs"
 import * as orbit from "./pure/orbit.mjs"
 
-const PRESETS = {box: () => import("./views/box.mjs")}
 const MOVE = 240 // milliseconds of a camera's move
 const DRAGGED = 5 // pixels a pointer moves before it is a drag and no click
 const TURN = 0.0085 // radians for a pixel dragged
@@ -94,18 +93,17 @@ function sharedRenderer() {
 // ---- one picture ----
 
 /**
- * Draws a view in a canvas: {turn, tilt, zoom, whole, select, show, close}. onSelect(id) is called when the viewer chooses a
- * box in the picture, with "" for none, and changes nothing by itself; onFail(err) when it can draw no more.
+ * Draws a preset's view in a canvas: {turn, tilt, zoom, whole, select, set, show, close}. The preset is one of three-view.js's, and
+ * the view as its panel checked it; state is the preset's own (a color, a step). onSelect(id) is called when the viewer chooses
+ * a thing in the picture, with "" for none, and changes nothing by itself; onFail(err) when it can draw no more.
  */
-export async function open(canvas, view, {onSelect, onFail}) {
-    const load = Object.hasOwn(PRESETS, view.preset) ? PRESETS[view.preset] : null
-    if (!load) throw new Error("there is no preset " + view.preset)
-    const [{Preset}, renderer] = await Promise.all([load(), sharedRenderer()])
-    return new Picture(canvas, view, Preset, renderer, onSelect, onFail)
+export async function open(canvas, preset, view, state, {onSelect, onFail}) {
+    const [{Preset}, renderer] = await Promise.all([import("./views/" + preset + ".mjs"), sharedRenderer()])
+    return new Picture(canvas, view, state, Preset, renderer, onSelect, onFail)
 }
 
 class Picture {
-    constructor(canvas, view, Preset, renderer, onSelect, onFail) {
+    constructor(canvas, view, state, Preset, renderer, onSelect, onFail) {
         Object.assign(this, {canvas, Preset, renderer, onSelect, onFail})
         this.context = canvas.getContext("2d")
         this.camera = new THREE.PerspectiveCamera()
@@ -115,25 +113,35 @@ class Picture {
         this.pointers = new Map()
         this.offs = []
         this.still = matchMedia("(prefers-reduced-motion: reduce)")
-        this.preset = this.presetOf(view)
+        this.preset = this.presetOf(view, state)
         this.listen()
         renderer.pictures.add(this)
     }
-    presetOf(view) {
-        return new this.Preset(view, this.renderer, () =>
+    presetOf(view, state) {
+        let preset = null
+        const changed = () =>
             this.guard(() => {
-                if (!this.frame) return
-                this.preset.layout(this.frame)
-                this.preset.select(this.preset.selected)
+                // one that is still being made is laid out when it is done
+                if (!this.frame || !preset || this.preset !== preset) return
+                preset.layout(this.frame)
+                preset.select(preset.selected)
                 this.aim(true)
             })
-        )
+        preset = new this.Preset(view, this.renderer, changed)
+        if (preset.set) preset.set(state)
+        return preset
+    }
+    /** The preset's own state changed. The camera stays where it is, unless the preset says that what it frames is another. */
+    set(state) {
+        if (!this.preset.set) return
+        this.preset.set(state)
+        this.wake()
     }
     /** Another view in the same picture; what was chosen stays chosen when it is still there. */
-    show(view) {
+    show(view, state) {
         const {selected} = this.preset
         this.preset.dispose()
-        this.preset = this.presetOf(view)
+        this.preset = this.presetOf(view, state)
         this.preset.select(selected)
         if (!this.frame) return
         this.preset.layout(this.frame)
@@ -177,7 +185,7 @@ class Picture {
         this.turned = true
         this.aim(cut)
     }
-    /** Move to a box, or with "" back to all of them. */
+    /** Move to a thing, or with "" back to all of them. */
     select(id, cut = false) {
         this.preset.select(id)
         if (!this.at) return
@@ -239,7 +247,7 @@ class Picture {
         this.ink = null
         this.renderer.fit()
         this.preset.layout(this.frame)
-        // the boxes may stand in other rows, which are looked at from elsewhere, unless the viewer chose from where
+        // things may stand otherwise now and be looked at from elsewhere, unless the viewer chose from where
         if (this.turned) this.aim(true)
         else this.start()
         // now, not in the next frame: a canvas with a new size is empty
@@ -302,7 +310,7 @@ class Picture {
         const {left, top} = this.canvas.getBoundingClientRect()
         return {x: event.clientX - left, y: event.clientY - top}
     }
-    boxAt({x, y}) {
+    thingAt({x, y}) {
         return this.at ? this.preset.hit(orbit.rayOf(this.at, this.frame, x, y)) : ""
     }
     hover(id) {
@@ -335,7 +343,7 @@ class Picture {
         if (event.pointerType === "mouse" && !event.buttons) {
             // no drag goes on when its button was let go unseen, as over a menu of the system
             this.pointers.delete(event.pointerId)
-            this.hover(this.boxAt(at))
+            this.hover(this.thingAt(at))
             return
         }
         if (!from) return
@@ -355,7 +363,7 @@ class Picture {
         if (!at) return
         this.pointers.delete(event.pointerId)
         if (event.type !== "pointerup" || this.dragged > DRAGGED) return
-        const id = this.boxAt(at)
+        const id = this.thingAt(at)
         if (id) this.onSelect(id === this.preset.selected ? "" : id)
     }
     key(event) {

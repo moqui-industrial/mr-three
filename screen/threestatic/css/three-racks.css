@@ -1,0 +1,65 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+/* The racks viewer (js/panels/racks.mjs): its controls, the key of the marks, and the 2D picture. The fills are js/pure/racks.mjs's
+   PAINTS; lines and text take the page's own colors, so they hold in every theme. */
+/* the page's table by aisle (template/RackWidgets.xml), which may be long */
+.m-rack-groups { max-height:26rem; overflow:auto; }
+.m-rack-find { flex:1 1 15rem; max-width:26rem; }
+.m-rack-key { flex:1 1 100%; display:flex; flex-wrap:wrap; gap:4px 16px; margin:0; padding:0; list-style:none; font-size:calc(.93em * var(--m-fs-small-scale, 1)); }
+.m-rack-key > li { display:flex; align-items:center; gap:6px; }
+.m-rack-count { color:var(--m-text-muted, inherit); }
+.m-rack-mark { flex:none; display:block; width:20px; height:16px; border:1px solid var(--m-text-muted, currentColor); border-radius:2px; overflow:hidden; }
+.m-rack-mark > svg { display:block; width:100%; height:100%; }
+/* as high with a location chosen as without, on a page as wide as a table needs */
+.m-rack-facts { flex:1 1 100%; display:flex; flex-wrap:wrap; gap:2px 14px; min-height:1.6em; overflow-wrap:anywhere; }
+.m-rack-none { color:var(--m-text-muted, inherit); }
+.m-rack-flat { display:flex; flex-direction:column; gap:14px; }
+.m-rack-flat > section { min-width:0; }
+.m-rack-head { display:flex; flex-wrap:wrap; gap:0 14px; margin-bottom:4px; color:var(--m-text-muted, inherit); font-size:calc(.93em * var(--m-fs-small-scale, 1)); }
+.m-rack-head > strong { color:var(--m-text, inherit); }
+.m-rack-flat svg { overflow:visible; }
+.m-rack-flat path, .m-rack-mark path { vector-effect:non-scaling-stroke; }
+path.m-rack-line { fill:none; stroke:var(--m-text-muted, currentColor); stroke-width:1px; stroke-opacity:.55; }
+.m-rack-mark path.m-rack-line { stroke:var(--m-text, currentColor); stroke-opacity:1; stroke-width:1.5px; }
+path.m-rack-cut { fill:none; stroke:var(--m-panel-bg, #fff); stroke-width:2px; }
+path.m-rack-frame { fill:var(--m-text-muted, currentColor); fill-opacity:.55; }
+path.m-rack-lit { fill:none; stroke:var(--m-text, currentColor); stroke-width:3px; }
+/* the aisles from above */
+.m-rack-area { padding:6px 0 2px; font-weight:600; }
+.m-rack-aisle { display:flex; align-items:center; gap:8px; width:100%; min-height:26px; padding:2px 6px; border:0; border-radius:4px; background:none; color:inherit; font:inherit; text-align:start; cursor:pointer; }
+.m-rack-aisle > svg { flex:1 1 auto; min-width:0; height:20px; }
+.m-rack-aisle > .m-rack-name { flex:none; min-width:2.2em; }
+.m-rack-aisle > .m-rack-share { flex:none; min-width:2.8em; font-variant-numeric:tabular-nums; }
+.m-rack-aisle:hover { background:color-mix(in srgb, currentColor 6%, transparent); }
+.m-rack-aisle[aria-pressed="true"] { background:color-mix(in srgb, var(--q-primary) 14%, transparent); box-shadow:inset 3px 0 0 var(--q-primary); }
+/* an aisle from the front: the levels stay at the left of a long one */
+.m-rack-scroll { display:flex; overflow-x:auto; padding:4px 3px; }
+.m-rack-levels { position:sticky; left:-3px; z-index:2; flex:none; width:2.4em; background:var(--m-panel-bg, Canvas); color:var(--m-text-muted, inherit); }
+.m-three-view-stage:fullscreen .m-rack-levels { background:var(--m-page-bg, Canvas); }
+.m-rack-levels > span { position:absolute; right:8px; transform:translateY(-50%); }
+.m-rack-face { flex:1 1 auto; }
+.m-rack-bins { position:relative; }
+.m-rack-bins > svg { position:absolute; inset:0; width:100%; height:100%; }
+.m-rack-bin { position:absolute; margin:0; padding:0; border:0; border-radius:2px; background:none; cursor:pointer; }
+.m-rack-bin:hover { background:color-mix(in srgb, var(--m-text, currentColor) 14%, transparent); }
+.m-rack-bin[aria-pressed="true"] { outline:3px solid var(--m-text, currentColor); outline-offset:1px; z-index:1; }
+.m-rack-sections { position:relative; height:1.5em; color:var(--m-text-muted, inherit); }
+.m-rack-sections > span { position:absolute; text-align:center; overflow:hidden; white-space:nowrap; }
+/* the places on the floor */
+.m-rack-places { display:flex; flex-wrap:wrap; gap:6px; }
+.m-rack-place { display:flex; align-items:center; gap:7px; min-height:30px; padding:3px 10px; border:1px solid var(--m-border, rgba(127,127,127,.3)); border-radius:6px; background:none; color:inherit; font:inherit; text-align:start; cursor:pointer; }
+.m-rack-place > .m-rack-name { font-weight:600; }
+.m-rack-place:hover { background:color-mix(in srgb, currentColor 5%, transparent); }
+.m-rack-place[aria-pressed="true"] { border-color:var(--q-primary); background:color-mix(in srgb, var(--q-primary) 12%, transparent); box-shadow:inset 3px 0 0 var(--q-primary); }
+.m-rack-aisle:focus-visible, .m-rack-bin:focus-visible, .m-rack-place:focus-visible { outline:2px solid var(--q-primary); outline-offset:1px; z-index:1; }

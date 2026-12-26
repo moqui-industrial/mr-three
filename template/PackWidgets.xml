@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The packing plan as a section for a packing screen's section-include (docs/Viewers.md). -->
+<!-- hemp: mr-three:outline/PackingPlan -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd">
+    <widgets>
+        <!-- One way to pack a shipment: the answer in a sentence, the steps as a list in every output, and in the browser the same
+            steps one at a time with a picture. In: threePack, the in-parameters of get#PackView, with what is chosen to pack in
+            as packIn, which is a parameter of the page; and threePackLinks, the page's address of a product's sizes (or null) as
+            {url, parameter}. The page can do without the plan: when the service fails or is refused, that is logged, the user
+            gets a short notice, and the page is as without the section. -->
+        <section name="PackPlan" condition="threePack">
+            <actions>
+                <set field="threePackAnswer" from="null"/>
+                <service-call name="ironstone.three.PackServices.get#PackView" out-map="threePackAnswer" optional="true"
+                        in-map="threePack"/>
+                <set field="threePlan" from="threePackAnswer?.view || null"/>
+                <set field="threePlanSteps" from="threePlan?.items || []"/>
+                <set field="threePlanMissing" from="threePlan?.missing || []"/>
+                <!-- what the picture needs of it: the rest is written around it -->
+                <set field="threePlanPicture" from="threePlanSteps.length ? {preset:threePlan.preset, title:threePlan.title,
+                        key:threePlan.key, count:threePlan.count, box:threePlan.box, items:threePlanSteps} : null"/>
+            </actions>
+            <widgets>
+                <section name="PackPlanFound" condition="threePlan">
+                    <widgets>
+                        <container-box id="PackPlanBox">
+                            <box-header title="How to pack"/>
+                            <box-body-nopad>
+                                <container style="q-pa-md">
+                                    <label id="PackPlanAnswer" type="p" style="text-body1 text-weight-medium q-mb-xs"
+                                            text="${threePlan.text}"/>
+                                    <label id="PackPlanFacts" type="p" style="q-mb-sm" text="${threePlan.facts}"
+                                            condition="threePlan.facts"/>
+                                    <label id="PackPlanLeft" type="p" style="q-mb-sm" text="${threePlan.leftText}"
+                                            condition="threePlan.leftText"/>
+                                    <section name="PackPlanChoice" condition="threePlan.choice &amp;&amp; threePlan.choices.length &gt; 1">
+                                        <widgets>
+                                            <!-- hemp: mr-three:outline/PackingPlan#e7wbx -->
+                                            <form-single name="PackPlanIn" transition="."
+                                                    map="{shipmentId:threePack.shipmentId, packIn:threePlan.choice}">
+                                                <field name="shipmentId">
+                                                    <default-field>
+                                                        <hidden/>
+                                                    </default-field>
+                                                </field>
+                                                <field name="packIn">
+                                                    <default-field title="Pack in">
+                                                        <drop-down submit-on-select="true">
+                                                            <list-options list="threePlan.choices" key="${value}" text="${label}"/>
+                                                        </drop-down>
+                                                    </default-field>
+                                                </field>
+                                            </form-single>
+                                            <!-- The page comes again with a choice and opens at its top, so who chose is taken back to the
+                                                field: the page that goes says whether it was in use, and which screen comes -->
+                                            <render-mode>
+                                                <text type="qvt"><![CDATA[<span hidden @vue:before-unmount="({el}) => {
+                            const used = el.ownerDocument.activeElement
+                            $root.threeChose = used && used.id === 'PackPlanIn_packIn' ? $root.currentPath : ''}"
+                        @vue:mounted="({el}) => {
+                            if ($root.threeChose !== $root.currentPath) return
+                            $root.threeChose = ''
+                            const field = el.ownerDocument.getElementById('PackPlanIn_packIn')
+                            field.scrollIntoView({block: 'center'})
+                            field.focus({preventScroll: true})}"></span>]]></text>
+                                                <text type="html,html-print,tui"/>
+                                            </render-mode>
+                                        </widgets>
+                                    </section>
+                                </container>
+                                <section name="PackPlanMissing" condition="threePlanMissing.length">
+                                    <widgets>
+                                        <!-- hemp: mr-three:outline/PackingPlan#e2mzs -->
+                                        <form-list name="PackPlanMissing" list="threePlanMissing" paginate="false">
+                                            <field name="label">
+                                                <default-field title="Product">
+                                                    <link url="${threePackLinks.url}" text="${label}" link-type="anchor"
+                                                            condition="threePackLinks?.url"
+                                                            parameter-map="{[threePackLinks.parameter]: productId}"/>
+                                                    <label text="${label}" condition="!threePackLinks?.url"/>
+                                                </default-field>
+                                            </field>
+                                            <field name="note">
+                                                <default-field title="Why">
+                                                    <display/>
+                                                </default-field>
+                                            </field>
+                                            <columns type="mobile">
+                                                <column>
+                                                    <field-ref name="label"/>
+                                                </column>
+                                                <column>
+                                                    <field-ref name="note"/>
+                                                </column>
+                                            </columns>
+                                        </form-list>
+                                        <label type="p" style="q-px-md q-py-sm q-mb-none m-muted"
+                                                text="A product's size is recorded on its Dimensions &amp; units tab."/>
+                                    </widgets>
+                                </section>
+                                <section name="PackPlanSteps" condition="threePlanSteps.length">
+                                    <widgets>
+                                        <container style="q-px-md q-pb-md">
+                                            <!-- the view is a plain attribute, never a bound one, so no text of a record is compiled
+                                                as code -->
+                                            <render-mode>
+                                                <text type="qvt"><![CDATA[<m-three-view
+                            view="${WebUtilities.encodeHtml(JSON.stringify(threePlanPicture))}" height="360px"></m-three-view>]]></text>
+                                                <text type="html,html-print,tui"/>
+                                            </render-mode>
+                                            <label type="p" style="q-mb-none q-mt-sm"
+                                                    text="Set the open box with a long side toward you: front is that side."/>
+                                        </container>
+                                        <!-- hemp: mr-three:outline/PackingPlan#e5kfc -->
+                                        <form-list name="PackPlanSteps" list="threePlanSteps" paginate="false">
+                                            <field name="step" align="left">
+                                                <default-field title="Step">
+                                                    <display format="0"/>
+                                                </default-field>
+                                            </field>
+                                            <field name="label">
+                                                <default-field title="Pack">
+                                                    <display/>
+                                                </default-field>
+                                            </field>
+                                            <field name="sizeText">
+                                                <default-field title="Size">
+                                                    <display/>
+                                                </default-field>
+                                            </field>
+                                            <field name="where">
+                                                <default-field title="Where">
+                                                    <display/>
+                                                </default-field>
+                                            </field>
+                                            <field name="turn">
+                                                <default-field title="How it lies">
+                                                    <display/>
+                                                </default-field>
+                                            </field>
+                                            <columns type="mobile">
+                                                <column>
+                                                    <field-ref name="step"/>
+                                                    <field-ref name="label"/>
+                                                    <field-ref name="sizeText"/>
+                                                </column>
+                                                <column>
+                                                    <field-ref name="where"/>
+                                                    <field-ref name="turn"/>
+                                                </column>
+                                            </columns>
+                                        </form-list>
+                                    </widgets>
+                                </section>
+                                <section name="PackPlanNotes" condition="threePlan.notes.length">
+                                    <widgets>
+                                        <container style="q-px-md q-py-sm">
+                                            <section-iterate name="PackPlanNote" list="threePlan.notes" entry="threeNote">
+                                                <widgets>
+                                                    <label type="p" style="m-muted q-mb-xs" text="${threeNote}"/>
+                                                </widgets>
+                                            </section-iterate>
+                                        </container>
+                                    </widgets>
+                                </section>
+                            </box-body-nopad>
+                        </container-box>
+                    </widgets>
+                </section>
+            </widgets>
+        </section>
+    </widgets>
+</screen>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<test-scenario story="story/JudgeSizes" title="A shipment that is packed" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>What the specs check of the story: PackView the arrangements and their words on the server, PackViewer the steps and
+        the picture in a page of its own, and the acceptance PackingPlan the way through the demo shipment.</description>
+    <link type="spec" artifact="script:component://mr-three/test/PackView.spec.js"/>
+    <link type="spec" artifact="script:component://mr-three/test/client/PackViewer.spec.js"/>
+    <link type="spec" artifact="script:component://mr-three/test/acceptance/client/PackingPlan.spec.js"/>
+    <step id="c3rnd">
+        <text>Arrange many boxfuls of random pieces: none is outside, none overlaps another, each stands on enough, and each can be let
+            down when its step comes.</text>
+        <link type="tests" ref="story/JudgeSizes#ad0h6"/>
+    </step>
+    <step id="c5wlk">
+        <text>Go through the steps of a shipment of four products, and pack the first: the plan and its step stay.</text>
+        <link type="tests" ref="story/JudgeSizes#ad0h6"/>
+    </step>
+    <step id="c7sml">
+        <text>Choose a box that is too small, one that is full before all is in, and a load that is too heavy: each says what is so, and
+            never that something cannot fit when only no way was found.</text>
+        <link type="tests" ref="story/JudgeSizes#a55gz"/>
+    </step>
+    <step id="c9mis">
+        <text>Pack a product without a size: it is named with what is missing, and nothing is arranged.</text>
+        <link type="tests" ref="story/JudgeSizes#a55gz"/>
+    </step>
+</test-scenario>

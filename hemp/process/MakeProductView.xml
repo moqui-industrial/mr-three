@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<process-outline title="Make the view of a product's size" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>The picture, the terminal and the print all show this one view (outline/ProductSizeViewer).</description>
+    <link type="designs" ref="story/JudgeSizes#akyhb"/>
+    <link type="designs" ref="story/JudgeSizes#am4tz"/>
+    <link type="implements" artifact="service:ironstone.three.ViewerServices.get#ProductView"/>
+    <link type="code" file="service/ironstone/three/ProductView.js"/>
+    <link type="code" file="service/ironstone/three/Sizes.js"/>
+    <trigger>The page with a product's dimensions is opened.</trigger>
+    <step id="tq7wk"><text>Take the dimensions the page has read; leave out those of a market segment, and of two of a kind take
+        the first.</text></step>
+    <step id="tb3ne"><text>Take the shipping width, depth and height if all three are recorded and usable, else the product's own
+        three, else its diameter and height; never mix them.</text></step>
+    <step id="tz5cd"><text>Convert each side from its own unit to metres, and write it as it was recorded, in a metric unit too
+        where that is none, and the volume.</text></step>
+    <step id="tr8hp"><text>If none of them is whole, name the sides of the one that lacks the least, and which of them are
+        missing; if one is whole and cannot be used, say why.</text></step>
+    <step id="tj2mv"><text>Name the thing everyone knows that is nearest to it in size.</text></step>
+</process-outline>

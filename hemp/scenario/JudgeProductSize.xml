@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<test-scenario story="story/JudgeSizes" title="Product size to scale" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>What the specs check of the story: ProductView the view on the server and what the page shows without a size,
+        BoxViewer the picture in the browser, and ProductSizeViewer the way from a missing side to the picture.</description>
+    <link type="spec" artifact="script:component://mr-three/test/ProductView.spec.js"/>
+    <link type="spec" artifact="script:component://mr-three/test/client/BoxViewer.spec.js"/>
+    <link type="spec" artifact="script:component://mr-three/test/acceptance/client/ProductSizeViewer.spec.js"/>
+    <step id="cn5vf">
+        <text>View products with a shipping size, with their own, with a side of the carton missing, and round ones: each has one
+            whole size, next to a thing of about that size.</text>
+        <link type="tests" ref="story/JudgeSizes#akyhb"/>
+    </step>
+    <step id="ck2jw">
+        <text>Compare a product with another thing: the product keeps its size, and the thing has its own.</text>
+        <link type="tests" ref="story/JudgeSizes#akyhb"/>
+    </step>
+    <step id="cy7eg">
+        <text>View a product with a side missing: it says which, and who may edit the product adds it from there.</text>
+        <link type="tests" ref="story/JudgeSizes#am4tz"/>
+    </step>
+</test-scenario>

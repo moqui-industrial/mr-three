@@ -21,6 +21,7 @@ along with this software (see the LICENSE.md file). If not, see
     <link type="designs" ref="story/JudgeSizes#aj9u7"/>
     <link type="implements" artifact="service:ironstone.three.ViewerServices.get#BoxView"/>
     <link type="code" file="service/ironstone/three/BoxView.js"/>
+    <link type="code" file="service/ironstone/three/Sizes.js"/>
     <trigger>A page that lists box types is opened.</trigger>
     <step id="tmzqw"><text>Take the rows the page has read; read no other.</text></step>
     <step id="tkz00"><text>Convert length, width and height to metres by the recorded conversions of their

@@ -18,6 +18,11 @@
 .m-three-view-bar { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; }
 .m-three-view-title { flex:1 1 auto; min-width:0; font-weight:600; overflow-wrap:anywhere; }
 .m-three-view-buttons { display:flex; flex-wrap:wrap; }
+/* a preset's own controls, in a line of their own over the picture and with it on a full screen */
+.m-three-view-controls { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
+.m-three-view-choice { display:flex; flex-wrap:wrap; align-items:center; gap:2px; }
+.m-three-view-choice-name { margin-inline-end:6px; color:var(--m-text-muted, inherit); }
+.m-three-view-controls [aria-pressed="true"] { color:var(--q-primary); background:color-mix(in srgb, var(--q-primary) 14%, transparent); }
 .m-three-view-frame { position:relative; border:1px solid var(--m-border, rgba(127,127,127,.3)); border-radius:6px; overflow:hidden; }
 /* a finger scrolls the page up and down over the picture and turns it sideways; two fingers zoom it */
 .m-three-view-canvas { position:absolute; inset:0; display:block; width:100%; height:100%; border-radius:5px; outline:none; cursor:grab;
@@ -28,10 +33,12 @@
 @keyframes m-three-view-late { from { opacity:0; } to { opacity:1; } }
 .m-three-view-stage:fullscreen { padding:12px; background:var(--m-page-bg, Canvas); color:var(--m-text, CanvasText); }
 .m-three-view-stage:fullscreen .m-three-view-frame { flex:1 1 auto; height:auto !important; }
+.m-three-view-stage:fullscreen .m-three-view-flat { flex:1 1 auto; overflow:auto; }
 .m-three-view-stage:fullscreen .m-three-view-canvas { touch-action:none; font-size:calc(15px * var(--m-fs-small-scale, 1)); }
-.m-three-view-plain { padding:8px 10px; border:1px dashed var(--m-border, rgba(127,127,127,.5)); border-radius:6px; }
+.m-three-view-plain { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; padding:8px 10px; border:1px dashed var(--m-border, rgba(127,127,127,.5)); border-radius:6px; }
 .m-three-view-items { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr)); gap:4px 8px; margin:0; padding:0; list-style:none; }
 .m-three-view-items > li { display:flex; }
+.m-three-view-items > li:only-child { grid-column:1 / -1; }
 .m-three-view-item { flex:1 1 auto; display:flex; flex-direction:column; min-width:0; padding:5px 9px; border:1px solid transparent; border-radius:6px;
     background:none; color:inherit; font:inherit; line-height:1.35; text-align:start; overflow-wrap:anywhere; }
 button.m-three-view-item { border-color:var(--m-border, rgba(127,127,127,.3)); cursor:pointer; }

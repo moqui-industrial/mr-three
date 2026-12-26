@@ -140,30 +140,44 @@ export function sideTexts({size, sizeText}) {
     return size.map(side => +(side * times).toPrecision(3) + unit)
 }
 
-/**
- * The three dimension lines of a block in the picture, each along an edge that is seen against the floor or the background:
- * [{side, text, from, to, starts, out}], from and to the line's ends, starts the two corners it measures between, and out the
- * direction from the box, all in pixels.
- */
-export function dimensionLines(block, texts, camera, frame, away = 14) {
-    const {min, max} = block
-    const {right} = axesOf(camera)
+// Where a block is measured: each line's two ends, and the way it is moved from them, off the block.
+function boxEdges({min, max}, camera, right) {
     // the sides of the box that are turned to the camera
     const [x, z] = [Math.sin(camera.yaw) >= 0 ? 1 : 0, Math.cos(camera.yaw) >= 0 ? 1 : 0]
     const at = (atX, atY, atZ) => [atX ? max[0] : min[0], atY ? max[1] : min[1], atZ ? max[2] : min[2]]
     // the upright edge at the left of what is seen
     const upright = x === z ? [1 - x, z] : [x, 1 - z]
-    const edges = [
+    return [
         {side: "length", ends: [at(0, 0, z), at(1, 0, z)], way: [0, 0, z ? 1 : -1]},
         {side: "width", ends: [at(x, 0, 0), at(x, 0, 1)], way: [x ? 1 : -1, 0, 0]},
         {side: "height", ends: [at(upright[0], 0, upright[1]), at(upright[0], 1, upright[1])], way: right.map(part => -part)}
     ]
+}
+// a round thing is measured across its foot and at its left, wherever it is looked at from
+function roundEdges({min, max}, camera, right) {
+    const middle = [(min[0] + max[0]) / 2, 0, (min[2] + max[2]) / 2],
+        half = (max[0] - min[0]) / 2
+    const at = (side, y) => [middle[0] + right[0] * half * side, y, middle[2] + right[2] * half * side]
+    return [
+        {side: "length", ends: [at(-1, 0), at(1, 0)], way: [Math.sin(camera.yaw), 0, Math.cos(camera.yaw)], past: half},
+        {side: "height", ends: [at(-1, 0), at(-1, max[1])], way: right.map(part => -part)}
+    ]
+}
+
+/**
+ * The dimension lines of a block in the picture, each along an edge that is seen against the floor or the background: three of a
+ * box, and of one that is `round` its diameter and its height. [{side, text, from, to, starts, out}], from and to the line's
+ * ends, starts the two corners it measures between, and out the direction from the box, all in pixels.
+ */
+export function dimensionLines(block, texts, camera, frame, away = 14) {
+    const {right} = axesOf(camera)
+    const edges = (block.round ? roundEdges : boxEdges)(block, camera, right)
     const to = projector(camera, frame)
-    return edges.map(({side, ends, way}, index) => {
+    return edges.map(({side, ends, way, past = 0}, index) => {
         const starts = ends.map(to)
         const off = away * pixelOf(frame, camera.zoom) * Math.max(...starts.map(({depth}) => depth))
         // a line that is moved toward the camera moves little in the picture: it is moved until it is clear of the box
-        const moved = times => ends.map(end => to(end.map((value, axis) => value + way[axis] * off * times)))
+        const moved = times => ends.map(end => to(end.map((value, axis) => value + way[axis] * (past + off * times))))
         const gapOf = line => Math.hypot(line[0].x - starts[0].x, line[0].y - starts[0].y)
         let times = 1
         while (times < 4 && gapOf(moved(times)) < away) times += 0.25
@@ -175,13 +189,17 @@ export function dimensionLines(block, texts, camera, frame, away = 14) {
     })
 }
 
-/** The line of the person's height in the picture, at their left however they are turned: {x, foot, head} in pixels. */
-export function heightMark({min, max, height}, camera, frame) {
+/**
+ * The line of a height in the picture, at the left of what is so tall however it is turned: {x, foot, head} in pixels. reach is how
+ * far it goes to its side, a person's arm where it is not given.
+ */
+export function heightMark({min, max, height, reach = height * 0.29}, camera, frame) {
     const {right} = axesOf(camera)
     const toward = [Math.sin(camera.yaw), 0, Math.cos(camera.yaw)]
     // beside the arm, and between the middle of the body and the toes
+    const away = reach + height * 0.04
     const foot = [0, 1, 2].map(
-        axis => (axis === 1 ? 0 : (min[axis] + max[axis]) / 2) - right[axis] * height * 0.33 + toward[axis] * height * 0.06
+        axis => (axis === 1 ? 0 : (min[axis] + max[axis]) / 2) - right[axis] * away + toward[axis] * height * 0.06
     )
     const [low, high] = [foot, [foot[0], height, foot[2]]].map(projector(camera, frame))
     return {x: Math.max(6, (low.x + high.x) / 2), foot: low.y, head: high.y}

@@ -47,6 +47,10 @@ along with this software (see the LICENSE.md file). If not, see
     <activity id="akyhb" actors="mr-mantle:ProductManager" phase="P4">
         <action>compares the size of a product, or of its package for shipping, with something everyone knows</action>
     </activity>
+    <activity id="am4tz" actors="mr-mantle:ProductManager" phase="P4">
+        <condition>If a side of a product is not recorded</condition>
+        <action>learns which one, and records it</action>
+    </activity>
     <activity id="aw3zd" actors="mr-mantle:WarehouseManager" phase="P4">
         <condition>If they look for a location</condition>
         <action>sees where in the warehouse it is</action>

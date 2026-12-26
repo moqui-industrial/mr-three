@@ -12,17 +12,27 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The viewers of docs/Viewers.md on fixed rows, for whoever puts one on a screen: a box in each kind of unit, one with no
-    height, one whose unit leads to no metres, a very small one and a very large one. It reads no app's data. -->
+<!-- The viewers of docs/Viewers.md on fixed samples, for whoever puts one on a screen: boxes in several kinds of unit, one with no
+    height, one whose unit leads to no metres, a very small one and a very large one; products of each size and shape, with each
+    reason that one is not drawn; racks with a full aisle, stock on hold, locations without a capacity or an address, and some left
+    out; and a packing plan with each of its answers. It reads no app's data. -->
 <!-- hemp: mr-three:outline/BoxTypeViewer -->
+<!-- hemp: mr-three:outline/ProductSizeViewer -->
+<!-- hemp: mr-three:outline/RackViewer -->
+<!-- hemp: mr-three:outline/PackingPlan -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         require-authentication="true" default-menu-title="Viewers" default-menu-index="8">
+    <!-- the samples that are shown, by their ids below: one of productSamples, and one of packSamples with the box it is packed in,
+        by the names the packing plan's own form gives them -->
+    <parameter name="product"/>
+    <parameter name="shipmentId"/>
+    <parameter name="packIn"/>
     <actions>
         <set field="threeTitle" value="Boxes to scale"/>
         <script><![CDATA[
-            const box = (id, label, length, width, height, uomId) =>
-                ({id, label: ec.l10n.localize(label), length, width, height, uomId})
+            const L = text => ec.l10n.localize(text)
+            const box = (id, label, length, width, height, uomId) => ({id, label: L(label), length, width, height, uomId})
             threeBoxes = [
                 box('carton', 'Medium carton', 12, 9, 6, 'LEN_in'),
                 box('shoes', 'Shoe box', 33, 19, 12.5, 'LEN_cm'),
@@ -31,11 +41,111 @@ along with this software (see the LICENSE.md file). If not, see
                 box('flat', 'Flat mailer', 14, 10, null, 'LEN_in'),
                 box('hands', 'Box measured in hands', 4, 3, 2, 'LEN_hand')
             ]
+            // a sample is its name and its dimensions, [type, value, unit]
+            const sample = (id, label, ...dimensions) => ({id, label: L(label),
+                rows: dimensions.map(([uomDimensionTypeId, value, uomId], at) => ({productUomDimensionId: at, uomDimensionTypeId, value, uomId}))})
+            productSamples = [
+                sample('printer', 'Printer in its carton', ['ShippingWidth', 22, 'LEN_in'], ['ShippingDepth', 18, 'LEN_in'],
+                    ['ShippingHeight', 16, 'LEN_in'], ['Width', 40, 'LEN_cm']),
+                sample('rail', 'Rail in three units', ['Width', 7.5, 'LEN_ft'], ['Depth', 4, 'LEN_in'], ['Height', 35, 'LEN_mm']),
+                sample('drum', 'Paint can', ['Diameter', 17, 'LEN_cm'], ['Height', 19, 'LEN_cm']),
+                sample('mouse', 'Mouse', ['Width', 62, 'LEN_mm'], ['Depth', 115, 'LEN_mm'], ['Height', 38, 'LEN_mm']),
+                sample('chip', 'Chip', ['Width', 15, 'LEN_mm'], ['Depth', 12, 'LEN_mm'], ['Height', 1.4, 'LEN_mm']),
+                sample('none', 'No size'),
+                sample('part', 'No shipping height', ['ShippingWidth', 60, 'LEN_cm'], ['ShippingDepth', 40, 'LEN_cm'], ['Height', 30, 'LEN_cm']),
+                sample('zero', 'A depth of zero', ['Width', 60, 'LEN_cm'], ['Depth', 0, 'LEN_cm'], ['Height', 30, 'LEN_cm']),
+                sample('hands', 'Measured in hands', ['Width', 4, 'LEN_hand'], ['Depth', 3, 'LEN_hand'], ['Height', 2, 'LEN_hand'])
+            ]
+            const shown = productSamples.find(one => one.id === product) || productSamples[0]
+            threeProduct = {productId: shown.id, label: shown.label, rows: shown.rows}
+
+            // a location as Warehouse's get#LocationMap answers it, its address as aisle/section/level
+            const place = (locationSeqId, locationTypeEnumId, address, more) => {
+                const [aisleId, sectionId, levelId] = address.split('/')
+                return {locationSeqId, locationTypeEnumId, aisleId, sectionId, levelId, description: '', closed: false, products: 0,
+                    onHand: 0, held: 0, picks: 0, counts: 0, capacity: null, used: null, capacityUomId: 'OTH_ea', ...more}
+            }
+            const holding = (used, more) => ({products: used ? 1 : 0, onHand: used, used, capacity: 100, ...more})
+            const aisle = (aisleId, all) => all.map((more, at) => {
+                const [sectionId, levelId] = [1 + Math.floor(at / 3), 1 + at % 3]
+                return place(`A${aisleId}-${sectionId}-${levelId}`, 'FltPick', `${aisleId}/${sectionId}/${levelId}`, more)
+            })
+            threeRacks = {map: {canPick: true, canCount: true, more: 40, unplacedProducts: 2, locations: [
+                ...aisle(1, [100, 100, 90, 95, 100, 85].map(used => holding(used))),
+                ...aisle(2, [holding(60, {picks: 3}), holding(20, {held: 20}), holding(0), holding(45, {counts: 1}),
+                    // several products, whose stock cannot be measured in the unit of the capacity, and a location that is closed
+                    holding(0, {products: 3, used: null}), holding(0, {closed: true, capacity: null, used: null})]),
+                ...aisle(3, [{products: 1, onHand: 12}, {}, {}]),
+                place('DOCK-1', 'FltReceiving', '', {description: L('Beside the door'), products: 4}),
+                place('STAGE-1', 'FltStaging', '')
+            ]}}
+            // they are few, so the page has them itself
+            threeRacksUrl = null
+
+            const packBox = (id, label, length, width, height, maxWeight) => ({shipmentBoxTypeId: id, description: L(label), offered: true,
+                length, width, height, dimensionUomId: 'LEN_cm', boxWeight: 0.3, maxWeight, weightUomId: 'WT_kg'})
+            const packed = (productId, label, width, depth, height, weight, more) => ({productId, productName: L(label), sizeKind: 'shipping',
+                width, depth, height, widthUomId: 'LEN_cm', depthUomId: 'LEN_cm', heightUomId: 'LEN_cm', weight, weightUomId: 'WT_kg',
+                byPiece: true, ...more})
+            // a sample is its name and what is to be packed, [productId, quantity]
+            const order = (id, label, ...lines) => ({id, label: L(label), lines: lines.map(([productId, left]) => ({productId, left}))})
+            packSamples = [
+                order('found', 'It fits', ['lamp', 1], ['mug', 6]),
+                order('none', 'No arrangement found', ['rod', 1], ['mug', 2]),
+                order('cannot', 'Too large', ['board', 1]),
+                order('heavy', 'Too heavy', ['weight', 2]),
+                order('sizes', 'Sizes missing', ['mug', 1], ['cable', 5], ['flag', 1]),
+                order('many', 'Too many pieces', ['mug', 61])
+            ]
+            const packing = packSamples.find(one => one.id === shipmentId) || packSamples[0]
+            threePack = {shipmentId: packing.id, openLines: packing.lines, canPack: true, packIn,
+                boxes: [packBox('small', 'Small box', 30, 20, 15, 10), packBox('large', 'Large box', 60, 40, 40, 25)],
+                products: [
+                    packed('lamp', 'Table lamp', 35, 25, 30, 2.4, {sizeKind: 'product'}),
+                    packed('mug', 'Mug in its box', 12, 9, 10, 0.4),
+                    packed('rod', 'Curtain rod', 75, 3, 3, 0.8),
+                    packed('board', 'Shelf board', 90, 50, 2, 6),
+                    packed('weight', 'Dumbbell', 40, 15, 15, 15),
+                    packed('cable', 'Cable by the metre', 1, 1, 1, 0.1, {byPiece: false}),
+                    packed('flag', 'Flag', 20, null, null, 0.2)
+                ]}
         ]]></script>
     </actions>
     <widgets>
         <label type="p"
-                text="Sample boxes recorded in different units. One that cannot be drawn says why."/>
-        <section-include name="BoxViewer" location="component://mr-three/template/ViewerWidgets.xml"/>
+                text="Samples of each viewer, recorded in different units. What cannot be drawn says why."/>
+        <container-box>
+            <box-header title="Boxes"/>
+            <box-body>
+                <section-include name="BoxViewer" location="component://mr-three/template/ViewerWidgets.xml"/>
+            </box-body>
+        </container-box>
+        <container-box>
+            <box-header title="Product size"/>
+            <box-body>
+                <container style="row q-gutter-x-md q-gutter-y-xs">
+                    <section-iterate name="ProductSamples" list="productSamples" entry="one">
+                        <widgets>
+                            <link url="." text="${one.label}" link-type="anchor" parameter-map="{product: one.id, shipmentId, packIn}"/>
+                        </widgets>
+                    </section-iterate>
+                </container>
+                <section-include name="ProductViewer" location="component://mr-three/template/ViewerWidgets.xml"/>
+            </box-body>
+        </container-box>
+        <section-include name="RackViewer" location="component://mr-three/template/RackWidgets.xml"/>
+        <container-box>
+            <box-header title="Packing plan"/>
+            <box-body>
+                <container style="row q-gutter-x-md q-gutter-y-xs">
+                    <section-iterate name="PackSamples" list="packSamples" entry="one">
+                        <widgets>
+                            <link url="." text="${one.label}" link-type="anchor" parameter-map="{product, shipmentId: one.id}"/>
+                        </widgets>
+                    </section-iterate>
+                </container>
+            </box-body>
+        </container-box>
+        <section-include name="PackPlan" location="component://mr-three/template/PackWidgets.xml"/>
     </widgets>
 </screen>

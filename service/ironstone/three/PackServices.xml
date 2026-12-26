@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The packing plan (docs/Viewers.md). It arranges what a packing screen has read and reads no record but the units: which
+    shipment it is, and who may see it, is that screen's to decide. It writes nothing. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <!-- hemp: mr-three:process/MakePackView -->
+    <service verb="get" noun="PackView" allow-remote="false" authz-action="view">
+        <description>One way to pack a shipment: what is in the open package with what is left, in that package's box, and what is in
+            it alone where the rest does not go in; without a package, or a box type on it, in the smallest box that is found to
+            hold all. With nothing left, an empty open package gives way to the last one with contents.
+            Pieces are arranged as their recorded sizes say (Packer.js), at most 60 of them. The answer is found, none (none was
+            found, which proves nothing), cannot (it is certain), tooHeavy (above the box's limit, whatever is not weighed),
+            noSizes (a product or the box lacks a size, a quantity is no number of pieces, or a package of a shipment that is
+            packed has no box type), tooMany, or empty (the chosen package, with nothing left for it). For none and cannot the
+            steps are those of what does go in.</description>
+        <in-parameters>
+            <parameter name="shipmentId"/>
+            <parameter name="packages" type="List"><description>Maps of shipmentPackageSeqId, packageNumber, shipmentBoxTypeId,
+                boxText and contentRows, those of productId and quantity.</description></parameter>
+            <parameter name="activePackageSeqId"><description>The package that is being packed.</description></parameter>
+            <parameter name="openLines" type="List"><description>What is left to pack: maps of productId and left.</description></parameter>
+            <parameter name="canPack" type="Boolean"><description>Whether more may be packed; without it only the packages are
+                arranged.</description></parameter>
+            <parameter name="boxes" type="List"><description>Maps of shipmentBoxTypeId, description, offered (whether a package may
+                take it), length, width, height, dimensionUomId, boxWeight, maxWeight and weightUomId.</description></parameter>
+            <parameter name="products" type="List"><description>Maps of productId, productName, sizeKind, depth, width and height,
+                each with its UomId, weight, weightUomId and byPiece.</description></parameter>
+            <parameter name="packIn" allow-html="any"><description>What to pack in, a value of the view's choices. Any other counts as
+                none, whatever is in it: it comes from the page's address.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="view" type="Map"><description>Null when nothing is left and no package has contents. preset (packing), title,
+                key, count (the pieces that are to go in), answer, text (the answer in a sentence), facts, notes, missing
+                (productId, label and note of each product that cannot be placed), leftText (what does not go in), choice and
+                choices (value and label), box (id, label, size in metres, sizeText) and items, the steps in their order: id, step, label, sizeText, where, turn, size and at,
+                both in metres along the box's length from the left, its width from the back and up.</description></parameter>
+        </out-parameters>
+        <actions><script>
+            view = ec.resource.script('component://mr-three/service/ironstone/three/PackView.js').packView(context)
+        </script></actions>
+    </service>
+</services>

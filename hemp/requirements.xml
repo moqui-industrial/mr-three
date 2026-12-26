@@ -25,6 +25,7 @@ along with this software (see the LICENSE.md file). If not, see
             paper.</text>
         <link type="requires" ref="story/JudgeSizes#aeaw7"/>
         <link type="requires" ref="story/JudgeSizes#aj9u7"/>
+        <link type="requires" ref="story/JudgeSizes#akyhb"/>
         <link type="requires" ref="story/GoToWork#av957"/>
     </requirement>
     <requirement id="rj3ct">

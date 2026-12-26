@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The racks viewer of a facility's locations (docs/Viewers.md): the table by aisle and the view the picture is drawn from. What
+    a location holds, and whether the user may see it, is Warehouse's to say. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <!-- hemp: mr-three:process/MakeRackView -->
+    <service verb="get" noun="RackView" allow-remote="false" authz-action="view">
+        <description>The racks of the locations it is given, and their table by aisle. An aisle's share in use is of the
+            locations with a capacity whose stock can be measured in its unit: capacities in one unit are added up, and with
+            several units each unit's share counts by its number of locations. A location with no aisle, section or level is a
+            place on the floor, grouped by its type.</description>
+        <in-parameters>
+            <parameter name="map" type="Map" required="true"><description>What
+                ironstone.warehouse.FacilityServices.get#LocationMap answers.</description></parameter>
+            <parameter name="title"><description>Shown above the picture, localized here.</description></parameter>
+            <parameter name="links" type="Map"><description>stock, edit and form, each an address of this server with ~id~ in
+                place of a location's id.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="view" type="Map"><description>The view of docs/Viewers.md, preset racks.</description></parameter>
+            <parameter name="groups" type="List"><description>A row for each aisle, in the order of their numbers, then one for
+                each type of place on the floor: rackGroupId, placeText, locationCount, stockedCount, heldCount, pickCount (open
+                picks) and countingCount (locations in an open count), each of the two null where the user may not know, share
+                (0 to 1, or null), shareText, measuredText (how many locations the share is of when it is not of all) and
+                factsText, the counts and the share in words.</description></parameter>
+            <parameter name="summary"><description>The table in a sentence or two: which aisle is full, how many locations have
+                stock, and what is left out. Empty for no locations.</description></parameter>
+        </out-parameters>
+        <actions><script>
+            const made = ec.resource.script('component://mr-three/service/ironstone/three/RackView.js').rackView({map, title, links})
+            view = made.view; groups = made.groups; summary = made.summary
+        </script></actions>
+    </service>
+    <!-- hemp: mr-three:process/MakeRackView -->
+    <service verb="get" noun="FacilityRacks" allow-remote="false" authz-action="view">
+        <description>get#RackView of a facility, as ironstone.warehouse.FacilityServices.get#LocationMap reads it for the user,
+            with that service's scope and refusals.</description>
+        <in-parameters>
+            <parameter name="facilityId" required="true"/>
+            <parameter name="includeClosed" type="Boolean" default="false"/>
+            <parameter name="webBase"><description>Where Warehouse is mounted, such as /qapps/Warehouse, for the links of a location.
+                Without it there are none.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="view" type="Map"/>
+            <parameter name="groups" type="List"/>
+            <parameter name="summary"/>
+        </out-parameters>
+        <actions><script>
+            const made = ec.resource.script('component://mr-three/service/ironstone/three/RackView.js')
+                .facilityRacks({facilityId, includeClosed, webBase})
+            view = made.view; groups = made.groups; summary = made.summary
+        </script></actions>
+    </service>
+</services>

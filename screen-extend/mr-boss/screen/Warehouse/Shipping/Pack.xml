@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- One way to pack the shipment, under the packages and their contents of Warehouse > Shipping > Pack (docs/Viewers.md), from what
+    the page has read of it and the sizes get#PackSizes answers to whoever may pack it. The handheld mounts the same file and has
+    no plan: its screen is for one scan at a time. -->
+<!-- hemp: mr-three:outline/PackingPlan -->
+<screen-extend xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd">
+    <!-- the package or the box type the plan is for, chosen in the plan; nothing is recorded -->
+    <parameter name="packIn"/>
+    <actions-extend type="actions" when="after">
+        <if condition="found &amp;&amp; !handheld">
+            <service-call name="ironstone.warehouse.PackingServices.get#PackSizes" out-map="threePackSizes" optional="true"
+                    in-map="{shipmentId:shipment.shipmentId}"/>
+            <set field="threePack" from="threePackSizes?.boxes ? {shipmentId:shipment.shipmentId, packages, activePackageSeqId,
+                    openLines, canPack, packIn, boxes:threePackSizes.boxes, products:threePackSizes.products} : null"/>
+            <!-- where a missing size is recorded, for who may read the catalog -->
+            <set field="threePackLinks" from="{url:['PRODUCT_CATALOG_VIEW', 'PRODUCT_CATALOG_EDIT', 'PRODUCT_CATALOG_ADMIN']
+                    .some((permission) =&gt; ec.user.hasPermission(permission))
+                    ? sharedLinks['Inventory/Product360'] + '/Dimensions' : null, parameter:'productId'}"/>
+        </if>
+    </actions-extend>
+    <widgets-extend name="PackageContentsSection" where="after">
+        <section-include name="PackPlan" location="component://mr-three/template/PackWidgets.xml"/>
+    </widgets-extend>
+</screen-extend>
