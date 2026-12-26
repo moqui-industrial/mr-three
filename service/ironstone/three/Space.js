@@ -11,18 +11,24 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 */
-// What the village asks the apps for: the readings of its scene, and the baskets at the doors by house. Each source runs as the app that
-// declares it (world-source), and one whose screen is not open to the user is not there: nothing is said of it, nor of its house.
+// What the village asks the apps for: the readings of its scene, the baskets at the doors by house, and what the stations of a room
+// read. Each source runs as the app that declares it (world-source), and one whose screen is not open to the user is not there:
+// nothing is said of it, nor of its house.
 
 // hemp: mr-three:outline/TownDirectory
 const {checkedCall: call} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const L = text => ec.l10n.localize(text)
-const HOOK = "world-source"
-/** A source is named app.place.what; what waits for the person is at the door (DoorSources.js), the rest is the scene's. */
-const AT_DOOR = /^\w+\.door\./
+const HOOK = "world-source",
+    PROVIDERS = "org.moqui.ui.ShellServices.get#Providers"
+/** A source is named app.place.what: at the door is what waits for the person (DoorSources.js), in the room what its stations read
+ *  (RoomSources.js), and on the street what the scene shows. */
+const AT_DOOR = /^\w+\.door\./,
+    IN_ROOM = /^\w+\.room\./,
+    ON_STREET = /^\w+\.street\./
+const roomSources = () => ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js")
 
 /** The sources open to the user, each its sourceId and app, in their order. */
-const open = () => Array.from(call("org.moqui.ui.ShellServices.get#Providers", {hook: HOOK}).providerList || [])
+const open = () => Array.from(call(PROVIDERS, {hook: HOOK}).providerList || [])
 
 /** What one source answers, `{failed: true}` for one that failed (the framework logs why), or null for one not open to the user. */
 function ask(sourceId, parameters = {}) {
@@ -42,7 +48,7 @@ function readings(sourceId) {
         ? [sourceId]
         : open()
               .map(source => source.sourceId)
-              .filter(name => !AT_DOOR.test(name))
+              .filter(name => ON_STREET.test(name))
     return names.flatMap(name => {
         const answer = ask(name)
         if (!answer) return []
@@ -109,4 +115,56 @@ function baskets({facilityId}) {
     }))
 }
 
-;({readings, baskets})
+// the longest a page is told to wait before it asks again, also where there is nothing to ask
+const LONGEST = 600
+
+/** What the stations of a room read for the user, or those of one secured bay of it: nothing for someone whose room it is not, as no
+ *  source of its app is open to them. */
+function state({room, part, facilityId, organizationPartyId, anew}) {
+    const {wordsOf, scopeText} = ec.resource.script("component://mr-three/script/Room.js"),
+        house = ec.resource
+            .script("component://mr-three/script/Town.js")
+            .layout()
+            .houses.find(({id}) => id === room),
+        sources = roomSources(),
+        names = open()
+            .filter(({sourceId, app}) => house?.app && app === house.app && IN_ROOM.test(sourceId))
+            .map(({sourceId}) => sourceId)
+            .filter(name => sources.partOf(name) === (part || null)),
+        parameters = {
+            facilityId: facilityId || null,
+            organizationPartyId: organizationPartyId || null,
+            anew: anew === "Y" ? "Y" : null
+        }
+    let scope = {},
+        refreshSeconds = LONGEST
+    const answerOf = name => {
+        const answer = ask(name, parameters)
+        if (!answer) return []
+        if (answer.failed) return sources.failed(name)
+        scope = Object.keys(scope).length ? scope : {...answer.scope}
+        refreshSeconds = Math.min(refreshSeconds, answer.refreshSeconds || 60)
+        return Array.from(answer.readings || [])
+    }
+    const {together} = ec.resource.script("component://mr-three/service/ironstone/three/Kept.js"),
+        readings = together(() => names.flatMap(answerOf))
+    return {
+        room,
+        scope: scopeText(scope),
+        asOf: readings.map(({asOf}) => asOf).filter(Boolean).sort()[0] || null, // prettier-ignore
+        readings: readings.map(({about, ...reading}) => ({...reading, ...wordsOf({about, ...reading})})),
+        // what a bay reads is read as someone goes in, and never again by itself
+        refreshSeconds: part ? null : refreshSeconds
+    }
+}
+
+/** The keys of what the stations of a room read for the user, before any of it is read. A screen of the village asks this, whose
+ *  grant hands no right on: the list is asked for with one of its own, and still has only what is open to the user. */
+const keysOf = app =>
+    roomSources().keysOf(
+        Array.from(ec.service.sync().name(PROVIDERS).parameters({hook: HOOK}).disableAuthz().call()?.providerList || [])
+            .filter(source => source.app === app && IN_ROOM.test(source.sourceId))
+            .map(({sourceId}) => sourceId)
+    )
+
+;({readings, baskets, state, keysOf})

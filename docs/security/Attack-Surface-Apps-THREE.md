@@ -37,22 +37,28 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 | `/apps/village/Map/baskets` GET, read only | `ironstone.three.SpaceServices.get#Baskets`: for each house what waits, as numbers, each with the list it opens. It takes one parameter, `facilityId` | As `get#Readings` below, of the sources named `<app>.door.<what>`. Some answers are [kept for a while](#what-is-kept) |
 | `/apps/village/Directory` | The two above as a list; the parameters `townText` and `townWaiting` narrow it | The same. They are compared with names, and reach no query |
 | `/apps/village/Town` | The page of the town in 3D, the same file for every user. It reads the two above; in a terminal, in plain HTML and in print it is the directory | Who may enter |
-| `/apps/village/Town/readings` GET, read only | `ironstone.three.SpaceServices.get#Readings`: the readings of the town's scene, counts with a link and no record. They come from the sources that are not at a door, of which there is one: `warehouse.street.sling`, receipts on the way at Warehouse | Who may enter. The service reads nothing itself: it calls the framework's `ShellServices.call#Providers` with the hook `world-source` |
-| `screen-extend/mr-boss/screen/<App>.xml`, the sources of an app | `ironstone.three.DoorSources` and `WarehouseSources` (`allow-remote="false"`): counts made by the services of the app's own lists | Each runs as its app, in the frame of a screen of the app, with that app's grant and entity filters. A user who may not view that screen does not get the source at all |
+| `/apps/village/Town/readings` GET, read only | `ironstone.three.SpaceServices.get#Readings`: the readings of the town's scene, counts with a link and no record. They come from the sources in the street, of which there is one: `warehouse.street.sling`, receipts on the way at Warehouse | Who may enter. The service reads nothing itself: it calls the framework's `ShellServices.call#Providers` with the hook `world-source` |
+| `/apps/village/Town/room` GET, read only | `script/Room.js`: the room behind a house's door, with the layout cut to what this user may see. Its parameter `house` is compared with the houses of the town, and any other value is 404 | [What a room says](#what-a-room-says). No record of an app |
+| `/apps/village/Town/state` GET, read only | `ironstone.three.SpaceServices.get#SpaceState`: what the stations of a room read, as sentences with the list each is of. The parameters are `house`, `part` (a secured bay), `facilityId`, `organizationPartyId` and `anew` ([below](#what-is-kept)) | As `get#Readings`, of the sources named `<app>.room.<what>` of the app whose house it is. [Kept for a while](#what-is-kept) |
+| `/apps/village/Room` | The two above as text; the parameters `house` and `houseBay` choose the room and the bay | The same |
+| `screen-extend/mr-boss/screen/<App>.xml`, the sources of an app | `ironstone.three.DoorSources`, `RoomSources` and `WarehouseSources` (`allow-remote="false"`): counts and sums made by the services of the app's own pages, and in the proof yard the names of the user's first five work items and of what their running timer is on | Each runs as its app, in the frame of a screen of the app, with that app's grant and entity filters. A user who may not view that screen does not get the source at all |
 
-- The grant hands nothing on: the village's screens and transitions are granted by name with `inheritAuthz` N, so an app's service called from one is refused by the framework (`test/WorldSources.spec.js`). The village's own services have it Y: `get#Readings` and `get#Baskets`, which read nothing but the sources, and the views of the sample viewers ([below](#what-the-viewers-show)).
+- The grant hands nothing on: the village's screens and transitions are granted by name with `inheritAuthz` N, so an app's service called from one is refused by the framework (`test/WorldSources.spec.js`). The village's own services have it Y: `get#Readings`, `get#Baskets` and `get#SpaceState`, which read nothing but the sources, and the views of the sample viewers ([below](#what-the-viewers-show)).
 - A service that reads an app's data is never a member of `THREE_WORLD`. A grant of its own would stand in for the app's and drop the app's filters.
 - `facilityId` is the caller's word. Only the sources of Warehouse take it, and they look for it among the facilities Warehouse lets this user choose. One that is not theirs is answered as one that does not exist: as if no facility were chosen, without a number or a name. Without the parameter they count in the facility the user chose in Warehouse.
+- `organizationPartyId` is the same for the sources of Accounting: it is looked for among the organizations that Accounting's own context gives this user, and one that is not among them is answered as if none were chosen.
 - What the browser is sent is what the user may read: there is no "hidden" building or reading in the page. The drawing code and the art are public files.
 
 ### What is kept
 
-`DoorSources.js` keeps the counts of some lists in the server's cache `mr-three.doors`, for 60 seconds, for 300 where a count is dear, and for 600 for `admin.door.checks`. What is kept is a parcel as it is sent: its number, texts and the way to its list, and no record.
+`Kept.js` keeps what the sources of the doors and the rooms answered in the server's cache `mr-three.doors`, for 60 seconds, for 300 where a count is dear, and for 600 for `admin.door.checks`, a facility's racks and a manager's counts of projects. What is kept is a parcel or a reading as it is sent: its number, texts and the way to its list; of records only the names of the user's first five work items and that of the work item or project their running timer is on. Accounting's Home and the counts of Projects' Home, from which several readings come, are kept the same way.
 
 - The framework decides who may ask before the cache is looked at: a user who may no longer open the source's screen gets nothing that was kept.
-- An answer is kept for one user, and by what it was counted with: the user's organizations and the active one, the facility asked for or chosen, the language, the time zone, the user's groups and the permissions these have. When one of them changes, the list is counted again.
+- An answer is kept for one user, and by what it was counted with: the user's organizations and the active one, the facility or the organization asked for or chosen, the language, the time zone, the user's groups and the permissions these have. When one of them changes, the list is counted again.
 - What it does not notice is a change of the rows, of the facilities an organization has, or of the grants and filters inside a group. The number can be as old as the time above; the list it opens is always read anew.
-- Nothing is kept for an agent at work or an access token, which may do less than the user, nor of the lists whose changes the shell tells the page of.
+- `anew=Y` asks a room's sources again for someone who comes back from a page. It changes no rule of who may ask, and what is less than ten seconds old is given as it was kept, so repeating it asks an app that often and no more. The room as text always asks so.
+- While a source of a room fails, its last answer is given, marked as the last known and with its own time, for an hour at most. It is found by the same key, so nobody gets one that was not theirs, nor one from before a right of theirs changed.
+- Nothing is kept for an agent at work or an access token, which may do less than the user, beyond the one answer that is being made, nor of the lists whose changes the shell tells the page of.
 
 ### What a door says
 
@@ -69,6 +75,21 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 - `hide` is what any value but `show` does, so a misspelled one shows no more than was meant.
 - The plan as written (`mod/millrace/world/exterior.json`) is not served: the browser gets it from `Map/town` alone, with the gardens' names, apps, emblems and buildings taken out. A garden's id stays, there and in the plan's walls, views and trade routes. It is the trade name of the house (`counting`), the same in every installation, so it does not say whether the app is there. The drawing code under `/threestatic` is public and names houses of the town, in every installation alike; it says nothing of what is installed.
 
+### What a room says
+
+`script/Room.js` answers for one house and one user, and `script/RoomCut.js` takes from its layout what is not theirs. What the user may not see is not in the answer: the browser cannot show what it was not sent, and nothing in it is marked as hidden (`test/Rooms.spec.js` searches the whole answer).
+
+| The user | What is sent |
+| --- | --- |
+| Has the app | The stations that hold a section of the app's own menu for this user, each with those sections, the forms for something new that the shell offers them, and the keys of the readings whose sources are open to them. A station with none of its sections is a plain shape: its form, place and size, and no name. A bay (Period Close) without its section is the same |
+| Has not the app, and the house has a front | The front with its counters. Of the back: the walls, the area, and a plain shape for each thing in it. No title, no section, no reading, no path |
+| Has not the app, and the room is the staff's alone; a garden; a house without a room | 404, in the same words for each |
+
+- The readings have a second rule, inside the app: a figure of Accounting's is there only for who has the permission its Home or its list asks for (`needs` in `RoomSources.js`, read as Mantle reads a permission, so an administrator has each), and a manager's counts only for a manager of projects.
+- What the Period Close bay reads runs every check of the close. It is read only when it is asked for by name, `part=close`, and by who may open the section and close a period.
+- The layouts (`mod/millrace/world/<house>.json`) are not served as files.
+- Counters open pages of a public site of mr-pass: Billing and Smithy. Which site is the installation's setting, `<three pass-site="">` (`moqui_conf__three__pass_site`), empty as delivered. The address is made on the server from the site's own host and mount (`PublicApps.js`), only for a published site, and never from anything the browser sent. It opens in a tab of its own, where the site asks for its own sign-in.
+
 ## What a user sets
 
 `/apps/village/Settings` has three transitions, `saveNames`, `saveTown` and `saveStart`. All are POST with the session token, and write preferences of the user who asks. They take no user and no name of a preference.
@@ -77,6 +98,7 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 | --- | --- | --- |
 | `saveNames` | `THREE_NAMES` | One of three; another is refused |
 | `saveTown` | `THREE_HUD` | One of three; another is refused |
+| `saveTown` | `THREE_DOOR` | `room`, or `app` for anything else |
 | `saveTown` | `THREE_STILL`, `THREE_WALK`, `THREE_MAP_ROTATE` | `Y`, or `N` for anything else |
 | `saveStart` | `SHELL_START_APP` | Set to `village`, or cleared when it was that |
 

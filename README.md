@@ -63,7 +63,8 @@ The project is in design, and its documents are drafts. Three things run:
   which is the same as text in the browser, the terminal and on paper, and settings for the names and for starting here.
   An app that is not open to the user is a shuttered house, or a garden where the setting `three@locked-doors` is `hide`.
 - **The town in 3D**, at `/qapps/village/Town` and from *Walk* on the map: the same houses to walk among with a figure, by pointer,
-  touch or keys. A house opens its app over the town; closing it leads back to the door. The houses have no rooms yet.
+  touch or keys. A house opens its app over the town; closing it leads back to the door. Three houses can be gone into: at each place
+  in the Receiving barn, the Counting house and the Proof yard a card says what waits there and leads to its list ([docs/Village.md](docs/Village.md#going-into-a-house)).
 
 The demo data loads `plan/` as the Knowledge space *Plans: mr-three*. THREE depends on
 [IronStone BOSS](https://github.com/moqui/mr-boss), whose apps it decorates, with
@@ -92,8 +93,10 @@ node --test runtime/components/addon/mr-three/build/kits/kits.test.mjs   # what 
 ```
 
 The acceptance specs run when asked, one at a time with `./moq accept mr-three --spec <name>`: `BoxTypeViewer`,
-`WarehouseRacks`, `PackingPlan`, `ProductSizeViewer`, `VillageVisit` and `TownWalks` are walks in the browser,
-`BasketLists` compares what each house says waits there with the rows of the list it opens, and `TownPictures` takes pictures of the town, by day and in the evening, to look at after a change to how it is drawn.
+`WarehouseRacks`, `PackingPlan`, `ProductSizeViewer`, `VillageVisit`, `TownWalks` and `RoomWalks` are walks in the browser,
+`BasketLists` and `RoomLists` compare what each house and each station of a room says with the page it opens, and `TownPictures`
+and `RoomPictures` take pictures of the town and of the rooms, by day and in the evening, to look at after a change to how they are drawn.
+`RoomPictures` needs no server: `target/debug/moqui test-client mr-three --acceptance --offline --spec RoomPictures`.
 
 The last command above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in
 [build/kits](build/kits/README.md) tells whether the committed kits are what the sources give. After a change to the town's layout

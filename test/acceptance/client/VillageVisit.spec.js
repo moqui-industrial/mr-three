@@ -100,15 +100,19 @@ feature("let in by an administrator, they open an app from the map in one click,
     }
 })
 
-feature("a house that is not theirs says that and nothing more, on the map and in the terminal", {
+feature("a house that is not theirs says that, and leads to its front at most, on the map and in the terminal", {
     when() {
         const page = open({width: 1280, height: 860})
         onMap(page)
         const house = page.locator("[data-name=counting]")
         house.locator(".m-town-name").focus()
-        const map = house.evaluate(element => element.innerText),
+        const map = house.evaluate(element => element.querySelector(".m-town-lines").innerText),
             said = house.locator(".m-town-name").attribute("aria-label"),
-            link = house.locator("a[href]").count()
+            links = page.evaluate(() =>
+                ["counting", "bargain"].map(id =>
+                    [...document.querySelectorAll(`[data-name=${id}] a[href]`)].map(link => link.getAttribute("href"))
+                )
+            )
         shot(page, "not-open")
         const town = person.get("/apps/village/Map/town").text
         // the terminal shows the directory in the map's place
@@ -116,12 +120,13 @@ feature("a house that is not theirs says that and nothing more, on the map and i
         const directory = tui("/apps/village/Map").c[0].c[0].url
         const {rows} = tui(directory).c.find(({name}) => name === "TownHouses")
         const row = name => textsOf(rows.find(({cells}) => textsOf(cells).some(text => String(text).startsWith(name))))
-        return {said, map, link, town, directory, shut: row("Counting house"), theirs: row("Proof yard")}
+        return {said, map, links, town, directory, shut: row("Counting house"), theirs: row("Proof yard")}
     },
-    then({said, map, link, town, directory, shut, theirs}) {
+    then({said, map, links, town, directory, shut, theirs}) {
         said == "Counting house, Accounting, not open to you"
         map.replace(/\s+/g, " ").trim() == "Counting house Accounting Not open to you"
-        link == 0
+        // the front of the Counting house is anybody's; a house without a room leads nowhere
+        assert.deepEqual(links, [["/qapps/village/Town?room=counting"], []])
         // no group, no right and nobody's name
         !/BOSS_|THREE_WORLD|userGroup|artifactGroup|John Doe/.test(town)
         directory == "/apps/village/Directory"

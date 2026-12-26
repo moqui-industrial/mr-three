@@ -27,6 +27,24 @@ along with this software (see the LICENSE.md file). If not, see
         <service-call name="ironstone.three.SpaceServices.get#Readings" in-map="{sourceId:sourceId}" web-send-json-response="true"/>
         <default-response type="none"/>
     </transition>
+    <!-- the room behind a door as it is for the user (script/Room.js), and what its stations read, or those of one bay of it -->
+    <!-- hemp: mr-three:outline/HouseRoom#ebook -->
+    <transition name="room" method="get" read-only="true" begin-transaction="false">
+        <parameter name="house"/>
+        <actions><script><![CDATA[
+            const found = ec.resource.script('component://mr-three/script/Room.js').view(sri, house)
+            if (found) ec.web.sendJsonResponse(found)
+            else ec.web.sendError(404, ec.l10n.localize('There is no room here'), null)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- hemp: mr-three:outline/HouseRoom#esays -->
+    <transition name="state" method="get" read-only="true">
+        <parameter name="house"/><parameter name="part"/><parameter name="facilityId"/><parameter name="organizationPartyId"/><parameter name="anew"/>
+        <service-call name="ironstone.three.SpaceServices.get#SpaceState" web-send-json-response="true"
+                in-map="{room:house, part:part, facilityId:facilityId, organizationPartyId:organizationPartyId, anew:anew}"/>
+        <default-response type="none"/>
+    </transition>
     <widgets>
         <render-mode>
             <text type="qvue" location="component://mr-three/screen/village/Town.qvue" template="false"/>

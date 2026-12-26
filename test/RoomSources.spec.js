@@ -1,0 +1,394 @@
+// What the stations of a room read (get#SpaceState, RoomSources.js, Kept.js): the sentence of a reading in each of its states; a number
+// is the rows of the list it opens; an answer is kept for its seconds, and given as the last known while its source fails; a bay is
+// read only as a part; and nothing is said of what a person may not have. Every reading against the page it opens is the acceptance
+// spec RoomLists.
+// Run: ./moq test mr-three --spec RoomSources
+const {FACILITY, call, inside, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
+const VILLAGE = "component://mr-three/screen/village.xml",
+    THREE = "component://mr-three/service/ironstone/three/"
+const {sentenceOf, worded} = ec.resource.script("component://mr-three/script/Room.js"),
+    [kept, sources] = ["Kept", "RoomSources"].map(name => ec.resource.script(THREE + name + ".js"))
+const stateOf = asked => {
+    const {readings, ...answer} = inside(VILLAGE, () => call("ironstone.three.SpaceServices.get#SpaceState", asked))
+    return {...answer, readings: Array.from(readings)}
+}
+const keysOf = ({readings}) => readings.map(({key}) => key)
+/** The sources of an app's room. */
+const namesOf = app =>
+    Array.from(
+        ec.resource
+            .getLocationText(`component://mr-three/screen-extend/mr-boss/screen/${app}.xml`, false)
+            .matchAll(/world-source name="(\w+\.room\.\w+)"/g),
+        ([, name]) => name
+    )
+
+spec({
+    setupSpec() {
+        login("john.doe")
+        ec.artifactExecution.disableAuthz()
+        join({"warehouse.pick": [], "finance.ar": []})
+    },
+    cleanupSpec() {
+        ec.user.setEffectiveTime(null)
+        login("john.doe")
+    }
+})
+
+feature("a reading is one sentence, true in each of its states", {
+    when() {
+        const say = (key, reading) => sentenceOf({key, late: null, about: {}, ...reading}),
+            asOf = new Date(Number(ec.l10n.parseTimestamp("2026-12-26 14:05", "yyyy-MM-dd HH:mm"))).toISOString()
+        return {
+            said: [
+                say("receiving", {state: "zero", value: 0}),
+                say("receiving", {state: "ok", value: 1}),
+                say("receiving", {state: "ok", value: 1204, late: 3}),
+                say("receiving", {state: "stale", value: 2, late: 1, asOf}),
+                say("receiving", {state: "missing", value: null, note: "Choose a facility"}),
+                say("receiving", {state: "withheld", value: null}),
+                say("receiving", {state: "failed", value: null}),
+                say("putaway", {state: "ok", value: 5, late: 2}),
+                say("arOverdue", {state: "ok", value: 1163.3, currencyUomId: "USD"}),
+                say("arOverdue", {state: "zero", value: 0, currencyUomId: "USD"}),
+                say("bankBalance", {state: "zero", value: 0, currencyUomId: "USD"}),
+                say("hoursWeek", {state: "ok", value: 37.5, of: 40}),
+                say("timer", {state: "zero", value: 0}),
+                say("timer", {state: "ok", value: 65, about: {title: "Desk"}}),
+                say("closeChecks", {state: "ok", value: 13, of: 16, about: {period: "May", blocked: 1, warning: 2}}),
+                say("closeChecks", {state: "zero", value: 0, of: 0}),
+                ...[-1, -27].map(value => say("periodEnd", {state: "ok", value, about: {period: "May"}}))
+            ],
+            words: worded().sort(),
+            keys: Object.keys(sources.kinds()).sort()
+        }
+    },
+    then({said, words, keys}) {
+        assert.deepEqual(said, [
+            "No receipt is expected",
+            "1 receipt is expected",
+            "1,204 receipts are expected, 3 overdue",
+            "2 receipts are expected, 1 overdue (last known, 14:05)",
+            "Receipts: Choose a facility",
+            "Receipts: not shown to you",
+            "Receipts: Reading unavailable",
+            "5 items wait to be put away, 2 since before today",
+            "$1,163.30 is overdue from customers",
+            "Nothing in USD is overdue from customers",
+            "The last statements of the bank accounts in USD come to $0.00",
+            "37.5 of 40 hours are logged this week",
+            "No timer is running",
+            "Your timer runs on Desk: 1 h 5 min so far",
+            "13 of 16 close checks of May are clear, 1 blocks the close, 2 to review",
+            "No month waits to be closed",
+            "May ended yesterday and is not closed",
+            "May ended 27 days ago and is not closed"
+        ])
+        assert.deepEqual(words, keys)
+    }
+})
+
+feature("a number in the barn is the rows of the list it opens, and what of it is overdue the rows of the link for that", {
+    when() {
+        login("warehouse.pick")
+        return inside("component://mr-boss/screen/Warehouse.xml", () => {
+            const [receiving] = sources.read("warehouse.room.receiving", {facilityId: FACILITY}).readings
+            const [rows, lateRows] = [receiving, receiving.rows[0]].map(
+                ({parameters}) =>
+                    Array.from(
+                        call("ironstone.warehouse.ReceiptServices.get#Receipts", {...parameters, pageSize: 200}).receiptRows
+                    ).length
+            )
+            return {receiving, rows, lateRows}
+        })
+    },
+    then({receiving, rows, lateRows}) {
+        const {state, value, late, path, open} = receiving
+        assert.deepEqual([state, value, late, path, open], ["ok", rows, lateRows, "Warehouse/Receiving/Receipts", null])
+        late > 0 && rows > late
+    }
+})
+
+feature("each has the readings of what their own menu holds, and nothing says that there is more", {
+    when() {
+        login("finance.ar")
+        return {
+            mine: stateOf({room: "counting"}),
+            // an organization that is not theirs
+            other: stateOf({room: "counting", organizationPartyId: "ORG_ZIZI_RETAIL"}),
+            bay: stateOf({room: "counting", part: "close"}),
+            others: ["barn", "none"].map(room => stateOf({room, facilityId: FACILITY}))
+        }
+    },
+    then({mine, other, bay, others}) {
+        const {asOf, rows, parameters, ...reading} = mine.readings[0]
+        assert.deepEqual(keysOf(mine), ["arOverdue"])
+        // what its sentence was made of stays here
+        assert.deepEqual(reading, {
+            ...{
+                key: "arOverdue",
+                kind: "amount",
+                state: "ok",
+                value: 380,
+                late: null,
+                unit: "money",
+                currencyUomId: "USD",
+                of: null
+            },
+            ...{label: "Overdue from customers", text: "$380.00 is overdue from customers", note: null},
+            ...{open: "Open Collections", path: "Accounting/Receivables/Collections"}
+        })
+        assert.deepEqual([rows, parameters], [[], {organizationPartyId: "BOSS_ACCT_ORG"}])
+        assert.deepEqual([mine.scope.text, mine.scope.path, mine.refreshSeconds], ["Accounting Demo Company", null, 300])
+        assert.deepEqual(other.readings.map(({key, state, value, text}) => [key, state, value, text]), [["arOverdue", "missing", null, "Overdue from customers: Choose an organization"]]) // prettier-ignore
+        assert.deepEqual(other.scope, {text: "Choose an organization", path: "Accounting/Home"})
+        for (const {readings, scope, refreshSeconds} of others)
+            assert.deepEqual([readings, scope, refreshSeconds], [[], {text: null, path: null}, 600])
+        assert.deepEqual([keysOf(bay), bay.refreshSeconds], [[], null])
+        !/clos|payable|bill|bank|warehouse/i.test(JSON.stringify([mine, bay, others]))
+    }
+})
+
+feature(
+    "a room asks its own app's sources, a bay's only as that part; one that fails is said to, and what is to be chosen is said",
+    {
+        when() {
+            const asked = [],
+                asksAnew = [],
+                unchosen = {key: "unmatched", kind: "stack", state: "missing", value: null, note: "Choose an organization"},
+                answers = {
+                    "accounting.door.bills": {readings: []},
+                    "accounting.room.bills": null,
+                    "accounting.room.lines": {
+                        readings: [unchosen],
+                        scope: {note: unchosen.note, screen: "Accounting/Home"},
+                        refreshSeconds: 300
+                    },
+                    "accounting.room.close": {readings: [{...unchosen, key: "periodEnd"}], refreshSeconds: 60},
+                    "projects.room.items": {readings: []}
+                }
+            const services = {
+                "get#Providers": () => ({
+                    providerList: Object.keys(answers).map(sourceId => ({
+                        sourceId,
+                        app: sourceId.startsWith("projects") ? "Projects" : "Accounting"
+                    }))
+                }),
+                "call#Providers": ({sourceId, parameters}) => {
+                    asked.push(sourceId)
+                    asksAnew.push(parameters.anew)
+                    return answers[sourceId] ? {results: [answers[sourceId]]} : {failedParts: [{sourceId}]}
+                }
+            }
+            const {state} = runInContext(ec.resource.getLocationText(THREE + "Space.js", false), {
+                ec: {
+                    message: {messageInfos: []},
+                    resource: {
+                        script: location =>
+                            location.endsWith("/ScriptLib.js")
+                                ? {checkedCall: (name, parameters) => services[name.split(".").pop()](parameters)}
+                                : ec.resource.script(location)
+                    }
+                }
+            })
+            login("john.doe")
+            const [room, bay] = [state({room: "counting", anew: "Y"}), state({room: "counting", part: "close"})]
+            return {asked, asksAnew, room, bay}
+        },
+        then({asked, asksAnew, room, bay}) {
+            assert.deepEqual(asked, ["accounting.room.bills", "accounting.room.lines", "accounting.room.close"])
+            asksAnew == ["Y", "Y", null]
+            assert.deepEqual(
+                [room, bay].map(({readings, refreshSeconds}) => [readings.map(({state, text}) => [state, text]), refreshSeconds]),
+                [
+                    [
+                        [
+                            ["failed", "Bills to approve: Reading unavailable"],
+                            ["failed", "Holds on bills: Reading unavailable"],
+                            ["missing", "Bank lines: Choose an organization"]
+                        ],
+                        300
+                    ],
+                    [[["missing", "Month to close: Choose an organization"]], null]
+                ]
+            )
+            assert.deepEqual(room.scope, {text: "Choose an organization", path: "Accounting/Home"})
+        }
+    }
+)
+
+feature(
+    "what Accounting's Home does not know is not said to be nothing, a month's days are those of the calendar, and what a person may not have is not asked for",
+    {
+        when() {
+            const asked = []
+            const home = {summary: {currencyUomId: "USD", arDue: 0, apDue: 5, openMonth: null}, workSources: []},
+                [closed, unknown] = ["zero", "failed"].map(state => ({...home, workSources: [{key: "closeMonth", state}]})),
+                month = {...home, summary: {openMonth: {timePeriodId: "MAY", thruDate: String(Date.parse("2027-01-31"))}}}
+            const read = (name, answer) => {
+                // the sources as they are, over these answers of the services
+                const scripts = {
+                    ScriptLib: {
+                        checkedCall: () => ({}),
+                        checkedProbe: name => {
+                            asked.push(name.split("#").pop())
+                            return /Summary$/.test(name) ? answer : {checkRows: []}
+                        }
+                    },
+                    Kept: {...kept, keyOf: () => null, read: (name, source, p, make) => make(source.find(p, {}), kept.now())},
+                    DoorSources: {organizationOf: () => ({id: "ORG", name: "Org"})}
+                }
+                const {read} = runInContext(ec.resource.getLocationText(THREE + "RoomSources.js", false), {
+                    ec: {
+                        ...{user: ec.user, l10n: ec.l10n, factory: ec.factory},
+                        resource: {
+                            script: location =>
+                                scripts[location.split("/").pop().replace(".js", "")] || ec.resource.script(location)
+                        }
+                    }
+                })
+                return read(name, {}).readings.map(({key, state, value}) => [key, state, value])
+            }
+            login("john.doe")
+            const {timeZone} = ec.user
+            ec.user.setTimeZone("America/Denver")
+            const ended = ["2027-02-01 00:30", "2027-02-01 09:00", "2027-02-01 23:30", "2027-02-02 13:00"].map(time => {
+                ec.user.setEffectiveTime(ec.l10n.parseTimestamp(time, "yyyy-MM-dd HH:mm"))
+                return read("accounting.room.close", month)[1]
+            })
+            ec.user.setTimeZone(timeZone)
+            ec.user.setEffectiveTime(null)
+            // one who may not approve: the find of what awaits it could refuse them, and the holds would be lost with it
+            asked.length = 0
+            withWithheld({permissions: ["INVOICE_APPROVE"]}, () => read("accounting.room.bills", home))
+            const bills = asked.join()
+            return {
+                bills,
+                ended,
+                known: read("accounting.room.aging", home),
+                noCurrency: read("accounting.room.aging", {...home, summary: {...home.summary, currencyUomId: null}}),
+                closed: read("accounting.room.close", closed),
+                unknown: read("accounting.room.close", unknown)
+            }
+        },
+        then({bills, ended, known, noCurrency, closed, unknown}) {
+            bills == "BillExceptions"
+            ended.map(([, , days]) => days) == [-1, -1, -1, -2]
+            known ==
+                [
+                    ["arDue", "zero", 0],
+                    ["apDue", "ok", 5]
+                ]
+            noCurrency ==
+                [
+                    ["arDue", "missing", null],
+                    ["apDue", "missing", null]
+                ]
+            closed ==
+                [
+                    ["closeChecks", "zero", 0],
+                    ["periodEnd", "missing", null]
+                ]
+            unknown ==
+                [
+                    ["closeChecks", "failed", null],
+                    ["periodEnd", "failed", null]
+                ]
+        }
+    }
+)
+
+feature("an administrator has every reading and a manager theirs, and an agent of a person those that are left to it", {
+    when() {
+        const [counting, yard] = ["Accounting", "Projects"].map(namesOf)
+        login("joe.developer")
+        const worker = sources.keysOf(yard)
+        login("john.doe")
+        const bills = organizationPartyId =>
+            inside("component://mr-boss/screen/Accounting.xml", () =>
+                sources
+                    .read("accounting.room.bills", {organizationPartyId})
+                    .readings.map(({key, state, value}) => [key, state, value > 0])
+            )
+        return {
+            worker,
+            manager: sources.keysOf(yard).filter(key => !worker.includes(key)),
+            all: sources.keysOf(counting),
+            // asked for one after the other, each is that organization's own
+            organizations: ["BOSS_ACCT_ORG", "ORG_ZIZI_RETAIL"].map(bills),
+            agent: withWithheld({permissions: ["INVOICE_APPROVE"]}, () => bills("BOSS_ACCT_ORG"))
+        }
+    },
+    then({worker, manager, all, organizations, agent}) {
+        assert.deepEqual(worker, ["myOpen", "overdue", "dueWeek", "reviewsWaiting", "hoursWeek", "timer"])
+        assert.deepEqual(manager, ["timesheetsToApprove", "projectsAtRisk", "milestonesSoon"])
+        assert.deepEqual(all, ["arOverdue", "arDue", "apDue", "billsReview", "billsHeld", "bankBalance", "unmatched", "unposted", "batchesFailed", "closeChecks", "periodEnd"]) // prettier-ignore
+        assert.deepEqual(organizations, [[["billsReview", "ok", true], ["billsHeld", "ok", true]], [["billsReview", "zero", false], ["billsHeld", "zero", false]]]) // prettier-ignore
+        assert.deepEqual(agent, [["billsHeld", "ok", true]])
+    }
+})
+
+feature("an answer is kept for its seconds, and is the last known while its source fails", {
+    when() {
+        const start = Number(ec.user.nowTimestamp),
+            source = {seconds: 60, lasts: true}
+        let asked = 0
+        const read = (seconds, find, {anew, ...more} = {}) => {
+            ec.user.setEffectiveTime(start + seconds * 1000)
+            source.find = () => {
+                asked++
+                return find()
+            }
+            const make = (found, asOf) => ({
+                readings: Object.entries(found).map(([key, state]) => ({key, state, value: seconds, asOf}))
+            })
+            const {readings, refreshSeconds} = kept.read("three.spec", {...source, ...more}, {anew}, make)
+            return [
+                asked,
+                refreshSeconds,
+                ...readings.map(({state, value, asOf}) => [state, value, (Date.parse(asOf) - start) / 1000])
+            ]
+        }
+        const fail = () => {
+            throw new Error("Spec: this source fails")
+        }
+        const answers = [
+            read(0, () => ({one: "ok", two: "zero"})),
+            read(59, fail),
+            read(60, fail),
+            // one of its readings only
+            read(61, () => ({one: "ok", two: "failed"})),
+            read(130, fail),
+            read(200, () => ({one: "missing", two: "ok"})),
+            // someone comes back from a page: at once, and after some seconds
+            read(209, fail, {anew: "Y"}),
+            read(210, () => ({one: "ok"}), {anew: "Y"}),
+            read(269, fail)
+        ]
+        // what several sources share is asked once for all of them, also where no answer is kept
+        let shared = 0
+        const share = () => kept.once("three.spec", () => ++shared)
+        const once = [kept.together(() => [share(), share()]), share(), kept.together(share)]
+        let refused = ""
+        try {
+            read(300, fail, {lasts: false})
+        } catch (error) {
+            refused = error.message
+        }
+        return {answers, refused, once}
+    },
+    then({answers, refused, once}) {
+        assert.deepEqual(answers, [
+            [1, 60, ["ok", 0, 0], ["zero", 0, 0]],
+            [1, 60, ["ok", 0, 0], ["zero", 0, 0]],
+            [2, 60, ["stale", 0, 0], ["stale", 0, 0]],
+            [3, 60, ["ok", 61, 61], ["stale", 0, 0]],
+            [4, 60, ["stale", 61, 61], ["stale", 0, 0]],
+            [5, 60, ["missing", 200, 200], ["ok", 200, 200]],
+            [5, 60, ["missing", 200, 200], ["ok", 200, 200]],
+            [6, 60, ["ok", 210, 210]],
+            [6, 60, ["ok", 210, 210]]
+        ])
+        once == [[1, 1], 2, 3]
+        refused.includes("this source fails")
+    }
+})

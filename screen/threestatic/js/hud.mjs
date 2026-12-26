@@ -41,8 +41,7 @@ export function returnBar(three) {
     const update = () => {
         const isOpen = !!three.framed
         button.hidden = !isOpen
-        text.textContent = t("Back to the town")
-        button.title = t("Back to the town")
+        button.title = text.textContent = three.room ? t("Back to the room") : t("Back to the town")
         document.body.classList.toggle("m-three-returns", isOpen)
         watch.disconnect()
         if (isOpen && page()) watch.observe(page())

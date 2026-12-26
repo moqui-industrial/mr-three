@@ -1,0 +1,171 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+// What moves by itself in a room. Each room has one small comedy of its own: in the barn a corner of the sling catches, and it bobs before it
+// settles; at the cashier's desk Counterfoil hops to look over the edge and is held back by its ribbon; in the smithy Touchmark strikes a
+// slip and jumps. It plays when something changes or is picked and now and then between, and the drawing rests meanwhile: a room that nobody
+// touches costs nothing. In a still world all stand as they settle.
+
+/** The seconds between two plays, from and to. */
+const REST = [11, 19]
+const ease = t => t * t * (3 - 2 * t)
+/** Swings that die away: 1 at first. */
+const settle = (t, turns, fall) => Math.cos(t * turns) * Math.exp(-t * fall)
+
+/** Each is given the group that moves and the seconds since it began, and leaves it as it stands at the end. */
+const ACTS = {
+    sling: {
+        long: 3.4,
+        pose({rotation, position}, t) {
+            if (t < 0.55) {
+                // one corner is held while the others go up
+                const part = ease(t / 0.55)
+                rotation.set(0.05 * part, 0, 0.17 * part)
+                position.y = 0.1 * part
+                return
+            }
+            const since = t - 0.55
+            rotation.set(
+                0.05 * settle(since, 4.1, 1.5),
+                0.05 * Math.sin(since * 3) * Math.exp(-since * 1.4),
+                0.17 * settle(since, 5.2, 1.35)
+            )
+            // down past its place, up again, and there
+            position.y = 0.1 * settle(since, 7.5, 2.1)
+        }
+    },
+    sway: {
+        long: 2.6,
+        pose: ({rotation}, t) =>
+            rotation.set(0.06 * Math.sin(t * 4.4) * Math.exp(-t * 1.3), 0, 0.2 * Math.sin(t * 5.6) * Math.exp(-t * 1.25))
+    },
+    // a crouch, a hop toward the edge, the ribbon goes tight, and back it sits
+    counterfoil: {
+        long: 2.5,
+        pose({rotation, position, scale}, t) {
+            scale.set(1, 1, 1)
+            position.set(0, 0, 0)
+            rotation.set(0, 0, 0)
+            if (t < 0.35) {
+                const part = ease(t / 0.35)
+                scale.set(1 + 0.08 * part, 1 - 0.14 * part, 1 + 0.08 * part)
+            } else if (t < 0.85) {
+                const part = (t - 0.35) / 0.5
+                position.set(-0.1 * part, 0.3 * Math.sin(part * Math.PI), 0.12 * part)
+                rotation.set(0.28 * part, 0, 0.12 * part)
+            } else if (t < 1.25) {
+                // it hangs forward and looks down
+                position.set(-0.1, 0, 0.12)
+                rotation.set(0.28 + 0.05 * Math.sin((t - 0.85) * 24) * Math.exp(-(t - 0.85) * 5), 0, 0.12)
+            } else if (t < 1.5) {
+                const part = 1 - (t - 1.25) / 0.25
+                position.set(-0.1 * part, 0.08 * Math.sin(part * Math.PI), 0.12 * part)
+                rotation.set(0.28 * part - 0.2 * (1 - part), 0, 0.12 * part)
+            } else {
+                const since = t - 1.5
+                rotation.set(-0.2 * settle(since, 11, 5), 0, 0.05 * Math.sin(since * 12) * Math.exp(-since * 4))
+            }
+        }
+    },
+    // up on its toes, down with a blow, and the jump the blow gives it
+    touchmark: {
+        long: 2.2,
+        pose({rotation, position, scale}, t) {
+            scale.set(1, 1, 1)
+            rotation.set(0, 0, 0)
+            position.set(0, 0, 0)
+            if (t < 0.7) {
+                const part = ease(t / 0.7)
+                position.y = 0.42 * part
+                rotation.set(-0.12 * part, 0.5 * part, 0)
+            } else if (t < 0.8) {
+                const part = 1 - (t - 0.7) / 0.1
+                position.y = 0.42 * part * part
+                rotation.set(-0.12 * part, 0.5 * part, 0)
+            } else {
+                const since = t - 0.8,
+                    squash = 0.3 * settle(since, 16, 7)
+                scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6)
+                position.y = since < 0.45 ? 0.09 * Math.sin((since / 0.45) * Math.PI) : 0
+                rotation.set(0, 0, 0.09 * Math.sin(since * 14) * Math.exp(-since * 4))
+            }
+        }
+    },
+    // what has just come: it drops into its place
+    arrive: {
+        long: 0.6,
+        pose({position, scale}, t) {
+            const part = Math.min(1, t / 0.22)
+            position.y = 0.35 * (1 - part * part)
+            const squash = t > 0.22 ? 0.16 * settle(t - 0.22, 18, 8) : 0
+            scale.set(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5)
+        }
+    }
+}
+
+export class RoomMotion {
+    /** wake(): asks the world for a frame. */
+    constructor(wake) {
+        this.wake = wake
+        this.playing = new Map() // by group: {act, time}
+        this.comedy = null
+        this.timer = 0
+        this.still = true
+    }
+    /** What plays now and then: a function that plays it. */
+    set(comedy) {
+        this.comedy = comedy
+    }
+    play(name, group) {
+        if (!group) return
+        this.playing.set(group, {act: ACTS[name], time: 0})
+        this.wake()
+    }
+    /** Moves on by so many seconds; true while something still moves. */
+    update(seconds, still) {
+        if (still !== this.still) {
+            this.still = still
+            clearTimeout(this.timer)
+            this.timer = 0
+        }
+        for (const [group, playing] of this.playing) {
+            playing.time = still ? Infinity : playing.time + seconds
+            if (playing.time < playing.act.long) {
+                playing.act.pose(group, playing.time)
+                continue
+            }
+            this.playing.delete(group)
+            group.position.set(0, 0, 0)
+            group.rotation.set(0, 0, 0)
+            group.scale.set(1, 1, 1)
+        }
+        if (!still && !this.timer && !this.playing.size && this.comedy) this.rest()
+        return this.playing.size > 0
+    }
+    rest() {
+        const [from, to] = REST
+        this.timer = setTimeout(
+            () => {
+                this.timer = 0
+                if (this.still || document.hidden) return
+                this.comedy()
+            },
+            (from + (to - from) * Math.random()) * 1000
+        )
+    }
+    stop() {
+        clearTimeout(this.timer)
+        this.playing.clear()
+        this.comedy = null
+    }
+}

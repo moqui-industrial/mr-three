@@ -7,7 +7,8 @@ It is a design with its first parts built: 3D in business screens, and a market 
 them. Warehouse shows its box types to scale beside a person, a facility's racks by stock, holds and open work, and how to
 pack a shipment step by step; Product 360 shows a product's size beside something everyone knows. The town is there on
 paper, for administrators and the staff they choose: a map and a directory that open the apps and show what waits in each. The same town can be walked in 3D, from house to
-house, with each app opening over it; its houses have no rooms yet.
+house, with each app opening over it. Three houses have a room to go into, the Receiving barn, the Counting house and the Proof yard,
+where each piece of furniture says what waits there and leads to its list.
 
 What is here is recorded in these files:
 

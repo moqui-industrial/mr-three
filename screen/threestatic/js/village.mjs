@@ -11,9 +11,10 @@
  * along with this software (see the LICENSE.md file). If not, see
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
-// The village behind the shell: the world with the town in it, the person who walks there, and what the page is told of both.
-// three-boot.js opens it once and keeps it in step with the page; the town's own page and what lies over the town (screen/village/
-// Town.qvue, hud.mjs) read `state`, listen with `on` and call the methods here.
+// The village behind the shell: the world with the town in it, the person who walks there, and what the page is told of both. A space is
+// the street, or a room behind a door (inside.mjs), for which the street is kept as it was. three-boot.js opens the village once and keeps
+// it in step with the page; the town's own page and what lies over the town (screen/village/Town.qvue, hud.mjs) read `state`, listen
+// with `on` and call the methods here.
 import {World} from "./world.mjs"
 import {blocksOf} from "./pure/blocks.mjs"
 import {facing} from "./pure/camera.mjs"
@@ -25,6 +26,8 @@ import {TownData} from "./town-data.mjs"
 import {Walker} from "./walker.mjs"
 import {figureMaker} from "./figures.mjs"
 import {walkingKeys} from "./keys.mjs"
+import {Inside} from "./inside.mjs"
+import {addressOf} from "./basket.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 /** A person stands at a door or a thing when it is this near, in metres. */
@@ -89,12 +92,20 @@ class Village {
         this.onFrame = null
         // where the focus goes back to when a screen over the town closes: a house, or "" for none; null while there is no such way back
         this.left = null
+        // the room the person is in, and the one they are on their way into
+        this.inside = null
+        this.entering = ""
+        this.order = 0
+        // what lies over the room, and whether it leaves so little of the window that the person themselves is looked at
+        this.inset = {}
+        this.isTight = false
         this.byId = new Map(view.houses.map(house => [house.id, house]))
         const isPoint = Array.isArray(kept.at) && kept.at.length === 2 && kept.at.every(Number.isFinite),
             gate = town.anchors.find(({id}) => id === "gate"),
             entry = {at: gate.at, heading: TURN[gate.face] ?? Math.PI}
-        this.space = {
+        this.street = this.space = {
             id: town.space,
+            kept: true,
             town,
             grid: walkGrid(town, {trees: (this.trees = placeTrees(town))}),
             entry,
@@ -105,7 +116,8 @@ class Village {
             roles: view.roles,
             level: three.level() || three.measured() || "high",
             dark: document.body.classList.contains("body--dark"),
-            onSelect: target => this.choose(target),
+            onSelect: (target, how) => this.choose(target, how),
+            onPoint: (target, at) => this.pointAt(target, at),
             onGround: at => this.goTo(at),
             onFrame: now => this.framed(now),
             onLost: isLost => this.lost(isLost)
@@ -128,6 +140,10 @@ class Village {
             heading: this.walker.heading,
             yaw: 0,
             space: this.space.id,
+            zone: null,
+            station: null,
+            portal: null,
+            pointed: null,
             house: null,
             street: null,
             district: null,
@@ -161,8 +177,12 @@ class Village {
         }
         this.stage = space.stage = stage
         this.block()
-        world.show(space)
         this.heard("baskets")
+        // a page that is loaded again in a room comes back into it: the street is there for the way out
+        const {room} = this.three
+        if (room) world.keep(space)
+        if (!room || !(await this.enter(room, {...this.insideKept(room), isFirst: true}))) world.show(space)
+        if (this.closed) throw new Error("The village was left")
         figureMaker(world).then(make => {
             if (this.closed) return
             this.make = make
@@ -184,7 +204,7 @@ class Village {
     /** What the camera keeps out of, and what fades when it is in the way. */
     block() {
         const {stage, town, trees} = this
-        this.space.blocks = [
+        this.street.blocks = [
             ...stage.houses.flatMap(({id, blocks}) => blocks.map(block => ({...block, id}))),
             ...blocksOf(town, {trees, woods: stage.woods})
         ]
@@ -220,6 +240,10 @@ class Village {
     }
     /** What the person is at, looked up when they have moved. */
     where(now = false) {
+        if (this.inside) {
+            this.inside.where(now)
+            return
+        }
         const {state, walker} = this,
             [x, z] = walker.at,
             last = this.placed
@@ -249,16 +273,20 @@ class Village {
             .sort((a, b) => away(a) - away(b))[0]
         const house = door && this.byId.get(door)
         let action = null
+        const goIn = house && house.room && {kind: "in", house: door, label: t("Go in"), run: () => this.goIn(door)}
         if (house && house.door === "open") {
-            const app = state.names === "trade" ? house.title : house.appTitle
-            action = {kind: "open", house: door, label: t("Open {app}", {app}), run: () => this.visit(door)}
-        } else if (house && house.door === "shuttered")
+            const app = state.names === "trade" ? house.title : house.appTitle,
+                open = {kind: "open", house: door, label: t("Open {app}", {app}), run: () => this.openApp(door)}
+            // the door leads to the app or into the room, as the person chose, and the other way is offered second
+            action = goIn ? (this.isRoomFirst ? {...goIn, second: open} : {...open, second: goIn}) : open
+        } else if (goIn) action = goIn
+        else if (house && house.door === "shuttered")
             action = {kind: "closed", house: door, label: t("Not open to you"), run: () => this.tell("closed")}
         else if (thing) {
             const {kind, label, run} = THINGS[thing.kind]
             action = {kind, thing: thing.id, label: t(label), run: () => run(this, thing)}
         }
-        const keyOf = one => one && [one.kind, one.house, one.thing, one.label].join()
+        const keyOf = one => one && [one.kind, one.house, one.thing, one.label, one.second && one.second.label].join()
         if (keyOf(action) === keyOf(state.action)) return
         state.action = action
         this.tell("action")
@@ -267,6 +295,16 @@ class Village {
         const {action} = this.state
         if (action) action.run()
         return !!action
+    }
+    /** The second of what can be done here. */
+    actToo() {
+        const {second} = this.state.action || {}
+        if (second) second.run()
+        return !!second
+    }
+    /** Whether a door leads into the room first, where there is one. */
+    get isRoomFirst() {
+        return this.choices.door === "room"
     }
     /** What the data say: another view of the town (doors, names), what waits, or that nothing may be shown any more. */
     heard(what) {
@@ -285,14 +323,14 @@ class Village {
             if (stage) {
                 stage.setView(this.view)
                 this.block()
-                this.world.fence()
+                if (!this.inside) this.world.fence()
             }
             this.where(true)
             this.tell("view")
         }
         this.baskets = Object.fromEntries((data.baskets || []).map(basket => [basket.house, basket]))
         if (stage) stage.setBaskets(this.baskets)
-        this.world.wake()
+        if (!this.inside) this.world.wake()
         this.tell("baskets")
         if (what === "baskets") this.readSling()
     }
@@ -300,7 +338,7 @@ class Village {
     async readSling() {
         const {house, source} = SLING,
             barn = this.byId.get(house)
-        if (!barn || barn.door !== "open" || this.state.screenOpen || !this.stage || !this.stage.setSling) return
+        if (!barn || barn.door !== "open" || this.state.screenOpen || this.inside || !this.stage || !this.stage.setSling) return
         const now = Date.now()
         if (now - (this.slungAt || 0) < 10000) return
         this.slungAt = now
@@ -327,6 +365,11 @@ class Village {
     }
     /** Send the person to a house, an anchor, a thing or a point; the page stays as it is. Whoever goes on foot is not waited for. */
     goTo(where, {instant = false, far} = {}) {
+        if (this.inside) {
+            this.look(null)
+            this.inside.goTo(where, {instant})
+            return
+        }
         const place = Array.isArray(where) ? {at: where} : this.placeOf(where)
         if (!place) return
         this.look(null)
@@ -334,13 +377,40 @@ class Village {
         this.walker.go(place.at, {heading: place.heading, instant, far})
         this.world.wake()
     }
-    /** Open the app of a house: its screen starts at once and the person gets there behind it. One without an open door is gone to. */
+    /** Through the door of a house: its app starts at once and the person gets there behind it, or the room, for who chose that and for who
+     *  has no more of it than its front. One without an open door is gone to. */
     visit(id) {
         const house = this.byId.get(id)
-        if (house && house.door === "open" && house.path) this.three.open(house.path)
+        if (!house) return
+        const isOpen = house.door === "open" && !!house.path
+        if (house.room && (this.isRoomFirst || !isOpen)) this.goIn(id)
+        else if (isOpen) this.openApp(id)
         else this.goTo(id)
     }
-    choose({kind, id}) {
+    openApp(id) {
+        const {path} = this.byId.get(id) || {}
+        if (path) this.three.open(path)
+    }
+    /** Open a list or a book from where the person is in a room; closing it leads back to that station. */
+    openAt({path, parameters}, station) {
+        this.opened = station
+        this.shell.setUrl(addressOf(this.shell.linkBasePath || "/qapps", path, parameters))
+    }
+    /** The pointer is over something of a room, or over nothing: the page says what it is. */
+    pointAt(target, at) {
+        const {state} = this,
+            next = this.inside && target ? {...target, at} : null,
+            keyOf = one => one && [one.kind, one.id, one.station].join()
+        if (keyOf(next) === keyOf(state.pointed)) return
+        state.pointed = next
+        this.tell("pointed")
+    }
+    choose(target, how) {
+        if (this.inside) {
+            this.inside.choose(target, how)
+            return
+        }
+        const {kind, id} = target
         if (kind === "house") {
             this.visit(id)
             return
@@ -382,8 +452,9 @@ class Village {
         this.world.zoom(factor)
         this.keep()
     }
-    /** Turn the view so a house is seen from where the person stands. */
+    /** Turn the view so a house is seen from where the person stands. A room is seen whole. */
     face(id) {
+        if (this.inside) return
         const place = this.placeOf(id)
         if (!place) return
         const {at} = this.town.houseOf(id) || place,
@@ -395,8 +466,132 @@ class Village {
     openMap() {
         this.shell.setUrl(this.three.mapUrl())
     }
-    leave() {
-        this.three.leave(true)
+
+    // ---- into a room and out again ----
+
+    /** By the address, so Back leaves the room and a page that is loaded again comes back into it. */
+    goIn(house) {
+        this.three.goIn(house)
+    }
+    goOut() {
+        this.three.goOut()
+    }
+    /** Into the house the person is at, or out of the room they are in. */
+    through() {
+        const house = this.byId.get(this.state.house)
+        if (this.inside) this.goOut()
+        else if (house && house.room) this.goIn(house.id)
+    }
+    /** Into the room of a house, or into the same one made `again`. The person arrives at its door, or where `at` says. Resolves true when
+     *  they are in it, and false when they are not: it is not there for them, or they went elsewhere meanwhile. */
+    async enter(house, {again = false, at, heading, isFirst = false} = {}) {
+        const order = ++this.order,
+            isOver = () => order !== this.order || this.closed
+        this.entering = house
+        if (!isFirst) this.tell("state")
+        let inside = null
+        try {
+            inside = await Inside.open(this, house)
+        } catch (err) {
+            if (isOver()) return false
+            this.entering = ""
+            if (err && err.code === "refused") this.heard("refused")
+            else {
+                if (!err || err.code !== "none") console.error(`The room ${house} did not open`, err)
+                this.shutOut(house)
+            }
+            return false
+        }
+        const drop = () => {
+            inside.close()
+            inside.space.stage.dispose()
+            return false
+        }
+        if (isOver()) return drop()
+        const put = () => (isOver() ? drop() : this.stand(inside, {again, at, heading}))
+        if (isFirst || again) return put()
+        return new Promise(done => this.world.change(() => done(put())))
+    }
+    /** The person is in the room, and the street is kept as it is. */
+    stand(inside, {again, at, heading}) {
+        const {world, walker, state, inside: was} = this,
+            {space, house} = inside
+        this.entering = ""
+        if (was) was.close()
+        else {
+            this.outside = {distance: world.goal.distance, yaw: world.goal.yaw}
+            this.data.pause()
+            if (this.strollers && this.strollers.length) this.people(0)
+        }
+        const {yaw, distance} = world.goal,
+            place = again
+                ? {at: walker.at, heading: walker.heading}
+                : {at: at || space.entry.at, heading: heading ?? space.entry.heading}
+        Object.assign(this, {inside, space, coming: null})
+        Object.assign(state, {space: house, house: null, street: null, district: null, zone: null, station: null, portal: null, near: [], action: null, pointed: null}) // prettier-ignore
+        if (!again) state.looking = null
+        world.calm = false
+        world.show(space)
+        walker.enter(space, place.at, place.heading)
+        if (this.steered) walker.steer(null)
+        world.look(again ? {distance, yaw} : {distance: inside.fitAt(0).distance, yaw: 0}, true)
+        if (state.screenOpen) inside.data.pause()
+        inside.where(true)
+        this.keep()
+        this.tell("space")
+        return true
+    }
+    /** Out of the room: the street is there as it was, with the person before the door, their back to it. */
+    leaveRoom() {
+        const {inside} = this
+        this.order++
+        this.entering = ""
+        if (!inside) return Promise.resolve(false)
+        return new Promise(done =>
+            this.world.change(() => {
+                if (this.inside !== inside || this.closed) {
+                    done(false)
+                    return
+                }
+                const {world, walker, state, street, outside} = this
+                inside.close()
+                Object.assign(this, {inside: null, space: street})
+                Object.assign(state, {space: street.id, zone: null, station: null, portal: null, near: [], action: null, looking: null, pointed: null}) // prettier-ignore
+                world.setInset({})
+                world.show(street)
+                this.before(inside.house, outside)
+                if (!state.screenOpen) this.data.load()
+                this.tell("space")
+                done(true)
+            })
+        )
+    }
+    /** The person stands at the door of a house, their back to it, and sees it from its front. */
+    before(id, {distance, yaw} = this.world.goal) {
+        const {world, walker, street} = this,
+            place = this.town.houseOf(id) ? this.placeOf(id) : null
+        if (place) {
+            walker.enter(street, place.at, place.out)
+            world.look({distance, yaw: facing(place.out, yaw)}, true)
+        } else {
+            walker.enter(street)
+            world.look({distance, yaw}, true)
+        }
+        this.where(true)
+        this.keep()
+    }
+    /** There is no such room for them: they are in the street before that house, and the address says so. */
+    shutOut(house) {
+        if (!this.inside) this.before(house)
+        this.three.goOut({replace: true})
+        this.tell("shut")
+    }
+    /** What lies over a room, while the person is in one: `corner`, the width and height the small map takes of the upper right one, and a card
+     *  over an edge of the window, {top, right, bottom, left}, all in pixels; and whether what is left is so little that the person is to be in
+     *  the middle of it. */
+    cover(inset, isTight = false) {
+        Object.assign(this, {inset, isTight})
+        if (this.inside) this.world.wake()
     }
 
     // ---- as the person wants it ----
@@ -431,7 +626,8 @@ class Village {
     /** Draws for a second with all it has, once on a device where no level was chosen, and takes a level less where that is too slow. */
     async judge() {
         const {world, three} = this,
-            isAsked = () => !this.closed && !world.held && !document.hidden && !three.level()
+            // the street takes more than any room
+            isAsked = () => !this.closed && !this.inside && !world.held && !document.hidden && !three.level()
         if (this.judging || three.measured() || !this.isFull || !isAsked()) return
         this.judging = true
         // the level that was chosen before says nothing of what the device can do
@@ -457,17 +653,22 @@ class Village {
         const [, app] = /^\/q?apps\/([^/?#]+)/.exec(path) || []
         return app ? this.view.houses.find(house => house.path === app) || null : null
     }
-    /** The page is at a path: the person is at that app's house. On the town's own page they stay where they are. */
-    at(path, isTown) {
-        const {state, world, walker} = this,
+    /** The page is at a path: the person is at that app's house. On the town's own page they stay where they are, in the street or in `room`,
+     *  the house whose room the address names. A page that opens over a room leaves them there, whichever app it is of. */
+    at(path, isTown, room = "") {
+        const {state, world, walker, inside} = this,
             isFirst = !this.isPlaced,
             wasOpen = state.screenOpen,
-            house = isTown ? null : this.houseOfPath(path)
+            house = isTown || inside || this.entering ? null : this.houseOfPath(path)
         this.isPlaced = true
         this.keys.release()
         state.screenOpen = !isTown
         world.held = !isTown
-        if (isTown && wasOpen) this.left = state.house || ""
+        if (isTown && wasOpen) {
+            this.left = inside ? this.opened || state.station || "" : state.house || ""
+            this.opened = null
+        }
+        if (!isTown) state.pointed = null
         this.inApp = house ? house.id : null
         if (house) {
             if (isFirst) {
@@ -477,18 +678,29 @@ class Village {
             } else this.goTo(house.id, {far: BEHIND, instant: world.pace > SLOW})
         }
         // a right, a name or a setting may be another by the time the page over the town is closed
-        if (!isTown) this.data.pause()
-        else if (wasOpen) this.data.load()
+        const reading = inside ? inside.data : this.data
+        if (!isTown) reading.pause()
+        else if (room !== (this.entering || (inside ? inside.house : ""))) {
+            if (room) this.enter(room)
+            else this.leaveRoom()
+        } else if (wasOpen) reading.load()
         this.where(true)
         this.keep()
         world.wake()
         this.tell("state")
         if (isTown) this.judge()
     }
-    /** The place, for this tab: a page that is loaded again has the person where they were. */
+    /** The place, for this tab: a page that is loaded again has the person where they were, in a room as in the street. */
     keep() {
-        const {goal, heading} = this.walker
-        this.three.store.write({at: goal, heading, distance: this.world.goal.distance, yaw: this.world.goal.yaw})
+        const {goal, heading} = this.walker,
+            {distance, yaw} = this.world.goal
+        if (this.inside) this.three.store.write({inside: {house: this.inside.house, at: goal, heading}})
+        else this.three.store.write({at: goal, heading, distance, yaw, inside: null})
+    }
+    insideKept(house) {
+        const {inside} = this.three.store.read(),
+            isPoint = inside && inside.house === house && Array.isArray(inside.at) && inside.at.every(Number.isFinite)
+        return isPoint ? {at: inside.at, heading: Number.isFinite(inside.heading) ? inside.heading : undefined} : {}
     }
     watch() {
         this.keys = walkingKeys({
@@ -541,6 +753,7 @@ class Village {
         this.keys.end()
         this.offs.forEach(off => off())
         this.data.stop()
+        if (this.inside) this.inside.close()
         this.listeners.clear()
         this.world.dispose()
     }

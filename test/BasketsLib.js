@@ -122,15 +122,14 @@ function party(entity, record, partyId, roleTypeId) {
     store("mantle.party.PartyRole", {partyId, roleTypeId})
     store(entity, {...record, partyId, roleTypeId, fromDate: ec.user.nowTimestamp})
 }
-/** Let people into the village and into the groups named with each. */
+/** Let people into the village and into the groups named with each, which another spec of the run may have done. */
 function join(people) {
-    for (const [username, groups] of Object.entries(people))
+    for (const [username, groups] of Object.entries(people)) {
+        const {userId} = accountOf(username)
         for (const userGroupId of ["THREE_WORLD_USERS", ...groups])
-            store("moqui.security.UserGroupMember", {
-                userGroupId,
-                userId: accountOf(username).userId,
-                fromDate: ec.user.nowTimestamp
-            })
+            if (!ec.entity.find("moqui.security.UserGroupMember").condition({userGroupId, userId}).count())
+                store("moqui.security.UserGroupMember", {userGroupId, userId, fromDate: ec.user.nowTimestamp})
+    }
 }
 /** Give a person of Retail an inspection, a stock count and a purchase request of the demo's, and its stores an order to approve. */
 function giveRetailWork(partyId) {

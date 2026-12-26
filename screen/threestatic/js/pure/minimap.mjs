@@ -23,9 +23,16 @@ export const REACHES = [40, 80, 0]
 const AROUND = 32
 /** Pixels to a metre of what is painted once. */
 const FINE = 7
+/** The same of a room, and the metres of ground around one. */
+const FINE_INSIDE = 24,
+    BESIDE = 0.8
 
-/** The last picture painted, for the page that is opened again when an app over the town is closed: {key, picture}. */
-export const last = {key: "", picture: null}
+/** The last picture painted of the town and of a room, for the page that is opened again when an app over it is closed: {key, picture}. */
+const kept = [
+    {key: "", picture: null},
+    {key: "", picture: null}
+]
+export const lastOf = isRoom => kept[isRoom ? 1 : 0]
 
 /** The town from above as an SVG file, with the pixels it is to be painted in and the corner it begins at. */
 export function townPicture(town, roles, doors, dark) {
@@ -42,12 +49,30 @@ export function townPicture(town, roles, doors, dark) {
     }
 }
 
+/** A room from above in the same way, with so much ground around it that it can be turned. */
+export async function roomPicture({room, view}, roles, dark) {
+    const {roomPlan} = await import("./room-plan.mjs"),
+        {min, max} = room.extent,
+        [w, h] = [0, 1].map(axis => max[axis] - min[axis] + 2 * BESIDE),
+        [left, top] = min.map(value => value - BESIDE),
+        zones = {...(view.zones || {}), ...(view.bays || {})}
+    return {
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w * FINE_INSIDE}" height="${h * FINE_INSIDE}" viewBox="${left} ${top} ${w} ${h}">${roomPlan(room, inksOf(roles, {dark}), {zones})}</svg>`,
+        width: w * FINE_INSIDE,
+        height: h * FINE_INSIDE,
+        min: [left, top],
+        scale: FINE_INSIDE
+    }
+}
 /**
- * What the small map shows: `size` pixels square, `reach` metres across about the person at `at`, or the whole town for 0. It lies with
+ * What the small map shows: `size` pixels square, `reach` metres across about the person at `at`, or the whole town or room for 0. It lies with
  * north up, or with `turns` the way the camera looks. Answers {scale (pixels to a metre), middle, turn, toPixel, toTown}.
  */
 export function frameAt(town, {at, yaw = 0, size, reach, turns = false}) {
-    const built = builtOf(town),
+    const {extent} = town,
+        built = town.houses
+            ? builtOf(town)
+            : {min: extent.min.map(value => value - BESIDE), max: extent.max.map(value => value + BESIDE)},
         long = Math.max(built.max[0] - built.min[0], built.max[1] - built.min[1]),
         scale = size / (reach || long),
         middle = reach ? at : [(built.min[0] + built.max[0]) / 2, (built.min[1] + built.max[1]) / 2],
@@ -73,7 +98,7 @@ export function pickedAt(frame, places, pixel) {
     let best = null
     for (const place of places) {
         const [x, y] = frame.toPixel(place.at),
-            far = Math.hypot(x - pixel[0], y - pixel[1]) - (place.kind === "house" ? 3 * frame.scale : 0)
+            far = Math.hypot(x - pixel[0], y - pixel[1]) - ({house: 3, station: 0.6}[place.kind] || 0) * frame.scale
         if (far < 12 && (!best || far < best.far)) best = {place, far}
     }
     return best ? {place: best.place} : {at: frame.toTown(pixel)}
@@ -139,9 +164,9 @@ export function paint(context, picture, {town, places, marks, person, heading, p
     for (const place of places) {
         const mark = marks[place.id]
         if (!mark) continue
-        const house = town.houseOf(place.id),
+        const {doorAt = place.at} = (town.houseOf && town.houseOf(place.id)) || {},
             // at the door where there is room to tell it from the house, else at the corner of the landmark's sign
-            [x, y] = scale < 2.5 ? frame.toPixel(place.at).map((value, axis) => value + (place.landmark ? (axis ? -7 : 7) : 0)) : frame.toPixel(house.doorAt) // prettier-ignore
+            [x, y] = scale < 2.5 ? frame.toPixel(place.at).map((value, axis) => value + (place.landmark ? (axis ? -7 : 7) : 0)) : frame.toPixel(doorAt) // prettier-ignore
         if (!isSeen([x, y])) continue
         if (scale < 2.5 || !mark.count) {
             dot(x, y, scale < 2.5 ? 3.5 : 5, mark.count ? colors.straw : colors.paper, 1)
@@ -167,7 +192,7 @@ export function paint(context, picture, {town, places, marks, person, heading, p
             [2.5, colors.ink]
         ]) {
             context.beginPath()
-            context.arc(x, y, Math.max(10, 4.6 * scale), 0, Math.PI * 2)
+            context.arc(x, y, ring.kind === "house" ? Math.max(10, 4.6 * scale) : 12, 0, Math.PI * 2)
             context.lineWidth = width
             context.strokeStyle = color
             context.stroke()

@@ -17,9 +17,7 @@
 // shows them at once. A failure leaves them, marked as old, and so does a session that ended, which the shell asks to sign in to
 // again; a refusal takes them away.
 import {changedCounts} from "./pure/map.mjs"
-
-/** Under way: what is asked for now has no time at which it is to be asked for. */
-const ASKED = Infinity
+import {ASKED, Reader, pauseOf} from "./reader.mjs"
 
 /** Keeps which of its two pages, "map" or "town", the village opens with next time (THREE_VIEW). Each page says so as it is come to. `answered`
  *  is what the server said when the page was filled, which a switch since has made old: what was last kept is in the page. */
@@ -31,33 +29,17 @@ export function keepView(shell, view, answered) {
     if (view !== last && shell.setPreference) shell.setPreference("THREE_VIEW", view)
 }
 
-export class TownData {
+export class TownData extends Reader {
     /** shell: the page's root component. base: where the two addresses are. changed(what, news) is called with "town", "baskets" (news
      *  are the houses where another number waits than before: {house, count}), "stale", "failed" or "refused". */
     constructor({shell, base = (shell.linkBasePath || "/qapps") + "/village/Map", changed = () => {}}) {
-        Object.assign(this, {base, changed, user: shell.userId || "", town: null, baskets: [], stale: false, failed: false})
-        this.isRead = false
-        this.turn = 0
-        // when what waits is to be asked for: a time, 0 for at once, or ASKED
-        this.due = 0
-        // a page lies over the town; whether the window is seen is the browser's to say
-        this.asleep = false
-        this.onSeen = () => this.goOn()
-        document.addEventListener("visibilitychange", this.onSeen)
-        // the shell's own numbers; their first answer is no change
-        this.offCounts = shell.$watch(
-            () => shell.shellCounts,
-            (counts, before) => {
-                if (!before || !Object.keys(before).length) return
-                clearTimeout(this.countsTimer)
-                this.countsTimer = setTimeout(() => {
-                    this.due = 0
-                    this.goOn()
-                }, 1000)
-            }
-        )
+        super(shell)
+        Object.assign(this, {base, changed, town: null, baskets: []})
     }
-    ask(name) {
+    get isThere() {
+        return !!this.town
+    }
+    ask(name = "baskets") {
         return window.moqui.request(`${this.base}/${name}`)
     }
     /** What this page was answered before, for the same user. */
@@ -71,13 +53,13 @@ export class TownData {
         const kept = this.kept(),
             isOther = town => JSON.stringify(this.town) !== JSON.stringify(town)
         this.failed = this.asleep = false
-        if (kept && isOther(kept.town)) this.take(kept.town, kept.baskets)
+        if (kept && isOther(kept.town)) this.show(kept.town, kept.baskets)
         try {
             const {json} = await asked
             if (this.stopped) return
             if (!json || !json.layout) throw new Error("no town")
             window.moqui.threeTown = {user: this.user, town: json, baskets: kept ? kept.baskets : null}
-            if (isOther(json)) this.take(json, kept && kept.baskets)
+            if (isOther(json)) this.show(json, kept && kept.baskets)
         } catch (err) {
             if (this.stopped) return
             console.error("The village did not load", err)
@@ -92,7 +74,7 @@ export class TownData {
         if (this.due !== ASKED) this.due = 0
         await this.goOn()
     }
-    take(town, baskets) {
+    show(town, baskets) {
         this.town = town
         if (baskets) this.baskets = baskets
         this.changed("town")
@@ -104,67 +86,30 @@ export class TownData {
         clearTimeout(this.timer)
         this.changed("refused")
     }
-    /** What waits, asked for now. byPerson: they asked for it themselves, so where the session has ended they are asked to sign in. */
-    async read(byPerson = false) {
-        clearTimeout(this.timer)
-        this.due = ASKED
-        const turn = ++this.turn
-        try {
-            const {json} = await this.ask("baskets")
-            if (this.stopped || turn !== this.turn) return
-            const before = this.baskets,
-                isFirst = !this.isRead
-            this.baskets = (json && json.baskets) || []
-            this.stale = false
-            this.isRead = true
-            if (window.moqui.threeTown) window.moqui.threeTown.baskets = this.baskets
-            this.changed("baskets", isFirst ? [] : changedCounts(before, this.baskets))
-        } catch (err) {
-            if (this.stopped || turn !== this.turn) return
-            console.info("What waits in the village was not read", err && err.status)
-            if (err && err.status === 403) {
-                this.drop()
-                return
-            }
-            this.stale = true
-            this.changed("stale")
-            if (byPerson && err && err.status === 401) window.moqui.handleAjaxError(err)
+    take(json) {
+        const before = this.baskets
+        this.baskets = (json && json.baskets) || []
+        if (window.moqui.threeTown) window.moqui.threeTown.baskets = this.baskets
+        this.changed("baskets", this.isRead ? changedCounts(before, this.baskets) : [])
+    }
+    missed(err) {
+        console.info("What waits in the village was not read", err && err.status)
+        if (err && err.status === 403) {
+            this.drop()
+            return
         }
-        // a count that changed meanwhile is due already
-        if (this.due === ASKED) this.due = Date.now() + this.every
-        this.goOn()
+        this.stale = true
+        this.changed("stale")
     }
-    /** The shortest time any basket gives, in milliseconds: 15 seconds to 10 minutes, and a minute where none does. */
+    /** The shortest time any basket gives, in milliseconds. */
     get every() {
-        const seconds = this.baskets.map(({refreshSeconds}) => Number(refreshSeconds) || 60)
-        return 1000 * Math.max(15, Math.min(600, ...(seconds.length ? seconds : [60])))
-    }
-    /** Asks for what waits when it is due, at once or by a timer, while the town is seen. */
-    goOn() {
-        clearTimeout(this.timer)
-        if (!this.town || this.stopped || this.asleep || document.hidden || this.due === ASKED) return
-        const wait = this.due - Date.now()
-        if (wait <= 0) return this.read()
-        this.timer = setTimeout(() => this.read(), wait)
-    }
-    /** While a page lies over the town nothing is asked for; back in it, at once when the time has passed. */
-    pause() {
-        this.asleep = true
-        clearTimeout(this.timer)
-    }
-    resume() {
-        this.asleep = false
-        this.goOn()
+        return Math.min(
+            ...this.baskets.map(({refreshSeconds}) => pauseOf(refreshSeconds)),
+            this.baskets.length ? Infinity : 60000
+        )
     }
     /** When the oldest of what is shown was counted: the server keeps an answer for a while, so it can be before it was asked. */
     get asOf() {
         return this.baskets.map(({asOf}) => asOf).filter(Boolean).sort()[0] || "" // prettier-ignore
-    }
-    stop() {
-        this.stopped = true
-        document.removeEventListener("visibilitychange", this.onSeen)
-        if (this.offCounts) this.offCounts()
-        clearTimeout(this.timer)
-        clearTimeout(this.countsTimer)
     }
 }

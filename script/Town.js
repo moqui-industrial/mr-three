@@ -27,6 +27,19 @@ function kept(location) {
 /** The layout as it is written, for the server: exterior.json parsed. */
 const layout = () => kept(LAYOUT).json
 
+/** The room behind a house's door as it is written, `{json}`, or null for a house that is not in the town or has none. */
+function room(house) {
+    if (!layout().houses.some(({id, app}) => id === house && app)) return null
+    const location = `component://mr-three/mod/${WORLD}/world/${house}.json`
+    return ec.resource.getLocationReference(location).exists ? kept(location) : null
+}
+/** What of a house's room is there for someone: "whole" with its app, "front" without it where the room has one, or null. */
+function roomFor(house, door) {
+    const zones = door === "garden" ? null : room(house)?.json.zones
+    if (!zones) return null
+    return door === "open" ? "whole" : zones.some(({access}) => access === "front") ? "front" : null
+}
+
 /** How the user wants houses named: both, trade or app (Settings). */
 function names() {
     const chosen = ec.user.getPreference("THREE_NAMES")
@@ -35,7 +48,8 @@ function names() {
 
 /** What the user chose about the town in 3D: `view`, whether the village opens as the map or the town; `hud`, how much lies over the
  *  town; `still`, that nothing in it moves by itself; `walk`, that a long way is walked whole; `turns`, that the small map turns with
- *  the view. Settings and the town's own page write them. */
+ *  the view; `door`, whether a door leads to the app or into the room, where there is one. Settings and the town's own page write
+ *  them. */
 function choices() {
     const of = (name, all) => {
         const chosen = ec.user.getPreference("THREE_" + name)
@@ -46,7 +60,8 @@ function choices() {
         hud: of("HUD", ["full", "minimal", "off"]),
         still: of("STILL", ["N", "Y"]) === "Y",
         walk: of("WALK", ["N", "Y"]) === "Y",
-        turns: of("MAP_ROTATE", ["N", "Y"]) === "Y"
+        turns: of("MAP_ROTATE", ["N", "Y"]) === "Y",
+        door: of("DOOR", ["app", "room"])
     }
 }
 
@@ -66,6 +81,8 @@ function view(sri) {
         const house = {id, number, title: L(title), district, door}
         if (appTitle) house.appTitle = appTitle
         if (door === "open") house.path = app
+        const inside = roomFor(id, door)
+        if (inside) house.room = inside
         return house
     })
     const gardens = new Set(houses.filter(({door}) => door === "garden").map(({id}) => id)),
@@ -97,4 +114,4 @@ function view(sri) {
     }
 }
 
-;({layout, view, names, choices, nameOf})
+;({layout, room, view, names, choices, nameOf})

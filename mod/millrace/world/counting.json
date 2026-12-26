@@ -1,0 +1,92 @@
+{
+    "space": "counting",
+    "kind": "interior",
+    "version": 1,
+    "of": "Accounting",
+    "title": "Counting house",
+    "trade": "counting",
+    "size": [16, 15],
+    "zones": [
+        {"id": "front", "title": "Front office", "access": "front", "area": [0, 11, 16, 4]},
+        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 11], "floor": {"carpet": [9.5, 6.1, 5.6, 4.6]}},
+        {"id": "close", "title": "Period Close", "access": "bay", "area": [0, 0, 4.6, 3.4]}
+    ],
+    "clear": [
+        {"zone": "front", "area": [5.6, 12.6, 10, 2.2]},
+        {"zone": "back", "area": [3.4, 4, 3.4, 6]},
+        {"zone": "back", "area": [3.4, 8.4, 11, 2.2]}
+    ],
+    "partitions": [
+        {"kind": "glass", "line": [[0, 11], [8.4, 11]]},
+        {"kind": "solid", "line": [[8.4, 11], [16, 11]]},
+        {"kind": "solid", "line": [[0, 3.4], [4.6, 3.4]]},
+        {"kind": "grille", "line": [[4.6, 0], [4.6, 3.4]]}
+    ],
+    "portals": [
+        {"id": "street", "from": "front", "to": "exterior", "at": [9.6, 15]},
+        {"id": "staff", "title": "Staff room", "from": "front", "to": "back", "at": [7.6, 11]},
+        {"id": "close", "title": "Period Close", "from": "back", "to": "close", "at": [4.6, 2]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [9.6, 13.8], "face": "north"}
+    ],
+    "stations": [
+        {"id": "cashier", "kind": "counter", "zone": "front", "title": "Cashier's slope", "shape": "desk", "build": "cashier", "at": [3.4, 12.3], "size": [4.2, 1], "face": "south", "screens": []},
+        {"id": "receivables", "zone": "back", "title": "Receivables desk", "shape": "lectern", "build": "receivables", "at": [0.95, 9.1], "size": [1.4, 2.1], "face": "east", "screens": ["Receivables"], "create": true},
+        {"id": "payables", "zone": "back", "title": "Payables desk", "shape": "desk", "build": "payables", "at": [0.95, 6.9], "size": [1.4, 2.1], "face": "east", "screens": ["Payables", "Approvals"], "create": true},
+        {"id": "banking", "zone": "back", "title": "Banking desk", "shape": "desk", "build": "banking", "at": [0.95, 4.7], "size": [1.4, 2.2], "face": "east", "screens": ["Banking", "Payments"], "create": true},
+        {"id": "ledger", "zone": "back", "title": "Ledger table", "shape": "table", "build": "ledger", "at": [9.5, 1.5], "size": [4.6, 1.6], "face": "south", "screens": ["GeneralLedger", "Tax", "Budgets", "Reports"], "create": true},
+        {"id": "stores", "zone": "back", "title": "Stores shelf", "shape": "shelf", "build": "stores", "at": [15.4, 3], "size": [1, 2.8], "face": "west", "screens": ["Inventory", "FixedAssets"], "create": true},
+        {"id": "home", "kind": "home", "zone": "back", "title": "Home desk", "shape": "desk", "build": "home", "at": [9.5, 6], "size": [2.4, 1.2], "face": "south", "screens": ["Home"]},
+        {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 6.2], "size": [1, 2.6], "face": "west", "screens": []},
+        {"id": "settings", "kind": "settings", "zone": "back", "title": "Settings cupboard", "shape": "cabinet", "build": "cupboard", "at": [15.5, 8.5], "size": [0.8, 1.2], "face": "west", "screens": ["Settings"]},
+        {"id": "close", "zone": "close", "title": "Period Close", "shape": "board", "build": "closeboard", "at": [2.1, 0.6], "size": [3, 0.8], "face": "south", "screens": ["PeriodClose"]}
+    ],
+    "furniture": [
+        {"zone": "back", "shape": "seat", "build": "chair", "at": [9.5, 4.95], "size": [0.7, 0.7], "face": "south"},
+        {"zone": "front", "shape": "seat", "build": "settle", "at": [13, 11.65], "size": [2.4, 0.8], "face": "south"},
+        {"zone": "front", "shape": "crate", "build": "plant", "at": [15.3, 11.7], "size": [0.8, 0.8], "face": "south"},
+        {"zone": "front", "shape": "crate", "build": "plant", "at": [0.7, 14.3], "size": [0.8, 0.8], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "plant", "at": [5.6, 0.6], "size": [0.8, 0.8], "face": "south"}
+    ],
+    "dressing": [
+        {"zone": "back", "wall": "west", "piece": "window", "at": [5.8, 1.55], "size": [1, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [8, 1.55], "size": [1, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [6.9, 2.05]},
+        {"zone": "front", "wall": "west", "piece": "window", "at": [12.9, 1.55], "size": [1.1, 0.9]},
+        {"zone": "front", "wall": "west", "piece": "shutters", "at": [12.9, 1.55], "size": [1.1, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [6.7, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "picture", "at": [7.9, 1.6], "look": 2},
+        {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "coin", "at": [9.5, 2.05], "size": 0.9},
+        {"zone": "back", "wall": "north", "piece": "picture", "at": [11.1, 1.6], "look": 1},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [12.3, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "shelf", "at": [14.2, 1.7], "count": 5, "first": 2},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [6.2, 1.6], "size": [1.1, 0.9]},
+        {"zone": "back", "wall": "east", "piece": "picture", "at": [8.5, 1.55], "look": 0},
+        {"zone": "front", "wall": "east", "piece": "window", "at": [13, 1.55], "size": [1.1, 0.9]},
+        {"zone": "front", "wall": "east", "piece": "shutters", "at": [13, 1.55], "size": [1.1, 0.9]}
+    ],
+    "lights": [
+        {"zone": "back", "at": [3, 3.2, 7], "reach": 6.5},
+        {"zone": "back", "at": [9.5, 3.4, 3.4], "reach": 7},
+        {"zone": "back", "at": [13, 3.2, 6.6], "reach": 6.5, "strength": 0.8},
+        {"zone": "front", "at": [6.4, 3.3, 13.2], "reach": 7}
+    ],
+    "decorations": [
+        {"id": "arOverdue", "station": "receivables", "kind": "amount", "look": "ruled-book", "reading": "arOverdue", "at": [-0.55, 1.02, 0.2]},
+        {"id": "arDue", "station": "receivables", "kind": "amount", "look": "ribbon", "reading": "arDue", "at": [0.2, 1.02, 0.2]},
+        {"id": "billsReview", "station": "payables", "kind": "stack", "look": "bills", "reading": "billsReview", "at": [-0.35, 0.84, 0.25]},
+        {"id": "billsHeld", "station": "payables", "kind": "stack", "look": "held-bills", "reading": "billsHeld", "at": [0.12, 0.84, 0.25]},
+        {"id": "apDue", "station": "payables", "kind": "amount", "look": "ribbon", "reading": "apDue", "at": [0.55, 0.84, 0]},
+        {"id": "bankBalance", "station": "banking", "kind": "amount", "look": "straightedge", "reading": "bankBalance", "at": [-0.62, 0.84, 0.2]},
+        {"id": "unmatched", "station": "banking", "kind": "stack", "look": "coins", "reading": "unmatched", "at": [0, 0.84, 0.25]},
+        {"id": "unposted", "station": "ledger", "kind": "stack", "look": "pages", "reading": "unposted", "at": [-1.3, 0.83, 0.25]},
+        {"id": "batchesFailed", "station": "ledger", "kind": "stack", "look": "blotted", "reading": "batchesFailed", "at": [0.75, 0.83, 0.1]},
+        {"id": "closeChecks", "station": "close", "kind": "progress", "look": "pegs", "reading": "closeChecks", "at": [-0.3, 0.88, 0.05]},
+        {"id": "periodEnd", "station": "close", "kind": "timeleft", "look": "hourglass", "reading": "periodEnd", "at": [0.72, 0.88, 0.1]}
+    ],
+    "characters": [
+        {"id": "counterfoil", "station": "cashier", "zone": "front", "title": "Counterfoil", "build": "counterfoil", "at": [4.85, 1.04, 12.35], "turn": -8}
+    ],
+    "counters": [{"id": "invoices", "station": "cashier", "app": "Billing"}]
+}

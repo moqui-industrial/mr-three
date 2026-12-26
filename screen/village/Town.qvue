@@ -14,11 +14,13 @@ along with this software (see the LICENSE.md file). If not, see
 <!-- What lies over the town in 3D (Town.xml): where the person is, the names of the places near them, a small map, the ways to go and to
     look, and what the Enter key does. The town is drawn behind the page by threestatic/js/village.mjs, whose object (moqui.three.village)
     this reads and calls; when another screen opens over the town this page is gone, and with it all of this. Every name is a link or a
-    button of the page, so the keyboard and a screen reader have the town by them, nearest first. What can be worked out without a page is in
-    js/pure/places.mjs and js/pure/minimap.mjs; the styles are css/three-world.css, and three-map.css for what the map has too. -->
+    button of the page, so the keyboard and a screen reader have the town by them, nearest first. In a room behind a door (`room`) the same
+    parts say what is there: the stations have the names, and the card of one says what waits there and holds its books. What can be worked
+    out without a page is in js/pure/places.mjs, station.mjs and minimap.mjs; the styles are css/three-world.css, and three-map.css for
+    what the map has too. -->
 <!-- hemp: mr-three:outline/TownWalk#sover -->
-<template><div class="m-page-fill"><div ref="frame" class="m-three-hud" :class="{ 'is-small': isSmall, 'is-touch': isTouch, 'is-ready': ready }" :style="{ height: height + 'px' }" @click="onPointed">
-    <h1 ref="heading" class="m-visually-hidden" tabindex="-1">{{ title }}</h1>
+<template><div class="m-page-fill"><div ref="frame" class="m-three-hud" :class="{ 'is-small': isSmall, 'is-touch': isTouch, 'is-ready': ready, 'is-inside': room, 'is-sheet': isSheet }" :style="{ height: height + 'px' }" @click="onPointed">
+    <h1 ref="heading" class="m-visually-hidden" tabindex="-1">{{ room ? room.names.join(' · ') : title }}</h1>
     <div v-if="!ready" class="m-three-wait" data-three-controls>
         <template v-if="missing"><p role="alert">{{ refused ? t('The village is not open to you.') : t('The town did not open.') }}</p></template>
         <template v-else><q-spinner size="1.6em"></q-spinner><span role="status">{{ t('Opening the town…') }}</span></template>
@@ -28,24 +30,27 @@ along with this software (see the LICENSE.md file). If not, see
         <!-- hemp: mr-three:outline/TownWalk#eline -->
         <nav v-if="hud === 'full'" class="m-three-line" data-three-controls data-three-cover :aria-label="t('Where you are')">
             <ol><li v-for="(part, at) in line" :key="part.id" :class="'is-' + part.id" :aria-current="at === line.length - 1 ? 'location' : undefined">
-                <button v-if="part.to" type="button" :title="t('Go to {place}', { place: part.texts[0] })" @click="travel(part.to)">{{ part.texts[0] }}</button>
+                <button v-if="part.to" type="button" :title="t('Go to {place}', { place: part.texts[0] })" @click="travel(part.to)">{{ part.texts[0] }}<small v-if="part.texts[1]"> · {{ part.texts[1] }}</small></button>
                 <span v-else>{{ part.texts[0] }}<small v-if="part.texts[1]"> · {{ part.texts[1] }}</small></span>
             </li></ol>
         </nav>
 
         <!-- hemp: mr-three:outline/TownWalk#ename -->
         <nav ref="names" class="m-three-names" :aria-label="t('Places near you')" @focusin="onNameFocus" @focusout="onNameBlur">
-            <div v-for="place in named" :key="place.id" class="m-three-name" :class="{ 'is-shut': place.door === 'shuttered', 'is-landmark': place.landmark && place.href, 'is-thing': place.kind !== 'house' }"
+            <div v-for="place in named" :key="place.kind + place.id" class="m-three-name" :class="{ 'is-shut': place.door === 'shuttered', 'is-landmark': place.landmark && place.href, 'is-thing': !['house', 'station'].includes(place.kind) }"
                     :data-place="place.id" :data-near="near.has(place.id) ? 'Y' : undefined">
                 <div class="m-three-card" @mouseenter="pointed = place.id" @mouseleave="pointed = ''">
                     <component :is="place.href ? 'a' : 'button'" :type="place.href ? undefined : 'button'" class="m-three-label" :href="place.href || undefined" :aria-label="spoken(place)" draggable="false" @click="choose($event, place)">
                         <svg v-if="place.door === 'shuttered'" class="m-town-shutters" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h5.2v11H2zM8.8 2.5H14v11H8.8zM3.4 5h2.4M3.4 8h2.4M3.4 11h2.4M10.2 5h2.4M10.2 8h2.4M10.2 11h2.4"></path></svg>
+                        <q-icon v-else-if="place.kind === 'door'" name="sym_o_door_open" size="1.1rem"></q-icon>
                         <span class="m-town-lines"><span class="m-town-first">{{ place.lines[0] }}</span><span v-if="place.lines[1]" class="m-town-second">{{ place.lines[1] }}</span>
-                            <span v-if="place.door === 'shuttered'" class="m-three-shut">{{ t('Not open to you') }}</span></span>
+                            <span v-if="place.door === 'shuttered'" class="m-three-shut">{{ place.room ? t('Its front is open to you') : t('Not open to you') }}</span></span>
+                        <span v-if="place.count" class="m-three-count" :class="{ 'is-stale': place.count.stale, 'is-failed': place.count.failed }"><q-icon v-if="place.count.failed" name="sym_o_build" size="1em"></q-icon><template v-else>{{ short(place.count.count) }}</template></span>
                     </component>
+                    <button v-if="place.room && !isRoomFirst(place)" type="button" class="m-three-in" :aria-label="t('Go in: {place}', { place: place.lines[0] })" :title="t('Go in')" @click="village.goIn(place.id)"><q-icon name="sym_o_door_open" size="1.15rem"></q-icon></button>
                     <component v-if="place.mark" :is="basket" :house="place" @go="(event, href) => follow(event, href, place.id)"></component>
                 </div>
-                <span v-if="place.href" class="m-three-dot" :class="{ 'is-waiting': place.mark && place.mark.count }" aria-hidden="true" @click="choose($event, place)">{{ place.mark && place.mark.count ? short(place.mark.count) : '' }}</span>
+                <span v-if="place.href || place.kind === 'station'" class="m-three-dot" :class="{ 'is-waiting': waitsAt(place) }" aria-hidden="true" @click="choose($event, place)">{{ waitsAt(place) ? short(waitsAt(place)) : '' }}</span>
             </div>
         </nav>
 
@@ -63,13 +68,18 @@ along with this software (see the LICENSE.md file). If not, see
                     <span v-for="place in charted" :key="place.id" :id="'TownSmall-' + place.id" class="m-visually-hidden" role="option" :aria-selected="picked === place.id ? 'true' : 'false'">{{ spoken(place) }}</span>
                     <span v-if="captioned" class="m-three-caption" aria-hidden="true">{{ captioned }}</span>
                 </div>
-                <div class="m-three-reach" role="group" :aria-label="t('Small map')">
+                <div v-if="!room" class="m-three-reach" role="group" :aria-label="t('Small map')">
                     <button type="button" :aria-label="t('Turn the small map with the view')" :title="turns ? t('Keep north up') : t('Turn the small map with the view')" :aria-pressed="turns ? 'true' : 'false'" @click="setTurns(!turns)"><span ref="north" class="m-three-north" aria-hidden="true">N</span></button>
                     <button type="button" :aria-label="t('Show less of the town')" :title="t('Show less of the town')" :disabled="reach === 0" @click="reach--"><q-icon name="sym_o_add" size="18px"></q-icon></button>
                     <button type="button" :aria-label="t('Show more of the town')" :title="t('Show more of the town')" :disabled="reach === 2" @click="reach++"><q-icon name="sym_o_remove" size="18px"></q-icon></button>
                 </div>
                 <!-- hemp: mr-three:outline/TownWalk#eways -->
-                <ul class="m-three-ways" :aria-label="t('Go to')">
+                <ul v-if="room" class="m-three-ways" :aria-label="t('Go to')">
+                    <li><button type="button" @click="travel('street')">{{ t('Street') }}</button></li>
+                    <li><a :href="hrefOf('village/Map')" @click="follow($event, hrefOf('village/Map'))">{{ t('Map') }}</a></li>
+                    <li><a :href="hrefOf('village/Room', { house: room.house })" @click="follow($event, hrefOf('village/Room', { house: room.house }))">{{ t('This room as text') }}</a></li>
+                </ul>
+                <ul v-else class="m-three-ways" :aria-label="t('Go to')">
                     <li><button type="button" @click="travel(anchor('square'))">{{ t('Square') }}</button></li>
                     <li><button type="button" @click="travel(anchor('gate'))">{{ t('Gate') }}</button></li>
                     <li><a :href="hrefOf('village/Map')" @click="follow($event, hrefOf('village/Map'))">{{ t('Map') }}</a></li>
@@ -107,28 +117,71 @@ along with this software (see the LICENSE.md file). If not, see
             </div>
         </div>
 
+        <!-- hemp: mr-three:outline/TownWalk#estat -->
+        <section v-if="station" ref="card" class="m-three-station" data-three-controls data-three-cover tabindex="-1" aria-labelledby="TownStation">
+            <header>
+                <h2 id="TownStation">{{ station.title }}</h2>
+                <p v-if="scope" class="m-three-scope">{{ scope }}</p>
+                <q-btn flat round dense icon="sym_o_close" :aria-label="t('Close')" @click="village.look(null)"></q-btn>
+            </header>
+            <div class="m-three-inside">
+                <p v-if="station.text">{{ station.text }}</p>
+                <p v-if="station.unread === 'asked'" class="m-three-soft">{{ t('Reading what waits…') }}</p>
+                <p v-else-if="station.unread" class="m-three-soft">{{ t('What waits could not be read.') }} <button type="button" class="m-three-open" @click="reader().read(true)">{{ t('Try again') }}</button></p>
+                <p v-if="station.unchosen" class="m-three-readings"><a class="m-three-reading" :href="station.unchosen.href" @click="follow($event, station.unchosen.href)"><q-icon name="sym_o_help" size="1.15rem"></q-icon><span>{{ station.unchosen.text }}</span><q-icon class="m-three-go" name="sym_o_chevron_right" size="1.2rem"></q-icon></a></p>
+                <ul v-if="station.readings.length" class="m-three-readings">
+                    <li v-for="one in station.readings" :key="one.key" :class="'is-' + one.state">
+                        <component :is="one.href ? 'a' : 'span'" class="m-three-reading" :href="one.href || undefined" @click="one.href && follow($event, one.href)">
+                            <q-icon v-if="marks[one.state]" :name="marks[one.state]" size="1.15rem"></q-icon><span>{{ one.text }}<small v-if="one.note"> {{ one.note }}</small><small v-if="one.since"> {{ t('As of {time}', { time: timeText(one.since) }) }}</small></span>
+                            <q-icon v-if="one.href" class="m-three-go" name="sym_o_chevron_right" size="1.2rem"></q-icon></component>
+                        <a v-if="one.open" class="m-three-open" :href="one.open.href" @click="follow($event, one.open.href)">{{ one.open.title }}</a>
+                        <ul v-if="one.rows.length" class="m-three-rows"><li v-for="(row, at) in one.rows" :key="at">
+                            <a v-if="row.href" :href="row.href" @click="follow($event, row.href)">{{ row.title }}</a><span v-else>{{ row.title }}</span></li></ul>
+                    </li>
+                </ul>
+                <ul v-if="station.links.length" class="m-three-books"><li v-for="one in station.links" :key="one.href"><a :href="one.href" target="_blank" rel="noopener">{{ one.title }}<q-icon name="sym_o_open_in_new" size="1rem" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a></li></ul>
+                <template v-if="station.books.length"><h3>{{ t('Books') }}</h3>
+                    <ul class="m-three-books"><li v-for="one in station.books" :key="one.href"><a :href="one.href" @click="follow($event, one.href)">{{ one.title }}</a></li></ul></template>
+                <template v-if="station.slips.length"><h3>{{ t('Blank slips') }}</h3>
+                    <ul class="m-three-books is-slips"><li v-for="one in station.slips" :key="one.href"><a :href="one.href" @click="follow($event, one.href)"><q-icon name="sym_o_add" size="1rem"></q-icon>{{ one.title }}</a></li></ul></template>
+                <template v-if="station.characters.length"><h3>{{ t('Also here') }}</h3>
+                    <ul class="m-three-books"><li v-for="one in station.characters" :key="one.id"><button type="button" @click="village.look(one.id)">{{ one.title }}</button></li></ul></template>
+                <p v-if="station.isEmpty" class="m-three-soft">{{ t('Nothing here is open to you.') }}</p>
+            </div>
+        </section>
+
         <!-- hemp: mr-three:outline/TownWalk#ecard -->
-        <section v-if="card" ref="card" class="m-three-told" data-three-controls data-three-cover tabindex="-1" :aria-label="card.names[0]">
+        <section v-else-if="card" ref="card" class="m-three-told" data-three-controls data-three-cover tabindex="-1" :aria-label="card.names[0]">
             <q-btn flat round dense icon="sym_o_close" :aria-label="t('Close')" @click="village.look(null)"></q-btn>
             <h2><q-icon :name="card.icon" size="1.3em"></q-icon>{{ card.names[0] }}</h2>
             <p>{{ card.text }}</p>
-            <ul><li v-for="link in card.links" :key="link.href || link.text"><a v-if="link.href" :href="link.href" @click="follow($event, link.href, link.house)">{{ link.text }}</a>
+            <ul><li v-for="link in card.links" :key="link.href || link.text"><a v-if="link.isOut" :href="link.href" target="_blank" rel="noopener">{{ link.text }}<q-icon name="sym_o_open_in_new" size="1rem" class="q-ml-xs" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a>
+                <a v-else-if="link.href" :href="link.href" @click="follow($event, link.href, link.house)">{{ link.text }}</a>
                 <button v-else type="button" @click="$root.openPalette()">{{ link.text }}</button></li></ul>
         </section>
 
         <!-- hemp: mr-three:outline/TownWalk#eacts -->
+        <div v-else-if="entering" class="m-three-act" data-three-controls data-three-cover><q-spinner size="1.3em" class="q-ml-sm"></q-spinner><span class="m-three-no" role="status">{{ t('Going in…') }}</span></div>
         <div v-else-if="action && hud !== 'off'" class="m-three-act" data-three-controls data-three-cover>
             <span v-if="action.kind === 'closed'" class="m-three-no">{{ action.label }}</span>
             <button v-else type="button" :aria-keyshortcuts="enterActs ? 'Enter' : undefined" @click="village.act()"><span class="m-kbd" :style="{ visibility: enterActs ? null : 'hidden' }" aria-hidden="true">Enter</span><span>{{ action.label }}</span></button>
             <component v-if="acted && acted.mark" :is="basket" :house="acted" @go="(event, href) => follow(event, href, acted.id)"></component>
+            <button v-if="action.second" type="button" class="m-three-second" :aria-keyshortcuts="action.second.kind === 'in' ? 'G' : undefined" @click="village.actToo()"><q-icon :name="action.second.kind === 'in' ? 'sym_o_door_open' : 'sym_o_open_in_browser'" size="1.2rem"></q-icon><span>{{ action.second.label }}</span></button>
             <a v-if="action.kind === 'map' && village.view.mapsPath" :href="hrefOf(village.view.mapsPath)" @click="follow($event, hrefOf(village.view.mapsPath))">{{ t('Maps') }}</a>
         </div>
 
-        <div v-show="isTouch && hud !== 'off' && !card" ref="stick" class="m-three-stick" data-three-controls data-three-cover aria-hidden="true"><span></span></div>
+        <!-- what the pointer is over in a room: a book, a mark. The card says the same in its list -->
+        <div v-if="tip" class="m-three-tip" :class="{ 'is-left': tip.isLeft }" :style="{ left: tip.x + 'px', top: tip.y + 'px' }" aria-hidden="true">{{ tip.text }}</div>
+
+        <div v-show="isTouch && hud !== 'off' && !card && !station" ref="stick" class="m-three-stick" data-three-controls data-three-cover aria-hidden="true"><span></span></div>
 
         <div v-if="stale" class="m-three-stale" data-three-controls data-three-cover><q-icon name="sym_o_schedule" size="1.2em"></q-icon>
             <span>{{ asOf ? t('What waits is as of {time}.', { time: timeText(asOf) }) : t('What waits could not be read.') }}</span>
-            <q-btn flat dense no-caps :label="t('Try again')" @click="village.data.read(true)"></q-btn></div>
+            <q-btn flat dense no-caps :label="t('Try again')" @click="reader().read(true)"></q-btn></div>
+
+        <!-- nothing can be read before a facility, or an organization, is chosen in the app -->
+        <div v-else-if="unchosen && !station" class="m-three-stale" data-three-controls data-three-cover><q-icon name="sym_o_help" size="1.2em"></q-icon>
+            <q-btn flat dense no-caps :href="unchosen.href" :label="unchosen.text" @click="follow($event, unchosen.href)"></q-btn></div>
 
         <!-- for the checks on other machines (?measure=1): not part of what a person sees, and so in English -->
         <section v-if="numbers" class="m-three-numbers" data-three-controls data-three-cover aria-label="Measure">
@@ -146,10 +199,14 @@ const NEAREST = 10;
 const CONTROL = 'a, button, input, select, textarea, [contenteditable], [role=listbox], [role=menu], [role=dialog], #m-tray, [id^="m-float-"]';
 module.exports = {
     name: 'ThreeTown',
+    // the address says which room: this page stays as it changes
+    mqFollowsParameters: true,
     data() {
         return { ready: false, missing: false, refused: false, height: 480, isSmall: false, isTouch: false, opened: false, title: this.t('Town'),
             places: [], order: [], ways: {}, baskets: [], stale: false, asOf: '',
-            state: { house: null, street: null, district: null }, action: null, still: false, reduced: false, looking: null,
+            state: { house: null, street: null, district: null, zone: null, station: null, portal: null }, action: null,
+            // the room the person is in: {house, names, room, view, readings, stateOf, scope}; the house they are on their way into; what the pointer is over there
+            room: null, entering: '', overThing: null, still: false, reduced: false, looking: null,
             hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null };
     },
     computed: {
@@ -158,22 +215,47 @@ module.exports = {
         named() {
             if (!this.places.length) return [];
             const { shownMark } = this.parts.basket, by = Object.fromEntries(this.places.map((place) => [place.id, place]));
-            return this.order.map((id) => by[id]).filter(Boolean).map((place) => ({ ...place, lines: place.names, spokenName: place.names.join(', '), href: place.path ? this.hrefOf(place.path) : '',
+            if (this.room) return this.parts.station.onThisSide(this.order.map((id) => by[id]).filter(Boolean), this.state.zone)
+                .map(({ mark, ...place }) => ({ ...place, lines: place.names, spokenName: place.names.join(', '), href: '', mark: null, count: mark }));
+            return this.order.map((id) => by[id]).filter(Boolean).map((place) => ({ ...place, lines: place.names, spokenName: place.names.join(', '), href: !place.path ? '' : place.room && this.village.isRoomFirst ? window.moqui.three.roomUrl(place.id) : this.hrefOf(place.path),
                 ...shownMark(place.door === 'open' ? this.baskets.find((one) => one.house === place.id) : null, this.hrefOf, this.stale) }));
         },
-        near() { return new Set(this.order.slice(0, NEAREST)); },
-        line() { return !this.places.length ? [] : this.parts.places.placeLine(this.village.town, this.village.view, this.state, this.places); },
+        near() { return new Set(this.order.slice(0, this.room ? undefined : NEAREST)); },
+        line() {
+            if (this.room) return this.parts.station.lineIn(this.room, this.state, { town: this.title, names: this.room.names });
+            return !this.places.length ? [] : this.parts.places.placeLine(this.village.town, this.village.view, this.state, this.places);
+        },
         // whether Enter does what the prompt says, and the prompt then says so: with the focus nowhere, on the prompt, or on the name or
         // the small map's place they are at. The word keeps its room, or the prompt would move under who presses it
         enterActs() {
             const { control, state: { house } } = this;
-            return !control || control === 'act' || (control === 'chart' && this.isHere(this.picked)) || (control === 'name' && !!house && this.focused === house);
+            return !control || control === 'act' || (control === 'chart' && this.isHere(this.picked)) || (control === 'name' && !!house && this.focused === house && !this.room);
         },
         acted() { return this.action && this.named.find((place) => place.id === this.action.house); },
-        charted() { return this.named.filter((place) => place.kind !== 'thing'); },
+        charted() { return this.named.filter(({ kind }) => !['thing', 'character'].includes(kind)); },
         captioned() { const place = this.named.find((one) => one.id === (this.picked || this.over)); return place ? place.names.join(' · ') : ''; },
         huds() { return [{ value: 'full', label: this.t('Everything') }, { value: 'minimal', label: this.t('Small map and prompt') }, { value: 'off', label: this.t('Only the names') }]; },
+        // the card of the station that is looked at
+        station() {
+            const card = this.room && this.looking && this.parts.station.cardOf(this.looking, this.room, this.hrefOf);
+            return card && card.kind === 'station' ? card : null;
+        },
+        marks() { return { stale: 'sym_o_schedule', failed: 'sym_o_build', withheld: 'sym_o_lock' }; },
+        scope() { const { facilityName, organizationName } = (this.room && this.room.scope) || {}; return facilityName || organizationName || ''; },
+        unchosen() { return this.room && this.parts.station.unchosenIn(Object.values(this.room.readings), this.hrefOf); },
+        isSheet() { return !!this.station && this.isSmall; },
+        tip() {
+            const { overThing: over, room } = this;
+            if (!over || !room || this.isTouch) return null;
+            const text = this.parts.station.nameOfThing(over, room);
+            const { left, right, top } = this.$refs.frame.getBoundingClientRect();
+            return text ? { text, x: over.at[0] - left, y: over.at[1] - top, isLeft: right - over.at[0] < 300 } : null;
+        },
         card() {
+            if (this.room) {
+                const card = this.looking && this.parts.station.cardOf(this.looking, this.room, this.hrefOf);
+                return card && card.kind === 'character' ? { ...card, names: [card.title], icon: 'sym_o_person_raised_hand', links: card.links.map(({ title, ...link }) => ({ ...link, text: title })) } : null;
+            }
             const place = this.looking && this.places.find((one) => one.id === this.looking);
             if (!place) return null;
             const { icon, text } = this.parts.places.THINGS[place.thing], links = place.thing === 'swallow'
@@ -188,19 +270,43 @@ module.exports = {
         reach(reach) { this.store({ reach }); this.paint(); },
         picked() { this.paint(); },
         opened(open) { this.layer('opened', open, () => { this.opened = false; }); this.$nextTick(() => { this.measure(); this.paint(); }); },
-        looking(id) {
+        looking(id, before) {
             this.layer('looking', id, () => this.village.look(null));
             // whoever asked for the card by the keyboard goes on in it, and comes back to where they were
-            const from = document.activeElement;
-            if (id) { this.from = from && from !== document.body ? from : null; this.$nextTick(() => { if (this.$refs.card) this.$refs.card.focus({ preventScroll: true }); }); }
-            else if (this.from) { this.from.focus({ preventScroll: true }); this.from = null; }
+            const from = document.activeElement, isAway = !from || from === document.body || from === this.$refs.heading, { followed } = this.village;
+            if (id) {
+                if (!isAway && !(this.$refs.card && this.$refs.card.contains(from))) this.from = from;
+                this.$nextTick(() => {
+                    const { card } = this.$refs;
+                    this.measure();
+                    if (!card) return;
+                    // back from what was opened from it, on in it from there
+                    const link = followed && [...card.querySelectorAll('a')].find((one) => one.getAttribute('href') === followed);
+                    (link || card).focus({ preventScroll: !link });
+                });
+            } else {
+                // the station itself, for who came to its card by the prompt; nothing for who walks on
+                const back = this.from && this.from.isConnected ? this.from : this.room && before && this.nameOf(before);
+                this.from = null;
+                if (back && !this.village.steered) back.focus({ preventScroll: true });
+                this.$nextTick(() => this.measure());
+            }
+            this.village.followed = null;
         },
         // what lies over the town changed its place or its size
         action() { this.$nextTick(() => this.measure()); },
         line() { this.$nextTick(() => this.measure()); },
         hud() { this.$nextTick(() => { this.measure(); this.paint(); }); },
         isSmall() { this.opened = false; this.$nextTick(() => this.measure()); },
-        named() { this.$nextTick(() => this.setNames()); }
+        named() { this.$nextTick(() => this.setNames()); },
+        // through a door by its name, which is gone on the other side: the focus goes to that of the same door there
+        'state.zone'() {
+            const { names, heading } = this.$refs, { room } = this, on = document.activeElement;
+            if (!room || !names || !names.contains(on)) return;
+            const { pair } = room.room.portalOf(on.closest('[data-place]').dataset.place.slice(5)) || {};
+            this.sort(true);
+            this.$nextTick(() => { if (!on.isConnected) (pair && this.nameOf('door-' + pair) || heading).focus({ preventScroll: true }); });
+        }
     },
     mounted() {
         this.shown = true;
@@ -225,6 +331,7 @@ module.exports = {
         window.moqui.loadStylesheet('/threestatic/css/three-map.css');
         const three = window.moqui.three;
         if (!three) { this.missing = true; return; }
+        this.offTitle = this.$root.$watch(() => (this.$root.navHistoryList || [])[0], () => this.entitle());
         this.onThree = () => this.join();
         three.listeners.add(this.onThree);
         // the bare address of the village says neither map nor town: this page does
@@ -236,6 +343,7 @@ module.exports = {
         const three = window.moqui.three;
         if (three) three.listeners.delete(this.onThree);
         this.part();
+        if (this.offTitle) this.offTitle();
         this.touch.removeEventListener('change', this.onTouch);
         window.removeEventListener('resize', this.onResize);
         for (const name of ['focusin', 'focusout']) document.removeEventListener(name, this.onFocus);
@@ -247,8 +355,8 @@ module.exports = {
         say(text) { this.said = this.said === text ? text + '\u00a0' : text; },
         loadParts() {
             const base = window.moqui.three.base() + 'js/';
-            return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map'].map((name) => import(base + name + '.mjs')))
-                .then(([labels, hud, basket, { keepView }, places, minimap, { nextPlace }]) => { this.parts = Vue.markRaw({ labels, hud, basket, keepView, places, minimap, nextPlace }); });
+            return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map', 'pure/station'].map((name) => import(base + name + '.mjs')))
+                .then(([labels, hud, basket, { keepView }, places, minimap, { nextPlace }, station]) => { this.parts = Vue.markRaw({ labels, hud, basket, keepView, places, minimap, nextPlace, station }); });
         },
 
         // ---- the town behind the page ----
@@ -275,6 +383,7 @@ module.exports = {
             this.readView();
             this.readState();
             this.sort(true);
+            this.entitle();
             this.ready = true;
             await this.$nextTick();
             if (!this.shown || !this.$refs.names) return;
@@ -290,7 +399,8 @@ module.exports = {
             this.draw();
             this.announce();
             // back from another screen, where the person left; someone who only arrives keeps the focus they have
-            if (typeof village.left === 'string') { const { left } = village; village.left = null; this.focusName(left); }
+            if (typeof village.left === 'string') { const { left } = village; village.left = null; if (!this.looking || !this.room) this.focusName(left); }
+            else if (this.room && this.isNowhere()) this.$refs.heading.focus({ preventScroll: true });
             if (/[?&]measure=1\b/.test(location.search)) { this.count(); this.counting = setInterval(() => this.count(), 1000); }
         },
         part() {
@@ -309,10 +419,15 @@ module.exports = {
         },
         changed(what) {
             if (this.village.steered) this.letGo(true);
+            if (what === 'space') { this.cameInto(); return; }
+            if (what === 'shut') this.say(this.t('There is no room to go into there.'));
+            if (what === 'closed' && this.room) this.say(this.t('Not open to you'));
+            if (what === 'pointed') { this.readState(); return; }
             if (what === 'view') { this.readView(); this.draw(); }
+            if (what === 'readings') this.readRoom();
             if (what === 'baskets') this.readBaskets();
             this.readState();
-            if (what === 'place') this.sort();
+            if (what === 'place') { this.readAge(); this.sort(); }
             this.place();
             this.paint();
             // said once the person stands: not each house and street they pass
@@ -320,21 +435,76 @@ module.exports = {
             this.saying = setTimeout(() => this.announce(), 400);
         },
         readView() {
-            const { view, town } = this.village, choices = view.choices || {};
+            const { view, town, inside } = this.village, choices = view.choices || {};
             this.hud = choices.hud || 'full';
             this.turns = !!choices.turns;
-            this.places = Vue.markRaw(this.parts.places.placesOf(town, view, this.t));
+            if (inside) this.readRoom();
+            else {
+                this.room = null;
+                this.places = Vue.markRaw(this.parts.places.placesOf(town, view, this.t));
+            }
             this.readBaskets();
         },
+        // what is read of what waits: the room's own while the person is in one
+        reader() { const { inside, data } = this.village; return inside ? inside.data : data; },
         readBaskets() {
-            const { data, baskets } = this.village;
-            this.baskets = Object.values(baskets || {});
-            this.stale = !!(data && data.stale);
+            this.baskets = Object.values(this.village.baskets || {});
+            this.readAge();
+        },
+        // how old what is shown is, a bay's too while the person is in it
+        readAge() {
+            const data = this.reader();
+            this.stale = !!(data && data.isOld);
             this.asOf = (data && data.asOf) || '';
         },
+        // the room with what its stations say by now
+        readRoom() {
+            const { inside, view } = this.village;
+            if (!inside) return;
+            const { house, room, view: shown, readings, data } = inside, own = view.houses.find((one) => one.id === house) || { title: shown.title, appTitle: shown.appTitle };
+            this.room = Vue.markRaw({ house, room, view: shown, readings, stateOf: (part) => data.stateOf(part), scope: data.scope, names: this.parts.places.namesOf(own, view.names) });
+            this.places = Vue.markRaw(this.parts.station.placesIn({ room, view: shown, readings, isShut: (zone) => inside.isShut(zone) }, this.t));
+            this.readBaskets();
+        },
+        // the window, its tab and the shell's list of last pages are called as the room is, once the shell has given them the names of the screens
+        entitle() {
+            const { room, $root: { navHistoryList: [last] = [] } } = this, { three } = window.moqui;
+            if (!room || !three || three.framed || three.room !== room.house) return;
+            const title = document.title = room.names.join(' · ');
+            if (last && last.pathWithParams.includes('room=' + room.house)) last.title = title;
+        },
+        // into a room or out of it: everything over the town is of another place
+        async cameInto() {
+            const { heading } = this.$refs, wasInHud = this.isWithin() || this.wasWithin, { house } = this.room || {};
+            this.wasWithin = false;
+            this.picked = this.over = this.pointed = this.told = '';
+            this.from = null;
+            this.readView();
+            this.readState();
+            this.sort(true);
+            this.entitle();
+            this.draw();
+            await this.$nextTick();
+            if (!this.shown || !this.village) return;
+            this.setNames();
+            this.measure();
+            this.announce();
+            // what had the focus may be gone: a reader goes on at the top of the room, and before the door at its house
+            // who comes in from the map has it nowhere, and goes on at the top too
+            const isNowhere = this.isNowhere(), isKept = !isNowhere && !(document.activeElement === heading && !this.room);
+            if (isKept || (!wasInHud && !(this.room && isNowhere))) return;
+            if (this.room || !house) heading.focus({ preventScroll: true });
+            else this.focusName(house);
+        },
+        isNowhere() { const on = document.activeElement; return !on || on === document.body; },
+        isWithin() { const { frame } = this.$refs, on = document.activeElement; return !!frame && !!on && on !== frame && frame.contains(on); },
         readState() {
-            const { state } = this.village;
-            if (['house', 'street', 'district'].some((name) => this.state[name] !== state[name])) this.state = { house: state.house, street: state.street, district: state.district };
+            const { state, entering } = this.village, names = ['house', 'street', 'district', 'zone', 'station', 'portal'];
+            if (names.some((name) => this.state[name] !== state[name])) this.state = Object.fromEntries(names.map((name) => [name, state[name] || null]));
+            // the prompt that was pressed is gone before the room is there
+            if (entering && !this.entering) this.wasWithin = this.isWithin();
+            this.entering = entering || '';
+            this.overThing = state.pointed || null;
             this.action = state.action ? Vue.markRaw({ ...state.action }) : null;
             this.still = !!state.still;
             this.reduced = !!state.reduced;
@@ -356,7 +526,7 @@ module.exports = {
         sort(first) {
             const { at, yaw } = this.village.state, last = this.sorted;
             this.sortedAt = performance.now();
-            if (!first && last && last.places === this.places && Math.hypot(at[0] - last.at[0], at[1] - last.at[1]) < 1.5 && Math.abs(yaw - last.yaw) < 0.2) return;
+            if (!first && last && last.places === this.places && Math.hypot(at[0] - last.at[0], at[1] - last.at[1]) < (this.room ? 0.5 : 1.5) && Math.abs(yaw - last.yaw) < 0.2) return;
             this.sorted = { places: this.places, at: at.slice(), yaw };
             const { nearestFirst, wayTo } = this.parts.places, order = nearestFirst(this.places, at);
             const isHeld = !first && this.$refs.names && this.$refs.names.contains(document.activeElement) && this.order.length === order.length;
@@ -365,28 +535,42 @@ module.exports = {
         },
         // "Bargain hall, Sales, 3 waiting, 60 metres, ahead to the right"
         spoken(place) {
-            const { metres, way } = this.ways[place.id] || {}, far = this.parts.places.saidMetres(metres || 0);
-            return [...place.names, place.door === 'shuttered' ? this.t('Not open to you').toLowerCase() : place.mark && this.parts.basket.waitsText(place.mark),
-                far ? this.t('{count} metres', { count: far }) : this.t('here'), far && way && this.t(way)].filter(Boolean).join(', ');
+            const { metres = 0, way } = this.ways[place.id] || {}, isShut = place.door === 'shuttered', shut = place.room ? this.t('Its front is open to you') : this.t('Not open to you'),
+                // a room is small: each step counts, and here is only what they are at
+                far = !this.room ? this.parts.places.saidMetres(metres) : this.isHere(place.id) ? 0 : Math.max(1, Math.round(metres));
+            return [...(place.kind === 'door' ? [this.t('Door: {place}', { place: place.names[0] })] : place.names),
+                isShut ? shut.toLowerCase() : place.count ? place.count.text : place.mark && this.parts.basket.waitsText(place.mark),
+                far ? (far === 1 ? this.t('1 metre') : this.t('{count} metres', { count: far })) : this.t('here'), far && way && this.t(way)].filter(Boolean).join(', ');
         },
         short(count) { return this.parts.basket.shortCount(count); },
+        waitsAt({ mark, count }) { const one = mark || count; return (one && one.count) || 0; },
+        isRoomFirst(place) { return this.village.isRoomFirst || place.door !== 'open'; },
         setNames() {
             if (!this.labels || !this.$refs.names) return;
-            const { stage } = this.village, houses = Object.fromEntries(stage.houses.map((house) => [house.id, house])), things = Object.fromEntries((stage.targets || []).map((target) => [target.id, target.box]));
+            // a room's stations have their names over them as houses do
+            const { stage } = this.room ? this.village.space : this.village, houses = Object.fromEntries((this.room ? stage.stations : stage.houses).map((house) => [house.id, house])),
+                things = Object.fromEntries((stage.targets || []).filter(({ kind }) => !this.room || ['portal', 'character'].includes(kind)).map(({ kind, id, box }) => [this.room && kind === 'portal' ? 'door-' + id : id, box]));
+            // the middle of what a name in a room is of
+            const middleOf = (place) => {
+                const box = this.room && ((houses[place.id] || {}).box || things[place.id]);
+                return box ? [0, 1, 2].map((axis) => [box.min, box.max].reduce((sum, end) => sum + (Array.isArray(end) ? end[axis] : end.getComponent(axis)), 0) / 2) : null;
+            };
             const over = (place) => {
                 if (houses[place.id]) return houses[place.id].nameAt;
                 const box = things[place.id], [x, z] = place.at, top = box && (box.max.y === undefined ? box.max[1] : box.max.y);
                 return [x, (top || (place.kind === 'works' ? 5 : 1.6)) + 0.3, z];
             };
             const elements = Object.fromEntries([...this.$refs.names.children].map((element) => [element.dataset.place, element]));
-            this.labels.set(this.named.filter(({ id }) => elements[id]).map(({ id, kind, door, landmark, goal, mark, ...place }) =>
-                ({ id, kind, door, landmark, goal, waits: (mark && mark.count) || 0, marked: !!mark, at: over({ id, kind, ...place }), element: elements[id], card: elements[id].firstElementChild })));
+            this.labels.set(this.named.filter(({ id }) => elements[id]).map(({ id, kind, door, landmark, goal, mark, count, ...place }) =>
+                ({ id, kind, door, landmark, goal, waits: this.waitsAt({ mark, count }), marked: !!mark, at: over({ id, kind, ...place }), middle: middleOf({ id }), kept: !!place.inBay, element: elements[id], card: elements[id].firstElementChild })));
             this.place();
         },
         place() {
             if (!this.labels || !this.village || !this.village.world) return;
-            const { state, world, stage } = this.village, asked = this.focused || this.pointed;
-            this.labels.place(world.camera, { person: state.at, here: state.house, asked, houses: stage.houses, faded: world.rig && world.rig.faded, most: this.isSmall ? 4 : Math.min(9, 4 + Math.floor(this.labels.edge.width / 260)) });
+            const { state, world, stage } = this.village, asked = this.focused || this.pointed || (this.overThing && this.overThing.kind === 'station' ? this.overThing.id : '');
+            // a room is seen whole and from above, so nothing of it is behind anybody's back
+            if (this.room) this.labels.place(world.camera, { person: state.at, here: state.station || (state.portal && 'door-' + state.portal), asked, isWhole: true, finger: this.isTouch || this.isSmall, most: this.isSmall ? 5 : 20 });
+            else this.labels.place(world.camera, { person: state.at, here: state.house, asked, houses: stage.houses, faded: world.rig && world.rig.faded, most: this.isSmall ? 4 : Math.min(9, 4 + Math.floor(this.labels.edge.width / 260)) });
         },
         nameOf(id) { return this.$refs.names && this.$refs.names.querySelector('[data-place="' + id + '"] .m-three-label'); },
         focusName(id) { (this.nameOf(id) || this.$refs.heading).focus({ preventScroll: true }); },
@@ -404,7 +588,9 @@ module.exports = {
         },
         // a click opens at once, and the figure goes there meanwhile; what is not open is gone to, and says so there
         choose(event, place) {
+            if (this.room) { this.village.choose(place.portal ? { kind: 'portal', id: place.portal } : { kind: place.kind, id: place.id }); return; }
             if (place.href) { if (this.isOwn(event)) this.village.visit(place.id); return; }
+            if (place.room) { this.village.visit(place.id); return; }
             if (place.thing === 'map-table') this.village.openMap();
             else if (place.kind === 'thing') this.village.look(place.id);
             else {
@@ -422,24 +608,39 @@ module.exports = {
             event.preventDefault();
             return true;
         },
-        follow(event, href) { if (this.isOwn(event)) this.$root.setUrl(href); },
+        follow(event, href) {
+            if (!this.isOwn(event)) return;
+            // closing it leads back to this card, to where one was in it
+            if (this.room && this.looking) Object.assign(this.village, { followed: href, opened: this.looking });
+            this.$root.setUrl(href);
+        },
         anchor(id) { return this.village.town.anchors.find((anchor) => anchor.id === id).at; },
-        travel(to) { this.village.goTo(to); if (this.isSmall) this.opened = false; },
-        isHere(id) { return !id || id === this.state.house; },
+        travel(to) {
+            if (to === 'street') this.village.goOut();
+            else this.village.goTo(to === 'entry' ? this.village.space.entry.at : to);
+            if (this.isSmall) this.opened = false;
+        },
+        isHere(id) { return !id || (this.room ? [this.state.station, this.state.portal && 'door-' + this.state.portal] : [this.state.house]).includes(id); },
         // Enter and the arrow keys are the town's again: the pointer leaves the focus on nothing it pressed, nor does walking by the keys
         letGo(all) {
             const { frame } = this.$refs, on = document.activeElement;
-            if (frame && on && on !== frame && frame.contains(on) && !on.closest(all ? '.m-three-told' : '.m-three-told, [aria-haspopup]')) on.blur();
+            if (frame && on && on !== frame && frame.contains(on) && !on.closest('.m-three-told, .m-three-station' + (all ? '' : ', [aria-haspopup]'))) on.blur();
         },
         onPointed(event) { if (event.detail) this.letGo(); },
         // where the person is and what waits there, once they stand
         announce() {
             if (!this.village || this.village.state.moving) return;
+            if (this.room) {
+                // said again as what is read here changes
+                const text = this.parts.station.saidIn(this.room, this.state, this.room.names, this.t);
+                if (text !== this.told) this.say(this.told = text);
+                return;
+            }
             const { house } = this.state, place = house && this.named.find((one) => one.id === house), last = this.line[this.line.length - 1], around = this.line[1];
             const key = house || last.texts[0];
             if (key === this.told) return;
             this.told = key;
-            if (place) this.say([place.spokenName, place.door === 'shuttered' ? this.t('Not open to you') : place.mark && this.parts.basket.waitsText(place.mark)].filter(Boolean).join('. ') + '.');
+            if (place) this.say([place.spokenName, place.door === 'shuttered' ? this.t('Not open to you') : place.mark && this.parts.basket.waitsText(place.mark), place.room && place.door === 'shuttered' && this.t('Its front is open to you')].filter(Boolean).join('. ') + '.');
             else this.say([last.texts[0], around && around !== last ? around.texts[0] : ''].filter(Boolean).join(', ') + '.');
         },
         keys() {
@@ -455,6 +656,7 @@ module.exports = {
                 { keys: '+', action: 'zoomIn', label: this.t('Zoom in'), run: () => void village.zoom(1 / 1.4) },
                 { keys: '=', action: 'zoomInToo', run: () => void village.zoom(1 / 1.4) },
                 { keys: '-', action: 'zoomOut', label: this.t('Zoom out'), run: () => void village.zoom(1.4) },
+                { keys: 'g', action: 'goIn', label: this.t('Go into the house you are at, and out again'), run: () => void village.through() },
                 { keys: 'm', action: 'map', label: this.t('Map'), run: () => void village.openMap() }
             ]);
         },
@@ -486,13 +688,14 @@ module.exports = {
         // the town from above, painted once for the look and the doors, when the page has time, or soon where it never has any
         draw() {
             if (!this.village || !this.ready) return;
-            const { view, town } = this.village, dark = document.body.classList.contains('body--dark'), doors = Object.fromEntries(view.houses.map((house) => [house.id, house.door])), key = view.version + dark + JSON.stringify(doors), { last } = this.parts.minimap;
+            const { view, town } = this.village, dark = document.body.classList.contains('body--dark'), doors = Object.fromEntries(view.houses.map((house) => [house.id, house.door])),
+                key = view.version + dark + (this.room ? this.room.house + JSON.stringify([this.room.view.zones, this.room.view.bays]) : JSON.stringify(doors)), { room } = this, { lastOf } = this.parts.minimap, last = lastOf(!!room);
             if (key === this.drawn) return;
             this.drawn = key;
             if (last.key === key) { this.picture = last.picture; this.paint(); return; }
             const soon = window.requestIdleCallback ? (run) => requestIdleCallback(run, { timeout: 700 }) : setTimeout;
             soon(async () => {
-                const picture = this.parts.minimap.townPicture(town, view.roles, doors, dark), image = new Image(picture.width, picture.height);
+                const picture = room ? await this.parts.minimap.roomPicture(room, view.roles, dark) : this.parts.minimap.townPicture(town, view.roles, doors, dark), image = new Image(picture.width, picture.height);
                 image.src = 'data:image/svg+xml,' + encodeURIComponent(picture.svg);
                 try { await image.decode(); } catch (err) { console.error('The small map was not drawn', err); return; }
                 if (!this.shown || this.drawn !== key) return;
@@ -507,7 +710,7 @@ module.exports = {
         },
         frameOf() {
             const { small } = this.$refs, { state, town } = this.village, { REACHES, frameAt } = this.parts.minimap;
-            return frameAt(town, { at: state.at, yaw: state.yaw, size: small.clientWidth, reach: REACHES[this.reach], turns: this.turns });
+            return frameAt(this.room ? this.room.room : town, { at: state.at, yaw: state.yaw, size: small.clientWidth, reach: this.room ? 0 : REACHES[this.reach], turns: this.turns });
         },
         paint() {
             const { small, compass, north } = this.$refs;
@@ -519,7 +722,7 @@ module.exports = {
             if (!small || !this.picture || !small.clientWidth) return;
             const size = small.clientWidth, ratio = Math.min(2, window.devicePixelRatio || 1), style = getComputedStyle(this.$refs.frame), color = (name) => style.getPropertyValue('--m-town-' + name).trim();
             if (small.width !== size * ratio) small.width = small.height = size * ratio;
-            this.parts.minimap.paint(small.getContext('2d'), this.picture, { town, places: this.charted, marks: Object.fromEntries(this.named.map((place) => [place.id, place.mark])), person: state.at, heading: state.heading,
+            this.parts.minimap.paint(small.getContext('2d'), this.picture, { town: this.room ? this.room.room : town, places: this.charted, marks: Object.fromEntries(this.named.map((place) => [place.id, place.mark || place.count])), person: state.at, heading: state.heading,
                 picked: this.picked || this.over, frame: this.frameOf(), size, ratio, colors: { paper: color('paper'), ink: color('ink'), straw: color('straw'), person: color('person'), dark: '#22302c', light: '#fffdf4', font: style.fontFamily } });
         },
         spotIn(event) {
@@ -528,8 +731,9 @@ module.exports = {
         },
         onSmallClick(event) {
             const { place, at } = this.spotIn(event);
-            this.travel(place ? (place.kind === 'house' ? place.id : place.goal) : at);
+            this.travel(place ? this.goalOf(place) : at);
         },
+        goalOf({ id, kind, goal }) { return ['house', 'station', 'door'].includes(kind) ? id : goal; },
         onSmallMove(event) {
             const { place } = this.spotIn(event), id = place ? place.id : '';
             if (id !== this.over) { this.over = id; this.paint(); }
@@ -541,7 +745,7 @@ module.exports = {
             let to = null;
             // at the place already, Enter does what the prompt says
             if (event.key === 'Enter' && this.isHere(this.picked)) this.village.act();
-            else if (event.key === 'Enter' || event.key === ' ') { const place = charted.find(({ id }) => id === this.picked); if (place) this.travel(place.kind === 'house' ? place.id : place.goal); }
+            else if (event.key === 'Enter' || event.key === ' ') { const place = charted.find(({ id }) => id === this.picked); if (place) this.travel(this.goalOf(place)); }
             else if (event.key === 'Home') to = charted[0];
             else if (event.key === 'End') to = charted[charted.length - 1];
             else if (/^Arrow/.test(event.key)) to = this.nextOf(event.key);
@@ -572,7 +776,17 @@ module.exports = {
             for (const cover of this.covered) if (!covers.has(cover)) this.covers.unobserve(cover);
             this.covered = covers;
             this.labels.measure([...covers]);
+            this.clear();
             this.place();
+        },
+        // a room stands clear of the small map, and is moved clear of a card. Where that leaves too little of the window for it, as a sheet
+        // does on a phone, the person is in the middle of what is left
+        clear() {
+            const { frame, card, tools } = this.$refs, rect = this.station && card && card.getBoundingClientRect(), map = !this.isSmall && tools && tools.querySelector('.m-three-small'), at = map && map.getBoundingClientRect(),
+                corner = at && at.width ? [window.innerWidth - at.left, at.bottom] : null;
+            if (!rect) this.village.cover({ corner });
+            else if (rect.width > frame.clientWidth * 0.8) this.village.cover({ corner, top: frame.getBoundingClientRect().top, bottom: window.innerHeight - rect.top }, true);
+            else this.village.cover({ corner, left: rect.right, right: corner ? corner[0] : 0 }, frame.clientWidth < 1150);
         },
         async count() {
             const { level, people, calls, triangles, frame } = await this.village.measure();

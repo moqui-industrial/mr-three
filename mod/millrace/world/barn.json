@@ -1,0 +1,82 @@
+{
+    "space": "barn",
+    "kind": "interior",
+    "version": 1,
+    "of": "Warehouse",
+    "title": "Receiving barn",
+    "trade": "barn",
+    "size": [20, 14],
+    "zones": [{"id": "back", "title": "Staff hall", "access": "back", "area": [0, 0, 20, 14],
+        "floor": {"turning": [10.6, 7.2, 2.5], "way": [[5.9, 5.6], [5.9, 3.7], [16.4, 3.7], [16.4, 10.4], [12.4, 11.9]]}
+    }],
+    "clear": [{"zone": "back", "area": [6.2, 4.4, 9.4, 5.4]}],
+    "partitions": [],
+    "portals": [{"id": "street", "from": "back", "to": "exterior", "at": [11.5, 14]}],
+    "anchors": [{"id": "entry", "at": [11.5, 12.4], "face": "north"}],
+    "stations": [
+        {"id": "receiving", "zone": "back", "title": "Receiving stand", "shape": "crane", "build": "hoist", "at": [2.5, 6.3], "size": [4.6, 3.2], "face": "east", "screens": ["Receiving"], "create": true},
+        {"id": "inspection", "zone": "back", "title": "Inspection table", "shape": "table", "build": "inspection", "at": [1.15, 3.2], "size": [1.5, 1.4], "face": "east", "screens": ["Inspection"], "create": true},
+        {"id": "cage", "zone": "back", "title": "Roped cage", "shape": "crate", "build": "cage", "at": [1.15, 1.72], "size": [1.5, 1.4], "face": "east", "stand": [2.65, 2.45], "screens": ["Inventory/Assets"]},
+        {"id": "putaway", "zone": "back", "title": "Putaway barrow", "shape": "crate", "build": "barrow", "at": [3.7, 1.1], "size": [2.6, 1.5], "face": "south", "screens": ["Receiving/Putaway"]},
+        {"id": "racks", "zone": "back", "title": "Rack wall", "shape": "rack", "build": "racks", "at": [9.5, 1.45], "size": [8, 2.6], "face": "south", "screens": ["Locations", "Inventory", "Transfers"], "create": true},
+        {"id": "counts", "zone": "back", "title": "Counts locker", "shape": "shelf", "build": "locker", "at": [15.4, 0.75], "size": [2.8, 1.1], "face": "south", "screens": ["Counts", "Reports"], "create": true},
+        {"id": "picking", "zone": "back", "title": "Picking rails", "shape": "shelf", "build": "rails", "at": [18.9, 3.1], "size": [1.7, 3], "face": "west", "screens": ["Picking"], "create": true},
+        {"id": "packing", "zone": "back", "title": "Packing trestle", "shape": "table", "build": "trestle", "at": [18.9, 6.4], "size": [1.7, 2.8], "face": "west", "screens": ["Shipping/Pack"]},
+        {"id": "shipping", "zone": "back", "title": "Shipping desk", "shape": "desk", "build": "shipping", "at": [19, 9.3], "size": [1.5, 2.4], "face": "west", "screens": ["Shipping"], "create": true},
+        {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [19.3, 12], "size": [1, 2.4], "face": "west", "screens": []},
+        {"id": "home", "kind": "home", "zone": "back", "title": "Facility board", "shape": "lectern", "build": "board", "at": [7.4, 11], "size": [2, 1], "face": "south", "screens": ["Home"]},
+        {"id": "returns", "zone": "back", "title": "Returns bay", "shape": "crate", "build": "returns", "at": [1.35, 9.5], "size": [2.1, 2], "face": "east", "screens": ["Returns"], "create": true},
+        {"id": "handheld", "zone": "back", "title": "Handheld cradle", "shape": "lectern", "build": "cradle", "at": [0.7, 11.4], "size": [0.9, 0.9], "face": "east", "screens": ["Handheld"]},
+        {"id": "settings", "kind": "settings", "zone": "back", "title": "Settings cupboard", "shape": "cabinet", "build": "cupboard", "at": [0.6, 13], "size": [0.8, 1.2], "face": "east", "screens": ["Settings"]}
+    ],
+    "furniture": [
+        {"zone": "back", "shape": "crate", "build": "sacks", "at": [15.6, 13.3], "size": [2.2, 1], "face": "north"},
+        {"zone": "back", "shape": "crate", "build": "barrels", "at": [3.4, 13.3], "size": [1.7, 0.9], "face": "north"}
+    ],
+    "dressing": [
+        {"zone": "back", "wall": "west", "piece": "gates", "at": [5.25, 0.42], "size": [3.1, 2.1]},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [1.75, 1.5], "size": [1.1, 0.8]},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [8.75, 1.5], "size": [1.1, 0.8]},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [12.25, 1.5], "size": [1.1, 0.8]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [10.5, 2.1]},
+        {"zone": "back", "wall": "south", "piece": "window", "at": [5, 1.5], "size": [1.1, 0.8]},
+        {"zone": "back", "wall": "south", "piece": "window", "at": [15, 1.5], "size": [1.1, 0.8]},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [1.67, 1.5], "size": [1.1, 0.8]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [3.33, 2.2]},
+        {"zone": "back", "wall": "north", "piece": "coil", "at": [4.7, 1.7]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [13.7, 2.2]},
+        {"zone": "back", "wall": "north", "piece": "hooks", "at": [18.3, 1.9]},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [5.25, 1.5], "size": [1.1, 0.8]},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [8.75, 1.5], "size": [1.1, 0.8]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [7, 2.1]},
+        {"zone": "back", "piece": "straws", "at": [4.8, 0, 8.4]},
+        {"zone": "back", "piece": "straws", "at": [5.4, 0, 4.4], "turn": 70},
+        {"zone": "back", "piece": "straws", "at": [15.2, 0, 12.2], "turn": 20},
+        {"zone": "back", "piece": "broom", "at": [17.1, 0, 0.7]}
+    ],
+    "lights": [
+        {"zone": "back", "at": [5.8, 3.8, 4.8], "reach": 7},
+        {"zone": "back", "at": [10.6, 3.6, 4], "reach": 7},
+        {"zone": "back", "at": [16.6, 3.4, 7], "reach": 7},
+        {"zone": "back", "at": [9, 3.4, 11.4], "reach": 6, "strength": 0.8}
+    ],
+    "decorations": [
+        {"id": "sling", "station": "receiving", "kind": "stack", "look": "sling", "reading": "receiving", "at": [0, 0, 1.3]},
+        {"id": "inspection", "station": "inspection", "kind": "stack", "look": "samples", "reading": "inspection", "at": [0, 0.84, 0.28]},
+        {"id": "quarantine", "station": "cage", "kind": "stack", "look": "quarantine", "reading": "quarantine", "at": [-0.35, 0.03, 0]},
+        {"id": "onHold", "station": "cage", "kind": "stack", "look": "held", "reading": "onHold", "at": [0.33, 0.03, 0]},
+        {"id": "putaway", "station": "putaway", "kind": "stack", "look": "crates", "reading": "putaway", "at": [0, 0.49, 0]},
+        {"id": "racks", "station": "racks", "kind": "model", "look": "racks", "reading": "racks", "at": [-1.3, 0.7, 0.7]},
+        {"id": "transfers", "station": "racks", "kind": "stack", "look": "crates", "reading": "transfers", "at": [2.45, 0.01, 0.68]},
+        {"id": "counts", "station": "counts", "kind": "stack", "look": "slates", "reading": "counts", "at": [0.25, 0.9, 0.22]},
+        {"id": "picking", "station": "picking", "kind": "stack", "look": "totes", "reading": "picking", "at": [-0.35, 0.7, 0.12]},
+        {"id": "backorder", "station": "picking", "kind": "stack", "look": "tags", "reading": "backorder", "at": [0.85, 1.11, -0.6]},
+        {"id": "packing", "station": "packing", "kind": "stack", "look": "cartons", "reading": "packing", "at": [-0.45, 0.86, 0.22]},
+        {"id": "shipping", "station": "shipping", "kind": "stack", "look": "parcels", "reading": "shipping", "at": [0.55, 1.01, 0]},
+        {"id": "returns", "station": "returns", "kind": "stack", "look": "returns", "reading": "returns", "at": [-0.15, 0.04, -0.15]}
+    ],
+    "characters": [
+        {"id": "tallystick", "station": "receiving", "zone": "back", "title": "Tallystick", "build": "tallystick", "at": [2.12, 0.66, 5.05], "turn": 40}
+    ],
+    "counters": []
+}

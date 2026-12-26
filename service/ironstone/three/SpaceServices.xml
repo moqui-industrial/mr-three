@@ -52,4 +52,36 @@ along with this software (see the LICENSE.md file). If not, see
             baskets = ec.resource.script('component://mr-three/service/ironstone/three/Space.js').baskets({facilityId})
         ]]></script></actions>
     </service>
+    <service verb="get" noun="SpaceState" authz-action="view" transaction="ignore">
+        <description>What the stations of a room read for the user, each a sentence with the list or the page it is of. Nothing is there
+            of a source whose screen is not open to the user, and nothing at all for someone without the room's app. One source that
+            fails gives failed readings, and the others answer.</description>
+        <in-parameters>
+            <parameter name="room" required="true"><description>The house's id in the layout.</description></parameter>
+            <parameter name="part"><description>Only this secured bay of the room, which the answer for the room leaves out.</description></parameter>
+            <parameter name="facilityId"><description>For the warehouse: this facility, not the one the user chose.</description></parameter>
+            <parameter name="organizationPartyId"><description>For accounting: this organization, not the active one.</description></parameter>
+            <parameter name="anew"><description>Y, for someone who comes back from a page: what was read more than ten seconds ago is read
+                again and not given as it was kept.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="room"/>
+            <parameter name="scope" type="Map"><description>What it is read for: facilityId and facilityName, or organizationPartyId and
+                organizationName; its text, and where nothing is chosen what to choose, with the path of the page for it.</description></parameter>
+            <parameter name="asOf"><description>The oldest reading's.</description></parameter>
+            <parameter name="readings" type="List"><description>Maps of key (the layout's decorations name it), kind (stack, amount, slips,
+                flag, timeleft, progress, level or model), label, text (the whole sentence, in the user's language), state (ok, zero,
+                stale, missing, withheld or failed), value, late (those of value that are overdue), unit, currencyUomId, of (what value is
+                a part of), rows (maps of title, state, value, path and parameters), note, asOf, path (of the list, under the apps root),
+                parameters (the list's) and open, the name of that page where it is not a list of just what is counted.</description></parameter>
+            <parameter name="refreshSeconds" type="Integer"><description>When to ask again; none for a part, which is read as someone goes
+                in.</description></parameter>
+        </out-parameters>
+        <actions><script><![CDATA[
+            if (!ec.resource.script('component://mr-three/script/Entry.js').mayEnter()) {
+                ec.message.addError(ec.l10n.localize('You may not enter the village')); return }
+            ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Space.js')
+                .state({room, part, facilityId, organizationPartyId, anew}))
+        ]]></script></actions>
+    </service>
 </services>

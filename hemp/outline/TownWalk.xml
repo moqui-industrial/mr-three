@@ -27,6 +27,24 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#a7kqn"/>
         </element>
     </section>
+    <section id="sroom" title="Into a house and out">
+        <element id="egoin" kind="link" label="Go in">
+            <shows>at a house with a room for the user: beside what opens the application, on its name, on the map, or in its place where the
+                user has only the front of the house; which of the two is first the user chooses</shows>
+            <response>the user stands inside at the door, and the address is the room's; Back, the door or the same key leads out, to
+                the door of that house. The rest of the house lies behind a door that says it is not open to them</response>
+            <link type="designs" ref="story/GoToWork#a7kqn"/>
+        </element>
+        <element id="estat" kind="link" label="Card of a station">
+            <shows>what outline/HouseRoom has of the station the user comes to, beside the room, or under it on a phone</shows>
+            <interaction>the station, its name or its place on the small map is chosen; a book or a mark on it can be chosen by
+                itself with a mouse</interaction>
+            <response>a list or a book opens over the room; closing it leads back to the card, to what was chosen. Closing the
+                card leads back to the station</response>
+            <link type="designs" ref="story/GoToWork#a7kqn"/>
+            <link type="designs" ref="story/GoToWork#axwuc"/>
+        </element>
+    </section>
     <section id="sover" title="Over the town">
         <element id="ename" kind="link" label="Names near you">
             <shows>over the houses that are seen, near or known from afar, those that are open before those that are not: both names,

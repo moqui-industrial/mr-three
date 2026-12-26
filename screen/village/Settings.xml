@@ -31,12 +31,13 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script></actions>
         <default-response url="."/>
     </transition>
-    <!-- hemp: mr-three:outline/VillageSettings#e5twn -->
+    <!-- hemp: mr-three:outline/VillageSettings#e5twn, mr-three:outline/VillageSettings#edoor -->
     <transition name="saveTown" method="post">
-        <parameter name="townHud"/><parameter name="townStill"/><parameter name="townWalk"/><parameter name="townTurns"/>
+        <parameter name="townDoor"/><parameter name="townHud"/><parameter name="townStill"/><parameter name="townWalk"/><parameter name="townTurns"/>
         <actions><script><![CDATA[
             if (!['full', 'minimal', 'off'].includes(townHud)) ec.message.addError(ec.l10n.localize('Choose what is shown over the town'))
             else {
+                ec.user.setPreference('THREE_DOOR', townDoor === 'room' ? 'room' : 'app')
                 ec.user.setPreference('THREE_HUD', townHud)
                 for (const [name, chosen] of [['THREE_STILL', townStill], ['THREE_WALK', townWalk], ['THREE_MAP_ROTATE', townTurns]])
                     ec.user.setPreference(name, chosen === 'Y' ? 'Y' : 'N')
@@ -61,8 +62,8 @@ along with this software (see the LICENSE.md file). If not, see
 
     <actions><script><![CDATA[
         const town = ec.resource.script('component://mr-three/script/Town.js'), view = town.view(sri)
-        const {hud, still, walk, turns} = view.choices, flag = (on) => on ? 'Y' : 'N'
-        settings = {townNames: view.names, townHud: hud, townStill: flag(still), townWalk: flag(walk), townTurns: flag(turns),
+        const {door, hud, still, walk, turns} = view.choices, flag = (on) => on ? 'Y' : 'N'
+        settings = {townNames: view.names, townDoor: door, townHud: hud, townStill: flag(still), townWalk: flag(walk), townTurns: flag(turns),
             startHere: flag(ec.user.getPreference('SHELL_START_APP') === 'village')}
         // for an attribute of the browser's template
         details = JSON.stringify([['', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]
@@ -85,6 +86,10 @@ along with this software (see the LICENSE.md file). If not, see
             </box-body></container-box>
             <container-box><box-header title="The town in 3D"/><box-body>
                 <form-single name="TownWalk" transition="saveTown" map="settings">
+                    <field name="townDoor"><default-field title="A door leads"><radio>
+                        <option key="app" text="To the app"/>
+                        <option key="room" text="Into the room behind it, where there is one"/>
+                    </radio></default-field></field>
                     <field name="townHud"><default-field title="Shown over the town"><radio>
                         <option key="full" text="Everything"/>
                         <option key="minimal" text="Small map and prompt"/>

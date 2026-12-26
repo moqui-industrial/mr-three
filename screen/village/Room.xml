@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A room behind a door as text: its stations in walking order, each with what it reads as sentences that open the list they are of, its
+    books and its blank slips. The browser, the terminal, the html client and paper show the same, and the room in 3D says the same
+    sentences (script/Room.js). What a secured bay reads is asked for only as someone goes in, by its link. -->
+<!-- hemp: mr-three:outline/HouseRoom -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        require-authentication="true" default-menu-title="Room" default-menu-include="false" menu-image="sym_o_meeting_room" menu-image-type="icon"
+        description="A house of the village from inside, as text: what each place in it holds and what waits there">
+    <parameter name="house"/>
+    <parameter name="houseBay"/>
+
+    <actions>
+        <script><![CDATA[
+            houseRoom = ec.resource.script('component://mr-three/script/Room.js').view(sri, house)
+            houseBay = houseRoom?.bays[houseBay] === 'open' ? houseBay : null
+            isOnPaper = sri.getRenderMode() === 'html-print'
+        ]]></script>
+        <!-- anew: the page is opened again by who comes back from a list, where they may have done what waited -->
+        <if condition="houseRoom?.path">
+            <service-call name="ironstone.three.SpaceServices.get#SpaceState" out-map="houseState" optional="true"
+                    failure-field="houseStateFailure" in-map="{room:house, anew:'Y'}"/>
+        </if>
+        <if condition="houseBay">
+            <service-call name="ironstone.three.SpaceServices.get#SpaceState" out-map="houseBayState" optional="true"
+                    failure-field="houseBayFailure" in-map="{room:house, part:houseBay, anew:'Y'}"/>
+        </if>
+        <script><![CDATA[
+            if (houseRoom) {
+                const readings = [houseState, houseBayState].flatMap((state) => Array.from(state?.readings || []))
+                houseScope = houseState?.scope || {}
+                houseZones = ec.resource.script('component://mr-three/script/Room.js').text(houseRoom, {readings, scope: houseScope})
+                    .map((zone) => ({...zone, isUnread: zone.isReadOnEntry && zone.id !== houseBay}))
+                const town = ec.resource.script('component://mr-three/script/Town.js')
+                houseTitle = town.nameOf(houseRoom, town.names())
+            }
+        ]]></script>
+    </actions>
+    <widgets>
+        <section name="RoomNone" condition="!houseRoom"><widgets>
+            <label type="p" text="There is no room here."/>
+            <link url="../Directory" text="All places" link-type="anchor"/>
+        </widgets></section>
+        <section name="RoomOpen" condition="houseRoom"><widgets>
+            <!-- the room, its zones and their stations are headings below one another, for who goes from one to the next by them -->
+            <label type="h3" text="${houseTitle}" style="text-h5 q-mt-none q-mb-xs"/>
+            <section name="RoomWays" condition="!isOnPaper"><widgets>
+                <container style="row q-gutter-sm q-gutter-x-md">
+                    <link url="//${houseRoom.path}" text="${ec.resource.expand('Open ${app}', '', {app: houseRoom.appTitle})}" link-type="anchor" condition="houseRoom.path"/>
+                    <link url="../Town" text="Walk in" link-type="anchor" parameter-map="{room: house}" condition="sri.getRenderMode() === 'qvt'"/>
+                    <link url="../Directory" text="All places" link-type="anchor"/>
+                </container>
+            </widgets></section>
+            <section name="RoomScope" condition="houseScope.text"><widgets>
+                <container style="q-mt-sm">
+                    <label text="${houseScope.text}" type="p" condition="!houseScope.path"/>
+                    <link url="//${houseScope.path}" text="${houseScope.text}" link-type="anchor" condition="houseScope.path"/>
+                    <label text="What waits here is said once that is chosen." type="span" style="m-muted q-ml-xs" condition="houseScope.path"/>
+                </container>
+            </widgets></section>
+            <label type="p" text="What waits here could not be read. Open the room again to try." condition="houseStateFailure || houseBayFailure"/>
+            <label type="p" text="You see the front of the house. What is behind the glass is not open to you." condition="houseRoom.zones.back === 'closed'"/>
+            <section-iterate name="RoomZones" list="houseZones" entry="houseZone"><widgets><container-box>
+                <!-- not the box's own title, which is no heading, or not one between the two others -->
+                <box-header><label text="${houseZone.title}" type="h4" style="text-subtitle1 text-weight-medium q-my-none"/></box-header><box-body>
+                <section name="RoomBay" condition="houseZone.isUnread &amp;&amp; !isOnPaper"><widgets>
+                    <link url="." text="Go in and read the checks" link-type="anchor" parameter-map="{house, houseBay: houseZone.id}"/>
+                </widgets></section>
+                <container-row><section-iterate name="RoomStations" list="houseZone.stations" entry="houseStation"><widgets>
+                    <row-col xs="12" sm="6" md="4" style="q-mb-md">
+                        <label type="h5" text="${houseStation.title}" style="text-body1 text-weight-bold q-my-none" condition="houseStation.title"/>
+                        <label type="p" text="${houseStation.text}" style="m-muted q-mb-xs" condition="houseStation.text"/>
+                        <section-iterate name="RoomLines" list="houseStation.lines" entry="houseLine"><widgets>
+                            <container>
+                                <link url="//${houseLine.path}" text="${houseLine.text}" link-type="anchor" parameter-map="houseLine.parameters" condition="houseLine.path"/>
+                                <label text="${houseLine.text}" type="span" condition="!houseLine.path"/>
+                                <link url="//${houseLine.openPath}" text="${houseLine.open}" link-type="anchor" parameter-map="houseLine.parameters"
+                                        style="q-ml-xs text-no-wrap" condition="houseLine.open"/>
+                            </container>
+                            <section-iterate name="RoomLineRows" list="houseLine.rows" entry="houseLineRow"><widgets>
+                                <container style="q-pl-md text-body2">
+                                    <link url="//${houseLineRow.path}" text="${houseLineRow.text}" link-type="anchor" parameter-map="houseLineRow.parameters"
+                                            condition="houseLineRow.path"/>
+                                    <label text="${houseLineRow.text}" type="span" condition="!houseLineRow.path"/>
+                                </container>
+                            </widgets></section-iterate>
+                        </widgets></section-iterate>
+                        <!-- on paper what cannot be followed is one line of names -->
+                        <label text="${ec.l10n.localize('Books:')} ${houseStation.books.map(book => book.title).join(', ')}" type="p" condition="isOnPaper &amp;&amp; houseStation.books.length"/>
+                        <section name="RoomBooks" condition="houseStation.books.length &amp;&amp; !isOnPaper"><widgets>
+                            <container style="row q-gutter-sm q-gutter-x-md">
+                                <label type="span" text="Books:" style="m-muted"/>
+                                <section-iterate name="RoomBook" list="houseStation.books" entry="houseBook"><widgets>
+                                    <link url="//${houseBook.path}" text="${houseBook.title}" link-type="anchor"/>
+                                </widgets></section-iterate>
+                            </container>
+                        </widgets></section>
+                        <section name="RoomSlips" condition="houseStation.slips.length &amp;&amp; !isOnPaper"><widgets>
+                            <container style="row q-gutter-sm q-gutter-x-md">
+                                <label type="span" text="New:" style="m-muted"/>
+                                <section-iterate name="RoomSlip" list="houseStation.slips" entry="houseSlip"><widgets>
+                                    <link url="//${houseSlip.path}" text="${houseSlip.label}" link-type="anchor" parameter-map="houseSlip.parameters"/>
+                                </widgets></section-iterate>
+                            </container>
+                        </widgets></section>
+                        <section-iterate name="RoomSite" list="houseStation.links" entry="houseSite"><widgets>
+                            <container><link url="${houseSite.url}" url-type="plain" target-window="_blank" text="${houseSite.label}" link-type="anchor"/></container>
+                        </widgets></section-iterate>
+                    </row-col>
+                </widgets></section-iterate></container-row>
+            </box-body></container-box></widgets></section-iterate>
+        </widgets></section>
+    </widgets>
+</screen>

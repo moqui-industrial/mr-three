@@ -72,6 +72,8 @@ along with this software (see the LICENSE.md file). If not, see
                                 <span class="m-town-lines"><span class="m-town-first">{{ house.lines[0] }}</span><span v-if="house.lines[1]" class="m-town-second">{{ house.lines[1] }}</span>
                                     <span v-if="!house.href" class="m-town-shut">{{ t('Not open to you') }}</span></span>
                             </a>
+                            <!-- hemp: mr-three:outline/TownWalk#egoin -->
+                            <a v-if="house.room" class="m-town-in" :href="roomOf(house)" :aria-label="t('Go in: {place}', { place: house.lines[0] })" :title="t('Go in')" :tabindex="house.id === current ? 0 : -1" draggable="false" @click="go($event, roomOf(house), house.id)"><q-icon name="sym_o_door_open" size="1.15rem"></q-icon></a>
                             <component v-if="house.mark" :is="basket" :house="house" :tabindex="house.id === current ? 0 : -1" @go="(event, href) => go(event, href, house.id)"></component>
                         </div>
                     </template>
@@ -293,6 +295,8 @@ module.exports = {
                 this.place(true);
             });
         },
+        // the room behind the door, in the town in 3D
+        roomOf({ id }) { return this.siblingOf('Town') + '?room=' + encodeURIComponent(id); },
         readBaskets() { return this.answers ? this.answers.read(true) : null; },
         sayChanges(news) {
             const changes = news.map(({ house, count }) => {

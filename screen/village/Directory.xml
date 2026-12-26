@@ -29,11 +29,12 @@ along with this software (see the LICENSE.md file). If not, see
         <script><![CDATA[
             townRows = ec.resource.script('component://mr-three/script/Directory.js')
                 .rows(sri, townWaits?.baskets, {text: townText, waiting: townWaiting === 'Y'})
+            isOnPaper = sri.getRenderMode() === 'html-print'
         ]]></script>
     </actions>
     <widgets>
         <!-- paper has the list alone -->
-        <section name="TownSearch" condition="sri.getRenderMode() !== 'html-print'"><widgets>
+        <section name="TownSearch" condition="!isOnPaper"><widgets>
             <!-- hemp: mr-three:outline/TownDirectory#enq8u -->
             <form-single name="TownFind" transition="." map="context">
                 <field name="townText"><default-field title="Name"><text-line size="24"/></default-field></field>
@@ -53,8 +54,15 @@ along with this software (see the LICENSE.md file). If not, see
             <field name="houseDistrict"><default-field title="District"><display/></default-field></field>
             <field name="houseDoor">
                 <!-- hemp: mr-three:outline/TownDirectory#ei53a -->
-                <conditional-field condition="houseDoor === 'shuttered'" title="Door"><status-chip text="${houseDoorText}" color="grey-7"/></conditional-field>
-                <default-field title="Door"><label text="${houseDoorText}" type="span"/></default-field>
+                <conditional-field condition="houseDoor === 'shuttered'" title="Door">
+                    <status-chip text="${houseDoorText}" color="grey-7"/>
+                    <link url="../Room" text="Go in" link-type="anchor" style="q-ml-sm text-no-wrap" parameter-map="{house: houseId}" condition="houseRoom &amp;&amp; !isOnPaper"/>
+                </conditional-field>
+                <default-field title="Door">
+                    <label text="${houseDoorText}" type="span"/>
+                    <!-- the room behind the door as text; its name opens the app, as the door does -->
+                    <link url="../Room" text="Go in" link-type="anchor" style="q-ml-sm text-no-wrap" parameter-map="{house: houseId}" condition="houseRoom &amp;&amp; !isOnPaper"/>
+                </default-field>
             </field>
             <field name="houseWaits">
                 <!-- hemp: mr-three:outline/TownDirectory#eqhbn -->

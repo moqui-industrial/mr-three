@@ -1,4 +1,23 @@
-// The acceptance walks of mr-three (./moq accept mr-three), against mr-three with the demo data it depends on.
-suite(["BoxTypeViewer", "PackingPlan", "ProductSizeViewer", "TownPictures", "TownWalks", "VillageVisit", "WarehouseRacks"], {
-    server: {components: ["mr-three"], specs: ["WalkPeople"], conf: "conf/MoquiDevConf.xml"}
-})
+// The acceptance walks of mr-three (./moq accept mr-three), against mr-three with the demo data it depends on, and the site of WalkPeople
+// for the counters of the rooms.
+suite(
+    [
+        "BoxTypeViewer",
+        "PackingPlan",
+        "ProductSizeViewer",
+        "RoomPictures",
+        "RoomWalks",
+        "TownPictures",
+        "TownWalks",
+        "VillageVisit",
+        "WarehouseRacks"
+    ],
+    {
+        server: {
+            components: ["mr-three"],
+            specs: ["WalkPeople"],
+            conf: "conf/MoquiDevConf.xml",
+            properties: {moqui_conf__three__pass_site: "ZIZI_SHOP"}
+        }
+    }
+)

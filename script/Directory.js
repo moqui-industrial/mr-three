@@ -48,6 +48,8 @@ function rows(sri, baskets, {text, waiting} = {}) {
             houseDoor: house.door,
             houseDoorText: doors[house.door],
             housePath: house.path || null,
+            // what is behind the door for this person, and one who has only its front is told so there
+            houseRoom: house.room || null,
             houseParcels: parcelRows(Array.from(basket?.parcels || [])),
             houseWaiting: basket?.state === "ok",
             houseWaitsNone: basket?.state === "zero",

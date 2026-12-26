@@ -1,0 +1,178 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+// What hangs on the walls of the rooms and lies about in nobody's way, by the name a layout gives it in `piece`. On a wall it is drawn in the
+// wall's frame about its own place: x along the wall, y up, z into the room. A lamp is fitting.mjs'.
+import {drawEmblem} from "./emblems.mjs"
+import {bookRow, flat, low, piece, sheet} from "./fitting.mjs"
+
+const HANGS = {
+    /** The middle of its sill is its place. Its panes are drawn apart (part "sky"), since they are bright by day and dark in the evening. */
+    window(mesh, {size: [wide, high] = [1, 1.1]}, {part}) {
+        const [half, edge] = [wide / 2, 0.12]
+        if (part === "sky") {
+            mesh.panel(-half, half, 0, high, 0.03, ["foam", 6])
+            return
+        }
+        for (const side of [-1, 1])
+            mesh.box(side * (half + edge / 2), -edge, 0.06, edge, high + 2 * edge, 0.12, ["oak", 5.6], {skip: "back"})
+        mesh.box(0, high, 0.06, wide, edge, 0.12, ["oak", 6], {skip: "back"})
+        mesh.box(0, -edge, 0.12, wide + 2 * edge + 0.1, edge, 0.24, ["oak", 6], {skip: "back"})
+        mesh.box(0, 0, 0.055, 0.06, high, 0.05, ["limewash", 5], {skip: "back"})
+        mesh.box(0, high / 2 - 0.03, 0.055, wide, 0.06, 0.05, ["limewash", 5], {skip: "back"})
+    },
+    /** Black shutters stand open beside a window. */
+    shutters(mesh, {size: [wide, high] = [1, 1.1]}) {
+        for (const side of [-1, 1])
+            mesh.at(side * (wide / 2 + 0.42), 0, 0, 0, () => {
+                mesh.box(0, -0.04, 0.05, 0.5, high + 0.08, 0.05, ["charcoal", 4.6], {skip: "back"})
+                for (let slat = 0; slat < 5; slat++) mesh.box(0, 0.06 + (slat * (high - 0.1)) / 5, 0.085, 0.38, high / 5 - 0.09, 0.03, ["charcoal", 5.6], {skip: "back"}) // prettier-ignore
+            })
+    },
+    /** The two leaves of the loading door, shut, with a line of light between them. */
+    gates(mesh, {size: [wide, high] = [3, 2.2]}, {random}) {
+        for (const side of [-1, 1]) {
+            const [from, to] = side < 0 ? [-wide / 2, -0.03] : [0.03, wide / 2]
+            mesh.planks(from, to, 0, high, 0.05, 6, ["riverGreen", 4.2], random)
+            for (const y of [0.16, high - 0.34]) mesh.box((from + to) / 2, y, 0.08, to - from - 0.06, 0.18, 0.07, ["riverGreen", 5.4], {skip: "back"}) // prettier-ignore
+            mesh.beam([side < 0 ? from + 0.1 : to - 0.1, 0.3, 0.07], [side * 0.14, high - 0.34, 0.07], 0.16, 0.05, ["riverGreen", 5.2], {up: [0, 0, 1], skip: "back top bottom"}) // prettier-ignore
+            for (const y of [0.24, high - 0.26])
+                mesh.box(side * (wide / 2 - 0.2), y, 0.13, 0.5, 0.07, 0.04, ["iron", 4], {skip: "back"})
+        }
+        mesh.panel(-0.03, 0.03, 0, high, 0.04, ["foam", 7])
+        mesh.box(0, high, 0.08, wide + 0.3, 0.16, 0.16, ["oak", 4], {skip: "back"})
+        mesh.box(0, high * 0.48, 0.13, 1.1, 0.12, 0.09, ["oak", 6], {skip: "back"})
+        for (const x of [-0.42, 0.42]) mesh.box(x, high * 0.48 - 0.05, 0.12, 0.1, 0.24, 0.12, ["iron", 4], {skip: "back"})
+    },
+    picture(mesh, {size = 1, look = 0}, {kit}) {
+        piece(mesh, kit, "picture", [0, 0, 0.08], 0, size)
+        mesh.group(() => {
+            mesh.scale(size).translate(0, 0.46, 0.13)
+            // a hill with a mill on it, a ship, or an old face
+            const sky = [["foam", 5], ["straw", 6], ["oakDark", 3]][look] // prettier-ignore
+            mesh.panel(-0.27, 0.27, -0.34, 0.34, 0.01, sky)
+            if (look === 0) {
+                mesh.face([[-0.27, -0.34, 0.016], [0.27, -0.34, 0.016], [0.27, -0.02, 0.016], [0.02, 0.1, 0.016], [-0.27, -0.1, 0.016]], ["leaf", 5]) // prettier-ignore
+                mesh.panel(0, 0.09, 0.06, 0.2, 0.02, ["limewash", 6])
+            } else if (look === 1) {
+                mesh.panel(-0.27, 0.27, -0.34, -0.08, 0.016, ["water", 4])
+                mesh.face([[-0.16, -0.06, 0.02], [-0.1, -0.15, 0.02], [0.12, -0.15, 0.02], [0.18, -0.06, 0.02]], ["oakDark", 3]) // prettier-ignore
+                mesh.face([[-0.02, -0.04, 0.02], [0.15, -0.04, 0.02], [-0.02, 0.24, 0.02]], ["paper", 6]) // prettier-ignore
+            } else {
+                mesh.panel(-0.15, 0.15, -0.34, -0.1, 0.016, ["doorBlue", 3])
+                mesh.panel(-0.085, 0.085, -0.1, 0.12, 0.018, ["skinLight", 4])
+                mesh.panel(-0.11, 0.11, 0.08, 0.2, 0.022, ["limewash", 6])
+            }
+        })
+    },
+    shelf(mesh, {count = 6, first = 0}, {kit}) {
+        piece(mesh, kit, "wall-shelf", [0, 0, 0.2])
+        // plain books of this room, which open nothing: they lie and lean where the real ones stand upright on their stations
+        mesh.group(() => bookRow(mesh.translate(-0.12, 0.12, 0.18).scale(0.92), 1.1, count, first))
+    },
+    /** A coil of rope on a peg. */
+    coil(mesh) {
+        mesh.beam([0, 0.3, 0], [0, 0.34, 0.2], 0.06, 0.06, ["oakDark", 5])
+        for (const [radius, z] of [[0.24, 0.05], [0.27, 0.1]]) mesh.group(() => mesh.translate(0, 0.08, z).ring(radius - 0.055, radius + 0.02, 0.05, 12, ["straw", 5])) // prettier-ignore
+        mesh.beam([0.2, -0.02, 0.12], [0.12, -0.42, 0.1], 0.05, 0.05, ["straw", 5])
+    },
+    hooks(mesh) {
+        mesh.box(0, 0, 0.03, 1.3, 0.13, 0.06, ["oakDark", 5], {skip: "back"})
+        for (const [at, x] of [-0.48, -0.16, 0.16, 0.48].entries()) {
+            mesh.beam([x, 0.05, 0.05], [x, 0.09, 0.16], 0.045, 0.045, ["brass", 5])
+            if (at === 0) mesh.box(x, -0.62, 0.13, 0.34, 0.68, 0.1, ["clothBlue", 4], {taper: [0.06, 0.02]})
+            if (at === 1) mesh.group(() => mesh.translate(x, -0.02, 0.12).rotateX(0.25).lathe([[0.2, -0.05], [0.19, -0.02], [0.11, 0.0], [0.1, 0.11]], 10, ["straw", 4.6], {bottom: true})) // prettier-ignore
+            if (at === 3) mesh.box(x, -0.4, 0.12, 0.24, 0.46, 0.05, ["limewash", 5], {taper: [0.07, 0.01]})
+        }
+    },
+    /** Tongs, hammers and a file on their board. */
+    tools(mesh) {
+        mesh.box(0, 0, 0.03, 1.7, 0.95, 0.05, ["oakDark", 4], {skip: "back"})
+        mesh.box(0, 0.78, 0.07, 1.6, 0.06, 0.07, ["oak", 6], {skip: "back"})
+        const hammer = (x, long, wide) => {
+            mesh.box(x, 0.8 - long, 0.12, 0.05, long, 0.05, ["straw", 5])
+            mesh.box(x, 0.74, 0.12, wide, 0.13, 0.12, ["iron", 6])
+        }
+        hammer(-0.62, 0.62, 0.26)
+        hammer(-0.28, 0.5, 0.2)
+        for (const side of [-1, 1]) {
+            mesh.beam([0.08 + side * 0.03, 0.8, 0.11], [0.08 - side * 0.07, 0.36, 0.11], 0.04, 0.035, ["iron", 5.6], flat)
+            mesh.beam([0.08 - side * 0.07, 0.36, 0.11], [0.08 + side * 0.02, 0.16, 0.11], 0.04, 0.035, ["iron", 5.6], flat)
+        }
+        mesh.box(0.42, 0.24, 0.1, 0.07, 0.56, 0.03, ["iron", 6.4]).box(0.42, 0.7, 0.1, 0.06, 0.16, 0.05, ["oak", 5])
+        mesh.group(() => mesh.translate(0.68, 0.62, 0.09).ring(0.1, 0.15, 0.05, 10, ["iron", 6], {from: -1, to: 4.1}))
+    },
+    /** The trade's own sign, as it hangs over its door in the street. */
+    emblem(mesh, {emblem = "coin", size = 1}) {
+        mesh.group(() => drawEmblem(mesh.translate(0, 0, 0.05).scale(size), emblem))
+    },
+    /** Drawings pinned up beside each other. */
+    drawings(mesh, _, {random}) {
+        for (const [
+            x,
+            y,
+            wide,
+            high,
+            role
+        ] of [[-0.62, 0.02, 0.62, 0.84, "paper"], [0.06, 0.12, 0.54, 0.7, "foam"], [0.68, 0, 0.5, 0.8, "paper"]]) // prettier-ignore
+            mesh.at(x, y, 0.04, 0, () => {
+                mesh.rotateZ(random.around(0, 0.05))
+                sheet(mesh, wide, high, {role, shade: 5.6, lines: []})
+                // a plan of a gate, in a few lines
+                const ink = ["doorBlue", 4]
+                for (const part of [0.22, 0.5, 0.78]) mesh.panel(-wide * 0.36, wide * 0.36, high * part - 0.012, high * part + 0.012, 0.018, ink) // prettier-ignore
+                for (const part of [-0.36, 0, 0.36]) mesh.panel(wide * part - 0.012, wide * part + 0.012, high * 0.22, high * 0.78, 0.018, ink) // prettier-ignore
+                mesh.box(0, high - 0.05, 0.02, 0.05, 0.05, 0.03, ["clothRed", 5], {skip: "back"})
+            })
+    },
+    banner(mesh, {role = "clothRed"}) {
+        mesh.beam([-0.42, 1.2, 0.1], [0.42, 1.2, 0.1], 0.05, 0.05, ["brass", 5], flat)
+        mesh.group(() => mesh.translate(0, 0, 0.07).extrude([[-0.34, 0.16], [0, 0], [0.34, 0.16], [0.34, 1.2], [-0.34, 1.2]], 0.04, [role, 4.4], {side: [role, 3], skip: "back"})) // prettier-ignore
+        mesh.group(() => mesh.translate(0, 0.68, 0.112).ring(0.12, 0.18, 0.012, 14, ["brass", 5.6], {skip: "back"}))
+    }
+}
+export const canHang = name => name === "lamp" || Object.hasOwn(HANGS, name)
+
+/** Draws what hangs on a wall. part: "wall", or "sky" for the panes alone. */
+export function hang(mesh, thing, how) {
+    if (how.part === "sky" && thing.piece !== "window") return
+    HANGS[thing.piece](mesh, thing, how)
+}
+
+const LIES = {
+    rug: (mesh, {kit}, {size = 1}) => piece(mesh, kit, "rug", [0, 0, 0], 0, size),
+    "rug-oval": (mesh, {kit}, {size = 1}) => piece(mesh, kit, "rug-oval", [0, 0, 0], 0, size),
+    broom(mesh) {
+        mesh.beam([0, 0.3, 0], [0.12, 1.5, -0.3], 0.045, 0.045, ["straw", 6])
+        mesh.box(0, 0, 0.02, 0.34, 0.34, 0.12, ["straw", 4], {taper: [0.1, 0.02]})
+        mesh.box(0, 0.3, 0, 0.16, 0.05, 0.1, ["clothRed", 4])
+    },
+    /** Straw that fell from a bale. */
+    straws(mesh, {random}) {
+        for (let at = 0; at < 16; at++) {
+            const [x, z, turn] = [random.around(0, 0.7), random.around(0, 0.5), random.between(0, 3)]
+            mesh.at(x, 0.008 + at * 0.0006, z, turn, () => mesh.box(0, 0, 0, random.between(0.12, 0.26), 0.008, 0.022, ["straw", 5 + (at % 3) * 0.5], low)) // prettier-ignore
+        }
+    },
+    /** Filings and a dropped nail or two beside the anvil. */
+    filings(mesh, {random}) {
+        for (let at = 0; at < 12; at++)
+            mesh.at(random.around(0, 0.5), 0.006, random.around(0, 0.35), random.between(0, 3), () =>
+                mesh.box(0, 0, 0, random.between(0.04, 0.12), 0.012, 0.025, ["iron", 6], low)
+            )
+    }
+}
+export const canLie = name => Object.hasOwn(LIES, name)
+
+/** Draws what lies or stands on the floor in nobody's way, about its own place. */
+export const lay = (mesh, thing, how) => LIES[thing.piece](mesh, how, thing)

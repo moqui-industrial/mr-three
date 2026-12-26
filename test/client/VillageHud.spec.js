@@ -215,7 +215,7 @@ feature("the page names what is near as links, says where the person is, and doe
                 view,
                 town,
                 baskets: {},
-                data: {stale: false, asOf: "", read: call("read")},
+                data: {stale: false, get isOld() { return this.stale }, asOf: "", read: call("read")}, // prettier-ignore
                 world: {rig: {faded: []}},
                 state,
                 stage: {
@@ -228,6 +228,7 @@ feature("the page names what is near as links, says where the person is, and doe
                     call("goTo")(to, ...(more ? [more] : []))
                     if (typeof to === "string") set({house: to, at: town.houseOf(to).step, district: town.houseOf(to).district})
                 },
+                cover() {},
                 look: id => set({looking: id}, "look")
             }
             const set = (values, what = "place") => {
@@ -495,7 +496,7 @@ feature("the page names what is near as links, says where the person is, and doe
             "act"
         ])
         assert.deepEqual(seen.prompt, ["Open Warehouse 3", true, "Enter Open Warehouse 3", true])
-        seen.listed == 7
+        seen.listed == 8
         seen.closed == "Seal house, Admin: not open to you"
         assert.deepEqual(seen.visits, ["visit bargain", "goTo seal"])
         seen.pressed

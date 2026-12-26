@@ -1,0 +1,131 @@
+/*
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+*/
+// How the sources of the village are asked and kept (DoorSources.js, RoomSources.js): an app is asked once in a while and not by each
+// page that is open. The framework has decided who may ask before anything kept is given (world-source), and an answer is
+// kept for one person, for what they see and what they may do.
+
+// hemp: mr-three:outline/HouseRoom
+const {
+    checkedCall: call,
+    uncheckedCall,
+    find,
+    nowMillis,
+    reasonCode
+} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+
+const now = () => new Date(nowMillis()).toISOString()
+
+/** What an answer is kept by: the person, what they see (their organizations, the facility, the language, the zone a day begins in)
+ *  and what they may do (their groups and the permissions these have), so an answer ends with a right it was counted by. What else
+ *  changes a list, as a row of it does, shows when the answer's seconds are over. Null for an answer that is not kept: one the shell
+ *  tells of, and any in a session that may do less than the person (an agent's, an access token's). */
+function keyOf(name, {pushed, ofFacility, ofOrganization} = {}, {facilityId, organizationPartyId} = {}) {
+    const {userId, agentAtWork, loginKeyKind, locale, timeZone} = ec.user
+    if (pushed || agentAtWork || loginKeyKind === "token") return null
+    const organizations = uncheckedCall("mantle.party.PartyServices.get#PartyOrganizationInfo"),
+        groupIds = Array.from(ec.user.getUserGroupIdSet() || []).sort(),
+        granted = find("moqui.security.UserGroupPermission").condition("userGroupId", "in", groupIds).useCache(true).list()
+    return ec.resource.digestText(
+        JSON.stringify([
+            name,
+            userId,
+            organizations.activeOrgId,
+            Array.from(organizations.userOrgIds || []).sort(),
+            ofFacility ? facilityId || ec.user.getPreference("FacilityActive") : null,
+            String(locale),
+            String(timeZone),
+            groupIds,
+            Array.from(granted.filterByDate("fromDate", "thruDate", null), row => row.userPermissionId).sort(),
+            ...(ofOrganization ? [organizationPartyId || null] : [])
+        ])
+    )
+}
+
+const cache = () => ec.cache.getCache("mr-three.doors")
+
+/** How many seconds an answer is good for to someone who comes back from a page, where they may have changed what it counts. */
+const ANEW = 10
+
+/** What run answers, or what it did within the seconds before, kept by the key; without a key it is always asked. isAnew: asked for as
+ *  someone comes back, so an older answer is asked for again. */
+function keep(key, seconds, run, isAnew = false) {
+    const known = key && cache().get(key)
+    if (known && known.at + (isAnew ? Math.min(ANEW, seconds) : seconds) * 1000 > nowMillis()) return known.answer
+    const answer = run()
+    if (key) cache().put(key, {at: nowMillis(), answer})
+    return answer
+}
+
+const TOGETHER = "_threeTogether"
+/** Runs what asks several sources for one answer: what these share (once) is worked out one time in it, in any session. */
+function together(run) {
+    const shared = ec.context.sharedMap
+    shared[TOGETHER] = {}
+    try {
+        return run()
+    } finally {
+        delete shared[TOGETHER]
+    }
+}
+/** What run answers by its name, one time for all that is asked together. */
+function once(name, run) {
+    const shared = ec.context.sharedMap,
+        known = shared[TOGETHER]
+    if (known && name in known) return known[name]
+    const answer = run()
+    // the map gives copies, so it is put back whole
+    if (known) shared[TOGETHER] = {...shared[TOGETHER], [name]: answer}
+    return answer
+}
+
+/** What a source finds for the user, made into its answer; made of nothing for one whose list opens and then refuses them. */
+function ask(source, p, make) {
+    const asOf = now(),
+        // what every root of the suite does first: the organizations and facilities the filters of its grants read
+        organizations = call("mantle.party.PartyServices.setup#UserOrganizationInfo")
+    let found = null
+    try {
+        found = source.find(p, organizations)
+    } catch (error) {
+        // a list that opens and then refuses the person holds nothing for them; anything else is a source that failed
+        if (ec.message.errorClass(error) !== "unauthorized" && !/_DENIED$/.test(reasonCode(error) || "")) throw error
+    }
+    return make(found, asOf)
+}
+
+/** The readings of a source for the user, asked for or as they were kept, and after how many seconds to ask again. A source that
+ *  `lasts` answers what it last knew where it fails, marked stale and with its own time. */
+function read(name, source, p, make) {
+    const refreshSeconds = source.seconds || 60,
+        key = keyOf(name, source, p),
+        last = source.lasts && key ? cache().get(key)?.answer : null
+    const lastly = reading => {
+        const known = Array.from(last?.readings || []).find(each => each.key === reading.key)
+        return known && ["ok", "zero", "stale"].includes(known.state) ? {...known, state: "stale"} : reading
+    }
+    try {
+        const find = () => {
+            const {readings, ...rest} = ask(source, p, make)
+            return {...rest, readings: readings.map(each => (each.state === "failed" ? lastly(each) : each))}
+        }
+        const answer = keep(key, refreshSeconds, find, p?.anew === "Y")
+        return {...answer, refreshSeconds}
+    } catch (error) {
+        if (!last) throw error
+        ec.logger.error(`The village's source ${name} failed, and its last answer is shown: ${error.message}`)
+        return {...last, readings: Array.from(last.readings, lastly), refreshSeconds}
+    }
+}
+
+;({now, keyOf, keep, together, once, read})

@@ -43,7 +43,11 @@
 .m-town-house.is-asked { z-index:3; opacity:1; pointer-events:auto; border-color:var(--m-town-ink); box-shadow:0 0 0 1px var(--m-town-ink), 0 4px 14px var(--m-town-shade); }
 .m-town-house.is-dim:not(.is-asked), .m-town-dot.is-dim { opacity:.28; }
 .m-town-house.is-out.is-dim:not(.is-asked), .m-town-house.is-small.is-dim:not(.is-asked) { opacity:0; }
-.m-town-name:focus-visible, .m-town-basket:focus-visible, .m-town-tool:focus-visible { outline:3px solid var(--q-primary); outline-offset:1px; }
+.m-town-name:focus-visible, .m-town-in:focus-visible, .m-town-basket:focus-visible, .m-town-tool:focus-visible { outline:3px solid var(--q-primary); outline-offset:1px; }
+
+/* the way into the room behind its door */
+.m-town-in { display:grid; place-items:center; align-self:stretch; width:28px; border-left:1px solid var(--m-town-line); border-radius:0 7px 7px 0; color:var(--m-town-ink); text-decoration:none !important; }
+.m-town-in:hover { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
 
 /* a closed house is quiet: no card, its shutters closed; asked for, it says what it is */
 .m-town-house.is-shut { border-color:transparent; background:none; box-shadow:none; }

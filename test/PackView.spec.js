@@ -1,5 +1,6 @@
 // The packing plan (docs/Viewers.md): what the packer may answer, held to its rules on boxes and pieces made by chance from fixed
-// seeds; what the plan says of a shipment, for each of its answers; and Warehouse's Pack, which shows it in words in every output.
+// seeds; what the plan says of a shipment, for each of its answers; and Warehouse's Pack, which shows it in words beside the
+// picture. How a viewer's words are drawn in the terminal is BoxView's.
 const {asUser, page} = ec.resource.script("component://mr-boss/test/Warehouse/WarehouseSpecLib.js")
 const {pack, never, volumeOf} = ec.resource.script("component://mr-three/service/ironstone/three/Packer.js")
 
@@ -572,23 +573,18 @@ feature("each step says where its piece goes and how it lies, and the plan stays
     }
 })
 
-feature("Warehouse's Pack has the plan in the browser and in the terminal, with the picture's view as plain text", {
+feature("Warehouse's Pack has the plan in words, with the picture's view as plain text", {
     when() {
-        const shown = (mode, more) =>
-            asUser("warehouse.pack", () => page("Shipping/Pack", {shipmentId: "BOSS_WH_SHIP_BOXES", ...more}, mode))
-        // the browser's with the box chosen that the terminal's comes to by itself
-        return {qvt: shown("qvt", {packIn: "box.BOSS_WH_BOX_M"}), tui: shown("tui")}
+        const asked = {shipmentId: "BOSS_WH_SHIP_BOXES", packIn: "box.BOSS_WH_BOX_M"}
+        return asUser("warehouse.pack", () => page("Shipping/Pack", asked, "qvt"))
     },
-    then({qvt, tui}) {
-        for (const [mode, {errors, output}] of Object.entries({qvt, tui})) {
-            assert.deepEqual(errors, [], mode)
-            for (const text of ["Arrangement found: Medium carton holds everything left to pack.", "On the bottom, back left"])
-                assert.ok(output.includes(text), mode + " lacks: " + text)
-        }
-        const [, attribute] = qvt.output.match(/<m-three-view\s+view="([^"]*)" height="360px"><\/m-three-view>/)
+    then({errors, output}) {
+        assert.deepEqual(errors, [])
+        for (const text of ["Arrangement found: Medium carton holds everything left to pack.", "On the bottom, back left"])
+            assert.ok(output.includes(text), "it lacks: " + text)
+        const [, attribute] = output.match(/<m-three-view\s+view="([^"]*)" height="360px"><\/m-three-view>/)
         assert.doesNotMatch(attribute, /[<{]/, "a record's text could be markup or an expression")
         const view = JSON.parse(attribute.replaceAll("&quot;", '"').replaceAll("&#123;", "{").replaceAll("&amp;", "&"))
         assert.deepEqual([view.preset, view.items.length, view.box.size], ["packing", 8, [0.4064, 0.3048, 0.254]])
-        !tui.output.includes("m-three-view")
     }
 })

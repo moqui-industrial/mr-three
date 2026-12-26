@@ -34,6 +34,16 @@
         UNDECIDED = /^\/q?apps\/village\/?$/,
         PAGE = ".m-layout-page",
         FIELD = "input, textarea, select, [contenteditable]"
+    // the house whose room the town's address names, or ""
+    const roomIn = url => {
+        const room =
+            new URLSearchParams(
+                String(url || "")
+                    .split("#")[0]
+                    .split("?")[1] || ""
+            ).get("room") || ""
+        return /^[a-z][\w-]*$/.test(room) ? room : ""
+    }
     const keyOf = name => (typeof moqui.scopedKey === "function" ? moqui.scopedKey(name) : name)
     const KEY = keyOf("three.village"),
         LEVEL = keyOf("three.level"),
@@ -42,6 +52,7 @@
     const vm = () => moqui.webrootVue
     const linkBase = () => (vm() ? vm().linkBasePath : "/qapps")
     const page = () => doc.querySelector(PAGE)
+    const here = () => (vm() && vm().currentLinkUrl) || root.location.pathname + root.location.search
     const phone = root.matchMedia("(max-width: 599.98px)")
     // the place in the town, for this tab and its user: who signs in next in the tab begins as in any other
     const userId = () => (vm() && vm().userId) || ""
@@ -143,6 +154,8 @@
         // whether a screen is framed over the town, and which
         framed: false,
         path: "",
+        // the house whose room the person is in, by the town's address: a screen that opens over the room leaves them there
+        room: "",
         store,
         listeners: new Set(),
         changed() {
@@ -156,6 +169,7 @@
         },
         isTown: url => TOWN.test(String(url || "").split(/[?#]/)[0]),
         townUrl: () => linkBase() + "/village/Town",
+        roomUrl: house => three.townUrl() + (house ? "?room=" + encodeURIComponent(house) : ""),
         mapUrl: () => linkBase() + "/village/Map",
 
         /** The level of detail chosen for this device, high, medium or low, or "" where it is measured. */
@@ -195,7 +209,7 @@
                     three.refused = false
                     store.write({on: true})
                     three.loading = null
-                    three.sync((vm() && vm().currentLinkUrl) || root.location.pathname)
+                    three.sync(here())
                     three.changed()
                     return village
                 })
@@ -226,7 +240,8 @@
         /** away: also from the town's own page, to the list of the apps. */
         leave(away = false) {
             const wasTown = three.isTown(three.path)
-            store.write({on: false})
+            store.write({on: false, room: ""})
+            three.room = ""
             release()
             if (three.village) three.village.close()
             three.village = null
@@ -241,6 +256,10 @@
             const isOther = path !== three.path,
                 wasTown = three.isTown(three.path)
             three.path = path
+            if (isTown) {
+                three.room = roomIn(url)
+                store.write({room: three.room})
+            }
             if (isOther) typed = new Set()
             // not entered, or left before it was there
             if (!isTown && !three.village && !store.read().on) {
@@ -254,7 +273,7 @@
             if (isOther && page()) page().scrollTop = 0
             root.dispatchEvent(new Event("resize"))
             if (three.village) {
-                three.village.at(path, isTown)
+                three.village.at(path, isTown, three.room)
                 if (!isTown && wasTown) focusPage(path)
             } else if (isTown) three.enter()
             else enterSoon()
@@ -264,7 +283,20 @@
             if (vm()) vm().setUrl(linkBase() + "/" + app)
         },
         closeScreen() {
-            if (vm()) vm().setUrl(three.townUrl())
+            if (vm()) vm().setUrl(three.roomUrl(three.room))
+        },
+        goIn(house) {
+            if (vm()) vm().setUrl(three.roomUrl(house))
+        },
+        /** Out of the room. replace: the address of the room is not one to come back to. */
+        goOut({replace = false} = {}) {
+            if (!replace || !three.isTown(three.path)) {
+                if (three.isTown(three.path) && vm()) vm().setUrl(three.townUrl())
+                else store.write({room: (three.room = "")})
+                return
+            }
+            root.history.replaceState(root.history.state, "", three.townUrl())
+            if (vm()) vm().setUrl(three.townUrl(), null, null, false)
         },
         /** Esc or Back over an open screen. Nothing happens in a field that was typed in, and what was typed elsewhere is asked about. */
         back() {
@@ -282,7 +314,7 @@
         if (three.framed)
             vm()
                 .$q.dialog({
-                    title: t("Back to the town?"),
+                    title: three.room ? t("Back to the room?") : t("Back to the town?"),
                     message: t("What you typed here is not saved."),
                     ok: {label: t("Leave"), noCaps: true, unelevated: true},
                     cancel: {label: t("Stay"), noCaps: true, flat: true}
@@ -361,6 +393,7 @@
         }
         if (moqui.beforeLogoutHooks) moqui.beforeLogoutHooks.add(() => store.forget())
         shell.addUrlListener(url => three.sync(url))
-        three.sync(shell.currentLinkUrl || root.location.pathname)
+        three.room = store.read().room || ""
+        three.sync(here())
     })()
 })(globalThis)

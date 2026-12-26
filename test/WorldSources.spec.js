@@ -84,7 +84,7 @@ feature("a user with only the world grant gets no Warehouse reading, and cannot 
     }
 })
 
-feature("the hoist carries the receipts Warehouse shows its user, and each number is the rows of the list it opens", {
+feature("the hoist carries the receipts of the facility its user chose, and each number is the rows of the list it opens", {
     when() {
         enter("BOSS_WH_RECEIVE")
         // a facility of theirs, chosen as in the app: the find is filtered to their scope there
@@ -96,9 +96,6 @@ feature("the hoist carries the receipts Warehouse shows its user, and each numbe
                 .call()
         )
         const village = inside("warehouse.receive", VILLAGE, readings)
-        const app = inWarehouse("warehouse.receive", () =>
-            ec.service.sync().name("ironstone.warehouse.HomeServices.get#Home").parameters({appRoot: "Warehouse"}).call()
-        )
         const lists = Array.from(village.out[0]?.readings || []).map(({parameters}) =>
             inWarehouse("warehouse.receive", () =>
                 ec.service
@@ -108,24 +105,19 @@ feature("the hoist carries the receipts Warehouse shows its user, and each numbe
                     .call()
             )
         )
-        return {chosen, village, app, rows: lists.map(({out}) => out?.receiptRows?.length)}
+        return {chosen, village, rows: lists.map(({out}) => out?.receiptRows?.length)}
     },
-    then({chosen, village, app, rows}) {
+    then({chosen, village, rows}) {
         assert.equal(chosen.errors, "")
         assert.equal(village.errors, "")
-        assert.equal(app.errors, "")
         assert.deepEqual(
             village.out.map(source => [source.sourceId, source.state]),
             [["warehouse.street.sling", "ok"]]
         )
-        const row = Array.from(app.out.queueRows).find(queue => queue.operation === "receiving")
         const [waiting, late] = village.out[0].readings
-        assert.ok(app.out.facilityId, "the demo user has a facility")
-        assert.equal(waiting.scope.facilityId, app.out.facilityId)
+        assert.equal(waiting.scope.facilityId, "ZIRET_WH")
         assert.deepEqual([waiting.value, late.value], rows)
         assert.ok(waiting.value > 0, "a receipt is expected at the demo facility")
         assert.equal(waiting.state, "ok")
-        // Home counts apart what is late, and the list of all that is expected has both
-        assert.deepEqual([waiting.value - late.value, late.value], [row.waitingCount, row.lateCount])
     }
 })

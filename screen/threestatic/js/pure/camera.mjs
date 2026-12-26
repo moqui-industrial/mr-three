@@ -22,6 +22,12 @@ export const CURVE = [
     [45, 40],
     [160, 60]
 ]
+/** The same in a room, whose walls are low and which one looks into from above: about 50 degrees where the whole of it is seen. */
+export const INDOORS = [
+    [6, 34],
+    [14, 48],
+    [45, 56]
+]
 export const NEAR = CURVE[0][0]
 /** Where a wall is behind it, the camera comes nearer than anybody can zoom. */
 export const NEAREST = 4
@@ -30,25 +36,26 @@ export const FIELD_OF_VIEW = 50
 
 const RAD = Math.PI / 180
 
-export function clampDistance(distance) {
-    return Math.min(FAR, Math.max(NEAR, Number.isFinite(distance) ? distance : 24))
+/** A distance the camera may have on a curve, which ends where nobody zooms any farther. */
+export function clampDistance(distance, curve = CURVE) {
+    return Math.min(curve[curve.length - 1][0], Math.max(curve[0][0], Number.isFinite(distance) ? distance : 24))
 }
 
-export function pitchOf(distance) {
-    const at = clampDistance(distance)
+export function pitchOf(distance, curve = CURVE) {
+    const at = clampDistance(distance, curve)
     let index = 1
-    while (index < CURVE.length - 1 && at > CURVE[index][0]) index++
-    const [d0, p0] = CURVE[index - 1],
-        [d1, p1] = CURVE[index]
+    while (index < curve.length - 1 && at > curve[index][0]) index++
+    const [d0, p0] = curve[index - 1],
+        [d1, p1] = curve[index]
     const part = (Math.log(at) - Math.log(d0)) / (Math.log(d1) - Math.log(d0))
     return p0 + (p1 - p0) * part
 }
 
 /** Where the camera stands and what it looks at, for a person at target. The point looked at rises above the head when the
  *  camera is close, which leaves the figure in the lower third and the roofs and the ridge above it. */
-export function cameraOf({target, distance, yaw}) {
+export function cameraOf({target, distance, yaw, curve}) {
     const far = Math.min(FAR, Math.max(NEAREST, distance)),
-        down = pitchOf(far) * RAD
+        down = pitchOf(far, curve) * RAD
     const lift = Math.min(far / 2, 1.2 + 1.8 * Math.max(0, 1 - (far - NEAR) / 40))
     const flat = Math.cos(down) * far
     return {
@@ -143,6 +150,92 @@ export function partOf(view, blocks, {kept = 1, calm = false} = {}) {
     return best
 }
 
+// ---- a room, which is seen whole ----
+
+/** How high what stands in a room is, for the view that has all of it, how far its middle is from the walls, and how thick these are. */
+const HIGH = 1.7,
+    INSIDE = 0.6,
+    THICK = 0.3
+
+/** The view that has a room, `extent` {min, max} on the ground, in the window whole: {distance, back, isClear}, `back` being how far before
+ *  the room's middle, toward the camera, the camera looks. `fov` in degrees, up and down, `aspect` the window's, and `clear` {top, bottom, side}:
+ *  the parts of its height and width at its edges that something lies over. Something lies over its upper right `corner` too, [wide, high] in the
+ *  same parts: the room is lower where that clears what stands along its walls (`isClear`). The picture is then moved to the left by `aside`, a part of
+ *  the width. */
+export function fitOf({min, max}, {fov, aspect, yaw = 0, clear = {}, corner = null, aside = 0, curve = INDOORS}) {
+    const {top = 0, bottom = 0, side = 0} = clear,
+        half = Math.tan((fov * RAD) / 2),
+        [least, most] = [2 * bottom - 1, 1 - 2 * top],
+        corners = [min[0] - THICK, max[0] + THICK].flatMap(x =>
+            [min[1] - THICK, max[1] + THICK].flatMap(z => [0, HIGH].map(y => [x, y, z]))
+        )
+    // where points of the room are in the window, from -1 to 1 each way
+    const pixelsOf = (points, distance, back) => {
+        const target = [(min[0] + max[0]) / 2 + Math.sin(yaw) * back, 0, (min[1] + max[1]) / 2 + Math.cos(yaw) * back],
+            {position, look} = cameraOf({target, distance, yaw, curve}),
+            way = look.map((value, axis) => value - position[axis]),
+            long = Math.hypot(...way),
+            [fx, fy, fz] = way.map(value => value / long),
+            flat = Math.hypot(fx, fz),
+            [rx, rz] = [-fz / flat, fx / flat],
+            up = [-rz * fy, flat, rx * fy]
+        return points.map(point => {
+            const [x, y, z] = point.map((value, axis) => value - position[axis]),
+                deep = Math.max(0.1, x * fx + y * fy + z * fz) * half
+            return [(x * rx + z * rz) / deep / aspect, (x * up[0] + y * up[1] + z * up[2]) / deep]
+        })
+    }
+    const seen = (distance, back) => {
+        const spots = pixelsOf(corners, distance, back)
+        return {wide: Math.max(...spots.map(([x]) => Math.abs(x))), low: Math.min(...spots.map(([, y]) => y)), high: Math.max(...spots.map(([, y]) => y))} // prettier-ignore
+    }
+    const backWhere = isLow => {
+        let [low, high] = [-10, 10]
+        for (let step = 0; step < 14; step++) {
+            const back = (low + high) / 2
+            isLow(back) ? (low = back) : (high = back)
+        }
+        return (low + high) / 2
+    }
+    // as much is left over it as under it
+    const backAt = distance =>
+        backWhere(back => {
+            const {low, high} = seen(distance, back)
+            return most - high > low - least
+        })
+    let [near, far] = [curve[0][0], curve[curve.length - 1][0]]
+    const widest = 1 - 2 * (side + aside)
+    for (let step = 0; step < 10; step++) {
+        const distance = (near + far) / 2,
+            {wide, low, high} = seen(distance, backAt(distance))
+        wide <= widest && low >= least && high <= most ? (far = distance) : (near = distance)
+    }
+    const middle = backAt(far)
+    if (!corner) return {distance: far, back: middle, isClear: true}
+    const lowest = backWhere(back => seen(far, back).low < least),
+        along = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
+        [low, high] = [min.map(value => value + INSIDE), max.map(value => value - INSIDE)],
+        walls = along.flatMap(part => {
+            const [x, z] = low.map((value, axis) => value + (high[axis] - value) * part)
+            return [[x, HIGH, low[1]], [x, HIGH, high[1]], [low[0], HIGH, z], [high[0], HIGH, z]] // prettier-ignore
+        }),
+        isClear = back =>
+            pixelsOf(walls, far, back).every(([x, y]) => x - 2 * aside < 1 - 2 * corner[0] || y < 1 - 2 * corner[1]),
+        found = along.map(part => middle + (Math.min(middle, lowest) - middle) * part).find(isClear),
+        back = found ?? middle
+    // lower it is nearer, and so a little wider
+    let distance = far
+    while (seen(distance, back).wide > widest && distance < curve[curve.length - 1][0]) distance *= 1.01
+    return {distance, back, isClear: found !== undefined}
+}
+
+/** What the camera looks at in a room: the middle of the view `fit` has of all of it, and the person the nearer it comes. */
+export function aimOf({min, max}, [x, z], {distance, yaw}, fit) {
+    const whole = Math.min(1, Math.max(0, (distance / fit.distance - 0.55) / 0.4)),
+        to = (value, axis, way) => value + ((min[axis] + max[axis]) / 2 + way * fit.back - value) * whole
+    return [to(x, 0, Math.sin(yaw)), 0, to(z, 1, Math.cos(yaw))]
+}
+
 /** The next yaw of the 45 degree steps in a direction (1 or -1), from wherever a drag left the view. */
 export function stepYaw(yaw, direction) {
     const step = Math.PI / 4
@@ -197,6 +290,9 @@ export class Rig {
         this.part = 1
         this.glides = {distance: new Glide(24), yaw: new Glide(0), parted: new Glide(1), climb: new Glide(0)}
         this.lag = 0
+        // how steeply it looks down here, and where the person is when it does not look at them
+        this.curve = CURVE
+        this.person = null
         this.isCut = true
         // turned and zoomed by a hand on it, which it follows at once, or by a step, which it takes its time for
         this.byHand = false
@@ -224,9 +320,11 @@ export class Rig {
         now.distance = glide("distance", goal.distance, byHand ? 0.1 : 0.3, {near: 0.01})
         now.yaw = glide("yaw", goal.yaw, byHand ? 0.08 : 0.42, {most: byHand ? Infinity : 2.4 / (1 + this.lag), near: 0.0005})
         const near = this.around()
-        this.part = partOf(now, near, {kept: isCut ? 1 : this.part, calm})
+        const {curve, person} = this
+        // a room is looked into from above, and nothing there is high enough to come nearer for
+        this.part = person ? 1 : partOf({...now, curve}, near, {kept: isCut ? 1 : this.part, calm})
         const parted = glide("parted", this.part, 0.5)
-        const {position, look} = cameraOf({...now, distance: partly(now.distance, parted)})
+        const {position, look} = cameraOf({...now, curve, distance: partly(now.distance, parted)})
         const climbAt = ([x, y, z]) => Math.max(0, heightOver(x, z, near) - y),
             climb = climbAt(position)
         // it begins to rise before it comes to a wall: where it is going to in the next moment, and on its way round
@@ -236,7 +334,12 @@ export class Rig {
                   climb,
                   ...[0.25, 0.5, 0.75, 1].map(part => {
                       const target = now.target.map((value, at) => value + ((value - from[at]) / seconds) * part * 0.7),
-                          view = {target, distance: partly(now.distance, parted), yaw: now.yaw + (goal.yaw - now.yaw) * part}
+                          view = {
+                              target,
+                              curve,
+                              distance: partly(now.distance, parted),
+                              yaw: now.yaw + (goal.yaw - now.yaw) * part
+                          }
                       return climbAt(cameraOf(view).position)
                   })
               )
@@ -277,7 +380,7 @@ export class Rig {
     }
     /** What hides the one it follows, by its ids. One that is faded stays so until it is well out of the way. */
     fades(blocks) {
-        const {target} = this.now,
+        const target = this.person || this.now.target,
             named = blocks.filter(({id}) => id),
             ids = new Set(between(this.position, target, named).map(({id}) => id))
         const held = named.filter(({id}) => !ids.has(id) && this.faded.includes(id))

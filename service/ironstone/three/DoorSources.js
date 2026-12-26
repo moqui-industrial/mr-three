@@ -17,14 +17,8 @@ along with this software (see the LICENSE.md file). If not, see
 // DoorSources.xml.
 
 // hemp: mr-three:outline/TownDirectory
-const {
-    checkedCall: call,
-    checkedProbe: probe,
-    uncheckedCall,
-    find,
-    nowMillis,
-    reasonCode
-} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const {checkedCall: call, checkedProbe: probe} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const kept = ec.resource.script("component://mr-three/service/ironstone/three/Kept.js")
 const L = text => ec.l10n.localize(text)
 const may = permission => ec.user.hasPermission(permission)
 const myPartyId = () => ec.user.userAccount?.partyId || null
@@ -58,14 +52,15 @@ const notices = (key, screen, topicList, mine = () => true) => ({
 const inFacility = (key, label, screen, service, field, asked) => ({
     ofFacility: true,
     parcels: [{key, label, screen}],
-    find({facilityId}) {
-        const facility = facilityId ? theirFacility(facilityId) : chosenFacility()
+    find(p) {
+        const facility = facilityOf(p)
         if (!facility) return [{value: null, note: L("Choose a facility"), screen: "Warehouse/Home"}]
         const parameters = {...asked(), facilityId: facility.id}
         return [{value: probe(service, {...parameters, pageSize: 1})[field], parameters, note: facility.name}]
     }
 })
 const WAREHOUSE = "ironstone.warehouse.AccessServices."
+const facilityOf = ({facilityId} = {}) => (facilityId ? theirFacility(facilityId) : chosenFacility())
 function chosenFacility() {
     const {facilityId: id, facilityName: name} = call(WAREHOUSE + "get#SharedContext", {appRoot: "Warehouse"})
     return id ? {id, name} : null
@@ -76,6 +71,16 @@ function theirFacility(facilityId) {
     const asked = {appRoot: "Warehouse", choice: "facilities", selected: facilityId}
     const found = Array.from(call(WAREHOUSE + "get#Choices", asked).options || []).find(({value}) => value === facilityId)
     return found ? {id: found.value, name: found.label} : null
+}
+
+// The person's organization in Accounting: the one asked for when it is theirs, else the active one, else their only one
+function organizationOf({organizationPartyId} = {}, {activeOrg, userOrgList} = {}) {
+    const shared = call("ironstone.accounting.AccessServices.get#SharedContext"),
+        ids = Array.from(shared.organizationPartyIds || []),
+        chosen = shared.activeOrganizationPartyId || (ids.length === 1 ? ids[0] : null),
+        id = organizationPartyId ? ids.find(each => each === organizationPartyId) : chosen
+    const row = [activeOrg, ...Array.from(userOrgList || [])].find(each => each?.partyId === id)
+    return id ? {id, name: row?.organizationName} : null
 }
 
 /** By name, what a source has:
@@ -142,16 +147,13 @@ const sources = {
     },
     "accounting.door.bills": {
         parcels: [{key: "accounting.bills.review", label: "Bills awaiting approval", screen: "Accounting/Payables/Bills"}],
-        find(p, {activeOrg, userOrgList}) {
+        find(p, organizations) {
             if (!may("INVOICE_APPROVE")) return []
-            const shared = call("ironstone.accounting.AccessServices.get#SharedContext"),
-                ids = Array.from(shared.organizationPartyIds || []),
-                organizationPartyId = shared.activeOrganizationPartyId || (ids.length === 1 ? ids[0] : null)
-            if (!organizationPartyId) return [{value: null, note: L("Choose an organization")}]
-            const asked = {organizationPartyId, queue: "review"}
+            const organization = organizationOf(p, organizations)
+            if (!organization) return [{value: null, note: L("Choose an organization")}]
+            const asked = {organizationPartyId: organization.id, queue: "review"}
             const found = probe("mantle.account.InvoiceServices.find#Payables", {...asked, pageSize: 1})
-            const organization = [activeOrg, ...Array.from(userOrgList || [])].find(row => row?.partyId === organizationPartyId)
-            return [{value: found.recordsCount, parameters: asked, note: organization?.organizationName}]
+            return [{value: found.recordsCount, parameters: asked, note: organization.name}]
         }
     },
     "sales.door.opportunities": {
@@ -375,8 +377,6 @@ const isOpen = name =>
         ({sourceId}) => sourceId === name
     )
 
-const now = () => new Date(nowMillis()).toISOString()
-
 /** A parcel's reading; found is its value, parameters and note, or null for one that was not read. */
 const readingOf = ({key, label, note, screen}, found, asOf) => ({
     key,
@@ -391,61 +391,16 @@ const readingOf = ({key, label, note, screen}, found, asOf) => ({
     parameters: found?.parameters || {}
 })
 
-function count(source, p) {
-    const asOf = now(),
-        // what every root of the suite does first: the organizations and facilities the filters of its grants read
-        organizations = call("mantle.party.PartyServices.setup#UserOrganizationInfo")
-    let found
-    try {
-        found = source.find(p, organizations)
-    } catch (error) {
-        // a list that opens and then refuses the person holds nothing for them; anything else is a source that failed
-        if (ec.message.errorClass(error) !== "unauthorized" && !/_DENIED$/.test(reasonCode(error) || "")) throw error
-        found = []
-    }
-    return source.parcels.flatMap((parcel, at) => (found[at] ? [readingOf(parcel, found[at], asOf)] : []))
-}
-
-/** What an answer is kept by: the person, what they see (their organizations, the facility, the language, the zone a day begins in)
- *  and what they may do (their groups and the permissions these have), so an answer ends with a right it was counted by. What else
- *  changes a list, as a row of it does, shows when the answer's seconds are over. Null for an answer that is not kept: one the shell
- *  tells of, and any in a session that may do less than the person (an agent's, an access token's). */
-function keyOf(name, {facilityId} = {}) {
-    const {pushed, ofFacility} = sources[name],
-        {userId, agentAtWork, loginKeyKind, locale, timeZone} = ec.user
-    if (pushed || agentAtWork || loginKeyKind === "token") return null
-    const organizations = uncheckedCall("mantle.party.PartyServices.get#PartyOrganizationInfo"),
-        groupIds = Array.from(ec.user.getUserGroupIdSet() || []).sort(),
-        granted = find("moqui.security.UserGroupPermission").condition("userGroupId", "in", groupIds).useCache(true).list()
-    return ec.resource.digestText(
-        JSON.stringify([
-            name,
-            userId,
-            organizations.activeOrgId,
-            Array.from(organizations.userOrgIds || []).sort(),
-            ofFacility ? facilityId || ec.user.getPreference("FacilityActive") : null,
-            String(locale),
-            String(timeZone),
-            groupIds,
-            Array.from(granted.filterByDate("fromDate", "thruDate", null), row => row.userPermissionId).sort()
-        ])
-    )
-}
+/** What an answer of a source is kept by (Kept.js). */
+const keyOf = (name, p) => kept.keyOf(name, sources[name], p)
 
 /** The readings of a source for the user, counted or as they were kept, and after how many seconds to ask again. */
-function read(name, p) {
-    const source = sources[name],
-        refreshSeconds = source.seconds || 60,
-        key = keyOf(name, p),
-        kept = ec.cache.getCache("mr-three.doors"),
-        known = key && kept.get(key)
-    if (known && known.until > nowMillis()) return {readings: known.readings, refreshSeconds}
-    const readings = count(source, p)
-    if (key) kept.put(key, {until: nowMillis() + refreshSeconds * 1000, readings})
-    return {readings, refreshSeconds}
-}
+const read = (name, p) =>
+    kept.read(name, sources[name], p, (found, asOf) => ({
+        readings: sources[name].parcels.flatMap((parcel, at) => (found?.[at] ? [readingOf(parcel, found[at], asOf)] : []))
+    }))
 
 /** The readings of a source that failed; none for a name that is not a source of this file. */
-const failed = name => (sources[name]?.parcels || []).map(parcel => readingOf(parcel, null, now()))
+const failed = name => (sources[name]?.parcels || []).map(parcel => readingOf(parcel, null, kept.now()))
 
-;({read, failed, keyOf})
+;({read, failed, keyOf, facilityOf, organizationOf})

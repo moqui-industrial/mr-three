@@ -4,5 +4,11 @@
         <world-source name="projects.door.items" service="ironstone.three.DoorSources.get#ProjectsItems" screen="Projects/WorkItems/List" sequence="10"/>
         <world-source name="projects.door.reviews" service="ironstone.three.DoorSources.get#ProjectsReviews" screen="Projects/Code/MergeRequests" sequence="20"/>
         <world-source name="projects.door.weeks" service="ironstone.three.DoorSources.get#ProjectsWeeks" screen="Projects/Time/Timesheets" sequence="30"/>
+        <world-source name="projects.room.items" service="ironstone.three.RoomSources.get#ProjectsItems" screen="Projects/WorkItems/List" sequence="110"/>
+        <world-source name="projects.room.reviews" service="ironstone.three.RoomSources.get#ProjectsReviews" screen="Projects/Code/MergeRequests" sequence="120"/>
+        <world-source name="projects.room.time" service="ironstone.three.RoomSources.get#ProjectsTime" screen="Projects/Time/MyTime" sequence="130"/>
+        <world-source name="projects.room.weeks" service="ironstone.three.RoomSources.get#ProjectsWeeks" screen="Projects/Time/Timesheets" sequence="140"/>
+        <world-source name="projects.room.risk" service="ironstone.three.RoomSources.get#ProjectsRisk" screen="Projects/Projects/List" sequence="150"/>
+        <world-source name="projects.room.milestones" service="ironstone.three.RoomSources.get#ProjectsMilestones" screen="Projects/Projects/Roadmap" sequence="160"/>
     </shell-providers>
 </screen-extend>

@@ -47,6 +47,7 @@ const ask = (path, parameters = {}, method = null) =>
 function answers() {
     const all = ["Map", "Directory", "Settings", "Town", "Viewers", "Map/town", "Map/baskets", "Town/readings"]
         .map(path => ask(path))
+        .concat(["Room", "Town/room", "Town/state"].map(path => ask(path, {house: "counting"})))
         .concat(
             ask("Settings/saveNames", {townNames: "app"}, "post"),
             ask("Settings/saveTown", {townHud: "off"}, "post"),
@@ -65,10 +66,11 @@ function served() {
     const artifacts = ec.artifactExecution
     artifacts.push(VILLAGE, "AT_XML_SCREEN", "AUTHZA_VIEW", true)
     try {
-        return ["get#Readings", "get#Baskets"].map(name => {
+        return ["get#Readings", "get#Baskets", "get#SpaceState"].map(name => {
             ec.service
                 .sync()
                 .name("ironstone.three.SpaceServices." + name)
+                .parameters({room: "counting"})
                 .call()
             const said = ec.message.getErrorsString()
             ec.message.clearErrors()
@@ -122,7 +124,7 @@ feature("a user without the grant finds no village: no tile, no script and no an
         page.includes("/threestatic/js/three-view.js")
         page.includes('"world":false')
         !page.includes("three-boot.js")
-        assert.deepEqual(answers, {refused: 11, others: 0})
+        assert.deepEqual(answers, {refused: 14, others: 0})
     }
 })
 
@@ -150,22 +152,28 @@ feature("staff with the grant enter; someone from outside or of no organization 
     then({staff, external, marked, alone, unmarked}) {
         assert.deepEqual(staff, {menu: true, town: true})
         const no = "You may not enter the village"
-        assert.deepEqual(external, {menu: false, answers: {refused: 11, others: 0}, served: [no, no]})
+        assert.deepEqual(external, {menu: false, answers: {refused: 14, others: 0}, served: [no, no, no]})
         assert.deepEqual(marked, [false, false])
         unmarked == true
-        assert.deepEqual(alone, {menu: false, answers: {refused: 11, others: 0}})
+        assert.deepEqual(alone, {menu: false, answers: {refused: 14, others: 0}})
     }
 })
 
 feature("a house is open, shuttered or a garden as its app is to the user, and a shut one says nothing more", {
     when() {
         // a value that is not one of the two hides as well
-        const {shown, hidden} = as(STAFF, () => ({shown: townOf(), hidden: withConf("three@locked-doors", "hidden", townOf)}))
+        const {shown, hidden, room} = as(STAFF, () => ({
+            shown: townOf(),
+            ...withConf("three@locked-doors", "hidden", () => ({
+                hidden: townOf(),
+                room: ask("Town/room", {house: "counting"}).output
+            }))
+        }))
         const of = (view, id) => view.houses.find(house => house.id === id)
         const lot = hidden.layout.houses.find(({id}) => id === "counting")
-        return {shown, of, hidden, lot}
+        return {shown, of, hidden, lot, room}
     },
-    then({shown, of, hidden, lot}) {
+    then({shown, of, hidden, lot, room}) {
         assert.deepEqual(of(shown, "barn"), {
             id: "barn",
             number: 12,
@@ -173,7 +181,8 @@ feature("a house is open, shuttered or a garden as its app is to the user, and a
             district: "water",
             door: "open",
             appTitle: "Warehouse",
-            path: "Warehouse"
+            path: "Warehouse",
+            room: "whole"
         })
         // nothing of why it is shut or who could open it: these fields and no other
         assert.deepEqual(of(shown, "counting"), {
@@ -182,7 +191,8 @@ feature("a house is open, shuttered or a garden as its app is to the user, and a
             title: "Counting house",
             district: "square",
             door: "shuttered",
-            appTitle: "Accounting"
+            appTitle: "Accounting",
+            room: "front"
         })
         assert.deepEqual(of(shown, "gatehouse"), {
             id: "gatehouse",
@@ -192,6 +202,8 @@ feature("a house is open, shuttered or a garden as its app is to the user, and a
             door: "none"
         })
         assert.deepEqual(of(hidden, "counting"), {id: "counting", number: 6, district: "square", door: "garden"})
+        // nor has a garden a room, not even its front
+        room.includes("There is no room here")
         of(hidden, "barn").door == "open"
         // nor does the plan sent with it say what could have stood there
         !["title", "app", "emblem", "landmark", "build"].some(name => name in lot)
@@ -309,7 +321,7 @@ feature(
                 save("saveStart", {})
                 const back = preference("SHELL_START_APP")
                 const before = town.choices()
-                errors.push(save("saveTown", {townHud: "minimal", townStill: "Y", townTurns: "Y"}))
+                errors.push(save("saveTown", {townHud: "minimal", townStill: "Y", townTurns: "Y", townDoor: "room"}))
                 // the browser may write any text here; one that is no choice is as none
                 ec.user.setPreference("THREE_VIEW", "../Admin")
                 const chosen = [before, town.choices()]
@@ -331,15 +343,15 @@ feature(
             assert.deepEqual(here, ["village", "compact", "trade"])
             back == ""
             assert.deepEqual(chosen, [
-                {view: "map", hud: "full", still: false, walk: false, turns: false},
-                {view: "map", hud: "minimal", still: true, walk: false, turns: true}
+                {view: "map", hud: "full", still: false, walk: false, turns: false, door: "app"},
+                {view: "map", hud: "minimal", still: true, walk: false, turns: true, door: "room"}
             ])
             assert.deepEqual(opened, ["Map", "Town"])
             other == "Commons"
             assert.deepEqual(refused, [1, 1])
         },
         cleanup() {
-            const names = ["SHELL_START_APP", "SHELL_DENSITY", "NAMES", "VIEW", "HUD", "STILL", "WALK", "MAP_ROTATE"]
+            const names = ["SHELL_START_APP", "SHELL_DENSITY", "NAMES", "VIEW", "HUD", "STILL", "WALK", "MAP_ROTATE", "DOOR"]
             as(STAFF, () => names.forEach(name => ec.user.setPreference(name.startsWith("SHELL") ? name : "THREE_" + name, null)))
         }
     }

@@ -9,15 +9,23 @@ const {FACILITY, call, inside, readBaskets, parcelsOf, count, store, accountOf, 
 /** A group that may do nothing yet. */
 const CLERKS = "THREE_SPEC_CLERKS"
 const doors = ec.resource.script("component://mr-three/service/ironstone/three/DoorSources.js")
-/** Each in the demo's groups and these: a picker of Retail who has a hand in more of it, a service agent who may ask for a purchase, an
- *  approver of bills who is HR and picks too, a clerk of bills, who approves none, and one who works in one of the stores only. */
+/** Each in the demo's groups and these: a picker of Retail who buys for it too, an approver of bills who is HR and picks too, a
+ *  clerk of bills, who approves none and may ask for a purchase, and one who works in one of the stores only. */
 const PEOPLE = {
-    "warehouse.pick": ["BOSS_WAREHOUSE_INSPECT", "BOSS_WAREHOUSE_COUNT", "BOSS_PURCHASING", "BOSS_PURCHASING_BUYER"],
-    "customerservice.agent": ["BOSS_PURCHASING", "BOSS_PURCHASING_REQUESTER"],
+    "warehouse.pick": ["BOSS_PURCHASING", "BOSS_PURCHASING_BUYER"],
     "finance.approve": ["BOSS_PEOPLE", "BOSS_PEOPLE_HR", "BOSS_WAREHOUSE", "BOSS_WAREHOUSE_PICK"],
-    "finance.ap": [CLERKS],
+    "finance.ap": [CLERKS, "BOSS_PURCHASING", "BOSS_PURCHASING_REQUESTER"],
     "commerce.storestaff": []
 }
+/** The parcels whose lists are counted here: one of each way a list is asked for, by a facility, an organization, the person's stores and
+ *  their own. */
+const COUNTED = [
+    "commons.tasks.overdue",
+    "comms.inbox.unread",
+    "warehouse.picks.mine",
+    "accounting.bills.review",
+    "commerce.orders.toApprove"
+]
 /** Let a party work in an organization. */
 const employ = (partyId, toPartyId) =>
     store("mantle.party.PartyRelationship", {
@@ -44,7 +52,7 @@ spec({
             productStoreId: "BOSS_COM_DIGITAL",
             statusId: "OrderPlaced"
         })
-        write("customerservice.agent")
+        write("finance.ap")
         // the last is not People's to list
         notify("finance.approve", "PeopleLeaveApproval", "PayrollRunApproval", "PurchaseOrderApproval")
     },
@@ -60,7 +68,10 @@ feature("a parcel's number is the rows of the list it opens, and each person has
         for (const username of Object.keys(PEOPLE)) {
             login(username)
             seen[username] = readBaskets(username === "finance.approve" ? "THREE_SPEC_NONE" : FACILITY)
-            count(counted, parcelsOf(seen[username]))
+            count(
+                counted,
+                parcelsOf(seen[username]).filter(({key}) => COUNTED.includes(key))
+            )
         }
         const basket = (username, name) => seen[username].find(({house}) => house === name)
         return {
@@ -74,11 +85,11 @@ feature("a parcel's number is the rows of the list it opens, and each person has
                         .sort()
                 ])
             ),
-            houses: seen["customerservice.agent"].map(({house}) => house).sort(),
+            houses: seen["finance.ap"].map(({house}) => house).sort(),
             clock: basket("warehouse.pick", "clockhouse"),
             picker: basket("warehouse.pick", "barn"),
             barn: basket("finance.approve", "barn"),
-            scales: basket("customerservice.agent", "scales")
+            scales: basket("finance.ap", "scales")
         }
     },
     then({counted, shown, houses, clock, picker, barn, scales}) {
@@ -86,31 +97,24 @@ feature("a parcel's number is the rows of the list it opens, and each person has
         // none of them has tasks, which is said too
         Object.entries(counted)
             .filter(([, {rows}]) => !rows)
-            .map(([key]) => key) == ["commons.tasks.overdue", "commons.tasks.today"]
+            .map(([key]) => key) == ["commons.tasks.overdue"]
+        Object.keys(counted).length == COUNTED.length
         clock.state == "zero"
         clock.count == 0
         clock.refreshSeconds == 60
         // beside everyone's tasks and Inbox. To source requests is a buyer's work and to approve bills an approver's, and
         // nothing says that there is more
-        shown["warehouse.pick"] ==
-            [
-                "purchasing.requests.mine",
-                "purchasing.requests.sourcing",
-                "warehouse.counts.mine",
-                "warehouse.inspections.mine",
-                "warehouse.picks.mine"
-            ]
-        shown["customerservice.agent"] == ["customerservice.cases.mine", "purchasing.requests.mine"]
+        shown["warehouse.pick"] == ["purchasing.requests.mine", "purchasing.requests.sourcing", "warehouse.picks.mine"]
         shown["finance.approve"] == ["accounting.bills.review", "people.approvals", "warehouse.picks.mine"]
-        shown["finance.ap"] == []
+        shown["finance.ap"] == ["purchasing.requests.mine"]
         shown["commerce.storestaff"] == ["commerce.orders.toApprove"]
-        houses == ["clockhouse", "mending", "postloft", "scales"]
+        houses == ["clockhouse", "postloft", "scales"]
         // of the two that wait, the one of their store
         counted["commerce.orders.toApprove"].value == 1
         counted["comms.inbox.unread"].value == 1
-        // a basket is the sum of its parcels, and is asked for again after its sources' own time
+        // a basket is asked for again after its sources' own time
         picker.state == "ok"
-        picker.count == 3
+        picker.count == 1
         picker.parcels[0].note == "Biziwork Retail Warehouse"
         scales.refreshSeconds == 300
         // a facility that is not theirs is none
@@ -232,7 +236,10 @@ feature(
 feature("a source that fails is said to have failed, by the names of its parcels, and the others answer", {
     when() {
         // the framework names a source that failed (call#Providers, failedParts), and tells nothing else of it
-        const answers = {"warehouse.door.picks": null, "warehouse.door.counts": [{key: "counts", state: "ok", value: 2}]},
+        const answers = {
+                "warehouse.door.picks": null,
+                "warehouse.door.counts": [2, 3].map(value => ({key: "counts", state: "ok", value}))
+            },
             services = {
                 "get#Providers": () => ({
                     providerList: Object.keys(answers).map(sourceId => ({sourceId, app: "Warehouse"}))
@@ -257,11 +264,13 @@ feature("a source that fails is said to have failed, by the names of its parcels
         return {baskets: baskets({}).map(({house, state, count, parcels}) => [house, state, count, parcels])}
     },
     then({baskets}) {
-        baskets.map(([house, state, count]) => [house, state, count]) == [["barn", "ok", 2]]
+        // the sum of those that were read
+        baskets.map(([house, state, count]) => [house, state, count]) == [["barn", "ok", 5]]
         baskets[0][3].map(({key, label, state, value}) => [key, label, state, value]) ==
             [
                 ["warehouse.picks.mine", "Picklists assigned to you", "failed", null],
-                ["counts", null, "ok", 2]
+                ["counts", null, "ok", 2],
+                ["counts", null, "ok", 3]
             ]
     }
 })

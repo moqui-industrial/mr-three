@@ -15,12 +15,16 @@
 // houses after each frame that is drawn. Which of them show and where is worked out in pure/places.mjs. A name that does not show is
 // still there for the keyboard and a screen reader, and shows as it is come to.
 import {crosses} from "./pure/camera.mjs"
-import {arrange, project} from "./pure/places.mjs"
+import {arrange, arrangeInside, project} from "./pure/places.mjs"
 
 /** How far the number of what waits stands out past the corner of its name (.m-three-card > .m-town-basket). */
 const OVER = {right: 18, top: 13}
 /** How far under the spot of its name something of a house has to be seen for the name to show, in metres. */
 const UNDER = 1.5
+/** The stem of a name that is over what it names: in its middle, and no longer than it is drawn. */
+const STILL = [0, 0]
+/** How high a person is, in metres. */
+const TALL = 1.8
 /** How far from the middle of a roof its name may stand, as a part of the house's width, where the middle is hidden. */
 const ASIDE = [0, 0.3, -0.3]
 
@@ -48,7 +52,7 @@ export class Labels {
             .map(({left, top, width, height}) => ({x: left - rect.left, y: top - rect.top, width, height}))
     }
     /** The names as the page has them, each {id, element, card (what is in it, which has its size whether it shows or not), at: [x, y, z] above its
-     *  house, and what arrange() goes by}. */
+     *  house, middle: that of what it names, in a room, and what arrange() goes by}. */
     set(items) {
         const before = new Set(this.items.map(({card}) => card))
         this.items = items
@@ -64,14 +68,15 @@ export class Labels {
         return this.sizes.get(card)
     }
     /** Puts the names over the town as the camera sees it. person: where the person is, here: the house they are at. asked: the name with
-     *  the focus or the pointer. houses: the stage's, which hide what is behind them; faded: those that are seen through. */
-    place(camera, {person, here, asked, most, houses = [], faded = []}) {
+     *  the focus or the pointer. houses: the stage's, which hide what is behind them; faded: those that are seen through. isWhole: a room, all of
+     *  which is before the camera, wherever the person is in it. finger: it is touched, and not pointed at. */
+    place(camera, {person, here, asked, most, houses = [], faded = [], isWhole = false, finger = false}) {
         const {width, height, left, top} = this.edge
         if (!width) return
         const window_ = {width: window.innerWidth, height: window.innerHeight},
             [view, projection] = [camera.matrixWorldInverse.elements, camera.projectionMatrix.elements]
         // what stands between the camera and the person has its name over the person's back: it is left out
-        const nearest = project([person[0], 1, person[1]], view, projection, window_).deep * 0.75
+        const nearest = isWhole ? 0.5 : project([person[0], 1, person[1]], view, projection, window_).deep * 0.75
         const {x: ex, y: ey, z: ez} = camera.position,
             // the window's right, in the town
             right = [view[0], view[8]],
@@ -89,20 +94,23 @@ export class Labels {
             }
             return null
         }
+        const pixelOf = spot => {
+            const {x, y} = project(spot, view, projection, window_)
+            return {x: x - left, y: y - top}
+        }
         const items = this.items.map(item => {
             const isAsked = item.id === asked,
                 {deep} = project(item.at, view, projection, window_),
                 // the house the person is at may be behind the camera, or between it and them when they turned round
                 isThere = isAsked ? deep > 0.5 : deep > (item.id === here ? 0.5 : nearest) && !faded.includes(item.id),
                 spot = isThere && spotOf(item),
-                before = isAsked ? isThere : !!spot,
-                {x, y} = project(spot || item.at, view, projection, window_)
+                before = isAsked ? isThere : !!spot
             return {
                 ...item,
                 ...this.sizeOf(item.card),
-                x: x - left,
-                y: y - top,
-                foot: project([item.at[0], 1.2, item.at[2]], view, projection, window_).y - top,
+                ...pixelOf(spot || item.at),
+                foot: pixelOf([item.at[0], 1.2, item.at[2]]).y,
+                body: isWhole && item.middle ? pixelOf(item.middle) : null,
                 before,
                 far: Math.hypot(item.goal[0] - person[0], item.goal[1] - person[1]),
                 over: item.marked ? OVER : undefined,
@@ -110,17 +118,34 @@ export class Labels {
                 asked: isAsked
             }
         })
-        const now = arrange(items, {width, height}, {covers: this.covers, most, was: this.was})
-        for (const {id, element} of this.items) {
-            const {form, x, y} = now[id],
+        const {covers, was} = this,
+            now = isWhole
+                ? arrangeInside(items, {width, height}, {covers, most, was, finger, person: this.figureAt(person, pixelOf)})
+                : arrange(items, {width, height}, {covers, most, was})
+        for (const item of this.items) {
+            const {id, element} = item,
+                {form, x, y, stem = STILL} = now[id],
                 last = this.was[id] || {}
             if (form !== "out" && (x !== last.x || y !== last.y || form !== last.form))
                 element.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
             if (form !== last.form) element.dataset.form = form
+            if (form === "full" && String(stem) !== item.stem) {
+                item.stem = String(stem)
+                element.classList.toggle("is-off", !stem)
+                for (const [axis, name] of ["--m-stem", "--m-rise"].entries())
+                    element.style.setProperty(name, Math.round((stem || STILL)[axis]) + "px")
+            }
             const isAsked = id === asked ? "Y" : undefined
             if (element.dataset.asked !== isAsked) isAsked ? (element.dataset.asked = "Y") : delete element.dataset.asked
         }
         this.was = now
+    }
+    /** The part of the window the person themselves takes. */
+    figureAt([x, z], pixelOf) {
+        const [head, feet] = [TALL, 0].map(height => pixelOf([x, height, z])),
+            height = feet.y - head.y,
+            width = height * 0.45
+        return {x: feet.x - width / 2, y: head.y, width, height}
     }
     dispose() {
         this.watch.disconnect()

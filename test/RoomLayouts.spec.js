@@ -1,0 +1,52 @@
+// The layouts of the rooms (mod/millrace/world/<house>.json) against the apps they are of: what a decoration reads is a reading of that app
+// and of that kind, each once and none left out; it stands where whoever may read it has a station; and the sections of a station and the page
+// of a counter are there. Without this a wrong name is only an empty place in a room. How a layout is drawn and walked is client/Rooms.spec's.
+// Run: ./moq test mr-three --spec RoomLayouts
+const {sitePage} = ec.resource.script("component://mr-three/script/Room.js"),
+    {layout, room} = ec.resource.script("component://mr-three/script/Town.js"),
+    {kinds} = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js")
+/** The readings that stand at another page than the one that guards them: who has the one has the other too. */
+const ELSEWHERE = ["apDue", "arDue", "packing"]
+
+/** What a layout and its app say of each other, by house. */
+function compared({id, app}) {
+    const found = room(id)
+    if (!found) return []
+    const {space, of, stations, decorations, counters} = found.json,
+        read = kinds(app),
+        isThere = path => ec.screen.pathTarget("", `apps/${app}/${path}`) === "screen",
+        isHeld = ({station, reading}) =>
+            stations
+                .find(one => one.id === station)
+                .screens.some(path => `${read[reading]?.screen}/`.startsWith(`${app}/${path}/`))
+    return [
+        {
+            named: [space, of],
+            house: [id, app],
+            drawn: decorations.map(({reading, kind}) => `${reading} ${kind}`).sort(),
+            readings: Object.entries(read).map(([key, {kind}]) => `${key} ${kind}`).sort(), // prettier-ignore
+            astray: decorations.filter(one => !ELSEWHERE.includes(one.reading) && !isHeld(one)).map(({reading}) => reading),
+            lost: [
+                ...stations.flatMap(({screens}) => screens).filter(path => !isThere(path)),
+                ...(counters || []).filter(counter => !sitePage(counter)).map(({id: counter}) => counter)
+            ]
+        }
+    ]
+}
+
+spec({
+    setupSpec() {
+        login("john.doe")
+    }
+})
+
+feature("what a layout names of its app is there, and each reading of the app has its place where it is found", {
+    when() {
+        return {rooms: layout().houses.flatMap(compared)}
+    },
+    then({rooms}) {
+        rooms.length > 0
+        for (const {named, house, drawn, readings, astray, lost} of rooms)
+            assert.deepEqual([named, drawn, astray, lost], [house, readings, [], []])
+    }
+})

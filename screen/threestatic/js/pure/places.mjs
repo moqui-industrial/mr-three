@@ -253,6 +253,79 @@ export function arrange(items, size, {covers = [], most = 8, was = {}} = {}) {
     return out
 }
 
+/** The spots of a name in a room, in its own widths aside and heights up: over its station, on one that is high, or higher on a longer stem. */
+const STEMMED = [0, -1.2, 1].flatMap(up => [0, -0.2, 0.2, -0.4, 0.4].map(aside => [aside, up]))
+/** So many pixels about the middle of what stands in a room are left to the pointer that means it. */
+const BODY = 14
+
+/**
+ * The same in a room, all of which is before the camera, and where things stand so close that a name moved to where there is room would be
+ * over another. So every station has its dot or its number first, those where something waits before the others, and a name stands over its own
+ * station or not at all: clear of the dots of the others, of their middles (`body`, a pixel) where a `finger` has to find them, and of the `person`, a rectangle. Only the one that is asked for shows
+ * wherever there is room, and one that is `kept`, too. A door and a character have no dot.
+ *
+ * Returns {id: {form, x, y, at, stem}}: `stem` is how far from the middle of the name its stem stands and how much longer it is, in pixels, null
+ * where it stands on nothing.
+ */
+export function arrangeInside(items, size, {covers = [], person = null, finger = false, most = 8, was = {}} = {}) {
+    const out = Object.fromEntries(items.map(({id}) => [id, {form: "out", x: 0, y: 0}])),
+        dots = new Map(),
+        names = [],
+        inTheWay = person ? [...covers, person] : covers,
+        around = ({x, y}, side) => ({x: x - side / 2, y: y - side / 2, width: side, height: side}),
+        isFree = (room, others, apart = APART) => isInside(room, size) && !others.some(one => meets(room, one, apart))
+    // doors lead on, so they come before what is as far; a character has the room that is left
+    const worth = ({id, kind, far, waits, here, asked}) =>
+        asked ? -2 : here ? -1 : (kind === "character" ? 100 : 0) + far * (kind === "door" ? 0.6 : 1) * (waits ? 0.8 : 1) * (was[id] && was[id].form === "full" ? 0.75 : 1) // prettier-ignore
+    const order = [...items].sort((a, b) => worth(a) - worth(b)),
+        stations = order.filter(({kind}) => kind === "station"),
+        bodies = items.filter(({body}) => finger && body).map(({id, body}) => ({id, ...around(body, BODY)})),
+        bodiesBut = id => bodies.filter(one => one.id !== id)
+    for (const {id, x, y, waits} of [...stations.filter(({waits}) => waits), ...stations.filter(({waits}) => !waits)]) {
+        const side = waits ? 24 : 12,
+            // a little aside where another is, and over it or before the person where there is no other room
+            spots = [0, -0.6, 0.6, -1.1, 1.1, -1.6, 1.6].flatMap(part =>
+                [-0.5, 0.5].map(up => ({x: x + part * side, y: y + up * side}))
+            ),
+            find = others => spots.find(spot => isFree(around(spot, side), [...others, ...dots.values()], 1)),
+            spot = find([...inTheWay, ...bodiesBut(id)]) || find(covers)
+        if (!spot) continue
+        dots.set(id, around(spot, side))
+        out[id] = {form: "dot", ...spot}
+    }
+    for (const item of order) {
+        const {id, x, y, width, height, body, asked, kept} = item
+        if (names.length >= most && !asked && !kept) continue
+        const roomAt = ([aside, up]) => ({x: x + (aside - 0.5) * width, y: y - (1 + up) * height, width, height}),
+            others = [...inTheWay, ...names, ...[...dots].filter(([one]) => one !== id).map(([, room]) => room), ...bodiesBut(id)], // prettier-ignore
+            // on its upper half, and a longer stem goes before nobody
+            isItsOwn = up => (up < 0 ? body && y - up * height <= body.y : !up || !person || !meets({x, y: y - up * height, width: 0, height: up * height}, person)), // prettier-ignore
+            last = STEMMED[(was[id] || {}).at],
+            spot = [last, ...STEMMED].find(one => one && isItsOwn(one[1]) && isFree(roomAt(one), others))
+        let room = spot ? roomAt(spot) : null
+        if (!room && (asked || kept)) room = clearOf(roomAt([0, 0]), inTheWay, names, size)
+        if (!room && asked) room = within(roomAt([0, 0]), size)
+        if (!room) continue
+        names.push(room)
+        dots.delete(id)
+        out[id] = {
+            form: "full",
+            x: room.x + width / 2,
+            y: room.y + height,
+            at: spot && STEMMED.indexOf(spot),
+            stem: spot && spot[1] >= 0 ? [-spot[0] * width, spot[1] * height] : null
+        }
+    }
+    return out
+}
+/** A rectangle moved into the window. */
+const within = ({x, y, width, height}, size) => ({
+    x: Math.min(size.width - EDGE - width, Math.max(EDGE, x)),
+    y: Math.min(size.height - EDGE - height, Math.max(EDGE, y)),
+    width,
+    height
+})
+
 /** The nearest room beside what is in the way, or null. */
 function clearOf(room, covers, placed, size) {
     const all = [...covers, ...placed],

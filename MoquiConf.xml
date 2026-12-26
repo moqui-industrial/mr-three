@@ -4,8 +4,9 @@
     <!-- THREE's settings, each also an environment name (moqui_conf__three__locked_doors). locked-doors is what the village shows of an
         app that is installed and not open to the user: "show" its house, shuttered and marked "Not open to you", or "hide" it (as any
         other value does), so that its place is a garden as an app's that is not installed is, and nobody learns from the town that it
-        is there. -->
-    <three locked-doors="show"/>
+        is there. pass-site is the public site of mr-pass (its siteId) whose pages the counters in the rooms open, each in a tab of its
+        own: Billing at the cashier's, Smithy in the public smithy. With none, or one that is not published, no counter opens anything. -->
+    <three locked-doors="show" pass-site=""/>
     <screen-facade>
         <!-- the engine's files (screen/threestatic/: the three.js build, the modules, the styles and the models), sent to anyone
             as every screen's files are: nothing private goes there -->
@@ -20,8 +21,9 @@
         </screen>
     </screen-facade>
     <cache-list>
-        <!-- what a person's baskets said (service/ironstone/three/DoorSources.js), each for its source's own seconds, 600 at most;
-            bounded, as each change of person, organization, facility or right leaves the earlier answers behind -->
-        <cache name="mr-three.doors" type="local" max-elements="10000" expire-time-live="600"/>
+        <!-- what a person's baskets and the stations of a room said (service/ironstone/three/Kept.js), each for its source's own
+            seconds, 600 at most, and as the last known answer while its source fails; bounded, as each change of person,
+            organization, facility or right leaves the earlier answers behind -->
+        <cache name="mr-three.doors" type="local" max-elements="10000" expire-time-live="3600"/>
     </cache-list>
 </moqui-conf>

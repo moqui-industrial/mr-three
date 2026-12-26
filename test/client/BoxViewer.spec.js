@@ -296,7 +296,7 @@ feature(
                         if (/people\.glb/.test(address)) throw new TypeError("not there")
                         if (/palette\.json/.test(address)) {
                             asked = true
-                            await wait(50)
+                            await wait(10)
                         }
                         return ask(what, options)
                     }
@@ -353,7 +353,7 @@ feature(
                         .reduce(([low, high], y) => [Math.min(low, y), Math.max(high, y)], [Infinity, -Infinity])
                         .map(y => figure.position.y + y * figure.scale.y)
                     const before = picture.frames
-                    await wait(100)
+                    await wait(50)
                     const rest = picture.frames - before
                     const buttons = [...el.querySelectorAll("button.m-three-view-item")]
                     buttons[1].click()
@@ -421,7 +421,7 @@ feature(
                     leave()
                     const late = picture.frames
                     picture.wake()
-                    await wait(40)
+                    await wait(20)
                     return {
                         ...{
                             rest,
@@ -636,12 +636,10 @@ feature("a lost context comes back once; the second time, and without WebGL, the
                 await until(() => component.phase === "failed")
                 const gone = component.$el.innerText.replace(/\s+/g, " ")
 
-                // the context that was given up comes back and goes again, which is nothing to the renderer after it
+                // the context that was given up is lost again, which is nothing to the renderer after it. A real loss would first have to
+                // come back, which takes a browser a fifth of a second
                 const [{picture: next}] = await mount(view)
-                lose.restoreContext()
-                await until(() => !picture.renderer.lost)
-                lose.loseContext()
-                await until(() => picture.renderer.lost)
+                picture.renderer.canvas.dispatchEvent(new Event("webglcontextlost"))
                 const [{picture: last}] = await mount(view)
                 const kept = last.renderer === next.renderer && last.renderer !== picture.renderer
                 last.renderer.fail(new Error("the next viewer makes its own"))

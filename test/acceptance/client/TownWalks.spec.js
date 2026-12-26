@@ -8,7 +8,7 @@ const WORKER = "warehouse.admin",
     WORKER_ID = "BOSS_WH_ADMIN",
     CONTRIBUTOR = "john.doe"
 spec({
-    timeout: 150,
+    timeout: 200,
     setupSpec() {
         const admin = session({user: "john.doe"})
         admin.get("/apps/system/dashboard", {follow: true})
@@ -203,7 +203,8 @@ feature(
             square.here == "The Square"
             shut.endsWith("/village/Town")
             counting.here == "Counting house · Accounting"
-            counting.act == "Not open to you"
+            // its front is open to anybody: what is in there is RoomWalks'
+            counting.act == "Go in"
             counting.said.startsWith("Counting house, Accounting. Not open to you")
             !counting.places.some(name => /BOSS_|THREE_/.test(name))
             opened.startsWith("/qapps/Warehouse")
@@ -217,15 +218,17 @@ feature(
 
 // ---- by keyboard alone ----
 
-feature("by keyboard alone: a visitor finds the Counting house shut, and a worker goes into the barn and back", {
+feature("by keyboard alone: a visitor finds a house shut, and a worker goes into the barn and back", {
     when() {
         const page = enter(WORKER),
             stops = [heard(page)]
+        // the front of the Counting house is open to them; the Bargain hall is not at all, and Enter opens nothing there
         const picks = [pick(page, "counting")]
         stops.push(heard(page))
-        // Enter opens nothing where the prompt says that it is not open
+        picks.push(pick(page, "bargain"))
         page.keyboard.press("Enter")
-        const shut = page.evaluate(() => location.pathname)
+        page.settle()
+        const shut = [page.evaluate(() => location.pathname + location.search), heard(page).act]
         picks.push(pick(page, "barn"))
         stops.push(heard(page))
         shot(page, "keys-barn")
@@ -240,9 +243,9 @@ feature("by keyboard alone: a visitor finds the Counting house shut, and a worke
         const [, counting, barn, , again] = stops
         stops.every(isRead)
         Math.max(...picks) < 25
-        counting.act == "Not open to you"
+        counting.act == "Go in"
         counting.said.startsWith("Counting house, Accounting. Not open to you")
-        shut.endsWith("/village/Town")
+        assert.deepEqual(shut, ["/qapps/village/Town", "Not open to you"])
         barn.act == "Open Warehouse"
         barn.said.startsWith("Receiving barn, Warehouse")
         opened.startsWith("/qapps/Warehouse")

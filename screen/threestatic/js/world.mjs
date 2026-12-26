@@ -12,11 +12,12 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // One drawn world on one canvas behind the page: the renderer, the light, the camera and its input, and a loop that draws only while
-// something moves. What it draws is a space, {id, stage, grid, entry, blocks}: the stage is what stands there, {group, targets,
-// update(seconds, {still}) → still moving, fade(ids), setLevel(level), setDark(dark), dispose()}; the blocks, {min, max, id?, isOpen?}, are
-// what the camera keeps out of or sees past. Who moves in it are its actors, {update(seconds) → still moving}. It knows no town.
+// something moves. What it draws is a space, {id, stage, grid, entry, blocks, kept?, curve?, aim?}: the stage is what stands there, {group,
+// targets, update(seconds, {still}) → still moving, fade(ids), setLevel(level), setDark(dark), dispose()}; the blocks, {min, max, id?,
+// isOpen?}, are what the camera keeps out of or sees past. A space that is kept stays built while another is shown; one with a curve and
+// an aim is looked at in its own way (a room). Who moves in it are its actors, {update(seconds) → still moving}. It knows no town.
 import {THREE} from "./kit.mjs"
-import {FIELD_OF_VIEW, Rig, clampDistance, stepYaw} from "./pure/camera.mjs"
+import {CURVE, FIELD_OF_VIEW, Rig, clampDistance, ease, stepYaw} from "./pure/camera.mjs"
 import {paletteTexture} from "./material.mjs"
 
 /** What each level of detail draws. The level is the viewer's choice, or what measuring picks for them. */
@@ -39,9 +40,10 @@ export class World {
         onSelect = () => {},
         onGround = () => {},
         onFrame = () => {},
-        onLost = () => {}
+        onLost = () => {},
+        onPoint = () => {}
     }) {
-        Object.assign(this, {onSelect, onGround, onFrame, onLost})
+        Object.assign(this, {onSelect, onGround, onFrame, onLost, onPoint})
         this.level = LEVELS[level] ? level : "high"
         this.canvas = document.createElement("canvas")
         this.canvas.className = "m-three-canvas"
@@ -60,6 +62,12 @@ export class World {
         this.material = new THREE.MeshLambertMaterial({map: this.texture})
         this.rig = new Rig()
         this.space = null
+        // the spaces that are built and not shown, and how the shadows were when each went
+        this.kept = new Map()
+        // the edges of the window that something lies over, in pixels: what is looked at stands in the middle of the rest. moved: how far the
+        // picture is moved for them by now
+        this.inset = {top: 0, right: 0, bottom: 0, left: 0}
+        this.moved = [0, 0]
         this.actors = new Set()
         // the camera goes with this actor, {at}; calm: who stands at a door, before which the view keeps clear
         this.followed = null
@@ -120,28 +128,49 @@ export class World {
             if (this.sun.shadow.map) this.sun.shadow.map.dispose()
             this.sun.shadow.map = null
             this.renderer.shadowMap.enabled = shadow > 0
-            this.scene.traverse(part => {
-                for (const material of [part.material].flat()) if (material) material.needsUpdate = true
-            })
+            this.freshen(this.scene)
         }
         if (this.stage && this.stage.setLevel) this.stage.setLevel(level)
         this.resize()
     }
+    /** Materials are made ready again for a world with shadows, or without. */
+    freshen(group) {
+        group.traverse(part => {
+            for (const material of [part.material].flat()) if (material) material.needsUpdate = true
+        })
+    }
 
-    /** Put a space in the world in place of the one there. */
+    /** Put a space in the world in place of the one there, which is given back, or goes on standing where nobody sees it when it is kept. */
     show(space) {
-        if (this.stage) {
-            this.scene.remove(this.stage.group)
-            if (this.stage.dispose) this.stage.dispose()
+        const before = this.space,
+            hasShadows = this.sun.castShadow
+        if (before && before !== space) {
+            this.scene.remove(before.stage.group)
+            if (before.kept) this.keep(before)
+            else if (before.stage.dispose) before.stage.dispose()
         }
         this.space = space
         this.faded = ""
+        this.rig.curve = (space && space.curve) || CURVE
+        this.rig.person = null
         if (space) {
-            this.scene.add(space.stage.group)
-            if (space.stage.setDark) space.stage.setDark(this.dark)
+            const {stage} = space,
+                was = this.kept.get(space)
+            this.kept.delete(space)
+            this.scene.add(stage.group)
+            // what changed while it was away
+            if (was && was.hasShadows !== hasShadows) this.freshen(stage.group)
+            if (was && stage.setLevel) stage.setLevel(this.level)
+            // the light is one space's at a time
+            this.setDark(this.dark)
+            this.shaded = 0
         }
         this.rig.isCut = true
         this.fence()
+    }
+    /** A space that is built and is to be shown later. */
+    keep(space) {
+        this.kept.set(space, {hasShadows: this.sun.castShadow})
     }
     /** What the camera keeps out of, and what of it can be clicked, as the space has it by now. */
     fence() {
@@ -169,7 +198,7 @@ export class World {
     look({target, distance, yaw}, cut = false) {
         const {rig} = this
         if (target) rig.goal.target = target.length === 2 ? [target[0], 0, target[1]] : target.slice()
-        if (distance !== undefined) rig.goal.distance = clampDistance(distance)
+        if (distance !== undefined) rig.goal.distance = clampDistance(distance, rig.curve)
         if (yaw !== undefined) rig.goal.yaw = yaw
         rig.isCut = rig.isCut || cut || this.still
         rig.byHand = false
@@ -190,8 +219,13 @@ export class World {
     }
     /** The camera goes with the one it follows; true while it is not where it should be. */
     follow(seconds) {
-        const {rig, camera, followed} = this
-        if (followed) rig.goal.target = [followed.at[0], 0, followed.at[1]]
+        const {rig, camera, followed, space} = this
+        if (followed) {
+            const [x, z] = followed.at
+            rig.person = space && space.aim ? [x, 0, z] : null
+            rig.goal.target = rig.person ? space.aim(followed.at, rig.goal) : [x, 0, z]
+        }
+        const shifting = this.shift(rig.isCut ? null : seconds)
         const turning = rig.step(seconds, {calm: this.calm})
         camera.position.set(...rig.position)
         camera.lookAt(...rig.look)
@@ -200,7 +234,7 @@ export class World {
             this.faded = faded
             if (this.stage.fade) this.stage.fade(rig.faded)
         }
-        return turning
+        return turning || shifting
     }
     /** Change something at once behind a short fade of the picture; not animated where nobody would see it. */
     change(what) {
@@ -309,8 +343,35 @@ export class World {
             80,
             Math.max(FIELD_OF_VIEW, (2 * Math.atan(Math.tan(across / 2) / this.camera.aspect) * 180) / Math.PI)
         )
-        this.camera.updateProjectionMatrix()
+        this.place()
         this.wake()
+    }
+    /** Something lies over these edges of the window by now: the picture is moved, not turned, so what stands in its middle is seen. */
+    setInset(inset) {
+        const next = {top: 0, right: 0, bottom: 0, left: 0, ...inset}
+        if (Object.keys(next).every(side => next[side] === this.inset[side])) return
+        this.inset = next
+        this.wake()
+    }
+    /** The picture on its way clear of what lies over it, at once where there are no seconds; true while it is not there. */
+    shift(seconds) {
+        const {inset, moved} = this,
+            goal = [(inset.right - inset.left) / 2, (inset.bottom - inset.top) / 2]
+        if (goal.every((value, axis) => value === moved[axis])) return false
+        this.moved = goal.map((value, axis) => {
+            const next = seconds === null ? value : ease(moved[axis], value, 0.08, seconds)
+            return Math.abs(next - value) < 0.5 ? value : next
+        })
+        this.place()
+        return this.moved.some((value, axis) => value !== goal[axis])
+    }
+    place() {
+        const {camera} = this,
+            [width, height] = [window.innerWidth, window.innerHeight],
+            [x, y] = this.moved
+        if (x || y) camera.setViewOffset(width, height, x, y, width, height)
+        else camera.clearViewOffset()
+        camera.updateProjectionMatrix()
     }
 
     // ---- input: only what reaches the canvas, so nothing over the page's own controls ----
@@ -359,8 +420,10 @@ export class World {
         })
         const end = event => {
             if (!pointers.delete(event.pointerId)) return
-            if (event.type === "pointerup" && isTap(event)) this.select(event.clientX, event.clientY)
+            if (event.type === "pointerup" && isTap(event))
+                this.select(event.clientX, event.clientY, event.pointerType !== "touch")
         }
+        on(this.canvas, "pointerleave", () => this.onPoint(null, []))
         on(this.canvas, "pointerup", end)
         on(this.canvas, "pointercancel", end)
         on(this.canvas, "contextmenu", event => event.preventDefault())
@@ -398,7 +461,9 @@ export class World {
     point(event) {
         if (event.pointerType === "touch" || (this.pointed && event.timeStamp - this.pointed < 60)) return
         this.pointed = event.timeStamp
-        this.canvas.style.cursor = this.targetAt(event.clientX, event.clientY) ? "pointer" : ""
+        const target = this.targetAt(event.clientX, event.clientY)
+        this.canvas.style.cursor = target ? "pointer" : ""
+        this.onPoint(target, [event.clientX, event.clientY])
     }
     ray(x, y) {
         const point = new THREE.Vector2((x / window.innerWidth) * 2 - 1, 1 - (y / window.innerHeight) * 2),
@@ -407,30 +472,34 @@ export class World {
         return caster.ray
     }
     /** The nearest of the stage's targets: a house by its walls, so a gate is looked through, and a thing by its box. One that is faded is
-     *  looked through as well. */
+     *  looked through as well. What stands on another target (`station`) is meant before that. */
     targetAt(x, y) {
         const ray = this.ray(x, y),
-            hit = new THREE.Vector3()
+            hit = new THREE.Vector3(),
+            on = new Map()
         let nearest = null,
             best = Infinity
         for (const target of (this.stage && this.stage.targets) || []) {
             if (this.rig.faded.includes(target.id)) continue
             for (const box of this.solids.get(target.id) || [target.box]) {
                 if (!ray.intersectBox(box, hit)) continue
-                const distance = hit.distanceTo(ray.origin)
+                const distance = hit.distanceTo(ray.origin),
+                    {station} = target
+                if (station && !(on.has(station) && on.get(station).distance <= distance)) on.set(station, {target, distance})
                 if (distance < best) {
                     best = distance
                     nearest = target
                 }
             }
         }
-        return nearest
+        const part = nearest && on.get(nearest.id)
+        return part ? part.target : nearest
     }
-    /** What a click lands on: a target, else the ground. */
-    select(x, y) {
+    /** What a click lands on: a target, else the ground. isFine: by a pointer that hits what is small. */
+    select(x, y, isFine = true) {
         const target = this.targetAt(x, y)
         if (target) {
-            this.onSelect(target)
+            this.onSelect(target, {isFine: isFine && window.innerWidth >= 600})
             return
         }
         const hit = this.ray(x, y).intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3())
@@ -441,6 +510,8 @@ export class World {
         cancelAnimationFrame(this.request)
         this.offs.forEach(off => off())
         this.show(null)
+        for (const {stage} of this.kept.keys()) if (stage && stage.dispose) stage.dispose()
+        this.kept.clear()
         cancelAnimationFrame(this.request)
         this.material.dispose()
         this.texture.dispose()

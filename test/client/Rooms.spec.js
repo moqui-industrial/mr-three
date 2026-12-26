@@ -1,0 +1,379 @@
+// The rooms behind the doors, each that a house of the plan has (mod/millrace/world/<house>.json): their format and its check, the ground one
+// walks on, what a closed zone keeps, the decorations in every state, and each room built once by js/room-stage.mjs with all that is asked of
+// it. No server and no drawing: that what a layout names of the apps is there is RoomLayouts' (test/), how they look RoomPictures' (the
+// acceptance suite), and who is in them the village's (VillageRooms).
+const WORLD = "mod/millrace/world/",
+    houses = JSON.parse(files.read(WORLD + "exterior.json")).houses.filter(({app}) => app),
+    written = files.list(WORLD, "\\.json$").map(path => path.slice(WORLD.length, -5)),
+    names = houses.map(({id}) => id).filter(id => written.includes(id))
+let page
+spec({
+    server: false,
+    timeout: 60,
+    setupSpec() {
+        page = browser.newPage()
+        page.setContent(
+            '<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "/files/component/mr-three/screen/threestatic/"}}</script></head><body></body></html>' // prettier-ignore
+        )
+        page.evaluate(
+            async ({at, houses}) => {
+                const js = at + "screen/threestatic/js/",
+                    names = [
+                        "pure/room",
+                        "pure/camera",
+                        "pure/fittings",
+                        "pure/decorations",
+                        "pure/dressing",
+                        "pure/cast",
+                        "pure/looks",
+                        "room-stage",
+                        "kit"
+                    ]
+                const ask = window.fetch
+                window.fetch = (what, options) => ask(String(what.url || what).replace(location.origin, "").replace(/^\/threestatic\//, at + "screen/threestatic/"), options) // prettier-ignore
+                const [room, camera, fittings, decorations, dressing, {CAST}, {LOOKS}, {RoomStage}, {THREE}] = await Promise.all(names.map(name => import(`${js}${name}.mjs`))), // prettier-ignore
+                    layouts = await Promise.all(houses.map(async id => (await ask(`${at}mod/millrace/world/${id}.json`)).json())),
+                    // the server's own, which needs nothing of it
+                    {cut} = (0, eval)(await (await ask(at + "script/RoomCut.js")).text())
+                const {MeshLambertMaterial, HemisphereLight, Object3D, Color, Scene, PerspectiveCamera} = THREE
+                /** What a stage uses of the world, with the camera to the south. */
+                const world = () => {
+                    const camera = new PerspectiveCamera()
+                    camera.position.set(8, 20, 30)
+                    return {material: new MeshLambertMaterial(), hemisphere: new HemisphereLight(), sun: Object.assign(new Object3D(), {color: new Color()}), scene: new Scene(), camera, dark: false, still: true, wakes: 0, wake() { this.wakes++ }} // prettier-ignore
+                }
+                window.rooms = {...room, ...camera, ...fittings, ...decorations, ...dressing, CAST, LOOKS, RoomStage, THREE, world, layouts, cut, copy: value => JSON.parse(JSON.stringify(value))} // prettier-ignore
+            },
+            {at: "/files/component/mr-three/", houses: names}
+        )
+    }
+})
+
+feature(
+    "each room is sound: all in it has a builder and every station can be walked to and is seen from the door; the check names what is wrong; and a closed zone keeps shapes alone",
+    {
+        when() {
+            return page.evaluate(() => {
+                const {
+                    layouts,
+                    checkRoom,
+                    cut,
+                    readRoom,
+                    roomGrid,
+                    whereInRoom,
+                    blocksOfRoom,
+                    fitOf,
+                    aimOf,
+                    cameraOf,
+                    INDOORS,
+                    isFitting,
+                    LOOKS,
+                    canHang,
+                    canLie,
+                    CAST,
+                    copy
+                } = rooms
+                /** The stations that something hides in the view one has first, in a wide window and on a phone held upright. */
+                const hidden = room =>
+                    [16 / 9, 375 / 812].flatMap(aspect => {
+                        const fit = fitOf(room.extent, {fov: 40, aspect}),
+                            view = {distance: fit.distance, yaw: 0, curve: INDOORS},
+                            {position} = cameraOf({...view, target: aimOf(room.extent, room.anchors[0].at, view, fit)}),
+                            // a hoist is an arm in the air, and is seen past
+                            blocks = blocksOfRoom(room).filter(({id}) => !room.stations.some(({id: station, shape}) => shape === "crane" && id === `station ${station}`)) // prettier-ignore
+                        return room.stations.filter(({id, at, high}) => {
+                            const way = [at[0], high, at[1]].map((to, axis) => to - position[axis])
+                            return blocks.some(({id: other, min, max}) => {
+                                // the part of the way from the eye to the station's top that lies in the block
+                                const ends = way.map((by, axis) => [min[axis], max[axis]].map(side => (side - position[axis]) / by).sort((a, b) => a - b)) // prettier-ignore
+                                const [into, out] = [
+                                    Math.max(...ends.map(([from]) => from)),
+                                    Math.min(...ends.map(([, to]) => to))
+                                ]
+                                return other !== `station ${id}` && into < out && into < 1 && out > 0
+                            })
+                        })
+                    })
+                const sound = layouts.map(json => {
+                    const room = readRoom(json),
+                        grid = roomGrid(room)
+                    return [
+                        ...checkRoom(json),
+                        ...hidden(room).map(({id}) => `${id}: it is hidden`),
+                        ...[...json.stations, ...json.furniture]
+                            .filter(({build}) => !isFitting(build))
+                            .map(({build}) => `no builder ${build}`),
+                        ...json.decorations.filter(({kind, look}) => !LOOKS[kind][look]).map(({look}) => `no look ${look}`),
+                        ...json.dressing
+                            .filter(({wall, piece}) => !(wall ? canHang : canLie)(piece))
+                            .map(({piece}) => `no piece ${piece}`),
+                        ...json.characters.filter(({build}) => !CAST[build]).map(({build}) => `no character ${build}`),
+                        ...room.stations.filter(({id, stand}) => !grid.isFree(...grid.cellOf(stand)) || whereInRoom(room, stand).station !== id).map(({id}) => `${id}: one is not at it before it`), // prettier-ignore
+                        ...room.portals
+                            .filter(({id, stand}) => whereInRoom(room, stand).portal !== id)
+                            .map(({id}) => `${id}: one is not at it before it`)
+                    ]
+                })
+                /** What is wrong with the counting house with one thing changed. */
+                const counting = layouts.find(({space}) => space === "counting")
+                const broken = change => {
+                    const json = copy(counting)
+                    change((list, id) => json[list].find(one => one.id === id), json)
+                    return checkRoom(json).join("; ")
+                }
+                const faults = [
+                    broken(of => (of("stations", "payables").at = [0.3, 6.9])),
+                    broken(of => (of("stations", "home").at = [9.5, 2.4])),
+                    broken(of => (of("stations", "home").at = [5, 6])),
+                    broken(of => (of("stations", "home").shape = "throne")),
+                    broken(of => (of("decorations", "arDue").kind = "pie")),
+                    broken(of => (of("decorations", "arDue").station = "attic")),
+                    broken(of => (of("decorations", "arDue").at = [4, 1, 0])),
+                    broken(of => delete of("decorations", "arDue").reading),
+                    broken(of => (of("portals", "staff").at = [7.6, 9])),
+                    broken(of => delete of("zones", "back").title),
+                    broken(of => (of("zones", "front").area = [0, 9, 16, 6])),
+                    broken(of => (of("zones", "close").area = [0, 11.5, 4.6, 3])),
+                    broken(of => (of("stations", "home").stand = [-3, 2])),
+                    broken((_, json) => json.portals.shift()),
+                    broken(of => (of("anchors", "entry").face = "up")),
+                    broken(of => delete of("characters", "counterfoil").at),
+                    broken(of => (of("characters", "counterfoil").station = "attic")),
+                    broken((_, json) => delete json.lights[0].at),
+                    broken((_, json) => (json.lights[0].at = [50, 3, 5])),
+                    broken(of => delete of("counters", "invoices").app),
+                    broken((of, json) => {
+                        // sacks on all three sides of the ledger's stand
+                        json.clear = []
+                        of("stations", "home").at = [9.5, 5.6]
+                        json.furniture = [[6.6, 1.9, 1, 3], [12.4, 1.9, 1, 3], [9.5, 3.7, 6.8, 0.5]].map(([x, z, w, d]) => ({zone: "back", shape: "crate", build: "sacks", at: [x, z], size: [w, d], face: "south"})) // prettier-ignore
+                    })
+                ]
+                const json = counting,
+                    [closed, bay] = ["back", "close"].map(id => cut(json, {closed: [id]})),
+                    grid = roomGrid(readRoom(closed), {closed: ["back"]}),
+                    isBehind = ({zone}) => zone !== "front"
+                return {
+                    sound,
+                    faults,
+                    closed: {
+                        titles: [...closed.zones, ...closed.portals].map(({id, title}) => `${id} ${title}`),
+                        keys: [...new Set(closed.shapes.flatMap(shape => Object.keys(shape)))].sort(),
+                        shapes: closed.shapes.length - [...json.stations, ...json.furniture].filter(isBehind).length,
+                        rest: ["stations", "furniture", "dressing", "lights", "characters", "clear"].flatMap(list =>
+                            closed[list].filter(isBehind)
+                        ),
+                        decorations: closed.decorations.length,
+                        free: grid.isFree(...grid.cellOf([9.5, 8]))
+                    },
+                    bay: [
+                        bay.zones.filter(({title}) => title).length,
+                        bay.shapes.length,
+                        bay.stations.length - json.stations.length
+                    ]
+                }
+            })
+        },
+        then({sound, faults, closed, bay}) {
+            // and no layout lies there that no house has
+            assert.deepEqual(names.concat("exterior").sort(), written.sort())
+            assert.deepEqual(sound, names.map(() => [])) // prettier-ignore
+            const wanted = [
+                /payables: it stands outside back/,
+                /it stands where (home|ledger) stands/,
+                /home: it stands on the ground that is to stay clear/,
+                /home: there is no shape throne/,
+                /arDue: there is no kind pie/,
+                /arDue: there is no station attic/,
+                /arDue: it is not at receivables/,
+                /arDue: it names no reading/,
+                /staff: it is in no wall/,
+                /back: it has no title/,
+                /front: it lies over back/,
+                /close: it does not lie in a back zone/,
+                /home: one stands outside back before it/,
+                /portals: no door leads to the street/,
+                /entry: face up is not a side/,
+                /counterfoil: at is not a place/,
+                /counterfoil: there is no station attic/,
+                /lights: at is not a place/,
+                /lights: it is outside back/,
+                /invoices: it names no app/,
+                /ledger: no way leads there from/
+            ]
+            wanted.forEach((pattern, at) => assert.match(faults[at], pattern))
+            const titles = ["front Front office", "back undefined", "street undefined", "staff undefined"]
+            assert.deepEqual(closed, {titles, keys: ["at", "shape", "size"], shapes: 0, rest: [], decorations: 0, free: false})
+            assert.deepEqual(bay, [2, 1, -1])
+        }
+    }
+)
+
+feature(
+    "a decoration of any look is another picture in each state, says no number it has not, and is not there when its reading is missing",
+    {
+        when() {
+            return page.evaluate(() => {
+                const {layouts, STATES, buildDecoration} = rooms,
+                    faults = [],
+                    kinds = new Set(),
+                    looks = new Set()
+                for (const {kind, look} of layouts.flatMap(({decorations}) => decorations)) {
+                    if (looks.has(kind + look)) continue
+                    looks.add(kind + look)
+                    kinds.add(kind)
+                    const rows = ["clear", "blocked"].map(state => ({title: "a", state, value: 0.5})),
+                    built = STATES.map(state => buildDecoration({kind, look, state, value: state === "zero" ? 0 : 7, of: 10, late: 0, rows: state === "zero" ? [] : rows})),
+                    prints = built.filter(Boolean).map(({positions, uvs}) => `${positions.length} ${positions.reduce((sum, at, i) => sum + at * ((i % 7) + 1), 0).toFixed(3)} ${uvs.reduce((sum, at) => sum + at, 0).toFixed(3)}`) // prettier-ignore
+                    if (built[STATES.indexOf("missing")]) faults.push(`${look}: it is there without a reading`)
+                    if (new Set(prints).size !== 5) faults.push(`${look}: ${new Set(prints).size} pictures in five states`)
+                    if (built.some(one => one && one.triangles > 3000)) faults.push(`${look}: ${Math.max(...built.map(one => (one ? one.triangles : 0)))} triangles`) // prettier-ignore
+                    // the foot of a board that leans back goes a little deeper than its middle
+                    if (built.some(one => one && one.bounds.min[1] < -0.04))
+                        faults.push(
+                            `${look}: it goes ${built.map(one => one && one.bounds.min[1].toFixed(3)).join()} into what it stands on`
+                        )
+                }
+                return {faults, kinds: [...kinds].sort(), unknown: buildDecoration({kind: "pie", state: "ok", value: 1})}
+            })
+        },
+        then({faults, kinds, unknown}) {
+            assert.deepEqual(faults, [])
+            assert.deepEqual(kinds, ["amount", "flag", "level", "model", "progress", "slips", "stack", "timeleft"])
+            assert.equal(unknown, null)
+        }
+    }
+)
+
+feature(
+    "each room is built within its budget, with its books, readings and counters to pick, sinks and fades what is in the way, moves only when it may, and gives all back",
+    {
+        when() {
+            return page.evaluate(async () => {
+                const {layouts, readRoom, blocksOfRoom, RoomStage, THREE, world: make} = rooms,
+                    answers = []
+                // what is made is counted, to see that it is all given back
+                let alive = 0
+                for (const kind of [
+                    THREE.BufferGeometry,
+                    THREE.MeshLambertMaterial,
+                    THREE.MeshBasicMaterial,
+                    THREE.DataTexture
+                ]) {
+                    const {dispose} = kind.prototype
+                    kind.prototype.dispose = function () {
+                        if (this.counted) alive--
+                        this.counted = false
+                        return dispose.call(this)
+                    }
+                }
+                const count = stage => {
+                    for (const thing of stage.owned) {
+                        if (!thing.counted) alive++
+                        thing.counted = true
+                    }
+                }
+                for (const json of layouts) {
+                    const room = readRoom(json),
+                        world = make(),
+                        faults = [],
+                        [bay] = room.bays
+                    const view = {
+                        stations: room.stations.map(({id, screens, create}) => ({id, books: screens.map(name => ({name, title: name, path: name})), slips: create ? [{path: "New"}] : []})), // prettier-ignore
+                        index: Array.from({length: 24}, (_, at) => ({name: "Section" + at, path: "Section" + at})),
+                        counters: room.counters.slice(0, 1),
+                        bays: bay ? {[bay.id]: "closed"} : {}
+                    }
+                    const stage = await RoomStage.make(world, {
+                        room,
+                        view,
+                        level: "high",
+                        report: (part, err) => faults.push(`${part}: ${err.message}`)
+                    })
+                    const kinds = () => stage.targets.reduce((sum, {kind}) => ({...sum, [kind]: (sum[kind] || 0) + 1}), {}),
+                        bare = kinds()
+                    stage.setReadings(Object.fromEntries(room.decorations.map(({reading}, at) => [reading, at ? {state: "ok", value: 7, of: 10, rows: [{value: 0.5, state: "clear"}]} : {state: "missing"}]))) // prettier-ignore
+                    stage.update(0.016, {still: true})
+                    count(stage)
+                    let [calls, triangles] = [0, 0]
+                    stage.group.traverseVisible(thing => {
+                        if (!thing.isMesh) return
+                        calls++
+                        triangles += thing.geometry.index.count / 3
+                    })
+                    // a wall sinks where the camera is, and comes back
+                    const walls = () => [...stage.walls].filter(([, {high}]) => !high).map(([side]) => side).join() // prettier-ignore
+                    const sunk = [walls()]
+                    world.camera.position.set(-20, 20, 5)
+                    stage.update(0.016, {still: true})
+                    sunk.push(walls())
+                    // what is looked through is not picked
+                    const [station] = room.stations,
+                        at = () => stage.targets.filter(one => (one.station || one.id) === station.id).length,
+                        before = at(),
+                        blocks = blocksOfRoom(room).filter(({id}) => !stage.solids.has(id))
+                    stage.fade([`station ${station.id}`])
+                    stage.update(0.016, {still: true})
+                    const faded = at()
+                    stage.fade([])
+                    stage.update(0.016, {still: true})
+                    // in a still world nothing moves; in another the comedy plays, ends, and the drawing rests
+                    stage.perform()
+                    const isStill = !stage.update(0.016, {still: true})
+                    stage.perform()
+                    let seconds = 0
+                    while (stage.update(0.1, {still: false}) && seconds < 20) seconds += 0.1
+                    stage.setDark(true)
+                    const lamps = () => stage.bulbs.filter(({visible}) => visible).length,
+                        lit = lamps(),
+                        {intensity} = world.hemisphere
+                    stage.setLevel("low")
+                    // no lamp then, and more light over all in their place
+                    const low = [lamps(), world.hemisphere.intensity > intensity]
+                    stage.setView({...view, bays: bay ? {[bay.id]: "open"} : {}})
+                    count(stage)
+                    const {length} = stage.group.children
+                    stage.dispose()
+                    answers.push({trade: json.trade, faults, calls, triangles, bare, full: kinds(), wanted: {book: view.stations.flatMap(({books}) => books).length + 24, decoration: room.decorations.length - 1, counter: view.counters.length, character: room.characters.length}, sunk, blocks: blocks.map(({id}) => id), picks: [before > 0, faded, at() - before], isStill, seconds, lit: lit === json.lights.length, low, left: [alive, stage.owned.size, stage.group.children.length], had: length > 10, timer: stage.motion.comedy}) // prettier-ignore
+                }
+                return {answers}
+            })
+        },
+        then({answers}) {
+            for (const {
+                trade,
+                faults,
+                calls,
+                triangles,
+                bare,
+                full,
+                wanted,
+                sunk,
+                blocks,
+                picks,
+                isStill,
+                seconds,
+                lit,
+                low,
+                left,
+                had,
+                timer
+            } of answers) {
+                log.info(`${trade}: ${calls} meshes, ${triangles} triangles`)
+                assert.deepEqual(faults, [])
+                // each that casts a shadow is drawn twice when the shadow is
+                assert.ok(calls <= 80 && triangles <= 150000, `${trade}: ${calls} meshes, ${triangles} triangles`)
+                assert.ok(!bare.decoration, "a decoration stands before its reading came")
+                for (const [kind, count] of Object.entries(wanted)) assert.equal(full[kind] || 0, count, `${trade}: ${kind}`)
+                assert.deepEqual(sunk, ["south", "west"])
+                assert.deepEqual(blocks, [])
+                assert.deepEqual(picks, [true, 0, 0])
+                assert.ok(isStill && seconds > 1 && seconds < 8, `${trade}: it moves for ${seconds} s`)
+                assert.ok(lit && had)
+                assert.deepEqual(low, [0, true])
+                assert.deepEqual(left, [0, 0, 0])
+                assert.equal(timer, null)
+            }
+        }
+    }
+)

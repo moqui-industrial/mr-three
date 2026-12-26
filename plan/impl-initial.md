@@ -133,7 +133,7 @@ Q3, Q4 and Q7 to Q10 can wait for later phases ([§9](#9-decisions-and-open-ques
 | P2 The town on paper | Exterior layout, map mode, directory, doors, the world grant, the access gate, the seven baskets that are ready | part of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p2--the-town-on-paper)); the generated plan waits for your approval |
 | P3 The town | World mode, houses, camera, figure, first HUD | rest of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p3--the-town)); its look, landmarks and names wait for your approval, the speed test needs people |
 | P4 Viewers | Warehouse racks, product size, packing | rest of T2 | mr-three; mr-boss, mr-mantle (the reads) | M | Built on December 26, 2026 ([what was built](#p4--viewers)) |
-| P5 Three rooms | Receiving barn, counting house, proof yard; the station card; the other baskets | first half of T3 | mr-three; mr-boss, mr-mantle, mr-moqui (N17) | L | |
+| P5 Three rooms | Receiving barn, counting house, proof yard; the station card; the other baskets | first half of T3 | mr-three; mr-boss, mr-mantle, mr-moqui (N17) | L | Built on December 26, 2026 ([what was built](#p5--three-rooms)) |
 | **Use test** | Four weeks of voluntary use, then you decide whether P6 onward goes ahead | | | | |
 | P6 Every room and the street | Generated rooms, remaining kinds, signs, trade routes, rest of the HUD, guided walks | second half of T3 | mr-three; mr-boss, mr-moqui (N17) | L | |
 | P7 People | Presence rooms, figures of others, point, follow, the glass | T4 | mr-moqui (N1, N11), mr-three | L | |
@@ -559,6 +559,29 @@ translated title.
 rows it counted; every state has a look and a sentence; the four paper walks can be finished inside by keyboard and
 screen reader; and a user without Accounting sees the counting house's back room as plain shapes, with nothing sent to
 the browser.
+
+**Built, December 26, 2026.** How a room is used, and how one is added, is in [docs/Village.md](../docs/Village.md#going-into-a-house). The
+walks are `RoomWalks`, `RoomLists` and `RoomPictures` in `test/acceptance/`.
+
+- **A room is a layout** (`mod/millrace/world/<house>.json`) with zones, doors, stations, decorations, lights and one character. The
+  barn has 14 stations, the counting house 10 and the proof yard 12. A house with such a file has *Go in*; the street is kept as it
+  was meanwhile.
+- **33 readings from 25 sources**, each read through the owning app's own service as the user. The sentence is made once, on the
+  server, and is the same on the card, in the live region and in the room as text (`village/Room`). `RoomLists` compares each number
+  with the page it opens.
+- **What a person may not see is not in the answer**: the back of the counting house is an area and plain shapes to someone without
+  Accounting. `test/Rooms.spec.js` searches the whole answer for it.
+- **The Period Close bay** is read as one goes in, and as one comes back to it from a page.
+- **What changed from the plan:** quarantine and stock on hold stand in a roped cage of their own, since their page is Inventory and not
+  Inspection. The hourglass of the bay is always run out, because Accounting names a month only once it is over. The bank
+  balance is what the last statements come to, and says so. The hooks for check tags hang empty and lead to the site's merge requests,
+  each of which lists its checks.
+- **Drawn at High:** 113 calls and 43,000 triangles at most in software (the limits are 120 and 150,000); 60 frames a second on the M1 Pro.
+  Going in takes 0.4 to 0.5 s the first time and about 0.25 s after.
+- **Known limits:** a door and the station behind it can differ in a number for up to a minute; the sources of a room are asked one
+  after the other, so a slow one holds up the first answer; on a phone the whole room is in view but small.
+- **Not tried:** a real phone, another browser than Chromium, a screen reader that speaks, and the pages of the public site behind the
+  counters.
 
 **Then the use test** of [§13](#13-verification), and your decision.
 

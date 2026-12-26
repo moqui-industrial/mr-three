@@ -55,8 +55,8 @@ along with this software (see the LICENSE.md file). If not, see
         <element id="exvvv" kind="table" label="Houses">
             <shows>the houses by district, with the same names, what waits and which are closed; in a terminal this is all
                 there is. A house whose application is not installed is not in it</shows>
-            <interaction>a house, or what waits at it, is chosen</interaction>
-            <response>as on the map</response>
+            <interaction>a house, or what waits at it, is chosen; or, where the house has a room for the user, to go in</interaction>
+            <response>as on the map; the room is told as text (outline/HouseRoom)</response>
             <link type="designs" ref="story/GoToWork#av957"/>
             <link type="designs" ref="story/GoToWork#a2g9p"/>
             <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownHouses"/>

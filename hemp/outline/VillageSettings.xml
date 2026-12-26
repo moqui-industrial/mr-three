@@ -39,6 +39,14 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#a4rbf"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveNames:post"/>
         </element>
+        <element id="edoor" kind="field" label="A door leads">
+            <shows>to the application, or into the room behind the door</shows>
+            <interaction>one is chosen and saved</interaction>
+            <response>a door chosen in the town leads there first, where the house has a room; the other way stays beside it</response>
+            <link type="designs" ref="story/GoToWork#a2g9p"/>
+            <link type="designs" ref="story/GoToWork#axwuc"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveTown:post"/>
+        </element>
         <element id="e5twn" kind="field" label="The town in 3D">
             <shows>how much lies over the town, whether anything in it moves by itself, whether a long way is walked whole, and
                 whether the small map turns with the view</shows>
