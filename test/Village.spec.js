@@ -189,7 +189,7 @@ feature("a house is open, shuttered or a garden as its app is to the user, and a
             id: "counting",
             number: 6,
             title: "Counting house",
-            district: "square",
+            district: "market",
             door: "shuttered",
             appTitle: "Accounting",
             room: "front"
@@ -201,7 +201,7 @@ feature("a house is open, shuttered or a garden as its app is to the user, and a
             district: "square",
             door: "none"
         })
-        assert.deepEqual(of(hidden, "counting"), {id: "counting", number: 6, district: "square", door: "garden"})
+        assert.deepEqual(of(hidden, "counting"), {id: "counting", number: 6, district: "market", door: "garden"})
         // nor has a garden a room, not even its front
         room.includes("There is no room here")
         of(hidden, "barn").door == "open"

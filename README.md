@@ -10,7 +10,7 @@ IronStone THREE (*Three-d Hosted-Roleplay Enterprise Ensuite*) is a three.js add
 [MR Moqui](https://github.com/moqui/mr-moqui), the Moqui framework in Rust. It brings 3D into business screens where
 shape and size matter, and gives the same applications a second front door in a market town called **Millrace**.
 
-![Millrace from the south gate, with the counting house on the left, the clock ahead, and the receiving hoist and millwheel on the river to the right.](plan/millrace-arrival.jpg)
+![Millrace from the south gate, painted before the counting house moved to Mill Lane: it is on the left, the clock ahead, and the receiving hoist and millwheel on the river to the right.](plan/millrace-arrival.jpg)
 
 ## A walk through Millrace
 

@@ -2,7 +2,7 @@
 
 Stand just inside the south gate. Straight ahead, the clock face is a pale disc against a seam of red rock. To the right, a barn sticks one dark timber out over the landing like a fishing rod. Beyond it, a wheel dips its paddles into the millrace. A person giving directions has three good sentences already. Meet under the clock. Collect at the hoist. Make at the wheel.
 
-![Arrival key painting looking north. The counting house is on the left, market arcade on the right, clock ahead, receiving hoist and millwheel upstream to the right.](millrace-arrival.jpg)
+![Arrival key painting looking north, from before the counting house moved to Mill Lane. It is on the left, market arcade on the right, clock ahead, receiving hoist and millwheel upstream to the right.](millrace-arrival.jpg)
 
 *Arrival study.* The painting sets the silhouette, warmth and order in which the eye finds things. The plan sets walking distances and door locations. The camera stands close behind the person and looks nearly level, so the skyline is in view with sky above it, as painted. Keep the foreground street clear.
 
@@ -25,14 +25,14 @@ This plan, the map and the town in 3D are drawn from one layout, [exterior.json]
 
 The settled ground occupies roughly 110 × 95 m. North is up. The ironstone ridge closes the north skyline, and the dome of the sky stands far outside it. The water enters from the northeast, drops at the mill, slows at the receiving landing and leaves to the southeast. All everyday destinations are on the near bank. Ridge and river are scenery, with low coping stones at the water. The town is level, without a step in any street.
 
-Read the plan from the south. The gate stands open between its two towers and leads onto Market Street. The Forum steps are on the left as you come in and the print yard on the right, then Fair Lane crosses. Beyond it are the covered market to the east and the counting house to the west. Straight on is the square with the clock house at its northern end. Quay Street leads east from there to the landing, and Mill Lane goes north past the receiving barn to the wheel mill. Proof Lane leads west past the post loft to the proof yard, then into the works. Ridge Row runs along the north side of the square, from the repair shed to the Seal house.
+Read the plan from the south. The gate stands open between its two towers and leads onto Market Street. The Forum steps are on the left as you come in and the print yard on the right, then Fair Lane crosses. Beyond it are the covered market to the east and a garden, lot B, to the west. Straight on is the square with the clock house at its northern end. Quay Street leads east from there to the landing, and Mill Lane crosses it: south past the counting house and the repair shed to Fair Lane, north past the receiving barn to the wheel mill. Proof Lane leads west past the post loft to the proof yard, then into the works. Ridge Row runs along the north side of the square, from the factors’ scales by the barn to the Seal house.
 
-**Five districts, six landmarks.** The Square has the clock, and the brass coin of the counting house. Marketside has the market arcade, Waterside the hoist and the millwheel, Proof Lane the double chimney of the proof yard. The Works has its slate wall. People steer by these, so the other houses are quieter. Each still has one emblem of its own over the door, leaning back so that it reads from above.
+**Five districts, six landmarks.** The Square has the clock. Marketside has the market arcade, and the brass coin of the counting house on Mill Lane. Waterside has the hoist and the millwheel, Proof Lane the double chimney of the proof yard. The Works has its slate wall. People steer by these, so the other houses are quieter. Each still has one emblem of its own over the door, leaning back so that it reads from above.
 
 | Walk from threshold to threshold | Distance along the streets | What guides the last turn |
 | --- | ---: | --- |
 | Gate to square centre | 36 m | Clock face stays ahead |
-| Square to Billing | 18 m | Black shutters and brass coin at the east door on Market Street |
+| Square to Billing | 36 m | Along Quay Street, then right: black shutters and brass coin at the east door on Mill Lane |
 | Square to Warehouse | 41 m | Empty hoist on the skyline, staff door on the landward side |
 | Square to Smithy | 34 m | Post loft, then the double chimney on Proof Lane |
 | Receiving barn to mill | 28 m | North on Mill Lane, toward the wheel |
@@ -44,7 +44,7 @@ Cart streets are 4 m wide and side lanes 3 m, and a house keeps a metre clear of
 
 **The works wall.** Winding house, Instrument shop, Picture gallery, Drawing office and Model shed (19 to 23), the framework's own tools, stand behind a slate wall on the west edge. Each lane into the works passes under an arch, and the arches open and close together. Most people have no business there, and closed arches say so once, where five shuttered houses would say it five times. Someone who may enter any of the five finds every arch open. The Seal house, where a business looks after its own users, stays in town beside the Survey loft.
 
-**Spare lots.** Six garden plots, lettered A to F on the plan, are held for buildings that arrive later: A and B in Marketside, C and D on Mill Lane in Waterside, and E and F inside the works wall. A component with an app of its own will claim one by district and house type ([lots](design-technical.md#173-lots-slots-and-generated-rooms)). An unclaimed lot stays a kitchen garden with a low fence, and so does the place of a house whose app is not installed, such as the Drawing office, 22, and the Model shed, 23. Marble's coach house is to take the first market lot.
+**Spare lots.** Six garden plots, lettered A to F on the plan, are held for buildings that arrive later: A in Marketside, B on Market Street before the square, C and D on Mill Lane in Waterside, and E and F inside the works wall. A component with an app of its own will claim one by district and house type ([lots](design-technical.md#173-lots-slots-and-generated-rooms)). An unclaimed lot stays a kitchen garden with a low fence, and so does the place of a house whose app is not installed, such as the Drawing office, 22, and the Model shed, 23. Marble's coach house is to take the first market lot.
 
 **Three paths of the business, and one walk.** The work of the company goes from house to house, and three paths show it. *Procurement* describes a product at the pattern store, orders it at the factors’ scales, receives it at the barn and pays the bill at the counting house. *Improvement* takes materials from the barn to the wheel mill and brings what was made of them back. *Distribution* starts with a campaign at the print yard, offers the goods in the market hall, takes the order at the bargain hall, ships it from the barn, invoices it at the counting house and looks after the customer at the mending porch. The *full walk* chains the three in that order, with their stops counted through.
 
