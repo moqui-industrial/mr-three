@@ -1,0 +1,176 @@
+// The town's layout (mod/millrace/world/exterior.json) and its check (js/pure/layout.mjs): the town has no fault, every rule of the
+// check finds its own, the builders make houses of the size the layout gives, and the atlas's plan is the one the layout gives.
+// No server.
+spec({
+    server: false,
+    timeout: 60,
+    setupSpec() {
+        page = browser.newPage()
+        page.setContent("<!doctype html><html><body></body></html>")
+        page.evaluate(async at => {
+            const js = at + "screen/threestatic/js/pure/"
+            const [layout, house, landmarks, drawing, plan] = await Promise.all(
+                [...["layout", "house", "landmarks", "plan"].map(name => js + name + ".mjs"), at + "build/plan.mjs"].map(
+                    path => import(path)
+                )
+            )
+            const read = async path => (await fetch(at + path)).text()
+            const [town, {roles}] = await Promise.all([plan.LAYOUT, plan.PALETTE].map(async path => JSON.parse(await read(path))))
+            Object.assign(window, {layout, house, landmarks, drawing, plan, read, town, roles})
+        }, "/files/component/mr-three/")
+    }
+})
+let page
+
+feature("the town has no fault, its plan is what the layout gives, and a way between two doors keeps to the streets", {
+    when() {
+        return page.evaluate(async () => {
+            const built = layout.readLayout(town),
+                grid = layout.walkGrid(built),
+                step = id => built.houseOf(id).step,
+                way = layout.wayBetween(built, grid, step("barn"), step("counting"))
+            const paved = at =>
+                built.streets.some(({line, width}) => layout.distanceTo(at, line) < width / 2) ||
+                built.squares.some(({area}) => layout.inArea(at, area))
+            // the arches shut: the wall lets no one through
+            for (const [cell] of grid.blocked.entries())
+                if (Math.abs(grid.middle(cell % grid.columns, 0)[0] + 38.5) < 0.6) grid.blocked[cell] = 1
+            return {
+                faults: layout.checkLayout(town),
+                same: (await read(plan.PLAN)) === plan.drawPlan(town, roles),
+                long: Math.round(layout.lengthOf(way)),
+                off: way.slice(6, -6).filter(at => !paved(at)).length,
+                none: layout.wayBetween(built, grid, step("barn"), step("winding"))
+            }
+        })
+    },
+    then({faults, same, long, off, none}) {
+        assert.deepEqual(faults, [])
+        assert.ok(same, "plan/millrace-plan.svg is not what the layout gives: run node build/plan.mjs")
+        long == 54
+        off == 0
+        none == null
+    }
+})
+
+feature("each builder makes a house as large as its place, and no farther out before its door than the layout says", {
+    when() {
+        return page.evaluate(() => {
+            const {buildBarn, buildClockHouse, buildGatehouse, buildMill} = landmarks
+            const kinds = {barn: buildBarn, clockhouse: buildClockHouse, gatehouse: buildGatehouse, mill: buildMill}
+            const faults = town.houses.flatMap(({id, size, ahead = 0, gate, build: {kind, roofRole, ...build}}) => {
+                // the Forum steps have no builder: they are drawn on the map alone
+                if (kind && !kinds[kind]) return kind === "forum" ? [] : [`${id}: nothing builds ${kind}`]
+                const built = kind
+                    ? kinds[kind]()
+                    : house.buildHouse({width: size[0], depth: size[1], slate: roofRole === "roofSlate", ...build})
+                const {footprint, ahead: before = 0} = built
+                return [
+                    footprint.join() !== size.join() && `${id}: ${footprint} m, not ${size}`,
+                    before > ahead && `${id}: ${before} m stand before its front, not ${ahead}`,
+                    gate && gate !== built.gate.width && `${id}: a gate of ${built.gate.width} m, not ${gate}`
+                ].filter(Boolean)
+            })
+            return {faults}
+        })
+    },
+    then({faults}) {
+        assert.deepEqual(faults, [])
+    }
+})
+
+feature("every rule of the check finds what breaks it, and names it", {
+    when() {
+        return page.evaluate(() => {
+            // two streets, a wall with one arch and three houses: enough for every rule to be broken in
+            const small = () => ({
+                extent: {min: [-24, -20], max: [24, 20]},
+                districts: [{id: "all", title: "All", label: [0, 0]}],
+                streets: [
+                    {id: "long", width: 4, line: [[-22, 0], [22, 0]]}, // prettier-ignore
+                    {id: "up", width: 4, line: [[0, 18], [0, 0]]} // prettier-ignore
+                ],
+                squares: [],
+                water: [{id: "brook", width: 2, line: [[22, -18], [22, -8]]}], // prettier-ignore
+                houses: [
+                    {number: 1, id: "a", app: "A", district: "all", at: [8, -6], size: [7, 5], front: "south", emblem: "coin"},
+                    {number: 2, id: "b", app: "B", district: "all", at: [8, 8], size: [7, 5], front: "west", emblem: "tag"},
+                    {number: 3, id: "c", app: "C", district: "all", at: [-18, -6], size: [7, 5], front: "south", emblem: "key"}
+                ],
+                lots: [{id: "L", district: "all", at: [-8, 7], size: [8, 6], front: "east"}],
+                walls: [{id: "wall", line: [[-12, -20], [-12, 20]], arches: [{id: "arch", at: [-12, 0], width: 4}], houses: ["c"]}], // prettier-ignore
+                objects: [{id: "well", at: [-4, -8], size: [1, 1]}],
+                anchors: [{id: "gate", at: [0, 14]}],
+                routes: [{id: "trade", stops: ["a", "b"]}],
+                views: [{from: "gate", to: "a"}]
+            })
+            const broken = [
+                ["districts", "no id", t => delete t.districts[0].id],
+                ["a", "there twice", t => (t.lots[0].id = "a")],
+                ["arch", "there twice", t => t.walls[0].arches.push({...t.walls[0].arches[0]})],
+                ["a", "at is not a point", t => (t.houses[0].at = [8])],
+                ["all", "label is not a point", t => delete t.districts[0].label],
+                ["long", "not a line", t => t.streets[0].line.pop()],
+                ["long", "not a line", t => delete t.streets[0].line],
+                ["wall", "not a line", t => delete t.walls[0].line],
+                ["brook", "no width", t => delete t.water[0].width],
+                ["yard", "area is not", t => t.squares.push({id: "yard"})],
+                ["well", "size is not", t => delete t.objects[0].size],
+                ["extent", "not points", t => delete t.extent],
+                ...["districts", "streets", "houses", "anchors"].map(list => [list, "one or more", t => delete t[list]]),
+                ["a", "not a side", t => (t.houses[0].front = "up")],
+                ["a", "door toString is not a side", t => (t.houses[0].door = "toString")],
+                ["a", "size is not", t => (t.houses[0].size = [7, 1])],
+                ["up", "narrower than 3 m", t => (t.streets[1].width = 2.5)],
+                ["b", "number 1 is a's", t => (t.houses[1].number = 1)],
+                ["b", "emblem coin is a's", t => (t.houses[1].emblem = "coin")],
+                ["b", "it has no emblem", t => delete t.houses[1].emblem],
+                ["b", "app A is a's", t => (t.houses[1].app = "A")],
+                ["b", "faces north", t => (t.houses[1].front = "north")],
+                ["b", "no district", t => (t.houses[1].district = "none")],
+                ["b", "outside the town", t => (t.houses[1].at = [22, 8])],
+                ["a", "from the middle of long", t => (t.houses[0].at = [8, -5])],
+                ["a", "stands in brook", t => (t.houses[0].at = [18, -12])],
+                ["a", "less than 1 m from b", t => (t.houses[1].at = [10, -12])],
+                ["L", "no room for a house", t => (t.lots[0].size = [8, 4])],
+                ["arch", "does not stand in the wall", t => (t.walls[0].arches[0].at = [-11, 0])],
+                ["arch", "no street leads through", t => (t.walls[0].arches[0].at = [-12, 3])],
+                ["arch", "3 m wide and long is 4 m", t => (t.walls[0].arches[0].width = 3)],
+                ["long", "where there is no arch", t => (t.walls[0].arches = [])],
+                ["wall", "no house d", t => t.walls[0].houses.push("d")],
+                ["b", "it is not behind the wall", t => t.walls[0].houses.push("b")],
+                ["b", "which does not say so", t => (t.walls[0].houses = ["a"])],
+                ["trade", "two stops or more", t => t.routes[0].stops.pop()],
+                ["trade", "no house L with an app", t => (t.routes[0].stops = ["a", "L"])],
+                ["anchors", "no gate", t => (t.anchors[0].id = "door")],
+                ["c", "no way leads to its door", t => (t.walls[0].arches = [])],
+                ["far", "no way leads there", t => t.anchors.push({id: "far", at: [22, -14]})],
+                ["b", "m from any street", t => Object.assign(t.houses[1], {at: [15, 15], front: "east"})],
+                ["views", "names what is not there", t => (t.views[0].to = "d")],
+                ["views", "b stands between", t => Object.assign(t.houses[1], {at: [6, 6], front: "south"})]
+            ]
+            const missed = broken.flatMap(([id, words, breaks]) => {
+                const layoutOf = small()
+                breaks(layoutOf)
+                const faults = layout.checkLayout(layoutOf)
+                return faults.some(fault => fault.startsWith(id + ": ") && fault.includes(words)) ? [] : [{id, words, faults}]
+            })
+            // a town may do without these, and is drawn without them
+            const bare = small()
+            for (const list of ["squares", "water", "lots", "walls", "objects", "routes", "views"]) delete bare[list]
+            const drawn = drawing.drawTown(layout.readLayout(bare), drawing.inksOf(roles))
+            return {
+                good: [...layout.checkLayout(small()), ...layout.checkLayout(bare)],
+                missed,
+                nothing: layout.checkLayout({}),
+                drawn
+            }
+        })
+    },
+    then({good, missed, nothing, drawn}) {
+        assert.deepEqual(good, [])
+        assert.deepEqual(missed, [])
+        nothing.length == 5
+        drawn.includes("<path")
+    }
+})

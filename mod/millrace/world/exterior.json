@@ -1,0 +1,95 @@
+{
+    "world": "millrace",
+    "space": "exterior",
+    "kind": "exterior",
+    "version": 1,
+    "title": "Millrace",
+    "extent": {"min": [-66, -64], "max": [62, 56]},
+    "districts": [
+        {"id": "square", "title": "The Square", "label": [0, -10.8]},
+        {"id": "market", "title": "Marketside", "label": [14, 31.5]},
+        {"id": "water", "title": "Waterside", "label": [40.5, 6.8]},
+        {"id": "proof", "title": "Proof Lane", "label": [-31, 6]},
+        {"id": "works", "title": "The Works", "label": [-47.4, 36.5]}
+    ],
+    "streets": [
+        {"id": "market-street", "title": "Market Street", "width": 4, "line": [[1.5, 54], [0, 46], [-0.8, 35], [0.4, 21], [0, 7]]},
+        {"id": "quay-street", "title": "Quay Street", "width": 4, "line": [[12, -0.5], [22, 0.2], [30, 2.4], [38, 2.8], [46, 1]]},
+        {"id": "proof-lane", "title": "Proof Lane", "width": 4, "line": [[-12, 0], [-22, -0.2], [-31, 1.2], [-38.5, 2], [-46, 1.4], [-52.6, -0.5]]},
+        {"id": "mill-lane", "title": "Mill Lane", "width": 4, "line": [[26, 28], [28.4, 16], [28.8, 3], [27.4, -13], [28.6, -27], [27, -43]]},
+        {"id": "fair-lane", "title": "Fair Lane", "width": 3, "line": [[-52.6, 27.5], [-44, 28], [-38.5, 27.4], [-26, 26.2], [-12, 26.8], [0, 27.6], [13, 27], [26, 28]]},
+        {"id": "ridge-row", "title": "Ridge Row", "width": 3, "line": [[-35, -18.6], [-25, -17], [-12, -15.2], [0, -15.4], [13, -15.4], [27.5, -14]]},
+        {"id": "kitchen-lane", "title": "Kitchen Lane", "width": 3, "line": [[-26, 26], [-24, 14], [-23.6, 0], [-25.2, -9], [-25, -17]]},
+        {"id": "works-yard", "title": "Works Yard", "width": 4, "line": [[-51.5, 35], [-53.2, 22], [-52.2, 9], [-52.8, -2], [-51.8, -15]]}
+    ],
+    "squares": [
+        {"id": "square", "title": "The Square", "area": [[-12, -15.4], [12.6, -15.6], [14, -4], [12.6, 7], [4, 8.8], [-8.6, 8.2], [-13.4, 3.4], [-13, -6]]},
+        {"id": "landing", "title": "The Landing", "area": [[44.5, -17], [48.2, -17], [48.2, -2], [48, 6], [42.5, 5.6], [41.5, 1], [44.5, -3]]}
+    ],
+    "water": [
+        {"id": "river", "title": "Millrace", "width": 6, "line": [[62, -64], [57, -52], [54.5, -42], [51.5, -30], [51, -14], [51, 4], [53.5, 20], [53, 36], [57, 56]]},
+        {"id": "race", "title": "The race", "width": 2.2, "line": [[54, -40], [46.5, -37.5], [44.5, -30], [42, -26.4], [35, -26.4], [33.8, -23.4], [36.5, -20.6], [51, -20]]}
+    ],
+    "houses": [
+        {"number": 1, "id": "gatehouse", "title": "Gatehouse", "app": null, "district": "square", "at": [0, 47], "size": [17.8, 2.6], "front": "south", "emblem": "fingerpost", "gate": 4.6, "build": {"kind": "gatehouse"}},
+        {"number": 2, "id": "forum", "title": "Forum steps", "app": null, "district": "square", "at": [-8.6, 35], "size": [9, 8], "front": "east", "emblem": "steps", "build": {"kind": "forum"}},
+        {"number": 3, "id": "clockhouse", "title": "Clock house", "app": "Commons", "district": "square", "at": [0, -22], "size": [10.5, 5.5], "front": "south", "emblem": "clock", "landmark": "clock", "ahead": 0.9, "build": {"kind": "clockhouse"}},
+        {"number": 4, "id": "postloft", "title": "Post loft", "app": "Comms", "district": "proof", "at": [-18.2, -6.4], "size": [7, 5], "front": "south", "emblem": "dovecote", "build": {"walls": "limewash", "roof": "halfHip", "storeys": 2}},
+        {"number": 5, "id": "markethall", "title": "Market hall", "app": "Commerce", "district": "market", "at": [7.4, 18], "size": [10, 6], "front": "west", "emblem": "awning", "landmark": "arcade", "build": {"walls": "timber", "roof": "gable", "door": "counter"}},
+        {"number": 6, "id": "counting", "title": "Counting house", "app": "Accounting", "district": "square", "at": [-7, 19], "size": [8, 5.5], "front": "east", "emblem": "coin", "landmark": "coin", "build": {"walls": "stone", "roof": "gable", "shutters": true}},
+        {"number": 7, "id": "bargain", "title": "Bargain hall", "app": "Sales", "district": "market", "at": [20, -6.6], "size": [8, 5], "front": "south", "emblem": "gables", "build": {"walls": "limewash", "roof": "double"}},
+        {"number": 8, "id": "printyard", "title": "Print yard", "app": "Marketing", "district": "market", "at": [6.4, 36.2], "size": [8, 5], "front": "west", "emblem": "press", "build": {"walls": "plank", "roof": "gable"}},
+        {"number": 9, "id": "mending", "title": "Mending porch", "app": "CustomerService", "district": "market", "at": [18.6, 20.4], "size": [7, 5], "front": "south", "emblem": "sleeve", "ahead": 1.6, "build": {"walls": "limewash", "roof": "gable", "porch": true}},
+        {"number": 10, "id": "pattern", "title": "Pattern store", "app": "Products", "district": "water", "at": [11.6, -22.6], "size": [7, 5], "front": "south", "emblem": "tag", "build": {"walls": "plank", "roof": "sawtooth"}},
+        {"number": 11, "id": "scales", "title": "Factors’ scales", "app": "Purchasing", "district": "water", "at": [35.4, 12.5], "size": [7, 5], "front": "west", "emblem": "scales", "build": {"walls": "timber", "roof": "gable"}},
+        {"number": 12, "id": "barn", "title": "Receiving barn", "app": "Warehouse", "district": "water", "at": [39, -11], "size": [9, 11], "front": "east", "emblem": "hoist", "landmark": "hoist", "door": "west", "build": {"kind": "barn"}},
+        {"number": 13, "id": "wheelmill", "title": "Wheel mill", "app": "Manufacturing", "district": "water", "at": [38, -32], "size": [9, 6], "front": "west", "emblem": "wheel", "landmark": "wheel", "build": {"kind": "mill"}},
+        {"number": 14, "id": "repair", "title": "Repair shed", "app": "Maintenance", "district": "water", "at": [20.6, -21.4], "size": [7, 5], "front": "south", "emblem": "ladder", "build": {"walls": "plank", "roof": "gable"}},
+        {"number": 15, "id": "guild", "title": "Guild kitchen", "app": "People", "district": "proof", "at": [-17, 20.4], "size": [8, 5], "front": "south", "emblem": "table", "build": {"walls": "limewash", "roof": "gable", "eaves": 3.3, "chimneys": 1}},
+        {"number": 16, "id": "proofyard", "title": "Proof yard", "app": "Projects", "district": "proof", "at": [-31.6, -5.6], "size": [8, 5], "front": "south", "emblem": "anvil", "landmark": "chimneys", "build": {"walls": "timber", "roof": "gable", "chimneys": 2}},
+        {"number": 17, "id": "survey", "title": "Survey loft", "app": "Insights", "district": "proof", "at": [-13.6, -22], "size": [6.5, 5], "front": "south", "emblem": "frame", "build": {"walls": "stone", "roof": "hip", "storeys": 2}},
+        {"number": 18, "id": "seal", "title": "Seal house", "app": "Admin", "district": "proof", "at": [-31.4, -24.6], "size": [7, 5], "front": "south", "emblem": "key", "build": {"walls": "stone", "roof": "gable"}},
+        {"number": 19, "id": "winding", "title": "Winding house", "app": "system", "district": "works", "at": [-58.4, -11.5], "size": [7, 5], "front": "east", "emblem": "governor", "build": {"walls": "stone", "roof": "hip", "roofRole": "roofSlate"}},
+        {"number": 20, "id": "instrument", "title": "Instrument shop", "app": "tools", "district": "works", "at": [-59.2, 0.5], "size": [7, 5], "front": "east", "emblem": "square", "build": {"walls": "limewash", "roof": "gable", "roofRole": "roofSlate"}},
+        {"number": 21, "id": "picture", "title": "Picture gallery", "app": "dashboards", "district": "works", "at": [-58.6, 12], "size": [8, 5], "front": "east", "emblem": "frames", "build": {"walls": "limewash", "roof": "hip", "roofRole": "roofSlate"}},
+        {"number": 22, "id": "drawing", "title": "Drawing office", "app": "dev", "district": "works", "at": [-45.4, -5.2], "size": [7, 5], "front": "south", "emblem": "plumb", "component": "dev-aide", "build": {"walls": "limewash", "roof": "gable", "roofRole": "roofSlate"}},
+        {"number": 23, "id": "modelshed", "title": "Model shed", "app": "gallery", "district": "works", "at": [-59.6, 23.4], "size": [7, 5], "front": "east", "emblem": "dollhouse", "component": "example", "build": {"walls": "plank", "roof": "gable", "roofRole": "roofSlate"}}
+    ],
+    "lots": [
+        {"id": "A", "district": "market", "at": [34.6, 22.6], "size": [8, 6], "front": "west"},
+        {"id": "B", "district": "market", "at": [21.6, 9], "size": [8, 6], "front": "east"},
+        {"id": "C", "district": "water", "at": [21.6, -31], "size": [8, 6], "front": "east"},
+        {"id": "D", "district": "water", "at": [20.6, -40.6], "size": [8, 6], "front": "east"},
+        {"id": "E", "district": "works", "at": [-45, 21], "size": [8, 6], "front": "south"},
+        {"id": "F", "district": "works", "at": [-45.2, 10.4], "size": [8, 6], "front": "west"}
+    ],
+    "walls": [
+        {"id": "works", "title": "The works wall", "height": 3, "line": [[-38.5, -28], [-38.5, 40]], "arches": [{"id": "proof-arch", "at": [-38.5, 2], "width": 5}, {"id": "fair-arch", "at": [-38.5, 27.4], "width": 4}], "houses": ["winding", "instrument", "picture", "drawing", "modelshed"]}
+    ],
+    "objects": [
+        {"id": "fountain", "kind": "fountain", "at": [0, -3], "size": [3.4, 3.4]},
+        {"id": "map-table", "kind": "map-table", "at": [4.2, 42], "size": [2, 1.2]},
+        {"id": "swallow", "kind": "swallow", "at": [4.2, 41], "size": [0.6, 0.6]},
+        {"id": "ceiba", "kind": "ceiba", "at": [-14.5, 37.5], "size": [2.4, 2.4]},
+        {"id": "notices", "kind": "notice-board", "at": [9.5, -9], "size": [2.2, 0.4]},
+        {"id": "cart", "kind": "cart", "at": [43.2, 3.4], "size": [2.4, 1.6]}
+    ],
+    "anchors": [
+        {"id": "gate", "title": "South gate", "at": [0, 42], "face": "north"},
+        {"id": "square", "title": "The Square", "at": [0, 3], "face": "north"},
+        {"id": "landing", "title": "The Landing", "at": [45.8, 1.5], "face": "north"},
+        {"id": "mill", "title": "Mill yard", "at": [30.8, -22], "face": "east"},
+        {"id": "works", "title": "The Works", "at": [-53, 0], "face": "west"}
+    ],
+    "routes": [
+        {"id": "order-to-cash", "title": "Order to cash", "mark": "order", "stops": ["bargain", "barn", "counting"]},
+        {"id": "procure-to-pay", "title": "Procure to pay", "mark": "bale", "stops": ["scales", "barn", "counting"]}
+    ],
+    "views": [
+        {"from": "gate", "to": "clockhouse"},
+        {"from": "square", "to": "clockhouse"},
+        {"from": "square", "to": "counting"},
+        {"from": "landing", "to": "barn"},
+        {"from": "mill", "to": "wheelmill"}
+    ]
+}
