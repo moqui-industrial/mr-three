@@ -88,6 +88,34 @@ feature("the whole town stands within the calls and triangles of a view, and fol
                 inTheWay: towers.filter(({min, max}) => min[0] < 1 && max[0] > -1).length,
                 hidden
             }
+            // who arrives at the gate, in the view village.mjs opens with, sees by what they will find their way: how many of nine points
+            // on the clock, on the coin over its house and on the wheel nothing hides
+            const [arrival] = town.anchors,
+                eye = new THREE.Vector3(
+                    ...cameraOf({target: [arrival.at[0], 0, arrival.at[1]], distance: 12, yaw: -0.2}).position
+                ),
+                ray = new THREE.Raycaster()
+            const seenOf = ({x, y, z}, reach) => {
+                let seen = 0
+                for (const across of [-reach, 0, reach])
+                    for (const up of [-reach, 0, reach]) {
+                        const way = new THREE.Vector3(x + across, y + up, z).sub(eye)
+                        // to a little before it, so that it does not hide itself
+                        ray.far = way.length() - 3
+                        ray.set(eye, way.normalize())
+                        if (!ray.intersectObject(stage.group, true).length) seen++
+                    }
+                return seen
+            }
+            stage.group.updateMatrixWorld(true)
+            const [clock, wheelAt] = [["clockhouse", "hands"], ["wheelmill", "wheel"]].map(([id, part]) => stage.built.get(id).moving.get(part)), // prettier-ignore
+                bank = town.houseOf("counting"),
+                {top} = stage.houses.find(({id}) => id === "counting")
+            const landmarks = [
+                seenOf(clock.pivot.localToWorld(new THREE.Vector3(...clock.faces[0].at)), 0.6),
+                seenOf(new THREE.Vector3(bank.at[0], top - 0.6, bank.at[1] + bank.size[0] / 5), 0.4),
+                seenOf(wheelAt.pivot.localToWorld(new THREE.Vector3()), 1.7)
+            ]
             const targets = new Set(stage.targets.map(({id}) => id))
             const nameless = stage.houses
                 .filter(({id, top, nameAt}) => !targets.has(id) || !(nameAt[1] > 1) || !(top > 1))
@@ -185,6 +213,7 @@ feature("the whole town stands within the calls and triangles of a view, and fol
                 doors,
                 evening,
                 gate,
+                landmarks,
                 tufts,
                 paving: [paving.points.size > 5000, paving.twice],
                 lower: low / views.gate.triangles,
@@ -192,7 +221,7 @@ feature("the whole town stands within the calls and triangles of a view, and fol
             }
         })
     },
-    then({faults, views, nameless, moves, holds, faded, waits, doors, evening, gate, tufts, paving, lower, left}) {
+    then({faults, views, nameless, moves, holds, faded, waits, doors, evening, gate, landmarks, tufts, paving, lower, left}) {
         assert.deepEqual(faults, [])
         for (const [view, {calls, triangles}] of Object.entries(views))
             assert.ok(
@@ -206,6 +235,11 @@ feature("the whole town stands within the calls and triangles of a view, and fol
         assert.deepEqual(waits, [true, true, true])
         assert.deepEqual(doors, {kept: true, closed: [1, true, false], garden: [true, 0, false]})
         assert.deepEqual(gate, {towers: 4, inTheWay: 0, hidden: []})
+        const [clock, coin, wheel] = landmarks
+        assert.ok(
+            clock === 9 && coin === 9 && wheel >= 3,
+            `seen from the gate, of nine points each: clock ${clock}, coin ${coin}, wheel ${wheel}`
+        )
         assert.deepEqual(tufts, [true, false])
         assert.deepEqual(paving, [true, 0])
         assert.deepEqual(evening, [true, true])

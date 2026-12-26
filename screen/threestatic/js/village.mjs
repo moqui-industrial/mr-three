@@ -39,7 +39,7 @@ const AHEAD = 5
  *  would wait for each. */
 const BEHIND = 14,
     SLOW = 40
-/** The view of whoever arrives at the gate, turned a little to the right, so that the coin over the roofs and the hoist are in it with the clock. */
+/** The view of whoever arrives at the gate, turned a little to the right, so that the wheel, the coin over the roofs and the hoist are in it with the clock. */
 const START = {distance: 12, yaw: -0.2}
 /** What hangs on the barn's hoist: the source of the number, and the house it is asked for. */
 const SLING = {house: "barn", source: "warehouse.street.sling"}

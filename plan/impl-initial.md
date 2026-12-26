@@ -481,8 +481,8 @@ trial walk and its screen are gone.
 - **The camera** keeps out of houses, comes nearer or rises where it must, and whatever hides the person fades: houses, trees, the
   fountain, the wall. In 648 views on the graphics card the person was hidden in none; roofs and signs cover part of them in three.
 - **The arrival** is 3 m further in than the plan had it, so the gate's towers no longer stand before the street. From there one sees
-  the clock, the coin over the roofs, the awning and the roof of the barn. The hoist's tip lies under the small map in a wide window,
-  and the wheel is behind the counting house.
+  the clock, the coin over the roofs, the awning, the wheel between two roofs and the roof of the barn. The hoist's tip lies under
+  the small map in a wide window.
 - **The day** is light or evening by the shell's theme, with lit windows and lamps in the evening.
 - **Without WebGL 2**, or when the drawing is lost twice, the map opens and says why.
 - **The paths of the business** came after it, at your request: Procurement, Improvement, Distribution and the full walk that chains
@@ -490,7 +490,8 @@ trial walk and its screen are gone.
   ([how they are used](../docs/Village.md#the-paths-of-the-business)). They take the place of the two trade routes of the first plan. The
   full walk was 464 m, with 59 % of its ground walked more than once, most of it between the barn and the counting house. So houses
   changed places, as you chose from three tries: Accounting across from the barn on Mill Lane, and Purchasing where Maintenance was. It is
-  323 m now, and 46 %. `node build/plan.mjs` measures each try.
+  326 m now, and 47 %. `node build/plan.mjs` measures each try. The counting house stands 3.5 m farther down Mill Lane than lot B did, so
+  that the wheel is still seen from the gate, and has a coin on its ridge too, since the square sees it from behind.
 - **Open:** the ten timed tasks with people (B14); how the feet stand, which slip by about 0.3 to 0.6 m/s at a walk, on a real screen;
   the names over the town, which jump more than 30 px about once in 36 frames of a walk.
 - **Not tried:** another browser than Chromium, a phone or a finger, a screen reader that speaks, Linux, Android and the desktop app
@@ -742,7 +743,7 @@ This replaces the table of technical §20. N14 to N19 are new.
 | --- | --- |
 | December 26, 2026 | All of A1–A8, B1–B14 and C1–C11 are approved, and with them that the atlas's plan is drawn from the layout file. A6 replaces the direction of November 17 that mr-three writes its own counts. |
 | December 26, 2026 | **Three paths of the business and a full walk**, Procurement, Improvement and Distribution in that order, in place of the two trade routes, each turned on and off by itself. |
-| December 26, 2026 | **Layout B:** Accounting moves to lot B on Mill Lane, across from the barn, and Purchasing and Maintenance trade places, so the full walk is 323 m and no longer 464 m. |
+| December 26, 2026 | **Layout B:** Accounting moves to lot B on Mill Lane, across from the barn, and Purchasing and Maintenance trade places, so the full walk is 326 m and no longer 464 m. |
 | December 26, 2026 | **The art route:** houses and landmarks are built in code, people and furniture are KayKit's. The kits keep no houses, only extras for the street (A1, A2). |
 
 The answers to §2.4, December 26, 2026:

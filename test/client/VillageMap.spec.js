@@ -345,7 +345,7 @@ feature("a search knows either name, the district, no case and no accents; keys,
             "",
             ""
         ])
-        assert.deepEqual(keys, ["mending", "counting", null])
+        assert.deepEqual(keys, ["mending", "bargain", null])
         assert.deepEqual(nothing, [null, null])
         assert.deepEqual(failed, [0, true])
         assert.deepEqual(stale, [2, true, "", 2])
@@ -744,19 +744,19 @@ feature(
             assert.deepEqual(paths.beside, ["13 at 1.0", "10 at 0.9"])
             assert.deepEqual([...new Set(paths.rows)].sort(), ["full true", "small true"])
             assert.deepEqual(paths.offered, [
-                "false Procurement 4 stops, 50 m",
+                "false Procurement 4 stops, 52 m",
                 "false Improvement 3 stops, 55 m",
-                "false Distribution 6 stops, 124 m",
-                "false Full walk 13 stops, 323 m"
+                "false Distribution 6 stops, 122 m",
+                "false Full walk 13 stops, 326 m"
             ])
             assert.deepEqual(paths.one, [
-                "Distribution is shown: 6 stops, 124 m",
+                "Distribution is shown: 6 stops, 122 m",
                 "Receiving barn, Warehouse, stop 4 of Distribution",
                 6,
                 5
             ])
             assert.deepEqual(paths.all, [
-                "Full walk is shown: 13 stops, 323 m",
+                "Full walk is shown: 13 stops, 326 m",
                 "Receiving barn, Warehouse, stop 3 of the full walk, Procurement, stop 5 of the full walk, Improvement, stop 7 of the full walk, Improvement, stop 11 of the full walk, Distribution",
                 "Post loft, Comms, not open to you",
                 13,
