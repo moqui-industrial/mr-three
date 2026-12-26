@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<process-story title="User and people from outside meet in the town"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>What happens in a meeting is told in basic-comms' Meet in calls, and what people from outside settle with
+        the organization in PASS's stories.</description>
+    <activity id="ajaud" actors="framework:User" phase="P7">
+        <action>decides whether others see where in the town they are, only that they are there, or nothing</action>
+    </activity>
+    <activity id="ah6kv" actors="framework:User" phase="P7">
+        <action>sees who else is about</action>
+    </activity>
+    <activity id="a3148" actors="framework:User" phase="P7">
+        <condition>If they need someone they see</condition>
+        <action>talks to them or goes along with them, without walking over first</action>
+    </activity>
+    <break/>
+    <activity id="aajwf" actors="framework:User" phase="P8">
+        <condition>When a meeting is held in one of the rooms</condition>
+        <action>goes in, and is in one meeting with those who joined it from elsewhere</action>
+    </activity>
+    <activity id="ard5b" actors="framework:User" phase="P8">
+        <condition>When they want to be heard or seen in it</condition>
+        <action>turns on their microphone and camera, which are off until then</action>
+    </activity>
+    <activity id="aomyg" actors="framework:User" phase="P9">
+        <condition>If they want to talk outdoors</condition>
+        <action>turns on sound and microphone, and hears those near them and is heard, the nearer the louder</action>
+    </activity>
+    <break/>
+    <activity id="aoqxe" actors="mr-mantle:Customer mr-mantle:Supplier mr-mantle:Member" phase="P10">
+        <condition>If they were let into the town</condition>
+        <action>come to the front of a house and settle there what is theirs</action>
+    </activity>
+    <activity id="aptst" actors="mr-mantle:Customer mr-mantle:Supplier mr-mantle:Member" phase="P10">
+        <action>decide whether they are seen as a visitor or under their own name</action>
+    </activity>
+    <activity id="awiv5" actors="mr-mantle:Customer mr-mantle:Supplier mr-mantle:Member" phase="P10">
+        <action>see that people are at work in the back of the house, but neither who they are nor what they work
+            on</action>
+    </activity>
+</process-story>

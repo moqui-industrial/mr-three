@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<screen-outline title="Town map and directory" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>What the approved plan settles of the town on paper (plan/impl-initial.md, P2). Where the houses stand and
+        what the districts are called is approved with the drawn plan of the town, not here. Only who may enter the town
+        can open it.</description>
+    <section id="std3f" title="Map">
+        <element id="ewid0" kind="link" label="House">
+            <shows>every house at its fixed place, with the name of its trade and of its application</shows>
+            <response>the application opens, in one step</response>
+            <link type="designs" ref="story/GoToWork#a4rbf"/>
+            <link type="designs" ref="story/GoToWork#a2g9p"/>
+        </element>
+        <element id="eqhbn" kind="link" label="What waits">
+            <shows>at a house that is open to the user, how much waits, each kind by itself; and that it is the work of
+                the whole store or organization, where it is not the user's own</shows>
+            <response>the list with exactly what was counted opens</response>
+            <link type="designs" ref="story/GoToWork#a8w2g"/>
+            <link type="designs" ref="story/GoToWork#alb5q"/>
+        </element>
+        <element id="ei53a" kind="label" label="Closed house">
+            <shows>that the house is not open to the user, and nothing else of it; told by more than its color</shows>
+            <link type="designs" ref="story/GoToWork#a2z8m"/>
+        </element>
+    </section>
+    <section id="skb53" title="Directory">
+        <element id="enq8u" kind="field" label="Search">
+            <interaction>part of either name of a house is given</interaction>
+            <response>the houses that have it are left</response>
+            <link type="designs" ref="story/GoToWork#a4rbf"/>
+        </element>
+        <element id="exvvv" kind="table" label="Houses">
+            <shows>the houses by district, with the same names, what waits and which are closed; in a terminal this is all
+                there is. A house whose application is not installed is not in it</shows>
+            <interaction>a house, or what waits at it, is chosen</interaction>
+            <response>as on the map</response>
+            <link type="designs" ref="story/GoToWork#av957"/>
+            <link type="designs" ref="story/GoToWork#a2g9p"/>
+        </element>
+    </section>
+</screen-outline>

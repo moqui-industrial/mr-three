@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The viewers as sections for a business screen's section-include (docs/Viewers.md). -->
+<!-- hemp: mr-three:outline/BoxTypeViewer -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd">
+    <widgets>
+        <!-- Boxes at true proportion beside a person. In: threeBoxes, maps of id, label, length, width, height and uomId, and
+            threeTitle. The page can do without it: when the service fails or is refused, that is logged, the user gets a short
+            notice, and the page is as without a viewer. -->
+        <section name="BoxViewer" condition="threeBoxes != null &amp;&amp; threeBoxes.length">
+            <actions>
+                <set field="threeViewer" from="null"/>
+                <service-call name="ironstone.three.ViewerServices.get#BoxView" out-map="threeViewer" optional="true"
+                        in-map="{boxes:threeBoxes, title:threeTitle || null}"/>
+                <set field="threeView" from="threeViewer?.view || null"/>
+            </actions>
+            <widgets>
+                <section name="BoxViewerView" condition="threeView">
+                    <widgets>
+                        <container id="BoxViewerContainer" style="q-pa-md">
+                            <!-- the view is a plain attribute, never a bound one, so no text of a record is compiled as code -->
+                            <render-mode>
+                                <text type="qvt"><![CDATA[<m-three-view
+                            view="${WebUtilities.encodeHtml(JSON.stringify(threeView))}" height="340px"></m-three-view>]]></text>
+                                <text type="html,html-print"><![CDATA[${
+                        ec.resource.script('component://mr-three/service/ironstone/three/BoxView.js').html(threeView)}]]></text>
+                                <text type="tui"><![CDATA[${JSON.stringify(
+                        ec.resource.script('component://mr-three/service/ironstone/three/BoxView.js').tui(threeView))}]]></text>
+                            </render-mode>
+                        </container>
+                    </widgets>
+                </section>
+            </widgets>
+        </section>
+    </widgets>
+</screen>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<process-outline title="Make the view of box types" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>The picture, the list under it, the terminal and the print all show this one view, so they cannot
+        differ (outline/BoxTypeViewer).</description>
+    <link type="designs" ref="story/JudgeSizes#a3dmr"/>
+    <link type="designs" ref="story/JudgeSizes#aeaw7"/>
+    <link type="designs" ref="story/JudgeSizes#aj9u7"/>
+    <link type="implements" artifact="service:ironstone.three.ViewerServices.get#BoxView"/>
+    <link type="code" file="service/ironstone/three/BoxView.js"/>
+    <trigger>A page that lists box types is opened.</trigger>
+    <step id="tmzqw"><text>Take the rows the page has read; read no other.</text></step>
+    <step id="tkz00"><text>Convert length, width and height to metres by the recorded conversions of their
+        units.</text></step>
+    <step id="twlc7"><text>If a measure is missing or not above zero, or its unit is missing or has no conversion, give the
+        box no size and say every reason; go on with the others.</text></step>
+    <step id="tszjl"><text>Write the size as it was recorded, in a metric unit that suits it too where that is none, and
+        the volume.</text></step>
+    <step id="trygm"><text>If there are more boxes than a view holds, say how many are left out.</text></step>
+    <step id="t3ff7"><text>Where there is no picture, write the same view as a table or as lines of text.</text></step>
+</process-outline>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<business-case title="IronStone THREE" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>Why there is 3D beside the business applications, from plan/concept.md and plan/impl-initial.md; a draft
+        for the people who try it to correct. What the business gains from its records is in Mantle's business
+        case.</description>
+    <narrative title="Mission">THREE shows what the business records as things of a size and in a place. In the
+        applications it draws what a table of figures leaves to the imagination: a box, a full aisle, a product next to
+        something everyone knows. Beside the applications it is a second way in, a small market town where each part of
+        the business has a house, work that waits can be seen from the street, and people meet.</narrative>
+    <narrative title="Two sides">The pictures in the applications are the reason to install it. The town is an experiment
+        in making business software less intimidating: whether it grows past its first rooms is decided after people have
+        used it by choice for some weeks.</narrative>
+    <objective id="oip0l" priority="high">
+        <text>Who decides by size or place sees it, and does not have to picture it from figures.</text>
+        <objective id="ou7yw" priority="high">
+            <text>Boxes are chosen for how large they are next to each other and to a person.</text>
+            <link type="objective" ref="story/JudgeSizes#a3dmr"/>
+            <link type="objective" ref="story/JudgeSizes#ab1vw"/>
+        </objective>
+        <objective id="oii0q" priority="medium">
+            <text>A missing size is noticed before someone packs by it.</text>
+            <link type="objective" ref="story/JudgeSizes#aj9u7"/>
+        </objective>
+        <objective id="or3hl" priority="medium">
+            <text>A packer has a way to pack before the first product is in the box.</text>
+            <link type="objective" ref="story/JudgeSizes#ad0h6"/>
+        </objective>
+        <objective id="o22mv" priority="medium">
+            <text>It is plain which aisles are full.</text>
+            <link type="objective" ref="story/JudgeSizes#ao6e6"/>
+        </objective>
+    </objective>
+    <objective id="oizfw" priority="medium">
+        <text>People find their work without having learned the software first.</text>
+        <objective id="o4pty" priority="medium">
+            <text>A person sees from the street where they are needed, and is there at once.</text>
+            <link type="objective" ref="story/GoToWork#a8w2g"/>
+            <link type="objective" ref="story/GoToWork#alb5q"/>
+            <link type="objective" ref="story/GoToWork#a2g9p"/>
+        </objective>
+        <objective id="oypec" priority="low">
+            <text>Who is new learns how the parts of the business work together.</text>
+            <link type="objective" ref="story/GoToWork#azqy2"/>
+        </objective>
+    </objective>
+    <objective id="oq7d3" priority="medium">
+        <text>People who work apart come across each other.</text>
+        <objective id="oe17m" priority="medium">
+            <text>Those who walk in and those who call in are in one meeting.</text>
+            <link type="objective" ref="story/MeetInTown#aajwf"/>
+        </objective>
+        <objective id="o2cci" priority="high">
+            <text>Nobody is watched: each person decides whether they are seen.</text>
+            <link type="objective" ref="story/MeetInTown#ajaud"/>
+        </objective>
+    </objective>
+    <objective id="op6g1" priority="high">
+        <text>The business never depends on it.</text>
+        <objective id="o7uxk" priority="high">
+            <text>Who does not want it, or cannot see it, has the same facts and does the same work.</text>
+            <link type="objective" ref="story/JudgeSizes#aeaw7"/>
+            <link type="objective" ref="story/GoToWork#av957"/>
+            <link type="objective" ref="story/GoToWork#ahn1x"/>
+        </objective>
+        <objective id="ozhkl" priority="high">
+            <text>Letting someone into the town opens no records to them.</text>
+            <link type="objective" ref="story/LetPeopleIn#aed6u"/>
+        </objective>
+    </objective>
+</business-case>

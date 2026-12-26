@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The viewers of docs/Viewers.md on fixed rows, for whoever puts one on a screen: a box in each kind of unit, one with no
+    height, one whose unit leads to no metres, a very small one and a very large one. It reads no app's data. -->
+<!-- hemp: mr-three:outline/BoxTypeViewer -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        require-authentication="true" default-menu-title="Viewers">
+    <actions>
+        <set field="threeTitle" value="Boxes to scale"/>
+        <script><![CDATA[
+            const box = (id, label, length, width, height, uomId) =>
+                ({id, label: ec.l10n.localize(label), length, width, height, uomId})
+            threeBoxes = [
+                box('carton', 'Medium carton', 12, 9, 6, 'LEN_in'),
+                box('shoes', 'Shoe box', 33, 19, 12.5, 'LEN_cm'),
+                box('chip', 'Component box', 15, 12, 4, 'LEN_mm'),
+                box('container', 'Shipping container, 20 foot', 19.875, 8, 8.5, 'LEN_ft'),
+                box('flat', 'Flat mailer', 14, 10, null, 'LEN_in'),
+                box('hands', 'Box measured in hands', 4, 3, 2, 'LEN_hand')
+            ]
+        ]]></script>
+    </actions>
+    <widgets>
+        <label type="p"
+                text="Sample boxes recorded in different units. One that cannot be drawn says why."/>
+        <section-include name="BoxViewer" location="component://mr-three/template/ViewerWidgets.xml"/>
+    </widgets>
+</screen>

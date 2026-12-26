@@ -1,7 +1,7 @@
 # IronStone THREE
 
-> **In design (before 0.1.0).** THREE is a design with a first spike: this repository has the plans, the concept art, the
-> characters' briefs, and a trial of the town to look at, not to work with. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the
+> **In design (before 0.1.0).** THREE is a design with its first parts built: this repository has the plans, the concept
+> art, the characters' briefs, a viewer of box sizes for Warehouse, and a trial of the town. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the
 > IronStone suites it will build on are in early development and not ready for production: their data model changes
 > without migrations and a security review is under way, so they run on development machines only, with no real
 > data. The full notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
@@ -48,15 +48,18 @@ big screen for the app being shown.
 
 ## State
 
-The project is in design, and its documents are drafts. A spike shows what the
-[implementation plan](plan/impl-initial.md) needs to know first: the 23 houses at their places behind the application
-shell, one figure to walk with, and one live reading on the barn's hoist. In a development runtime an administrator opens
-`/qapps/village`; its *Art* page compares three ways to make a house. The demo data loads `plan/` as the Knowledge space
-*Plans: mr-three*. THREE depends on
+The project is in design, and its documents are drafts. Two things run:
+
+- **The box viewer**, for everyone who may read the screens it is on: Warehouse › Locations › Box types and a facility's
+  Box types tab show the boxes at true proportion beside a person, with the same facts as text.
+- **A trial of the town**, for administrators at `/qapps/village`: the 23 houses at their places behind the application
+  shell, one figure to walk with, and one live reading on the barn's hoist. `/qapps/village/Viewers` shows the viewer on
+  sample boxes.
+
+The demo data loads `plan/` as the Knowledge space *Plans: mr-three*. THREE depends on
 [IronStone BOSS](https://github.com/moqui/mr-boss), whose apps it decorates, with
-[IronStone PASS](https://github.com/moqui/mr-pass) optional. The planned order is a foundation, the village alone,
-the first viewers in BOSS screens, interiors and live decorations, people, sound and venues, visitors from outside,
-and then mods opened to other components.
+[IronStone PASS](https://github.com/moqui/mr-pass) optional. What comes next, and in which order, is in the
+[implementation plan](plan/impl-initial.md#3-scope-and-order).
 
 - [Concept](plan/concept.md): what THREE is for and what it is not.
 - [World atlas](plan/design-world.md): the town, its [buildings](plan/design-world-buildings.md), the
@@ -65,16 +68,23 @@ and then mods opened to other components.
 - [Technical design](plan/design-technical.md): how rendering, permissions, shared spaces, theme packs and mods fit
   together.
 - [Implementation plan](plan/impl-initial.md): the phases, what the spike found, and the open decisions.
+- `hemp/`: why THREE exists, its stories, requirements and outlines, for Dev AIDE.
+- [Viewers](docs/Viewers.md): how a component puts the box viewer on a screen.
 - [Kits](build/kits/README.md): how the CC0 art becomes the committed `.glb` files.
 - [Attack surface](docs/security/Attack-Surface-Apps-THREE.md): what the component serves and to whom.
 
 ## Tests
 
 ```bash
-./moq test mr-three                         # the access gate
-./moq test-client mr-three --offline        # the engine's rules, in the test browser
-node --test runtime/components/addon/mr-three/test/js/*.test.mjs   # the houses and the kits
+./moq test mr-three                      # test/: the rules on the server, such as the access gate
+./moq test-client mr-three --offline     # test/client/: the engine, houses, kits and viewers, in the test browser
+node --test runtime/components/addon/mr-three/build/kits/kits.test.mjs   # what the kits' pipeline refuses
 ```
+
+The walk in `test/acceptance/client/` runs when asked: `./moq accept mr-three --spec BoxTypeViewer`.
+
+The last command above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in
+[build/kits](build/kits/README.md) tells whether the committed kits are what the sources give.
 
 ## License and Contributing
 

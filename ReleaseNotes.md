@@ -3,8 +3,9 @@
 ## No Release Yet
 
 IronStone THREE is not in the 0.1 release series of [MR Moqui](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md).
-It is a design so far: 3D in business screens, and a market town, Millrace, to walk through to reach them. A spike of the
-town runs for administrators in a development runtime, to answer the plan's first questions; it is not for use.
+It is a design with its first parts built: 3D in business screens, and a market town, Millrace, to walk through to reach
+them. Warehouse's box types are shown to scale beside a person. A trial of the town runs for administrators, to answer the
+plan's first questions; it is not for use.
 
 What is here is recorded in these files:
 

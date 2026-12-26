@@ -1,5 +1,7 @@
 // The version of the engine's modules, one for all of them: they import each other by relative path under
 // /threestatic/~v=<version>/, so a change of any of them is a new address for every one, and none is ever stale beside another.
+// Every page of the shell works it out: under a millisecond in a release build, nearly all of it to ask the file system what is
+// there, which a cache would have to ask as well to never give an old version.
 const MODULES = "component://mr-three/screen/threestatic/js"
 
 function versions(ec, sri, location, path, out) {

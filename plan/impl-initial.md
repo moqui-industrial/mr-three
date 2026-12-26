@@ -1,8 +1,8 @@
 # IronStone THREE — Initial implementation plan
 
-December 26, 2026 — approved, nothing built. All 33 proposals of [§2](#2-for-your-approval) were approved today
-([§9](#9-decisions-and-open-questions)), and the questions of [§2.4](#24-what-the-spike-needs-from-you) are answered. P0
-is under way.
+December 26, 2026 — approved. All 33 proposals of [§2](#2-for-your-approval) and the questions of
+[§2.4](#24-what-the-spike-needs-from-you) are answered ([§9](#9-decisions-and-open-questions)). P0 is done on the Mac
+([results](#p0-results)) and the art route is chosen. The table of [§3](#3-scope-and-order) has the state of each phase.
 
 This plan covers THREE from a prototype spike to the full village: the viewers in the business apps, the town, its
 rooms and live readings, people, meetings, sound, visitors and mods. The [concept](concept.md) and the world design
@@ -128,8 +128,8 @@ Q3, Q4 and Q7 to Q10 can wait for later phases ([§9](#9-decisions-and-open-ques
 
 | Phase | Delivers | Design phase | Repositories | Size | Status |
 | --- | --- | --- | --- | --- | --- |
-| P0 Spike | Yes or no on every unproven point; the art route chosen from a picture | before T0 | mr-three, mr-moqui (N3, N14, N16, N19) | M | Built and measured on the Mac on December 26, 2026 ([results](#p0-results)); the art route waits for your choice, Linux and Android for another machine |
-| P1 Foundation | The component, library build, `m-three-view`, box type viewer | T0, part of T2 | mr-three | M | |
+| P0 Spike | Yes or no on every unproven point; the art route chosen from a picture | before T0 | mr-three, mr-moqui (N3, N14, N16, N19) | M | Built and measured on the Mac on December 26, 2026 ([results](#p0-results)); the art route is chosen, Linux and Android wait for another machine |
+| P1 Foundation | The component, library build, `m-three-view`, box type viewer | T0, part of T2 | mr-three | M | Built on December 26, 2026 ([what was built](#p1--foundation)) |
 | P2 The town on paper | Exterior layout, map mode, directory, doors, the world grant, the access gate, the seven baskets that are ready | part of T1 | mr-three | L | |
 | P3 The town | World mode, houses, camera, figure, first HUD | rest of T1 | mr-three | L | |
 | P4 Viewers | Warehouse racks, product size, packing | rest of T2 | mr-three | M | |
@@ -223,8 +223,9 @@ The engine's modules fall into three groups, and the first is tested without a b
 - **Pure:** layout reading, walk grid and paths, camera curve, map shapes, level mapping, and the house builder, which
   returns arrays of positions and color roles.
 - **Drawing:** `kit.mjs` and everything that imports it: renderer, town, figures, viewers.
-- **Page:** `three-boot.js`, a small script on every `/qapps` page that registers `m-three-view` and enables a world
-  only when the server says the user may enter it, the town by the grant and a venue by its call; and the HUD.
+- **Page:** `three-view.js`, a small script on the `/qapps` page of every signed-in user that registers `m-three-view`;
+  `three-boot.js`, sent only to a user the server says may enter a world, the town by the grant and a venue by its call;
+  and the HUD.
 
 ### 5.3 Three contracts to settle first
 
@@ -276,7 +277,7 @@ whom the app's filters limit gets the same count as the app's own list.
 
 | Use | First choice | Fallback | Checked |
 | --- | --- | --- | --- |
-| Houses, walls, roofs, gate | Built in code | KayKit Medieval Hexagon 1.0 at 8.5 times; Kenney Fantasy Town Kit 2.0 at 3.2 times | Trial rendered in a browser. At those scales a door is 2.4 m |
+| Houses, walls, roofs, gate | Built in code | None: decided after P0 | Seen in the town trial |
 | Landmarks: clock, hoist, wheel, the emblems | Built in code | Kenney's waterwheel, 600 triangles | The other landmarks are in no kit found |
 | Trees and shrubs | Built in code, instanced | Kenney Nature Kit, KayKit Forest Nature | Trial: 748 triangles, close to the play-view picture |
 | Figures | KayKit bodies on Rig_Medium | The free mannequin | The atlas's Adventurers 1.0 uses an older rig, so it is only a proportion reference |
@@ -311,7 +312,7 @@ are about 36,000. The distant figure is therefore needed as soon as other people
 ### P0 — Spike
 
 The spike answers questions; it builds nothing to keep except what passes. It lives in mr-three on a `Spike` screen for
-administrators, which P1 deletes, and it creates the world grant in its final form, since P0d proves nothing about
+administrators, which P3 replaces, and it creates the world grant in its final form, since P0d proves nothing about
 another. The shell checks come first because they need no art.
 
 **P0a, the shell.** A spinning box behind real screens.
@@ -372,9 +373,43 @@ world layer is reconsidered before P3. The map of P2 and the viewers of P1 and P
 - The `box` preset, and the box type viewer on Warehouse › Locations › Box types and on the facility's box types.
 - An example screen in mr-three. The framework's gallery is not changed.
 - Tests: the pure modules offline; box and unit conversion; the text twin.
+- What the art route settles: the art page and the kits' houses go, one-storey eaves are 3.7 m (F36), and the kits' and
+  builders' tests run in the test client (F34).
+- The town trial of P0 stays, though P0 said that P1 deletes it: the checks on Linux and Android
+  ([§13](#13-verification)) need it. P3's town replaces it.
+
+**The viewer's data.** A service of mr-three turns the rows of the host screen into one *view*. The picture, the text
+under it, the terminal and the print all show that view, so they cannot differ:
+
+```json
+{ "preset": "box", "title": "Box types to scale",
+  "items": [ { "id": "BOX_M", "label": "Medium carton", "size": [0.3048, 0.2286, 0.1524],
+               "sizeText": "12 × 9 × 6 in", "metricText": "30.5 × 22.9 × 15.2 cm", "volumeText": "10.6 L", "note": "" } ],
+  "reference": { "height": 1.7, "label": "A person, 1.7 m tall" }, "more": 0 }
+```
+
+`size` is length, width and height in metres, or null when one is missing, is not above zero or has a unit without a
+conversion; `note` then says which. Lengths are converted by the framework's `UomConversion` rows. The host screen's own
+actions read the rows, so its access rules decide what a viewer can show.
 
 **Usable when:** a box type shows at true proportion beside a reference figure, a missing size says so, the terminal
 shows the same facts, and other pages load nothing 3D.
+
+**Built, December 26, 2026.** The walk above is `test/acceptance/client/BoxTypeViewer.spec.js`. How a component uses the
+viewer is in [docs/Viewers.md](../docs/Viewers.md).
+
+- A viewer is `m-three-view` with the view as a plain attribute, so no text of a record is compiled as code. Its text
+  stands from the start and stays when there is no picture. One renderer draws all the viewers of a page.
+- `three-view.js` is on every signed-in page (14 KB, no 3D in it). Working out the engine's version for it costs about
+  1 ms a page in a release build.
+- A service that is refused or fails takes the viewer away and leaves the host page whole. The first version did not:
+  `ignore-error` does not hold back a refusal, `optional` does.
+- After a failed load the engine is asked for at another address, because a browser keeps a module that failed. The town
+  had the same fault.
+- Seven of the 26 length units have no conversion to metres, the hand and the mil among them: their rows lead only to
+  inches or miles. Such a box says so.
+- P1 needed no `<three>` setting; the first comes with P2.
+- **Not tried:** another browser than Chromium, a phone, a screen reader that speaks, translated texts.
 
 ### P2 — The town on paper
 
@@ -617,6 +652,7 @@ This replaces the table of technical §20. N14 to N19 are new.
 | Date | Decision |
 | --- | --- |
 | December 26, 2026 | All of A1–A8, B1–B14 and C1–C11 are approved, and with them that the atlas's plan is drawn from the layout file. A6 replaces the direction of November 17 that mr-three writes its own counts. |
+| December 26, 2026 | **The art route:** houses and landmarks are built in code, people and furniture are KayKit's. The kits keep no houses, only extras for the street (A1, A2). |
 
 The answers to §2.4, December 26, 2026:
 
@@ -628,9 +664,8 @@ The answers to §2.4, December 26, 2026:
 | Q6 | Yes: from KayKit's GitHub and OpenGameArt. The two itch.io packs are downloaded by hand. |
 | Q11 | You for now, with community feedback. After P5 you decide from your own use, unless a team works in IronStone by then. |
 
-Three choices inside that approval are still yours to make, each from something to look at: the art route from the page
-of P0b (A1, A2), the redrawn town with its landmarks and district names in P2 (B2, B8), and whether to go on after P5
-(B14).
+Two choices inside that approval are still yours to make: the redrawn town with its landmarks and district names in P2,
+from something to look at (B2, B8), and whether to go on after P5 (B14).
 
 **Still to do:** the concept and the designs are edited to match in one commit, with the corrections of
 [§10](#10-findings). Until then this file is right where they differ.
@@ -719,11 +754,11 @@ What the spike changes for the phases:
 | F31 | The mill's wheel is on its side wall and turns nearly edge-on to the gate; it is no landmark until the mill is turned | P2's layout |
 | F32 | Fronts to the north lie in shade all day. The sky light is stronger now; 8 of 23 doors face north | B2's layout |
 | F33 | Trees hid the hoist. None stands within 5 m of the way out of a door or of a part that moves | Done |
-| F34 | `./moq` runs no `node --test` file of a component. The engine's rules run as offline specs in the test client (`test/client/VillageEngine.spec.js`); the kits' and builders' tests are still run by hand | P1 |
+| F34 | `./moq` runs no `node --test` file of a component. The engine's rules run as offline specs in the test client (`test/client/VillageEngine.spec.js`); the kits' and builders' tests are still run by hand | Done in P1: both are client specs, and only the pipeline's own test is run by hand |
 | F35 | If the village fails to open, the shell is as without it: seen when a build lacked a class | Done |
-| F36 | At 50 degrees a one-storey house is mostly roof: eaves of 3.6 to 3.8 m, or a flatter roof, would show more wall | With the art route |
+| F36 | At 50 degrees a one-storey house is mostly roof: eaves of 3.6 to 3.8 m, or a flatter roof, would show more wall | Done in P1: 3.7 m |
 | F37 | A row filter of an app never applies to the framework's own entities (`moqui.*`), in the village or out of it. A source that reads those must check for itself | §5.3, each source of P2 |
-| F38 | At walking scale the hexagon pack's houses hold and its props do not (a barrel of 2.7 m), so goods come from the furniture packs | With the art route |
+| F38 | At walking scale the hexagon pack's houses hold and its props do not (a barrel of 2.7 m), so goods come from the furniture packs | Done in P1: the kits keep one piece of that pack, a well |
 
 ## 11. Risks
 
@@ -764,9 +799,9 @@ run in the project and no phone was measured, so every *unverified* mark stands 
 
 **P0, December 26, 2026.** The spike ran on the Mac; what it found is in [P0 results](#p0-results). Two builders and a
 second agent for each made and checked the kits and the houses. To see it: a user in `ADMIN` or `THREE_WORLD_USERS`
-opens `/qapps/village`, and *Art* shows the page to choose from. Run by hand: `node --test test/js/builders.test.mjs
-test/js/kits.test.mjs`, and in `build/kits` `node kits.mjs --check`. Specs: `moqui test mr-three --spec WorldSources`,
-`moqui test-client mr-three --offline --spec VillageEngine`.
+opens `/qapps/village`. Its art page went once the route was chosen. Specs: `moqui test mr-three --spec
+WorldSources`, `moqui test-client mr-three --offline --spec VillageEngine,VillageBuilders,VillageKits`. By hand in
+`build/kits`: `node kits.mjs --check` and `npm test`.
 
 **To pick up on another machine** (Q5). Each needs only a checkout with mr-three and the spike's page, and its result
 goes in [§10](#10-findings).

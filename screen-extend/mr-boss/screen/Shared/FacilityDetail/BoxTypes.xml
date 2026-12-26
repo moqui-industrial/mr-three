@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The facility's box types to scale under the list of FacilityDetail's Box types tab, from the rows the tab has read
+    (docs/Viewers.md). The extension is of the file, so it holds wherever an app mounts the tab, and shows a viewer only under
+    Warehouse: Manufacturing's ends at the tab's own condition, before any action, and Maintenance's reads no rows. -->
+<!-- hemp: mr-three:outline/BoxTypeViewer -->
+<screen-extend xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd">
+    <actions-extend type="actions" when="after">
+        <set field="threeTitle" value="Box types used here, to scale"/>
+        <set field="threeBoxes" from="Array.from(facilityBoxRows || []).map((row) =&gt; ({id: row.shipmentBoxTypeId,
+            label: row.description, length: row.boxLength, width: row.boxWidth, height: row.boxHeight,
+            uomId: row.dimensionUomId}))"/>
+    </actions-extend>
+    <widgets-extend name="FacilityBoxTypeList" where="after">
+        <section-include name="BoxViewer" location="component://mr-three/template/ViewerWidgets.xml"/>
+    </widgets-extend>
+</screen-extend>

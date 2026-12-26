@@ -12,15 +12,21 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The village's boot script on the shell's page, for a user who may enter (THREE_WORLD_ENTER) and never on a vault screen's
-    page, whose policy allows no other script. Anyone else gets neither the script nor the setting. -->
+<!-- What THREE adds to the shell's page, never on a vault screen's, whose policy allows no other script. For every signed-in
+    user: the script that registers m-three-view, which loads nothing until a screen shows a viewer, and the address of the
+    engine's modules. For a user who may enter the village (THREE_WORLD_ENTER) also its boot script and styles; anyone else gets
+    neither, and world is false. -->
 <screen-extend>
     <actions-extend type="pre-actions" when="after"><script><![CDATA[
-        if (qvtConfig && !qvtConfig.vaultDocument && ec.user.userId && ec.user.hasPermission('THREE_WORLD_ENTER')) {
+        if (qvtConfig && !qvtConfig.vaultDocument && ec.user.userId) {
             const engine = ec.resource.script('component://mr-three/script/Engine.js')
-            qvtConfig.three = {world: true, base: '/threestatic/~v=' + engine.version(ec, sri) + '/'}
-            html_stylesheets.add('/threestatic/css/three-world.css')
-            footer_scripts.add('/threestatic/js/three-boot.js')
+            const world = !!ec.user.hasPermission('THREE_WORLD_ENTER')
+            qvtConfig.three = {world, base: '/threestatic/~v=' + engine.version(ec, sri) + '/'}
+            footer_scripts.add('/threestatic/js/three-view.js')
+            if (world) {
+                html_stylesheets.add('/threestatic/css/three-world.css')
+                footer_scripts.add('/threestatic/js/three-boot.js')
+            }
         }
     ]]></script></actions-extend>
 </screen-extend>

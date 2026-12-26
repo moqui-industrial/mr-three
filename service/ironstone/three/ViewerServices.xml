@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What the viewers on business screens draw (docs/Viewers.md). A service here turns rows the host screen has read into one
+    view, which the picture, the text under it, the terminal and the print all show. It holds no business rule and reads no
+    record but the units: whose rows they are, and who may see them, is the host screen's to decide. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <!-- hemp: mr-three:process/MakeBoxView -->
+    <service verb="get" noun="BoxView" allow-remote="false" authz-action="view">
+        <description>The box viewer's view of boxes: each at its size in metres, its size as recorded, in metric units and its
+            volume, as texts in the user's locale. A box with a size that is missing or not above zero, or with a unit no
+            conversion leads from to metres, has no size and a note that says why; the others go on. A length is converted by its
+            unit's UomConversion row to metres. Without one it goes in two steps, through the first of centimetre, millimetre,
+            foot, inch and kilometre with a row from the unit and a row to metres, else by a row from metres read
+            backwards.</description>
+        <in-parameters>
+            <parameter name="boxes" type="List">
+                <description>Maps of id, label, length, width, height and uomId.</description></parameter>
+            <parameter name="title"><description>Shown above the boxes, localized here.</description></parameter>
+            <parameter name="limit" type="Integer" default-value="60">
+                <description>The most boxes in the view.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="view" type="Map"><description>preset (box), title, items, reference (a person's height and label) and
+                more, the count of boxes past the limit. An item has id, label, size ([length, width, height] in metres, or
+                null), sizeText, metricText (empty for a metric unit), volumeText and note (empty when it has a
+                size).</description></parameter>
+        </out-parameters>
+        <actions><script>
+            view = ec.resource.script('component://mr-three/service/ironstone/three/BoxView.js').boxView({boxes, title, limit})
+        </script></actions>
+    </service>
+</services>

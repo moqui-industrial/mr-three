@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<screen-outline title="Box types to scale" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>Added under the list on two pages of BOSS's Warehouse, which stay as they are: all box types
+        (mr-boss:outline/PackingAndCarriers) and those a facility packs in (mr-boss:outline/FacilitySetup). It shows the
+        rows the page has read (process/MakeBoxView), so nobody sees more by it than the page shows them. The page Viewers
+        shows it with examples. A page without a viewer loads nothing for 3D.</description>
+    <link type="implements" artifact="screen-extend:component://mr-three/screen-extend/mr-boss/screen/Warehouse/Locations/BoxTypes.xml"/>
+    <link type="implements" artifact="screen-extend:component://mr-three/screen-extend/mr-boss/screen/Shared/FacilityDetail/BoxTypes.xml"/>
+    <link type="implements" artifact="screen:component://mr-three/screen/village/Viewers.xml"/>
+    <link type="code" file="template/ViewerWidgets.xml"/>
+    <link type="code" file="screen/threestatic/js/three-view.js"/>
+    <section id="szsbn" title="Picture">
+        <element id="eu3er" kind="label" label="Boxes to scale">
+            <shows>each box that has a size, in its true proportions next to the others and to a person 1.7 m tall, with
+                its name</shows>
+            <link type="designs" ref="story/JudgeSizes#a3dmr"/>
+            <link type="designs" ref="story/JudgeSizes#ab1vw"/>
+        </element>
+        <element id="e97r9" kind="button" label="Turn, Look from higher or lower, Zoom, Whole view, Full screen">
+            <interaction>a button for each; a drag, a pinch, the wheel and the keys do the same</interaction>
+            <response>the picture is seen from there; nothing recorded changes</response>
+            <link type="designs" ref="story/JudgeSizes#a3dmr"/>
+        </element>
+        <element id="e5f9h" kind="link" label="A box">
+            <interaction>chosen in the picture or in the list, and chosen again to let go of it</interaction>
+            <response>it is marked in both, the other boxes go faint, and its length, width and height stand at its
+                sides</response>
+            <link type="designs" ref="story/JudgeSizes#aeaw7"/>
+        </element>
+    </section>
+    <section id="s1dvh" title="List under the picture">
+        <element id="e36pf" kind="table" label="Sizes">
+            <shows>every box with its name, its length, width and height in the unit they were recorded in, and in a metric
+                one where that is none, and its volume</shows>
+            <link type="designs" ref="story/JudgeSizes#a3dmr"/>
+            <link type="designs" ref="story/JudgeSizes#aeaw7"/>
+            <field id="f8fyv" label="Box type">
+                <link type="maps" artifact="field:mantle.shipment.ShipmentBoxType.description"/>
+            </field>
+            <field id="ft0bf" label="Size">
+                <link type="maps" artifact="field:mantle.shipment.ShipmentBoxType.boxLength"/>
+                <link type="maps" artifact="field:mantle.shipment.ShipmentBoxType.boxWidth"/>
+                <link type="maps" artifact="field:mantle.shipment.ShipmentBoxType.boxHeight"/>
+                <link type="maps" artifact="field:mantle.shipment.ShipmentBoxType.dimensionUomId"/>
+            </field>
+        </element>
+        <element id="e6qi5" kind="label" label="Missing size">
+            <shows>for a box that cannot be drawn, every reason: the measure that is missing or not above zero, the unit that
+                is missing or does not lead to metres; the box is not in the picture</shows>
+            <link type="designs" ref="story/JudgeSizes#aj9u7"/>
+        </element>
+        <element id="eur06" kind="label" label="More">
+            <shows>how many boxes are left out, when there are more than the view holds</shows>
+            <link type="designs" ref="story/JudgeSizes#a3dmr"/>
+        </element>
+    </section>
+    <section id="sqp1h" title="Without a picture">
+        <element id="elup5" kind="table" label="Sizes in words">
+            <shows>the same list, with the same missing sizes, in a terminal, on paper and in a browser that cannot
+                draw</shows>
+            <link type="designs" ref="story/JudgeSizes#aeaw7"/>
+            <link type="designs" ref="story/JudgeSizes#aj9u7"/>
+        </element>
+    </section>
+</screen-outline>

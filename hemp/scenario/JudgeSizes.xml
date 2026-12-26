@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<test-scenario story="story/JudgeSizes" title="Box types to scale" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>What the regression specs check of the story: BoxView the view on the server, BoxViewer the picture and
+        the list in the browser.</description>
+    <link type="spec" artifact="script:component://mr-three/test/BoxView.spec.js"/>
+    <link type="spec" artifact="script:component://mr-three/test/client/BoxViewer.spec.js"/>
+    <step id="czm5x">
+        <text>View boxes recorded in different units: each has its true size, next to a person.</text>
+        <link type="tests" ref="story/JudgeSizes#a3dmr"/>
+    </step>
+    <step id="cg5oh">
+        <text>Read the list: it says the same sizes as the picture, in both units, with the volume.</text>
+        <link type="tests" ref="story/JudgeSizes#aeaw7"/>
+    </step>
+    <step id="clfzr">
+        <text>View a box with a measure missing: it says which one, and the other boxes are drawn.</text>
+        <link type="tests" ref="story/JudgeSizes#aj9u7"/>
+    </step>
+    <step id="cz388">
+        <text>View the boxes where no picture can be drawn: the same sizes are there in words.</text>
+        <link type="tests" ref="story/JudgeSizes#aeaw7"/>
+    </step>
+</test-scenario>

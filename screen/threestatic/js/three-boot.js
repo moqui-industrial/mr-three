@@ -28,7 +28,8 @@
     }
     if (!moqui || !settings || !settings.world) return
 
-    const TOWN = /^\/q?apps\/village(\/|$)/
+    // the town's own page; any other screen under /village is framed over it, as an app's is
+    const TOWN = /^\/q?apps\/village(\/Spike)?\/?$/
     const KEY = typeof moqui.scopedKey === "function" ? moqui.scopedKey("three.village") : "three.village"
     const store = {
         read() {
@@ -50,6 +51,7 @@
     const classes = names =>
         ["m-three-on", "m-three-town", "m-page-framed"].forEach(name => doc.body.classList.toggle(name, names.includes(name)))
 
+    let failures = 0
     const three = (moqui.three = {
         settings,
         village: null,
@@ -69,12 +71,13 @@
         isTown: url => TOWN.test(String(url || "").split(/[?#]/)[0]),
         townUrl: () => (vm() ? vm().linkBasePath : "/qapps") + "/village/Spike",
 
-        // the engine, once: a failure is said, not kept, and leaves the page as it is
+        // the engine, once: a failure is said, not kept, and leaves the page as it is. The browser keeps a module that failed as it
+        // ran, and all that import it, as failed, so after one they are asked for again at another address
         enter() {
             if (three.village) return Promise.resolve(three.village)
             return (
                 three.loading ||
-                (three.loading = import(settings.base + "js/village.mjs")
+                (three.loading = import(settings.base.replace(/~v=\w+/, failures ? "$&." + failures : "$&") + "js/village.mjs")
                     .then(part => part.open(three))
                     .then(village => {
                         three.village = village
@@ -86,6 +89,7 @@
                     .catch(err => {
                         console.error("The village did not open", err)
                         three.failed = String((err && err.message) || err)
+                        failures++
                         classes([])
                         store.write({on: false})
                         return null

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<requirements xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>What holds across the pictures and the town.</description>
+    <requirement id="rbxxi">
+        <text>Every task can be done without 3D.</text>
+        <link type="requires" ref="story/JudgeSizes#aeaw7"/>
+        <link type="requires" ref="story/GoToWork#ahn1x"/>
+    </requirement>
+    <requirement id="rna6i">
+        <text>What a picture shows is also said in words, with the same facts, in a browser, in a terminal and on
+            paper.</text>
+        <link type="requires" ref="story/JudgeSizes#aeaw7"/>
+        <link type="requires" ref="story/JudgeSizes#aj9u7"/>
+        <link type="requires" ref="story/GoToWork#av957"/>
+    </requirement>
+    <requirement id="rj3ct">
+        <text>Opening an application from the town is never slower than from the list of applications.</text>
+        <link type="requires" ref="story/GoToWork#a2g9p"/>
+    </requirement>
+    <requirement id="rkkab">
+        <text>A person sees in a picture or in the town only what the application it comes from would show them, and what
+            was counted is what opens.</text>
+        <link type="requires" ref="story/JudgeSizes#ab1vw"/>
+        <link type="requires" ref="story/GoToWork#a8w2g"/>
+        <link type="requires" ref="story/GoToWork#alb5q"/>
+    </requirement>
+    <requirement id="rpmxt">
+        <text>Where someone is in the town is never stored or reported, and how much a person uses it is not
+            counted.</text>
+        <link type="requires" ref="story/MeetInTown#ajaud"/>
+        <link type="requires" ref="story/MeetInTown#ah6kv"/>
+    </requirement>
+    <requirement id="rzu6r">
+        <text>Only the server decides who may enter a place and what they get to see there; nothing is kept from a person
+            by the drawing alone.</text>
+        <link type="requires" ref="story/LetPeopleIn#aed6u"/>
+        <link type="requires" ref="story/GoToWork#a2z8m"/>
+        <link type="requires" ref="story/MeetInTown#awiv5"/>
+    </requirement>
+</requirements>

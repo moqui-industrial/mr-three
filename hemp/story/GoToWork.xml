@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<process-story title="User goes to the town and works where they are needed"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>In the town each part of the business has a house. The work itself is told in Mantle's stories, and how
+        someone goes to it without the town in webroot's Find the way.</description>
+    <activity id="a8w2g" actors="framework:User" phase="P2">
+        <action>sees at which houses something waits, and how much</action>
+    </activity>
+    <activity id="alb5q" actors="framework:User" phase="P2">
+        <action>goes to such a house and takes up what was counted there</action>
+    </activity>
+    <activity id="a4rbf" actors="framework:User" phase="P2">
+        <condition>If they do not know where something is done</condition>
+        <action>finds the house for it, by the name of its trade or by the name used at work</action>
+    </activity>
+    <activity id="a2g9p" actors="framework:User" phase="P2">
+        <condition>If they know where they are going</condition>
+        <action>goes to work there at once, without walking</action>
+    </activity>
+    <activity id="a7kqn" actors="framework:User" phase="P3">
+        <condition>If they like to walk</condition>
+        <action>goes there through the town on foot</action>
+    </activity>
+    <activity id="a2z8m" actors="framework:User" phase="P2">
+        <condition>If a house is not open to them</condition>
+        <action>learns that it is not, and nothing of what goes on in it</action>
+    </activity>
+    <activity id="av957" actors="framework:User" phase="P2">
+        <condition>If they would rather read, or cannot see the town</condition>
+        <action>goes by a list of the houses that says the same</action>
+    </activity>
+    <break/>
+    <activity id="axwuc" actors="framework:User" phase="P5">
+        <condition>If they want to know how the work of a house stands</condition>
+        <action>goes in, and sees from what stands there what waits, what is late and what is done</action>
+    </activity>
+    <activity id="azqy2" actors="framework:User" phase="P6">
+        <condition>If they are new</condition>
+        <action>follows an order from house to house, and learns who does what</action>
+    </activity>
+    <break/>
+    <activity id="ahn1x" actors="framework:User">
+        <condition>If they do not care for the town</condition>
+        <action>does all of their work without it</action>
+    </activity>
+</process-story>

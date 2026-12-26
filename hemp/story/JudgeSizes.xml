@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<process-story title="Warehouse Manager, Packer and Product Manager judge how large things are"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>Recording sizes, and packing itself, are told in Mantle's stories Set up facilities, Manage products and
+        Fulfill order. Here is what people need to see where a length, a width and a height do not tell them enough. The
+        phases of this set are those of plan/impl-initial.md.</description>
+    <activity id="a3dmr" actors="mr-mantle:WarehouseManager" phase="P1">
+        <condition>Before choosing the boxes to pack in</condition>
+        <action>compares how large they are, next to each other and to a person</action>
+    </activity>
+    <activity id="aeaw7" actors="mr-mantle:WarehouseManager" phase="P1">
+        <action>reviews the length, width, height and volume of a box, in the unit they were recorded in and in metric
+            units</action>
+    </activity>
+    <activity id="ab1vw" actors="mr-mantle:WarehouseManager" phase="P1">
+        <condition>If a warehouse packs only in some of the boxes</condition>
+        <action>compares those</action>
+    </activity>
+    <activity id="aj9u7" actors="mr-mantle:WarehouseManager" phase="P1">
+        <condition>If a measure of a box is missing or makes no sense</condition>
+        <action>learns which one, and has the box measured</action>
+    </activity>
+    <break/>
+    <activity id="ad0h6" actors="mr-mantle:Packer" phase="P4">
+        <condition>Before a box is packed</condition>
+        <action>looks for a way to arrange the products in it, and the order they go in</action>
+    </activity>
+    <activity id="a55gz" actors="mr-mantle:Packer" phase="P4">
+        <condition>If no arrangement is found</condition>
+        <action>takes another box, or tries by hand whether the products fit</action>
+    </activity>
+    <break/>
+    <activity id="akyhb" actors="mr-mantle:ProductManager" phase="P4">
+        <action>compares the size of a product, or of its package for shipping, with something everyone knows</action>
+    </activity>
+    <activity id="aw3zd" actors="mr-mantle:WarehouseManager" phase="P4">
+        <condition>If they look for a location</condition>
+        <action>sees where in the warehouse it is</action>
+    </activity>
+    <activity id="ao6e6" actors="mr-mantle:WarehouseManager" phase="P4">
+        <condition>If they look for free space</condition>
+        <action>sees which aisles are full</action>
+    </activity>
+</process-story>

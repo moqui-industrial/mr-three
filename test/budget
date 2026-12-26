@@ -1,4 +1,5 @@
 # The regression budget in seconds of feature time (docs/Build-Test.md, "The regression budget"), set from the first specs on
-# Dec 26, 2026: server 1.0 s, client 1.9 s, with room for P1's. Raise it only with the user's agreement.
+# Dec 26, 2026. With the box viewer (plan/impl-initial.md, P1) the server specs take 2.5 s and the client specs 7.4 s. Raise it
+# only with the user's agreement.
 server = 5
 client = 8
