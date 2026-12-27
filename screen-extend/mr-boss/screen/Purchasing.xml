@@ -5,5 +5,12 @@
         <world-source name="purchasing.door.requests" service="ironstone.three.DoorSources.get#PurchasingRequests" screen="Purchasing/Requests/PurchaseRequests" sequence="20"/>
         <world-source name="purchasing.street.orders" service="ironstone.three.StreetSources.get#PurchasingOrders" screen="Purchasing/Orders/Acknowledgements" sequence="40"/>
         <world-source name="purchasing.street.unbilled" service="ironstone.three.StreetSources.get#PurchasingUnbilled" screen="Purchasing/Bills/MatchExceptions" sequence="50"/>
+        <world-source name="purchasing.room.requests" service="ironstone.three.rooms.purchasing.get#Requests" screen="Purchasing/Requests/PurchaseRequests" sequence="110"/>
+        <world-source name="purchasing.room.quotes" service="ironstone.three.rooms.purchasing.get#Quotes" screen="Purchasing/Sourcing/QuoteRequests" sequence="120"/>
+        <world-source name="purchasing.room.orders" service="ironstone.three.rooms.purchasing.get#Orders" screen="Purchasing/Orders/PurchaseOrders" sequence="130"/>
+        <world-source name="purchasing.room.acknowledgements" service="ironstone.three.rooms.purchasing.get#Acknowledgements" screen="Purchasing/Orders/Acknowledgements" sequence="140"/>
+        <world-source name="purchasing.room.approvals" service="ironstone.three.rooms.purchasing.get#Approvals" screen="Purchasing/Approvals/Notifications" sequence="150"/>
+        <world-source name="purchasing.room.receipts" service="ironstone.three.rooms.purchasing.get#Receipts" screen="Purchasing/Receiving/Receipts" sequence="160"/>
+        <world-source name="purchasing.room.bills" service="ironstone.three.rooms.purchasing.get#Bills" screen="Purchasing/Bills/MatchExceptions" sequence="170"/>
     </shell-providers>
 </screen-extend>

@@ -3,5 +3,8 @@
     <shell-providers>
         <world-source name="comms.door.inbox" service="ironstone.three.DoorSources.get#CommsInbox" screen="Comms/Inbox/Mail" sequence="10"/>
         <world-source name="comms.door.voicemail" service="ironstone.three.DoorSources.get#CommsVoicemail" screen="Comms/Calls/History" sequence="20"/>
+        <world-source name="comms.room.inbox" service="ironstone.three.rooms.comms.get#Inbox" screen="Comms/Inbox/Mail" sequence="110"/>
+        <world-source name="comms.room.chat" service="ironstone.three.rooms.comms.get#Chat" screen="Comms/Chat" sequence="120"/>
+        <world-source name="comms.room.calls" service="ironstone.three.rooms.comms.get#Calls" screen="Comms/Calls/History" sequence="130"/>
     </shell-providers>
 </screen-extend>

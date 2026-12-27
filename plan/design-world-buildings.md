@@ -2,7 +2,7 @@
 
 Use the [site plan](design-world.md#1-town-plan) numbers for wayfinding. Each house below has a face, an arrival object, a front meeting place and a set of stations. A person selects a station first, and its card has its readings, its books and its blank slips. With a mouse a book can be picked itself. Section names in code are exact path segments beneath the linked root. The books are the app’s own menu as this viewer has it, each with its localized title. A section that needs a record first, such as a saved Dashboard or a Playlist, is no book: one gets to it from its list. The seating recess, street meeting entrance and return portal use the [shared floor plan](design-world.md#3-buildings-and-thresholds).
 
-Five houses can be [gone into](../docs/Village.md#going-into-a-house): the [Receiving barn, the Counting house and the Proof yard](design-world-interiors.md), which were furnished by hand, and the Bargain hall and the Winding house, which are made from what they [are to hold](../docs/Village.md#a-room-behind-a-door). The other rooms are plans.
+Houses 3 to 12, 16 and 19 can be [gone into](../docs/Village.md#going-into-a-house). The [Receiving barn, the Counting house and the Proof yard](design-world-interiors.md) were furnished by hand; the others are made from what they [are to hold](../docs/Village.md#a-room-behind-a-door). The rooms of the other houses are plans.
 
 ## Street directory
 
@@ -82,13 +82,13 @@ At each threshold the visitor sees the arrival object on the clear centre floor.
 
 A row of seven day tiles runs under the clock. Inside, broad shallow drawers fit under a calendar drum.
 
-Draw out today’s leaf. The desk opens [Calendar](../../mr-boss/screen/Commons/Calendar.xml) and shows only events the viewer may read, from Home’s mantle.work.EventServices.get#FullCalendarData with the same range and filters. Counts come from ironstone.commons.CommonsServices.get#TodayView. [Home source](../../mr-boss/screen/Commons/Home.xml)
+Draw out today’s leaf. The desk opens [Calendar](../../mr-boss/screen/Commons/Calendar.xml) and shows the viewer's own events of today, from Home’s mantle.work.EventServices.get#FullCalendarData; one they may not open has no link. The tasks and requests are counted by the finds of their lists, the notices by org.moqui.ui.NotificationServices.get#UserNotifications. A pendulum swings over the desk. [Home source](../../mr-boss/screen/Commons/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
 | Day desk | `Calendar` | Today's leaf, one line per event of `eventsToday` · *slips* |
-| Task pegs | `Tasks`, `Requests` | `dueToday` on the pegs, `overdue` on a separate hourglass tag · *pegs*, *time left* |
-| Bell desk | `Notifications` | The approvals bell and a wax seal for `approvalCount` · *bell*, *flag* |
+| Task pegs | `Tasks`, `Requests` | A coat for each task due today, of all that are open. Candle stubs for the overdue ones, and forms for the requests assigned to the viewer · *pegs*, *stack* |
+| Bell desk | `Notifications` | The bell for notices not read, and a wax seal for `approvalCount` · *bell*, *flag* |
 | Reading shelf | `Knowledge`, `Notes`, `Files` | — |
 | Address cabinet | `Contacts`, `Vault` | — |
 
@@ -96,28 +96,28 @@ Draw out today’s leaf. The desk opens [Calendar](../../mr-boss/screen/Commons/
 
 A dovecote roof stands over sorting holes. The first thing within reach is the incoming letter tray.
 
-The slotted tray opens [Inbox](../../../base/basic-comms/screen/BasicComms/Inbox.xml), the default entry. For the personal overview use the Home book, read by org.moqui.comms.InboxServices.run#Operation (get#CommsHome) and org.moqui.comms.CommsHomeServices.get#HomeSources. BOSS extends the BasicComms Home. [Home source](../../../base/basic-comms/screen/BasicComms/Home.xml)
+The slotted tray opens [Inbox](../../../base/basic-comms/screen/BasicComms/Inbox.xml), the default entry. The letters and the voicemail are what waits at the door, counted the same. A pigeon pecks on the pigeonholes. The Home book has the personal overview, and BOSS extends the BasicComms Home. [Home source](../../../base/basic-comms/screen/BasicComms/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
-| Letter tray | `Inbox` | Letters for the shell's `email` count · *tray* |
-| Pigeonholes | `Chat` | One hole per pinned room with its unread and mention marks, from org.moqui.chat.ChatServices.get#UnreadCounts · *tray* |
-| Bell-pull and speaking tube | `Calls` | Missed calls (count#MissedCalls) on the pull, a sealed tube for unheard voicemail (count#UnheardVoicemails) · *tray* |
+| Letter tray | `Inbox` | Letters not read. A flag where mail in the Outbox could not be sent · *tray*, *flag* |
+| Pigeonholes | `Chat` | The chats with something unread, from org.moqui.chat.ChatServices.get#UnreadCounts. A direct message counts, and is not named · *tray* |
+| Bell-pull and speaking tube | `Calls` | Missed calls (count#MissedCalls) on the pull, a sealed tube for each unheard voicemail · *bell*, *stack* |
 | Warden's shelf | `Consent`, `Moderation` | — |
 
 ### 05 · Market hall / Commerce
 
 Limewashed upper chamber on open timber posts. The public stall has an awning. The Orders desk faces the staff threshold.
 
-A tied purse shows payment holds in the viewer’s stores. mantle.order.StoreOperationsServices.get#StoreWorkSummary counts.paymentHolds opens [Orders/Orders](../../mr-boss/screen/Commerce/Orders/Orders.xml) with attention=paymentHold and store scope when can.orders. [Home source](../../mr-boss/screen/Commerce/Home.xml)
+Coins show payment holds in the viewer’s stores, all of them as Home has them. mantle.order.StoreOperationsServices.get#StoreWorkSummary counts.paymentHolds opens [Orders/Orders](../../mr-boss/screen/Commerce/Orders/Orders.xml) with attention=paymentHold; the other counts of the desk come from it as well, each with its filter of that list. Unpaid orders are not shown, since it counts only the newest. Who works in no store reads that. A basket bobs on its spring over the till. [Home source](../../mr-boss/screen/Commerce/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
-| Orders desk | `Orders` | The tied purse. Baskets to pack for `toFulfill`. A wax seal for `toApprove`. A knotted bundle for `stuckPlacements` · *stack*, *flag* |
-| Till | `Reports` | A slate with net sales for the period and its arrow against the period before, from ironstone.commerce.ReportingServices.get#HomePeriod · *trend* |
-| Display stall | `Merchandising`, `Promotions`, `Website` | — |
-| Channel post | `Stores`, `Integrations` | A flag per channel from mantle.product.StoreChannelServices.get#ChannelHealth · *flag* |
-| Customer book | `Customers` | Abandoned baskets for `openCarts` · *stack* |
+| Orders desk | `Orders` | A wax seal for `toApprove`. Parcels for `toFulfill`. The coins. A knotted bundle for `stuckPlacements` · *flag*, *stack* |
+| Display stall | `Merchandising`, `Promotions`, `Website` | A slip for each review to decide, for merchandisers · *slips* |
+| Customer book | `Customers`, `Orders/Carts` | Abandoned baskets, by the same rule as the list of carts; Home's `openCarts` has the live ones too · *stack* |
+| Till | `Reports` | A slate with the net sales of this month so far beside the whole month before, from ironstone.commerce.ReportingServices.get#HomePeriod. Stores in several currencies have no one figure · *trend* |
+| Channel post | `Stores`, `Integrations`, `Reports/ChannelHealth` | One flag where a channel had an error in the last 30 days, from mantle.product.StoreChannelServices.get#ChannelHealth, for who operates them · *flag* |
 
 ### 06 · Counting house / Accounting
 
@@ -152,28 +152,28 @@ Inside, sealed offer tubes show Quotes to send. mantle.sales.SalesWorkspaceServi
 
 A rack of drying broadsides hangs above the porch. A press bed and calendar rail sit in the back.
 
-Hang one dated broadside per visible upcoming row from mantle.marketing.MarketingWorkspaceServices.get#Upcoming. Use the route, recordParameter and recordId resolved by Home. The press book opens [Content/BlogPosts](../../mr-boss/screen/Marketing/Content/BlogPosts.xml) to write or review permitted WikiBlog articles. The cards of get#Home supply the counts below, each with its own available, not available or failed state. [Home source](../../mr-boss/screen/Marketing/Home.xml)
+Hang one dated broadside per visible upcoming row from mantle.marketing.MarketingWorkspaceServices.get#Upcoming. Use the route, recordParameter and recordId resolved by Home. The press book opens [Content/BlogPosts](../../mr-boss/screen/Marketing/Content/BlogPosts.xml) to write or review permitted WikiBlog articles. The cards of get#Home supply the counts below, each with its own available, not available or failed state, except where another find is named. The press stands at work by itself now and then. [Home source](../../mr-boss/screen/Marketing/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
-| Drying rack | `Campaigns`, `Promotions` | The dated broadsides. A count of `campaigns` running · *slips* |
-| Press | `Content` | A wax seal for `approvals` · *flag* |
-| Post table | `Sends`, `Automations` | Letters ready for `dueSends`, a returned-letter basket for `failedDeliveries` · *stack* |
-| Ticket desk | `Events`, `Surveys` | A ticket roll filled to `registrations` against the event's capacity · *level* |
-| Roll shelf | `Audiences`, `Leads` | A marker for `audienceChanges` · *flag* |
+| Drying rack | `Campaigns`, `Promotions`, `Calendar` | The dated broadsides. Proofs for the `campaigns` running · *slips*, *stack* |
+| Press | `Content`, `Campaigns/Approvals` | A wax seal for the approval notices not read, as at the door · *flag* |
+| Post table | `Sends`, `Automations` | Bundles for `dueSends`. Returned letters for the sends with a failed or uncertain delivery, by the find of their list; Home's card counts deliveries · *stack* |
+| Ticket desk | `Events`, `Surveys` | A cask filled to the places taken, of all at the events to come (`registrations`) · *level* |
+| Roll shelf | `Audiences`, `Leads` | — No list shows which members `audienceChanges` counts |
 | Tally shelf | `Reports` | — |
 
 ### 09 · Mending porch / CustomerService
 
 A darned canvas awning marks the help counter. Shallow cubbies just inside hold individual case slips.
 
-The owner’s slip rack shows the cases returned in cases by ironstone.customerservice.CaseServices.find#Cases using the Home My cases filter. Follow the selected case link in Home. The front help index opens SupportHome. Queue counts come from get#QueueCounts in the same file. [Home source](../../mr-boss/screen/CustomerService/Home.xml)
+The owner’s slip rack shows the cases returned in cases by ironstone.customerservice.CaseServices.find#Cases using the Home My cases filter. The other piles are its views, over the queues that the viewer sees; who sees none reads that. The front counter opens SupportHome, and Grok the Rock stands on it. [Home source](../../mr-boss/screen/CustomerService/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
 | Slip rack | `Cases` | The viewer's own cases · *slips* |
-| Unclaimed basket | `Cases`, by queue | A pile for `unassignedCount` with “take this one”. A candle for `breachedCount` and a tag for `overdueCount` · *stack*, *time left* |
-| Returns shelf | `Returns`, `Orders` | Parcels from ironstone.customerservice.ReturnServices.get#AwaitingReturns · *stack* |
+| Unclaimed basket | `Cases`, by queue | Totes for the unassigned, candle stubs for the overdue. `breachedCount` has no list of its own and is not shown · *stack* |
+| Returns shelf | `Returns`, `Orders` | Parcels for the returns to authorize, by ironstone.customerservice.ReturnServices.find#Returns · *stack* |
 | Pattern book | `Knowledge` | — |
 | Rota board | `Availability`, `Approvals` | — |
 | Customer book | `Customers`, `Reports` | — |
@@ -182,27 +182,27 @@ The owner’s slip rack shows the cases returned in cases by ironstone.customers
 
 Stepped sample drawers under a sawtooth ridge. One conspicuously blank price tag hangs from the central cabinet.
 
-The half-finished patterns are the products that miss a required field: ironstone.products.CatalogServices.get#CatalogSummary, summary.incomplete. They open [CatalogChecks](../../mr-boss/screen/Products/CatalogChecks.xml) with the parameters of Home's Incomplete card. A sample book on the same cabinet opens a chosen Product360 through the catalog. [Home source](../../mr-boss/screen/Products/Home.xml)
+The half-finished patterns are the products that miss a required field: ironstone.products.CatalogServices.get#CatalogSummary, summary.incomplete. They open [CatalogChecks](../../mr-boss/screen/Products/CatalogChecks.xml) with the parameters of Home's Incomplete card, which has a row for each missing field. The tag twirls on its rail. [Home source](../../mr-boss/screen/Products/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
-| Sample cabinet | `Products`, `Categories` | Half-finished patterns for `incomplete`, fading samples for `discontinuingSoon`. The chosen product at true size beside a reference figure · *stack*, *model* |
+| Sample cabinet | `Products`, `Categories` | Half-finished patterns for `incomplete`, jars for `discontinuingSoon` · *stack* |
+| Measure drawer | `Features`, `Units` | — |
 | Tag rail | `Prices`, `SupplierPrices` | — |
-| Measure drawer | `Units`, `Features` | — |
 | Paper drawer | `Documents` | — |
 
 ### 11 · Factors’ scales / Purchasing
 
 A scale beam with its pans stands on the ridge. On the public side the supplier has a writing ledge. Inside, two quote trays balance.
 
-Unsigned requisition slips use ironstone.purchasing.BuyerServices.get#Home, counters.unsourcedCount, opening [Requests](../../mr-boss/screen/Purchasing/Requests.xml). The quote tray opens [Sourcing/QuoteRequests](../../mr-boss/screen/Purchasing/Sourcing/QuoteRequests.xml) with view=due from counters.quoteDueCount when can.listRead. The other counters of the same service follow, each with the link its Home card uses. [Home source](../../mr-boss/screen/Purchasing/Home.xml)
+The slips on the spike are the viewer's own open requests. The rest comes from ironstone.purchasing.BuyerServices.get#Home, over all organizations of the viewer, each count with the view of its list that Home's card opens. The beam opens [Sourcing/QuoteRequests](../../mr-boss/screen/Purchasing/Sourcing/QuoteRequests.xml) with view=compare. Scales tip on the landing window, and a ring is let into the floor for what is weighed. Not shown are `shortfallCount`, which has no list of just these, `quoteExpiringCount` and `draftCount`. [Home source](../../mr-boss/screen/Purchasing/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
-| Requisition spike | `Requests`, `Replenishment` | The unsigned slips. Empty measures for `shortfallCount` · *stack* |
-| Quote trays | `Sourcing` | The due tray. The beam tips for `quoteCompareCount`. Candle stubs for `quoteExpiringCount` · *balance*, *time left* |
-| Order desk | `Orders`, `Approvals`, `Agreements` | A wax seal for `approvalCount`. Unsent letters for `unsentCount` and `draftCount`. Letters with no return seal for `unacknowledgedCount` · *stack*, *flag* |
-| Landing window | `Receiving`, `Returns` | An hourglass tag for `lateCount` · *time left* |
+| Requisition spike | `Requests`, `Replenishment` | The viewer's slips. For a buyer, forms for `unsourcedCount` · *slips*, *stack* |
+| Quote trays | `Sourcing` | The beam: `quoteCompareCount` against `quoteDueCount` · *balance* |
+| Order desk | `Orders`, `Approvals`, `Agreements` | A wax seal for the approval notices not read, as at the door. Tubes for `unsentCount`. Cards for `unacknowledgedCount` · *flag*, *stack* |
+| Landing window | `Receiving`, `Returns` | Candle stubs for `lateCount` · *stack* |
 | Bill chute | `Bills` | Bills under a weight for `heldCount` · *stack* |
 | Supplier roll | `Suppliers`, `Performance` | — |
 

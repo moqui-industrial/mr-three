@@ -1,0 +1,81 @@
+{
+    "trade": "barn",
+    "front": {
+        "station": {"id": "suppliers", "title": "Supplier's ledge", "on": ["weights", "inkwell", "card"]},
+        "counters": [{"id": "suppliers", "app": "Supplier"}]
+    },
+    "floor": {
+        "turning": [9, 5.9, 2.3],
+        "way": [
+            [7.6, 9.9],
+            [5, 9.9],
+            [5, 2.6],
+            [12.6, 2.6]
+        ]
+    },
+    "stations": [
+        {
+            "id": "requisitions",
+            "title": "Requisition spike",
+            "build": "desk",
+            "wide": 3.6,
+            "screens": ["Requests", "Replenishment"],
+            "on": ["spike"],
+            "create": true,
+            "readings": [
+                {"reading": "requestsMine", "kind": "slips", "look": "slips"},
+                {"reading": "requestsToSource", "kind": "stack", "look": "forms"}
+            ]
+        },
+        {
+            "id": "quotes",
+            "title": "Quote trays",
+            "build": "counter",
+            "screens": ["Sourcing"],
+            "on": ["lamp"],
+            "create": true,
+            "readings": [{"reading": "quotesToCompare", "kind": "balance", "look": "scales"}]
+        },
+        {
+            "id": "orders",
+            "title": "Order desk",
+            "build": "desk",
+            "wide": 4,
+            "screens": ["Orders", "Approvals", "Agreements"],
+            "on": ["lamp"],
+            "create": true,
+            "readings": [
+                {"reading": "approvals", "kind": "flag", "look": "seal"},
+                {"reading": "ordersToSend", "kind": "stack", "look": "tubes"},
+                {"reading": "acknowledgementsDue", "kind": "stack", "look": "cards"}
+            ]
+        },
+        {
+            "id": "landing",
+            "title": "Landing window",
+            "build": "table",
+            "screens": ["Receiving", "Returns"],
+            "on": ["weights"],
+            "readings": [{"reading": "receiptsLate", "kind": "stack", "look": "stubs"}]
+        },
+        {
+            "id": "bills",
+            "title": "Bill chute",
+            "build": "bench",
+            "screens": ["Bills"],
+            "on": ["lamp", "stamps"],
+            "readings": [{"reading": "billsHeld", "kind": "stack", "look": "held-bills"}]
+        },
+        {
+            "id": "suppliers-roll",
+            "title": "Supplier roll",
+            "build": "cabinet",
+            "screens": ["Suppliers", "Performance"],
+            "on": ["scrolls"]
+        }
+    ],
+    "home": {"title": "Factor's desk", "on": ["lamp", "inkwell"]},
+    "motion": {"station": "landing", "build": "scales"},
+    "hangs": ["window", "hooks", "picture", "coil"],
+    "stands": ["sacks", "barrels"]
+}

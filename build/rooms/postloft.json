@@ -1,0 +1,42 @@
+{
+    "trade": "loft",
+    "stations": [
+        {
+            "id": "letters",
+            "title": "Letter tray",
+            "build": "counter",
+            "wide": 3.4,
+            "screens": ["Inbox"],
+            "on": ["lamp", "stamps"],
+            "create": true,
+            "readings": [
+                {"reading": "inboxUnread", "kind": "tray", "look": "letters"},
+                {"reading": "notSent", "kind": "flag", "look": "flag"}
+            ]
+        },
+        {
+            "id": "pigeonholes",
+            "title": "Pigeonholes",
+            "build": "cabinet",
+            "wide": 3,
+            "screens": ["Chat"],
+            "create": true,
+            "readings": [{"reading": "unreadRooms", "kind": "tray", "look": "pigeonholes"}]
+        },
+        {
+            "id": "tube",
+            "title": "Bell-pull and speaking tube",
+            "build": "bench",
+            "wide": 3.2,
+            "screens": ["Calls"],
+            "on": ["horn", "papers"],
+            "readings": [
+                {"reading": "missedCalls", "kind": "bell", "look": "hung"},
+                {"reading": "voicemail", "kind": "stack", "look": "tubes"}
+            ]
+        },
+        {"id": "warden", "title": "Warden's shelf", "build": "shelf", "screens": ["Consent", "Moderation"], "on": ["bell"]}
+    ],
+    "home": {"title": "Sorting table", "on": ["lamp", "inkwell", "stamps"]},
+    "motion": {"station": "pigeonholes", "build": "pigeon"}
+}

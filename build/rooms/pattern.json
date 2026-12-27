@@ -1,0 +1,31 @@
+{
+    "trade": "study",
+    "stations": [
+        {
+            "id": "samples",
+            "title": "Sample cabinet",
+            "build": "cabinet",
+            "wide": 3.6,
+            "screens": ["Products", "Categories"],
+            "create": true,
+            "readings": [
+                {"reading": "incomplete", "kind": "stack", "look": "samples"},
+                {"reading": "endingSoon", "kind": "stack", "look": "jars"}
+            ]
+        },
+        {
+            "id": "measures",
+            "title": "Measure drawer",
+            "build": "bench",
+            "screens": ["Features", "Units"],
+            "on": ["compass", "weights", "glass"],
+            "create": true
+        },
+        {"id": "tags", "title": "Tag rail", "build": "counter", "screens": ["Prices", "SupplierPrices"], "on": ["lamp", "card"]},
+        {"id": "papers", "title": "Paper drawer", "build": "shelf", "screens": ["Documents"], "on": ["scrolls", "globe"]}
+    ],
+    "home": {"title": "Pattern maker's desk", "on": ["lamp", "compass"]},
+    "motion": {"station": "tags", "build": "tag"},
+    "hangs": ["drawings", "window", "shelf", "picture"],
+    "stands": ["globe", "crates"]
+}

@@ -1,0 +1,78 @@
+{
+    "space": "postloft",
+    "kind": "interior",
+    "version": 1,
+    "of": "Comms",
+    "title": "Post loft",
+    "trade": "loft",
+    "size": [16, 12],
+    "zones": [
+        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 12], "floor": {"carpet": [9, 6.46, 5.4, 4.2]}}
+    ],
+    "clear": [
+        {"zone": "back", "area": [3.2, 3.2, 3.4, 8.2]},
+        {"zone": "back", "area": [3.2, 9.1, 10.6, 2.3]}
+    ],
+    "partitions": [],
+    "portals": [
+        {"id": "street", "from": "back", "to": "exterior", "at": [9, 12]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [9, 10.8], "face": "north"}
+    ],
+    "stations": [
+        {"id": "letters", "zone": "back", "title": "Letter tray", "shape": "desk", "build": "counter", "at": [0.65, 6.8], "size": [1.2, 3.4], "face": "east", "screens": ["Inbox"], "create": true, "on": ["lamp", "stamps"]},
+        {"id": "pigeonholes", "zone": "back", "title": "Pigeonholes", "shape": "cabinet", "build": "cabinet", "at": [5.633, 0.625], "size": [3, 1.15], "face": "south", "screens": ["Chat"], "create": true},
+        {"id": "tube", "zone": "back", "title": "Bell-pull and speaking tube", "shape": "table", "build": "bench", "at": [10.267, 0.65], "size": [3.2, 1.2], "face": "south", "screens": ["Calls"], "on": ["horn", "papers"]},
+        {"id": "warden", "zone": "back", "title": "Warden's shelf", "shape": "shelf", "build": "shelf", "at": [15.375, 4.525], "size": [1.15, 2.4], "face": "west", "screens": ["Consent", "Moderation"], "on": ["bell"]},
+        {"id": "home", "kind": "home", "zone": "back", "title": "Sorting table", "shape": "desk", "build": "desk", "at": [9, 6.36], "size": [2.4, 1.2], "face": "south", "screens": ["Home"], "on": ["lamp", "inkwell", "stamps"]},
+        {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 8.35], "size": [1, 2.6], "face": "west", "screens": []},
+        {"id": "settings", "kind": "settings", "zone": "back", "title": "Settings cupboard", "shape": "cabinet", "build": "cupboard", "at": [15.5, 10.6], "size": [0.8, 1.2], "face": "west", "screens": ["Settings"]}
+    ],
+    "furniture": [
+        {"zone": "back", "shape": "seat", "build": "chair", "at": [9, 5.31], "size": [0.7, 0.7], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "sacks", "at": [1.25, 0.65], "size": [2.2, 1], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "crates", "at": [15.275, 0.725], "size": [1.15, 1.15], "face": "south"}
+    ],
+    "dressing": [
+        {"zone": "back", "wall": "west", "piece": "window", "at": [1.528, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [2.856, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "coil", "at": [3.833, 1.75]},
+        {"zone": "back", "wall": "west", "piece": "hooks", "at": [5.261, 1.85]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [6.589, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [7.917, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [9.694, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [11.022, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "coil", "at": [1.525, 1.75]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [2.65, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "hooks", "at": [4.125, 1.85]},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [6.05, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [7.525, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [10.73, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [12.01, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "coil", "at": [12.94, 1.75]},
+        {"zone": "back", "wall": "north", "piece": "hooks", "at": [14.32, 1.85]},
+        {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "dovecote", "at": [9, 2.05], "size": 0.9},
+        {"zone": "back", "wall": "east", "piece": "hooks", "at": [1.425, 1.85]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [2.65, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [6.93, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [8.235, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [9.54, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "east", "piece": "coil", "at": [10.945, 1.75]}
+    ],
+    "lights": [
+        {"zone": "back", "at": [3, 3.2, 7.44], "reach": 6.5},
+        {"zone": "back", "at": [9, 3.4, 3.3], "reach": 7},
+        {"zone": "back", "at": [13, 3.2, 7.2], "reach": 6.5, "strength": 0.8}
+    ],
+    "decorations": [
+        {"id": "inboxUnread", "station": "letters", "kind": "tray", "look": "letters", "reading": "inboxUnread", "at": [-0.76, 1.03, 0.24]},
+        {"id": "notSent", "station": "letters", "kind": "flag", "look": "flag", "reading": "notSent", "at": [0.315, 1.03, 0.37]},
+        {"id": "unreadRooms", "station": "pigeonholes", "kind": "tray", "look": "pigeonholes", "reading": "unreadRooms", "at": [-0.31, 1.02, 0.335]},
+        {"id": "missedCalls", "station": "tube", "kind": "bell", "look": "hung", "reading": "missedCalls", "at": [-0.675, 0.865, 0.33]},
+        {"id": "voicemail", "station": "tube", "kind": "stack", "look": "tubes", "reading": "voicemail", "at": [0.58, 0.865, 0.24]}
+    ],
+    "characters": [],
+    "motion": {"station": "pigeonholes", "build": "pigeon", "at": [1.15, 1.02, -0.335]},
+    "counters": []
+}

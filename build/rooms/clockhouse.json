@@ -1,0 +1,59 @@
+{
+    "trade": "clerks",
+    "stations": [
+        {
+            "id": "day",
+            "title": "Day desk",
+            "build": "desk",
+            "wide": 3,
+            "screens": ["Calendar"],
+            "on": ["lamp", "inkwell"],
+            "create": ["event"],
+            "readings": [{"reading": "eventsToday", "kind": "slips", "look": "slips"}]
+        },
+        {
+            "id": "tasks",
+            "title": "Task pegs",
+            "build": "wallboard",
+            "wide": 4.4,
+            "screens": ["Tasks", "Requests"],
+            "create": ["task", "activity", "request"],
+            "readings": [
+                {"reading": "tasksToday", "kind": "pegs", "look": "coats"},
+                {"reading": "tasksOverdue", "kind": "stack", "look": "stubs"},
+                {"reading": "requestsAssigned", "kind": "stack", "look": "forms"}
+            ]
+        },
+        {
+            "id": "bell",
+            "title": "Bell desk",
+            "build": "counter",
+            "screens": ["Notifications"],
+            "on": ["lamp", "papers"],
+            "create": ["maintenanceReportProblem", "peopleClockIn", "peopleNewClaim"],
+            "readings": [
+                {"reading": "notifications", "kind": "bell", "look": "desk"},
+                {"reading": "approvals", "kind": "flag", "look": "seal"}
+            ]
+        },
+        {
+            "id": "reading",
+            "title": "Reading shelf",
+            "build": "shelf",
+            "screens": ["Knowledge", "Notes", "Files"],
+            "on": ["globe", "scrolls"],
+            "create": ["note"]
+        },
+        {
+            "id": "addresses",
+            "title": "Address cabinet",
+            "build": "cabinet",
+            "screens": ["Contacts", "Vault"],
+            "on": ["keys"],
+            "create": ["contact"]
+        }
+    ],
+    "home": {"title": "Keeper's desk", "on": ["lamp", "clock"]},
+    "motion": {"station": "day", "build": "pendulum"},
+    "hangs": ["clock", "window", "picture", "clock", "shelf"]
+}

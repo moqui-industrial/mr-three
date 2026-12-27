@@ -1,0 +1,49 @@
+{
+    "trade": "porch",
+    "front": {
+        "station": {"id": "help", "title": "Help counter", "on": ["cloth"]},
+        "counters": [{"id": "help", "app": "Support"}]
+    },
+    "stations": [
+        {
+            "id": "slips",
+            "title": "Slip rack",
+            "build": "wallboard",
+            "screens": ["Cases"],
+            "create": true,
+            "readings": [{"reading": "casesMine", "kind": "slips", "look": "slips"}]
+        },
+        {
+            "id": "unclaimed",
+            "title": "Unclaimed basket",
+            "build": "table",
+            "wide": 3,
+            "screens": ["Cases"],
+            "on": ["lamp"],
+            "readings": [
+                {"reading": "casesUnassigned", "kind": "stack", "look": "totes"},
+                {"reading": "casesOverdue", "kind": "stack", "look": "stubs"}
+            ]
+        },
+        {
+            "id": "returns",
+            "title": "Returns shelf",
+            "build": "counter",
+            "screens": ["Returns", "Orders"],
+            "on": ["lamp"],
+            "create": true,
+            "readings": [{"reading": "returnsWaiting", "kind": "stack", "look": "returns"}]
+        },
+        {"id": "patterns", "title": "Pattern book", "build": "lectern", "screens": ["Knowledge"], "on": ["cloth"]},
+        {
+            "id": "rota",
+            "title": "Rota board",
+            "build": "bench",
+            "screens": ["Availability", "Approvals"],
+            "on": ["clock", "kettle"]
+        },
+        {"id": "customers", "title": "Customer book", "build": "cabinet", "screens": ["Customers", "Reports"], "on": ["globe"]}
+    ],
+    "home": {"title": "Mender's table", "on": ["lamp", "cloth"]},
+    "character": {"id": "grok", "title": "Grok the Rock", "build": "grok", "station": "help"}
+}
