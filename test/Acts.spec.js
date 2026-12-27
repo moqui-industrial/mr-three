@@ -2,7 +2,7 @@
 // does, for who may press it, and no more than that. It is refused in words to who may only view the app; what someone else has taken
 // meanwhile stays theirs; what can be taken back is; and a count of the app is read anew after it.
 // Run: ./moq test mr-three --spec Acts
-const {call, inside, readBaskets, store, accountOf, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
+const {call, inside, store, accountOf, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const VILLAGE = "component://mr-three/screen/village.xml"
 /** Who does what, and the house it is done in. */
 const AGENT = "customerservice.agent",
@@ -61,15 +61,15 @@ function clockOffers() {
         Array.from(call("ironstone.three.TrackerSources.get#PeopleClock", {}).offers)
     ).map(({act: name, parameters, confirm}) => [name, parameters.directionEnumId, confirm])
 }
-/** What the person who is signed in can do at the stations of the proof yard just now. */
-const offersThere = () =>
+/** What the person who is signed in can do at the stations of the proof yard just now, of what an app offers. */
+const offersThere = (app = "Projects") =>
     ec.resource
         .script("component://mr-three/service/ironstone/three/Tracker.js")
-        .offers("proofyard", "Projects", {})
+        .offers("proofyard", app, {})
         .map(({act: name, station, parameters}) => [name, station, parameters.workEffortId || null])
 /** An act, or the way back from the last one, as the pages of text send it: the error they are told, or "". */
 function byPage(username, transition, parameters = {}) {
-    login(username)
+    if (ec.user.username !== username) login(username)
     ec.artifactExecution.enableAuthz()
     try {
         return screenTest("apps/village").renderMode("tui").render("Directory/" + transition, parameters, "post").errorMessages.join() // prettier-ignore
@@ -206,10 +206,11 @@ feature("a case nobody has is taken by who works on cases, told of when someone 
 
 feature("a technician takes a work order nobody has, and what was kept of the house is asked for again", {
     when() {
+        // what is counted at the door, by its source alone
         const mine = () =>
-            readBaskets()
-                .find(({house}) => house === "repair")
-                .parcels.find(({key}) => key === "maintenance.orders.mine").value
+            inside("component://mr-boss/screen/Maintenance.xml", () =>
+                Array.from(call("ironstone.three.DoorSources.get#MaintenanceOrders", {}).readings)
+            ).find(({key}) => key === "maintenance.orders.mine").value
         // who plans the work and does not do it may not, and is told so without the name of a permission
         const planner = act(PLANNER, "maintenance.act.takeOrder", {workEffortId: FREE_ORDER})
         login(TECHNICIAN)
@@ -229,17 +230,20 @@ feature("a technician takes a work order nobody has, and what was kept of the ho
 feature("a person clocks in and out as their own clock offers it, and never for another", {
     when() {
         const clock = (directionEnumId, more = {}) => act(WORKER, "people.act.punch", {directionEnumId, ...more})
-        const offered = clockOffers()
+        // what their app offers them just now, which no station of the proof yard names
+        const offered = clockOffers(),
+            elsewhere = offersThere("People")
         const out = clock("AtdOut"),
             other = clock("AtdIn", {partyRelationshipId: "BOSS_PPL_TOMAS_EMP"}),
             unsaid = clock(null),
             came = clock("AtdIn", {operationKey: "SPEC1", partyId: "BOSS_PPL_TOMAS"}),
             repeated = clock("AtdIn", {operationKey: "SPEC1"}),
             went = clock("AtdOut")
-        return {offered, out, other, unsaid, came, repeated, went, count: punches(WORKER)}
+        return {offered, elsewhere, out, other, unsaid, came, repeated, went, count: punches(WORKER)}
     },
-    then({offered, out, other, unsaid, came, repeated, went, count}) {
+    then({offered, elsewhere, out, other, unsaid, came, repeated, went, count}) {
         offered == [["people.act.punch", "AtdIn", "Clock in now? The time is recorded."]]
+        elsewhere == []
         out.error == "Your clock says: Clocked out"
         other.error == "You have no clock here"
         unsaid.error == "Clock in or out"

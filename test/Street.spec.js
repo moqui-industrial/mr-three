@@ -12,7 +12,9 @@ const layout = ec.resource.script("component://mr-three/script/Town.js").layout(
 function as(username, run, root = VILLAGE) {
     const artifacts = ec.artifactExecution,
         disabled = artifacts.authzDisabled()
-    if (!ec.user.internalLoginUser(username)) throw new Error("Unable to sign in as " + username)
+    // who is signed in stays so: a sign-in is much of what one of these costs
+    const isOther = ec.user.username !== username
+    if (isOther && !ec.user.internalLoginUser(username)) throw new Error("Unable to sign in as " + username)
     try {
         artifacts.enableAuthz()
         artifacts.push(root, "AT_XML_SCREEN", "AUTHZA_VIEW", true)
@@ -27,7 +29,7 @@ function as(username, run, root = VILLAGE) {
     } finally {
         ec.message.clearErrors()
         if (disabled) artifacts.disableAuthz()
-        ec.user.internalLoginUser("john.doe")
+        if (isOther) ec.user.internalLoginUser("john.doe")
     }
 }
 const run = (name, parameters) =>
@@ -44,6 +46,33 @@ const enter = (userId, ...groups) =>
         call("store#moqui.security.UserGroupMember", {userGroupId, userId, fromDate: ec.user.nowTimestamp})
     })
 const userIdOf = username => ec.entity.find("moqui.security.UserAccount").condition("username", username).one().userId
+/** What stands in the street for an administrator who works in all of their organizations, where there are cases and work orders: read once. */
+let whole
+const THREE = "component://mr-three/service/ironstone/three/",
+    LIB = "component://framework/service/org/moqui/ScriptLib.js"
+/** A module as it is, but for those it asks that are given in its stead. */
+const load = (location, stubs) =>
+    runInContext(ec.resource.getLocationText(location, false), {
+        ec: {
+            message: ec.message,
+            l10n: ec.l10n,
+            entity: ec.entity,
+            resource: {
+                expand: (...given) => ec.resource.expand(...given),
+                script: location => stubs[location] || ec.resource.script(location)
+            }
+        }
+    })
+/** The street with another Space.js than the village has, in the frame of the service, whose grant reads the sources. */
+const streetWith = space =>
+    as("john.doe", () => {
+        ec.artifactExecution.push(STREET + "get#StreetState", "AT_SERVICE", "AUTHZA_VIEW", true)
+        try {
+            return load(THREE + "Street.js", {[THREE + "Space.js"]: space}).state()
+        } finally {
+            ec.artifactExecution.pop()
+        }
+    })
 const today = () => ec.l10n.format(ec.user.nowTimestamp, "yyyy-MM-dd")
 
 const PANEL = {
@@ -67,13 +96,13 @@ spec({
     setupSpec() {
         login("john.doe")
         ec.artifactExecution.disableAuthz()
-        ec.user.setPreference("ACTIVE_ORGANIZATION", ORG)
+        // in all of their organizations, unless a feature says of which
+        ec.user.setPreference("ACTIVE_ORGANIZATION", null)
     },
     // the specs share a database, and another asks as the same people without the grant
     cleanupSpec() {
         login("john.doe")
         ec.artifactExecution.disableAuthz()
-        ec.user.setPreference("ACTIVE_ORGANIZATION", null)
         entered.forEach(where => ec.entity.find("moqui.security.UserGroupMember").condition(where).deleteAll())
     }
 })
@@ -113,7 +142,7 @@ feature("the day has the person's own holiday, and an event only where it is for
 
 feature("a stop of a path has its handcart, with one sentence and the list of just these; slips are eight at most of all lists", {
     when() {
-        const answer = street("john.doe"),
+        const answer = (whole = street("john.doe")),
             stops = layout.paths
                 .flatMap(({stops}) => stops || [])
                 .flatMap(({at, waits}) => (waits || []).map(one => ({...one, at})))
@@ -218,7 +247,11 @@ feature("what is usual of a pile goes with its reading, the narrowest that fits,
                 as("john.doe", () =>
                     run("store#Normal", {readingId: "accounting/invoicesUnpaid", lowValue: "1", highValue: "9", ...more})
                 ),
-            normalOf = () => street("john.doe").handoffs.find(({cart}) => cart === "cart-invoices").normal
+            // the one pile that is looked at, in the organization they work in
+            space = ec.resource.script(THREE + "Space.js"),
+            one = {...space, open: () => space.open().filter(({sourceId}) => sourceId === "accounting.street.receivables")},
+            normalOf = () => streetWith(one).handoffs.find(({cart}) => cart === "cart-invoices").normal
+        ec.user.setPreference("ACTIVE_ORGANIZATION", ORG)
         const without = normalOf(),
             all = store({}),
             wide = normalOf(),
@@ -241,6 +274,7 @@ feature("what is usual of a pile goes with its reading, the narrowest that fits,
             offered = ["accounting/invoicesUnpaid", "warehouse/returns", "projects/overdue"].map(readingId =>
                 as("john.doe", () => run("get#NormalScopes", {readingId})).scopes.map(({scopeId}) => scopeId)
             )
+        ec.user.setPreference("ACTIVE_ORGANIZATION", null)
         return {
             ...{without, all, wide, own, narrow, wrong, offered},
             said: normals.map(({scopeId}) => scopeId),
@@ -284,12 +318,11 @@ feature("bills to pay that are overdue have the red tag of their cart and a list
         const organizationPartyId = "BOSS_ACCT_ORG",
             invoiceId = "BOSS_ACCT_BILL_DUE",
             count = queue => call("mantle.account.InvoiceServices.find#Payables", {organizationPartyId, queue}).recordsCount
-        // the source alone, for someone who works in all their organizations
+        // the source alone
         const cartOf = () => {
             ec.cache.getCache("mr-three.doors").clear()
             return call("ironstone.three.StreetSources.get#AccountingBills", {organizationPartyId}).readings[0]
         }
-        ec.user.setPreference("ACTIVE_ORGANIZATION", null)
         const {dueDate} = ec.entity.find("mantle.account.invoice.Invoice").condition({invoiceId}).one(),
             due = dueDate => ec.entity.find("mantle.account.invoice.Invoice").condition({invoiceId}).updateAll({dueDate})
         due("2020-01-01 00:00:00")
@@ -297,7 +330,6 @@ feature("bills to pay that are overdue have the red tag of their cart and a list
             return {cart: cartOf(), counts: [count("approved"), count("overdue")].map(Number)}
         } finally {
             due(dueDate)
-            ec.user.setPreference("ACTIVE_ORGANIZATION", ORG)
         }
     },
     then({cart, counts}) {
@@ -313,46 +345,19 @@ feature("bills to pay that are overdue have the red tag of their cart and a list
 
 feature("a source that fails is a cart, a list or a check without a number, and all the others answer as before", {
     when() {
-        const THREE = "component://mr-three/service/ironstone/three/",
-            LIB = "component://framework/service/org/moqui/ScriptLib.js",
-            failing = ["purchasing.street.orders", "customerservice.street.cases", "admin.street.checks"]
-        // the modules as they are, but for the framework's answer of these sources: it names one that threw, and tells nothing else of it
-        const load = (location, stubs) =>
-            runInContext(ec.resource.getLocationText(location, false), {
-                ec: {
-                    message: ec.message,
-                    l10n: ec.l10n,
-                    entity: ec.entity,
-                    resource: {
-                        expand: (...given) => ec.resource.expand(...given),
-                        script: location => stubs[location] || ec.resource.script(location)
-                    }
-                }
-            })
+        const failing = ["purchasing.street.orders", "customerservice.street.cases", "admin.street.checks"]
+        // the framework's answer of these sources names one that threw, and tells nothing else of it
         const lib = ec.resource.script(LIB),
             checkedCall = (name, parameters) =>
                 name.endsWith("call#Providers") && failing.includes(parameters.sourceId)
                     ? {failedParts: [{sourceId: parameters.sourceId}]}
                     : lib.checkedCall(name, parameters)
-        // in all of their organizations there are cases and work orders
-        ec.user.setPreference("ACTIVE_ORGANIZATION", null)
-        const space = load(THREE + "Space.js", {[LIB]: {...lib, checkedCall}}),
-            broken = as("john.doe", () => {
-                // in the frame of the service, whose grant reads the sources
-                ec.artifactExecution.push(STREET + "get#StreetState", "AT_SERVICE", "AUTHZA_VIEW", true)
-                try {
-                    return load(THREE + "Street.js", {[THREE + "Space.js"]: space}).state()
-                } finally {
-                    ec.artifactExecution.pop()
-                }
-            })
-        const whole = street("john.doe")
-        ec.user.setPreference("ACTIVE_ORGANIZATION", ORG)
-        return {broken, whole}
+        return {broken: streetWith(load(THREE + "Space.js", {[LIB]: {...lib, checkedCall}}))}
     },
-    then({broken, whole}) {
+    then({broken}) {
         const isFailed = ({state}) => state === "failed",
-            told = ({asOf, ...reading}) => reading
+            // what is usual was set since
+            told = ({asOf, normal, ...reading}) => reading
         assert.equal(broken.refused, undefined)
         assert.deepEqual(
             broken.handoffs.filter(isFailed).map(({cart, value, text}) => [cart, value, text]),
