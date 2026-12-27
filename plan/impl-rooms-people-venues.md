@@ -8,7 +8,7 @@ is meant is in the [technical design](design-technical.md) and the [world design
 | Phase | Repositories | State |
 | --- | --- | --- |
 | [P6 Every room and the street](#p6-every-room-and-the-street) | mr-three, mr-boss, mr-mantle, mr-moqui | Built and reviewed December 27, 2026; not yet in a full run |
-| [P7 People](#p7-people) | mr-moqui, mr-three | |
+| [P7 People](#p7-people) | mr-moqui, mr-three | Built and reviewed December 27, 2026; not yet in a full run |
 | [P8 Meetings](#p8-meetings) | mr-moqui, mr-three | |
 | [P9 Sound and venues](#p9-sound-and-venues) | mr-moqui, mr-three | |
 
@@ -107,6 +107,25 @@ answer they are not shown. External accounts are refused until P10.
 
 A person sees others only where they are shown themself. Someone who is not shown sees nobody there either, so nobody watches unseen;
 the page says so beside the setting.
+
+*Built, and where it is otherwise than planned* (how it works is in the [guide](../docs/Village.md#others-in-the-town), the framework's part in
+its guide [Comms, Rooms](https://github.com/moqui/mr-moqui/blob/master/docs/tools/Comms.md#rooms)):
+
+- *Positions have a state of their own beside the socket's queue (`room/latest.rs`), and what a place says is asked on workers of its own, so no
+  crowd of joins puts anybody out. A mark behind the glass and its person are told a second apart, both ways. Who watches the border can still
+  often tell whose mark it is.*
+- *One word crosses the glass, the bell of a counter, and it says of nobody who rang.*
+- *"In the streets only" shows nothing while any app is open, one without a house included. "In the streets and in the houses" shows the person at
+  the house of the app they have open, and the question says so.*
+- *Whether they are shown is set by the person alone, whichever way the preference is written: mr-moqui has `own-preference` in the conf for it.
+  An agent, a key, or an administrator who signed in as them can only choose that nobody sees them.*
+- *Who signed in as somebody else, and a presenter, are in no place. The framework's socket refuses them, as the admission service cannot tell.*
+- *A look is six ids of `kits/figures.json`, chosen in the settings, or made of the random id of the visit. No word of a person's own goes to
+  others by it.*
+- *Everything about the others is in one menu, People (O): who is here or why nobody can be told of, signs to all, who sees the person, and
+  the way to the same as text. On a phone it is behind the compass, and in More where there is no small map.*
+- *Not there: a sign that somebody has the same page open, as a page says where its person stands and nothing of what they read; sitting down
+  on a bench; and more bodies from the free kits, which wait for the owner's yes to the download.*
 
 **Usable when:** two browsers see each other move; a changed script in a front room learns no name from the back; a lost app ends its
 back room within a minute; someone not shown is not sent at all; closing the last tab leaves nothing stored.

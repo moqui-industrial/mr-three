@@ -7,6 +7,9 @@
         is there. pass-site is the public site of mr-pass (its siteId) whose pages the counters in the rooms open, each in a tab of its
         own: Billing at the cashier's, Smithy in the public smithy. With none, or one that is not published, no counter opens anything. -->
     <three locked-doors="show" pass-site=""/>
+    <!-- whether others see a person in the village is chosen by that person alone, whichever way the preference is set; that nobody sees them may
+        be chosen for them -->
+    <user-facade><authz><own-preference name="THREE_SHOWN" others-may-set="none"/></authz></user-facade>
     <screen-facade>
         <!-- the engine's files (screen/threestatic/: the three.js build, the modules, the styles and the models), sent to anyone
             as every screen's files are: nothing private goes there -->

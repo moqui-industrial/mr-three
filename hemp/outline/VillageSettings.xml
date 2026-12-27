@@ -74,7 +74,7 @@ along with this software (see the LICENSE.md file). If not, see
             <shows>whether who is in the town too sees the user in the streets and in the houses, in the streets only, or nowhere, which it is
                 until they choose; that they see others only where they are seen themselves; that with an application open they stand at its
                 house, where who chose the streets only is not seen; and that where they are is not kept</shows>
-            <interaction>one is chosen: here, in the town as it asks once, or there among more</interaction>
+            <interaction>one is chosen: here, in the town as it asks once, or there under People</interaction>
             <response>it holds at once, on every page the user has open</response>
             <link type="designs" ref="story/MeetInTown#ajaud" pin="e27ae94d"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#savePeople:post"/>

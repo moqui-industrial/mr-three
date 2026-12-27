@@ -70,7 +70,7 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
         </element>
         <element id="ewho1" kind="label" label="Who is here">
-            <shows>who else is in the room, and how many are behind its glass, by name, with who is away, busy or in a call; it changes by itself. It is there where the user is in that
+            <shows>who else is in the room, by name, with who is away, busy or in a call, and how many are behind its glass; it changes by itself. It is there where the user is in that
                 place in the town in 3D and is seen there; else it says why it is empty, with the way to the choice</shows>
             <link type="designs" ref="story/MeetInTown#ah6kv" pin="eaaebc43"/>
         </element>

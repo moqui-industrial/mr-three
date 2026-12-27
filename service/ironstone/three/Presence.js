@@ -101,13 +101,15 @@ function admit({place, name}) {
 
 function store({shown, figure}) {
     if (shown != null && !seen.SHOWN.includes(shown)) return void ec.message.addError(ec.l10n.localize("Choose who sees you"))
-    // to be seen nowhere may be asked for them; to be seen, by nobody but themselves
-    if (shown != null && shown !== "none" && !isThemselves())
-        return void ec.message.addError(ec.l10n.localize("Only you yourself can choose that others see you"))
     // every part of a look there is, or none for by chance
     const look = figure && lookOf(figure)
     if (look && !look.body && Object.keys(figure).length) return void ec.message.addError(ec.l10n.localize("Choose how you look"))
-    if (shown != null) ec.user.setPreference("THREE_SHOWN", shown)
+    try {
+        if (shown != null) ec.user.setPreference("THREE_SHOWN", shown)
+    } catch (error) {
+        // to be seen nowhere may be asked for them; to be seen, by nobody but themselves (own-preference in MoquiConf.xml)
+        return void ec.message.addError(ec.l10n.localize("Only you yourself can choose that others see you"))
+    }
     if (look) ec.user.setPreference("THREE_FIGURE", look.body ? JSON.stringify(look) : "")
     const now = seen.chosen()
     // to the person's own pages alone, and kept nowhere

@@ -143,7 +143,7 @@ feature(
     "who may not enter the village, someone from outside, an agent and an access token are in no place, and these two can make nobody seen",
     {
         when() {
-            // what each of them comes to with a choice for the person, by the service and by the page; the choice there is then
+            // what each of them comes to with a choice for the person, by the service, the page and the shell; the choice there is then
             const chooses = () => {
                 const {userId} = ec.user,
                     shown = () => ec.entity.find(PREFERENCE).condition({userId, preferenceKey: "THREE_SHOWN"}).disableAuthz().one()?.preferenceValue || "-", // prettier-ignore
@@ -156,7 +156,8 @@ feature(
                         }
                     },
                     page = () => screenTest("apps/village").renderMode("tui").render("Town/seen", {shown: "town"}, "post").errorMessages.join() // prettier-ignore
-                return [by("all"), page(), shown(), by("none"), shown()]
+                const shell = () => void screenTest("apps").render("setPreference", {preferenceKey: "THREE_SHOWN", preferenceValue: "all"}, "post") // prettier-ignore
+                return [by("all"), page(), shell(), shown(), by("none"), shown()]
             }
             const of = () => (admit("street").admitted ? "in" : "out")
             const token = () => {
@@ -178,7 +179,7 @@ feature(
         then({staff, outside, agent, chosen, stranger, token}) {
             assert.deepEqual([staff, outside, agent, stranger], ["in", "out", "out", "refused: true"])
             const REFUSED = "Only you yourself can choose that others see you",
-                choices = [REFUSED, REFUSED, "-", "none", "none"]
+                choices = [REFUSED, REFUSED, undefined, "-", "none", "none"]
             assert.deepEqual(chosen, choices)
             assert.deepEqual(token, [true, "token", "out", ...choices])
         }
@@ -275,7 +276,7 @@ feature("asking for a place writes nothing", {
             const admitted = as(null, () => ["street", "barn", "counting", "guild"].map(place => admit(place).admitted)),
                 before = written()
             // so a write would have been seen
-            choose("THREE_SHOWN", "all")
+            choose("THREE_FIGURE", "")
             return {admitted, before, after: written()}
         } finally {
             ec.transaction.rollback(began, "Nothing of this is kept", null)

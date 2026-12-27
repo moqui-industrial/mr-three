@@ -760,9 +760,10 @@ with P7.
 - **It cannot crowd out a call.** Each member has a slot for the latest snapshot, and a new one replaces one not yet
   sent, so positions never fill the queue. A full queue drops presence-like frames anyway; only a notification that
   finds it full closes the socket, and a call survives that for a minute.
-- **Admission is a service's answer.** A service that the component names in the conf admits a socket to a room for a
-  minute at a time, and answers the name others see, the zone, and which zones the member sees in full. A person who
-  loses an app so stops receiving its back room within a minute.
+- **Admission is a service's answer.** A service that the component names in the conf admits a person to a place for a
+  minute at a time, and answers whether they are shown, how they look, and which zones they enter and see in full. A person who
+  loses an app so stops receiving its back room within a minute. The framework itself refuses who is not that person: an agent, a key
+  of one use, a presenter, an administrator who signed in as them.
 - **Rooms.** A presence room is a space of a world instance ([§8.4](#84-worlds)). The town's exterior is one
   room and each interior is one; each venue instance has its own. Joining a room of the town needs the world
   grant ([§9.1](#91-the-world-grant)); joining a venue's needs the right to join its call.
@@ -775,18 +776,20 @@ with P7.
 - **Two audiences in an interior.** Each member is in the front zone or the back zone, and the server admits a
   position in the back zone only from someone authorized for the app. A member authorized for the app receives
   everyone in full. Anyone else receives front-zone figures in full and back-zone figures veiled: a position and
-  a moving flag under an identifier that changes with each visit, at a lower rate, with no user, name, figure or
+  a moving flag under an identifier that changes at each crossing, at a lower rate, with no user, name, figure or
   status ([§9.3](#93-front-office-back-office-and-the-glass)).
-- **Being shown is a choice**, asked of each person at first: with their place, only as in town, or not shown. Someone
-  who is not shown is not sent at all, and can neither listen nor speak in a place ([§14.2](#142-distance-audio)).
+- **Being shown is a choice** of the person alone, asked at first: in the streets and in the houses, in the streets only, or nowhere.
+  With the first they are seen at the house of the app they have open; with the second nobody sees them while any app is open. **Who is not
+  shown somewhere is told of nobody there**, so nobody watches unseen, and can neither listen nor speak ([§14.2](#142-distance-audio)).
   Presence is never written to the database, never reported, and never counted per person.
-- **Identity.** Staff appear to each other under their display name. An external user (P10) appears to everyone as
+- **Identity.** Staff have the names the framework's own rule gives each viewer: in full within an organization, the username across
+  two, and none where they may not know it, which reads *Someone*. An external user (P10) appears to everyone as
   "Visitor" unless they turn on `THREE_SHOW_NAME` (*proposed*), which shows the name registered on their account. There
   is no other name to enter. A visitor sees staff as unnamed figures unless they share a call or a chat with them, as
   the framework's own rule for presence has it. The server writes the name into each record; a browser never supplies
   one, and a private visitor's user is not in the records others receive.
 - **Who moves the figure.** The browser does, and reports; the server relays. The server sets the identity (user,
-  display name, avatar from the user's preference), limits the rate and the size of what a browser sends, and refuses
+  name, and the look they chose, six ids of a fixed list), limits the rate and the size of what a browser sends, and refuses
   positions inside a zone that is closed to that user. Nothing of value depends on a position, so this is enough.
 - **Rates.** A browser reports while its figure moves and sends a heartbeat while it stands. The server sends each
   member about five snapshots of the room a second: a compact array per figure (id, x, z, heading, animation). Browsers
