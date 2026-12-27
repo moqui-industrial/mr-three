@@ -24,7 +24,7 @@ spec({
                 const parts = {}
                 moqui.qvt = {registerLate: (name, part) => (parts[name] = part)}
                 window.until = async test => {
-                    for (let at = 0; at < 400 && !test(); at++) await new Promise(done => setTimeout(done, 20))
+                    for (let at = 0; at < 1600 && !test(); at++) await new Promise(done => setTimeout(done, 5))
                     return !!test()
                 }
                 // mounts a viewer in place of the one there
@@ -98,156 +98,177 @@ const viewOf = more =>
         ...more
     })
 
-feature("the pieces stand in the box as they are placed, the camera looks into it, and a hidden piece has no number", {
-    when() {
-        return page.evaluate(
-            async ({at, view}) => {
-                const {fit, projector} = await import(at + "orbit.mjs")
-                const {cornersOf} = await import(at + "box-view.mjs")
-                const {LOOK, edgesOf, facesOf, openBox, shownAt, standPieces} = await import(at + "packing.mjs")
-                const {box, blocks} = standPieces({
-                    box: view.box,
-                    items: view.items.map((item, id) => ({...item, id, step: id + 1}))
-                })
-                const {positions, indices} = openBox(box)
-                const middle = [0, 1, 2].map(axis => box.max[axis] / 2)
-                // the walls whose front is toward the middle of the box
-                let inward = 0
-                for (let at = 0; at < indices.length; at += 3) {
-                    const [a, b, c] = [0, 1, 2].map(one => [0, 1, 2].map(axis => positions[indices[at + one] * 3 + axis]))
-                    const [u, v] = [b, c].map(point => point.map((value, axis) => value - a[axis]))
-                    const normal = [0, 1, 2].map(
-                        axis => u[(axis + 1) % 3] * v[(axis + 2) % 3] - u[(axis + 2) % 3] * v[(axis + 1) % 3]
-                    )
-                    if (normal.reduce((sum, value, axis) => sum + value * (middle[axis] - a[axis]), 0) > 0) inward++
+feature(
+    "the pieces stand in the box as they are placed, and a hidden one has no number; the steps go one by one with words, picture and keyboard, stay for the same plan, and need no picture",
+    {
+        when() {
+            const stood = page.evaluate(
+                async ({at, view}) => {
+                    const {fit, projector} = await import(at + "orbit.mjs")
+                    const {cornersOf} = await import(at + "box-view.mjs")
+                    const {LOOK, edgesOf, facesOf, openBox, shownAt, standPieces} = await import(at + "packing.mjs")
+                    const {box, blocks} = standPieces({
+                        box: view.box,
+                        items: view.items.map((item, id) => ({...item, id, step: id + 1}))
+                    })
+                    const {positions, indices} = openBox(box)
+                    const middle = [0, 1, 2].map(axis => box.max[axis] / 2)
+                    // the walls whose front is toward the middle of the box
+                    let inward = 0
+                    for (let at = 0; at < indices.length; at += 3) {
+                        const [a, b, c] = [0, 1, 2].map(one => [0, 1, 2].map(axis => positions[indices[at + one] * 3 + axis]))
+                        const [u, v] = [b, c].map(point => point.map((value, axis) => value - a[axis]))
+                        const normal = [0, 1, 2].map(
+                            axis => u[(axis + 1) % 3] * v[(axis + 2) % 3] - u[(axis + 2) % 3] * v[(axis + 1) % 3]
+                        )
+                        if (normal.reduce((sum, value, axis) => sum + value * (middle[axis] - a[axis]), 0) > 0) inward++
+                    }
+                    const rooms = [340, 1200].map(width => {
+                        const frame = {width, height: 360}
+                        const to = projector(fit(cornersOf(box), LOOK, frame, {left: 14, right: 14, top: 30, bottom: 26}), frame)
+                        return cornersOf(box)
+                            .map(to)
+                            .every(({x, y}) => x > 13 && x < width - 13 && y > 29 && y < 335)
+                    })
+                    const camera = fit(cornersOf(box), LOOK, {width: 600, height: 360}, {left: 0, right: 0, top: 0, bottom: 0})
+                    const buried = [...blocks, {step: 5, min: [0, 0.1, 0], max: [0.4, 0.25, 0.3]}]
+                    // a low bar with blocks on the middle of its top, before it and at its right end, seen on both sides of the first
+                    const bar = {min: [0, 0, 0], max: [0.4, 0.03, 0.1]}
+                    const around = [
+                        {min: [0.1, 0.03, 0], max: [0.3, 0.05, 0.1]},
+                        {min: [0, 0, 0.1], max: [0.4, 0.03, 0.2]},
+                        {min: [0.4, 0, 0], max: [0.5, 0.03, 0.1]}
+                    ]
+                    return {
+                        inward: [inward, indices.length / 3],
+                        rooms,
+                        blocks: blocks.map(({min, max, color}) => [min, max, color === blocks[1].color]),
+                        seen: [1, 2, 3, 4].map(
+                            step => shownAt(blocks, step).length === step && !!facesOf(shownAt(blocks, step), camera)[step - 1]
+                        ),
+                        hidden: facesOf(buried, camera).map(face => !face),
+                        beside: facesOf([bar, ...around], camera)[0],
+                        edges: edgesOf(blocks[0], 0.002).length
+                    }
+                },
+                {at: AT + "js/pure/", view: JSON.parse(viewOf())}
+            )
+            const stepped = page.evaluate(
+                async ({base, view, other, bad, single}) => {
+                    const said = []
+                    const tell = () => said.push(viewer.said)
+                    await mount(view)
+                    const whole = {words: words(), lit: lit()}
+                    await press("Start")
+                    const first = {words: words(), lit: lit(), focused: focused()}
+                    tell()
+                    // from here on: its style, which came with it, had its effect on the picture's size
+                    const {at} = viewer.picture
+                    await press("Next")
+                    tell()
+                    // the number's circle grows with a longer word of another language
+                    const circle = document.querySelector(".m-pack-number"),
+                        [round, word] = [circle.offsetWidth === circle.offsetHeight, circle.lastChild.textContent]
+                    circle.lastChild.textContent = "Arbeitsschritte"
+                    const holds = [round, circle.offsetWidth > circle.lastChild.offsetWidth]
+                    circle.lastChild.textContent = word
+                    const {frames} = viewer.picture
+                    // a picture that woke itself is drawn in the next frame, before these are done
+                    for (let at = 0; at < 2; at++) await new Promise(requestAnimationFrame)
+                    const still = viewer.picture.frames === frames && viewer.picture.at === at
+                    // the page comes again after each scan, with the plan it had or with another
+                    const {begin, read, wordsOf} = await import(base + "js/panels/packing.mjs")
+                    const stepOf = view => begin(read(JSON.parse(view)), {}).step
+                    const [kept, others] = [stepOf(view), stepOf(other)]
+                    const nothing = read(JSON.parse(bad))
+                    const {of, name} = wordsOf(read(JSON.parse(single)), 2)
+                    // at either end the button that was pressed keeps the keyboard, though it leads nowhere
+                    await press("Back")
+                    const ends = [focused()]
+                    viewer.set({step: 4})
+                    await Vue.nextTick()
+                    await press("Next")
+                    ends.push(focused(), words()[0])
+                    viewer.set({step: 2})
+                    await Vue.nextTick()
+                    viewer.failed(new Error("no picture for this check"))
+                    await Vue.nextTick()
+                    const failed = {words: words(), text: document.querySelector(".m-three-view-plain").innerText}
+                    return {whole, first, said, still, kept, others, nothing, ends, one: [of, name], failed, holds}
+                },
+                {
+                    base: AT,
+                    view: viewOf(),
+                    other: viewOf({key: "S2"}),
+                    bad: viewOf({items: [...ITEMS.slice(0, 2), piece("Lost", [0, null, 0], [1, 1, 1])]}),
+                    single: viewOf({count: 1, items: ITEMS.slice(0, 1)})
                 }
-                const rooms = [340, 1200].map(width => {
-                    const frame = {width, height: 360}
-                    const to = projector(fit(cornersOf(box), LOOK, frame, {left: 14, right: 14, top: 30, bottom: 26}), frame)
-                    return cornersOf(box)
-                        .map(to)
-                        .every(({x, y}) => x > 13 && x < width - 13 && y > 29 && y < 335)
-                })
-                const camera = fit(cornersOf(box), LOOK, {width: 600, height: 360}, {left: 0, right: 0, top: 0, bottom: 0})
-                const buried = [...blocks, {step: 5, min: [0, 0.1, 0], max: [0.4, 0.25, 0.3]}]
-                // a low bar with blocks on the middle of its top, before it and at its right end, seen on both sides of the first
-                const bar = {min: [0, 0, 0], max: [0.4, 0.03, 0.1]}
-                const around = [
-                    {min: [0.1, 0.03, 0], max: [0.3, 0.05, 0.1]},
-                    {min: [0, 0, 0.1], max: [0.4, 0.03, 0.2]},
-                    {min: [0.4, 0, 0], max: [0.5, 0.03, 0.1]}
-                ]
-                return {
-                    inward: [inward, indices.length / 3],
-                    rooms,
-                    blocks: blocks.map(({min, max, color}) => [min, max, color === blocks[1].color]),
-                    seen: [1, 2, 3, 4].map(
-                        step => shownAt(blocks, step).length === step && !!facesOf(shownAt(blocks, step), camera)[step - 1]
-                    ),
-                    hidden: facesOf(buried, camera).map(face => !face),
-                    beside: facesOf([bar, ...around], camera)[0],
-                    edges: edgesOf(blocks[0], 0.002).length
-                }
-            },
-            {at: AT + "js/pure/", view: JSON.parse(viewOf())}
-        )
-    },
-    then({inward, rooms, blocks, seen, hidden, beside, edges}) {
-        assert.deepEqual(inward, [10, 10])
-        assert.deepEqual(rooms, [true, true])
-        const near = (a, b) => a.every((value, axis) => Math.abs(value - b[axis]) < 1e-9)
-        // the lamp's place: along the length, up, and from the back
-        near(blocks[3][0], [0.1, 0.1, 0]) == true
-        near(blocks[3][1], [0.3, 0.2, 0.2]) == true
-        near(blocks[2][0], [0, 0, 0.2]) == true
-        // two of one product have one color
-        assert.deepEqual(
-            blocks.map(([, , same]) => same),
-            [false, true, false, true]
-        )
-        assert.deepEqual(seen, [true, true, true, true])
-        // under and behind the last one all are hidden but for the book's front
-        hidden[4] == false
-        hidden[3] == true
-        // the bar has its number on its top, beside what covers the middle
-        beside[1] == 0.03
-        beside[0] < 0.1 || beside[0] > 0.3
-        edges == 12
-    }
-})
+            )
+            return {...stood, ...stepped}
+        },
+        then({
+            inward,
+            rooms,
+            blocks,
+            seen,
+            hidden,
+            beside,
+            edges,
+            whole,
+            first,
+            said,
+            still,
+            kept,
+            others,
+            nothing,
+            ends,
+            one,
+            failed,
+            holds
+        }) {
+            assert.deepEqual(inward, [10, 10])
+            assert.deepEqual(rooms, [true, true])
+            const near = (a, b) => a.every((value, axis) => Math.abs(value - b[axis]) < 1e-9)
+            // the lamp's place: along the length, up, and from the back
+            near(blocks[3][0], [0.1, 0.1, 0]) == true
+            near(blocks[3][1], [0.3, 0.2, 0.2]) == true
+            near(blocks[2][0], [0, 0, 0.2]) == true
+            // two of one product have one color
+            assert.deepEqual(
+                blocks.map(([, , same]) => same),
+                [false, true, false, true]
+            )
+            assert.deepEqual(seen, [true, true, true, true])
+            // under and behind the last one all are hidden but for the book's front
+            hidden[4] == false
+            hidden[3] == true
+            // the bar has its number on its top, beside what covers the middle
+            beside[1] == 0.03
+            beside[0] < 0.1 || beside[0] > 0.3
+            edges == 12
 
-feature("the steps go one by one with words, picture and keyboard, stay for the same plan, and need no picture", {
-    when() {
-        return page.evaluate(
-            async ({base, view, other, bad, single}) => {
-                const said = []
-                const tell = () => said.push(viewer.said)
-                await mount(view)
-                const whole = {words: words(), lit: lit()}
-                await press("Start")
-                const first = {words: words(), lit: lit(), focused: focused()}
-                tell()
-                // from here on: its style, which came with it, had its effect on the picture's size
-                const {at} = viewer.picture
-                await press("Next")
-                tell()
-                // the number's circle grows with a longer word of another language
-                const circle = document.querySelector(".m-pack-number"),
-                    [round, word] = [circle.offsetWidth === circle.offsetHeight, circle.lastChild.textContent]
-                circle.lastChild.textContent = "Arbeitsschritte"
-                const holds = [round, circle.offsetWidth > circle.lastChild.offsetWidth]
-                circle.lastChild.textContent = word
-                const {frames} = viewer.picture
-                await new Promise(done => setTimeout(done, 60))
-                const still = viewer.picture.frames === frames && viewer.picture.at === at
-                // the page comes again after each scan, with the plan it had or with another
-                const {begin, read, wordsOf} = await import(base + "js/panels/packing.mjs")
-                const stepOf = view => begin(read(JSON.parse(view)), {}).step
-                const [kept, others] = [stepOf(view), stepOf(other)]
-                const nothing = read(JSON.parse(bad))
-                const {of, name} = wordsOf(read(JSON.parse(single)), 2)
-                // at either end the button that was pressed keeps the keyboard, though it leads nowhere
-                await press("Back")
-                const ends = [focused()]
-                viewer.set({step: 4})
-                await Vue.nextTick()
-                await press("Next")
-                ends.push(focused(), words()[0])
-                viewer.set({step: 2})
-                await Vue.nextTick()
-                viewer.failed(new Error("no picture for this check"))
-                await Vue.nextTick()
-                const failed = {words: words(), text: document.querySelector(".m-three-view-plain").innerText}
-                return {whole, first, said, still, kept, others, nothing, ends, one: [of, name], failed, holds}
-            },
-            {
-                base: AT,
-                view: viewOf(),
-                other: viewOf({key: "S2"}),
-                bad: viewOf({items: [...ITEMS.slice(0, 2), piece("Lost", [0, null, 0], [1, 1, 1])]}),
-                single: viewOf({count: 1, items: ITEMS.slice(0, 1)})
-            }
-        )
-    },
-    then({whole, first, said, still, kept, others, nothing, ends, one, failed, holds}) {
-        assert.deepEqual(holds, [true, true])
-        assert.deepEqual(whole.words, ["4steps", "4 of 5 pieces in the box", "Go through the steps from the first one."])
-        assert.deepEqual(first.words, ["1of 4", "Printer some size", "On the bottom", "Flat, long side left to right"])
-        whole.lit == 0
-        first.lit > 100
-        first.focused == "Next"
-        assert.deepEqual(ends, ["Back true", "Next true", "4steps"])
-        assert.deepEqual(one, ["step", "The piece is in the box"])
-        assert.deepEqual(said, [
-            "Step 1. Printer. some size. On the bottom. Flat, long side left to right",
-            "Step 2. Mat. some size. On the bottom"
-        ])
-        // drawn once for a step, from where one looked before
-        still == true
-        kept == 2
-        others == 5
-        // a step left out would make those after it wrong
-        nothing == null
-        assert.deepEqual(failed, {words: ["2of 4", "Mat some size", "On the bottom"], text: "The picture cannot be drawn here."})
+            assert.deepEqual(holds, [true, true])
+            assert.deepEqual(whole.words, ["4steps", "4 of 5 pieces in the box", "Go through the steps from the first one."])
+            assert.deepEqual(first.words, ["1of 4", "Printer some size", "On the bottom", "Flat, long side left to right"])
+            whole.lit == 0
+            first.lit > 100
+            first.focused == "Next"
+            assert.deepEqual(ends, ["Back true", "Next true", "4steps"])
+            assert.deepEqual(one, ["step", "The piece is in the box"])
+            assert.deepEqual(said, [
+                "Step 1. Printer. some size. On the bottom. Flat, long side left to right",
+                "Step 2. Mat. some size. On the bottom"
+            ])
+            // drawn once for a step, from where one looked before
+            still == true
+            kept == 2
+            others == 5
+            // a step left out would make those after it wrong
+            nothing == null
+            assert.deepEqual(failed, {
+                words: ["2of 4", "Mat some size", "On the bottom"],
+                text: "The picture cannot be drawn here."
+            })
+        }
     }
-})
+)

@@ -10,6 +10,9 @@ spec({
             `<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "${AT}"}}</script></head><body></body></html>`
         )
         page.evaluate(async at => {
+            // three.js counts the calls and the triangles, and nobody looks at a pixel: nothing is painted, which in software takes long
+            for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"])
+                WebGL2RenderingContext.prototype[name] = () => {}
             // the engine asks for its library at the address of a server
             const ask = window.fetch
             window.fetch = (what, options) =>
@@ -95,6 +98,8 @@ feature("the whole town stands within the calls and triangles of a view, and fol
                     ...cameraOf({target: [arrival.at[0], 0, arrival.at[1]], distance: 12, yaw: START.yaw}).position
                 ),
                 ray = new THREE.Raycaster()
+            // a ray that passes by the box of a mesh is asked for none of its triangles
+            stage.group.traverse(({geometry}) => geometry && geometry.computeBoundingBox())
             const seenOf = ({x, y, z}, reach) => {
                 let seen = 0
                 for (const across of [-reach, 0, reach])

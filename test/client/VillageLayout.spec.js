@@ -22,149 +22,155 @@ spec({
 })
 let page
 
-feature("the town has no fault, and its plan is what the layout gives", {
-    when() {
-        return page.evaluate(async () => ({
-            faults: layout.checkLayout(town),
-            same: (await read(plan.PLAN)) === plan.drawPlan(town, roles)
-        }))
-    },
-    then({faults, same}) {
-        assert.deepEqual(faults, [])
-        assert.ok(same, "plan/millrace-plan.svg is not what the layout gives: run node build/plan.mjs")
-    }
-})
+feature(
+    "the town has no fault, its plan is what the layout gives and its houses are as large as their places; every rule of the check finds what breaks it, and names it",
+    {
+        when() {
+            const whole = page.evaluate(async () => {
+                // and no farther out before its door than the layout says
+                const wrong = town.houses.flatMap(one => {
+                    const {id, size, ahead = 0, gate} = one,
+                        built = scenery.structureOf(one, {plain: true})
+                    const {footprint, ahead: before = 0} = built
+                    return [
+                        footprint.join() !== size.join() && `${id}: ${footprint} m, not ${size}`,
+                        before > ahead && `${id}: ${before} m stand before its front, not ${ahead}`,
+                        gate && gate !== built.gate.width && `${id}: a gate of ${built.gate.width} m, not ${gate}`
+                    ].filter(Boolean)
+                })
+                return {faults: layout.checkLayout(town), same: (await read(plan.PLAN)) === plan.drawPlan(town, roles), wrong}
+            })
+            const checked = page.evaluate(() => {
+                // two streets, a wall with one arch and three houses: enough for every rule to be broken in
+                const small = () => ({
+                    extent: {min: [-24, -20], max: [24, 20]},
+                    districts: [{id: "all", title: "All", label: [0, 0]}],
+                    streets: [
+                        {id: "long", width: 4, line: [[-22, 0], [22, 0]]}, // prettier-ignore
+                        {id: "up", width: 4, line: [[0, 18], [0, 0]]} // prettier-ignore
+                    ],
+                    squares: [],
+                    water: [{id: "brook", width: 2, line: [[22, -18], [22, -8]]}], // prettier-ignore
+                    houses: [
+                        {
+                            number: 1,
+                            id: "a",
+                            app: "A",
+                            district: "all",
+                            at: [8, -6],
+                            size: [7, 5],
+                            front: "south",
+                            emblem: "coin"
+                        },
+                        {number: 2, id: "b", app: "B", district: "all", at: [8, 8], size: [7, 5], front: "west", emblem: "tag"},
+                        {
+                            number: 3,
+                            id: "c",
+                            app: "C",
+                            district: "all",
+                            at: [-18, -6],
+                            size: [7, 5],
+                            front: "south",
+                            emblem: "key"
+                        }
+                    ],
+                    lots: [{id: "L", district: "all", at: [-8, 7], size: [8, 6], front: "east"}],
+                    walls: [{id: "wall", line: [[-12, -20], [-12, 20]], arches: [{id: "arch", at: [-12, 0], width: 4}], houses: ["c"]}], // prettier-ignore
+                    objects: [{id: "well", at: [-4, -8], size: [1, 1]}],
+                    anchors: [{id: "gate", at: [0, 14]}],
+                    paths: [
+                        {id: "trade", stops: [{at: "a", what: "Sell"}, {at: "b", what: "Ship"}]}, // prettier-ignore
+                        {id: "craft", stops: [{at: "b", what: "Take"}, {at: "a", what: "Make"}]}, // prettier-ignore
+                        {id: "chain", of: ["trade", "craft"]}
+                    ],
+                    views: [{from: "gate", to: "a"}]
+                })
+                const broken = [
+                    ["districts", "no id", t => delete t.districts[0].id],
+                    ["a", "there twice", t => (t.lots[0].id = "a")],
+                    ["arch", "there twice", t => t.walls[0].arches.push({...t.walls[0].arches[0]})],
+                    ["a", "at is not a point", t => (t.houses[0].at = [8])],
+                    ["all", "label is not a point", t => delete t.districts[0].label],
+                    ["long", "not a line", t => t.streets[0].line.pop()],
+                    ["long", "not a line", t => delete t.streets[0].line],
+                    ["wall", "not a line", t => delete t.walls[0].line],
+                    ["brook", "no width", t => delete t.water[0].width],
+                    ["yard", "area is not", t => t.squares.push({id: "yard"})],
+                    ["well", "size is not", t => delete t.objects[0].size],
+                    ["extent", "not points", t => delete t.extent],
+                    ["ridge", "not a number", t => (t.ridge = "north")],
+                    ...["districts", "streets", "houses", "anchors"].map(list => [list, "one or more", t => delete t[list]]),
+                    ["a", "not a side", t => (t.houses[0].front = "up")],
+                    ["a", "door toString is not a side", t => (t.houses[0].door = "toString")],
+                    ["a", "size is not", t => (t.houses[0].size = [7, 1])],
+                    ["up", "narrower than 3 m", t => (t.streets[1].width = 2.5)],
+                    ["b", "number 1 is a's", t => (t.houses[1].number = 1)],
+                    ["b", "emblem coin is a's", t => (t.houses[1].emblem = "coin")],
+                    ["b", "it has no emblem", t => delete t.houses[1].emblem],
+                    ["b", "app A is a's", t => (t.houses[1].app = "A")],
+                    ["b", "faces north", t => (t.houses[1].front = "north")],
+                    ["b", "no district", t => (t.houses[1].district = "none")],
+                    ["b", "outside the town", t => (t.houses[1].at = [22, 8])],
+                    ["a", "from the middle of long", t => (t.houses[0].at = [8, -5])],
+                    ["a", "stands in brook", t => (t.houses[0].at = [18, -12])],
+                    ["a", "less than 1 m from b", t => (t.houses[1].at = [10, -12])],
+                    ["L", "no room for a house", t => (t.lots[0].size = [8, 4])],
+                    ["arch", "does not stand in the wall", t => (t.walls[0].arches[0].at = [-11, 0])],
+                    ["arch", "no street leads through", t => (t.walls[0].arches[0].at = [-12, 3])],
+                    ["arch", "3 m wide and long is 4 m", t => (t.walls[0].arches[0].width = 3)],
+                    ["long", "where there is no arch", t => (t.walls[0].arches = [])],
+                    ["wall", "no house d", t => t.walls[0].houses.push("d")],
+                    ["b", "it is not behind the wall", t => t.walls[0].houses.push("b")],
+                    ["b", "which does not say so", t => (t.walls[0].houses = ["a"])],
+                    ["wall", "neither north to south nor", t => t.walls[0].line.push([-6, 14])],
+                    // with corners it holds what is between them, and no more
+                    ["c", "it is not behind the wall", t => t.walls[0].line.push([4, 20], [4, -20])],
+                    ["b", "which does not say so", t => (t.walls = [{id: "yard", line: [[3, 20], [3, 5], [14, 5], [14, 20]], houses: ["c"]}])], // prettier-ignore
+                    ["yard", "seen from its first corner", t => t.squares.push({id: "yard", area: [[4, 14], [8, 14], [8, 18], [6, 15], [4, 18]]})], // prettier-ignore
+                    ["trade", "two stops or more", t => t.paths[0].stops.pop()],
+                    ["trade", "what is done at b", t => delete t.paths[0].stops[1].what],
+                    ["chain", "no path sale to chain", t => (t.paths[2].of = ["trade", "sale"])],
+                    ["chain", "two paths or more", t => t.paths[2].of.pop()],
+                    ["chain", "chains trade after craft", t => t.paths[2].of.reverse()],
+                    ["trade", "no house L with an app", t => (t.paths[0].stops[1].at = "L")],
+                    ["anchors", "no gate", t => (t.anchors[0].id = "door")],
+                    ["c", "no way leads to its door", t => (t.walls[0].arches = [])],
+                    ["far", "no way leads there", t => t.anchors.push({id: "far", at: [22, -14]})],
+                    ["b", "m from any street", t => Object.assign(t.houses[1], {at: [15, 15], front: "east"})],
+                    ["views", "names what is not there", t => (t.views[0].to = "d")],
+                    ["views", "b stands between", t => Object.assign(t.houses[1], {at: [6, 6], front: "south"})]
+                ]
+                const missed = broken.flatMap(([id, words, breaks]) => {
+                    const layoutOf = small()
+                    breaks(layoutOf)
+                    const faults = layout.checkLayout(layoutOf)
+                    return faults.some(fault => fault.startsWith(id + ": ") && fault.includes(words)) ? [] : [{id, words, faults}]
+                })
+                // a town may do without these, and is drawn without them
+                const bare = small()
+                for (const list of ["squares", "water", "lots", "walls", "objects", "paths", "views"]) delete bare[list]
+                const drawn = drawing.drawTown(layout.readLayout(bare), drawing.inksOf(roles))
+                return {
+                    good: [...layout.checkLayout(small()), ...layout.checkLayout(bare)],
+                    missed,
+                    nothing: layout.checkLayout({}),
+                    drawn
+                }
+            })
+            return {...whole, ...checked}
+        },
+        then({faults, same, wrong, good, missed, nothing, drawn}) {
+            assert.deepEqual(faults, [])
+            assert.ok(same, "plan/millrace-plan.svg is not what the layout gives: run node build/plan.mjs")
+            assert.deepEqual(wrong, [])
 
-feature("each builder makes a house as large as its place, and no farther out before its door than the layout says", {
-    when() {
-        return page.evaluate(() => {
-            const faults = town.houses.flatMap(one => {
-                const {id, size, ahead = 0, gate} = one,
-                    built = scenery.structureOf(one, {plain: true})
-                const {footprint, ahead: before = 0} = built
-                return [
-                    footprint.join() !== size.join() && `${id}: ${footprint} m, not ${size}`,
-                    before > ahead && `${id}: ${before} m stand before its front, not ${ahead}`,
-                    gate && gate !== built.gate.width && `${id}: a gate of ${built.gate.width} m, not ${gate}`
-                ].filter(Boolean)
-            })
-            return {faults}
-        })
-    },
-    then({faults}) {
-        assert.deepEqual(faults, [])
+            assert.deepEqual(good, [])
+            assert.deepEqual(missed, [])
+            nothing.length == 5
+            drawn.includes("<path")
+        }
     }
-})
-
-feature("every rule of the check finds what breaks it, and names it", {
-    when() {
-        return page.evaluate(() => {
-            // two streets, a wall with one arch and three houses: enough for every rule to be broken in
-            const small = () => ({
-                extent: {min: [-24, -20], max: [24, 20]},
-                districts: [{id: "all", title: "All", label: [0, 0]}],
-                streets: [
-                    {id: "long", width: 4, line: [[-22, 0], [22, 0]]}, // prettier-ignore
-                    {id: "up", width: 4, line: [[0, 18], [0, 0]]} // prettier-ignore
-                ],
-                squares: [],
-                water: [{id: "brook", width: 2, line: [[22, -18], [22, -8]]}], // prettier-ignore
-                houses: [
-                    {number: 1, id: "a", app: "A", district: "all", at: [8, -6], size: [7, 5], front: "south", emblem: "coin"},
-                    {number: 2, id: "b", app: "B", district: "all", at: [8, 8], size: [7, 5], front: "west", emblem: "tag"},
-                    {number: 3, id: "c", app: "C", district: "all", at: [-18, -6], size: [7, 5], front: "south", emblem: "key"}
-                ],
-                lots: [{id: "L", district: "all", at: [-8, 7], size: [8, 6], front: "east"}],
-                walls: [{id: "wall", line: [[-12, -20], [-12, 20]], arches: [{id: "arch", at: [-12, 0], width: 4}], houses: ["c"]}], // prettier-ignore
-                objects: [{id: "well", at: [-4, -8], size: [1, 1]}],
-                anchors: [{id: "gate", at: [0, 14]}],
-                paths: [
-                    {id: "trade", stops: [{at: "a", what: "Sell"}, {at: "b", what: "Ship"}]}, // prettier-ignore
-                    {id: "craft", stops: [{at: "b", what: "Take"}, {at: "a", what: "Make"}]}, // prettier-ignore
-                    {id: "chain", of: ["trade", "craft"]}
-                ],
-                views: [{from: "gate", to: "a"}]
-            })
-            const broken = [
-                ["districts", "no id", t => delete t.districts[0].id],
-                ["a", "there twice", t => (t.lots[0].id = "a")],
-                ["arch", "there twice", t => t.walls[0].arches.push({...t.walls[0].arches[0]})],
-                ["a", "at is not a point", t => (t.houses[0].at = [8])],
-                ["all", "label is not a point", t => delete t.districts[0].label],
-                ["long", "not a line", t => t.streets[0].line.pop()],
-                ["long", "not a line", t => delete t.streets[0].line],
-                ["wall", "not a line", t => delete t.walls[0].line],
-                ["brook", "no width", t => delete t.water[0].width],
-                ["yard", "area is not", t => t.squares.push({id: "yard"})],
-                ["well", "size is not", t => delete t.objects[0].size],
-                ["extent", "not points", t => delete t.extent],
-                ["ridge", "not a number", t => (t.ridge = "north")],
-                ...["districts", "streets", "houses", "anchors"].map(list => [list, "one or more", t => delete t[list]]),
-                ["a", "not a side", t => (t.houses[0].front = "up")],
-                ["a", "door toString is not a side", t => (t.houses[0].door = "toString")],
-                ["a", "size is not", t => (t.houses[0].size = [7, 1])],
-                ["up", "narrower than 3 m", t => (t.streets[1].width = 2.5)],
-                ["b", "number 1 is a's", t => (t.houses[1].number = 1)],
-                ["b", "emblem coin is a's", t => (t.houses[1].emblem = "coin")],
-                ["b", "it has no emblem", t => delete t.houses[1].emblem],
-                ["b", "app A is a's", t => (t.houses[1].app = "A")],
-                ["b", "faces north", t => (t.houses[1].front = "north")],
-                ["b", "no district", t => (t.houses[1].district = "none")],
-                ["b", "outside the town", t => (t.houses[1].at = [22, 8])],
-                ["a", "from the middle of long", t => (t.houses[0].at = [8, -5])],
-                ["a", "stands in brook", t => (t.houses[0].at = [18, -12])],
-                ["a", "less than 1 m from b", t => (t.houses[1].at = [10, -12])],
-                ["L", "no room for a house", t => (t.lots[0].size = [8, 4])],
-                ["arch", "does not stand in the wall", t => (t.walls[0].arches[0].at = [-11, 0])],
-                ["arch", "no street leads through", t => (t.walls[0].arches[0].at = [-12, 3])],
-                ["arch", "3 m wide and long is 4 m", t => (t.walls[0].arches[0].width = 3)],
-                ["long", "where there is no arch", t => (t.walls[0].arches = [])],
-                ["wall", "no house d", t => t.walls[0].houses.push("d")],
-                ["b", "it is not behind the wall", t => t.walls[0].houses.push("b")],
-                ["b", "which does not say so", t => (t.walls[0].houses = ["a"])],
-                ["wall", "neither north to south nor", t => t.walls[0].line.push([-6, 14])],
-                // with corners it holds what is between them, and no more
-                ["c", "it is not behind the wall", t => t.walls[0].line.push([4, 20], [4, -20])],
-                ["b", "which does not say so", t => (t.walls = [{id: "yard", line: [[3, 20], [3, 5], [14, 5], [14, 20]], houses: ["c"]}])], // prettier-ignore
-                ["yard", "seen from its first corner", t => t.squares.push({id: "yard", area: [[4, 14], [8, 14], [8, 18], [6, 15], [4, 18]]})], // prettier-ignore
-                ["trade", "two stops or more", t => t.paths[0].stops.pop()],
-                ["trade", "what is done at b", t => delete t.paths[0].stops[1].what],
-                ["chain", "no path sale to chain", t => (t.paths[2].of = ["trade", "sale"])],
-                ["chain", "two paths or more", t => t.paths[2].of.pop()],
-                ["chain", "chains trade after craft", t => t.paths[2].of.reverse()],
-                ["trade", "no house L with an app", t => (t.paths[0].stops[1].at = "L")],
-                ["anchors", "no gate", t => (t.anchors[0].id = "door")],
-                ["c", "no way leads to its door", t => (t.walls[0].arches = [])],
-                ["far", "no way leads there", t => t.anchors.push({id: "far", at: [22, -14]})],
-                ["b", "m from any street", t => Object.assign(t.houses[1], {at: [15, 15], front: "east"})],
-                ["views", "names what is not there", t => (t.views[0].to = "d")],
-                ["views", "b stands between", t => Object.assign(t.houses[1], {at: [6, 6], front: "south"})]
-            ]
-            const missed = broken.flatMap(([id, words, breaks]) => {
-                const layoutOf = small()
-                breaks(layoutOf)
-                const faults = layout.checkLayout(layoutOf)
-                return faults.some(fault => fault.startsWith(id + ": ") && fault.includes(words)) ? [] : [{id, words, faults}]
-            })
-            // a town may do without these, and is drawn without them
-            const bare = small()
-            for (const list of ["squares", "water", "lots", "walls", "objects", "paths", "views"]) delete bare[list]
-            const drawn = drawing.drawTown(layout.readLayout(bare), drawing.inksOf(roles))
-            return {
-                good: [...layout.checkLayout(small()), ...layout.checkLayout(bare)],
-                missed,
-                nothing: layout.checkLayout({}),
-                drawn
-            }
-        })
-    },
-    then({good, missed, nothing, drawn}) {
-        assert.deepEqual(good, [])
-        assert.deepEqual(missed, [])
-        nothing.length == 5
-        drawn.includes("<path")
-    }
-})
+)
 
 // what a town offers of its paths, what a choice of them draws, and that each keeps to the streets
 feature(

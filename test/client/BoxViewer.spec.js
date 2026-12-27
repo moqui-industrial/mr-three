@@ -32,6 +32,20 @@ spec({
                 window.warned = []
                 console.warn = (...words) => warned.push(words.join(" "))
                 window.wait = time => new Promise(done => setTimeout(done, time))
+                // a frame of the page's, in which a picture that woke itself is drawn before this is done
+                const frame = window.requestAnimationFrame
+                window.nextFrame = () => new Promise(done => frame(done))
+                // the camera takes a quarter of a second for a way: on the clock of its frames that is a tenth of it here
+                window.requestAnimationFrame = call => frame(now => call(now * 10))
+                // until its end() what is drawn is counted, not painted: in software the first time with each shader is what takes long
+                window.unpainted = () => {
+                    const {prototype} = WebGL2RenderingContext,
+                        names = ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"],
+                        kept = names.map(name => prototype[name]),
+                        counted = {calls: 0, end: () => names.forEach((name, at) => (prototype[name] = kept[at]))}
+                    for (const name of names) prototype[name] = () => void counted.calls++
+                    return counted
+                }
                 window.until = async test => {
                     for (let at = 0; at < 1600 && !test(); at++) await wait(5)
                     return !!test()
@@ -95,26 +109,91 @@ const productOf = (reference, size, more) =>
         reference
     })
 
-feature("a page without a viewer loads none of the engine, and only the town's own page starts the town", {
-    when() {
-        return inPage(() => ({
-            asked: performance.getEntriesByType("resource").map(({name}) => name),
-            started: !!moqui.three.loading,
-            town: ["/qapps/village/Town", "/apps/village/Town?a=b", "/qapps/village", "/qapps/village/Viewers"].map(
-                moqui.three.isTown
+// before the features that load the engine and the people kit, which are kept
+feature(
+    "no engine is loaded without a viewer, and no town but on its own page; a failed load is tried again, the view that is shown last is drawn, and without the people kit all are drawn alone",
+    {
+        when() {
+            const bare = inPage(() => ({
+                asked: performance.getEntriesByType("resource").map(({name}) => name),
+                started: !!moqui.three.loading,
+                town: ["/qapps/village/Town", "/apps/village/Town?a=b", "/qapps/village", "/qapps/village/Viewers"].map(
+                    moqui.three.isTown
+                )
+            }))
+            const none = "/none/~v=a1/js/"
+            inPage(
+                async ({view, base}) => {
+                    const {three} = moqui.config,
+                        kept = three.base
+                    three.base = base
+                    for (let time = 0; time < 2; time++) await mount(view)
+                    three.base = kept
+                },
+                {view: viewOf(MIXED), base: "/none/~v=a1/"}
             )
-        }))
-    },
-    then({asked, started, town}) {
-        asked.some(name => name.endsWith("/three-view.js")) == true
-        assert.deepEqual(
-            asked.filter(name => /\.mjs|three-view\.css|threestatic\/libs/.test(name)),
-            []
-        )
-        started == false
-        assert.deepEqual(town, [true, true, false, false])
+            const refused = page.takeProblems()
+            const rest = inPage(
+                async ({first, then, person, product}) => {
+                    const ask = window.fetch
+                    let asked = false
+                    window.fetch = async (what, options) => {
+                        const address = what.url || what
+                        if (/people\.glb/.test(address)) throw new TypeError("not there")
+                        if (/palette\.json/.test(address)) {
+                            asked = true
+                            await wait(10)
+                        }
+                        return ask(what, options)
+                    }
+                    const mounting = mount(first)
+                    await until(() => asked)
+                    root.views = [then]
+                    const [{picture}] = await mounting
+                    const drawn = [...picture.preset.boxes.keys()]
+                    warned.length = 0
+                    const all = await mount(person, person, product)
+                    await until(() => all.every(({picture}) => picture.frames) && warned.length > 1)
+                    window.fetch = ask
+                    return {
+                        drawn,
+                        phases: all.map(({view}) => view.phase),
+                        alone: all.map(({picture: {preset}}) => !preset.figure),
+                        told: warned.map(text => text.replace(/^m-three-view: |(alone|them): .*$/g, ""))
+                    }
+                },
+                {
+                    first: viewOf(MIXED),
+                    then: viewOf([box("other", [1, 1, 1])]),
+                    person: viewOf(MIXED, PERSON),
+                    product: productOf("person", [2, 1, 1])
+                }
+            )
+            return {...bare, refused, none, ...rest}
+        },
+        then({asked, started, town, refused, none, drawn, phases, alone, told}) {
+            asked.some(name => name.endsWith("/three-view.js")) == true
+            assert.deepEqual(
+                asked.filter(name => /\.mjs|three-view\.css|threestatic\/libs/.test(name)),
+                []
+            )
+            started == false
+            assert.deepEqual(town, [true, true, false, false])
+            // nothing else failed until then
+            assert.deepEqual(
+                refused.filter(problem => !problem.includes("/none/")),
+                []
+            )
+            refused.join(" ").includes(none + "panels/box.mjs")
+            refused.join(" ").includes(none.replace("a1", "a1.1") + "panels/box.mjs")
+            assert.deepEqual(drawn, ["other"])
+            assert.deepEqual(phases, ["drawn", "drawn", "drawn"])
+            assert.deepEqual(alone, [true, true, true])
+            // the two viewers of boxes say it once
+            assert.deepEqual(told.sort(), ["boxes are drawn without a person beside ", "the product is drawn "])
+        }
     }
-})
+)
 
 feature("each thing has its size and its own place, the camera sees all, and what is written covers nothing", {
     when() {
@@ -270,73 +349,6 @@ feature("each thing has its size and its own place, the camera sees all, and wha
     }
 })
 
-// before the features that load the people kit, which is kept
-feature(
-    "a failed load is tried again at another address, a view that changed while one loads is the one drawn, and without the people kit all are drawn alone",
-    {
-        when() {
-            const none = "/none/~v=a1/js/"
-            inPage(
-                async ({view, base}) => {
-                    const {three} = moqui.config,
-                        kept = three.base
-                    three.base = base
-                    for (let time = 0; time < 2; time++) await mount(view)
-                    three.base = kept
-                },
-                {view: viewOf(MIXED), base: "/none/~v=a1/"}
-            )
-            const refused = page.takeProblems().join(" ")
-            const rest = inPage(
-                async ({first, then, person, product}) => {
-                    const ask = window.fetch
-                    let asked = false
-                    window.fetch = async (what, options) => {
-                        const address = what.url || what
-                        if (/people\.glb/.test(address)) throw new TypeError("not there")
-                        if (/palette\.json/.test(address)) {
-                            asked = true
-                            await wait(10)
-                        }
-                        return ask(what, options)
-                    }
-                    const mounting = mount(first)
-                    await until(() => asked)
-                    root.views = [then]
-                    const [{picture}] = await mounting
-                    const drawn = [...picture.preset.boxes.keys()]
-                    warned.length = 0
-                    const all = await mount(person, person, product)
-                    await until(() => all.every(({picture}) => picture.frames) && warned.length > 1)
-                    window.fetch = ask
-                    return {
-                        drawn,
-                        phases: all.map(({view}) => view.phase),
-                        alone: all.map(({picture: {preset}}) => !preset.figure),
-                        told: warned.map(text => text.replace(/^m-three-view: |(alone|them): .*$/g, ""))
-                    }
-                },
-                {
-                    first: viewOf(MIXED),
-                    then: viewOf([box("other", [1, 1, 1])]),
-                    person: viewOf(MIXED, PERSON),
-                    product: productOf("person", [2, 1, 1])
-                }
-            )
-            return {refused, none, ...rest}
-        },
-        then({refused, none, drawn, phases, alone, told}) {
-            refused.includes(none + "panels/box.mjs")
-            refused.includes(none.replace("a1", "a1.1") + "panels/box.mjs")
-            assert.deepEqual(drawn, ["other"])
-            assert.deepEqual(phases, ["drawn", "drawn", "drawn"])
-            assert.deepEqual(alone, [true, true, true])
-            // the two viewers of boxes say it once
-            assert.deepEqual(told.sort(), ["boxes are drawn without a person beside ", "the product is drawn "])
-        }
-    }
-)
-
 feature(
     "the picture has a box's true proportion, on paper too, moves to a chosen box, draws nothing at rest, and turns under a finger that goes sideways",
     {
@@ -358,12 +370,15 @@ feature(
                         .reduce(([low, high], y) => [Math.min(low, y), Math.max(high, y)], [Infinity, -Infinity])
                         .map(y => figure.position.y + y * figure.scale.y)
                     const before = picture.frames
-                    await wait(50)
+                    await nextFrame()
+                    await nextFrame()
                     const rest = picture.frames - before
                     const buttons = [...el.querySelectorAll("button.m-three-view-item")]
                     buttons[1].click()
-                    await until(() => component.selected === "b" && picture.at === picture.goal && !picture.request)
-                    const chosen = buttons.map(button => button.getAttribute("aria-pressed")).join()
+                    const isThere = await until(
+                        () => component.selected === "b" && picture.at === picture.goal && !picture.request
+                    )
+                    const chosen = [isThere, ...buttons.map(button => button.getAttribute("aria-pressed"))].join()
                     // look at its front from straight ahead, where it is a plain rectangle, and measure the cardboard
                     picture.turnBy(-picture.way.yaw, -9, true)
                     await until(() => !picture.request)
@@ -455,7 +470,7 @@ feature(
                     leave()
                     const late = picture.frames
                     picture.wake()
-                    await wait(20)
+                    await nextFrame()
                     return {
                         ...{
                             rest,
@@ -504,7 +519,7 @@ feature(
             rest == 0
             Math.abs(heights[0]) < 1e-6
             Math.abs(heights[1] - 1.7) < 1e-6
-            chosen == "false,true"
+            chosen == "true,false,true"
             clicked == ""
             wide > 300
             // the front is 60 by 20, to the pixel at each edge
@@ -695,15 +710,15 @@ feature("a lost context comes back once; the second time, and without WebGL, the
                 const {canvas} = picture,
                     stays = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean)
                 dispatchEvent(new Event("afterprint"))
+                const drawn = unpainted()
                 lose.restoreContext()
                 await until(() => picture.frames > frames)
-                const back = component.phase
+                const back = [component.phase, drawn.calls > 0]
                 lose.loseContext()
                 await until(() => component.phase === "failed")
                 const gone = component.$el.innerText.replace(/\s+/g, " ")
 
-                // the context that was given up is lost again, which is nothing to the renderer after it. A real loss would first have to
-                // come back, which takes a browser a fifth of a second
+                // the context that was given up is lost again, which is nothing to the renderer after it. A real one would first have to come back
                 const [{picture: next}] = await mount(view)
                 picture.renderer.canvas.dispatchEvent(new Event("webglcontextlost"))
                 const [{picture: last}] = await mount(view)
@@ -717,6 +732,7 @@ feature("a lost context comes back once; the second time, and without WebGL, the
                 warned.length = 0
                 const none = await mount(view, view)
                 HTMLCanvasElement.prototype.getContext = getContext
+                drawn.end()
                 return {
                     stays,
                     back,
@@ -731,7 +747,7 @@ feature("a lost context comes back once; the second time, and without WebGL, the
     },
     then({stays, back, gone, kept, none, told}) {
         stays == true
-        back == "drawn"
+        assert.deepEqual(back, ["drawn", true])
         kept == true
         gone.includes("The picture cannot be drawn here. The sizes are below.")
         gone.includes("Box carton")

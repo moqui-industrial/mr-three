@@ -60,10 +60,10 @@ spec({
 })
 
 feature(
-    "names in the window cover neither each other nor what lies over the town, hold still, and what is open comes before what is closed",
+    "names in the window cover neither each other nor what lies over the town, and what is open comes first; a way is said as the view looks, and the small map and the town lead to each other",
     {
         when() {
-            return page.evaluate(() => {
+            const named = page.evaluate(() => {
                 const {arrange} = places,
                     size = {width: 1000, height: 600},
                     covers = [{x: 780, y: 0, width: 220, height: 240}]
@@ -141,8 +141,109 @@ feature(
                     ].map(forms)
                 }
             })
+            const led = page.evaluate(() => {
+                const {wayTo, saidMetres, placesOf, placeLine, marksOf, spotOf, nearestFirst} = places,
+                    {frameAt, pickedAt} = minimap
+                const all = placesOf(town, view),
+                    line = state => placeLine(town, view, state, all).map(({texts, to}) => texts.join("/") + (to ? "" : "."))
+                const frames = [0, 40].flatMap(reach => [false, true].map(turns => frameAt(town, {at: [5, 12], yaw: 1.1, size: 200, reach, turns}))) // prettier-ignore
+                const back = frames
+                    .map(({toPixel, toTown}) => toTown(toPixel([20, -7])))
+                    .map(([x, z]) => Math.hypot(x - 20, z + 7) < 1e-9)
+                const turned = frameAt(town, {at: [0, 0], yaw: Math.PI / 2, size: 200, reach: 40, turns: true}),
+                    whole = frames[0],
+                    grid = layout.walkGrid(town),
+                    barn = town.houseOf("barn")
+                // what the small map paints of the paths: the pixels of a color, and their middle
+                const context = new OffscreenCanvas(200, 200).getContext("2d", {willReadFrequently: true}),
+                    picture = {image: new OffscreenCanvas(1, 1), min: [0, 0], scale: 1}
+                const painted = (frame, laid, stops = {}, where = town) => {
+                    minimap.paint(context, picture, {town: where, places: [], marks: {}, person: [0, 99], heading: 0, trail: {laid, stops}, frame, size: 200, ratio: 1, colors: {}}) // prettier-ignore
+                    const {data} = context.getImageData(0, 0, 200, 200)
+                    const of = mark => {
+                        const color = paths.colorOf(mark),
+                            [r, g, b] = [1, 3, 5].map(from => parseInt(color.slice(from, from + 2), 16)),
+                            found = []
+                        for (let at = 0; at < 40000; at++)
+                        if (data[at * 4] === r && data[at * 4 + 1] === g && data[at * 4 + 2] === b) found.push([(at % 200) + 0.5, Math.floor(at / 200) + 0.5]) // prettier-ignore
+                        return {count: found.length, middle: [0, 1].map(axis => found.reduce((sum, one) => sum + one[axis], 0) / found.length)} // prettier-ignore
+                    }
+                    return {of, alphaAt: (x, y) => data[(y * 200 + x) * 4 + 3]}
+                }
+                // two paths of one street, that leads east and has no house: how many pixels each is to the right of its middle, and whether it is wide
+                // enough to see
+                const street = ["bale", "order"].map(mark => ({mark, legs: [{parts: [{line: [[-10, 12], [20, 12]], long: 30}]}]})) // prettier-ignore
+                const drawn = frames.map(frame => {
+                    const {of} = painted(frame, street, {}, {...town, houses: []})
+                    return [
+                        ...["bale", "order"].map(mark => (frame.toTown(of(mark).middle)[1] - 12) * frame.scale),
+                        of("order").count > 20
+                    ]
+                })
+                const [atHome, atDoor] = [frameAt(town, {at: barn.at, size: 200, reach: 40}), whole].map((frame, index) => {
+                    const {count, middle} = painted(frame, [], {barn: [{mark: "order", number: 3}]}).of("order"),
+                        [x, y] = frame.toPixel(index ? barn.step : barn.at)
+                    return [count > 60, Math.hypot(middle[0] - x, middle[1] - y) < 1]
+                })
+                // a line that leaves by the round corner ends with the picture
+                const away = [[100, 100], [-50, -50]].map(pixel => frames[2].toTown(pixel)).map(([x, z]) => [x - 0.67, z + 0.67]), // prettier-ignore
+                    {alphaAt} = painted(frames[2], [{mark: "wheel", legs: [{parts: [{line: away, long: 42}]}]}])
+                return {
+                    drawn,
+                    plates: [atHome, atDoor],
+                    corner: [alphaAt(20, 20) > 0, alphaAt(1, 1)],
+                    // a yaw of 0 looks north, a quarter turn west
+                    ways: [wayTo([0, 0], 0, [0, -10]), wayTo([0, 0], 0, [10, -10]), wayTo([0, 0], Math.PI / 2, [-10, 0]), wayTo([0, 0], 0, [-10, 1]), wayTo([0, 0], 0, [0, 9])].map(({way}) => way), // prettier-ignore
+                    metres: [1, 7, 38, 58].map(saidMetres),
+                    works: all
+                        .filter(({district}) => district === "works")
+                        .map(({id, names, door, goal}) => [id, names, door, goal]),
+                    gone: all.some(({id}) => id === "survey"),
+                    lines: [line({house: "bargain", street: "quay-street", district: "market"}), line({street: "market-street", district: "square"}), line({street: "square", district: "square"})], // prettier-ignore
+                    walked: view.districts.filter(({id}) => !grid.isFree(...grid.cellOf(spotOf(town, id)))),
+                    marks: Object.entries(marksOf([{house: "barn", parcels: [{state: "ok", value: 3}]}, {house: "seal", parcels: [{state: "ok", value: 3}]}], view)).map(([id, {count}]) => id + count), // prettier-ignore
+                    nearest: nearestFirst(all, [0, 42]).slice(0, 2).map(({id}) => id), // prettier-ignore
+                    back,
+                    ahead: turned.toPixel([-10, 0]).map(Math.round),
+                    // the numbers of a stop on its roof, clear of what waits at its door, however the map lies
+                    roofs: frames.map(({toPixel}) => {
+                        const [x, y] = minimap.roofSpot(barn, toPixel, [15, 15], 7.5),
+                            [doorX, doorY] = toPixel(barn.doorAt)
+                        return Math.abs(x - doorX) > 22.5 || Math.abs(y - doorY) > 22.5
+                    }),
+                    picks: [
+                        pickedAt(whole, all, whole.toPixel([39, -11])).place.id,
+                        !!pickedAt(whole, all, whole.toPixel([-20, 50])).place
+                    ]
+                }
+            })
+            return {...named, ...led}
         },
-        then({faults, grown, near, told, open, edge, turned, stops}) {
+        then({
+            faults,
+            grown,
+            near,
+            told,
+            open,
+            edge,
+            turned,
+            stops,
+            ways,
+            metres,
+            works,
+            gone,
+            lines,
+            walked,
+            marks,
+            nearest,
+            back,
+            ahead,
+            roofs,
+            picks,
+            drawn,
+            plates,
+            corner
+        }) {
             assert.deepEqual(faults, [])
             assert.deepEqual(grown, [36, 54])
             near == "dot full"
@@ -161,114 +262,34 @@ feature(
                 "full full dot",
                 "full full full full dot"
             ])
+
+            assert.deepEqual(ways, ["ahead", "ahead to the right", "ahead", "to the left", "behind"])
+            assert.deepEqual(metres, [0, 5, 40, 60])
+            assert.deepEqual(works, [["works", ["The works"], "shuttered", [5.5, -24.5]]])
+            !gone
+            assert.deepEqual(lines, [
+                ["Millrace", "Marketside", "Bargain hall/Sales."],
+                ["Millrace", "The Square", "Market Street."],
+                ["Millrace", "The Square."]
+            ])
+            assert.deepEqual(walked, [])
+            assert.deepEqual(marks, ["barn3"])
+            assert.deepEqual(nearest, ["map-table", "swallow"])
+            back.every(Boolean)
+            assert.deepEqual(ahead, [100, 50])
+            roofs.every(Boolean)
+            // as in the street where that is far enough apart, however the map lies, and kept apart where it is not
+            assert.deepEqual(
+                drawn.map(([one, other, isSeen]) => [one.toFixed(), other.toFixed(), isSeen].join(" ")),
+                ["1 4 true", "1 4 true", "2 8 true", "2 8 true"]
+            )
+            // the number on its roof, and its shape alone before the door
+            assert.deepEqual(plates, [[true, true], [false, true]]) // prettier-ignore
+            assert.deepEqual(corner, [true, 0])
+            assert.deepEqual(picks, ["barn", false])
         }
     }
 )
-
-feature("a way is said as the view looks, the place line leads there, and the small map and the town lead to each other", {
-    when() {
-        return page.evaluate(() => {
-            const {wayTo, saidMetres, placesOf, placeLine, marksOf, spotOf, nearestFirst} = places,
-                {frameAt, pickedAt} = minimap
-            const all = placesOf(town, view),
-                line = state => placeLine(town, view, state, all).map(({texts, to}) => texts.join("/") + (to ? "" : "."))
-            const frames = [0, 40].flatMap(reach => [false, true].map(turns => frameAt(town, {at: [5, 12], yaw: 1.1, size: 200, reach, turns}))) // prettier-ignore
-            const back = frames
-                .map(({toPixel, toTown}) => toTown(toPixel([20, -7])))
-                .map(([x, z]) => Math.hypot(x - 20, z + 7) < 1e-9)
-            const turned = frameAt(town, {at: [0, 0], yaw: Math.PI / 2, size: 200, reach: 40, turns: true}),
-                whole = frames[0],
-                grid = layout.walkGrid(town),
-                barn = town.houseOf("barn")
-            // what the small map paints of the paths: the pixels of a color, and their middle
-            const context = new OffscreenCanvas(200, 200).getContext("2d", {willReadFrequently: true}),
-                picture = {image: new OffscreenCanvas(1, 1), min: [0, 0], scale: 1}
-            const painted = (frame, laid, stops = {}, where = town) => {
-                minimap.paint(context, picture, {town: where, places: [], marks: {}, person: [0, 99], heading: 0, trail: {laid, stops}, frame, size: 200, ratio: 1, colors: {}}) // prettier-ignore
-                const {data} = context.getImageData(0, 0, 200, 200)
-                const of = mark => {
-                    const color = paths.colorOf(mark),
-                        [r, g, b] = [1, 3, 5].map(from => parseInt(color.slice(from, from + 2), 16)),
-                        found = []
-                    for (let at = 0; at < 40000; at++)
-                        if (data[at * 4] === r && data[at * 4 + 1] === g && data[at * 4 + 2] === b) found.push([(at % 200) + 0.5, Math.floor(at / 200) + 0.5]) // prettier-ignore
-                    return {count: found.length, middle: [0, 1].map(axis => found.reduce((sum, one) => sum + one[axis], 0) / found.length)} // prettier-ignore
-                }
-                return {of, alphaAt: (x, y) => data[(y * 200 + x) * 4 + 3]}
-            }
-            // two paths of one street, that leads east and has no house: how many pixels each is to the right of its middle, and whether it is wide
-            // enough to see
-            const street = ["bale", "order"].map(mark => ({mark, legs: [{parts: [{line: [[-10, 12], [20, 12]], long: 30}]}]})) // prettier-ignore
-            const drawn = frames.map(frame => {
-                const {of} = painted(frame, street, {}, {...town, houses: []})
-                return [
-                    ...["bale", "order"].map(mark => (frame.toTown(of(mark).middle)[1] - 12) * frame.scale),
-                    of("order").count > 20
-                ]
-            })
-            const [atHome, atDoor] = [frameAt(town, {at: barn.at, size: 200, reach: 40}), whole].map((frame, index) => {
-                const {count, middle} = painted(frame, [], {barn: [{mark: "order", number: 3}]}).of("order"),
-                    [x, y] = frame.toPixel(index ? barn.step : barn.at)
-                return [count > 60, Math.hypot(middle[0] - x, middle[1] - y) < 1]
-            })
-            // a line that leaves by the round corner ends with the picture
-            const away = [[100, 100], [-50, -50]].map(pixel => frames[2].toTown(pixel)).map(([x, z]) => [x - 0.67, z + 0.67]), // prettier-ignore
-                {alphaAt} = painted(frames[2], [{mark: "wheel", legs: [{parts: [{line: away, long: 42}]}]}])
-            return {
-                drawn,
-                plates: [atHome, atDoor],
-                corner: [alphaAt(20, 20) > 0, alphaAt(1, 1)],
-                // a yaw of 0 looks north, a quarter turn west
-                ways: [wayTo([0, 0], 0, [0, -10]), wayTo([0, 0], 0, [10, -10]), wayTo([0, 0], Math.PI / 2, [-10, 0]), wayTo([0, 0], 0, [-10, 1]), wayTo([0, 0], 0, [0, 9])].map(({way}) => way), // prettier-ignore
-                metres: [1, 7, 38, 58].map(saidMetres),
-                works: all.filter(({district}) => district === "works").map(({id, names, door, goal}) => [id, names, door, goal]),
-                gone: all.some(({id}) => id === "survey"),
-                lines: [line({house: "bargain", street: "quay-street", district: "market"}), line({street: "market-street", district: "square"}), line({street: "square", district: "square"})], // prettier-ignore
-                walked: view.districts.filter(({id}) => !grid.isFree(...grid.cellOf(spotOf(town, id)))),
-                marks: Object.entries(marksOf([{house: "barn", parcels: [{state: "ok", value: 3}]}, {house: "seal", parcels: [{state: "ok", value: 3}]}], view)).map(([id, {count}]) => id + count), // prettier-ignore
-                nearest: nearestFirst(all, [0, 42]).slice(0, 2).map(({id}) => id), // prettier-ignore
-                back,
-                ahead: turned.toPixel([-10, 0]).map(Math.round),
-                // the numbers of a stop on its roof, clear of what waits at its door, however the map lies
-                roofs: frames.map(({toPixel}) => {
-                    const [x, y] = minimap.roofSpot(barn, toPixel, [15, 15], 7.5),
-                        [doorX, doorY] = toPixel(barn.doorAt)
-                    return Math.abs(x - doorX) > 22.5 || Math.abs(y - doorY) > 22.5
-                }),
-                picks: [
-                    pickedAt(whole, all, whole.toPixel([39, -11])).place.id,
-                    !!pickedAt(whole, all, whole.toPixel([-20, 50])).place
-                ]
-            }
-        })
-    },
-    then({ways, metres, works, gone, lines, walked, marks, nearest, back, ahead, roofs, picks, drawn, plates, corner}) {
-        assert.deepEqual(ways, ["ahead", "ahead to the right", "ahead", "to the left", "behind"])
-        assert.deepEqual(metres, [0, 5, 40, 60])
-        assert.deepEqual(works, [["works", ["The works"], "shuttered", [5.5, -24.5]]])
-        !gone
-        assert.deepEqual(lines, [
-            ["Millrace", "Marketside", "Bargain hall/Sales."],
-            ["Millrace", "The Square", "Market Street."],
-            ["Millrace", "The Square."]
-        ])
-        assert.deepEqual(walked, [])
-        assert.deepEqual(marks, ["barn3"])
-        assert.deepEqual(nearest, ["map-table", "swallow"])
-        back.every(Boolean)
-        assert.deepEqual(ahead, [100, 50])
-        roofs.every(Boolean)
-        // as in the street where that is far enough apart, however the map lies, and kept apart where it is not
-        assert.deepEqual(
-            drawn.map(([one, other, isSeen]) => [one.toFixed(), other.toFixed(), isSeen].join(" ")),
-            ["1 4 true", "1 4 true", "2 8 true", "2 8 true"]
-        )
-        // the number on its roof, and its shape alone before the door
-        assert.deepEqual(plates, [[true, true], [false, true]]) // prettier-ignore
-        assert.deepEqual(corner, [true, 0])
-        assert.deepEqual(picks, ["barn", false])
-    }
-})
 
 feature("the page names what is near as links, says where the person is, and does with a key what it does with the pointer", {
     when() {

@@ -1,6 +1,7 @@
 // The village's engine without a server and without a town: what the world (js/world.mjs) draws, when, and what a pointer and a key do to
 // it, on one small stage; and how the page and the town are kept together (js/three-boot.js and js/village.mjs), with a stand-in for the
-// shell. Frames are counted off by hand, so no time passes. The test browser draws WebGL in software.
+// shell. Frames are counted off by hand, so no time passes. What is drawn is counted and not painted: nobody looks at a pixel here, and the
+// test browser draws WebGL in software, where the first picture with each shader is what takes long.
 spec({
     server: false,
     timeout: 60,
@@ -10,6 +11,8 @@ spec({
             `<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "${AT}"}}</script></head><body><div class='m-layout-page' style='height:80px;overflow:auto'><h2>Orders</h2><form><input name='note'><i role='checkbox'></i></form><button>Find</button><p style='height:900px'></p><h3 id='Late'>Late orders</h3></div></body></html>`
         )
         page.evaluate(async at => {
+            for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"])
+                WebGL2RenderingContext.prototype[name] = () => {}
             // the engine asks for its library at the address of a server
             const ask = window.fetch
             window.fetch = (what, options) =>

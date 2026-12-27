@@ -319,7 +319,7 @@ feature(
 )
 
 feature(
-    "houses are sound, look outward, keep to the triangle limit, and have the sizes, the door and the paint of their specification",
+    "houses and landmarks are sound, look outward, keep to the triangle limit, and have their sizes, ways in, paint and moving parts",
     {
         expect() {
             holds(({check, each, sound, looksRight, houses, buildHouse, HOUSE_LIMIT}) => {
@@ -436,81 +436,77 @@ feature(
                         check(!found.has(role), `${which}: ${role} is there though the specification names others`)
                 }
             })
+            // the landmarks, with what of them moves
+            holds(({check, each, near, same, sound, looksRight, LANDMARK_LIMIT, ...builders}) => {
+                const {buildBarn, buildClockHouse, buildGatehouse, buildMill} = builders
+                const whole = (name, mark, moving = {}) => {
+                    sound(mark, name, LANDMARK_LIMIT)
+                    let all = mark.triangles
+                    for (const [part, mesh] of Object.entries(moving)) {
+                        sound(mesh, `${name}, ${part}`, 800)
+                        // Only the rope is open, above in its pulley and below in the hook.
+                        if (part !== "rope") looksRight(mesh, `${name}, ${part}`)
+                        all += mesh.triangles
+                    }
+                    check(all <= LANDMARK_LIMIT, `${name} with its parts: ${all} triangles of ${LANDMARK_LIMIT}`)
+                }
+                const landmarks = {
+                    barn(name) {
+                        const {sling, rope, slingAt, travel, footprint, bigDoor, door, ...barn} = buildBarn()
+                        whole(name, barn, {sling, rope})
+                        near(barn.bounds.max[1], 8, 0.01, `${name}: the hoist is the highest`)
+                        const [, high, out] = slingAt
+                        check(high > 7 && high < 8, `${name}: the rope hangs from ${high} m`)
+                        check(out > footprint[1] / 2 + 3, `${name}: the rope hangs ${out - footprint[1] / 2} m from the wall`)
+                        near(high - travel + sling.bounds.min[1], 0, 0.05, `${name}: the pan at the end of its travel`)
+                        check(same(bigDoor.facing, [0, 0, 1]), `${name}: the big door faces ${bigDoor.facing}, not the water`)
+                        check(same(door.facing, [0, 0, -1]), `${name}: the staff door faces ${door.facing}, not the land`)
+                        near(rope.bounds.min[1], -1, 1e-6, `${name}: a metre of rope`)
+                    },
+                    "clock house"(name) {
+                        const {hands, pivot, faces, dayTiles, ...clock} = buildClockHouse()
+                        whole(name, clock, hands)
+                        near(clock.bounds.max[1], 14, 0.01, `${name}: tip`)
+                        check(same(pivot, faces[0].at), `${name}: the hands turn at ${pivot}, not on the face`)
+                        const {hour, minute} = hands
+                        const [long, short] = [minute, hour].map(hand => hand.bounds.max[1])
+                        check(long > short && long > 0.9, `${name}: a minute hand of ${long} m, an hour hand of ${short} m`)
+                        check(hour.bounds.min[2] > 0.06, `${name}: the hour hand is in the face`)
+                        check(minute.bounds.min[2] > hour.bounds.max[2], `${name}: the minute hand is in the hour hand`)
+                        check(dayTiles.length === 7, `${name}: ${dayTiles.length} day tiles`)
+                        dayTiles.forEach(({at, size}, day) => {
+                            const apart = day ? at[0] - dayTiles[day - 1].at[0] : Infinity
+                            check(apart > size, `${name}: day tile ${day} is ${apart} m right of the one before it`)
+                            check(at[1] < pivot[1] - 1.2, `${name}: day tile ${day} is on the face`)
+                        })
+                    },
+                    gatehouse(name) {
+                        whole(name, buildGatehouse())
+                        for (const spec of [{}, {gap: 4.2}]) {
+                            const {positions, gate} = buildGatehouse(spec)
+                            let nearest = Infinity
+                            // The caps of the towers lean in over the way, above everybody's head.
+                            for (let at = 0; at < positions.length; at += 3)
+                                if (positions[at + 1] < 2.2) nearest = Math.min(nearest, Math.abs(positions[at]))
+                            check(nearest * 2 >= 4, `${name}: ${(nearest * 2).toFixed(2)} m clear of ${gate.width}`)
+                        }
+                    },
+                    mill(name) {
+                        const {wheel, wheelAt, wheelWidth, axis, footprint, ...mill} = buildMill()
+                        whole(name, mill, {wheel})
+                        const {min, max} = wheel.bounds
+                        near(max[1] - min[1], 5, 0.1, `${name}: the wheel across`)
+                        near(max[1] + min[1], 0, 1e-3, `${name}: the wheel about its middle`)
+                        check(same(axis, [1, 0, 0]), `${name}: the wheel turns about ${axis}`)
+                        const gap = wheelAt[0] - wheelWidth / 2 - footprint[0] / 2
+                        check(gap > 0.2, `${name}: the wheel is ${gap} m from the wall`)
+                    }
+                }
+                each(Object.entries(landmarks), (name, run) => run(name))
+            })
         }
     }
 )
-
-feature("landmarks are sound, look outward and have their sizes, their ways in and their moving parts in place", {
-    expect() {
-        holds(({check, each, near, same, sound, looksRight, LANDMARK_LIMIT, ...builders}) => {
-            const {buildBarn, buildClockHouse, buildGatehouse, buildMill} = builders
-            const whole = (name, mark, moving = {}) => {
-                sound(mark, name, LANDMARK_LIMIT)
-                let all = mark.triangles
-                for (const [part, mesh] of Object.entries(moving)) {
-                    sound(mesh, `${name}, ${part}`, 800)
-                    // Only the rope is open, above in its pulley and below in the hook.
-                    if (part !== "rope") looksRight(mesh, `${name}, ${part}`)
-                    all += mesh.triangles
-                }
-                check(all <= LANDMARK_LIMIT, `${name} with its parts: ${all} triangles of ${LANDMARK_LIMIT}`)
-            }
-            const landmarks = {
-                barn(name) {
-                    const {sling, rope, slingAt, travel, footprint, bigDoor, door, ...barn} = buildBarn()
-                    whole(name, barn, {sling, rope})
-                    near(barn.bounds.max[1], 8, 0.01, `${name}: the hoist is the highest`)
-                    const [, high, out] = slingAt
-                    check(high > 7 && high < 8, `${name}: the rope hangs from ${high} m`)
-                    check(out > footprint[1] / 2 + 3, `${name}: the rope hangs ${out - footprint[1] / 2} m from the wall`)
-                    near(high - travel + sling.bounds.min[1], 0, 0.05, `${name}: the pan at the end of its travel`)
-                    check(same(bigDoor.facing, [0, 0, 1]), `${name}: the big door faces ${bigDoor.facing}, not the water`)
-                    check(same(door.facing, [0, 0, -1]), `${name}: the staff door faces ${door.facing}, not the land`)
-                    near(rope.bounds.min[1], -1, 1e-6, `${name}: a metre of rope`)
-                },
-                "clock house"(name) {
-                    const {hands, pivot, faces, dayTiles, ...clock} = buildClockHouse()
-                    whole(name, clock, hands)
-                    near(clock.bounds.max[1], 14, 0.01, `${name}: tip`)
-                    check(same(pivot, faces[0].at), `${name}: the hands turn at ${pivot}, not on the face`)
-                    const {hour, minute} = hands
-                    const [long, short] = [minute, hour].map(hand => hand.bounds.max[1])
-                    check(long > short && long > 0.9, `${name}: a minute hand of ${long} m, an hour hand of ${short} m`)
-                    check(hour.bounds.min[2] > 0.06, `${name}: the hour hand is in the face`)
-                    check(minute.bounds.min[2] > hour.bounds.max[2], `${name}: the minute hand is in the hour hand`)
-                    check(dayTiles.length === 7, `${name}: ${dayTiles.length} day tiles`)
-                    dayTiles.forEach(({at, size}, day) => {
-                        const apart = day ? at[0] - dayTiles[day - 1].at[0] : Infinity
-                        check(apart > size, `${name}: day tile ${day} is ${apart} m right of the one before it`)
-                        check(at[1] < pivot[1] - 1.2, `${name}: day tile ${day} is on the face`)
-                    })
-                },
-                gatehouse(name) {
-                    whole(name, buildGatehouse())
-                    for (const spec of [{}, {gap: 4.2}]) {
-                        const {positions, gate} = buildGatehouse(spec)
-                        let nearest = Infinity
-                        // The caps of the towers lean in over the way, above everybody's head.
-                        for (let at = 0; at < positions.length; at += 3)
-                            if (positions[at + 1] < 2.2) nearest = Math.min(nearest, Math.abs(positions[at]))
-                        check(nearest * 2 >= 4, `${name}: ${(nearest * 2).toFixed(2)} m clear of ${gate.width}`)
-                    }
-                },
-                mill(name) {
-                    const {wheel, wheelAt, wheelWidth, axis, footprint, ...mill} = buildMill()
-                    whole(name, mill, {wheel})
-                    const {min, max} = wheel.bounds
-                    near(max[1] - min[1], 5, 0.1, `${name}: the wheel across`)
-                    near(max[1] + min[1], 0, 1e-3, `${name}: the wheel about its middle`)
-                    check(same(axis, [1, 0, 0]), `${name}: the wheel turns about ${axis}`)
-                    const gap = wheelAt[0] - wheelWidth / 2 - footprint[0] / 2
-                    check(gap > 0.2, `${name}: the wheel is ${gap} m from the wall`)
-                }
-            }
-            each(Object.entries(landmarks), (name, run) => run(name))
-        })
-    }
-})
 
 feature(
     "every building of the town with what its trade sets on it, every tree and every thing of the streets is sound and looks outward",

@@ -1,6 +1,7 @@
 // The converted kits (screen/threestatic/kits, made by build/kits) are what index.json says and keep their promises: CC0 packs,
 // palette colors only, no image, within the limits of impl-initial 6.2. No server. One page reads every kit with the loader the
-// engine uses, and a feature names each piece that breaks a rule.
+// engine uses, and what fails names each piece that breaks a rule. It is one feature, as the runner waits a tenth of a second for the page
+// at the end of each.
 spec({
     server: false,
     timeout: 60,
@@ -54,8 +55,9 @@ async function readKits(at) {
     window.kits = {faults, check, list, ...palette, roles, grid: [columns, shades]}
 }
 
-feature("index.json names every kit there is by its bytes, 4 MB in all, and each pack is CC0, credited and used", {
+feature("the kits are CC0 and credited, and are what index.json says: their bytes, pieces, sizes, colors and clips", {
     expect() {
+        // index.json names every kit there is by its bytes, 4 MB in all, and each pack is CC0, credited and used
         const {kits} = readJson("screen/threestatic/kits/index.json")
         const there = files.list("screen/threestatic/kits", "\\.glb$").map(path => path.split("/").at(-1))
         assert.deepEqual(kits.map(kit => kit.file).sort(), there.sort())
@@ -79,11 +81,8 @@ feature("index.json names every kit there is by its bytes, 4 MB in all, and each
         }
         const credits = notices.match(/^\|.*\]\(https:.*$/gm)
         assert.equal(credits.length, sources.length, "NOTICES.md credits a pack that sources.json lacks")
-    }
-})
 
-feature("a kit holds the pieces of index.json, each at its size in metres, on the ground, within its triangle limit", {
-    expect() {
+        // a kit holds the pieces of index.json, each at its size in metres, on the ground, within its triangle limit
         holds(({check, list}) => {
             // Most triangles a class may have, unless its entry says why.
             const LIMITS = {figure: 6000, "figure-far": 1500, prop: 500}
@@ -122,11 +121,8 @@ feature("a kit holds the pieces of index.json, each at its size in metres, on th
                 }
             }
         })
-    }
-})
 
-feature("a kit is one material of palette colors, with no image and nothing from outside its file", {
-    expect() {
+        // it is one material of palette colors, with no image and nothing from outside its file
         holds(({check, list, roles, grid, ROLES, COLUMNS, SHADES}) => {
             check(grid.join() === [COLUMNS, SHADES].join(), `palette.json has a grid of ${grid}, the engine ${[COLUMNS, SHADES]}`)
             for (const role of ROLES)
@@ -160,11 +156,8 @@ feature("a kit is one material of palette colors, with no image and nothing from
                 }
             }
         })
-    }
-})
 
-feature("people are 1.7 m tall on one skeleton, with only the clips of index.json", {
-    expect() {
+        // and people are 1.7 m tall on one skeleton, with only the clips of index.json
         holds(({check, list}) => {
             const people = list.filter(kit => kit.clips)
             check(people.length === 1, `${people.length} kits have clips`)
