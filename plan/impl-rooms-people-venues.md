@@ -21,6 +21,7 @@ The owner decided on December 26 and 27, 2026:
   closed and will have to read them.
 - Layout E, the landmarks and all names are approved.
 - Free CC0 figures only.
+- A person sees others only where they are shown themself (P7).
 - The test budgets stay at 12 s (server) and 10 s (browser). They are raised only with the owner's agreement and measured numbers.
 
 **What reading the code changed** against the phases as written in `impl-initial.md`
@@ -104,8 +105,8 @@ smooth movement, more looks from the free figures, the distant body and figures 
 people on the small map, talk and follow. Being shown (with place, only in town, not at all) is asked of each person first; until they
 answer they are not shown. External accounts are refused until P10.
 
-**Not in the approved plan, for the owner to confirm:** a person sees others only where they are shown themself. Someone who is not
-shown sees nobody there either, so nobody watches unseen; the page says so beside the setting.
+A person sees others only where they are shown themself. Someone who is not shown sees nobody there either, so nobody watches unseen;
+the page says so beside the setting.
 
 **Usable when:** two browsers see each other move; a changed script in a front room learns no name from the back; a lost app ends its
 back room within a minute; someone not shown is not sent at all; closing the last tab leaves nothing stored.
