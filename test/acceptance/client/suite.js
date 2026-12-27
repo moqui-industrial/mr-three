@@ -3,6 +3,7 @@
 suite(
     [
         "BoxTypeViewer",
+        "FramedCall",
         "PackingPlan",
         "PagePictures",
         "ProductSizeViewer",
@@ -19,7 +20,8 @@ suite(
             components: ["mr-three"],
             specs: ["WalkPeople"],
             conf: "conf/MoquiDevConf.xml",
-            properties: {moqui_conf__three__pass_site: "ZIZI_SHOP"}
+            // the call's media on a free port, beside a server that has the usual one
+            properties: {moqui_conf__three__pass_site: "ZIZI_SHOP", moqui_conf__media_server__port: "0"}
         }
     }
 )
