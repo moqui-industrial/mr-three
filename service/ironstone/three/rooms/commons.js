@@ -13,16 +13,16 @@ along with this software (see the LICENSE.md file). If not, see
 */
 // The clock house: what its stations read of the person's own day, and what each of them says. How such a file is made is in RoomSources.js.
 
-const {probe, L, say, number, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
+const {probe, kept, L, say, number, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
 
-const DAY = 86400000
-const dayAt = millis => ec.l10n.format(Number(millis), "yyyy-MM-dd")
-/** The person's events of today, those they are asked to and have not declined, as Today counts them. */
+/** The person's events of today, those they are asked to and have not declined, as the Calendar shows the day: with those that are over and
+ *  each of a series, which the card on Home leaves out. */
 function eventsToday() {
     const {partyId} = ec.user.userAccount || {}
     if (!partyId) return {value: null, note: L("Your account has no calendar")}
-    const now = Number(ec.user.nowTimestamp),
-        asked = {partyId, start: dayAt(now), end: dayAt(now + DAY)},
+    // the last day asked for is one of those answered
+    const today = ec.l10n.format(Number(ec.user.nowTimestamp), "yyyy-MM-dd"),
+        asked = {partyId, start: today, end: today, excludeCancelled: true},
         events = Array.from(probe("mantle.work.EventServices.get#FullCalendarData", asked).eventList || [])
     return {
         value: events.length,
@@ -34,9 +34,17 @@ function eventsToday() {
     }
 }
 /** The counts of the Tasks list, which one find has for all of its chips. */
-const taskCounts = () => probe("ironstone.commons.TaskServices.find#TaskRows", {pageSize: 1}).counts
+const taskCounts = () =>
+    kept.once("commons.tasks", () => {
+        const {today, overdue, all} = probe("ironstone.commons.TaskServices.find#TaskRows", {pageSize: 1}).counts
+        return {today, overdue, all}
+    })
 /** The person's notices as the page of them counts them: it has the approvals first and then the others. */
-const noticesOf = () => probe("org.moqui.ui.NotificationServices.get#UserNotifications", {pageSize: 1})
+const noticesOf = () =>
+    kept.once("commons.notices", () => {
+        const {unreadCounts, approvalCount} = probe("org.moqui.ui.NotificationServices.get#UserNotifications", {pageSize: 1})
+        return {unread: unreadCounts.NinNotifications, approvals: approvalCount}
+    })
 
 const NOTICES = "Open Notifications"
 const sources = {
@@ -78,15 +86,15 @@ const sources = {
                 key: "notifications",
                 kind: "bell",
                 open: NOTICES,
-                find: () => ({value: noticesOf().unreadCounts.NinNotifications, parameters: {viewed: "N"}})
+                find: () => ({value: noticesOf().unread, parameters: {viewed: "N"}})
             },
-            {key: "approvals", kind: "flag", open: NOTICES, find: () => ({value: noticesOf().approvalCount})}
+            {key: "approvals", kind: "flag", open: NOTICES, find: () => ({value: noticesOf().approvals})}
         ])
     }
 }
 
 const words = {
-    eventsToday: ["Events today", "No event today", "1 event today", "${count} events today"],
+    eventsToday: ["Events today", "You have no event today", "You have 1 event today", "You have ${count} events today"],
     tasksToday: [
         "Tasks for today",
         ({value, of}) =>
@@ -106,7 +114,7 @@ const words = {
         "1 open request is assigned to you",
         "${count} open requests are assigned to you"
     ],
-    notifications: ["Notifications", "You have read every notification", "You have notifications that you have not read"],
+    notifications: ["Notifications", "No notification that you have not read", "You have notifications that you have not read"],
     approvals: [
         "Approvals",
         "Nothing waits for your approval in Notifications",

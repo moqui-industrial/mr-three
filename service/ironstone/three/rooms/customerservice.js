@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The mending porch: what its stations read of the cases and returns the person works with, and what each of them says. How such a file is
 // made is in RoomSources.js.
 
-const {probe, L, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
+const {probe, L, say, allOf, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
 
 const APP = {appRoot: "CustomerService"},
     OPEN = "CscOpen,CscPaused"
@@ -35,12 +35,17 @@ function casesMine() {
     }
 }
 /** The cases of a view of the list, over the queues that the person sees: for one who sees none, no zero is said. */
-const viewed = view => () => {
+const viewed = view => (asked, isAnew, organization) => {
     const parameters = {view},
         value = casesOf(parameters).casesCount
     return value || Array.from(probe("ironstone.customerservice.CaseServices.get#QueueCounts", APP).queueRows || []).length
         ? {value, parameters}
-        : {value: null, note: L("No queue of cases is yours to see")}
+        : {
+              value: null,
+              note: organization
+                  ? say("No queue of cases of ${organization} is yours to see", {organization})
+                  : L("No queue of cases is yours to see")
+          }
 }
 function returnsWaiting() {
     const parameters = {view: "awaiting"}
@@ -51,10 +56,12 @@ function returnsWaiting() {
     }
 }
 
+const inPorch = readings =>
+    inApp(readings, {everywhere: allOf("ironstone.customerservice.AccessServices.get#SharedContext", APP)})
 const sources = {
     "customerservice.room.cases": {
         screen: "CustomerService/Cases/Cases",
-        ...inApp([
+        ...inPorch([
             {key: "casesMine", kind: "slips", find: casesMine},
             {key: "casesUnassigned", kind: "stack", find: viewed("unassigned")},
             {key: "casesOverdue", kind: "stack", find: viewed("overdue")}
@@ -62,7 +69,7 @@ const sources = {
     },
     "customerservice.room.returns": {
         screen: "CustomerService/Returns/Returns",
-        ...inApp([{key: "returnsWaiting", kind: "stack", find: returnsWaiting}])
+        ...inPorch([{key: "returnsWaiting", kind: "stack", find: returnsWaiting}])
     }
 }
 
@@ -75,9 +82,9 @@ const words = {
     ],
     casesUnassigned: [
         "Unassigned cases",
-        "Every open case of your queues has someone",
-        "1 open case of your queues has nobody",
-        "${count} open cases of your queues have nobody"
+        "No open case of your queues waits for someone to take it",
+        "1 open case of your queues waits for someone to take it",
+        "${count} open cases of your queues wait for someone to take them"
     ],
     casesOverdue: [
         "Overdue cases",

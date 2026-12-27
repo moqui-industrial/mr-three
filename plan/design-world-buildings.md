@@ -82,7 +82,7 @@ At each threshold the visitor sees the arrival object on the clear centre floor.
 
 A row of seven day tiles runs under the clock. Inside, broad shallow drawers fit under a calendar drum.
 
-Draw out today’s leaf. The desk opens [Calendar](../../mr-boss/screen/Commons/Calendar.xml) and shows the viewer's own events of today, from Home’s mantle.work.EventServices.get#FullCalendarData; one they may not open has no link. The tasks and requests are counted by the finds of their lists, the notices by org.moqui.ui.NotificationServices.get#UserNotifications. A pendulum swings over the desk. [Home source](../../mr-boss/screen/Commons/Home.xml)
+Draw out today’s leaf. The desk opens [Calendar](../../mr-boss/screen/Commons/Calendar.xml) and shows the viewer's own events of today as the Calendar has them, from mantle.work.EventServices.get#FullCalendarData without the cancelled; Home’s card leaves out those that are over and each of a series. One they may not open has no link. The tasks and requests are counted by the finds of their lists, the notices by org.moqui.ui.NotificationServices.get#UserNotifications. A pendulum swings over the desk. [Home source](../../mr-boss/screen/Commons/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
@@ -109,12 +109,12 @@ The slotted tray opens [Inbox](../../../base/basic-comms/screen/BasicComms/Inbox
 
 Limewashed upper chamber on open timber posts. The public stall has an awning. The Orders desk faces the staff threshold.
 
-Coins show payment holds in the viewer’s stores, all of them as Home has them. mantle.order.StoreOperationsServices.get#StoreWorkSummary counts.paymentHolds opens [Orders/Orders](../../mr-boss/screen/Commerce/Orders/Orders.xml) with attention=paymentHold; the other counts of the desk come from it as well, each with its filter of that list. Unpaid orders are not shown, since it counts only the newest. Who works in no store reads that. A basket bobs on its spring over the till. [Home source](../../mr-boss/screen/Commerce/Home.xml)
+Coins show payment holds in the viewer’s stores, all of them or those of the active organization, as Home has them. mantle.order.StoreOperationsServices.get#StoreWorkSummary counts.paymentHolds opens [Orders/Orders](../../mr-boss/screen/Commerce/Orders/Orders.xml) with attention=paymentHold; the other counts of the desk come from it as well, each with its filter of that list. Unpaid orders are not shown, since it counts only the newest. Who works in no store reads that. A basket bobs on its spring over the till. [Home source](../../mr-boss/screen/Commerce/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
 | Orders desk | `Orders` | A wax seal for `toApprove`. Parcels for `toFulfill`. The coins. A knotted bundle for `stuckPlacements` · *flag*, *stack* |
-| Display stall | `Merchandising`, `Promotions`, `Website` | A slip for each review to decide, for merchandisers · *slips* |
+| Display stall | `Merchandising`, `Promotions`, `Website` | A slip for each review to decide, for every reader, as on Home: with it the hall says something also to who sees no order · *slips* |
 | Customer book | `Customers`, `Orders/Carts` | Abandoned baskets, by the same rule as the list of carts; Home's `openCarts` has the live ones too · *stack* |
 | Till | `Reports` | A slate with the net sales of this month so far beside the whole month before, from ironstone.commerce.ReportingServices.get#HomePeriod. Stores in several currencies have no one figure · *trend* |
 | Channel post | `Stores`, `Integrations`, `Reports/ChannelHealth` | One flag where a channel had an error in the last 30 days, from mantle.product.StoreChannelServices.get#ChannelHealth, for who operates them · *flag* |
@@ -152,7 +152,7 @@ Inside, sealed offer tubes show Quotes to send. mantle.sales.SalesWorkspaceServi
 
 A rack of drying broadsides hangs above the porch. A press bed and calendar rail sit in the back.
 
-Hang one dated broadside per visible upcoming row from mantle.marketing.MarketingWorkspaceServices.get#Upcoming. Use the route, recordParameter and recordId resolved by Home. The press book opens [Content/BlogPosts](../../mr-boss/screen/Marketing/Content/BlogPosts.xml) to write or review permitted WikiBlog articles. The cards of get#Home supply the counts below, each with its own available, not available or failed state, except where another find is named. The press stands at work by itself now and then. [Home source](../../mr-boss/screen/Marketing/Home.xml)
+Hang one dated broadside per visible upcoming row from mantle.marketing.MarketingWorkspaceServices.get#Upcoming. It is a link where the app's `sharedLinks` have the page of its route for this viewer, as on Home; a send is not for every reader. The press book opens [Content/BlogPosts](../../mr-boss/screen/Marketing/Content/BlogPosts.xml) to write or review permitted WikiBlog articles. The cards of get#Home supply the counts below, each with its own available, not available or failed state, except where another find is named. A hand press as high as a person stands at the end of its bench, in sight from the door, and prints a sheet by itself now and then. [Home source](../../mr-boss/screen/Marketing/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ The half-finished patterns are the products that miss a required field: ironston
 
 A scale beam with its pans stands on the ridge. On the public side the supplier has a writing ledge. Inside, two quote trays balance.
 
-The slips on the spike are the viewer's own open requests. The rest comes from ironstone.purchasing.BuyerServices.get#Home, over all organizations of the viewer, each count with the view of its list that Home's card opens. The beam opens [Sourcing/QuoteRequests](../../mr-boss/screen/Purchasing/Sourcing/QuoteRequests.xml) with view=compare. Scales tip on the landing window, and a ring is let into the floor for what is weighed. Not shown are `shortfallCount`, which has no list of just these, `quoteExpiringCount` and `draftCount`. [Home source](../../mr-boss/screen/Purchasing/Home.xml)
+The slips on the spike are the viewer's own open requests. The rest comes from ironstone.purchasing.BuyerServices.get#Home, for the active organization or all of the viewer's, each count with the view of its list that Home's card opens. The beam opens [Sourcing/QuoteRequests](../../mr-boss/screen/Purchasing/Sourcing/QuoteRequests.xml) with view=compare. Scales tip on the landing window, and a ring is let into the floor for what is weighed. Not shown are `shortfallCount`, which has no list of just these, `quoteExpiringCount` and `draftCount`. [Home source](../../mr-boss/screen/Purchasing/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |

@@ -146,7 +146,8 @@ counts in the Counting house and what needs an administrator in the Winding hous
 Factors' scales, and the sales and channels of the Market hall; the Bargain hall and the rest of the Market hall two, how full the racks are and
 what a manager looks after in Projects ten. Coming back, nothing is older than ten seconds. An answer that fails leaves what was known, with its time. Where a facility
 or an organization has to be chosen in the app first, the room says so, with the way there. Elsewhere nothing is to be chosen: as
-their apps do, the rooms read over all of your organizations and stores. Who works in no store reads so in the Market hall, and no number.
+their apps do, the rooms read your active organization, or all of your organizations and stores while none is active, and say which on
+the card of each station. Products is the whole catalog, and Commons and Comms are your own. Who works in no store reads so in the Market hall, and no number.
 
 ### Settings
 

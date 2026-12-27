@@ -53,7 +53,7 @@ const sources = {
 const words = {
     incomplete: [
         "Incomplete products",
-        "Every product has its required fields",
+        "No product lacks a required field",
         "1 product lacks a required field",
         "${count} products lack a required field"
     ],

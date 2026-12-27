@@ -31,6 +31,7 @@ const DEAR = 300
 const notices = (key, screen, topicList, mine = () => true) => ({
     pushed: true,
     topicList,
+    mine,
     parcels: [{key, label: "Unread approvals", screen}],
     find: () =>
         mine()
@@ -410,5 +411,7 @@ const failed = name => (sources[name]?.parcels || []).map(parcel => readingOf(pa
 
 /** What a source finds now for the user, for a room of the house that counts the same: its values with their parameters. */
 const foundBy = name => sources[name].find({})
+/** Whether a list of approvals is the user's at all, for a room of the house. */
+const isMine = name => sources[name].mine()
 
-;({read, failed, keyOf, facilityOf, organizationOf, foundBy})
+;({read, failed, keyOf, facilityOf, organizationOf, foundBy, isMine})

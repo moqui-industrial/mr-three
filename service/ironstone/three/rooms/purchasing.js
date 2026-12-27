@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The factors' scales: what its stations read of the buying of the person's organizations, all of them as Purchasing's own Home does, and what
 // each of them says. How such a file is made is in RoomSources.js.
 
-const {probe, shared, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js"),
+const {probe, shared, allOf, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js"),
     doors = ec.resource.script("component://mr-three/service/ironstone/three/DoorSources.js")
 
 const SECONDS = 300,
@@ -50,7 +50,8 @@ function quotes(asked, isAnew) {
     return value != null && {asOf, value, other, parameters: {view: "compare"}}
 }
 
-const inPurchasing = readings => inApp(readings, {seconds: SECONDS})
+const inPurchasing = readings =>
+    inApp(readings, {seconds: SECONDS, everywhere: allOf("ironstone.purchasing.AccessServices.get#SharedContext", APP)})
 const sources = {
     "purchasing.room.requests": {
         screen: "Purchasing/Requests/PurchaseRequests",
@@ -111,15 +112,15 @@ const words = {
     ],
     ordersToSend: [
         "Orders to send",
-        "Every approved order has been sent",
-        "1 approved order is not sent",
-        "${count} approved orders are not sent"
+        "No approved order waits to be sent",
+        "1 approved order waits to be sent",
+        "${count} approved orders wait to be sent"
     ],
     acknowledgementsDue: [
         "Not acknowledged",
-        "Suppliers have acknowledged every order sent",
-        "1 order sent is not acknowledged",
-        "${count} orders sent are not acknowledged"
+        "No open order that was sent waits for its acknowledgement",
+        "1 open order that was sent is not acknowledged",
+        "${count} open orders that were sent are not acknowledged"
     ],
     approvals: [
         "Approvals",

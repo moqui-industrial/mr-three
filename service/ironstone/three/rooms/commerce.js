@@ -22,21 +22,29 @@ const LONG = 300
 /** Commerce's own summary of the work of the stores, asked once for the stations. */
 const workOf = isAnew =>
     shared("commerce.work", 120, () => ({...probe("mantle.order.StoreOperationsServices.get#StoreWorkSummary").counts}), {isAnew})
-const NO_STORE = "No store is yours to work in",
-    hasStores = () =>
-        kept.once(
-            "commerce.stores",
-            () => call("ironstone.commerce.ContextServices.get#SharedContext", {appRoot: "Commerce"}).storeOptions?.length > 0
-        )
+/** Whether the person has a store to work in, and whether some of them only. */
+const storesOf = () =>
+    kept.once("commerce.stores", () => {
+        const {storeOptions, storeLimited} = call("ironstone.commerce.ContextServices.get#SharedContext", {appRoot: "Commerce"})
+        return {isThere: storeOptions?.length > 0, isLimited: !!storeLimited}
+    })
+const noStore = organization =>
+    organization ? say("No store of ${organization} is yours to work in", {organization}) : L("No store is yours to work in")
 /** A source of the person's stores; one who has none is told so, and no number: nothing was counted. */
 const inStores = (readings, more = {}) =>
     inApp(
         readings.map(({find, ...reading}) => ({
             ...reading,
-            find: (asked, isAnew) => (hasStores() ? find(asked, isAnew) : {value: null, note: L(NO_STORE)})
+            find: (asked, isAnew, organization) =>
+                storesOf().isThere ? find(asked, isAnew) : {value: null, note: noStore(organization)}
         })),
-        // the stores that the filters of the app's grants read
-        {first: () => call("ironstone.commerce.ContextServices.setup#StoreScope"), seconds: 120, ...more}
+        {
+            // the stores that the filters of the app's grants read
+            first: () => call("ironstone.commerce.ContextServices.setup#StoreScope"),
+            everywhere: () => L(storesOf().isLimited ? "Your stores" : "All your stores"),
+            seconds: 120,
+            ...more
+        }
     )
 // one of its counts, with the filter of the list of just these
 const counted = (name, parameters) => (asked, isAnew) => {
@@ -97,7 +105,6 @@ const sources = {
             {
                 key: "reviewsPending",
                 kind: "slips",
-                needs: [["COMMERCE_MERCHANDISE"]],
                 find: found("product.StoreMerchandisingServices.find#Reviews", "reviewsCount", {statusId: "PrvwPending"})
             }
         ])
