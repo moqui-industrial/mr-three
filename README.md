@@ -101,7 +101,8 @@ waits about two minutes to see a receipt that is entered and received in Warehou
 `RoomPictures` and `PagePictures` take pictures of the town, of the rooms, and of the village's pages and the viewers, by day and in the
 dark theme, to look at after a change to how they are drawn. With `--param gray=true` each takes them without color, where what differs by
 color alone looks alike. `--param paper=true` has PagePictures print each page to a PDF, and `--param paper=browser` as the browser
-prints it.
+prints it. `--param locale=de` shows PagePictures' pages in German, with texts as long as a translation's where the server has the
+database of `LongTexts`, whose first lines say how to start it.
 `RoomPictures` needs no server: `target/debug/moqui test-client mr-three --acceptance --offline --spec RoomPictures`.
 
 The last command above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in

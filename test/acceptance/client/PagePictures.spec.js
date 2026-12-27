@@ -5,17 +5,19 @@
 // --param pages=map,racks takes some of them, --param size=375x812 another size, --param light=dark the dark theme, --param gray=true all of it
 // without color: what then looks alike differs by color alone, and needs a shape, a line or a lightness of its own. --param paper=true
 // prints each as a PDF instead, the page's own print (renderMode=html-print), and --param paper=browser what the browser prints of it:
-// what it shows on screen has to be on the paper, and nothing that can only be pressed.
+// what it shows on screen has to be on the paper, and nothing that can only be pressed. --param locale=de is for longer texts and other
+// numbers and dates, on the server that LongTexts.spec.js says how to start.
 spec({timeout: 180})
 const [width, height] = (params.size || "1280x900").split("x").map(Number),
     light = params.light || "day",
     ownPrint = params.paper === "true",
     // everything in the town is open to the first; to the second only Warehouse is, and what is everybody's
     MANAGER = "john.doe",
+    MANAGER_ID = "EX_JOHN_DOE",
     WORKER = "warehouse.admin",
     WORKER_ID = "BOSS_WH_ADMIN"
 
-const press = (page, name) => page.getByRole("button", {name, exact: true}).click(),
+const press = (page, name) => page.getByRole("button", {name: page.evaluate(name => moqui.t(name), name), exact: true}).click(),
     /** Turns the paths of the business on, and no other than these. */
     walk = (page, ...paths) => page.evaluate(paths => moqui.webrootVue.setPreference("THREE_PATHS", paths), paths.join()),
     /** The first viewer of the page with its picture drawn, at the top of what is seen. */
@@ -24,10 +26,12 @@ const press = (page, name) => page.getByRole("button", {name, exact: true}).clic
         page.evaluate(() => document.querySelector(".m-three-view").scrollIntoView({block: "start"}))
         return rest(page)
     },
-    rest = page => page.evaluate(() => new Promise(done => setTimeout(done, 900)))
+    rest = page => page.evaluate(() => new Promise(done => setTimeout(done, 900))),
+    /** The small map and the buttons under it, which a phone has behind its compass. */
+    tools = page => page.evaluate(() => document.querySelector(".m-three-compass[aria-expanded=false]")?.click())
 
-/** Each page: its address, whose it is, when it stands, what is done on it for each picture more, [[name, what]], and noPaper for one whose
- *  own print is another's. */
+/** Each page: its address, whose it is, when it stands, what is done on it for each picture more, [[name, what]], whole for all of it
+ *  below what is seen, isTall for one whose viewers draw only what is seen, and noPaper for one whose own print is another's. */
 const PAGES = {
     map: {
         path: "village/Map",
@@ -50,7 +54,34 @@ const PAGES = {
             page.waitFor(() => !!moqui.three?.village?.isFull && !!document.querySelector(".m-three-name[data-form=full]"))
             page.evaluate(() => moqui.three.village.setStill(true))
             rest(page)
-        }
+        },
+        more: [
+            ["prompt", page => page.evaluate(() => moqui.three.village.goTo("barn", {instant: true}))],
+            ["card", page => page.evaluate(() => moqui.three.village.look("swallow"))],
+            ["tools", tools],
+            ["paths", page => page.locator(".m-three-paths").click()],
+            [
+                "more",
+                page => (page.keyboard.press("Escape"), tools(page), page.locator(".m-three-bar > button:last-child").click())
+            ]
+        ]
+    },
+    room: {
+        path: "village/Town?room=proofyard",
+        noPaper: true,
+        ready: page => {
+            page.waitFor(
+                () => moqui.three?.village?.inside?.data.isRead && !!document.querySelector(".m-three-name[data-form=full]")
+            )
+            page.evaluate(() => moqui.three.village.setStill(true))
+            rest(page)
+        },
+        more: [
+            ["work", page => page.evaluate(() => moqui.three.village.look("work"))],
+            ["time", page => page.evaluate(() => moqui.three.village.look("time"))],
+            ["mark", page => page.evaluate(() => moqui.three.village.look("touchmark"))],
+            ["tools", page => (page.evaluate(() => moqui.three.village.look(null)), tools(page))]
+        ]
     },
     "town-shut": {
         path: "village/Town",
@@ -68,7 +99,7 @@ const PAGES = {
     counting: {path: "village/Room?house=counting", whole: true},
     proofyard: {path: "village/Room?house=proofyard", whole: true},
     settings: {path: "village/Settings", whole: true},
-    samples: {path: "village/Viewers", ready: view, whole: true},
+    samples: {path: "village/Viewers", ready: view, isTall: true},
     boxes: {path: "Warehouse/Locations/BoxTypes", user: WORKER, ready: view},
     racks: {
         path: "Warehouse/Locations/FacilityDetail/Locations?facilityId=ZIRET_WH",
@@ -100,14 +131,19 @@ const names = params.pages ? params.pages.split(",") : Object.keys(PAGES).filter
 feature("the page #name stands", {
     where: names.map(name => ({name})),
     when({name}) {
-        const {path, user = MANAGER, before, ready, more = [], whole} = PAGES[name],
-            page = browser.newPage({user, viewport: {width, height}, timeout: 60}),
+        const {path, user = MANAGER, before, ready, more = [], whole, isTall} = PAGES[name],
+            page = browser.newPage({
+                user,
+                viewport: {width, height: isTall ? 3500 + Math.round(8e5 / width) : height},
+                timeout: 60
+            }),
             shot = more => {
                 rest(page)
                 page.screenshot([name, more, light].filter(Boolean).join("-"), {fullPage: !!whole})
             }
         page.allowProblems(/userPhoto\?userId=|GPU stall|GL Driver/)
         if (user === WORKER) letIn()
+        if (params.locale) speak(user === WORKER ? WORKER_ID : MANAGER_ID, params.locale)
         page.goto("/qapps/village/Settings")
         page.evaluate(dark => moqui.webrootVue.setPreference("QUASAR_DARK", dark), String(light === "dark"))
         if (before && !ownPrint) before(page)
@@ -146,4 +182,9 @@ function letIn() {
         userId: WORKER_ID,
         fromDate: "2025-01-01 00:00:00"
     })
+}
+
+/** The locale of a user, whose texts, numbers and dates follow it. */
+function speak(userId, locale) {
+    asAdministrator("updateUserAccount", {userId, locale})
 }
