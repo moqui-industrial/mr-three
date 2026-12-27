@@ -4,7 +4,8 @@
 // Village.spec's, and what the stations read RoomSources.spec's.
 // Run: ./moq test mr-three --spec Rooms
 const {store, join, overdueAtHome} = ec.resource.script("component://mr-three/test/BasketsLib.js")
-const {countersOf} = ec.resource.script("component://mr-three/script/Room.js")
+const {countersOf} = ec.resource.script("component://mr-three/script/Room.js"),
+    {room} = ec.resource.script("component://mr-three/script/Town.js")
 const SITE = "ZIZI_SHOP"
 const layoutOf = house => JSON.parse(ec.resource.getLocationText(`component://mr-three/mod/millrace/world/${house}.json`, false))
 const ask = (username, path, parameters) => {
@@ -18,6 +19,19 @@ const ask = (username, path, parameters) => {
     }
 }
 const roomOf = (username, house) => ask(username, "Town/room", {house})
+/** What `ask` answers while the room of a house has a layout with these changes, which are nowhere but in the cache of the files. */
+const withLayout = (house, changes, ask) => {
+    const cache = ec.cache.getCache("mr-three.world"),
+        location = `component://mr-three/mod/millrace/world/${house}.json`,
+        {json} = room(house),
+        found = cache.get(location)
+    cache.put(location, {...found, json: {...json, ...changes}})
+    try {
+        return ask()
+    } finally {
+        cache.put(location, found)
+    }
+}
 /** Every text in a part of a layout that says what something is. */
 const saidIn = thing =>
     typeof thing === "string"
@@ -141,12 +155,23 @@ feature("the counters open the site the installation names once it is published,
             billing = disabled => store("mantle.public.PublicSiteApp", {siteId: SITE, appMountId: "billing", disabled})
         billing("Y")
         const without = ["counting", "proofyard"].map(house => at(house, SITE).length)
+        // and as a room says it, where one of its counters is Billing's, which that site has not, beside those it has. No layout there is has both
+        const counters = layoutOf("proofyard").counters.map(one => (one.id === "issues" ? {id: "issues", station: "issues", app: "Billing"} : one)), // prettier-ignore
+            asked = () => withConf("three@pass-site", SITE, () => JSON.parse(roomOf("finance.ar", "proofyard"))),
+            cards = withLayout("proofyard", {counters}, asked).stations.map(({id, card: {text, links}}) => [id, text, links.length]) // prettier-ignore
+        login("john.doe")
         billing("N")
-        return {closed, open, without}
+        return {closed, open, without, cards}
     },
-    then({closed, open, without}) {
+    then({closed, open, without, cards}) {
         assert.deepEqual(closed, [[], [], []])
         assert.deepEqual(without, [0, 4])
+        assert.deepEqual(cards, [
+            ["issues", "The counter is closed.", 0],
+            ["proof", "Two leaves side by side: what is, and what is proposed.", 1],
+            ["checks", "A tag for each check, on what is proposed. Open a merge request, then its Checks.", 1],
+            ["smithy", "The repositories anyone may read.", 1]
+        ])
         assert.deepEqual(open, [
             [["cashier", "My invoices", "https/billing/Invoices"]],
             [
