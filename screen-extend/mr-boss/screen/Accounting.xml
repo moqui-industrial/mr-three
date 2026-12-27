@@ -2,13 +2,13 @@
 <screen-extend>
     <shell-providers>
         <world-source name="accounting.door.bills" service="ironstone.three.DoorSources.get#AccountingBills" screen="Accounting/Payables/Bills" sequence="10"/>
-        <world-source name="accounting.room.receivables" service="ironstone.three.RoomSources.get#AccountingReceivables" screen="Accounting/Receivables/Collections" sequence="110"/>
-        <world-source name="accounting.room.aging" service="ironstone.three.RoomSources.get#AccountingAging" screen="Accounting/Reports/Aging" sequence="120"/>
-        <world-source name="accounting.room.bills" service="ironstone.three.RoomSources.get#AccountingBills" screen="Accounting/Payables/Bills" sequence="130"/>
-        <world-source name="accounting.room.bank" service="ironstone.three.RoomSources.get#AccountingBank" screen="Accounting/Banking/BankAccounts" sequence="140"/>
-        <world-source name="accounting.room.lines" service="ironstone.three.RoomSources.get#AccountingLines" screen="Accounting/Banking/UnmatchedTransactions" sequence="150"/>
-        <world-source name="accounting.room.entries" service="ironstone.three.RoomSources.get#AccountingEntries" screen="Accounting/GeneralLedger/JournalEntries" sequence="160"/>
-        <world-source name="accounting.room.batches" service="ironstone.three.RoomSources.get#AccountingBatches" screen="Accounting/GeneralLedger/JournalBatches" sequence="170"/>
-        <world-source name="accounting.room.close" service="ironstone.three.RoomSources.get#AccountingClose" screen="Accounting/PeriodClose/PeriodCloseDetail" sequence="180"/>
+        <world-source name="accounting.room.receivables" service="ironstone.three.rooms.accounting.get#Receivables" screen="Accounting/Receivables/Collections" sequence="110"/>
+        <world-source name="accounting.room.aging" service="ironstone.three.rooms.accounting.get#Aging" screen="Accounting/Reports/Aging" sequence="120"/>
+        <world-source name="accounting.room.bills" service="ironstone.three.rooms.accounting.get#Bills" screen="Accounting/Payables/Bills" sequence="130"/>
+        <world-source name="accounting.room.bank" service="ironstone.three.rooms.accounting.get#Bank" screen="Accounting/Banking/BankAccounts" sequence="140"/>
+        <world-source name="accounting.room.lines" service="ironstone.three.rooms.accounting.get#Lines" screen="Accounting/Banking/UnmatchedTransactions" sequence="150"/>
+        <world-source name="accounting.room.entries" service="ironstone.three.rooms.accounting.get#Entries" screen="Accounting/GeneralLedger/JournalEntries" sequence="160"/>
+        <world-source name="accounting.room.batches" service="ironstone.three.rooms.accounting.get#Batches" screen="Accounting/GeneralLedger/JournalBatches" sequence="170"/>
+        <world-source name="accounting.room.close" service="ironstone.three.rooms.accounting.get#Close" screen="Accounting/PeriodClose/PeriodCloseDetail" sequence="180"/>
     </shell-providers>
 </screen-extend>

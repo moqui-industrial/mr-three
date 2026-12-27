@@ -5,8 +5,8 @@
 const {sitePage} = ec.resource.script("component://mr-three/script/Room.js"),
     {layout, room} = ec.resource.script("component://mr-three/script/Town.js"),
     {kinds} = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js")
-/** The readings that stand at another page than the one that guards them: who has the one has the other too. */
-const ELSEWHERE = ["apDue", "arDue", "packing"]
+/** What the specs know of a room: test/rooms/<house>.js. */
+const known = house => ec.resource.script(`component://mr-three/test/rooms/${house}.js`)
 
 /** What a layout and its app say of each other, by house. */
 function compared({id, app}) {
@@ -14,6 +14,8 @@ function compared({id, app}) {
     if (!found) return []
     const {space, of, stations, decorations, counters} = found.json,
         read = kinds(app),
+        // these stand at another page than the one that guards them: who has the one has the other too
+        {elsewhere = []} = known(id),
         isThere = path => ec.screen.pathTarget("", `apps/${app}/${path}`) === "screen",
         isHeld = ({station, reading}) =>
             stations
@@ -25,10 +27,10 @@ function compared({id, app}) {
             house: [id, app],
             drawn: decorations.map(({reading, kind}) => `${reading} ${kind}`).sort(),
             readings: Object.entries(read).map(([key, {kind}]) => `${key} ${kind}`).sort(), // prettier-ignore
-            astray: decorations.filter(one => !ELSEWHERE.includes(one.reading) && !isHeld(one)).map(({reading}) => reading),
+            astray: decorations.filter(one => !elsewhere.includes(one.reading) && !isHeld(one)).map(({reading}) => reading),
             lost: [
                 ...stations.flatMap(({screens}) => screens).filter(path => !isThere(path)),
-                ...(counters || []).filter(counter => !sitePage(counter)).map(({id: counter}) => counter)
+                ...(counters || []).filter(counter => !sitePage(app, counter)).map(({id: counter}) => counter)
             ]
         }
     ]

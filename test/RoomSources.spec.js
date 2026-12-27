@@ -1,4 +1,4 @@
-// What the stations of a room read (get#SpaceState, RoomSources.js, Kept.js): the sentence of a reading in each of its states; a number
+// What the stations of a room read (get#SpaceState, RoomSources.js and the files of the apps in rooms/, Kept.js): the sentence of a reading in each of its states; a number
 // is the rows of the list it opens; an answer is kept for its seconds, and given as the last known while its source fails; a bay is
 // read only as a part; and nothing is said of what a person may not have. Every reading against the page it opens is the acceptance
 // spec RoomLists.
@@ -8,6 +8,7 @@ const VILLAGE = "component://mr-three/screen/village.xml",
     THREE = "component://mr-three/service/ironstone/three/",
     NO_BILLS = "THREE_NO_BILLS"
 const {sentenceOf, worded} = ec.resource.script("component://mr-three/script/Room.js"),
+    {layout, room} = ec.resource.script("component://mr-three/script/Town.js"),
     [kept, sources] = ["Kept", "RoomSources"].map(name => ec.resource.script(THREE + name + ".js"))
 const stateOf = asked => {
     const {readings, ...answer} = inside(VILLAGE, () => call("ironstone.three.SpaceServices.get#SpaceState", asked))
@@ -37,7 +38,9 @@ spec({
 
 feature("a reading is one sentence, true in each of its states", {
     when() {
-        const say = (key, reading) => sentenceOf({key, late: null, about: {}, ...reading}),
+        const APPS = {warehouse: ["receiving", "putaway"], projects: ["hoursWeek", "timer"]},
+            appOf = key => Object.keys(APPS).find(app => APPS[app].includes(key)) || "accounting",
+            say = (key, reading) => sentenceOf(appOf(key), {key, late: null, about: {}, ...reading}),
             asOf = new Date(Number(ec.l10n.parseTimestamp("2026-12-26 14:05", "yyyy-MM-dd HH:mm"))).toISOString()
         return {
             said: [
@@ -59,11 +62,13 @@ feature("a reading is one sentence, true in each of its states", {
                 say("closeChecks", {state: "zero", value: 0, of: 0}),
                 ...[-1, -27].map(value => say("periodEnd", {state: "ok", value, about: {period: "May"}}))
             ],
-            words: worded().sort(),
-            keys: Object.keys(sources.kinds()).sort()
+            // the app of each house that has a room
+            apps: layout().houses.flatMap(({id, app}) =>
+                room(id) ? [{app, words: worded(app).sort(), keys: Object.keys(sources.kinds(app)).sort()}] : []
+            )
         }
     },
-    then({said, words, keys}) {
+    then({said, apps}) {
         assert.deepEqual(said, [
             "No receipt is expected",
             "1 receipt is expected",
@@ -84,7 +89,8 @@ feature("a reading is one sentence, true in each of its states", {
             "May ended yesterday and is not closed",
             "May ended 27 days ago and is not closed"
         ])
-        assert.deepEqual(words, keys)
+        apps.length > 0
+        for (const {app, words, keys} of apps) assert.deepEqual([app, words], [app, keys])
     }
 })
 
@@ -240,15 +246,19 @@ feature(
                     Kept: {...kept, keyOf: () => null, read: (name, source, p, make) => make(source.find(p, {}), kept.now())},
                     DoorSources: {organizationOf: () => ({id: "ORG", name: "Org"})}
                 }
-                const {read} = runInContext(ec.resource.getLocationText(THREE + "RoomSources.js", false), {
-                    ec: {
-                        ...{user: ec.user, l10n: ec.l10n, factory: ec.factory},
-                        resource: {
-                            script: location =>
-                                scripts[location.split("/").pop().replace(".js", "")] || ec.resource.script(location)
+                const over = {
+                    ...{user: ec.user, l10n: ec.l10n, factory: ec.factory},
+                    resource: {
+                        getLocationReference: location => ec.resource.getLocationReference(location),
+                        script(location) {
+                            const known = scripts[location.split("/").pop().replace(".js", "")]
+                            if (known || !/RoomSources|RoomMakers|\/rooms\//.test(location))
+                                return known || ec.resource.script(location)
+                            return runInContext(ec.resource.getLocationText(location, false), {ec: over})
                         }
                     }
-                })
+                }
+                const {read} = over.resource.script(THREE + "RoomSources.js")
                 return read(name, {}).readings.map(({key, state, value}) => [key, state, value])
             }
             login("john.doe")

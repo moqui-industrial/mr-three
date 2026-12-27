@@ -19,27 +19,15 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/HouseRoom
 const town = ec.resource.script("component://mr-three/script/Town.js"),
     doors = ec.resource.script("component://mr-three/script/Doors.js"),
-    {cut} = ec.resource.script("component://mr-three/script/RoomCut.js")
+    {cut} = ec.resource.script("component://mr-three/script/RoomCut.js"),
+    {ofApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js"),
+    {say, number} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
 const L = text => (text ? ec.l10n.localize(text) : text)
-// a text with its places filled, translated as it is written
-const say = (text, values) => ec.resource.expand(text, "", values)
 
 // ----- The room -----
 
 /** The kinds of station that are no place of a section named by the layout: the index has them all. */
 const OPEN_KINDS = ["index", "counter"]
-
-/** The section a form for something new belongs to, where its page stands outside it. */
-const SECTION_OF = {
-    warehouseNewCount: "Counts",
-    accountingNewInvoice: "Receivables",
-    accountingNewBill: "Payables",
-    accountingNewPayment: "Payments",
-    accountingNewEntry: "GeneralLedger",
-    workItem: "WorkItems",
-    time: "Time",
-    project: "Projects"
-}
 
 /** The app's sections in the order of its menu, as books. A layout may name a page of a section too (Receiving/Putaway). */
 function booksOf(sri, app) {
@@ -62,14 +50,15 @@ function booksOf(sri, app) {
 
 /** The forms for something new that the app offers the person, each with the section it belongs to. */
 function slipsOf(sri, app) {
-    const provider = Array.from(sri.getShellProviders("quickCreate")?.apps || []).find(({name}) => String(name) === app)
+    const {sections} = ofApp(app),
+        provider = Array.from(sri.getShellProviders("quickCreate")?.apps || []).find(({name}) => String(name) === app)
     return Array.from(provider?.providers?.quickCreate || [], ({kind, label, url}) => {
         const [address, query] = String(url || "").split("?"),
             // under the apps root, whichever client the address is for
             path = address.replace(/^\/?[a-z]*apps\//, "")
         return {
             kind,
-            section: SECTION_OF[kind] || path.split("/")[1],
+            section: sections[kind] || path.split("/")[1],
             slip: {
                 label,
                 path,
@@ -81,17 +70,11 @@ function slipsOf(sri, app) {
     })
 }
 
-/** The pages of the public site that a counter opens, by its app there: which app of the site, and where in it. */
-const SITE_PAGES = {
-    Billing: {app: "billing", label: "My invoices", path: "/Invoices"},
-    "Smithy/Issues": {app: "smithy", label: "Search issues", path: "/-/search?kind=issue"},
-    "Smithy/MergeRequests": {app: "smithy", label: "Search merge requests", path: "/-/search?kind=mergeRequest"},
-    Smithy: {app: "smithy", label: "Open Smithy", path: ""}
-}
-const sitePage = ({app, path}) => SITE_PAGES[path ? `${app}/${path}` : app]
+/** The page of the public site that a counter of an app's room opens: which app of the site, and where in it. */
+const sitePage = (of, {app, path}) => ofApp(of).sitePages[path ? `${app}/${path}` : app]
 /** The counters of a room that lead somewhere: those of the site the installation names (three@pass-site), once it is published, whose app
  *  the site has. */
-function countersOf(counters, siteId = ec.factory.getConfValue("three@pass-site")) {
+function countersOf(of, counters, siteId = ec.factory.getConfValue("three@pass-site")) {
     if (!siteId || !counters?.length || !ec.resource.getLocationReference("component://mr-pass").exists) return []
     const artifacts = ec.artifactExecution,
         already = artifacts.authzLocked() || artifacts.disableAuthz()
@@ -100,31 +83,13 @@ function countersOf(counters, siteId = ec.factory.getConfValue("three@pass-site"
         if (site?.statusId !== "PsiPublished") return []
         const {pageUrl} = ec.resource.script("component://mr-mantle/service/mantle/public/PublicApps.js")
         return counters.flatMap(({id, station, app, path}) => {
-            const page = sitePage({app, path}),
+            const page = sitePage(of, {app, path}),
                 url = page && pageUrl(siteId, page.app, page.path)
             return url ? [{id, station, label: L(page.label), url}] : []
         })
     } finally {
         if (!already) artifacts.enableAuthz()
     }
-}
-
-/** What the card of a counter says where the installation has a site for it. */
-const COUNTERS = {
-    cashier: "Where customers ask for their invoices.",
-    issues: "Slips for what is broken or missing.",
-    proof: "Two leaves side by side: what is, and what is proposed.",
-    checks: "A tag for each check, on what is proposed. Open a merge request, then its Checks.",
-    smithy: "The repositories anyone may read."
-}
-/** What the card of a character says, and the pages of the app it knows. */
-const CHARACTERS = {
-    tallystick: {
-        text: "The notched stick by the sling, who keeps count of what is expected and what has come in.",
-        pages: ["Receiving", "Home"]
-    },
-    counterfoil: {text: "The little book on its green ribbon, who knows what a customer can do with an invoice."},
-    touchmark: {text: "The proof stamp on the anvil. A mark says that a check has passed; no mark says only that none has yet."}
 }
 
 /** The room of a house for the person, or null where there is none for them: a house without one, a garden, and a room that is all
@@ -152,7 +117,8 @@ function view(sri, house) {
         closed = isOpen
             ? bays.filter(id => !isBayOpen(id))
             : json.zones.filter(({access}) => access === "back").map(({id}) => id),
-        counters = countersOf(json.counters)
+        counters = countersOf(app, json.counters),
+        cards = ofApp(app)
     const layout = cut(json, {
         closed,
         plain: json.stations.filter(isEmpty).map(({id}) => id),
@@ -176,7 +142,7 @@ function view(sri, house) {
         }
         if (kind === "counter")
             station.card = {
-                text: L(here.length ? COUNTERS[id] : "The counter is closed."),
+                text: L(here.length ? cards.counters[id] : "The counter is closed."),
                 links: here.map(({label, url}) => ({label, url}))
             }
         return station
@@ -193,7 +159,7 @@ function view(sri, house) {
         index,
         counters,
         characters: layout.characters.map(({id, station, title: name}) => {
-            const {text, pages: known = []} = CHARACTERS[id] || {}
+            const {text, pages: known = []} = cards.characters[id] || {}
             return {
                 id,
                 station: station || null,
@@ -213,161 +179,35 @@ function view(sri, house) {
 
 // ----- What a reading says -----
 
-/** By key: its label, and the sentence for none, for one and for many. */
-const WORDS = {
-    receiving: ["Receipts", "No receipt is expected", "1 receipt is expected", "${count} receipts are expected"],
-    putaway: ["Putaway", "Nothing waits to be put away", "1 item waits to be put away", "${count} items wait to be put away"],
-    inspection: ["Inspections", "No open inspection", "1 open inspection", "${count} open inspections"],
-    quarantine: ["Quarantine", "Nothing is in quarantine", "1 item is in quarantine", "${count} items are in quarantine"],
-    onHold: ["On hold", "Nothing is on hold", "1 item is on hold", "${count} items are on hold"],
-    transfers: ["Transfers", "No open transfer", "1 open transfer", "${count} open transfers"],
-    counts: ["Counts", "No open count", "1 open count", "${count} open counts"],
-    picking: ["Picklists", "No open picklist", "1 open picklist", "${count} open picklists"],
-    backorder: [
-        "Short of stock",
-        "No order line is short of stock",
-        "1 order line is short of stock",
-        "${count} order lines are short of stock"
-    ],
-    packing: [
-        "Shipments to pack",
-        "No shipment waits to be packed",
-        "1 shipment waits to be packed",
-        "${count} shipments wait to be packed"
-    ],
-    shipping: [
-        "Shipments to send",
-        "No packed shipment waits to be sent",
-        "1 packed shipment waits to be sent",
-        "${count} packed shipments wait to be sent"
-    ],
-    returns: ["Returns", "No approved return", "1 approved return", "${count} approved returns"],
-    billsReview: ["Bills to approve", "No bill awaits approval", "1 bill awaits approval", "${count} bills await approval"],
-    billsHeld: ["Holds on bills", "No bill is on hold", "1 hold on bills", "${count} holds on bills"],
-    unmatched: ["Bank lines", "Every bank line is matched", "1 bank line is not matched", "${count} bank lines are not matched"],
-    unposted: [
-        "Journal entries",
-        "Every journal entry is posted",
-        "1 journal entry is not posted",
-        "${count} journal entries are not posted"
-    ],
-    batchesFailed: ["Journal batches", "No journal batch failed to post", "1 journal batch has entries that did not post", "${count} journal batches have entries that did not post"], // prettier-ignore
-    myOpen: ["My work items", "You have no open work item", "You have 1 open work item", "You have ${count} open work items"],
-    overdue: [
-        "Overdue work",
-        "None of your work items is overdue",
-        "1 of your work items is overdue",
-        "${count} of your work items are overdue"
-    ],
-    dueWeek: ["Due soon", "None of your work items is due in the next 7 days", "1 of your work items is due in the next 7 days", "${count} of your work items are due in the next 7 days"], // prettier-ignore
-    reviewsWaiting: ["Reviews", "No review waits for you", "1 review waits for you", "${count} reviews wait for you"],
-    timesheetsToApprove: [
-        "Timesheets",
-        "No week waits for your approval",
-        "1 week waits for your approval",
-        "${count} weeks wait for your approval"
-    ],
-    projectsAtRisk: ["Projects at risk", "No project you look after is at risk", "1 project you look after is at risk by its health or its numbers", "${count} projects you look after are at risk by their health or their numbers"], // prettier-ignore
-    milestonesSoon: ["Milestones", "No milestone of the projects you look after is due in the next 14 days", "1 milestone of the projects you look after is due in the next 14 days", "${count} milestones of the projects you look after are due in the next 14 days"] // prettier-ignore
-}
-const LAST_STATEMENTS = "The last statements of the bank accounts in ${currency} come to ${amount}"
-/** By key: its label, the sentence for a figure of nothing and that for another. Each is of the organization's own currency, and says so:
- *  what is in another is not in it. */
-const AMOUNTS = {
-    arOverdue: [
-        "Overdue from customers",
-        "Nothing in ${currency} is overdue from customers",
-        "${amount} is overdue from customers"
-    ],
-    arDue: ["Due from customers", "Customers owe nothing in ${currency}", "Customers owe ${amount}"],
-    apDue: ["Due to suppliers", "Nothing in ${currency} is owed to suppliers", "${amount} is owed to suppliers"],
-    // an account without a statement counts as nothing there, so this never says that an account is empty
-    bankBalance: ["Bank balance", LAST_STATEMENTS, LAST_STATEMENTS]
-}
-/** By key: what the others are called, and how they say what they found. */
-const OTHERS = {
-    racks: ["Racks", ({about}) => about.summary],
-    closeChecks: [
-        "Close checks",
-        ({value, of, about}) =>
-            !of
-                ? L("No month waits to be closed")
-                : [
-                      say("${value} of ${of} close checks of ${period} are clear", {value, of, period: about.period}),
-                      about.blocked &&
-                          say(about.blocked === 1 ? "1 blocks the close" : "${count} block the close", {count: about.blocked}),
-                      about.warning && say("${count} to review", {count: about.warning}),
-                      about.unavailable && say("${count} could not be run", {count: about.unavailable})
-                  ]
-                      .filter(Boolean)
-                      .join(", ")
-    ],
-    periodEnd: [
-        "Month to close",
-        ({value, about: {period}}) =>
-            // a month waits to be closed once it is over
-            say(
-                value === -1
-                    ? "${period} ended yesterday and is not closed"
-                    : "${period} ended ${count} days ago and is not closed",
-                {period, count: -value}
-            )
-    ],
-    hoursWeek: [
-        "Hours this week",
-        ({value, of}) =>
-            of
-                ? say("${value} of ${of} hours are logged this week", {value: number(value), of: number(of)})
-                : value
-                  ? say("${value} hours are logged this week", {value: number(value)})
-                  : L("No hours are logged this week")
-    ],
-    timer: [
-        "Timer",
-        ({state, value, about}) =>
-            state === "zero"
-                ? L("No timer is running")
-                : say("Your timer runs on ${title}: ${hours} h ${minutes} min so far", {
-                      title: about.title,
-                      hours: Math.floor(value / 60),
-                      minutes: Math.round(value % 60)
-                  })
-    ]
-}
-const number = value => ec.l10n.format(value, "#,##0.##")
-const labelOf = key => L((WORDS[key] || AMOUNTS[key] || OTHERS[key])[0])
+const labelOf = (app, key) => L(ofApp(app).words[key][0])
 
-/** What a reading says that was read, whenever that was. */
-function saidOf(reading) {
-    const {key, value, late, currencyUomId} = reading
-    if (OTHERS[key]) return OTHERS[key][1](reading)
-    if (AMOUNTS[key]) {
-        const [, none, some] = AMOUNTS[key]
-        return say(value ? some : none, {amount: ec.l10n.formatCurrency(value, currencyUomId), currency: currencyUomId})
-    }
-    const [, none, one, many] = WORDS[key],
-        said = !value ? L(none) : value === 1 ? L(one) : say(many, {count: number(value)})
-    if (!late) return said
-    return key === "putaway"
-        ? say("${said}, ${late} since before today", {said, late: number(late)})
-        : say("${said}, ${late} overdue", {said, late: number(late)})
+/** What a reading says that was read, whenever that was. A sentence is a function of the reading, or one for none, for one and for many,
+ *  or one for a figure of nothing and one for another. */
+function saidOf(app, reading) {
+    const {value, late, currencyUomId} = reading,
+        [, none, one, many, ofLate] = ofApp(app).words[reading.key]
+    if (typeof none === "function") return none(reading)
+    if (!many) return say(value ? one : none, {amount: ec.l10n.formatCurrency(value, currencyUomId), currency: currencyUomId})
+    const said = !value ? L(none) : value === 1 ? L(one) : say(many, {count: number(value)})
+    return late ? say(ofLate || "${said}, ${late} overdue", {said, late: number(late)}) : said
 }
 
-/** The one sentence of a reading, in the user's language: its card, its label, what is read aloud and the text twin all say it. */
-function sentenceOf(reading) {
+/** The one sentence of a reading of an app's room, in the user's language: its card, its label, what is read aloud and the text twin all
+ *  say it. */
+function sentenceOf(app, reading) {
     const {key, state, note, asOf} = reading,
-        label = labelOf(key)
+        label = labelOf(app, key)
     if (state === "failed") return say("${label}: Reading unavailable", {label})
     if (state === "withheld") return say("${label}: not shown to you", {label})
     if (state === "missing") return note ? `${label}: ${note}` : say("${label}: nothing to read", {label})
-    const said = saidOf(reading)
+    const said = saidOf(app, reading)
     return state === "stale" ? say("${said} (last known, ${time})", {said, time: timeOf(asOf)}) : said
 }
 const timeOf = asOf => ec.l10n.format(new Date(asOf), "HH:mm")
 
-const wordsOf = reading => ({
-    label: labelOf(reading.key),
-    text: sentenceOf(reading),
+const wordsOf = (app, reading) => ({
+    label: labelOf(app, reading.key),
+    text: sentenceOf(app, reading),
     rows: Array.from(reading.rows || [], row => ({...row, text: rowText(row)}))
 })
 
@@ -378,8 +218,8 @@ const scopeText = ({note, screen, ...scope}) => ({
     path: screen || null
 })
 
-/** The keys that have words, for what checks the sources. */
-const worded = () => [WORDS, AMOUNTS, OTHERS].flatMap(Object.keys)
+/** The keys of an app that have words, for what checks the sources. */
+const worded = app => Object.keys(ofApp(app).words)
 
 // ----- The room as text -----
 

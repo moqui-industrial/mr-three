@@ -152,7 +152,7 @@ function state({room, part, facilityId, organizationPartyId, anew}) {
         room,
         scope: scopeText(scope),
         asOf: readings.map(({asOf}) => asOf).filter(Boolean).sort()[0] || null, // prettier-ignore
-        readings: readings.map(({about, ...reading}) => ({...reading, ...wordsOf({about, ...reading})})),
+        readings: readings.map(({about, ...reading}) => ({...reading, ...wordsOf(house.app, {about, ...reading})})),
         // what a bay reads is read as someone goes in, and never again by itself
         refreshSeconds: part ? null : refreshSeconds
     }

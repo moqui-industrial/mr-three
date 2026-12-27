@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The sources of the receiving barn: what each reads is in warehouse.js beside this, and why each is a service in RoomSources.xml. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="Receiving" allow-remote="false" authz-action="view">
+        <description>The purchase receipts expected at the facility, and those overdue.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('warehouse.room.receiving', context))</script></actions>
+    </service>
+    <service verb="get" noun="Putaway" allow-remote="false" authz-action="view">
+        <description>The stock of the facility that waits to be put away, and what of it was received before today.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('warehouse.room.putaway', context))</script></actions>
+    </service>
+    <service verb="get" noun="Inspection" allow-remote="false" authz-action="view">
+        <description>The open inspections of the facility.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('warehouse.room.inspection', context))</script></actions>
+    </service>
+    <service verb="get" noun="Cage" allow-remote="false" authz-action="view">
+        <description>The assets of the facility in quarantine and on hold.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('warehouse.room.cage', context))</script></actions>
+    </service>
+    <service verb="get" noun="Racks" allow-remote="false" authz-action="view">
+        <description>How full each aisle of the facility is, as far as it can be measured.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('warehouse.room.racks', context))</script></actions>
+    </service>
+    <service verb="get" noun="Transfers" allow-remote="false" authz-action="view">
+        <description>The open transfers from and to the facility, and those overdue.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('warehouse.room.transfers', context))</script></actions>
+    </service>
+    <service verb="get" noun="Picking" allow-remote="false" authz-action="view">
+        <description>The open picklists of the facility, and those overdue.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('warehouse.room.picking', context))</script></actions>
+    </service>
+    <service verb="get" noun="Backorder" allow-remote="false" authz-action="view">
+        <description>The lines of approved orders the facility is short of stock for.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('warehouse.room.backorder', context))</script></actions>
+    </service>
+    <service verb="get" noun="Shipping" allow-remote="false" authz-action="view">
+        <description>The shipments of the facility that are picked and those that are packed, and those overdue.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('warehouse.room.shipping', context))</script></actions>
+    </service>
+    <service verb="get" noun="Returns" allow-remote="false" authz-action="view">
+        <description>The approved returns the facility is to receive or send.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('warehouse.room.returns', context))</script></actions>
+    </service>
+    <service verb="get" noun="Counts" allow-remote="false" authz-action="view">
+        <description>The open stock counts of the facility.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('warehouse.room.counts', context))</script></actions>
+    </service>
+</services>

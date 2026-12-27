@@ -214,10 +214,13 @@ pages it names are there.
 | --- | --- |
 | A station | An entry of `stations` in the layout. `screens` are sections of the app by their screen's name; the server gives their titles, and only those the user's own menu has. `create` lets it have the matching entries of the shell's quick create. A station none of whose sections a user has is plain furniture to them |
 | A piece of furniture | A function by the name of `build` in `js/pure/fittings-<trade>.mjs`, from the parts of `js/pure/fitting.mjs` |
-| What a station says | A reading in a source `<app>.room.<what>` of `service/ironstone/three/RoomSources.js`, named in the app's file in `screen-extend/mr-boss/`; its sentence for none, one and many in `script/Room.js`; and a decoration of the layout with its key as `reading`, at a station that holds the page it is read for: who has no section of a station does not find it. The acceptance spec `RoomLists` compares each number with its list |
+| What a station says | A reading in a source `<app>.room.<what>` of the app's own file `service/ironstone/three/rooms/<app>.js`, with its sentence for none, one and many beside it; its service in `rooms/<app>.xml`; its name in the app's file in `screen-extend/<component>/`; and a decoration of the layout with its key as `reading`, at a station that holds the page it is read for: who has no section of a station does not find it. The acceptance spec `RoomLists` compares each number with its list, for the people that `test/rooms/<house>.js` names |
 | A look for a reading | A look of its kind in `js/pure/looks.mjs` (`js/pure/looks-stack.mjs` for a `stack`), named by `look` in the layout. It draws the kind and the state and no number |
-| A counter | An entry of `counters` in the layout, and in `script/Room.js` its page in `SITE_PAGES` and the text of its station's card, by the station's id, in `COUNTERS`. The site is the setting `three@pass-site`, and the link is by https to that site's own host, which has to answer there |
-| A character | An entry of `characters` in the layout; its figure in `CAST` of `js/pure/cast.mjs`, by the entry's `build`; and in `script/Room.js` the text of its card and the sections it knows, by its id, in `CHARACTERS` |
+| A counter | An entry of `counters` in the layout, and in the app's file its page in `sitePages` and the text of its station's card, by the station's id, in `counters`. The site is the setting `three@pass-site`, and the link is by https to that site's own host, which has to answer there |
+| A character | An entry of `characters` in the layout; its figure in `CAST` of `js/pure/cast.mjs`, by the entry's `build`; and in the app's file the text of its card and the sections it knows, by its id, in `characters` |
+
+What such a file of an app holds is at the top of `service/ironstone/three/RoomSources.js`. An app is one of any component: its
+screen is extended where it is, as `screen-extend/tools/screen/System.xml` does.
 
 A reading is one of eight kinds and is in one of six states: `ok`, `zero`, `missing`, `withheld`, `stale` or `failed`. Its
 sentence is made once, on the server, and is the same on the card, in the live region and in the room as text. A `missing` one is

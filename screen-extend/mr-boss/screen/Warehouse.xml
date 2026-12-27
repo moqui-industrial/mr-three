@@ -8,16 +8,16 @@
         <world-source name="warehouse.door.picks" service="ironstone.three.DoorSources.get#WarehousePicks" screen="Warehouse/Picking/Picklists" sequence="10"/>
         <world-source name="warehouse.door.inspections" service="ironstone.three.DoorSources.get#WarehouseInspections" screen="Warehouse/Inspection/Inspections" sequence="20"/>
         <world-source name="warehouse.door.counts" service="ironstone.three.DoorSources.get#WarehouseCounts" screen="Warehouse/Counts/Counts" sequence="30"/>
-        <world-source name="warehouse.room.receiving" service="ironstone.three.RoomSources.get#WarehouseReceiving" screen="Warehouse/Receiving/Receipts" sequence="110"/>
-        <world-source name="warehouse.room.putaway" service="ironstone.three.RoomSources.get#WarehousePutaway" screen="Warehouse/Receiving/Putaway" sequence="120"/>
-        <world-source name="warehouse.room.inspection" service="ironstone.three.RoomSources.get#WarehouseInspection" screen="Warehouse/Inspection/Inspections" sequence="130"/>
-        <world-source name="warehouse.room.cage" service="ironstone.three.RoomSources.get#WarehouseCage" screen="Warehouse/Inventory/Assets" sequence="140"/>
-        <world-source name="warehouse.room.racks" service="ironstone.three.RoomSources.get#WarehouseRacks" screen="Warehouse/Locations/FacilityDetail/Locations" sequence="150"/>
-        <world-source name="warehouse.room.transfers" service="ironstone.three.RoomSources.get#WarehouseTransfers" screen="Warehouse/Transfers/Transfers" sequence="160"/>
-        <world-source name="warehouse.room.picking" service="ironstone.three.RoomSources.get#WarehousePicking" screen="Warehouse/Picking/Picklists" sequence="170"/>
-        <world-source name="warehouse.room.backorder" service="ironstone.three.RoomSources.get#WarehouseBackorder" screen="Warehouse/Picking/CreatePicklists" sequence="180"/>
-        <world-source name="warehouse.room.shipping" service="ironstone.three.RoomSources.get#WarehouseShipping" screen="Warehouse/Shipping/Shipments" sequence="190"/>
-        <world-source name="warehouse.room.returns" service="ironstone.three.RoomSources.get#WarehouseReturns" screen="Warehouse/Returns/Returns" sequence="200"/>
-        <world-source name="warehouse.room.counts" service="ironstone.three.RoomSources.get#WarehouseCounts" screen="Warehouse/Counts/Counts" sequence="210"/>
+        <world-source name="warehouse.room.receiving" service="ironstone.three.rooms.warehouse.get#Receiving" screen="Warehouse/Receiving/Receipts" sequence="110"/>
+        <world-source name="warehouse.room.putaway" service="ironstone.three.rooms.warehouse.get#Putaway" screen="Warehouse/Receiving/Putaway" sequence="120"/>
+        <world-source name="warehouse.room.inspection" service="ironstone.three.rooms.warehouse.get#Inspection" screen="Warehouse/Inspection/Inspections" sequence="130"/>
+        <world-source name="warehouse.room.cage" service="ironstone.three.rooms.warehouse.get#Cage" screen="Warehouse/Inventory/Assets" sequence="140"/>
+        <world-source name="warehouse.room.racks" service="ironstone.three.rooms.warehouse.get#Racks" screen="Warehouse/Locations/FacilityDetail/Locations" sequence="150"/>
+        <world-source name="warehouse.room.transfers" service="ironstone.three.rooms.warehouse.get#Transfers" screen="Warehouse/Transfers/Transfers" sequence="160"/>
+        <world-source name="warehouse.room.picking" service="ironstone.three.rooms.warehouse.get#Picking" screen="Warehouse/Picking/Picklists" sequence="170"/>
+        <world-source name="warehouse.room.backorder" service="ironstone.three.rooms.warehouse.get#Backorder" screen="Warehouse/Picking/CreatePicklists" sequence="180"/>
+        <world-source name="warehouse.room.shipping" service="ironstone.three.rooms.warehouse.get#Shipping" screen="Warehouse/Shipping/Shipments" sequence="190"/>
+        <world-source name="warehouse.room.returns" service="ironstone.three.rooms.warehouse.get#Returns" screen="Warehouse/Returns/Returns" sequence="200"/>
+        <world-source name="warehouse.room.counts" service="ironstone.three.rooms.warehouse.get#Counts" screen="Warehouse/Counts/Counts" sequence="210"/>
     </shell-providers>
 </screen-extend>

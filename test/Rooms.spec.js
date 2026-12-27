@@ -5,7 +5,7 @@
 // Run: ./moq test mr-three --spec Rooms
 const {store, join, overdueAtHome} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const {countersOf} = ec.resource.script("component://mr-three/script/Room.js"),
-    {room} = ec.resource.script("component://mr-three/script/Town.js")
+    {layout, room} = ec.resource.script("component://mr-three/script/Town.js")
 const SITE = "ZIZI_SHOP"
 const layoutOf = house => JSON.parse(ec.resource.getLocationText(`component://mr-three/mod/millrace/world/${house}.json`, false))
 const ask = (username, path, parameters) => {
@@ -18,6 +18,7 @@ const ask = (username, path, parameters) => {
         ec.message.clearErrors()
     }
 }
+const appOf = house => layout().houses.find(({id}) => id === house).app
 const roomOf = (username, house) => ask(username, "Town/room", {house})
 /** What `ask` answers while the room of a house has a layout with these changes, which are nowhere but in the cache of the files. */
 const withLayout = (house, changes, ask) => {
@@ -144,7 +145,7 @@ feature("without the app there is the front of a room, and plain shapes behind t
 feature("the counters open the site the installation names once it is published, and none that site has no app for", {
     when() {
         const at = (house, siteId) =>
-            countersOf(layoutOf(house).counters, siteId).map(({station, label, url}) => [
+            countersOf(appOf(house), layoutOf(house).counters, siteId).map(({station, label, url}) => [
                 station,
                 label,
                 url.replace(/:\/\/[^/]+/, "")
@@ -155,10 +156,11 @@ feature("the counters open the site the installation names once it is published,
             billing = disabled => store("mantle.public.PublicSiteApp", {siteId: SITE, appMountId: "billing", disabled})
         billing("Y")
         const without = ["counting", "proofyard"].map(house => at(house, SITE).length)
-        // and as a room says it, where one of its counters is Billing's, which that site has not, beside those it has. No layout there is has both
-        const counters = layoutOf("proofyard").counters.map(one => (one.id === "issues" ? {id: "issues", station: "issues", app: "Billing"} : one)), // prettier-ignore
-            asked = () => withConf("three@pass-site", SITE, () => JSON.parse(roomOf("finance.ar", "proofyard"))),
-            cards = withLayout("proofyard", {counters}, asked).stations.map(({id, card: {text, links}}) => [id, text, links.length]) // prettier-ignore
+        // and as a room says it: that of the site's Billing, which it has not, beside those it has
+        const asked = house => withConf("three@pass-site", SITE, () => JSON.parse(roomOf("finance.ar", house))),
+            cards = ["counting", "proofyard"].flatMap(house =>
+                asked(house).stations.flatMap(({id, card}) => (card ? [[id, card.text, card.links.length]] : []))
+            )
         login("john.doe")
         billing("N")
         return {closed, open, without, cards}
@@ -167,7 +169,8 @@ feature("the counters open the site the installation names once it is published,
         assert.deepEqual(closed, [[], [], []])
         assert.deepEqual(without, [0, 4])
         assert.deepEqual(cards, [
-            ["issues", "The counter is closed.", 0],
+            ["cashier", "The counter is closed.", 0],
+            ["issues", "Slips for what is broken or missing.", 1],
             ["proof", "Two leaves side by side: what is, and what is proposed.", 1],
             ["checks", "A tag for each check, on what is proposed. Open a merge request, then its Checks.", 1],
             ["smithy", "The repositories anyone may read.", 1]

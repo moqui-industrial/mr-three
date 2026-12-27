@@ -73,9 +73,14 @@ function theirFacility(facilityId) {
     return found ? {id: found.value, name: found.label} : null
 }
 
-// The person's organization in Accounting: the one asked for when it is theirs, else the active one, else their only one
-function organizationOf({organizationPartyId} = {}, {activeOrg, userOrgList} = {}) {
-    const shared = call("ironstone.accounting.AccessServices.get#SharedContext"),
+// The person's organization in Accounting, or in the app whose shared context is given: the one asked for when it is theirs, else the
+// active one, else their only one
+function organizationOf(
+    {organizationPartyId} = {},
+    {activeOrg, userOrgList} = {},
+    context = "ironstone.accounting.AccessServices.get#SharedContext"
+) {
+    const shared = call(context),
         ids = Array.from(shared.organizationPartyIds || []),
         chosen = shared.activeOrganizationPartyId || (ids.length === 1 ? ids[0] : null),
         id = organizationPartyId ? ids.find(each => each === organizationPartyId) : chosen
