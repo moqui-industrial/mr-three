@@ -33,7 +33,8 @@
 //                 room of its tag
 //   bay         a secured corner for one station more: {id, title, build, screens, ...}
 //   home        {title?, build?, on?}: the desk in the middle, with the app's Home
-//   motion      {station, build}: what moves by itself (pure/motions.mjs), at the back of that station
+//   motion      {station, build, at?}: what moves by itself (pure/motions.mjs), at the back of that station, or where `at` has it, as a
+//               layout says: for a large one, which needs an end of the station to itself
 //   character   {id, title, build, station}: in its place, one of pure/cast.mjs
 //   hangs, stands   what is on the walls and in the corners, where the trade's own do not do
 // The index cabinet and the settings cupboard stand at the right-hand wall of each room, with "settings": false for an app that has none.
@@ -348,7 +349,7 @@ export function furnish(house, group) {
         ],
         decorations,
         characters: [],
-        ...(motion ? {motion: {...motion, at: topOf(motion, "the motion")}} : {}),
+        ...(motion ? {motion: {...motion, at: motion.at || topOf(motion, "the motion")}} : {}),
         counters: (front?.counters || []).map(({id, ...counter}) => ({id, station: front.station.id, ...counter}))
     }
     if (character) {

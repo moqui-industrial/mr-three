@@ -215,6 +215,32 @@ export const MOTIONS = {
                 plate(mesh, 0.03, 0.006, ["brass", 5.4], {sides: 9})
             }) // prettier-ignore
         })
+    }),
+    /** A printer's hand press, as high as a person where it stands on a bench: the platen comes down on the sheet, with its bar. */
+    handpress: () => ({
+        act: "stamp",
+        top: 0.39,
+        still: meshOf(mesh => {
+            // the bed runs out to the front with the sheet on it
+            mesh.box(0, 0, 0.06, 0.78, 0.1, 0.72, ["oakDark", 5], low)
+            mesh.box(0, 0.1, 0.1, 0.52, 0.05, 0.6, ["iron", 6], low)
+            mesh.box(0, 0.15, 0.12, 0.42, 0.012, 0.5, ["paper", 6.6], low)
+            for (const line of [0, 1, 2])
+                mesh.box(0, 0.162, 0.26 + line * 0.045, 0.3 - line * 0.05, 0.004, 0.018, ["ink", 3], low)
+            for (const side of [-1, 1]) {
+                mesh.box(side * 0.32, 0.1, -0.12, 0.11, 0.86, 0.16, ["iron", 4.4], {skip: "bottom", chamfer: 0.02})
+                mesh.box(side * 0.32, 0.1, -0.12, 0.17, 0.08, 0.24, ["clothRed", 4.6], low)
+            }
+            mesh.box(0, 0.94, -0.12, 0.82, 0.13, 0.2, ["clothRed", 4.6], {chamfer: 0.03, faces: {top: ["clothRed", 6]}})
+            mesh.gable(0, 1.07, -0.12, 0.4, 0.12, 0.16, ["brass", 5.6])
+        }),
+        moving: meshOf(mesh => {
+            mesh.box(0, 0, 0, 0.48, 0.08, 0.38, ["iron", 6], {faces: {top: ["iron", 7]}})
+            mesh.cylinder(0, 0.08, -0.12, 0.06, 0.48, 9, ["brass", 5.6])
+            mesh.box(0, 0.22, -0.12, 0.17, 0.09, 0.17, ["iron", 5.4])
+            mesh.beam([0, 0.265, -0.12], [0.34, 0.3, 0.3], 0.045, 0.045, ["iron", 6.4])
+            mesh.beam([0.3, 0.296, 0.25], [0.42, 0.308, 0.4], 0.075, 0.075, ["oak", 6])
+        })
     })
 }
 export const isMotion = name => Object.hasOwn(MOTIONS, name)
