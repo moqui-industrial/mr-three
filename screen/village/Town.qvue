@@ -19,7 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
     out without a page is in js/pure/places.mjs, station.mjs and minimap.mjs; the styles are css/three-world.css, and three-map.css for
     what the map has too. -->
 <!-- hemp: mr-three:outline/TownWalk#sover -->
-<template><div class="m-page-fill"><div ref="frame" class="m-three-hud" :class="{ 'is-small': isSmall, 'is-touch': isTouch, 'is-ready': ready, 'is-inside': room, 'is-sheet': isSheet, 'is-led': tour }" :style="{ height: height + 'px', '--m-walk': walkHeight + 'px' }" @click="onPointed">
+<template><div class="m-page-fill"><div ref="frame" class="m-three-hud" :class="{ 'is-small': isSmall, 'is-touch': isTouch, 'is-ready': ready, 'is-inside': room, 'is-sheet': isSheet, 'is-led': tour }" :style="{ height: height + 'px', '--m-walk': walkHeight + 'px', '--m-said': saidHeight + 'px' }" @click="onPointed">
     <h1 ref="heading" class="m-visually-hidden" tabindex="-1">{{ room ? room.names.join(' · ') : title }}</h1>
     <div v-if="!ready" class="m-three-wait" data-three-controls>
         <template v-if="missing"><p role="alert">{{ refused ? t('The village is not open to you.') : t('The town did not open.') }}</p></template>
@@ -105,7 +105,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <button v-if="!tour" type="button" class="m-three-tours" aria-haspopup="dialog" :aria-expanded="walksShown ? 'true' : 'false'">
                     <q-icon name="sym_o_tour" size="1.15rem"></q-icon><span>{{ t('Guided walks') }}</span><q-icon class="m-three-go" name="sym_o_expand_more" size="1.2rem"></q-icon>
                     <q-menu v-model="walksShown" anchor="bottom right" self="top right" :offset="[0, 8]" class="m-three-switches" role="dialog" :aria-label="t('Guided walks')" @before-show="readWalks">
-                        <component :is="parts.walks.WalkList" :walks="walks" :left="village.tour.left" @start="startWalk"></component>
+                        <component :is="parts.walks.WalkList" :walks="walks" :is-failed="walksFailed" :left="village.tour.left" @start="startWalk" @again="readWalks"></component>
                     </q-menu>
                 </button>
             </section>
@@ -147,12 +147,12 @@ along with this software (see the LICENSE.md file). If not, see
         </div>
 
         <!-- what is of the person's own: where they work, their day, their way and their satchel. A card takes its place -->
-        <component v-if="hud === 'full' && !station" :is="parts.tracker.TownSide" :hud="own" :day="day" :way="tour ? null : way" :tracked="tracked" :href-of="hrefOf" :is-brief="isSmall || !!room" @go="goOwn" @track="track" @more="openDay" @unpin="pin" @open="(open) => { layer('side', open, () => { $refs.side && $refs.side.close(); }); }" ref="side"></component>
+        <component v-if="hud === 'full' && !station" :is="parts.tracker.TownSide" :hud="own" :is-stale="ownStale" :day="day" :way="tour ? null : way" :tracked="tracked" :href-of="hrefOf" :is-brief="isSmall || !!room" @go="goOwn" @track="track" @again="village.tracker.read(true)" @more="openDay" @unpin="pin" @open="(open) => { layer('side', open, () => { $refs.side && $refs.side.close(); }); }" ref="side"></component>
 
         <!-- hemp: mr-three:outline/TownWalk#eguid -->
         <component v-if="tour" :is="parts.walks.WalkStop" ref="tour" :stop="tour" :way="way" :href-of="hrefOf" :is-touch="isTouch" @next="village.tour.next()" @back="village.tour.back()" @leave="leaveWalk" @there="village.tour.go()" @in="village.tour.goIn()" @go="(event, href) => follow(event, href)"></component>
 
-        <component v-if="notice" :is="parts.acts.ActNotice" :notice="notice" data-three-controls data-three-cover @undo="village.acts.undo()" @close="village.acts.close()"></component>
+        <component v-if="notice" :is="parts.acts.ActNotice" ref="notice" :notice="notice" has-key data-three-controls data-three-cover @undo="(event) => act(null, '', event)" @close="village.acts.close()"></component>
 
         <!-- hemp: mr-three:outline/TownWalk#estat -->
         <section v-if="station" ref="card" class="m-three-station" data-three-controls data-three-cover tabindex="-1" aria-labelledby="TownStation">
@@ -177,7 +177,7 @@ along with this software (see the LICENSE.md file). If not, see
                     </li>
                 </ul>
                 <!-- hemp: mr-three:outline/TownWalk#eacte -->
-                <ul v-if="station.acts.length" class="m-three-acts"><li v-for="one in station.acts" :key="one.key"><button type="button" class="m-town-do" :disabled="!!busy" :aria-label="[one.title, one.note].filter(Boolean).join(': ')" @click="act(one, room.house)">{{ one.title }}</button><small v-if="one.note" aria-hidden="true">{{ one.note }}</small></li></ul>
+                <ul v-if="station.acts.length" class="m-three-acts"><li v-for="one in station.acts" :key="one.key"><button type="button" class="m-town-do" :aria-disabled="busy ? 'true' : undefined" :aria-label="[one.title, one.note].filter(Boolean).join(': ')" @click="act(one, room.house, $event)">{{ one.title }}</button><small v-if="one.note" aria-hidden="true">{{ one.note }}</small></li></ul>
                 <ul v-if="station.links.length" class="m-three-books"><li v-for="one in station.links" :key="one.href"><a :href="one.href" target="_blank" rel="noopener">{{ one.title }}<q-icon name="sym_o_open_in_new" size="1rem" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a></li></ul>
                 <template v-if="station.books.length"><h3>{{ t('Books') }}</h3>
                     <ul class="m-three-books"><li v-for="one in station.books" :key="one.href"><a :href="one.href" @click="follow($event, one.href)">{{ one.title }}</a></li></ul></template>
@@ -196,7 +196,7 @@ along with this software (see the LICENSE.md file). If not, see
             <p v-if="card.text">{{ card.text }}</p>
             <ul :class="{ 'is-long': card.isLong }"><li v-for="(link, at) in card.links" :key="at"><a v-if="link.isOut" :href="link.href" target="_blank" rel="noopener">{{ link.text }}<q-icon name="sym_o_open_in_new" size="1rem" class="q-ml-xs" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a>
                 <a v-else-if="link.href" :href="link.href" @click="follow($event, link.href, link.house)">{{ link.text }}<small v-if="saidOf(link)">{{ saidOf(link) }}</small></a>
-                <template v-if="link.act || (link.record && satchel)"><button v-if="link.act" type="button" class="m-town-do" :disabled="!!busy" :aria-label="link.act.title + ': ' + link.text" @click="act(link.act, link.actHouse)">{{ link.act.title }}</button>
+                <template v-if="link.act || (link.record && satchel)"><button v-if="link.act" type="button" class="m-town-do" :aria-disabled="busy ? 'true' : undefined" :aria-label="link.act.title + ': ' + link.text" @click="act(link.act, link.actHouse, $event)">{{ link.act.title }}</button>
                     <button v-if="link.record && satchel" type="button" class="m-three-lead" :aria-pressed="isPinned(link.record) ? 'true' : 'false'" :aria-label="(isPinned(link.record) ? t('Take out: {title}', { title: link.text }) : t('Put into the satchel: {title}', { title: link.text }))" :title="isPinned(link.record) ? t('Take out of the satchel') : t('Put into the satchel')" @click="pin(link.record)"><q-icon name="sym_o_backpack" size="1.2rem"></q-icon></button></template>
                 <span v-if="!link.isOut && !link.href && link.isPlain">{{ link.text }}<small v-if="saidOf(link)">{{ saidOf(link) }}</small></span>
                 <button v-if="!link.isOut && !link.href && !link.isPlain" type="button" @click="$root.openPalette()">{{ link.text }}</button></li>
@@ -245,8 +245,8 @@ along with this software (see the LICENSE.md file). If not, see
 <script>
 // how many of the nearest places the Tab key comes to; the others are in the directory
 const NEAREST = 10;
-// for how long the sentence of a walk's stop is left alone, in milliseconds
-const READ = 4000;
+// for how long what is said first is left alone, in milliseconds: at the least, and for each of its letters
+const READ = 4000, LETTER = 65;
 // the least width of the page, in pixels, in which the town is still looked at beside what lies over the rest of it
 const LEAST = 160;
 // what has the Enter key for itself while it has the focus
@@ -267,9 +267,9 @@ module.exports = {
             // what stands in the street, for the card of a thing there
             street: null,
             // what is of the person's own: get#HudState's answer, where they are led, the key of the line of their day that is tracked, the guided walk they are on and those there are
-            own: null, way: null, tracked: '', tour: null, walks: null, walksShown: false, walkHeight: 0,
-            // what came of the last act, and which one is under way
-            notice: null, busy: '',
+            own: null, ownStale: false, way: null, tracked: '', tour: null, walks: null, walksFailed: false, walksShown: false, walkHeight: 0,
+            // what came of the last act and how much room its line takes, and which one is under way
+            notice: null, saidHeight: 0, busy: '',
             hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null,
             // what is tried beside the numbers: whether one finger pans in place of turning, and whether there is a stick
             pans: false, hasStick: true };
@@ -390,7 +390,16 @@ module.exports = {
         named() { this.$nextTick(() => this.setNames()); },
         hasPaths(has) { if (!has) this.pathsShown = false; },
         own() { this.$nextTick(() => this.measure()); },
-        notice() { this.$nextTick(() => this.measure()); },
+        // what was done is said here, and what was refused is an alert itself
+        notice(notice) {
+            const { acts } = this.village || {};
+            if (notice && !notice.isRefused && acts && acts.heard !== notice) { acts.heard = notice; this.sayFirst(notice.text); }
+            this.holdFocus();
+            this.$nextTick(() => this.measure());
+        },
+        // a slip that was taken, or an offer that is no more, goes with its button
+        card(card, before) { if (card && before) this.holdFocus(); },
+        station(station, before) { if (station && before) this.holdFocus(); },
         tour(tour, before) {
             // each stop is said as it is come to by the buttons and the keys
             if (tour && (!before || before.id !== tour.id || before.number !== tour.number)) this.sayStop();
@@ -451,6 +460,11 @@ module.exports = {
     methods: {
         t(text, values) { return window.moqui.t(text, values); },
         say(text) { this.said = this.said === text ? text + '\u00a0' : text; },
+        // what is to be heard to its end before anything is said of the place
+        sayFirst(text) {
+            this.say(text);
+            this.heldUntil = performance.now() + Math.max(READ, text.length * LETTER);
+        },
         loadParts() {
             const base = window.moqui.three.base() + 'js/';
             return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map', 'pure/station', 'path-list', 'tracker', 'walks', 'acts', 'pure/street-words'].map((name) => import(base + name + '.mjs')))
@@ -567,6 +581,7 @@ module.exports = {
         readOwn() {
             const { tracker, way, tour, acts } = this.village;
             this.own = tracker.hud && Vue.markRaw(tracker.hud);
+            this.ownStale = tracker.stale;
             this.notice = acts.notice && Vue.markRaw(acts.notice);
             this.busy = acts.busy;
             this.tracked = (way.tracked && way.tracked.key) || '';
@@ -768,21 +783,30 @@ module.exports = {
             if (frame && on && on !== frame && frame.contains(on) && !on.closest('.m-three-told, .m-three-station' + (all ? '' : ', [aria-haspopup]'))) on.blur();
         },
         onPointed(event) { if (event.detail) this.letGo(); },
-        // where the person is and what waits there, once they stand
+        // where the person is and what waits there, once they stand and what was said first has been heard
         announce() {
             if (!this.village || this.village.state.moving) return;
+            const held = this.heldUntil - performance.now(), { tour } = this;
+            if (held > 0) {
+                clearTimeout(this.saying);
+                this.saying = setTimeout(() => this.announce(), held);
+                return;
+            }
             if (this.room) {
-                // said again as what is read here changes
-                const text = this.parts.station.saidIn(this.room, this.state, this.room.names, this.t);
-                if (text !== this.told) this.say(this.told = text);
+                // said again as what is read here changes. The stop of a walk has said where it is, so its house has nothing to add, and the
+                // station that was named with it only what waits there
+                const { state: { station } } = this, text = this.parts.station.saidIn(this.room, this.state, this.room.names, this.t),
+                    isTold = tour && tour.at === this.room.house && (!station || (station === this.stationSaid && text === tour.station + '.'));
+                if (text !== this.told && !isTold) this.say(text);
+                this.told = text;
                 return;
             }
             const { house } = this.state, place = house && this.named.find((one) => one.id === house), last = this.line[this.line.length - 1], around = this.line[1], { action } = this.village.state;
             const closed = !place && action && action.kind === 'closed' ? action.label : '', key = house || last.texts[0] + closed;
             if (key === this.told) return;
             this.told = key;
-            // the stop of a walk was told as they set out: the door they leave does not talk over it, nor the one they are at a moment later
-            if (this.tour && Date.now() - this.stopSaid < READ) return;
+            // the stop of a walk was told as they set out, whenever they come to its door
+            if (tour && (tour.at === house || (this.village.way.told || {}).isHere)) return;
             if (place) this.say([[place.spokenName, ...this.stopsSaid(place)].join(', '), place.door === 'shuttered' ? this.t('Not open to you') : place.mark && this.parts.basket.waitsText(place.mark), place.room && place.door === 'shuttered' && this.t('Its front is open to you')].filter(Boolean).join('. ') + '.');
             else this.say([[last.texts[0], around && around !== last ? around.texts[0] : ''].filter(Boolean).join(', '), closed].filter(Boolean).join('. ') + '.');
         },
@@ -805,7 +829,7 @@ module.exports = {
                 { keys: 'n', action: 'nextStop', label: this.t('Guided walk: the next stop'), when: () => !!this.tour, run: () => (this.tour.isLast ? this.leaveWalk() : village.tour.next()) },
                 { keys: 'b', action: 'lastStop', label: this.t('Guided walk: the stop before'), when: () => !!this.tour && !this.tour.isFirst, run: () => village.tour.back() },
                 { keys: 't', action: 'tryStop', label: this.t('Guided walk: try it'), when: () => !!this.tour && !!this.tour.try, run: () => this.open(this.tour.try) },
-                { keys: 'z', action: 'undoAct', label: this.t('Undo what was just done'), when: () => !!this.notice && !!this.notice.undo, run: () => void village.acts.undo() },
+                { keys: 'z', action: 'undoAct', label: this.t('Undo what was just done'), when: () => !!this.notice && !!this.notice.undo, run: (event) => void this.act(null, '', event) },
                 ...[1, 2, 3, 4, 5].map((at) => ({ keys: String(at), action: 'satchel' + at, label: at === 1 ? this.t('Open a record of your satchel: 1 to 5') : undefined, when: () => !!(this.satchel && this.satchel[at - 1]), run: () => this.open(this.satchel[at - 1]) }))
             ]);
         },
@@ -836,17 +860,36 @@ module.exports = {
             if (isRefused) this.village.acts.tell({ text, isRefused });
             else this.say(text);
         },
-        act(offer, house) { this.village.run(offer, house); },
+        // an act, or with none the way back from the last. Who does it by the keyboard goes on at Undo, where there is one
+        async act(offer, house, event) {
+            const isDone = await (offer ? this.village.run(offer, house) : this.village.acts.undo());
+            if (!isDone || !this.shown || !event || event.detail) return;
+            await this.$nextTick();
+            const undo = this.undoButton();
+            if (undo) undo.focus({ preventScroll: true });
+        },
+        undoButton() { const { notice } = this.$refs; return notice ? notice.$el.querySelector('.m-town-do') : null; },
+        // what had the focus in a card or in the line of what was done may be gone with the next answer: it goes on in what is left of them
+        holdFocus() {
+            const on = document.activeElement;
+            if (!on || !on.closest || !on.closest('.m-three-told, .m-three-station, .m-town-notice') || (this.village && this.village.steered)) return;
+            this.$nextTick(() => { if (this.shown && this.isNowhere()) (this.undoButton() || this.$refs.card || this.$refs.heading).focus({ preventScroll: true }); });
+        },
 
         // ---- the guided walks ----
 
-        async readWalks() { const { tour } = this.village; if (!tour.walks) await tour.load(); this.walks = Vue.markRaw(tour.walks || []); },
+        async readWalks() {
+            const { tour } = this.village;
+            if (!tour.walks) await tour.load();
+            Object.assign(this, { walks: tour.walks && Vue.markRaw(tour.walks), walksFailed: tour.isFailed });
+        },
         startWalk(event, walk, index) { this.walksShown = this.opened = false; this.village.tour.start(walk.id, index); },
-        leaveWalk() { this.village.tour.leave(); this.say(this.t('You left the walk')); if (this.isNowhere()) this.$refs.heading.focus({ preventScroll: true }); },
+        leaveWalk() { this.sayFirst(this.village.tour.leave() ? this.t('You finished the walk') : this.t('You left the walk')); if (this.isNowhere()) this.$refs.heading.focus({ preventScroll: true }); },
         sayStop() {
-            this.stopSaid = Date.now();
-            const { title, number, count, names, isShut, say, waits } = this.tour;
-            this.say([this.t('{walk}, stop {number} of {count}', { walk: title, number, count }), names.join(', '), isShut && this.t('Not open to you'), say, ...waits.map(({ text }) => text)].filter(Boolean).map((one) => (/[.!?]$/.test(one) ? one : one + '.')).join(' '));
+            const { title, number, count, names, station, stationId, shut, say, waits } = this.tour;
+            // from the street the station is not known yet, and is said as they come to it
+            this.stationSaid = stationId;
+            this.sayFirst([this.t('{walk}, stop {number} of {count}', { walk: title, number, count }), [...names, station].filter(Boolean).join(', '), shut, say, ...waits.map(({ text }) => text)].filter(Boolean).map((one) => (/[.!?]$/.test(one) ? one : one + '.')).join(' '));
         },
         // Esc closes what is open over the town, the last first
         layer(name, isOpen, close) {
@@ -987,6 +1030,9 @@ module.exports = {
             this.labels.measure([...covers]);
             const walk = this.$refs.tour && this.$refs.tour.$el;
             this.walkHeight = walk ? walk.offsetHeight : 0;
+            // what is under the line of what was done moves with it, and is measured where it then is
+            const { notice } = this.$refs, said = notice ? notice.$el.offsetHeight + 8 : 0;
+            if (said !== this.saidHeight) { this.saidHeight = said; this.$nextTick(() => this.measure()); }
             this.clear();
             this.place();
         },

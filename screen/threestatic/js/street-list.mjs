@@ -49,7 +49,7 @@ export const StreetList = {
                     <q-icon v-if="line.isFailed" name="sym_o_build" size="1.1rem"></q-icon>
                     <span class="m-town-lines"><span class="m-town-first">{{ line.text }}</span><span v-if="noteOf(line)" class="m-town-second">{{ noteOf(line) }}</span></span>
                 </component>
-                <button v-if="line.act" type="button" class="m-town-do" :disabled="!!busy" :aria-label="line.act.title + ': ' + line.text" @click="$emit('act', line)">{{ line.act.title }}</button>
+                <button v-if="line.act" type="button" class="m-town-do" :aria-disabled="busy ? 'true' : undefined" :aria-label="line.act.title + ': ' + line.text" @click="$emit('act', line, $event)">{{ line.act.title }}</button>
             </li>
             <li v-if="section.more" class="m-town-second">{{ t('and {count} more', { count: countText(section.more) }) }}</li>
         </ul>

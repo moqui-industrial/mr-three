@@ -74,6 +74,8 @@ At the left of the town stands what is your own. On a phone and in a room it is 
   record, or from a slip of the job board. It keeps no more than which record it is: its title is read as you may see it now, and one that
   you may not see any more is gone from it.
 
+What could not be read is told as that, with *Try again*; what was read before stays, with its time.
+
 The directory has the same as text, first on the page. There a record can be taken out of the satchel and not put in.
 
 ### Guided walks
@@ -83,8 +85,9 @@ round*, *Contributor's way*, *By the keyboard*, and one along each path of the b
 *Paths*, and in the directory, where a walk can be read as well as begun.
 
 At a stop stand its sentence, what waits there on the handcart, with its list, and *Try it*, the page of the app that is used there. *Go in*
-leads to the station in the room, where the house has one. *Next* and *Back* go on; the stop is also said to a screen reader. An app that is
-not open to you stays a stop, and says so. Close a walk to leave it: it is kept where you were, on every device, and goes on from there.
+leads to the station in the room, where the house has one. *Next* and *Back* go on; the stop is also said to a screen reader, and nothing is
+said of the place before its sentence has been heard. An app that is not open to you stays a stop, and says so, or that its front is open to
+you. Close a walk to leave it: it is kept where you were, on every device, and goes on from there.
 
 ### What you can do from here
 
@@ -96,8 +99,9 @@ A few things are done without the page of the app, each by a button and none by 
 | The time desk of the Proof yard | *Start the timer* on one of your own work items, or stop the one that runs | A start, for less than a minute |
 | The coat pegs of the Guild kitchen | *Clock in* or *Clock out*, whichever your time clock says is next. It asks first | None |
 
-What was done is told in a line with *Undo* while it can be taken back. Where the app refuses, the line has its words. What you may not do is
-not offered at a station. The buttons are on the room as text, beside the map and in the directory too.
+What was done is told in a line, which a screen reader hears too, with *Undo* while it can be taken back; who does it by the keyboard is at
+*Undo* then. Where the app refuses, the line has its words. What you may not do is not offered at a station. The buttons are on the room as
+text, beside the map and in the directory too.
 
 ### Closed houses and the works
 

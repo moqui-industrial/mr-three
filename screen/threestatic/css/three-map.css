@@ -144,14 +144,19 @@ button.m-town-tool { border:0; background:none; font:inherit; font-size:.875rem;
 /* beside the shell's own button for the layout */
 /* what can be done from here, and what came of it: the same on the map and in the town */
 .m-town-do { display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:4px 12px; border:1px solid var(--m-town-ink) !important; border-radius:8px; background:none; color:inherit; font:inherit; font-weight:600; line-height:1.25; text-decoration:none !important; cursor:pointer; }
-.m-town-do:hover:not(:disabled) { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
-.m-town-do.is-main { background:var(--m-town-ink); color:var(--m-town-paper) !important; } .m-town-do.is-main:hover:not(:disabled) { background:color-mix(in srgb, var(--m-town-ink) 84%, var(--m-town-paper)); }
-.m-town-do:disabled { opacity:.45; cursor:default; }
+.m-town-do:hover:not([aria-disabled=true]) { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
+.m-town-do.is-main { background:var(--m-town-ink); color:var(--m-town-paper) !important; } .m-town-do.is-main:hover:not([aria-disabled=true]) { background:color-mix(in srgb, var(--m-town-ink) 84%, var(--m-town-paper)); }
+.m-town-do[aria-disabled=true] { opacity:.45; cursor:default; }
+.m-town-unread { display:flex; align-items:center; gap:8px; padding:6px 8px; } .m-town-unread .m-town-do { flex:none; margin-left:auto; }
 .m-town-do:focus-visible { outline:3px solid var(--q-primary); outline-offset:2px; }
 .m-town-today li:has(> .m-town-do) { display:flex; align-items:center; gap:6px; } .m-town-today .m-town-do { flex:none; margin-right:8px; font-size:.84rem; }
 .m-town-notice { position:absolute; left:50%; top:12px; z-index:3; display:flex; align-items:center; gap:8px; width:max-content; max-width:min(30rem, calc(100% - 24px)); padding:6px 6px 6px 12px; transform:translateX(-50%); border:1px solid var(--m-town-line); border-left:4px solid #3f7d5c; border-radius:10px; background:var(--m-town-paper); line-height:1.35; box-shadow:0 4px 16px var(--m-town-shade); }
 .m-town-notice > span { flex:1 1 auto; min-width:0; }
 .m-town-notice > .q-icon { flex:none; } .m-town-notice.is-refused { border-left-color:#b3402a; }
+/* on the map beside its card, which has the lists it was done from; on a phone under it */
+.m-town-map > .m-town-notice { left:auto; right:64px; top:auto; bottom:12px; flex-wrap:wrap; justify-content:flex-end; max-width:min(30rem, calc(100% - 21.75rem - 88px)); transform:none; }
+.m-town-map > .m-town-notice > span { flex:1 1 7rem; }
+@container (max-width:40rem) { .m-town-map > .m-town-notice { left:8px; bottom:52px; width:auto; max-width:none; } }
 .m-town-part { margin:10px 8px 2px; font-size:.8rem; font-weight:600; line-height:1.4; letter-spacing:.02em; color:var(--m-town-soft); }
 .m-town-walks { margin:0; padding:0; list-style:none; } .m-town-walks a { color:inherit; text-decoration:none !important; }
 .m-town-stale { position:absolute; left:44px; bottom:12px; display:flex; align-items:center; gap:6px; max-width:calc(100% - 116px); padding:3px 6px 3px 10px; border:1px solid var(--m-town-line); border-radius:10px; background:var(--m-town-paper); font-size:.84rem; box-shadow:0 2px 8px var(--m-town-shade); }
@@ -185,5 +190,5 @@ button.m-town-tool { border:0; background:none; font:inherit; font-size:.875rem;
     .m-town-map .m-town-stop { background:var(--m-stop-edge) !important; }
     .m-town-map .m-town-stop::before { background:var(--m-stop) !important; }
     .m-town-map .m-town-wicker { background:currentColor !important; }
-    .m-town-card > .q-field, .m-town-matches, .m-town-tool, .m-town-in, .m-town-zoom, .m-town-stale .q-btn { display:none !important; }
+    .m-town-card > .q-field, .m-town-matches, .m-town-tool, .m-town-in, .m-town-zoom, .m-town-stale .q-btn, .m-town-notice, .m-town-unread { display:none !important; }
 }

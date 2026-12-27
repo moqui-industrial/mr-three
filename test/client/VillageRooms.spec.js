@@ -277,6 +277,10 @@ feature("a door leads into its room by the address and out again, and the street
             offered.push(plain(".m-three-act"))
             village.choices.door = "app"
             village.where(true)
+            // their own day and the walks did not come, which is told from having none
+            const {page} = root.$refs
+            await page.readWalks()
+            const unread = [plain(".m-three-side"), page.walks, page.walksFailed]
             // the street is in the middle of what the tray, or Assist where it is wider, leaves of the page, and of all of it where that is nothing
             const {state: assist} = moqui.assist,
                 tray = one("#m-tray"),
@@ -289,7 +293,7 @@ feature("a door leads into its room by the address and out again, and the street
             )
             tray.style.width = "400px"
             root.trayWidthShown = 400
-            return {offered, free}
+            return {offered, unread, free}
         })
         if (params.shots) page.screenshot("door")
         const there = page.evaluate(async () => {
@@ -415,6 +419,7 @@ feature("a door leads into its room by the address and out again, and the street
     },
     then({door, there, back, again}) {
         assert.deepEqual(door.offered, ["Enter Open Accounting Go in", "Go in: Counting house", "Enter Go in Open Accounting"])
+        assert.deepEqual(door.unread, ["What is due could not be read. Try again", null, true])
         assert.deepEqual(door.free, ["0,400", 400, "0,420", "0,0", "0,0"])
         assert.deepEqual(there, {
             door: ["Door: Front office, here", "Door: Staff room, here"],
@@ -533,6 +538,25 @@ feature(
                 return seen
             })
             if (params.shots) page.screenshot("card")
+            // on a tablet the line of what was done lies over nothing that is read or pressed
+            const covered = page.evaluate(async () => {
+                const {style} = one("#apps-root")
+                style.width = "768px"
+                window.dispatchEvent(new Event("resize"))
+                village.acts.tell({text: "Case 100004 is yours: Order of filters short by one box", undo: {act: "x"}})
+                await until(() => root.$refs.page.saidHeight)
+                await Vue.nextTick()
+                const wide = one(".m-three-hud").clientWidth
+                const {left, right, top, bottom} = one(".m-town-notice").getBoundingClientRect(),
+                    under = [".m-three-line", ".m-three-station", ".m-three-small", ".m-three-act"].filter(selector => {
+                        const box = one(selector)?.getBoundingClientRect()
+                        return box && box.left < right && left < box.right && box.top < bottom && top < box.bottom
+                    })
+                village.acts.close()
+                style.width = ""
+                window.dispatchEvent(new Event("resize"))
+                return [wide, under]
+            })
             const kept = page.evaluate(async () => {
                 const seen = {}
                 // Esc closes it, and the focus is at the station
@@ -659,14 +683,15 @@ feature(
                 village.look(null)
                 return seen
             })
-            return {card, kept, bay, ...words()}
+            return {card, covered, kept, bay, ...words()}
         },
-        then({card, kept, bay, marks, unchosen, said, known, things, close, spots}) {
+        then({card, covered, kept, bay, marks, unchosen, said, known, things, close, spots}) {
             // a name has the first count that waits, never a sum or an amount
             assert.deepEqual(marks, [[6, false, false], [2, false, false], [0, false, true], [2, false, false], [31, true, false], null]) // prettier-ignore
             assert.deepEqual(unchosen, {text: "Choose an organization", href: "/Accounting/Home"})
             said == "Payables desk. Choose an organization."
             known == null
+            assert.deepEqual(covered, [768, []])
             assert.deepEqual(things, ["2 bills are on hold.", "Approvals"])
             assert.deepEqual(close, [["door-close"], ["close", "door-close-back"]])
             // a name is over its own station, and over no other's dot nor the person
@@ -721,7 +746,8 @@ const own = () => ({
                 {key: "a", title: "Count aisle 3", note: "Overdue since Fri", late: true, icon: "", path: "Warehouse/Counts", parameters: {countId: "1"}, house: "barn"}, // prettier-ignore
                 {key: "b", title: "Bill 1001", note: "", late: false, icon: "", path: "Accounting/Payables/Bill", parameters: {}, house: "counting"} // prettier-ignore
             ],
-            counts: {overdue: 1, today: 2, more: 4}
+            counts: {overdue: 1, today: 2, more: 4},
+            asOf: "2026-12-26T10:15:00Z"
         },
         satchel: [{entity: "Case", id: "7", title: "A case", kind: "Request", icon: "", path: "Sales/Case", parameters: {id: "7"}, house: "bargain"}], // prettier-ignore
         refreshSeconds: 300
@@ -767,6 +793,18 @@ feature(
                 village.standing.hurry()
                 await until(() => (village.standing.street || {}).jobs)
                 seen.side = [plain(".m-three-side"), hrefs(".m-three-side a")]
+                // one that did not come leaves what was read before, with its time
+                answers.hud = 500
+                await village.tracker.read()
+                await Vue.nextTick()
+                seen.side.push(plain(".m-three-unread").replace(/\d+:\d+.[AP]M/, "TIME"))
+                // nor is a satchel that could not be read an empty one
+                answers.hud = {...others.hud, satchel: null, isSatchelUnread: true}
+                await village.tracker.read()
+                await Vue.nextTick()
+                seen.side.push(plain(".m-three-satchel"))
+                answers.hud = others.hud
+                await village.tracker.read()
                 // the way: said, drawn on the ground up to the door, and gone as they stand there
                 village.goTo("counting", {instant: true})
                 await calm()
@@ -809,23 +847,28 @@ feature(
                 village.look("job-board")
                 await until(() => one(".m-three-told .m-town-do"))
                 sent.length = asked.length = 0
+                one(".m-three-told .m-town-do").focus()
                 one(".m-three-told .m-town-do").click()
                 await until(() => one(".m-town-notice"))
                 // at once, before what is told is on the page
                 seen.anew = ["baskets", "street", "hud anew"].every(name => asked.includes(name))
                 seen.taken = [plain(".m-town-notice"), ...sent.splice(0)]
+                // by the keyboard: it is said, and they go on at the way back
+                await until(() => document.activeElement.innerText === "Undo")
+                seen.on = [told()]
                 answers["act bargain"] = {errors: "Someone else has it"}
                 press("z", document.body)
                 await until(() => /Someone/.test(plain(".m-town-notice")))
                 seen.refused = [plain(".m-town-notice"), one(".m-town-notice").getAttribute("role"), sent.splice(0)[0][1].act]
-                // one that asks first, answered by no: nothing is sent
+                // the way back is gone, and they are in the card
+                await until(() => document.activeElement === one(".m-three-told"))
+                // one that asks first, pressed twice and answered by no: asked once, and nothing is sent
                 const {dialog} = root.$q,
-                    answer = {onOk: () => answer, onCancel: say => (say(), answer)}
-                root.$q.dialog = ({title, message}) => ((seen.question = [title, message]), answer)
-                seen.asked = [
-                    await village.acts.run({act: "x", parameters: {}, title: "Clock in", confirm: "Now?"}, "barn"),
-                    sent.length
-                ]
+                    answer = {onOk: () => answer, onCancel: say => (setTimeout(say), answer)},
+                    clockIn = () => village.acts.run({act: "x", parameters: {}, title: "Clock in", confirm: "Now?"}, "barn")
+                seen.questions = []
+                root.$q.dialog = ({title, message}) => (seen.questions.push([title, message]), answer)
+                seen.asked = [...(await Promise.all([clockIn(), clockIn()])), sent.length, village.acts.busy]
                 root.$q.dialog = dialog
                 village.look(null)
 
@@ -835,13 +878,21 @@ feature(
                 await until(() => one(".m-three-walk"))
                 await until(() => /stop 1 of 3/.test(told()))
                 seen.walk = [location.search, plain(".m-three-walk"), told(), (village.stage.laid || []).map(({id, legs}) => id + legs.length).join()] // prettier-ignore
+                /** What is said once they stand there, while the stop's sentence is still heard or, isLate, when it has been. */
+                const saidNow = async isLate => {
+                    if (isLate) root.$refs.page.heldUntil = 0
+                    root.$refs.page.announce()
+                    await Vue.nextTick()
+                    return told()
+                }
+                await calm()
+                // who gets there late is not told the place of the stop once more
+                seen.held = [await saidNow(true)]
                 press("n", document.body)
                 await until(() => /stop 2 of 3/.test(told()))
                 await calm()
                 // there at once, and what is told of it is not talked over
-                root.$refs.page.announce()
-                await Vue.nextTick()
-                seen.walk.push(told())
+                seen.walk.push(await saidNow())
                 all(".m-three-walk .m-town-do")
                     .find(({innerText}) => /Go in/.test(innerText))
                     .click()
@@ -849,6 +900,23 @@ feature(
                 await calm()
                 await until(() => state.station === "payables")
                 seen.walk.push([state.space, state.station, one(".m-three-walk h2").innerText.split(" · ").pop()])
+                // nor in the room, where the station then says what waits at it
+                seen.held.push(await saidNow(), await saidNow(true))
+                const {page} = root.$refs,
+                    before = page.state
+                page.state = {...before, station: null}
+                seen.held.push(await saidNow(true))
+                // a station with nothing to read is named with its stop where they are there already, and else as they come to it
+                const {title} = page.room.view.stations.find(({id}) => id === "cashier")
+                Object.assign(page, {
+                    state: {...before, station: "cashier"},
+                    tour: {...page.tour, station: title, stationId: "cashier"}
+                })
+                page.sayStop()
+                seen.held.push(await saidNow(true))
+                Object.assign(page, {told: "", stationSaid: ""})
+                seen.held.push(await saidNow(true))
+                page.state = before
                 // out of the room and on, to a house that is not theirs
                 press("n", document.body)
                 await until(() => !village.inside)
@@ -860,6 +928,35 @@ feature(
                 one(".m-three-walk header button").click()
                 await until(() => !one(".m-three-walk"))
                 seen.left = [kept.join(), village.tour.left, !!village.stage.laid]
+                // back to the first stop by its button, which keeps the focus and does no more; and on to the end
+                const back = () => all(".m-three-walk .m-town-do").find(({innerText}) => innerText === "Back")
+                village.tour.start("round", 1)
+                await until(() => back())
+                back().focus()
+                for (const time of [1, 2]) {
+                    back().click()
+                    await until(() => /stop 1 of 3/.test(plain(".m-three-walk")))
+                }
+                seen.end = [document.activeElement === back(), back().getAttribute("aria-disabled")]
+                for (const time of [1, 2, 3]) {
+                    press("n", document.body)
+                    await Vue.nextTick()
+                }
+                await until(() => !one(".m-three-walk"))
+                seen.end.push(told(), village.tour.left)
+                // what is said of a door that is shut to them, before it and at a station that is there for them or is not
+                const {Tour} = await import(files + "js/walks.mjs"),
+                    {get} = Object.getOwnPropertyDescriptor(Tour.prototype, "told"),
+                    shutAt = (stop, stations) =>
+                        get.call({walk: {stops: [stop]}, stop, waits: [], village: {inside: stations && {house: "counting", view: {stations}}}}).shut // prettier-ignore
+                const cashier = {at: "counting", door: "shuttered", room: "front", station: "cashier"}
+                seen.shuts = [
+                    shutAt({...cashier, room: null}),
+                    shutAt(cashier),
+                    shutAt(cashier, [{id: "cashier", title: "Cashier"}]),
+                    shutAt({...cashier, door: "open"}, []),
+                    shutAt({...cashier, door: "open"})
+                ]
 
                 // the sounds: each is heard, none is before they are asked for
                 const {CUES, Sounds, play} = await import(files + "js/sounds.mjs"),
@@ -891,10 +988,31 @@ feature(
             }, JSON.stringify(own()))
         },
         then(seen) {
-            const {side, way, there, opened, anew, taken, refused, question, asked, walk, shut, left, silent, cues} = seen
+            const {
+                side,
+                way,
+                there,
+                opened,
+                anew,
+                taken,
+                on,
+                refused,
+                questions,
+                asked,
+                walk,
+                held,
+                shut,
+                left,
+                end,
+                shuts,
+                silent,
+                cues
+            } = seen
             assert.deepEqual(side, [
                 "Ziret & Co. North barn Your day 1 overdue, 2 due today More Count aisle 3 Overdue since Fri Bill 1001 Satchel 1 A case Request",
-                ["Warehouse/Home", "Warehouse/Counts?countId=1", "Accounting/Payables/Bill", "Sales/Case?id=7"]
+                ["Warehouse/Home", "Warehouse/Counts?countId=1", "Accounting/Payables/Bill", "Sales/Case?id=7"],
+                "What is due is as of TIME. Try again",
+                "Satchel What is in it could not be read."
             ])
             assert.deepEqual(way, ["Count aisle 3 Receiving barn · 25 metres, to the right Go there", true, true, true, true])
             assert.deepEqual(there, ["Count aisle 3 Receiving barn · here", false])
@@ -906,13 +1024,14 @@ feature(
             ])
             anew == true
             assert.deepEqual(refused, ["Someone else has it", "alert", "sales.act.back"])
-            assert.deepEqual(
-                [question, asked],
-                [
-                    ["Clock in", "Now?"],
-                    [false, 0]
-                ]
-            )
+            assert.deepEqual(on, ["It is yours"])
+            assert.deepEqual(questions, [["Clock in", "Now?"]])
+            assert.deepEqual(asked, [false, false, 0, ""])
+            const [, , first, , second] = walk
+            assert.deepEqual(held, [first, second, "Payables desk. 6 bills wait for approval. 2 bills are on hold. What is due could not be read.", held[2],
+                "Round, stop 2 of 3. Counting house, Accounting, Cashier's slope. Bills are paid here.", "Cashier's slope."]) // prettier-ignore
+            assert.deepEqual(end, [true, "true", "You finished the walk", null])
+            assert.deepEqual(shuts, ["Not open to you", "Its front is open to you", "", "Not open to you", ""])
             assert.deepEqual(walk.filter((_, at) => at !== 1), [
             "",
             "Round, stop 1 of 3. Receiving barn, Warehouse. Goods come in here.",

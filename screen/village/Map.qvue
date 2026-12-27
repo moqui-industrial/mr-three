@@ -63,7 +63,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <component v-if="offered.length" :is="pathParts.PathList" :paths="offered" :chosen="chosen" :laid="laidPaths" :lengths="lengths" :name-of="pathStopName" :dark="dark" @toggle="togglePath" @stop="toStop"></component>
                 <!-- hemp: mr-three:outline/TownWalk#eguid -->
                 <h2 class="m-town-part">{{ t('Guided walks') }}</h2>
-                <component :is="walkParts.WalkList" :walks="walks" :left="walkLeft" :href-of="walkHref" @start="(event, { id }) => go(event, walkHref(id))"></component>
+                <component :is="walkParts.WalkList" :walks="walks" :is-failed="walksFailed" :left="walkLeft" :href-of="walkHref" @start="(event, { id }) => go(event, walkHref(id))" @again="readWalks"></component>
             </div>
             <div v-if="streetShown" id="TownStreet" ref="street" class="m-town-panel" @keydown.esc.stop.prevent="openStreet(false, true)">
                 <component :is="streetList" :sections="sections" :href-of="hrefOf" :as-of="street.asOf" :stale="streetStale" :busy="busy" @go="(event, href) => go(event, href)" @act="act"></component>
@@ -132,7 +132,7 @@ along with this software (see the LICENSE.md file). If not, see
         </div>
 
         <!-- hemp: mr-three:outline/TownWalk#eacte -->
-        <component v-if="done" :is="actParts.ActNotice" :notice="done" @undo="acts.undo()" @close="acts.close()"></component>
+        <component v-if="done" ref="done" :is="actParts.ActNotice" :notice="done" @undo="(event) => act(null, event)" @close="acts.close()"></component>
         <div v-if="notice" class="m-town-stale" role="alert"><q-icon name="sym_o_info" size="1.2em"></q-icon><span>{{ notice }}</span>
             <q-btn flat round dense size="sm" icon="sym_o_close" :aria-label="t('Close')" @click="notice = ''"></q-btn></div>
         <div v-else-if="stale" class="m-town-stale"><q-icon name="sym_o_schedule" size="1.2em"></q-icon>
@@ -158,7 +158,7 @@ module.exports = {
             // what stands in the street, as text beside the map
             street: null, streetStale: false, streetOpen: false,
             // the guided walks, once they are looked at, and where one was left; what came of the last act, and which is under way
-            walks: null, walkLeft: null, done: null, busy: '',
+            walks: null, walksFailed: false, walkLeft: null, done: null, busy: '',
             // in pixels: the size of a stop's number, and the room round a house's middle for the number of what waits
             numberSize: 22, middle: 16 };
     },
@@ -323,7 +323,7 @@ module.exports = {
                 this.streetList = Vue.markRaw(StreetList);
                 this.walkParts = Vue.markRaw(walkParts);
                 this.actParts = Vue.markRaw(actParts);
-                if (!this.acts && this.shown) this.acts = Vue.markRaw(new actParts.Acts({ shell: this.$root, changed: () => { this.done = this.acts.notice; this.busy = this.acts.busy; }, stale: () => { this.answers.hurry(); this.streetReader.hurry(); } }));
+                if (!this.acts && this.shown) this.acts = Vue.markRaw(new actParts.Acts({ shell: this.$root, changed: () => this.heardActs(), stale: () => { this.answers.hurry(); this.streetReader.hurry(); } }));
                 if (!this.answers && this.shown) this.answers = new TownData({ shell: this.$root, base: this.base, changed: (what, news) => this.answered(what, news) });
                 if (!this.streetReader && this.shown) { this.streetReader = new StreetData({ shell: this.$root, base: this.base, changed: () => this.showStreet() }); this.showStreet(); }
             });
@@ -356,6 +356,7 @@ module.exports = {
         },
         showStreet() {
             const { street, stale } = this.streetReader;
+            this.holdFocus();
             Object.assign(this, { street: street && Vue.markRaw(street), streetStale: stale });
             if (this.streetOpen) this.$nextTick(() => this.settle());
         },
@@ -382,12 +383,39 @@ module.exports = {
         // the room behind the door, in the town in 3D
         roomOf({ id }) { return this.siblingOf('Town') + '?room=' + encodeURIComponent(id); },
         // the house whose act it is comes with the line's page
-        act(line) { return this.acts.run(line.act, this.words.houseOf(line, this.plan.houses)); },
+        // a line's act, or with none the way back from the last. Who does it by the keyboard goes on at Undo, where there is one
+        async act(line, event) {
+            const isDone = await (line ? this.acts.run(line.act, this.words.houseOf(line, this.plan.houses)) : this.acts.undo());
+            if (!isDone || !this.shown || !event || event.detail) return;
+            await this.$nextTick();
+            const undo = this.undoButton();
+            if (undo) undo.focus({ preventScroll: true });
+        },
+        undoButton() { const { done } = this.$refs; return done ? done.$el.querySelector('.m-town-do') : null; },
+        heardActs() {
+            const { notice, busy } = this.acts;
+            this.busy = busy;
+            if (this.done === notice) return;
+            this.done = notice && Vue.markRaw(notice);
+            // what was done is said here, and what was refused is an alert itself
+            if (notice && !notice.isRefused && this.acts.heard !== notice) { this.acts.heard = notice; this.say(notice.text); }
+            this.holdFocus();
+        },
+        // the button that had the focus may be gone with what was done or with the next answer: it goes on at Undo, or at the button of the lists
+        holdFocus() {
+            const on = document.activeElement;
+            if (!on || !on.closest || !on.closest('.m-town-notice, #TownStreet')) return;
+            this.$nextTick(() => {
+                const at = document.activeElement, { streetButton, heading } = this.$refs;
+                if (this.shown && (!at || at === document.body)) (this.undoButton() || streetButton || heading).focus({ preventScroll: true });
+            });
+        },
         walkHref(id) { return this.siblingOf('Town') + '?walk=' + encodeURIComponent(id); },
         async readWalks() {
             this.walkLeft = this.walkParts.leftAt((this.town.choices || {}).tour);
             if (this.walks) return;
-            try { this.walks = Vue.markRaw(await this.walkParts.loadWalks(this.$root)); } catch (err) { console.info('The guided walks were not read', err && err.status); this.walks = []; }
+            try { this.walks = Vue.markRaw(await this.walkParts.loadWalks(this.$root)); } catch (err) { console.info('The guided walks were not read', err && err.status); }
+            this.walksFailed = !this.walks;
         },
         readBaskets() { return this.answers ? this.answers.read(true) : null; },
         sayChanges(news) {

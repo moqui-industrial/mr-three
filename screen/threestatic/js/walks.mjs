@@ -53,13 +53,16 @@ export class Tour {
             this.walks = await loadWalks(this.village.shell)
         } catch (err) {
             console.info("The guided walks were not read", err && err.status)
-            return false
         }
-        return true
+        this.isFailed = !this.walks
+        return !this.isFailed
     }
     /** Begin a walk, or go on with it at a stop. isAgain: they were on it as the page was loaded, so they are not sent anywhere. */
     async start(id, index = 0, isAgain = false) {
-        if (!this.walks && !(await this.load())) return false
+        if (!this.walks && !(await this.load())) {
+            if (!this.village.closed) this.village.acts.tell({text: t("The guided walks could not be read."), isRefused: true})
+            return false
+        }
         const walk = this.walks.find(one => one.id === id),
             {village} = this
         if (!walk || village.closed) return false
@@ -116,10 +119,10 @@ export class Tour {
         const {stop, village} = this
         if (stop && village.inside && village.inside.house === stop.at) village.way.go()
     }
-    /** Ends at its last stop, and before that it is left, to be taken up again there. */
+    /** Ends at its last stop, and before that it is left, to be taken up again there. Answers whether they came to the end. */
     leave() {
         const {village, walk, index, isLast} = this
-        if (!walk) return
+        if (!walk) return false
         this.left = isLast ? null : {id: walk.id, index}
         if (isLast) village.sounds.play("bell")
         this.walk = null
@@ -128,6 +131,7 @@ export class Tour {
         this.lay()
         village.way.look()
         village.tell("tour")
+        return isLast
     }
     /** The stop to go on from, for the user and not for the tab. */
     keep() {
@@ -162,15 +166,26 @@ export class Tour {
         if (!walk) return null
         const {inside} = village,
             isIn = !!inside && inside.house === stop.at,
-            station = isIn && stop.station && inside.view.stations.find(({id}) => id === stop.station)
+            station = isIn && stop.station && inside.view.stations.find(({id}) => id === stop.station),
+            // in the room it is the station alone that says whether it is theirs, whoever has the app
+            isAtStation = isIn && !!stop.station,
+            isClosed = stop.door === "shuttered" && !isAtStation
         return {
             id: walk.id,
             title: walk.title,
             number: index + 1,
             count: walk.stops.length,
+            at: stop.at,
             names: [stop.title, stop.appTitle].filter(Boolean),
             station: station ? station.title : "",
-            isShut: stop.door === "shuttered" || (isIn && !!stop.station && !station),
+            stationId: station ? station.id : "",
+            // what is to be said of a door that is not open to them, or of a station that is not there for them
+            shut:
+                (isAtStation && !station) || (isClosed && !stop.room)
+                    ? t("Not open to you")
+                    : isClosed
+                      ? t("Its front is open to you")
+                      : "",
             say: stop.say,
             waits: this.waits.map(({text, path, parameters}) => ({text, path, parameters})),
             try: stop.try,
@@ -204,11 +219,12 @@ export const WalkStop = {
         <h2 id="TownWalkStop">{{ stop.names.join(' · ') }}<small v-if="stop.station"> · {{ stop.station }}</small></h2>
         <q-btn flat round dense size="sm" icon="sym_o_close" :aria-label="t('Leave the walk')" @click="$emit('leave')"></q-btn></header>
     <p v-if="stop.say">{{ stop.say }}</p>
-    <p v-if="stop.isShut" class="m-three-soft">{{ t('Not open to you') }}</p>
+    <p v-if="stop.shut" class="m-three-soft">{{ stop.shut }}</p>
     <p v-for="(one, at) in stop.waits" :key="at" class="m-three-waits"><a v-if="one.path" :href="address(one)" @click="$emit('go', $event, address(one))">{{ one.text }}</a><span v-else>{{ one.text }}</span></p>
     <p v-if="way && !way.isHere" class="m-three-soft m-three-whither"><q-icon name="sym_o_navigation" size="1.2rem" :style="{ transform: 'rotate(' + way.turn + 'rad)' }"></q-icon>{{ way.words }}<button type="button" class="m-three-open" @click="$emit('there')">{{ t('Go there') }}</button></p>
     <footer>
-        <button type="button" class="m-town-do" :disabled="stop.isFirst" aria-keyshortcuts="B" @click="$emit('back')">{{ t('Back') }}</button>
+        <!-- not disabled, or the focus would be nowhere for who came back to the first stop by it -->
+        <button type="button" class="m-town-do" :aria-disabled="stop.isFirst ? 'true' : undefined" aria-keyshortcuts="B" @click="!stop.isFirst && $emit('back')">{{ t('Back') }}</button>
         <button v-if="stop.canGoIn" type="button" class="m-town-do" @click="$emit('in')">{{ t('Go in') }}</button>
         <a v-if="stop.try" class="m-town-do" :href="address(stop.try)" aria-keyshortcuts="T" @click="$emit('go', $event, address(stop.try))">{{ t('Try it: {page}', { page: stop.try.title }) }}</a>
         <button type="button" class="m-town-do is-main" aria-keyshortcuts="N" @click="stop.isLast ? $emit('leave') : $emit('next')">{{ stop.isLast ? t('Done') : t('Next') }}</button>
@@ -219,9 +235,15 @@ export const WalkStop = {
 /** The walks there are, each to begin, or to go on with where it was left. */
 export const WalkList = {
     name: "ThreeWalkList",
-    // walks: loadWalks; left: where one was left, or null; hrefOf(id) makes the address of a walk where the list stands beside the map
-    props: {walks: {type: Array, default: null}, left: {type: Object, default: null}, hrefOf: {type: Function, default: null}},
-    emits: ["start"],
+    // walks: loadWalks; isFailed, that they could not be read; left: where one was left, or null; hrefOf(id) makes the address of a walk where the
+    // list stands beside the map. again: they are to be asked for once more
+    props: {
+        walks: {type: Array, default: null},
+        isFailed: Boolean,
+        left: {type: Object, default: null},
+        hrefOf: {type: Function, default: null}
+    },
+    emits: ["start", "again"],
     methods: {
         t,
         isLeft({id}) {
@@ -235,7 +257,8 @@ export const WalkList = {
     },
     template: `
 <ul class="m-town-paths m-town-walks" :aria-label="t('Guided walks')">
-    <li v-if="!walks"><span class="m-town-second">{{ t('Reading the walks…') }}</span></li>
+    <li v-if="isFailed && !walks" class="m-town-unread"><span class="m-town-second" role="alert">{{ t('The guided walks could not be read.') }}</span> <button type="button" class="m-town-do" @click="$emit('again')">{{ t('Try again') }}</button></li>
+    <li v-else-if="!walks"><span class="m-town-second">{{ t('Reading the walks…') }}</span></li>
     <li v-for="walk in walks" :key="walk.id"><component :is="hrefOf ? 'a' : 'button'" :type="hrefOf ? undefined : 'button'" class="m-town-switch" :href="hrefOf ? hrefOf(walk.id) : undefined" :data-walk="walk.id" @click="$emit('start', $event, walk, isLeft(walk) ? left.index : 0)">
         <q-icon :name="isLeft(walk) ? 'sym_o_resume' : 'sym_o_tour'" size="1.35rem"></q-icon>
         <span class="m-town-lines"><span class="m-town-first">{{ walk.title }}</span><span class="m-town-second">{{ walk.about }} · {{ words(walk) }}</span></span></component></li>

@@ -52,8 +52,11 @@ export class HudData extends Reader {
     }
     missed(err) {
         console.info("What is due was not read", err && err.status)
-        this.stale = true
-        if (err && err.status === 403) this.show(null)
+        // the village is not theirs any more, which the town itself says
+        const isRefused = !!err && err.status === 403
+        this.stale = !isRefused
+        if (isRefused) this.show(null)
+        else this.changed()
     }
     get every() {
         return pauseOf(this.hud && this.hud.refreshSeconds)
@@ -109,6 +112,8 @@ export const TownSide = {
     props: {
         hud: {type: Object, default: null},
         day: {type: Object, default: () => ({})},
+        // the last time it was asked for it could not be read
+        isStale: Boolean,
         way: {type: Object, default: null},
         tracked: {type: String, default: ""},
         hrefOf: {type: Function, required: true},
@@ -116,8 +121,8 @@ export const TownSide = {
         isBrief: Boolean
     },
     // go: the click, the address and what is opened, for the page to follow; track, a line or null; more: the whole list; unpin, a record; open: whether
-    // the drawer is
-    emits: ["go", "track", "more", "unpin", "open"],
+    // the drawer is; again: it is to be asked for once more
+    emits: ["go", "track", "more", "unpin", "open", "again"],
     data: () => ({isOpen: false}),
     computed: {
         lines() {
@@ -151,7 +156,36 @@ export const TownSide = {
                   ? {icon: "sym_o_error", text: t("What is due could not be read.")}
                   : hud && hud.tracker
                     ? {icon: "sym_o_task_alt", text: this.words || t("Nothing is due today")}
-                    : {icon: "sym_o_backpack", text: t("Your work and your satchel")}
+                    : this.isUnread
+                      ? {icon: "sym_o_error", text: t("What is due could not be read.")}
+                      : {icon: "sym_o_backpack", text: t("Your work and your satchel")}
+        },
+        /** Nothing of it could be read, so there is no more to say than that. */
+        isUnread() {
+            return this.isStale && !this.hud
+        },
+        /** What is said over it where the last answer did not come: that, or how old it is. */
+        unread() {
+            const {isStale, hud} = this,
+                {asOf} = (hud && hud.tracker) || {}
+            if (!isStale) return ""
+            return asOf
+                ? t("What is due is as of {time}.", {
+                      time: window.moqui.l10n.formatZoned(asOf, {hour: "numeric", minute: "2-digit"})
+                  })
+                : t("What is due could not be read.")
+        },
+        /** Whether there is anything to show: an empty column is a line across the town. */
+        hasParts() {
+            const {unread, scopes, way, hasWork, pins, hud} = this
+            return !!(
+                unread ||
+                scopes.length ||
+                way ||
+                hasWork ||
+                pins.length ||
+                (hud && (hud.isSatchelUnread || (this.isBrief && hud.satchel)))
+            )
         },
         hasWork() {
             return !!(this.hud && this.hud.tracker)
@@ -187,7 +221,8 @@ export const TownSide = {
         <button type="button" class="m-three-open-side" :aria-expanded="isOpen ? 'true' : 'false'" aria-controls="TownSide" :aria-label="t('Your work and your satchel')" @click="isOpen = !isOpen">
             <q-icon :name="isOpen ? 'sym_o_close' : 'sym_o_backpack'" size="1.4rem"></q-icon><span v-if="pins.length && !isOpen" class="m-three-few" aria-hidden="true">{{ pins.length }}</span></button>
     </div>
-    <div v-if="!isBrief || isOpen" id="TownSide" class="m-three-parts" data-three-controls>
+    <div v-if="(!isBrief || isOpen) && hasParts" id="TownSide" class="m-three-parts" data-three-controls>
+        <p v-if="unread" class="m-three-unread"><q-icon name="sym_o_schedule" size="1.1rem"></q-icon><span>{{ unread }}</span><button type="button" class="m-three-all" @click="$emit('again')">{{ t('Try again') }}</button></p>
         <!-- hemp: mr-three:outline/TownWalk#escop -->
         <ul v-if="scopes.length" class="m-three-scopes" :aria-label="t('Where you work')"><li v-for="one in scopes" :key="one.icon">
             <component :is="one.path ? 'a' : 'span'" :href="address(one)" :aria-label="one.path ? one.label + '. ' + t('Choose another') : one.label" :title="one.path ? t('Choose another') : undefined" @click="one.path && go($event, one)">
@@ -210,13 +245,14 @@ export const TownSide = {
             <p v-else class="m-three-soft">{{ hud.tracker.isFailed ? t('What is due could not be read.') : t('Nothing is due today') }}</p>
         </section>
         <!-- hemp: mr-three:outline/TownWalk#esatc -->
-        <section v-if="hud && hud.satchel && (pins.length || isBrief)" class="m-three-satchel" aria-labelledby="TownSatchel">
+        <section v-if="hud && (hud.isSatchelUnread || pins.length || (isBrief && hud.satchel))" class="m-three-satchel" aria-labelledby="TownSatchel">
             <header><h2 id="TownSatchel">{{ t('Satchel') }}</h2></header>
             <ol v-if="pins.length"><li v-for="(pin, at) in pins" :key="pin.entity + pin.id">
                 <a class="m-three-item" :href="address(pin)" :aria-keyshortcuts="String(at + 1)" @click="go($event, pin)">
                     <span class="m-kbd" aria-hidden="true">{{ at + 1 }}</span><span>{{ pin.title }}<small v-if="pin.kind">{{ pin.kind }}</small></span></a>
                 <button type="button" class="m-three-lead" :aria-label="t('Take out: {title}', { title: pin.title })" :title="t('Take out of the satchel')" @click="$emit('unpin', pin)"><q-icon name="sym_o_close" size="1.1rem"></q-icon></button>
             </li></ol>
+            <p v-else-if="hud.isSatchelUnread" class="m-three-soft">{{ t('What is in it could not be read.') }}</p>
             <p v-else class="m-three-soft">{{ t('It is empty. Put a record in from its page over the town, or from a slip of the job board.') }}</p>
         </section>
     </div>

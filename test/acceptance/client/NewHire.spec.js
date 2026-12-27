@@ -136,9 +136,10 @@ feature(
                 if (isLast) break
             }
             page.waitFor(() => !document.querySelector(".m-three-walk"))
-            return {before, after, stops, opened, wrong}
+            const end = page.evaluate(() => document.querySelector(".m-three-hud > [role=status]").innerText)
+            return {end, before, after, stops, opened, wrong}
         },
-        then({before, after, stops, opened, wrong}) {
+        then({end, before, after, stops, opened, wrong}) {
             assert.deepEqual(before, ["All your organizations (2)", "No facility is chosen"])
             assert.deepEqual(after, [ORGANIZATION, FACILITY])
             // each stop is told in one breath: where, what is done there, and what waits
@@ -162,6 +163,7 @@ feature(
                 [undefined, "CustomerService/Cases/Cases"]
             ]) // prettier-ignore
             assert.deepEqual(wrong, [])
+            end == "You finished the walk"
             // a cart and a station had something to count
             assert.deepEqual(opened.filter(([, , , rows]) => rows > 0).map(([where]) => where), ["4 cart", "4 picking", "5 cart"]) // prettier-ignore
             assert.equal(opened.length, 6)
@@ -190,7 +192,9 @@ feature("one who may only read Customer Service is refused a case from the job b
             return [
                 notice.getAttribute("role"),
                 notice.querySelector(":scope > span").innerText,
-                !!notice.querySelector(".m-town-do")
+                !!notice.querySelector(".m-town-do"),
+                // the keyboard is where it was
+                document.activeElement.innerText.trim()
             ]
         })
         // read again, with the list still open
@@ -202,7 +206,7 @@ feature("one who may only read Customer Service is refused a case from the job b
     },
     then({before, told, after}) {
         assert.match(before, /^Unassigned cases: [1-9]/)
-        assert.deepEqual(told, ["alert", "You may look at Mending porch and change nothing there", false])
+        assert.deepEqual(told, ["alert", "You may look at Mending porch and change nothing there", false, "Take it"])
         after == before
     }
 })

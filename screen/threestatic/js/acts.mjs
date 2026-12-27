@@ -25,16 +25,22 @@ const GOOD = {"projects.act.discardTimer": 55}
 
 export class Acts {
     /** shell: the page's root component. changed() is called as `notice` or `busy` is another; stale(houses) with the houses that are to be
-     *  read anew. `notice` is {text, isRefused, undo} or null, and `busy` the key of the act that is under way, or "". */
+     *  read anew. `notice` is {text, isRefused, undo} or null, `heard` the last one that a page has said aloud, and `busy` the key of the act that is under way, or "". */
     constructor({shell, changed = () => {}, stale = () => {}}) {
-        Object.assign(this, {shell, changed, stale, notice: null, busy: ""})
+        Object.assign(this, {shell, changed, stale, notice: null, heard: null, busy: ""})
     }
-    /** offer: {act, parameters, title, confirm}, of the house it is done in. Resolves true once it is done. */
+    /** offer: {act, parameters, title, confirm}, of the house it is done in. Resolves true once it is done. One at a time, and it is under way from
+     *  the question on: whoever presses twice is asked once. */
     async run(offer, house) {
-        if (this.busy || (offer.confirm && !(await this.isMeant(offer)))) return false
+        if (this.busy) return false
         const {act, parameters} = offer
         this.busy = keyOf(offer)
         this.changed()
+        if (offer.confirm && !(await this.isMeant(offer))) {
+            this.busy = ""
+            this.changed()
+            return false
+        }
         let isDone = false
         try {
             const {json} = await window.moqui.request((this.shell.basePath || "/apps") + "/village/act", {
@@ -77,7 +83,13 @@ export class Acts {
         this.notice = notice
         this.toldAt = Date.now()
         const seconds = notice && notice.undo && GOOD[notice.undo.act]
-        if (seconds) this.timer = setTimeout(() => this.tell({...notice, undo: null}), seconds * 1000)
+        if (seconds)
+            this.timer = setTimeout(() => {
+                // the same words without the way back: nothing to be said again
+                const rest = {...notice, undo: null}
+                if (this.heard === notice) this.heard = rest
+                this.tell(rest)
+            }, seconds * 1000)
         this.changed()
     }
     close() {
@@ -103,18 +115,19 @@ function saidBy(err) {
     return text || t("That did not come through. Try again.")
 }
 
-/** What came of the last act, with Undo while it can be taken back. */
+/** What came of the last act, with Undo while it can be taken back. What was refused is an alert; what was done the page says in the live region it
+ *  has, as an element that comes with its words is often not read. */
 export const ActNotice = {
     name: "ThreeActNotice",
-    // notice: Acts.notice; undo and close are sent as they are asked for
-    props: {notice: {type: Object, required: true}},
+    // notice: Acts.notice; hasKey, whether the page takes it back by a key too; undo, with the click, and close are sent as they are asked for
+    props: {notice: {type: Object, required: true}, hasKey: Boolean},
     emits: ["undo", "close"],
     methods: {t},
     template: `
-<div class="m-town-notice" :class="{ 'is-refused': notice.isRefused }" :role="notice.isRefused ? 'alert' : 'status'">
+<div class="m-town-notice" :class="{ 'is-refused': notice.isRefused }" :role="notice.isRefused ? 'alert' : undefined">
     <q-icon :name="notice.isRefused ? 'sym_o_block' : 'sym_o_check_circle'" size="1.3em"></q-icon>
     <span>{{ notice.text }}</span>
-    <button v-if="notice.undo" type="button" class="m-town-do" aria-keyshortcuts="Z" @click="$emit('undo')">{{ t('Undo') }}</button>
+    <button v-if="notice.undo" type="button" class="m-town-do" :aria-keyshortcuts="hasKey ? 'Z' : undefined" @click="$emit('undo', $event)">{{ t('Undo') }}</button>
     <q-btn flat round dense size="sm" icon="sym_o_close" :aria-label="t('Close')" @click="$emit('close')"></q-btn>
 </div>`
 }
