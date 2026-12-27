@@ -12,10 +12,12 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // One drawn world on one canvas behind the page: the renderer, the light, the camera and its input, and a loop that draws only while
-// something moves. What it draws is a space, {id, stage, grid, entry, blocks, kept?, curve?, aim?}: the stage is what stands there, {group,
-// targets, update(seconds, {still}) → still moving, fade(ids), setLevel(level), setDark(dark), dispose()}; the blocks, {min, max, id?,
-// isOpen?}, are what the camera keeps out of or sees past. A space that is kept stays built while another is shown; one with a curve and
-// an aim is looked at in its own way (a room). Who moves in it are its actors, {update(seconds) → still moving}. It knows no town.
+// something moves, and rests where nobody does anything. What it draws is a space, {id, stage, grid, entry, blocks, kept?, curve?, aim?}: the
+// stage is what stands there, {group, targets, update(seconds, {still, lively}) → still moving, due?() → milliseconds until it looks
+// different by itself, fade(ids), setLevel(level), setDark(dark), dispose()}; the blocks, {min, max, id?, isOpen?}, are what the camera keeps
+// out of or sees past. A space that is kept stays built while another is shown; one with a curve and an aim is looked at in its own way (a
+// room). Who moves in it are its actors, {update(seconds, {lively}) → still moving}. It knows no town. `lively`, from 1 to 0, is how much of
+// the time is given to what moves by itself; what answers the person has all of it.
 import {THREE} from "./kit.mjs"
 import {CURVE, FIELD_OF_VIEW, Rig, clampDistance, ease, stepYaw} from "./pure/camera.mjs"
 import {paletteTexture} from "./material.mjs"
@@ -29,6 +31,9 @@ export const LEVELS = {
 const SKY = {day: ["#CFE0DD", "#F6EBD2"], dark: ["#2B3A46", "#3A4650"]}
 /** Where nobody moves and only the scenery does, this many milliseconds are between two frames. */
 const CALM = 32
+/** So many milliseconds after the person last did something the scenery comes to rest, and so many seconds it takes to stop, and to go on. */
+const REST = 20000,
+    SLOW = 2
 /** How long the picture goes, and comes back, when a place is changed at once. */
 const CUT = 130
 
@@ -76,6 +81,12 @@ export class World {
         // still: nothing moves by itself, and the view is changed at once. held: a page covers the world
         this.still = false
         this.held = false
+        // when the person last did something, how long after it the scenery rests, and how far it is from that by now: 1 as ever, 0 at rest.
+        // restless: it never does, for whoever reads what a frame takes
+        this.stirred = performance.now()
+        this.rest = REST
+        this.restless = false
+        this.lively = 1
         this.turns = 0
         this.frames = 0
         // the milliseconds between the last frames that followed each other
@@ -151,6 +162,9 @@ export class World {
         }
         this.space = space
         this.faded = ""
+        // whoever comes to a place sees it move
+        this.stirred = performance.now()
+        this.lively = 1
         this.rig.curve = (space && space.curve) || CURVE
         this.rig.person = null
         if (space) {
@@ -259,8 +273,20 @@ export class World {
 
     // ---- the loop: a frame is drawn only while something moves ----
 
+    /** One more frame. It shows what changed, and does not wake the scenery from its rest. */
     wake() {
         if (!this.request && !this.lost && this.scene) this.request = requestAnimationFrame(now => this.frame(now))
+    }
+    /** The person did something: the scenery goes on. */
+    stir() {
+        const {isAwake} = this
+        this.stirred = performance.now()
+        // nothing goes on behind a page, or in a still world
+        if ((!isAwake || this.lively < 1) && !this.still && !this.held) this.wake()
+    }
+    /** Whether what moves by itself may: the person did something a while ago at most, or what a frame takes is being measured. */
+    get isAwake() {
+        return !!this.measuring || this.restless || performance.now() - this.stirred < this.rest
     }
     frame(now) {
         this.request = 0
@@ -269,12 +295,19 @@ export class World {
             return
         }
         // a browser that rounds its clock gives two frames one time
-        const seconds = this.last ? Math.max(0.001, Math.min(0.1, (now - this.last) / 1000)) : 1 / 60
+        const seconds = this.last ? Math.max(0.001, Math.min(0.1, (now - this.last) / 1000)) : 1 / 60,
+            still = this.still || this.held
+        if (!still) this.lively = Math.max(0, Math.min(1, this.lively + (this.isAwake ? seconds : -seconds) / SLOW))
+        // gently, so that no part is seen to stop or to set off
+        const lively = this.lively * this.lively * (3 - 2 * this.lively)
         let moving = false
-        for (const actor of this.actors) moving = actor.update(seconds) || moving
+        for (const actor of this.actors) moving = actor.update(seconds, {lively}) || moving
+        // to walk is to do something
+        if (moving) this.stirred = performance.now()
         const turning = this.follow(seconds),
-            scenery = this.stage ? this.stage.update(seconds, {still: this.still || this.held}) : false
-        this.shadows(now, moving)
+            scenery = this.stage ? this.stage.update(seconds, {still, lively}) : false
+        // the last picture stays, so its shadows are those of what is in it
+        this.shadows(now, moving || !(turning || scenery || this.measuring))
         this.renderer.render(this.scene, this.camera)
         this.frames++
         // what the page does with a frame does not stop the next one
@@ -287,7 +320,9 @@ export class World {
         const again = turning || moving || scenery || !!this.measuring
         this.isCalm = scenery && !turning && !moving
         this.last = again ? now : 0
+        clearTimeout(this.timer)
         if (again) this.wake()
+        else if (!still && this.stage && this.stage.due) this.timer = setTimeout(() => this.wake(), this.stage.due())
     }
     /** The shadows go with the view: the map covers the 96 m around the person. They are drawn again when someone moves, and now and then
      *  for the scenery. */
@@ -447,10 +482,24 @@ export class World {
             this.onLost(false)
             this.wake()
         })
+        // anywhere on the page, and before whoever keeps an event to themselves
+        const stir = () => this.stir()
+        for (const name of ["pointerdown", "wheel", "keydown", "focus"]) on(window, name, stir, {capture: true, passive: true})
+        let spot = ""
+        on(
+            window,
+            "pointermove",
+            ({clientX, clientY}) => {
+                // some browsers tell of a pointer that lies still, as what is under it changes
+                if (spot !== (spot = clientX + " " + clientY)) stir()
+            },
+            {capture: true, passive: true}
+        )
         on(window, "resize", () => this.resize())
         on(document, "visibilitychange", () => {
             this.last = 0
             if (document.hidden) return
+            this.stirred = performance.now()
             // nothing was drawn meanwhile, which is not what a frame takes
             const {measuring} = this
             if (measuring) Object.assign(measuring, {times: [], last: 0, until: performance.now() + measuring.time})
@@ -508,6 +557,7 @@ export class World {
 
     dispose() {
         cancelAnimationFrame(this.request)
+        clearTimeout(this.timer)
         this.offs.forEach(off => off())
         this.show(null)
         for (const {stage} of this.kept.keys()) if (stage && stage.dispose) stage.dispose()

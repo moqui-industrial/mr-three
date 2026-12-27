@@ -322,7 +322,17 @@ feature(
                     const isStill = !stage.update(0.016, {still: true})
                     stage.perform()
                     let seconds = 0
+                    // it is played again after a while, unless nobody did anything meanwhile
+                    const {setTimeout} = window
+                    let again = null
+                    window.setTimeout = then => (again = then)
                     while (stage.update(0.1, {still: false}) && seconds < 20) seconds += 0.1
+                    const plays = [false, true].map(isAwake => {
+                        world.isAwake = isAwake
+                        again()
+                        return stage.motion.playing.size > 0
+                    })
+                    window.setTimeout = setTimeout
                     stage.setDark(true)
                     const lamps = () => stage.bulbs.filter(({visible}) => visible).length,
                         lit = lamps(),
@@ -334,7 +344,7 @@ feature(
                     count(stage)
                     const {length} = stage.group.children
                     stage.dispose()
-                    answers.push({trade: json.trade, faults, calls, triangles, bare, full: kinds(), wanted: {book: view.stations.flatMap(({books}) => books).length + 24, decoration: room.decorations.length - 1, counter: view.counters.length, character: room.characters.length}, sunk, blocks: blocks.map(({id}) => id), picks: [before > 0, faded, at() - before], isStill, seconds, lit: lit === json.lights.length, low, left: [alive, stage.owned.size, stage.group.children.length], had: length > 10, timer: stage.motion.comedy}) // prettier-ignore
+                    answers.push({trade: json.trade, faults, calls, triangles, bare, full: kinds(), wanted: {book: view.stations.flatMap(({books}) => books).length + 24, decoration: room.decorations.length - 1, counter: view.counters.length, character: room.characters.length}, sunk, blocks: blocks.map(({id}) => id), picks: [before > 0, faded, at() - before], isStill, seconds, plays, lit: lit === json.lights.length, low, left: [alive, stage.owned.size, stage.group.children.length], had: length > 10, timer: stage.motion.comedy}) // prettier-ignore
                 }
                 return {answers}
             })
@@ -353,6 +363,7 @@ feature(
                 picks,
                 isStill,
                 seconds,
+                plays,
                 lit,
                 low,
                 left,
@@ -369,6 +380,7 @@ feature(
                 assert.deepEqual(blocks, [])
                 assert.deepEqual(picks, [true, 0, 0])
                 assert.ok(isStill && seconds > 1 && seconds < 8, `${trade}: it moves for ${seconds} s`)
+                assert.deepEqual(plays, [false, true])
                 assert.ok(lit && had)
                 assert.deepEqual(low, [0, true])
                 assert.deepEqual(left, [0, 0, 0])

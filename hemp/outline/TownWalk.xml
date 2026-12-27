@@ -106,8 +106,9 @@ along with this software (see the LICENSE.md file). If not, see
         </element>
         <element id="eview" kind="button" label="Turn, Zoom, Still world, More">
             <interaction>a button for each; a drag, a pinch, the wheel and the keys do the same</interaction>
-            <response>the town is seen from there; or nothing in it moves by itself. More has how much lies over the town, the list
-                of the keys, the settings and the way out of the village</response>
+            <response>the town is seen from there; or nothing in it moves by itself, as also where the user did nothing for a while,
+                until they do something. More has how much lies over the town, the list of the keys, the settings and the way out of
+                the village</response>
             <link type="designs" ref="story/GoToWork#a7kqn"/>
             <link type="designs" ref="story/GoToWork#ahn1x"/>
         </element>

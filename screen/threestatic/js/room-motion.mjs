@@ -13,8 +13,8 @@
  */
 // What moves by itself in a room. Each room has one small comedy of its own: in the barn a corner of the sling catches, and it bobs before it
 // settles; at the cashier's desk Counterfoil hops to look over the edge and is held back by its ribbon; in the smithy Touchmark strikes a
-// slip and jumps. It plays when something changes or is picked and now and then between, and the drawing rests meanwhile: a room that nobody
-// touches costs nothing. In a still world all stand as they settle.
+// slip and jumps. It plays when something changes or is picked, and now and then between for as long as somebody does something; the drawing
+// rests meanwhile. In a still world all stand as they settle.
 
 /** The seconds between two plays, from and to. */
 const REST = [11, 19]
@@ -114,9 +114,9 @@ const ACTS = {
 }
 
 export class RoomMotion {
-    /** wake(): asks the world for a frame. */
-    constructor(wake) {
-        this.wake = wake
+    /** wake(): asks the world for a frame. isAwake(): whether anything may move by itself now. */
+    constructor(wake, isAwake) {
+        Object.assign(this, {wake, isAwake})
         this.playing = new Map() // by group: {act, time}
         this.comedy = null
         this.timer = 0
@@ -157,7 +157,8 @@ export class RoomMotion {
         this.timer = setTimeout(
             () => {
                 this.timer = 0
-                if (this.still || document.hidden) return
+                // the next frame, which comes as the person does something, sets it again
+                if (this.still || document.hidden || !this.isAwake()) return
                 this.comedy()
             },
             (from + (to - from) * Math.random()) * 1000

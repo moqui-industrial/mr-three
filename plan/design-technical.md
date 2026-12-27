@@ -149,6 +149,11 @@ loads the rest on demand.
   moves: at the screen's rate while the person or the camera does, about 30 a second for scenery alone, none in a still
   world, in a hidden tab, or while a page lies over it. The world then keeps its last frame, except in a venue, whose
   screens go on.
+- **Drawing at rest.** About 20 seconds after the last input (the pointer, a key, the focus, a walk) the scenery comes to rest:
+  the time it is given runs out over two seconds, so no part jumps, and then nothing is drawn. The next input lets it go on
+  as gently. What changes at rest is one frame each: the clock's hands with the minute, a number or a mark, day and evening,
+  a resize, a path turned on, a page that opens or closes. A reading that changes in a room plays its short motion, and the
+  room's small comedy waits until someone does something. While the drawing is measured it does not rest.
 - **Still world** stops all scenery, by the person's switch or the system's setting for reduced motion.
 - **Levels of detail**, measured once on a device when the town first opens there and kept in that browser, not with the
   user. A person can choose another in the settings:

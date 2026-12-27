@@ -117,7 +117,10 @@ export class RoomStage {
         this.shelved = [] // the meshes of the books and slips
         this.members = new Map() // by character: {swing, box}
         this.readings = null
-        this.motion = new RoomMotion(() => world.wake())
+        this.motion = new RoomMotion(
+            () => world.wake(),
+            () => world.isAwake
+        )
         this.material = this.own(world.material.clone())
         this.material.emissiveMap = this.own(glowTexture())
         this.material.emissive = new THREE.Color("#FFFFFF")

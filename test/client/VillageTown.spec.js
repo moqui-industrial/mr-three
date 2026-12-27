@@ -154,7 +154,10 @@ feature("the whole town stands within the calls and triangles of a view, and fol
             const wheel = stage.built.get("wheelmill").moving.get("wheel").pivot.rotation
             const moves = [stage.update(1, {still: false}), wheel.x !== 0]
             const at = wheel.x
-            const holds = [stage.update(1, {still: true}), wheel.x === at]
+            const holds = [stage.update(1, {still: true}), stage.update(1, {lively: 0}), wheel.x === at]
+            // half as lively it goes half as far; and by itself it looks different with the next minute
+            stage.update(1, {lively: 0.5})
+            moves.push(Math.abs((wheel.x - at) / at - 0.5) < 1e-6, stage.due() > 0 && stage.due() < 60100)
 
             // a house, a thing and a tree in the way of the view, and out of it again; a tree is taken out of its many for it
             const [wall] = stage.built.get("counting").meshes,
@@ -260,8 +263,8 @@ feature("the whole town stands within the calls and triangles of a view, and fol
                 `${view}: ${calls} calls, ${triangles} triangles`
             )
         assert.deepEqual(nameless, [])
-        assert.deepEqual(moves, [true, true])
-        assert.deepEqual(holds, [false, true])
+        assert.deepEqual(moves, [true, true, true, true])
+        assert.deepEqual(holds, [false, false, true])
         assert.deepEqual(faded, [true, true, true, true])
         assert.deepEqual(waits, [true, true, true])
         assert.deepEqual(doors, {kept: true, closed: [1, true, false], garden: [true, 0, false]})

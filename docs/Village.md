@@ -127,8 +127,10 @@ or an organization has to be chosen in the app first, the room says so, with the
 
 `THREE_VIEW` (`map` or `town`) is the page the user opened last, and `THREE_PATHS` has the ids of the paths that are on, with commas
 between them; the map and the town write both. A system set to reduce motion has the still world, whatever
-is chosen. *Detail on this device* is kept in the browser and not for the user: `high`, `medium` or `low`, measured when the
-town first opens.
+is chosen. Any other world rests by itself: where you did nothing for about 20 seconds, the wheel, the river and the clouds slow down and
+stop, and the next thing you do lets them go on. What changes meanwhile is still shown, such as the time on the clock or what waits.
+
+*Detail on this device* is kept in the browser and not for the user: `high`, `medium` or `low`, measured when the town first opens.
 
 Where the browser has no WebGL 2, or the drawing is lost and does not come back, the map opens with a sentence that says so.
 
@@ -250,6 +252,8 @@ over it. All paths below are under `screen/threestatic/`.
   then. A click on a control, and walking by the keys, let go of the focus.
 - The street is kept while the user is in a room: it is not drawn, moved or read for, and is there at once on the way out. A room is
   given back as they leave. Its files are asked for with the first visit.
+- Whatever changes the picture asks for one frame with `world.wake()`. That does not end the scenery's rest; only what the person does
+  ends it (`world.stir()`). A part that moves by itself moves by `seconds * lively`, so that it stops and goes on without a jump.
 - `goTo`, `look`, `act` and the state are the same inside. There, `state.space` is the id of the house, and `state.zone`,
   `state.station` and `state.portal` say where in it the user is.
 - The canvas is hidden from a screen reader. Whatever the picture says has to be on the page in words too.

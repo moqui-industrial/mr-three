@@ -434,13 +434,14 @@ module.exports = {
             // back from another screen, where the person left; someone who only arrives keeps the focus they have
             if (typeof village.left === 'string') { const { left } = village; village.left = null; if (!this.looking || !this.room) this.focusName(left); }
             else if (this.room && this.isNowhere()) this.$refs.heading.focus({ preventScroll: true });
-            if (/[?&]measure=1\b/.test(location.search)) { this.count(); this.counting = setInterval(() => this.count(), 1000); }
+            if (/[?&]measure=1\b/.test(location.search)) { village.world.restless = true; this.count(); this.counting = setInterval(() => this.count(), 1000); }
         },
         part() {
             const { village } = this;
             this.ready = false;
             if (!village) return;
             if (village.onFrame) village.onFrame = null;
+            village.world.restless = false;
             for (const off of [this.off, this.offStick, this.offKeys, ...Object.values(this.layers)]) if (off) off();
             this.layers = {};
             if (this.labels) this.labels.dispose();

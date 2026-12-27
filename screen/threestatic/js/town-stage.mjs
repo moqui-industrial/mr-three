@@ -592,8 +592,9 @@ export class TownStage {
 
     // ---- moving ----
 
-    /** Moves what moves by so many seconds; true while anything still does. In a still world only a fade goes on, at once. */
-    update(seconds, {still = false} = {}) {
+    /** Moves what moves by so many seconds, and what does so by itself by as much of them as it is lively; true while anything still does. In
+     *  a still world only a fade goes on, at once. */
+    update(seconds, {still = false, lively = 1} = {}) {
         const {camera} = this.world
         if (camera) {
             this.sky.position.set(camera.position.x, 0, camera.position.z)
@@ -608,20 +609,25 @@ export class TownStage {
             if (this.haze) Object.assign(this.haze, {near: 70 + high * 1.6, far: 460 + high * 2.4})
         }
         this.tell()
-        const fading = this.haunt(seconds, still)
-        if (still) return fading
-        this.time += seconds
+        const fading = this.haunt(seconds, still),
+            own = still ? 0 : seconds * lively
+        if (!own) return fading
+        this.time += own
         for (const {moving} of this.built.values())
             for (const [name, {pivot}] of moving)
-                if (name === "wheel") pivot.rotation.x += SPEED.wheel * seconds
-                else if (name === "governor") pivot.rotation.y += SPEED.governor * seconds
+                if (name === "wheel") pivot.rotation.x += SPEED.wheel * own
+                else if (name === "governor") pivot.rotation.y += SPEED.governor * own
                 else if (name === "sling") {
                     pivot.rotation.z = Math.sin(this.time * 0.9) * 0.022
                     pivot.rotation.x = Math.sin(this.time * 0.63) * 0.016
                 }
-        if (this.clouds) this.clouds.rotation.y += SPEED.clouds * seconds
-        this.flow(seconds)
+        if (this.clouds) this.clouds.rotation.y += SPEED.clouds * own
+        this.flow(own)
         return true
+    }
+    /** Its clock shows another minute then, a moment into it. */
+    due() {
+        return 60050 - (Date.now() % 60000)
     }
     /** The clock tells the time of the person's own clock. */
     tell() {

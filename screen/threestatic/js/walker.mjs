@@ -124,8 +124,8 @@ export class Walker {
         this.push = push
         this.pace = run ? RUN : WALK
     }
-    /** Move by so many seconds; true while there is more to do. */
-    update(seconds) {
+    /** Move by so many seconds; true while there is more to do. lively: how much of them is given to how someone stands and breathes. */
+    update(seconds, {lively = 1} = {}) {
         if (this.push && this.still) this.hop(seconds)
         else if (this.push || (!this.line && this.speed > 0.02)) this.walkOn(seconds)
         else if (this.line) this.walkWay(seconds)
@@ -136,7 +136,7 @@ export class Walker {
                 this.onArrive()
             }
         }
-        this.show(seconds)
+        this.show(seconds, lively)
         return this.moving
     }
     /** Turns toward a heading, and answers how much is left of it. */
@@ -193,7 +193,7 @@ export class Walker {
         this.at = slide(this.space.grid, this.at, [(x / long) * HOP, (z / long) * HOP])
         this.onArrive()
     }
-    show(seconds) {
-        if (this.figure) this.figure.show(this.at, this.heading, this.speed, seconds)
+    show(seconds, lively = 1) {
+        if (this.figure) this.figure.show(this.at, this.heading, this.speed, seconds, lively)
     }
 }

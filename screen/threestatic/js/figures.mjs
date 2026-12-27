@@ -83,15 +83,15 @@ export class Figure {
         }
         this.show([0, 0], Math.PI, 0, 0)
     }
-    /** Stand at a point with a heading, moving at a speed, so many seconds after the last time. */
-    show([x, z], heading, speed, seconds) {
+    /** Stand at a point with a heading, moving at a speed, so many seconds after the last time; standing takes as much of these as it is lively. */
+    show([x, z], heading, speed, seconds, lively = 1) {
         this.group.position.set(x, 0, z)
         this.group.rotation.y = heading
         if (!this.mixer) return
         const gait = gaitOf(speed)
         // the legs begin a walk from the same step each time
         this.phase = speed ? (this.phase + seconds / gait.seconds) % 1 : 0
-        this.idle += seconds
+        this.idle += seconds * lively
         for (const [name, action] of Object.entries(this.actions)) {
             const {duration} = action.getClip()
             action.setEffectiveWeight(gait[name])

@@ -49,10 +49,11 @@ spec({
                 stage = {
                     group: new THREE.Group(),
                     moves: false,
-                    updates: [],
-                    update(seconds, {still}) {
-                        this.updates.push(still)
-                        return this.moves && !still
+                    // how much of its time each frame gave to what moves by itself
+                    shares: [],
+                    update(seconds, {still, lively}) {
+                        this.shares.push(still ? 0 : lively)
+                        return this.moves && this.shares.at(-1) > 0
                     },
                     fade: ids => told.push("fade " + ids.join())
                 },
@@ -84,6 +85,7 @@ spec({
                 stage,
                 told,
                 run,
+                clock: () => now,
                 fire,
                 press,
                 spot,
@@ -136,8 +138,62 @@ feature("the world is drawn while something moves, and does what a pointer and t
             const same = world.rig.position.every(Number.isFinite)
             world.turn(1)
             run(400)
+            const yaw = world.rig.now.yaw / (Math.PI / 4)
+
+            // nobody does anything: a while after the last of it the scenery stops, and what changes is one picture
+            const {setTimeout} = window,
+                waits = []
+            performance.now = clock
+            window.setTimeout = (then, wait) => waits.push([then, wait])
+            Object.assign(world, {rest: 1000, stirred: clock()})
+            stage.moves = true
+            stage.due = () => 40000
+            const paced = what => {
+                stage.shares.length = 0
+                what()
+                const frames = counted(2000),
+                    {shares} = stage
+                return {frames, full: shares.filter(share => share === 1).length, jump: Math.max(...shares.map((share, at) => Math.abs(share - (shares[at - 1] ?? share)))), last: shares.at(-1)} // prettier-ignore
+            }
+            const stops = paced(() => world.wake()),
+                once = what => (what(), counted(100)),
+                [then, wait] = waits.at(-1),
+                changes = [
+                    () => {},
+                    () => world.wake(),
+                    () => world.setDark(true),
+                    () => window.dispatchEvent(new Event("resize")),
+                    then,
+                    () => ((world.held = true), world.wake()),
+                    // what is typed and clicked in a page over the town
+                    () => (press("k"), fire("pointermove", 9, 9)),
+                    () => ((world.stirred = -9999), (world.held = false), world.wake())
+                ].map(once),
+                goes = paced(() => press("k")),
+                wakes = [
+                    () => fire("pointermove", 10, 9),
+                    () => fire("pointermove", 10, 9),
+                    () => fire("pointerdown", 10, 9),
+                    () => world.canvas.dispatchEvent(new WheelEvent("wheel", {deltaY: 0, bubbles: true, cancelable: true})),
+                    () => document.querySelector("input").dispatchEvent(new FocusEvent("focus"))
+                ].map(what => ((world.stirred = -9999), what(), world.isAwake))
+            fire("pointerup", 10, 9)
+            // somebody walks, and what a frame takes is measured
+            world.stirred = -9999
+            const walker = {left: 60, update: () => --walker.left > 0}
+            world.actors.add(walker)
+            const walks = paced(() => world.wake())
+            world.actors.delete(walker)
+            world.measure(4000)
+            const measured = counted(200)
+            run(400)
+            window.setTimeout = setTimeout
+            delete performance.now
+            delete stage.due
+            stage.moves = false
+            told.length = 0
             renderer.render = render
-            return {same, settled, rest, calls, turned, scenery, behind, still, cut, yaw: world.rig.now.yaw / (Math.PI / 4)}
+            return {same, settled, rest, calls, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, measured} // prettier-ignore
         })
         const input = page.evaluate(() => {
             const {goal} = world
@@ -226,7 +282,7 @@ feature("the world is drawn while something moves, and does what a pointer and t
         return {loop, input}
     },
     then({loop, input}) {
-        const {same, settled, calls, rest, turned, scenery, behind, still, cut, yaw} = loop
+        const {same, settled, calls, rest, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, measured} = loop // prettier-ignore
         same == true
         settled < 5
         calls == 1
@@ -240,6 +296,18 @@ feature("the world is drawn while something moves, and does what a pointer and t
         still <= 2
         cut <= 2
         Math.abs(yaw - 2) < 0.001
+        // about 30 pictures a second: one second as ever, and two in which it stops
+        assert.ok(stops.frames > 85 && stops.frames < 100 && stops.full > 28 && stops.full < 35, JSON.stringify(stops))
+        // a key is a second in which it goes on, and one in which it stops again
+        assert.ok(goes.frames > 55 && goes.frames < 70, JSON.stringify(goes))
+        assert.deepEqual([stops.last, goes.last], [0, 0])
+        stops.jump < 0.03
+        goes.jump < 0.03
+        wait == 40000
+        assert.deepEqual(changes, [0, 1, 1, 1, 1, 1, 0, 1])
+        assert.deepEqual(wakes, [true, false, true, true, true])
+        walks.frames > 140
+        measured == 200
         const {house, tower, gate, ground, faded, drag, pinch, near, lose, tap, steered, code, jumps, canvases} = input
         house == "house"
         tower == "gate"
