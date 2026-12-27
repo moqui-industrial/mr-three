@@ -493,11 +493,19 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             seen = []
         const home = ({plantId}) => {
             seen.push(plantId)
-            return {summary: {inProgressCount: 1, lateCount: null, openCount: 100, shortCount: 0}, kpis}
+            return {summary: {inProgressCount: 1, lateCount: null, shortCount: 0}, kpis}
         }
-        /** Of so many open orders so many are short: the reading and what it says. */
-        const short = (openCount, shortCount) => {
-            const Home = {summary: {inProgressCount: 0, lateCount: 0, openCount, shortCount}}
+        /** So many are short, of all that are open or of so many that were looked at: the reading and what it says. */
+        const short = (shortCount, shortCheckedCount = null) => {
+            const Home = {
+                summary: {
+                    inProgressCount: 0,
+                    lateCount: 0,
+                    shortCount,
+                    shortTruncated: !!shortCheckedCount,
+                    shortCheckedCount: shortCheckedCount || 9
+                }
+            }
             answers = {SharedContext: () => plants, Home: () => Home}
             const reading = read("manufacturing.room.orders", {}).readings[2]
             return [reading.state, sentenceOf("manufacturing", reading)]
@@ -536,7 +544,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             return of("insights.room.dashboards", {Definitions: {definitions}})[0]
         }
         const rack = (...cards) => of("insights.room.attention", {Attention: {groups: [{cards}]}})[0],
-            [posted, broken, none, some] = [{providerKey: "Accounting.PostedEntries", count: 8}, {state: "failed"}, {count: 0}, {count: 2}] // prettier-ignore
+            [posted, broken, none, some] = [{isTotal: true, count: 8}, {state: "failed"}, {count: 0}, {count: 2}] // prettier-ignore
         const scheduled = given => of("insights.room.schedules", given)[0]
         const site = {unpublished: 0, siteComponents: ["mine"]},
             published = more => of("dev.room.overview", {Overview: {...site, ...more}})[0]
@@ -565,7 +573,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
                 rack(broken, broken)
             ],
             booked: [booked([1, 2], ["1", "2"]), booked([0, 0]), booked([1, 2], [])],
-            shorts: [short(100, 0), short(101, 0), short(101, 1), short(101, 3), short(null, 0)],
+            shorts: [short(0), short(0, 100), short(1, 100), short(3, 100), short(null)],
             schedules: [
                 scheduled({Schedules: {schedules: []}}),
                 scheduled({Schedules: {schedules: [{}]}, TodayItems: {items: []}})
@@ -592,11 +600,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
                     )
             )
         )
-        // how far Mantle looks for orders that are short, which the sentence says
-        const looks = /shortageRunLimit = (\d+)/.exec(
-            ec.resource.getLocationText("component://mr-mantle/service/mantle/work/ProductionMaterials.js", false)
-        )[1]
-        return {...answered, ofAll, ofOne, looks}
+        return {...answered, ofAll, ofOne}
     },
     then({
         orders,
@@ -618,10 +622,8 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
         imports,
         seen,
         ofAll,
-        ofOne,
-        looks
+        ofOne
     }) {
-        looks == "100"
         assert.deepEqual(
             booked.map(({state, value}) => [state, value]),
             [

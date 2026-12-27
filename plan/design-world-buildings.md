@@ -230,7 +230,7 @@ The working sling shows the purchase receipts expected at the selected facility,
 
 Wheel rim in profile above a little spillway. Inside, gray stone stands between oak posts, belts hang from the shaft on the wall, and the centre is a bench with jig blocks. The gear on the line shaft turns now and then.
 
-Jigs on the bench stand for work in progress in the plant that is chosen in Manufacturing, or in all of the person's plants while none is. ironstone.manufacturing.HomeServices.get#Home, summary.inProgressCount, opens [WorkOrders/Find](../../mr-boss/screen/Manufacturing/WorkOrders/Find.xml) with statusId=WeInProgress. Of the orders that wait for materials, Mantle looks at the 100 open ones due first; where there are more, the sentence says so, and that none waits is said without a zero. A figure of its kpis opens its report with the same filters, but for the hours booked, which Planning › Capacity has by work center for the same days; one that could be worked out only in part is a failed reading. The outside wheel turns at the same pace on a holiday. [Home source](../../mr-boss/screen/Manufacturing/Home.xml)
+Jigs on the bench stand for work in progress in the plant that is chosen in Manufacturing, or in all of the person's plants while none is. ironstone.manufacturing.HomeServices.get#Home, summary.inProgressCount, opens [WorkOrders/Find](../../mr-boss/screen/Manufacturing/WorkOrders/Find.xml) with statusId=WeInProgress. Of the orders that wait for materials, only the open ones due first are looked at; where Home says that there are more (`shortTruncated`), the sentence says so, and that none waits is said without a zero. A figure of its kpis opens the page that Home opens for it, a report or, for the hours booked, Planning › Capacity, which has them by work center for the same days; one that could be worked out only in part is a failed reading. The outside wheel turns at the same pace on a holiday. [Home source](../../mr-boss/screen/Manufacturing/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
@@ -290,7 +290,7 @@ The folded proofs on the code rack are the reviews that wait for this person, wh
 
 A sighting frame cuts a notch in the roof. Inside, charts of the stars hang on walls as dark as the night between pale posts. The attention rack stands in the middle, on a compass rose painted on the planks, with Survey Glass, the mirror, beside it.
 
-The attention rack has the cards of ironstone.insights.RegistryServices.get#Attention with open work on them, each with its owner, its text and its own page; those that are only totals (posted entries, active SKUs, variants) are left out. They are never added up: what is said is how many cards have open work on them, and how many could not be read. [Home source](../../mr-boss/screen/Insights/Home.xml)
+The attention rack has the cards of ironstone.insights.RegistryServices.get#Attention with open work on them, each with its owner, its text and its own page; those that Insights marks as only totals (posted entries, active SKUs, variants: `isTotal`) are left out. They are never added up: what is said is how many cards have open work on them, and how many could not be read. [Home source](../../mr-boss/screen/Insights/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |

@@ -52,7 +52,7 @@ const inPlant = readings => ({
     }
 })
 
-/** The filters of the report that a figure of Home opens, from its link. */
+/** The filters of the page that a figure of Home opens, from its link. */
 const filtersOf = url =>
     Object.fromEntries(
         String(url || "")
@@ -80,17 +80,15 @@ const counted = (name, parameters) => (plant, isAnew) => {
     const {asOf, summary} = homeOf(plant, isAnew)
     return summary[name] != null && {asOf, value: summary[name], parameters}
 }
-/** Of how many open work orders, those due first, Mantle looks whether they are short of materials (get#ProductionShortages): its list and Home
- *  know nothing of the others. */
-const LOOKED = 100
-/** The open work orders that wait for materials. Where there are more than are looked at, the sentence says so, and that none waits is not known. */
+/** The open work orders that wait for materials. Of many only those due first are looked at, by the list as by Home, which says so
+ *  (shortTruncated): then the sentence does too, and that none waits is not known. */
 function short(plant, isAnew) {
     const {
         asOf,
-        summary: {openCount, shortCount: value}
+        summary: {shortCount: value, shortTruncated, shortCheckedCount}
     } = homeOf(plant, isAnew)
-    if (value == null || openCount == null) return null
-    const looked = openCount > LOOKED ? LOOKED : null
+    if (value == null) return null
+    const looked = shortTruncated ? shortCheckedCount : null
     if (looked && !value)
         return {asOf, value: null, note: say("None of the ${looked} open work orders due first waits for materials, and the others are not looked at", {looked})} // prettier-ignore
     return {asOf, value, parameters: {short: "Y"}, about: {looked}}
@@ -140,7 +138,7 @@ const sources = {
     },
     "manufacturing.room.hours": {
         screen: "Manufacturing/Planning/Capacity",
-        ...inPlant([{key: "utilization", kind: "level", unit: "share", open: "Open Capacity", find: utilization}])
+        ...inPlant([{key: "utilization", kind: "level", unit: "share", open: "Open Capacity", find: share("utilization")}])
     },
     "manufacturing.room.machines": {
         screen: "Manufacturing/Reports/OperationPerformanceReport",

@@ -36,14 +36,13 @@ function pageOf(url) {
         )
     }
 }
-/** The cards of Home that say how much there is of something, and not what is left to do. */
-const TOTALS = ["Accounting.PostedEntries", "Products.ActiveSkus", "Products.Variants"]
-/** The cards of Home with open work on them, each of the app that counts it; they are never added up, as one order can wait on several. Those
- *  whose app did not answer are said to be missing, and that there is none is said only where each did. */
+/** The cards of Home with open work on them, each of the app that counts it, without those that only say how much there is of something
+ *  (isTotal); they are never added up, as one order can wait on several. Those whose app did not answer are said to be missing, and that there
+ *  is none is said only where each did. */
 function attention(asked) {
     const cards = Array.from(probe("ironstone.insights.RegistryServices.get#Attention", asked).groups || [])
             .flatMap(({ownerName, cards}) => Array.from(cards || [], card => ({ownerName, ...card})))
-            .filter(({providerKey}) => !TOTALS.includes(providerKey)),
+            .filter(({isTotal}) => !isTotal),
         waiting = cards.filter(({count}) => Number(count) > 0),
         unread = cards.filter(({state}) => state === "failed").length
     if (!cards.length) return {value: null, note: L("No app counts work for you there")}
@@ -92,7 +91,7 @@ const maySchedule = () => ec.artifactExecution.isPermittedOwn(SCHEDULES, "AT_SER
 /** The person's own scheduled reports whose last run failed, and those that wait for them to be resumed after they were handed over; one they
  *  paused themselves is neither. */
 function reportsFailed() {
-    // what the app says of them is silent also where they could not be read: asked for here, that is a source that failed
+    // the app's list of what failed is empty also for who has no schedule
     if (!Array.from(probe(SCHEDULES).schedules || []).length) return {value: null, note: L("You have scheduled no report")}
     const {items} = probe("ironstone.insights.DeliveryServices.get#TodayItems"),
         rows = Array.from(items || [], ({title, url}) => ({title, ...pageOf(url)}))
