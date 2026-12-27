@@ -50,7 +50,7 @@ spec({
     setupSpec() {
         login("john.doe")
         ec.artifactExecution.disableAuthz()
-        join({"warehouse.pick": [], "finance.ar": [], "sales.rep": [], "insights.reader": [], "insights.admin": []})
+        join({"warehouse.pick": [], "finance.ar": [], "sales.rep": [], "insights.admin": []})
     },
     cleanupSpec() {
         ec.user.setEffectiveTime(null)
@@ -619,8 +619,8 @@ feature("an administrator has every reading and a manager theirs, and an agent o
             organizations: ["BOSS_ACCT_ORG", NO_BILLS].map(bills),
             agent: withWithheld({permissions: ["INVOICE_APPROVE"]}, () => bills("BOSS_ACCT_ORG")),
             // scheduled reports are only for who may schedule one
-            schedulers: ["insights.reader", "insights.admin"].map(username => {
-                login(username)
+            schedulers: [null, "insights.admin"].map(username => {
+                if (username) login(username)
                 ec.artifactExecution.enableAuthz()
                 try {
                     return sources.keysOf(["insights.room.schedules"])
