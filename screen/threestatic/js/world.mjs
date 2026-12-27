@@ -267,7 +267,7 @@ export class World {
             rig.person = space && space.aim ? [x, 0, z] : null
             rig.goal.target = rig.person ? space.aim(followed.at, rig.goal) : [x, 0, z]
         }
-        const shifting = this.shift(rig.isCut ? null : seconds)
+        const shifting = this.shift(rig.isCut || this.still ? null : seconds)
         const turning = rig.step(seconds, {calm: this.calm})
         camera.position.set(...rig.position)
         camera.lookAt(...rig.look)

@@ -850,14 +850,15 @@ module.exports = {
             this.clear();
             this.place();
         },
-        // a room stands clear of the small map, and is moved clear of a card. Where that leaves too little of the window for it, as a sheet
-        // does on a phone, the person is in the middle of what is left
+        // the town is seen in the middle of the page, which what stands beside it makes narrower: the menu, a call, Assist. A room stands clear of
+        // the small map too, and is moved clear of a card. Where that leaves too little of the window for it, as a sheet does on a phone, the
+        // person is in the middle of what is left
         clear() {
-            const { frame, card, tools } = this.$refs, rect = this.station && card && card.getBoundingClientRect(), map = !this.isSmall && tools && tools.querySelector('.m-three-small'), at = map && map.getBoundingClientRect(),
+            const { frame, card, tools } = this.$refs, page = frame.getBoundingClientRect(), beside = [Math.max(0, page.left), Math.max(0, window.innerWidth - page.right)], rect = this.station && card && card.getBoundingClientRect(), map = !this.isSmall && tools && tools.querySelector('.m-three-small'), at = map && map.getBoundingClientRect(),
                 corner = at && at.width ? [window.innerWidth - at.left, at.bottom] : null;
-            if (!rect) this.village.cover({ corner });
-            else if (rect.width > frame.clientWidth * 0.8) this.village.cover({ corner, top: frame.getBoundingClientRect().top, bottom: window.innerHeight - rect.top }, true);
-            else this.village.cover({ corner, left: rect.right, right: corner ? corner[0] : 0 }, frame.clientWidth < 1150);
+            if (!rect) this.village.cover({ beside, corner });
+            else if (rect.width > frame.clientWidth * 0.8) this.village.cover({ beside, corner, top: page.top, bottom: window.innerHeight - rect.top }, true);
+            else this.village.cover({ beside, corner, left: rect.right, right: corner ? corner[0] : beside[1] }, frame.clientWidth < 1150);
         },
         setPans(pans) { this.pans = pans; this.village.world.setPans(pans); },
         async count() {

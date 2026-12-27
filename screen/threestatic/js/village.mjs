@@ -102,6 +102,7 @@ class Village {
         this.order = 0
         // what lies over the room, and whether it leaves so little of the window that the person themselves is looked at
         this.inset = {}
+        this.beside = [0, 0]
         this.isTight = false
         this.byId = new Map(view.houses.map(house => [house.id, house]))
         const isPoint = Array.isArray(kept.at) && kept.at.length === 2 && kept.at.every(Number.isFinite),
@@ -624,7 +625,7 @@ class Village {
                 inside.close()
                 Object.assign(this, {inside: null, space: street})
                 Object.assign(state, {space: street.id, zone: null, station: null, portal: null, near: [], action: null, looking: null, pointed: null}) // prettier-ignore
-                world.setInset({})
+                this.center()
                 world.show(street)
                 this.before(inside.house, outside)
                 if (!state.screenOpen) this.data.load()
@@ -653,12 +654,19 @@ class Village {
         this.three.goOut({replace: true})
         this.tell("shut")
     }
-    /** What lies over a room, while the person is in one: `corner`, the width and height the small map takes of the upper right one, and a card
-     *  over an edge of the window, {top, right, bottom, left}, all in pixels; and whether what is left is so little that the person is to be in
-     *  the middle of it. */
-    cover(inset, isTight = false) {
-        Object.assign(this, {inset, isTight})
+    /** What of the window the village has not, in pixels: `beside`, how wide what stands at its left and right is (the menu, a call, Assist).
+     *  While the person is in a room, what lies over that too: `corner`, the width and height from the window's edges of what the small map takes of
+     *  the upper right one, and a card over an edge of the window, {top, right, bottom, left}; and whether what is left is so little that the
+     *  person is to be in the middle of it. */
+    cover({beside = [0, 0], ...inset}, isTight = false) {
+        Object.assign(this, {inset, beside, isTight})
         if (this.inside) this.world.wake()
+        else this.center()
+    }
+    /** The person in the street is in the middle of the part of the window the village has. */
+    center() {
+        const [left, right] = this.beside
+        this.world.setInset({left, right})
     }
 
     // ---- as the person wants it ----

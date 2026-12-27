@@ -105,18 +105,21 @@ export class Inside {
     isShut({id, access}) {
         return access === "bay" ? !this.isBayOpen[id] : access === "back" && (this.view.zones || {}).back === "closed"
     }
-    /** The view that has the whole room in this window as it is turned, clear of the header with the place line, of the prompt, and of the
-     *  small map in its corner: the room is lower for that where there is room under it, else further to the left and as much smaller. */
+    /** The view that has the whole room in the village's part of this window as it is turned, clear of the header with the place line, of the
+     *  prompt, and of the small map in its corner: the room is lower for that where there is room under it, else further to the left and as much
+     *  smaller. */
     fitAt(yaw) {
-        const {world, inset} = this.village,
+        const {world, inset, beside} = this.village,
             [width, height] = [window.innerWidth, window.innerHeight],
             {corner} = inset,
-            key = [width, height, corner, yaw.toFixed(3)].join()
+            // the picture is moved to the middle of that part, and the corner is measured from the edge of the window
+            [half, off] = [(beside[0] + beside[1]) / 2, (beside[1] - beside[0]) / 2],
+            key = [width, height, beside, corner, yaw.toFixed(3)].join()
         if (key === this.fitKey) return this.fit
         const view = {
             ...{fov: world.camera.fov, aspect: width / height, yaw},
-            clear: {top: OVER.top / height, bottom: OVER.bottom / height, side: SIDE},
-            corner: corner && [corner[0] / width, corner[1] / height]
+            clear: {top: OVER.top / height, bottom: OVER.bottom / height, side: SIDE + half / width},
+            corner: corner && [(corner[0] - off) / width, corner[1] / height]
         }
         let fit = null
         for (const aside of corner ? ASIDE : [0]) {
@@ -130,7 +133,7 @@ export class Inside {
      *  themselves; only a card moves it aside. */
     aim(at, goal) {
         const {village} = this,
-            {world, state, isTight, inset} = village,
+            {world, state, isTight, inset, beside} = village,
             was = this.fit,
             fit = this.fitAt(goal.yaw)
         if (was && fit !== was && Math.abs(goal.distance - was.distance) < 0.05) {
@@ -138,8 +141,9 @@ export class Inside {
             // nobody turned it: it is so at once
             if (fit.yaw === was.yaw) world.rig.isCut = true
         }
-        const {top = 0, bottom = 0, left = 0, right = 0} = inset
-        world.setInset(left || bottom ? {top, bottom, left, right} : {right: 2 * fit.aside})
+        const {top = 0, bottom = 0, left = beside[0], right = beside[1]} = inset,
+            isMoved = inset.left || bottom
+        world.setInset(isMoved ? {top, bottom, left, right} : {left, right: right + 2 * fit.aside})
         // near a station whose card takes most of the window the person is looked at, else the room
         return state.looking && isTight ? [at[0], 0, at[1]] : aimOf(this.room.extent, at, goal, fit)
     }
