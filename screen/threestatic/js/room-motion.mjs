@@ -13,7 +13,7 @@
  */
 // What moves by itself in a room. Each room has one small comedy of its own: in the barn a corner of the sling catches, and it bobs before it
 // settles; at the cashier's desk Counterfoil hops to look over the edge and is held back by its ribbon; in the smithy Touchmark strikes a
-// slip and jumps; elsewhere it is a thing of motions.mjs. It plays when something changes or is picked, and now and then between for as long as somebody does something; the drawing
+// slip and jumps; at the help counter Grok the Rock turns up the palm of his hand; elsewhere it is a thing of motions.mjs. It plays when something changes or is picked, and now and then between for as long as somebody does something; the drawing
 // rests meanwhile. In a still world all stand as they settle.
 
 /** The seconds between two plays, from and to. */
@@ -101,6 +101,16 @@ const ACTS = {
             }
         }
     },
+    // the hand lifts from the counter, turns its palm up, waits, and lies down again
+    grok: {
+        long: 3.4,
+        pose({rotation, position}, t) {
+            const part = t < 0.9 ? ease(t / 0.9) : t < 2.4 ? 1 : 1 - ease((t - 2.4) / 1),
+                nod = t > 0.9 && t < 2.4 ? 0.05 * Math.sin((t - 0.9) * 8.4) : 0
+            position.y = 0.09 * part
+            rotation.set(-0.3 * part + nod, 0, -Math.PI * part)
+        }
+    },
     // the small movements of motions.mjs. Round about its axle, faster and slower again, and it stands as it stood
     spin: {
         long: 4.2,
@@ -143,6 +153,31 @@ const ACTS = {
         long: 1.8,
         pose({position}, t) {
             position.y = t < 0.7 ? 0.05 * ease(t / 0.7) : t < 0.85 ? 0.05 - 0.27 * ((t - 0.7) / 0.15) ** 2 : t < 1.2 ? -0.22 : -0.22 * (1 - ease((t - 1.2) / 0.6)) // prettier-ignore
+        }
+    },
+    // down to the grain and up again, twice, and a look about
+    peck: {
+        long: 2.6,
+        pose({rotation}, t) {
+            const dip = t < 1.4 ? Math.sin((t / 0.7) * Math.PI) ** 2 : 0,
+                look = t < 1.4 ? 0 : Math.sin(((t - 1.4) / 1.2) * 2 * Math.PI)
+            rotation.set(0.62 * dip, 0.4 * look, 0)
+        }
+    },
+    // down on its spring and up again, less each time
+    spring: {
+        long: 3,
+        pose: ({position, rotation}, t) => {
+            position.set(0, -0.07 * Math.sin(t * 9) * Math.exp(-t * 1.2), 0)
+            rotation.set(0, 0, 0.05 * Math.sin(t * 4.5) * Math.exp(-t * 1.1))
+        }
+    },
+    // round on its string, half a turn too far, and back
+    twirl: {
+        long: 3.6,
+        pose({rotation}, t) {
+            const turn = t < 1.6 ? 1.25 * ease(t / 1.6) : 1 + 0.25 * settle(t - 1.6, 3.4, 1.4)
+            rotation.set(0, 2 * Math.PI * turn, 0)
         }
     },
     // a bell that has just rung: once, and it dies away
