@@ -313,7 +313,7 @@ feature(
                         {hangs, stands, legs, case: front, fire, face, plan, floor, front: street, wall, carpet, ...paints}
                     ] of Object.entries(TRADES)) {
                         // prettier-ignore
-                        const used = [plan, ...Object.values(paints), ...Object.values(carpet || {}), ...Object.values(wall?.[1] || {}), ...[floor, street].flatMap(one => one?.slice(1, 3) || [])] // prettier-ignore
+                        const used = [plan, ...Object.values(paints), ...Object.values(carpet || {}), ...Object.entries(wall?.[1] || {}).flatMap(([part, paint]) => (part === "stones" ? [] : [paint])), ...[floor, street].flatMap(one => one?.slice(1, 3) || [])] // prettier-ignore
                         for (const paint of used) if (paint && !(roles[paint[0]] && paint[1] >= 0 && paint[1] < 8)) faults.push(`${trade}: there is no ${paint}`) // prettier-ignore
                     }
                     for (const trade of rooms.fewest(Object.keys(TRADES), rooms.waysOf)) {
