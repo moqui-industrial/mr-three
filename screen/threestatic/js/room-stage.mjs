@@ -337,7 +337,18 @@ export class RoomStage {
     decorate(decoration, isFirst) {
         const {id, at, turn, station, kind, look, reading: key} = decoration,
             reading = (this.readings || {})[key] || null,
-            stamp = reading && JSON.stringify([reading.state, reading.value, reading.of, reading.late, reading.rows]),
+            stamp =
+                reading &&
+                JSON.stringify([
+                    reading.state,
+                    reading.value,
+                    reading.of,
+                    reading.other,
+                    reading.before,
+                    reading.normal,
+                    reading.late,
+                    reading.rows
+                ]),
             old = this.decorated.get(id)
         if (old ? old.stamp === stamp : !stamp) return false
         if (old) {
@@ -358,7 +369,7 @@ export class RoomStage {
         const mesh = this.add(arrays, {to: swing, name: id})
         mesh.position.y = -hang
         this.decorated.set(id, {pivot, swing, mesh, stamp, hang})
-        if (!isFirst) this.motion.play(hang ? "sling" : "arrive", swing)
+        if (!isFirst) this.motion.play(hang ? "sling" : kind === "bell" && reading.value && reading.state === "ok" ? "ring" : "arrive", swing) // prettier-ignore
         return true
     }
     /** The lock on the door of a secured bay: whether it stands open to this person. */

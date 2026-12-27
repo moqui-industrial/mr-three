@@ -24,6 +24,28 @@ const namesOf = app =>
         ([, name]) => name
     )
 
+/** The scripts of the rooms' sources as they are, over these others by their names: what `script` answers, for one that is asked for by itself. */
+function over(scripts) {
+    const nameOf = location => location.split("/").pop().replace(".js", "")
+    const mine = {
+        ...{user: ec.user, l10n: ec.l10n, factory: ec.factory, artifactExecution: ec.artifactExecution},
+        resource: {
+            expand: (text, name, values) => ec.resource.expand(text, name, values),
+            getLocationReference: location =>
+                scripts[nameOf(location)] ? {exists: true} : ec.resource.getLocationReference(location),
+            script(location) {
+                const known = scripts[nameOf(location)]
+                if (known || !/RoomSources|RoomMakers|\/Room\.js|\/rooms\//.test(location))
+                    return known || ec.resource.script(location)
+                return runInContext(ec.resource.getLocationText(location, false), {ec: mine})
+            }
+        }
+    }
+    return mine.resource
+}
+/** Kept.js for a source that is asked each time, and for nobody in particular. */
+const ASKED = {...kept, keyOf: () => null, read: (name, source, p, make) => make(source.find(p, {}), kept.now())}
+
 spec({
     setupSpec() {
         login("john.doe")
@@ -94,6 +116,65 @@ feature("a reading is one sentence, true in each of its states", {
     }
 })
 
+feature(
+    "two amounts, a change against the time before, some of a whole, what is unread and a bell each say what they are, and where nothing is",
+    {
+        when() {
+            const found = {
+                    due: ["balance", {value: 12000, other: 9100.5, currencyUomId: "USD"}],
+                    half: ["balance", {value: 12000}],
+                    even: ["balance", {value: 0, other: 0, currencyUomId: "USD"}],
+                    sales: ["trend", {value: 0, before: 80, currencyUomId: "USD"}],
+                    first: ["trend", {value: 80, currencyUomId: "USD"}],
+                    share: ["trend", {value: 0.42, before: 0.4}, "share"],
+                    tools: ["pegs", {value: 3, of: 5}],
+                    letters: ["tray", {value: 2}],
+                    alert: ["bell", {value: 7}],
+                    quiet: ["bell", {value: 0}]
+                },
+                figure = ["Label", "none", "${amount} against ${other}${before} of ${of}"]
+            const spec = {
+                sources: {
+                    "spec.room.all": {
+                        screen: "Spec/All",
+                        readings: Object.entries(found).map(([key, [kind, , unit]]) => ({key, kind, unit})),
+                        find: () => ({
+                            scope: {},
+                            found: Object.fromEntries(Object.entries(found).map(([key, [, one]]) => [key, one]))
+                        })
+                    }
+                },
+                words: {
+                    ...Object.fromEntries(Object.keys(found).map(key => [key, figure])),
+                    letters: ["Letters", "none", "one", "${count} unread"]
+                }
+            }
+            const {script} = over({spec, Kept: ASKED}),
+                {read} = script(THREE + "RoomSources.js"),
+                {sentenceOf: say} = script("component://mr-three/script/Room.js")
+            return {
+                said: read("spec.room.all", {}).readings.map(one => [one.key, one.state, one.value, one.unit, say("Spec", one)])
+            }
+        },
+        then({said}) {
+            said ==
+                [
+                    ["due", "ok", 12000, "money", "$12,000.00 against $9,100.50 of "],
+                    ["half", "missing", 12000, "money", "Label: nothing to read"],
+                    ["even", "zero", 0, "money", "none"],
+                    ["sales", "ok", 0, "money", "$0.00 against $80.00 of "],
+                    ["first", "ok", 80, "money", "$80.00 against  of "],
+                    ["share", "ok", 0.42, "share", "42% against 40% of "],
+                    ["tools", "ok", 3, "count", "3 against  of 5"],
+                    ["letters", "ok", 2, "count", "2 unread"],
+                    // that it rang, and not how often
+                    ["alert", "ok", 1, "change", "1 against  of "],
+                    ["quiet", "zero", 0, "change", "none"]
+                ]
+        }
+    }
+)
+
 feature("a number in the barn is the rows of the list it opens, and what of it is overdue the rows of the link for that", {
     when() {
         login("warehouse.pick")
@@ -137,6 +218,8 @@ feature("each has the readings of what their own menu holds, and nothing says th
                 kind: "amount",
                 state: "ok",
                 value: overdue,
+                other: null,
+                before: null,
                 late: null,
                 unit: "money",
                 currencyUomId: "USD",
@@ -243,22 +326,10 @@ feature(
                             return /Summary$/.test(name) ? answer : {checkRows: []}
                         }
                     },
-                    Kept: {...kept, keyOf: () => null, read: (name, source, p, make) => make(source.find(p, {}), kept.now())},
+                    Kept: ASKED,
                     DoorSources: {organizationOf: () => ({id: "ORG", name: "Org"})}
                 }
-                const over = {
-                    ...{user: ec.user, l10n: ec.l10n, factory: ec.factory},
-                    resource: {
-                        getLocationReference: location => ec.resource.getLocationReference(location),
-                        script(location) {
-                            const known = scripts[location.split("/").pop().replace(".js", "")]
-                            if (known || !/RoomSources|RoomMakers|\/rooms\//.test(location))
-                                return known || ec.resource.script(location)
-                            return runInContext(ec.resource.getLocationText(location, false), {ec: over})
-                        }
-                    }
-                }
-                const {read} = over.resource.script(THREE + "RoomSources.js")
+                const {read} = over(scripts).script(THREE + "RoomSources.js")
                 return read(name, {}).readings.map(({key, state, value}) => [key, state, value])
             }
             login("john.doe")

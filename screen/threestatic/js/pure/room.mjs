@@ -64,7 +64,7 @@ export const SHAPES = {
     crane: 3.2
 }
 /** The kinds of decoration: what each reads is in plan/design-world.md, "Decoration kinds". */
-export const KINDS = ["stack", "amount", "slips", "flag", "timeleft", "progress", "level", "model"]
+export const KINDS = ["stack", "amount", "slips", "flag", "timeleft", "progress", "level", "model", "balance", "trend", "pegs", "tray", "bell"] // prettier-ignore
 const ACCESS = ["front", "back", "bay"]
 const PARTITIONS = ["glass", "solid", "grille"]
 /** Half a person, as the town has it, and half a partition. */

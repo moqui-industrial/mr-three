@@ -215,17 +215,30 @@ pages it names are there.
 | A station | An entry of `stations` in the layout. `screens` are sections of the app by their screen's name; the server gives their titles, and only those the user's own menu has. `create` lets it have the matching entries of the shell's quick create. A station none of whose sections a user has is plain furniture to them |
 | A piece of furniture | A function by the name of `build` in `js/pure/fittings-<trade>.mjs`, from the parts of `js/pure/fitting.mjs` |
 | What a station says | A reading in a source `<app>.room.<what>` of the app's own file `service/ironstone/three/rooms/<app>.js`, with its sentence for none, one and many beside it; its service in `rooms/<app>.xml`; its name in the app's file in `screen-extend/<component>/`; and a decoration of the layout with its key as `reading`, at a station that holds the page it is read for: who has no section of a station does not find it. The acceptance spec `RoomLists` compares each number with its list, for the people that `test/rooms/<house>.js` names |
-| A look for a reading | A look of its kind in `js/pure/looks.mjs` (`js/pure/looks-stack.mjs` for a `stack`), named by `look` in the layout. It draws the kind and the state and no number |
+| A look for a reading | A look of its kind in `js/pure/looks.mjs` (`looks-stack.mjs` and `looks-desk.mjs` for a `stack`, `looks-signs.mjs` for a balance, a trend, pegs, a tray and a bell), named by `look` in the layout. It draws the kind and the state and no number. `RoomPictures` with `--param rooms=looks-1` shows each in every state |
 | A counter | An entry of `counters` in the layout, and in the app's file its page in `sitePages` and the text of its station's card, by the station's id, in `counters`. The site is the setting `three@pass-site`, and the link is by https to that site's own host, which has to answer there |
 | A character | An entry of `characters` in the layout; its figure in `CAST` of `js/pure/cast.mjs`, by the entry's `build`; and in the app's file the text of its card and the sections it knows, by its id, in `characters` |
 
 What such a file of an app holds is at the top of `service/ironstone/three/RoomSources.js`. An app is one of any component: its
 screen is extended where it is, as `screen-extend/tools/screen/System.xml` does.
 
-A reading is one of eight kinds and is in one of six states: `ok`, `zero`, `missing`, `withheld`, `stale` or `failed`. Its
-sentence is made once, on the server, and is the same on the card, in the live region and in the room as text. A `missing` one is
-not drawn. The number on a station's name is the first of its counts that is not zero, in the order of its decorations: the readings of
-a station overlap, so they are not added up.
+A reading is one of thirteen kinds:
+
+| Kind | Its value | Drawn as |
+| --- | --- | --- |
+| `stack`, `slips`, `flag`, `tray` | How many there are; `tray` of what is not read | A pile in three steps, slips on a board, a flag that is up, letters in a rack |
+| `amount` | A sum of money, or a quantity | A book, a ribbon or a rule, up or closed |
+| `balance` | Two amounts, `value` and `other` | Scales that lean to the heavier |
+| `trend` | A figure now, and `before` | An arrow up, down or level; none where the time before is not known |
+| `timeleft`, `level`, `progress` | Days, a part of a whole, and what of a list is done | An hourglass, a candle, pegs in a board |
+| `pegs` | Some `of` a whole, or a list | Coats or tools on a board, and the empty hooks |
+| `bell` | That something changed: 0 or 1, never how much | A bell that has rung, or hangs still |
+| `model` | A row for each thing | The racks in small |
+
+It is in one of six states: `ok`, `zero`, `missing`, `withheld`, `stale` or `failed`. Its sentence is made once, on the server, and is the
+same on the card, in the live region and in the room as text. A `missing` one is not drawn. A pile has its next step at 5 and at 20, or
+where the reading says what is `normal` there, `{low, high}`. The number on a station's name is the first of its counts that is not zero,
+in the order of its decorations: the readings of a station overlap, so they are not added up.
 
 What a user may not see is not sent to the browser
 ([what a room says](security/Attack-Surface-Apps-THREE.md#what-a-room-says)), so nothing here has to hide anything.

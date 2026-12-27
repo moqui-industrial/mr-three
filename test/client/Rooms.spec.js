@@ -216,16 +216,13 @@ feature(
     {
         when() {
             return page.evaluate(() => {
-                const {layouts, STATES, buildDecoration} = rooms,
-                    faults = [],
-                    kinds = new Set(),
-                    looks = new Set()
-                for (const {kind, look} of layouts.flatMap(({decorations}) => decorations)) {
-                    if (looks.has(kind + look)) continue
-                    looks.add(kind + look)
-                    kinds.add(kind)
+                const {layouts, STATES, KINDS, LOOKS, buildDecoration} = rooms,
+                    faults = []
+                for (const {kind, look} of Object.entries(LOOKS).flatMap(([kind, each]) =>
+                    Object.keys(each).map(look => ({kind, look}))
+                )) {
                     const rows = ["clear", "blocked"].map(state => ({title: "a", state, value: 0.5})),
-                    built = STATES.map(state => buildDecoration({kind, look, state, value: state === "zero" ? 0 : 7, of: 10, late: 0, rows: state === "zero" ? [] : rows})),
+                    built = STATES.map(state => buildDecoration({kind, look, state, value: state === "zero" ? 0 : 7, other: 4, before: 9, of: 10, late: 0, rows: state === "zero" ? [] : rows})),
                     prints = built.filter(Boolean).map(({positions, uvs}) => `${positions.length} ${positions.reduce((sum, at, i) => sum + at * ((i % 7) + 1), 0).toFixed(3)} ${uvs.reduce((sum, at) => sum + at, 0).toFixed(3)}`) // prettier-ignore
                     if (built[STATES.indexOf("missing")]) faults.push(`${look}: it is there without a reading`)
                     if (new Set(prints).size !== 5) faults.push(`${look}: ${new Set(prints).size} pictures in five states`)
@@ -243,7 +240,9 @@ feature(
                     [shown] = rooms.cardOf("racks", {room: rooms.readRoom(layouts.find(({space}) => space === "barn")), view: {stations: [{id: "racks", readings: ["racks"]}]}, readings: {racks: of(shares)}}, String, (text, {count, all}) => `${count} of ${all}`).readings // prettier-ignore
                 return {
                     faults,
-                    kinds: [...kinds].sort(),
+                    kinds: [KINDS, Object.keys(LOOKS)],
+                    // a pile follows what is said to be normal there
+                    steps: [1, 5, 20, 30, 31].map(value => [rooms.stepOf(value), rooms.stepOf(value, {low: 20, high: 30})]),
                     unknown: buildDecoration({kind: "pie", state: "ok", value: 1}),
                     aisles: rooms.standing(of(shares).rows).map(({value}) => shares.indexOf(value)),
                     isDrawn: trianglesOf(shares) === trianglesOf([0.95, ...shares.slice(-11)]),
@@ -251,9 +250,10 @@ feature(
                 }
             })
         },
-        then({faults, kinds, unknown, aisles, isDrawn, note}) {
+        then({faults, kinds, steps, unknown, aisles, isDrawn, note}) {
             assert.deepEqual(faults, [])
-            assert.deepEqual(kinds, ["amount", "flag", "level", "model", "progress", "slips", "stack", "timeleft"])
+            assert.deepEqual(kinds[0].slice().sort(), kinds[1].sort())
+            assert.deepEqual(steps, [[1, 1], [2, 1], [3, 2], [3, 2], [3, 3]]) // prettier-ignore
             assert.equal(unknown, null)
             // the first 0.95 is that of the three
             assert.deepEqual([aisles, isDrawn, note], [[9, 19, 20, 21, 22, 23, 24, 25, 26, 27, 9, 9], true, "12 of 30"]) // prettier-ignore

@@ -101,6 +101,11 @@ const ACTS = {
             }
         }
     },
+    // a bell that has just rung: once, and it dies away
+    ring: {
+        long: 1.8,
+        pose: ({rotation}, t) => rotation.set(0, 0, 0.24 * Math.sin(t * 19) * Math.exp(-t * 2.6))
+    },
     // what has just come: it drops into its place
     arrive: {
         long: 0.6,

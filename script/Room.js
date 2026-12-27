@@ -182,12 +182,29 @@ function view(sri, house) {
 const labelOf = (app, key) => L(ofApp(app).words[key][0])
 
 /** What a reading says that was read, whenever that was. A sentence is a function of the reading, or one for none, for one and for many,
- *  or one for a figure of nothing and one for another. */
+ *  or one for a figure of nothing and one for another: a balance and a trend say both of theirs. */
 function saidOf(app, reading) {
-    const {value, late, currencyUomId} = reading,
+    const {value, late, unit, currencyUomId, other, before, of} = reading,
         [, none, one, many, ofLate] = ofApp(app).words[reading.key]
     if (typeof none === "function") return none(reading)
-    if (!many) return say(value ? one : none, {amount: ec.l10n.formatCurrency(value, currencyUomId), currency: currencyUomId})
+    if (!many) {
+        const written = each =>
+            each == null
+                ? ""
+                : unit === "money" || currencyUomId
+                  ? ec.l10n.formatCurrency(each, currencyUomId)
+                  : unit === "share"
+                    ? ec.l10n.format(each, "#,##0%")
+                    : number(each)
+        const figures = {
+            amount: written(value),
+            other: written(other),
+            before: written(before),
+            of: written(of),
+            currency: currencyUomId
+        }
+        return say(value || other || before ? one : none, figures)
+    }
     const said = !value ? L(none) : value === 1 ? L(one) : say(many, {count: number(value)})
     return late ? say(ofLate || "${said}, ${late} overdue", {said, late: number(late)}) : said
 }

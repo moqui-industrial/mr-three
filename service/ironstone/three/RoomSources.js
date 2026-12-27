@@ -23,15 +23,17 @@ along with this software (see the LICENSE.md file). If not, see
 //                 of each of which the user has to have one, `open`, the name of the page it opens where that is not a list of what is
 //                 counted, and `find`
 //     find        answers the scope and for each reading what it found: value, late, of, parameters, screen where it opens another
-//                 than the source's, rows, note and `about`, the words of its sentence. No answer is a reading that failed, a
-//                 value of null one there is nothing to count for, which the note explains
+//                 than the source's, rows, note and `about`, the words of its sentence. A balance has `other` beside its value, a
+//                 trend `before`, null where it is not known, and pegs `of`, or rows without one. No answer is a reading that
+//                 failed, a value of null one there is nothing to count for, which the note explains
 //     screen      the one that guards it (screen-extend/<component>/screen)
 //     part        the secured bay it is read in, only as someone goes in
 //     isFor       who has it besides who may open its screen
 //     seconds, ofFacility and ofOrganization as in DoorSources.js
 //   words       by key, what a reading says (script/Room.js): its label and
 //                 the sentence for none, for one and for many, and that for those late where they are not "overdue";
-//                 or for a figure that is nothing and that for another, with its ${amount} and ${currency};
+//                 or for a figure that is nothing, or a bell that is still, and that for another, with its ${amount}, ${of},
+//                 ${other}, ${before} and ${currency}, each as its unit is written;
 //                 or a function of the reading
 //   sections    the section a form for something new belongs to, by its kind, where its page stands outside it
 //   sitePages   the pages of the public site that its counters open, by their app there and their path
@@ -60,17 +62,28 @@ function ofApp(app) {
 const sourceOf = name => ofApp(name.split(".")[0]).sources[name]
 
 const mayHave = ({needs = []}) => needs.every(some => some.some(has))
-const stateOf = ({state, value}) => state || (value == null ? "missing" : numberOf(value) === 0 ? "zero" : "ok")
+/** Two amounts have to be there both; a trend without what was before is a figure alone, and nothing is only where all is. */
+function stateOf({state, value, other, before}, kind) {
+    if (state) return state
+    if (value == null || (kind === "balance" && other == null)) return "missing"
+    return [value, other, before].some(numberOf) ? "ok" : "zero"
+}
+
+/** What the value of a kind is, where its reading does not say: of any other it is how many there are. */
+const UNITS = {amount: "money", balance: "money", trend: "money", bell: "change"}
 
 /** A reading as get#SpaceState sends it, but for its words; found is what its source found, or null for one that was not read. */
 function readingOf({key, kind, unit, open}, {screen}, found, asOf) {
     return {
         key,
         kind,
-        state: found ? stateOf(found) : "failed",
-        value: numberOf(found?.value),
+        state: found ? stateOf(found, kind) : "failed",
+        // a bell says that something changed, and not how much
+        value: kind === "bell" && found?.value != null ? (numberOf(found.value) ? 1 : 0) : numberOf(found?.value),
+        other: numberOf(found?.other),
+        before: numberOf(found?.before),
         late: numberOf(found?.late),
-        unit: unit || (kind === "amount" ? "money" : "count"),
+        unit: unit || UNITS[kind] || "count",
         currencyUomId: found?.currencyUomId || null,
         of: numberOf(found?.of),
         rows: Array.from(found?.rows || [], ({title, state, value, parameters, screen: to}) => ({

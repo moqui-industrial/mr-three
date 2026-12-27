@@ -70,9 +70,10 @@ along with this software (see the LICENSE.md file). If not, see
                 organizationName; its text, and where nothing is chosen what to choose, with the path of the page for it.</description></parameter>
             <parameter name="asOf"><description>The oldest reading's.</description></parameter>
             <parameter name="readings" type="List"><description>Maps of key (the layout's decorations name it), kind (stack, amount, slips,
-                flag, timeleft, progress, level or model), label, text (the whole sentence, in the user's language), state (ok, zero,
-                stale, missing, withheld or failed), value, late (those of value that are overdue), unit, currencyUomId, of (what value is
-                a part of), rows (maps of title, state, value, path and parameters), note, asOf, path (of the list, under the apps root),
+                flag, timeleft, progress, level, model, balance, trend, pegs, tray or bell), label, text (the whole sentence, in the user's language), state (ok, zero,
+                stale, missing, withheld or failed), value, late (those of value that are overdue), other (of a balance, the second amount),
+                before (of a trend, the value of the time before), unit (count, money, share, days, hours, minutes or change), currencyUomId,
+                of (what value is a part of), rows (maps of title, state, value, path and parameters), note, asOf, path (of the list, under the apps root),
                 parameters (the list's) and open, the name of that page where it is not a list of just what is counted.</description></parameter>
             <parameter name="refreshSeconds" type="Integer"><description>When to ask again; none for a part, which is read as someone goes
                 in.</description></parameter>

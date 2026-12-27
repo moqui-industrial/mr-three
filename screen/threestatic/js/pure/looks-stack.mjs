@@ -43,11 +43,14 @@ function parcel(mesh, wide, high, deep, role = "paper", string = ["clothRed", 4.
     mesh.box(0, 0, 0, 0.07, high + 0.018, deep + 0.015, string, low)
 }
 /** Things set down one after the other: as many as the level says, each {at: [x, y, z], turn}. */
-const pile = (mesh, places, level, draw) =>
+export const pile = (mesh, places, level, draw) =>
     places.slice(0, level).forEach(({at: [x, y, z], turn = 0}, index) => mesh.at(x, y, z, turn, () => draw(index)))
 
+/** The board that things are set down on. */
+export const traced = (mesh, wide, deep) => mesh.box(0, 0, 0, wide, 0.04, deep, ["oakDark", 4], low)
+
 /** A brass weight, as lies on papers. */
-function weight(mesh, x, y, z, size = 0.1) {
+export function weight(mesh, x, y, z, size = 0.1) {
     mesh.cylinder(x, y, z, size, size * 0.9, 9, ["brass", 4.6], {topRadius: size * 0.86, topPaint: ["brass", 6]})
     mesh.cylinder(x, y + size * 0.9, z, size * 0.35, size * 0.8, 7, ["brass", 5.6], {
         topRadius: size * 0.5,

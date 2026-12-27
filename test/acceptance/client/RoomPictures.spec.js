@@ -2,69 +2,27 @@
 // decoration or a layout changes. It checks only that each is drawn and what a view costs with everything in it; whether it looks
 // right is for whoever opens them. By hand, from the repository's root:
 //   target/debug/moqui test-client mr-three --acceptance --offline --spec RoomPictures --out target/room-pictures
-// --param rooms=barn,states-1 takes some of them, --param size=375x812 another size, --param light=dark one light, --param level=low another
-// level of detail, --param state=failed
-// every reading in one state, --param aisles=30 so many aisles on the rack table, --param from=receiving a near view of a station, --param yaw=90 another side, --param closed=back a room as
-// someone has it for whom that zone is closed, --param without=settings with a station they have no part in, --param moment=0.8 the room so many
-// seconds into the small comedy it plays, --param gray=true all of it without color: states that then look alike differ by color alone.
+// --param rooms=barn,winding takes some of them, by their houses; "all", as without it, is each there is and "plans", what the small map has of them;
+//     "looks-1", "looks-2" and so on are the looks a decoration can have, ten to a picture, each in every state, --param kind=pegs those of these kinds
+// --param size=375x812, light=dark, level=low, gray=true: another size, one light, less detail, all of it without color: what then looks alike
+//     differs by color alone
+// --param from=receiving a near view of a station, yaw=90 from another side, moment=0.8 so many seconds into the small comedy it plays
+// --param closed=back as someone has it for whom that zone is closed, without=settings with a station they have no part in
+// --param state=failed every reading in one state, aisles=30 so many aisles on the rack table
 spec({server: false, timeout: 180})
-const AT = "/files/component/mr-three/screen/threestatic/",
-    LAYOUTS = "/files/component/mr-three/mod/millrace/world/"
+const AT = "/files/component/mr-three/screen/threestatic/"
+/** The layouts as they are written, by house, and what the specs know of each: a reading for each of their decorations as a day's work has it (test/rooms/<house>.js). */
+const ROOMS = Object.fromEntries(
+        files
+            .list("mod/millrace/world", "\\.json$")
+            .map(path => [path.split("/").pop().replace(".json", ""), JSON.parse(files.read(path))])
+            .filter(([, {stations}]) => stations)
+    ),
+    houses = Object.keys(ROOMS),
+    known = houses.map(house => [house, files.read(`test/rooms/${house}.js`)])
 const [width, height] = (params.size || "1280x720").split("x").map(Number),
-    names = (params.rooms || "barn,counting,proofyard,states-1,states-2,states-3,plans").split(","),
+    names = (params.rooms || "all").split(",").flatMap(name => (name === "all" ? [...houses, "plans"] : name)),
     lights = params.light ? [params.light] : ["day", "dark"]
-
-/** How full the aisles are: five of a small facility, or as many as are asked for, of which every ninth is full. */
-const SHARES = params.aisles
-    ? Array.from({length: +params.aisles}, (_, at) => (at % 9 === 2 ? 0.95 : ((at * 7) % 10) / 12))
-    : [0.92, 0.55, 0.31, 0.74, 0]
-/** A reading for each decoration, as a day's work has them. */
-const READINGS = {
-    receiving: {value: 24, late: 3},
-    inspection: {value: 6, late: 1},
-    quarantine: {value: 4},
-    onHold: {value: 1},
-    putaway: {value: 9},
-    racks: {
-        value: 1,
-        of: 5,
-        rows: SHARES.map((share, at) => ({title: `Aisle ${at + 1}`, state: "ok", share}))
-    },
-    transfers: {value: 3},
-    counts: {value: 2},
-    picking: {value: 12, late: 2},
-    backorder: {value: 3},
-    packing: {value: 22},
-    shipping: {value: 7},
-    returns: {value: 5},
-    arOverdue: {value: 48250.5, unit: "money"},
-    arDue: {value: 12000, unit: "money"},
-    billsReview: {value: 6},
-    billsHeld: {value: 2},
-    apDue: {value: 9100, unit: "money"},
-    bankBalance: {value: 88310, unit: "money"},
-    unmatched: {value: 31},
-    unposted: {value: 4},
-    batchesFailed: {value: 1},
-    closeChecks: {
-        value: 6,
-        of: 10,
-        rows: ["clear", "clear", "blocked", "clear", "warning", "clear", "clear", "unavailable", "clear", "blocked"].map((state, at) => ({title: `Check ${at + 1}`, state})) // prettier-ignore
-    },
-    periodEnd: {value: 9, of: 31, unit: "days"},
-    myOpen: {
-        value: 7,
-        rows: ["Fix the hinge", "Write the notes", "Call the mill", "Sort the tags", "Plan the week"].map(title => ({title}))
-    },
-    overdue: {value: 2},
-    dueWeek: {value: 5},
-    milestonesSoon: {value: 2},
-    projectsAtRisk: {value: 1},
-    reviewsWaiting: {value: 6},
-    hoursWeek: {value: 26, of: 40, unit: "hours"},
-    timer: {value: 1},
-    timesheetsToApprove: {value: 3}
-}
 
 feature("the rooms are drawn whole, by day and in the evening, within the calls and triangles of a room", {
     when() {
@@ -85,20 +43,31 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                         options
                     )
                 const js = at + "js/"
-                const [material, {World}, camera, {TURN}, room, {RoomStage, lightRoom}, {figureMaker}, decorations, {THREE}] =
-                    await Promise.all(
-                        [
-                            "material",
-                            "world",
-                            "pure/camera",
-                            "pure/layout",
-                            "pure/room",
-                            "room-stage",
-                            "figures",
-                            "pure/decorations",
-                            "kits"
-                        ].map(name => import(`${js}${name}.mjs`))
-                    )
+                const [
+                    material,
+                    {World},
+                    camera,
+                    {TURN},
+                    room,
+                    {RoomStage, lightRoom},
+                    {figureMaker},
+                    decorations,
+                    {LOOKS},
+                    {THREE}
+                ] = await Promise.all(
+                    [
+                        "material",
+                        "world",
+                        "pure/camera",
+                        "pure/layout",
+                        "pure/room",
+                        "room-stage",
+                        "figures",
+                        "pure/decorations",
+                        "pure/looks",
+                        "kits"
+                    ].map(name => import(`${js}${name}.mjs`))
+                )
                 const {cut} = (0, eval)(cutter),
                     roles = await material.paletteRoles(),
                     world = new World({roles, level}),
@@ -118,7 +87,7 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                 }
                 /** Puts a room in the world with someone at a station of it, or at its entry. */
                 window.enter = async (id, {readings, dark, near, yaw = 0, closed, without, moment}) => {
-                    let layout = await (await fetch(layouts + id + ".json")).json()
+                    let layout = structuredClone(layouts[id])
                     const written = layout
                     if (closed) layout = cut(layout, {closed: [closed]})
                     layout.shapes = [
@@ -184,26 +153,37 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                     const {roomPicture} = await import(js + "pure/minimap.mjs"),
                         sheet = document.createElement("div")
                     sheet.style = `position: fixed; inset: 0; display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; background: ${dark ? "#1B242B" : "#CFD8C9"}`
-                    for (const id of ["barn", "counting", "proofyard"])
-                        for (const closed of id === "barn" ? [[]] : [[], ["back"]]) {
-                            const layout = cut(await (await fetch(layouts + id + ".json")).json(), {closed})
+                    for (const written of Object.values(layouts))
+                        for (const closed of written.zones.some(({access}) => access === "front") ? [[], ["back"]] : [[]]) {
+                            const layout = cut(structuredClone(written), {closed})
                             sheet.insertAdjacentHTML(
                                 "beforeend",
                                 (await roomPicture({room: room.readRoom(layout), view: {}}, roles, dark)).svg
                             )
                         }
-                    for (const svg of sheet.children) svg.style = "width: 30vw; height: 42vh"
+                    for (const svg of sheet.children) svg.style = "width: 23vw; height: 30vh"
                     document.querySelectorAll(".plans").forEach(old => old.remove())
                     sheet.className = "plans"
                     document.body.append(sheet)
                     return {cost: {}, faults: [], looks: ["plans"]}
                 }
                 /** Ten looks in every state, side by side on a plain floor: the looks from left to right, the states from the back to the front. */
-                window.lineUp = async ({part, readings, dark}) => {
-                    const looks = []
-                    for (const id of ["barn", "counting", "proofyard"])
-                        for (const {kind, look, reading} of (await (await fetch(layouts + id + ".json")).json()).decorations)
-                            if (!looks.some(one => one.look === look)) looks.push({kind, look, ...readings[reading]})
+                window.lineUp = async ({part, kind: only, dark}) => {
+                    const some = {
+                        amount: {value: 5200, unit: "money"},
+                        progress: {value: 6, of: 10, rows: ["clear", "clear", "blocked", "clear", "warning", "clear", "unavailable", "open"].map(state => ({title: "a", state}))}, // prettier-ignore
+                        slips: {value: 7, rows: [1, 2, 3, 4, 5].map(() => ({title: "a"}))},
+                        level: {value: 26, of: 40},
+                        timeleft: {value: 9, of: 31},
+                        model: {value: 1, rows: [0.92, 0.55, 0.31, 0.74, 0].map(share => ({title: "a", share}))},
+                        balance: {value: 12000, other: 9100},
+                        trend: {value: 12000, before: 9100},
+                        pegs: {value: 5, of: 8},
+                        bell: {value: 1}
+                    }
+                    const looks = Object.entries(LOOKS)
+                        .filter(([kind]) => !only || only.split(",").includes(kind))
+                        .flatMap(([kind, each]) => Object.keys(each).map(look => ({value: 12, ...some[kind], kind, look})))
                     const group = new THREE.Group(),
                         states = decorations.STATES.filter(state => state !== "missing"),
                         shown = looks.slice((part - 1) * 10, part * 10)
@@ -234,27 +214,36 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                         aim: ([x, z]) => [x, 0, z]
                     })
                     world.setDark(dark)
-                    world.look({distance: 12, yaw: 0}, true)
+                    world.look({distance: 5 + shown.length * 0.7, yaw: 0}, true)
                     return {cost: await settle(), faults: [], looks: shown.map(({look}) => look)}
                 }
             },
-            {at: AT, layouts: LAYOUTS, level: params.level || "high", cutter: files.read("script/RoomCut.js")}
+            {at: AT, layouts: ROOMS, level: params.level || "high", cutter: files.read("script/RoomCut.js")}
         )
-        const answers = {}
+        const SHARES = Array.from({length: +(params.aisles || 0)}, (_, at) => (at % 9 === 2 ? 0.95 : ((at * 7) % 10) / 12))
+        const answers = {},
+            // each file is one expression, whose functions are for the specs of the server
+            samples = page.evaluate(
+                known => Object.fromEntries(known.map(([house, text]) => [house, (0, eval)(text).samples])),
+                known
+            )
         for (const name of names)
             for (const light of lights) {
                 const dark = light === "dark",
-                    readings = Object.fromEntries(
-                        Object.entries(READINGS).map(([key, reading]) => [
-                            key,
-                            {state: params.state || "ok", ...reading, ...(params.state === "zero" ? {value: 0, late: 0} : {})}
-                        ])
-                    )
+                    sample = {...samples[name]}
+                if (SHARES.length && sample.racks)
+                    sample.racks.rows = SHARES.map((share, at) => ({title: `Aisle ${at + 1}`, share}))
+                const readings = Object.fromEntries(
+                    Object.entries(sample).map(([key, reading]) => [
+                        key,
+                        {state: params.state || "ok", ...reading, ...(params.state === "zero" ? {value: 0, late: 0} : {})}
+                    ])
+                )
                 answers[`${name} ${light}`] =
                     name === "plans"
                         ? page.evaluate(what => plans(what), {dark})
-                        : name.startsWith("states")
-                          ? page.evaluate(what => lineUp(what), {part: +name.split("-")[1] || 1, readings, dark})
+                        : name.startsWith("looks")
+                          ? page.evaluate(what => lineUp(what), {part: +name.split("-")[1] || 1, kind: params.kind, dark})
                           : page.evaluate(({name, how}) => enter(name, how), {
                                 name,
                                 how: {
