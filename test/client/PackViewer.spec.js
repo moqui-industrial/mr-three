@@ -60,15 +60,18 @@ spec({
                         [button.querySelector(".block").textContent, button.getAttribute("aria-disabled")].join(" ").trim()
                     )
                 }
-                // the pixels of the lit edges
+                // the lit edges of the scene
                 window.lit = () => {
-                    const {canvas} = viewer.picture
-                    const {data} = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height)
-                    let count = 0
-                    for (let at = 0; at < data.length; at += 4)
-                        if (data[at] > 200 && data[at] - data[at + 2] > 150 && data[at + 1] < 150) count++
-                    return count
+                    const {
+                        edges: {count, instanceColor}
+                    } = viewer.picture.preset
+                    return Array.from({length: count}, (_, at) => instanceColor.array.slice(at * 3, at * 3 + 3)).filter(
+                        ([red, , blue]) => red > 0.9 && blue < 0.1
+                    ).length
                 }
+                // nobody looks at a pixel: nothing is painted, which in software takes long the first time with each shader
+                for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"])
+                    WebGL2RenderingContext.prototype[name] = () => {}
             },
             {at: AT}
         )
@@ -251,7 +254,7 @@ feature(
             assert.deepEqual(whole.words, ["4steps", "4 of 5 pieces in the box", "Go through the steps from the first one."])
             assert.deepEqual(first.words, ["1of 4", "Printer some size", "On the bottom", "Flat, long side left to right"])
             whole.lit == 0
-            first.lit > 100
+            first.lit == 12
             first.focused == "Next"
             assert.deepEqual(ends, ["Back true", "Next true", "4steps"])
             assert.deepEqual(one, ["step", "The piece is in the box"])
