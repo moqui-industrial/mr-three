@@ -3,7 +3,7 @@
 // signing in there, from the invoices and from a search, comes back to that page. The links name the site's own host, by https; the
 // server of the test answers for that host at its own port. How a counter is chosen in a room is RoomWalks', and which counters are closed
 // is Rooms'. The customer is the demo data's contact for invoices. With --param shots=true it saves a picture of each page.
-const HOUSES = ["barn", "counting", "bargain", "proofyard"],
+const HOUSES = ["barn", "counting", "bargain", "proofyard", "markethall", "printyard", "mending", "scales"],
     CUSTOMER = "joedist.payer"
 /** What is to be on the page of each counter, by its id: the heading, and what a search is set to or the tabs of the list. */
 const PAGES = {
@@ -12,7 +12,11 @@ const PAGES = {
     issues: {label: "Search issues", heading: "Search", show: "Issues", tabs: ""},
     mergeRequests: {label: "Search merge requests", heading: "Search", show: "Merge requests", tabs: ""},
     checks: {label: "Search merge requests", heading: "Search", show: "Merge requests", tabs: ""},
-    smithy: {label: "Open Smithy", heading: "Biziwork Retail Store", show: "", tabs: "All Repositories Groups Components"}
+    smithy: {label: "Open Smithy", heading: "Biziwork Retail Store", show: "", tabs: "All Repositories Groups Components"},
+    shop: {label: "Visit the shop", heading: "Pneumatic Memo Express", show: "", tabs: ""},
+    broadsheets: {label: "Subscribe to news", heading: "Subscribe to Biziwork Retail & Wholesale", show: "", tabs: ""},
+    help: {label: "Help and my cases", heading: "Help from Biziwork Retail & Wholesale", show: "", tabs: ""},
+    suppliers: {label: "For suppliers", heading: "Supplier documents", show: "", tabs: ""}
 }
 let counters
 
@@ -62,7 +66,7 @@ feature("each counter opens the page its words promise, for who is not signed in
     then({answers}) {
         assert.deepEqual(counters.map(({id}) => id), Object.keys(PAGES)) // prettier-ignore
         // the site's own host, and nothing of the one the town is on
-        counters.every(({url}) => url.startsWith("https://shop.zizi.localhost/"))
+        counters.every(({url}) => url.split("/", 3).join("/") === "https://shop.zizi.localhost")
         assert.deepEqual(answers.map(({page}) => page), promised()) // prettier-ignore
         const {text} = answers.find(({page}) => page.id === "invoices")
         text.includes("Sign in to see the invoices of your organization")

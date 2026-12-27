@@ -12,8 +12,8 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // The characters that stand in the rooms as landmarks (plan/design-world-interiors.md): the Tallystick on its peg beside the hoist, Counterfoil, the
-// little book on its ribbon at the cashier's desk, and Touchmark, the proof stamp on its anvil. Each is {still, moving}: what stands, or null, and
-// what moves of it, both about its own foot with its face to +z. They are lively and say nothing yet: no speech mark is on them.
+// little book on its ribbon at the cashier's desk, Touchmark, the proof stamp on its anvil, and Grok the Rock at the help counter. Each is
+// {still, moving}: what stands, or null, and what moves of it, both about its own foot with its face to +z. They are lively and say nothing yet: no speech mark is on them.
 import {plate} from "./marks.mjs"
 import {meshOf} from "./mesh.mjs"
 
@@ -97,6 +97,33 @@ export const CAST = {
             mesh.group(() => mesh.translate(0, 0.31, 0).lathe([[0.075, 0], [0.13, 0.08], [0.17, 0.2], [0.16, 0.3], [0.09, 0.38]], 11, ["oak", 5.4], {topPaint: ["oak", 6.4], paints: [["oak", 4.4], ["oak", 5], ["oak", 5.6], ["oak", 6.2]]})) // prettier-ignore
             face(mesh, 0, 0.52, 0.145, {apart: 0.068, size: 0.044, brow: ["oakDark", 3]})
             mesh.box(0, 0.425, 0.12, 0.07, 0.018, 0.03, ["oakDark", 3])
+        })
+    }),
+    /** A round fellow of limestone with moss on his head. What moves is the hand he rests on the counter: its foot is at his elbow. */
+    grok: () => ({
+        still: meshOf(mesh => {
+            mesh.translate(-0.26, 0, -0.06)
+            const layers = [4.2, 4.8, 5.4, 5.8, 6.2].map(shade => ["limewash", shade])
+            mesh.group(() => mesh.rotateY(0.3).lathe([[0.23, 0], [0.29, 0.1], [0.28, 0.26], [0.23, 0.42], [0.15, 0.53], [0.05, 0.57]], 9, layers[2], {topPaint: ["leaf", 5], paints: layers})) // prettier-ignore
+            // two feet under him, and the arm that holds him up
+            for (const side of [-1, 1]) mesh.box(side * 0.12, 0, 0.22, 0.13, 0.07, 0.16, ["limewash", 4.6], {skip: "bottom", taper: 0.02}) // prettier-ignore
+            mesh.beam([-0.24, 0.27, 0.06], [-0.34, 0.03, 0.14], 0.09, 0.09, ["limewash", 5])
+            mesh.beam([0.22, 0.27, 0.06], [0.26, 0.07, 0.06], 0.095, 0.095, ["limewash", 5])
+            // the moss, and what grows in it
+            for (const [x, y, z, size, shade] of [[0, 0.53, 0, 0.14, 4.6], [0.09, 0.5, 0.05, 0.085, 5.6], [-0.09, 0.51, 0.03, 0.09, 5], [0.01, 0.51, 0.1, 0.08, 6]]) mesh.group(() => mesh.translate(x, y, z).lathe([[size, -0.03], [size * 1.05, 0.02], [size * 0.6, 0.07], [size * 0.15, 0.09]], 7, ["leaf", shade], {topPaint: ["leaf", shade + 1]})) // prettier-ignore
+            mesh.beam([0.03, 0.57, 0], [0.07, 0.72, 0.01], 0.014, 0.014, ["leafDark", 5])
+            mesh.group(() => mesh.translate(0.07, 0.72, 0.01).lathe([[0.012, 0], [0.032, 0.02], [0.01, 0.05]], 6, ["ochre", 6], {topPaint: ["ochre", 7], bottom: true})) // prettier-ignore
+            face(mesh, 0, 0.36, 0.232, {apart: 0.08, size: 0.046, brow: ["stone", 2.6]})
+            mesh.box(0, 0.255, 0.268, 0.1, 0.018, 0.02, ["stone", 2])
+            mesh.box(0.055, 0.265, 0.262, 0.03, 0.02, 0.02, ["stone", 2])
+        }),
+        top: 0.065,
+        moving: meshOf(mesh => {
+            mesh.beam([0, 0, 0], [0, 0, 0.2], 0.09, 0.085, ["limewash", 5.4])
+            // the back of the hand is up while it rests, and its palm is lighter
+            mesh.box(0, -0.035, 0.26, 0.15, 0.06, 0.14, ["limewash", 5], {skip: "", faces: {bottom: ["paper", 6.4]}})
+            for (const x of [-0.05, 0, 0.05]) mesh.box(x, -0.03, 0.36, 0.04, 0.045, 0.08, ["limewash", 5.6], {skip: "", faces: {bottom: ["paper", 6.4]}}) // prettier-ignore
+            mesh.box(-0.09, -0.03, 0.25, 0.045, 0.045, 0.07, ["limewash", 5.6], {skip: ""})
         })
     })
 }

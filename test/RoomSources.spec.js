@@ -229,6 +229,80 @@ feature(
     }
 )
 
+feature(
+    "a room names whose its numbers are, the active organization's or all of the person's, and says no zero of stores and queues they have none of",
+    {
+        when() {
+            const {inApp, inOrganization} = ec.resource.script(THREE + "RoomMakers.js"),
+                readings = [{key: "one", find: (asked, isAnew, active) => ({value: null, note: active})}],
+                everywhere = () => "All"
+            const of = (source, organizations) => {
+                const {scope, found} = source.find({}, organizations)
+                return [scope.organizationName, found.one.note]
+            }
+            const found = [{}, {activeOrg: {organizationName: "Org"}}].map(organizations => {
+                // the apps answer that there is no store and no queue
+                const scripts = {
+                    ScriptLib: {checkedCall: () => ({storeOptions: []}), checkedProbe: () => ({casesCount: 0, queueRows: []})},
+                    Kept: {...ASKED, read: (name, source, p, make) => make(source.find(p, organizations), kept.now())}
+                }
+                const {read} = over(scripts).script(THREE + "RoomSources.js")
+                return ["commerce.room.carts", "customerservice.room.cases"].map(name => {
+                    const {value, note} = read(name, {}).readings.at(-1)
+                    return [value, note]
+                })
+            })
+            return {
+                found,
+                said: [{}, {activeOrg: {organizationName: "Org"}}].map(organizations => [
+                    of(inApp(readings, {everywhere}), organizations),
+                    of(inApp(readings), organizations),
+                    of(inOrganization(readings, {everywhere}), organizations)[0]
+                ])
+            }
+        },
+        then({said, found}) {
+            assert.deepEqual(found, [
+            [[null, "No store is yours to work in"], [null, "No queue of cases is yours to see"]],
+            [[null, "No store of Org is yours to work in"], [null, "No queue of cases of Org is yours to see"]]
+        ]) // prettier-ignore
+            assert.deepEqual(said, [
+                [["All", null], [undefined, null], "All"],
+                [["Org", "Org"], [undefined, null], "Org"]
+            ])
+        }
+    }
+)
+
+feature("the day desk has the events of today alone and none that is cancelled, and who may not approve has no approvals", {
+    when() {
+        const dayAt = days => ec.l10n.format(Number(ec.user.nowTimestamp) + days * 86400000, "yyyy-MM-dd"),
+            events = [
+                {title: "Today", day: dayAt(0)},
+                {title: "Cancelled", day: dayAt(0), isCancelled: true},
+                {title: "Tomorrow", day: dayAt(1)}
+            ]
+        // as the calendar's own service answers: the last day asked for too, and what is cancelled unless told not to
+        const checkedProbe = (name, {start, end, excludeCancelled}) => ({
+            eventList: events.filter(({day, isCancelled}) => day >= start && day <= end && !(isCancelled && excludeCancelled))
+        })
+        login("john.doe")
+        const {read} = over({ScriptLib: {checkedProbe}, Kept: ASKED}).script(THREE + "RoomSources.js"),
+            [{value, rows}] = read("commons.room.day", {}).readings
+        return {
+            day: [value, rows.map(({title}) => title)],
+            approvals: ["marketing.admin", "marketing.approver"].map(username => {
+                login(username)
+                return sources.keysOf(["marketing.room.approvals"])
+            })
+        }
+    },
+    then({day, approvals}) {
+        assert.deepEqual(day, [1, ["Today"]])
+        assert.deepEqual(approvals, [[], ["approvals"]])
+    }
+})
+
 feature("each has the readings of what their own menu holds, and nothing says that there is more", {
     when() {
         login("finance.ar")

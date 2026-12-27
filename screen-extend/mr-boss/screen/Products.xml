@@ -1,0 +1,7 @@
+<!-- What the village reads of Products, as Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="products.room.products" service="ironstone.three.rooms.products.get#Products" screen="Products/Products/List" sequence="110"/>
+        <world-source name="products.room.checks" service="ironstone.three.rooms.products.get#Checks" screen="Products/CatalogChecks" sequence="120"/>
+    </shell-providers>
+</screen-extend>

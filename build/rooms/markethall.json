@@ -1,0 +1,57 @@
+{
+    "trade": "shop",
+    "front": {
+        "station": {"id": "shop", "title": "Shop counter", "on": ["cloth", "bottles"]},
+        "counters": [{"id": "shop", "app": "Shop"}]
+    },
+    "stations": [
+        {
+            "id": "orders",
+            "title": "Orders desk",
+            "build": "counter",
+            "wide": 4.8,
+            "screens": ["Orders"],
+            "on": ["spike"],
+            "readings": [
+                {"reading": "ordersToApprove", "kind": "flag", "look": "seal"},
+                {"reading": "ordersToFulfill", "kind": "stack", "look": "parcels"},
+                {"reading": "paymentHolds", "kind": "stack", "look": "coins"},
+                {"reading": "ordersStopped", "kind": "stack", "look": "bundles"}
+            ]
+        },
+        {
+            "id": "stall",
+            "title": "Display stall",
+            "build": "table",
+            "wide": 3.2,
+            "screens": ["Merchandising", "Promotions", "Website"],
+            "on": ["cloth", "bottles"],
+            "readings": [{"reading": "reviewsPending", "kind": "slips", "look": "slips"}]
+        },
+        {
+            "id": "customers",
+            "title": "Customer book",
+            "build": "bench",
+            "screens": ["Customers", "Orders/Carts"],
+            "on": ["lamp"],
+            "readings": [{"reading": "cartsAbandoned", "kind": "stack", "look": "totes"}]
+        },
+        {
+            "id": "till",
+            "title": "Till",
+            "build": "desk",
+            "screens": ["Reports"],
+            "on": ["lamp"],
+            "readings": [{"reading": "netSales", "kind": "trend", "look": "slate"}]
+        },
+        {
+            "id": "channels",
+            "title": "Channel post",
+            "build": "lectern",
+            "screens": ["Stores", "Integrations", "Reports/ChannelHealth"],
+            "readings": [{"reading": "channelErrors", "kind": "flag", "look": "flag"}]
+        }
+    ],
+    "home": {"title": "Market keeper's desk", "on": ["lamp", "inkwell"]},
+    "motion": {"station": "till", "build": "basket"}
+}

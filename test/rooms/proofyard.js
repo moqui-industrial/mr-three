@@ -7,6 +7,7 @@
     ],
     // the terminal does not draw this list
     byRows: ["Projects/WorkItems/List"],
+    uncompared: ["hoursWeek", "timer", "projectsAtRisk", "milestonesSoon"],
     whole: "john.doe",
     samples: {
         myOpen: {

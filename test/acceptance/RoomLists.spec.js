@@ -1,10 +1,11 @@
 // Every reading of the rooms (service/ironstone/three/rooms/) against the page it opens, for people who between them have all of them: a sentence
 // that is a link says as many as the list has that it opens, with the parameters it gives, and so does its link to those overdue; a figure
-// with a link beside it is the figure that page shows, or that of the card on the app's Home which opens the same page. And each room
+// with a link beside it is the figure that page shows, or that of the card on the app's Home which opens the same page. Each way out of a
+// reading opens for who is shown it, and nobody who may go in finds a room that says nothing. And each room
 // holds the whole of its app for who has it all. What is known of each room is in test/rooms/. The rules of a reading are
 // RoomSources.spec's, and those of a room Rooms.spec's.
 // Run: ./moq accept mr-three --spec RoomLists
-const {call, inside, store, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
+const {call, inside, store, join, rowsOf: rowsOfList} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const VILLAGE = "component://mr-three/screen/village.xml"
 const TOWN = ec.resource.script("component://mr-three/script/Town.js"),
     ROOMS = TOWN.layout()
@@ -36,6 +37,20 @@ function partOf(node, isIt) {
         if (found) return found
     }
     return null
+}
+/** What a page shows, for `counts` of a room's file: the rows of one of its lists, each the texts of its cells, and the value of one of its cards. */
+function shownAt(link) {
+    const page = JSON.parse(pageOf(link)),
+        textOf = cell =>
+            cell && typeof cell === "object" ? (cell.text ?? Object.values(cell).map(textOf).join(" ")) : String(cell ?? "")
+    return {
+        rows(list) {
+            const found = partOf(page, ({t, name}) => t === "formList" && name === list)
+            if (!found) throw new Error(`${link.path} has no list ${list}`)
+            return found.rows.map(({cells}) => cells.map(textOf))
+        },
+        card: called => partOf(page, ({t, title}) => t === "numberCard" && title === called)?.value
+    }
 }
 /** How many rows the first list of a page has that has pages; by its rows as text for one that has none in the terminal. */
 function rowsOf(link, byRows = []) {
@@ -79,25 +94,47 @@ spec({
 })
 
 /** What the readings of a room say against their pages: which of them had something to compare, and what does not agree. */
-function compared({house, readers, parts = {}, shown = {}, cards = {}, byRows}) {
+function compared({
+    house,
+    readers,
+    parts = {},
+    shown = {},
+    counts = {},
+    cards = {},
+    uncompared = [],
+    byRows,
+    lists = {},
+    without = {}
+}) {
     const seen = {},
         wrong = [],
+        opened = {},
         bayOf = key => Object.keys(parts).find(part => parts[part].includes(key))
     for (const [username, asked] of readers) {
         login(username)
         const {readings, refreshSeconds} = readState({room: house, ...asked})
+        if (!readings.length) wrong.push({username, says: "nothing"})
         // a bay's are read as a part, and once
         if (!!asked.part !== (refreshSeconds == null)) wrong.push({asked, refreshSeconds})
         for (const reading of Array.from(readings)) {
             const {key, value, late, open, path, rows} = reading
+            // the ways out of it, each page once: any of its records stands for the others
+            for (const link of [reading, ...Array.from(rows).filter(({path: to}) => to)]) {
+                const page = `${username} ${link.path}`
+                opened[page] = opened[page] ?? pageOf(link)
+                if (!opened[page].startsWith("{")) wrong.push({key, page, answers: opened[page].slice(0, 300)})
+            }
             if (asked.part !== bayOf(key)) wrong.push({asked, key})
             // a list with a row for one of them at least
-            seen[key] = seen[key] || !!open || value > 0
+            seen[key] = seen[key] || (uncompared.includes(key) && !!open) || value > 0
             const check = (what, says, shows) => says === shows || wrong.push({username, key, what, says, shows})
             if (shown[key]) {
                 const text = shown[key](reading)
                 if (value && !pageOf(reading).includes(text)) wrong.push({username, key, text})
             }
+            if (counts[key]) check("page", value, counts[key](shownAt, reading))
+            if (open && ![shown, counts, cards].some(known => known[key]) && !uncompared.includes(key))
+                wrong.push({key, says: "a figure with its page beside it, which nothing compares"})
             if (cards[key]) {
                 const {path: at, title: called, says} = cards[key],
                     home = JSON.parse(pageOf({...reading, path: at})),
@@ -106,8 +143,10 @@ function compared({house, readers, parts = {}, shown = {}, cards = {}, byRows}) 
                 check("card's page", "/apps/" + path, card?.url.split("?")[0])
                 check("page has rows", true, rowsOf(reading, byRows) > 0)
             }
-            if (open) continue
-            check("rows", value, rowsOf(reading, byRows))
+            // one that has nothing to count for says why
+            check("without", (without[username] || []).includes(key), value == null)
+            if (open || value == null) continue
+            check("rows", value, lists[key] ? rowsOfList({...reading, key: lists[key]}) : rowsOf(reading, byRows))
             if (late != null && rows.length) check("late", late, rowsOf(Array.from(rows).find(row => row.path === path), byRows)) // prettier-ignore
         }
     }
@@ -127,7 +166,7 @@ feature("each reading of a room is what the page it opens shows", {
             // none is left out, each list had a row to count, and each reading has its words
             const keys = Object.keys(sources.kinds(app)).sort()
             assert.deepEqual(Object.keys(seen).sort(), keys)
-            assert.deepEqual(Object.keys(seen).filter(key => !seen[key]), empty) // prettier-ignore
+            assert.deepEqual([app, Object.keys(seen).filter(key => !seen[key])], [app, empty]) // prettier-ignore
             assert.deepEqual(room.worded(app).sort(), keys)
         }
     }

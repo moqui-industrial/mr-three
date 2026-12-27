@@ -3,6 +3,8 @@
     <shell-providers>
         <world-source name="customerservice.door.cases" service="ironstone.three.DoorSources.get#CustomerServiceCases" screen="CustomerService/Cases/Cases" sequence="10"/>
         <world-source name="customerservice.street.cases" service="ironstone.three.StreetSources.get#CustomerServiceCases" screen="CustomerService/Cases/Cases" sequence="40"/>
+        <world-source name="customerservice.room.cases" service="ironstone.three.rooms.customerservice.get#Cases" screen="CustomerService/Cases/Cases" sequence="110"/>
+        <world-source name="customerservice.room.returns" service="ironstone.three.rooms.customerservice.get#Returns" screen="CustomerService/Returns/Returns" sequence="120"/>
         <world-act name="customerservice.act.takeCase" service="ironstone.three.ActServices.take#Case" screen="CustomerService/Cases/CaseDetail" sequence="210"/>
         <world-act name="customerservice.act.giveBackCase" service="ironstone.three.ActServices.giveBack#Case" screen="CustomerService/Cases/CaseDetail" sequence="220"/>
     </shell-providers>

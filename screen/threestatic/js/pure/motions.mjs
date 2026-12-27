@@ -144,6 +144,103 @@ export const MOTIONS = {
             mesh.beam([-0.2, 0.43, -0.02], [0.2, 0.43, -0.02], 0.04, 0.04, ["brass", 6])
             for (const side of [-1, 1]) mesh.box(side * 0.2, 0.4, -0.02, 0.075, 0.075, 0.075, ["brass", 6.6])
         })
+    }),
+    /** A pigeon in its nest box, that looks for a grain. */
+    pigeon: () => ({
+        act: "peck",
+        top: 0.17,
+        still: meshOf(mesh => {
+            // open above, so that it is seen from there
+            mesh.box(0, 0, 0, 0.6, 0.05, 0.46, ["oak", 5], low)
+            mesh.box(0, 0.05, -0.21, 0.6, 0.44, 0.03, ["oakDark", 4], low)
+            mesh.box(0, 0.49, -0.17, 0.68, 0.035, 0.2, ["roofOchre", 5])
+            for (const side of [-1, 1]) mesh.box(side * 0.285, 0.05, 0, 0.03, 0.12, 0.42, ["oak", 4.6], low)
+            mesh.box(0, 0.05, 0.215, 0.6, 0.06, 0.03, ["oak", 5.6], low)
+            for (const [x, z, turn] of [[-0.12, 0.02, 0.4], [0.1, -0.05, -0.5], [0.02, 0.09, 1.3], [-0.04, -0.1, 0.9]]) mesh.at(x, 0.05, z, turn, () => mesh.box(0, 0, 0, 0.26, 0.03, 0.05, ["straw", 5.4], low)) // prettier-ignore
+            for (const side of [-1, 1]) mesh.beam([side * 0.035, 0.05, 0], [side * 0.03, 0.17, -0.01], 0.018, 0.018, ["clothRed", 5]) // prettier-ignore
+        }),
+        moving: meshOf(mesh => {
+            // the body lies along its way, the tail behind
+            mesh.group(() => mesh.translate(0, 0.075, -0.14).rotateX(Math.PI / 2 - 0.25).lathe([[0.03, 0], [0.085, 0.07], [0.1, 0.16], [0.07, 0.26], [0.045, 0.3]], 9, ["roofSlate", 6], {topPaint: ["roofSlate", 6.6]})) // prettier-ignore
+            mesh.beam([0, 0.05, -0.1], [0, 0.01, -0.24], 0.09, 0.025, ["roofSlate", 4])
+            for (const side of [-1, 1]) mesh.beam([side * 0.085, 0.1, 0.06], [side * 0.05, 0.05, -0.16], 0.03, 0.09, ["roofSlate", 4.8]) // prettier-ignore
+            mesh.group(() => mesh.translate(0, 0.13, 0.1).lathe([[0.055, 0], [0.045, 0.07], [0.055, 0.11], [0.05, 0.16], [0.015, 0.19]], 9, ["riverGreen", 6], {topPaint: ["roofSlate", 6], paints: [["riverGreen", 6.4], ["riverGreen", 5.6], ["roofSlate", 6], ["roofSlate", 6.4]]})) // prettier-ignore
+            mesh.beam([0, 0.255, 0.145], [0, 0.235, 0.2], 0.022, 0.022, ["ochre", 5.6])
+            for (const side of [-1, 1]) mesh.box(side * 0.05, 0.262, 0.118, 0.012, 0.022, 0.022, ["ink", 1], {skip: ""})
+        })
+    }),
+    /** A basket on a spring balance, that has just been given one more. */
+    basket: () => ({
+        act: "spring",
+        top: 0.84,
+        still: meshOf(mesh => {
+            foot(mesh, 0.34)
+            mesh.box(-0.13, 0.05, -0.05, 0.045, 0.85, 0.045, ["iron", 4.4], low)
+            mesh.beam([-0.13, 0.88, -0.05], [0.03, 0.88, 0], 0.04, 0.04, ["iron", 4.4])
+        }),
+        moving: meshOf(mesh => {
+            mesh.beam([0, 0.02, 0], [0, -0.1, 0], 0.018, 0.018, ["iron", 5.6])
+            mesh.group(() => {
+                mesh.translate(0, -0.18, -0.02)
+                plate(mesh, 0.11, 0.05, ["brass", 5], {side: ["brass", 3.4]})
+                mesh.translate(0, 0, 0.05)
+                plate(mesh, 0.085, 0.008, ["paper", 6.4])
+                mesh.beam([0, 0, 0.012], [0.045, 0.045, 0.012], 0.016, 0.008, ["clothRed", 4], {up: [0, 0, 1]})
+            })
+            for (const [x, z] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) mesh.beam([0, -0.29, 0], [x * 0.13, -0.5, z * 0.1], 0.012, 0.012, ["straw", 5]) // prettier-ignore
+            mesh.cylinder(0, -0.63, 0, 0.12, 0.13, 10, ["straw", 4.6], {
+                topRadius: 0.175,
+                bottom: true,
+                topPaint: ["oakDark", 2.4]
+            })
+            for (const [x, z, role] of [[-0.07, 0.03, "clothRed"], [0.06, 0.05, "ochre"], [0, -0.06, "clothRed"], [0.02, 0.01, "leaf"]]) mesh.group(() => mesh.translate(x, -0.5, z).lathe([[0.03, -0.03], [0.055, 0.01], [0.03, 0.05], [0.008, 0.06]], 7, [role, 5], {topPaint: [role, 6.4]})) // prettier-ignore
+        })
+    }),
+    /** The one price tag with nothing on it, that turns on its string to show its other side: nothing there either. */
+    tag: () => ({
+        act: "twirl",
+        top: 0.98,
+        still: meshOf(mesh => {
+            foot(mesh, 0.32)
+            mesh.box(-0.2, 0.05, 0, 0.04, 0.98, 0.04, ["brass", 4.6], low)
+            mesh.beam([-0.21, 1.02, 0], [0.12, 1.02, 0], 0.035, 0.035, ["brass", 5.4])
+        }),
+        moving: meshOf(mesh => {
+            mesh.beam([0, 0.03, 0], [0, -0.16, 0], 0.012, 0.012, ["clothRed", 5])
+            const edge = [[-0.15, -0.62], [0.15, -0.62], [0.15, -0.25], [0.07, -0.15], [-0.07, -0.15], [-0.15, -0.25]] // prettier-ignore
+            mesh.group(() => mesh.translate(0, 0, -0.012).extrude(edge, 0.024, ["paper", 6.6], {side: ["ochre", 4]}))
+            for (const z of [-0.016, 0.016]) mesh.group(() => {
+                mesh.translate(0, -0.22, z)
+                if (z < 0) mesh.rotateY(Math.PI)
+                plate(mesh, 0.03, 0.006, ["brass", 5.4], {sides: 9})
+            }) // prettier-ignore
+        })
+    }),
+    /** A printer's hand press, as high as a person where it stands on a bench: the platen comes down on the sheet, with its bar. */
+    handpress: () => ({
+        act: "stamp",
+        top: 0.39,
+        still: meshOf(mesh => {
+            // the bed runs out to the front with the sheet on it
+            mesh.box(0, 0, 0.06, 0.78, 0.1, 0.72, ["oakDark", 5], low)
+            mesh.box(0, 0.1, 0.1, 0.52, 0.05, 0.6, ["iron", 6], low)
+            mesh.box(0, 0.15, 0.12, 0.42, 0.012, 0.5, ["paper", 6.6], low)
+            for (const line of [0, 1, 2])
+                mesh.box(0, 0.162, 0.26 + line * 0.045, 0.3 - line * 0.05, 0.004, 0.018, ["ink", 3], low)
+            for (const side of [-1, 1]) {
+                mesh.box(side * 0.32, 0.1, -0.12, 0.11, 0.86, 0.16, ["iron", 4.4], {skip: "bottom", chamfer: 0.02})
+                mesh.box(side * 0.32, 0.1, -0.12, 0.17, 0.08, 0.24, ["clothRed", 4.6], low)
+            }
+            mesh.box(0, 0.94, -0.12, 0.82, 0.13, 0.2, ["clothRed", 4.6], {chamfer: 0.03, faces: {top: ["clothRed", 6]}})
+            mesh.gable(0, 1.07, -0.12, 0.4, 0.12, 0.16, ["brass", 5.6])
+        }),
+        moving: meshOf(mesh => {
+            mesh.box(0, 0, 0, 0.48, 0.08, 0.38, ["iron", 6], {faces: {top: ["iron", 7]}})
+            mesh.cylinder(0, 0.08, -0.12, 0.06, 0.48, 9, ["brass", 5.6])
+            mesh.box(0, 0.22, -0.12, 0.17, 0.09, 0.17, ["iron", 5.4])
+            mesh.beam([0, 0.265, -0.12], [0.34, 0.3, 0.3], 0.045, 0.045, ["iron", 6.4])
+            mesh.beam([0.3, 0.296, 0.25], [0.42, 0.308, 0.4], 0.075, 0.075, ["oak", 6])
+        })
     })
 }
 export const isMotion = name => Object.hasOwn(MOTIONS, name)

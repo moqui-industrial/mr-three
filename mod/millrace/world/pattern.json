@@ -1,0 +1,70 @@
+{
+    "space": "pattern",
+    "kind": "interior",
+    "version": 1,
+    "of": "Products",
+    "title": "Pattern store",
+    "trade": "study",
+    "size": [16, 12],
+    "zones": [
+        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 12], "floor": {"carpet": [9, 6.46, 5.4, 4.2]}}
+    ],
+    "clear": [
+        {"zone": "back", "area": [3.2, 3.2, 3.4, 8.2]},
+        {"zone": "back", "area": [3.2, 9.1, 10.6, 2.3]}
+    ],
+    "partitions": [],
+    "portals": [
+        {"id": "street", "from": "back", "to": "exterior", "at": [9, 12]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [9, 10.8], "face": "north"}
+    ],
+    "stations": [
+        {"id": "samples", "zone": "back", "title": "Sample cabinet", "shape": "cabinet", "build": "cabinet", "at": [0.625, 6.8], "size": [1.15, 3.6], "face": "east", "screens": ["Products", "Categories"], "create": true},
+        {"id": "measures", "zone": "back", "title": "Measure drawer", "shape": "table", "build": "bench", "at": [5.767, 0.65], "size": [2.6, 1.2], "face": "south", "screens": ["Features", "Units"], "create": true, "on": ["compass", "weights", "glass"]},
+        {"id": "tags", "zone": "back", "title": "Tag rail", "shape": "desk", "build": "counter", "at": [10.233, 0.65], "size": [2.6, 1.2], "face": "south", "screens": ["Prices", "SupplierPrices"], "on": ["lamp", "card"]},
+        {"id": "papers", "zone": "back", "title": "Paper drawer", "shape": "shelf", "build": "shelf", "at": [15.375, 4.525], "size": [1.15, 2.4], "face": "west", "screens": ["Documents"], "on": ["scrolls", "globe"]},
+        {"id": "home", "kind": "home", "zone": "back", "title": "Pattern maker's desk", "shape": "desk", "build": "desk", "at": [9, 6.36], "size": [2.4, 1.2], "face": "south", "screens": ["Home"], "on": ["lamp", "compass"]},
+        {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 8.35], "size": [1, 2.6], "face": "west", "screens": []},
+        {"id": "settings", "kind": "settings", "zone": "back", "title": "Settings cupboard", "shape": "cabinet", "build": "cupboard", "at": [15.5, 10.6], "size": [0.8, 1.2], "face": "west", "screens": ["Settings"]}
+    ],
+    "furniture": [
+        {"zone": "back", "shape": "seat", "build": "chair", "at": [9, 5.31], "size": [0.7, 0.7], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "globe", "at": [0.625, 0.625], "size": [0.95, 0.95], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "crates", "at": [15.275, 0.725], "size": [1.15, 1.15], "face": "south"}
+    ],
+    "dressing": [
+        {"zone": "back", "wall": "west", "piece": "drawings", "at": [2.064, 1.5]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [3.929, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [5.493, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "shelf", "at": [7.607, 1.7], "count": 5, "first": 4},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [9.271, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "picture", "at": [10.586, 1.55], "look": 2},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [1.808, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [3.217, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "shelf", "at": [4.725, 1.7], "count": 5, "first": 4},
+        {"zone": "back", "wall": "north", "piece": "picture", "at": [6.433, 1.55], "look": 1},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [7.592, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "drawings", "at": [11.138, 1.5]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [12.825, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [14.213, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "tag", "at": [9, 2.05], "size": 0.9},
+        {"zone": "back", "wall": "east", "piece": "shelf", "at": [1.813, 1.7], "count": 5, "first": 3},
+        {"zone": "back", "wall": "east", "piece": "picture", "at": [6.919, 1.55], "look": 0},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [8.213, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "drawings", "at": [10.056, 1.5]}
+    ],
+    "lights": [
+        {"zone": "back", "at": [3, 3.2, 7.44], "reach": 6.5},
+        {"zone": "back", "at": [9, 3.4, 3.3], "reach": 7},
+        {"zone": "back", "at": [13, 3.2, 7.2], "reach": 6.5, "strength": 0.8}
+    ],
+    "decorations": [
+        {"id": "incomplete", "station": "samples", "kind": "stack", "look": "samples", "reading": "incomplete", "at": [-0.898, 1.02, 0.205]},
+        {"id": "endingSoon", "station": "samples", "kind": "stack", "look": "jars", "reading": "endingSoon", "at": [0.378, 1.02, 0.265]}
+    ],
+    "characters": [],
+    "motion": {"station": "tags", "build": "tag", "at": [0.16, 1.03, -0.36]},
+    "counters": []
+}

@@ -1,0 +1,62 @@
+{
+    "trade": "print",
+    "front": {
+        "station": {"id": "broadsheets", "title": "Broadsheet counter", "on": ["papers", "card"]},
+        "counters": [{"id": "broadsheets", "app": "Marketing"}]
+    },
+    "stations": [
+        {
+            "id": "rack",
+            "title": "Drying rack",
+            "build": "wallboard",
+            "wide": 3.4,
+            "screens": ["Campaigns", "Promotions", "Calendar"],
+            "create": true,
+            "readings": [
+                {"reading": "upcoming", "kind": "slips", "look": "slips"},
+                {"reading": "campaignsRunning", "kind": "stack", "look": "proofs"}
+            ]
+        },
+        {
+            "id": "rolls",
+            "title": "Roll shelf",
+            "build": "shelf",
+            "screens": ["Audiences", "Leads"],
+            "on": ["scrolls", "keys"],
+            "create": true
+        },
+        {
+            "id": "press",
+            "title": "Press",
+            "build": "bench",
+            "wide": 2.8,
+            "screens": ["Content", "Campaigns/Approvals"],
+            "readings": [{"reading": "approvals", "kind": "flag", "look": "seal"}]
+        },
+        {
+            "id": "post",
+            "title": "Post table",
+            "build": "table",
+            "wide": 3.4,
+            "screens": ["Sends", "Automations"],
+            "on": ["lamp"],
+            "create": true,
+            "readings": [
+                {"reading": "sendsDue", "kind": "stack", "look": "bundles"},
+                {"reading": "sendsTroubled", "kind": "stack", "look": "returns"}
+            ]
+        },
+        {
+            "id": "tickets",
+            "title": "Ticket desk",
+            "build": "desk",
+            "screens": ["Events", "Surveys"],
+            "on": ["lamp", "stamps"],
+            "create": true,
+            "readings": [{"reading": "placesTaken", "kind": "level", "look": "cask"}]
+        },
+        {"id": "tally", "title": "Tally shelf", "build": "cabinet", "screens": ["Reports"], "on": ["weights"]}
+    ],
+    "home": {"title": "Printer's desk", "on": ["lamp", "inkwell"]},
+    "motion": {"station": "press", "build": "handpress", "at": [0.92, 0.865, -0.08]}
+}

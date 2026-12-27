@@ -2,5 +2,10 @@
 <screen-extend>
     <shell-providers>
         <world-source name="marketing.door.approvals" service="ironstone.three.DoorSources.get#MarketingApprovals" screen="Marketing/Campaigns/Approvals/Notifications" sequence="10"/>
+        <world-source name="marketing.room.upcoming" service="ironstone.three.rooms.marketing.get#Upcoming" screen="Marketing/Calendar" sequence="110"/>
+        <world-source name="marketing.room.campaigns" service="ironstone.three.rooms.marketing.get#Campaigns" screen="Marketing/Campaigns/Campaigns" sequence="120"/>
+        <world-source name="marketing.room.approvals" service="ironstone.three.rooms.marketing.get#Approvals" screen="Marketing/Campaigns/Approvals/Notifications" sequence="130"/>
+        <world-source name="marketing.room.sends" service="ironstone.three.rooms.marketing.get#Sends" screen="Marketing/Sends/Sends" sequence="140"/>
+        <world-source name="marketing.room.events" service="ironstone.three.rooms.marketing.get#Events" screen="Marketing/Events/Events" sequence="150"/>
     </shell-providers>
 </screen-extend>

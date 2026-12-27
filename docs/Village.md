@@ -7,7 +7,7 @@ with the same names, the same doors and the same numbers of what waits.
 | --- | --- |
 | `/qapps/village/Map` | The town from above. It needs no 3D |
 | `/qapps/village/Town` | The town in 3D, walked with a small figure |
-| `/qapps/village/Town?room=<house>` | The room behind a door, in 3D: `barn`, `counting` or `proofyard` |
+| `/qapps/village/Town?room=<house>` | The room behind a door, in 3D: `barn`, `counting`, `clockhouse` and so on |
 | `/qapps/village/Directory` | All places as a list. A terminal, plain HTML and the page's own print show it in place of the map and the town |
 | `/qapps/village/Room?house=<house>` | A room as text, with the same sentences. A terminal and paper show it too |
 
@@ -111,8 +111,9 @@ paths. It is read again after a minute to ten, as each app says, and never while
 
 ### Going into a house
 
-The Receiving barn (Warehouse), the Counting house (Accounting), the Bargain hall (Sales), the Proof yard (Projects) and the Winding
-house (System) have a room. *Go in* is beside *Open* in the prompt, and is the small door on the house's name, here and on the map. The door at the front of the room leads
+These houses have a room: the Clock house (Commons), the Post loft (Comms), the Market hall (Commerce), the Counting house
+(Accounting), the Bargain hall (Sales), the Print yard (Marketing), the Mending porch (Customer Service), the Pattern store (Products),
+the Factors' scales (Purchasing), the Receiving barn (Warehouse), the Proof yard (Projects) and the Winding house (System). *Go in* is beside *Open* in the prompt, and is the small door on the house's name, here and on the map. The door at the front of the room leads
 out, and so do Back, G and *Street* under the small map: you are then before that house. The address is the room's, so a page
 that is loaded again is in the same place.
 
@@ -134,17 +135,19 @@ or its number, and the name comes as you point at it or come to it by the Tab ke
 - **A counter** at the front has a link to the public site, which opens in a tab of its own. Without such a site, or
   where the site has not the app for it, the counter says that it is closed.
 
-Someone without the app can go into the front of the Counting house, of the Bargain hall and of the Proof yard. What is behind the glass
-is plain shapes to them, and its door says that it is not open. The barn and the Winding house are the staff's alone.
+Someone without the app can go into the front of the Market hall, the Counting house, the Bargain hall, the Print yard, the Mending
+porch, the Factors' scales and the Proof yard. What is behind the glass is plain shapes to them, and its door says that it is not
+open. The other houses are the staff's alone.
 
 What a room says is read as you come in, then about once a minute, and at once when you come back from a page; never while a
 page lies over it or the window is not seen. So a receipt that a colleague enters is in the sling, on its stand and in its sentence within
 about a minute, with nothing to load again. What takes long to work out is asked for less often: the sums and the ledger's
-counts in the Counting house and what needs an administrator in the Winding house are five minutes old at most, the Bargain hall
-two, how full the racks are and
+counts in the Counting house and what needs an administrator in the Winding house are five minutes old at most, and so are the Print yard, the Pattern store, the
+Factors' scales, and the sales and channels of the Market hall; the Bargain hall and the rest of the Market hall two, how full the racks are and
 what a manager looks after in Projects ten. Coming back, nothing is older than ten seconds. An answer that fails leaves what was known, with its time. Where a facility
-or an organization has to be chosen in the app first, the room says so, with the way there. In the Bargain hall nothing is to be chosen: as
-Sales does, it reads over all of your organizations.
+or an organization has to be chosen in the app first, the room says so, with the way there. Elsewhere nothing is to be chosen: as
+their apps do, the rooms read your active organization, or all of your organizations and stores while none is active, and say which on
+the card of each station. Products is the whole catalog, and Commons and Comms are your own. Who works in no store reads so in the Market hall, and no number.
 
 ### Settings
 
@@ -285,12 +288,13 @@ yard were furnished by hand and have no such file. The whole format is at the to
 
 | Member | What it says |
 | --- | --- |
-| `trade` | The style of floor, walls, doors and furniture, of `js/pure/trade-styles.mjs`: `hall` for merchants, `works` where an engine runs, `clerks` where letters are written and people are heard, `shop` where goods are shown, `study` where one measures and draws, and `barn`, `counting` and `proofyard` |
+| `trade` | The style of floor, walls, doors and furniture, of `js/pure/trade-styles.mjs`: `hall` for merchants, `works` where an engine runs, `clerks` where letters are written and people are heard, `shop` where goods are shown, `study` where one measures and draws, `loft` under a roof of gray boards, `print` with ink and paper, `porch` where things are mended, and `barn`, `counting` and `proofyard` |
 | `front` | The counter of the front office, with the pages of the public site it opens; a house of the staff alone has none |
 | `stations` | In the order the work goes: they stand so, clockwise from the left of the entrance. Each has its `id`, `title`, `screens` and `create` as in a layout; its `build`, one of desk, counter, table, bench, lectern, wallboard, cabinet, shelf, rack and hearth; up to three small things `on` it that say what is done there, of `js/pure/props.mjs`; and its `readings`, each with its kind and look, from left to right |
 | `bay` | One station more in a secured corner |
 | `home` | The desk in the middle, with the app's Home |
-| `motion` | The one thing that moves by itself now and then, of `js/pure/motions.mjs`: a governor, scales, a pendulum, a gear, a kettle, a lantern or a press; or a `character` in its place, and not both |
+| `floor` | What is painted on the floor of the staff's part besides the trade's carpet, as in a layout |
+| `motion` | The one thing that moves by itself now and then, of `js/pure/motions.mjs`: a governor, scales, a pendulum, a gear, a kettle, a lantern, a press, a printer's hand press, a pigeon, a basket on its spring or a blank tag; or a `character` in its place, and not both |
 
 The clear ground, the index cabinet, the settings cupboard, the lamps, what hangs on the walls and the house's sign are placed by
 themselves. What there is not, and what does not fit, is an error that names the station, as a fourth small thing on it is.

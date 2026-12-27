@@ -12,8 +12,8 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // The styles of the rooms by their trade: what the floor, the walls, the partitions and the doors are of (room-shell.mjs), how the common furniture is
-// made there (fittings-trades.mjs), what hangs and stands about (build/rooms.mjs), and its floor on the small map, no slate, which
-// says there that a room is closed. A layout names one in `trade`; several
+// made there (fittings-trades.mjs), what hangs and stands about (build/rooms.mjs), and its floor on the small map: no slate, which
+// says there that a room is closed, and not the color of another trade. A layout names one in `trade`; several
 // houses may share one. A paint is [role, shade] of palette.mjs. Data alone.
 //   floor, front   [pattern, paint, second paint, pitch]: boards, flags, tiles, bricks or herringbone; front is what the public walks on
 //   wall           [pattern, paints]: panelled, masoned, timbered or tiled, with `low` (its lower part), `high`, `beam` and `rail`
@@ -78,7 +78,7 @@ export const TRADES = {
         carpet: {field: ["clothRed", 3.2], border: ["straw", 5.4], inner: ["clothRed", 4.4]},
         partition: ["oakDark", 5],
         door: ["riverGreen", 4],
-        plan: ["oak", 5.6],
+        plan: ["skinMid", 6.6],
         wood: ["oak", 5],
         dark: ["oakDark", 4.8],
         drawer: ["oak", 5.8],
@@ -158,7 +158,7 @@ export const TRADES = {
         carpet: {field: ["clothBlue", 3.4], border: ["ochre", 5], inner: ["clothBlue", 4.6]},
         partition: ["oakDark", 5],
         door: ["clothBlue", 4.4],
-        plan: ["straw", 4.8],
+        plan: ["oak", 3],
         wood: ["oak", 5],
         dark: ["oakDark", 5],
         drawer: ["straw", 5],
@@ -169,6 +169,75 @@ export const TRADES = {
         ...{legs: "trestle", case: "drawers", fire: "chimney", face: "paper"},
         hangs: ["window", "drawings", "shelf", "picture"],
         stands: ["plant", "globe"]
+    },
+    // under a dovecote: gray boards, lime wash and the yellow of a post horn
+    loft: {
+        floor: ["boards", ["stone", 5.4], null, 0.62],
+        front: ["boards", ["stone", 4.8], null, 0.62],
+        wall: ["timbered", {low: ["ochre", 4.4], high: ["limewash", 6], beam: ["oak", 5.6], rail: ["ochre", 5.6]}],
+        carpet: {field: ["ochre", 4], border: ["charcoal", 5], inner: ["ochre", 5.4]},
+        partition: ["oak", 5.4],
+        door: ["ochre", 4.6],
+        plan: ["ochre", 5.6],
+        wood: ["oak", 6],
+        dark: ["oak", 4.4],
+        drawer: ["ochre", 5.4],
+        paint: ["ochre", 4.2],
+        cloth: ["ochre", 3.6],
+        metal: ["brass", 5.8],
+        shade: ["ochre", 5.4],
+        ...{legs: "panel", case: "holes", fire: "stove", face: "felt"},
+        hangs: ["window", "coil", "hooks", "window"],
+        stands: ["sacks", "crates"]
+    },
+    // black, white and one red: ink, paper and what is printed last
+    print: {
+        floor: ["bricks", ["ironstone", 6], ["ironstone", 5.2], 0.6],
+        front: ["tiles", ["limewash", 5], ["charcoal", 5], 0.8],
+        wall: [
+            "masoned",
+            {
+                low: ["charcoal", 4],
+                high: ["limewash", 4.4],
+                beam: ["charcoal", 4.4],
+                rail: ["clothRed", 4.4],
+                stones: [0.1, 0.4, 0.7]
+            }
+        ],
+        carpet: {field: ["charcoal", 4.4], border: ["paper", 5], inner: ["clothRed", 4.4]},
+        partition: ["charcoal", 4.6],
+        door: ["clothRed", 4.6],
+        plan: ["limewash", 5],
+        wood: ["oak", 5],
+        dark: ["charcoal", 4.4],
+        drawer: ["paper", 5],
+        paint: ["charcoal", 4.4],
+        cloth: ["paper", 4.6],
+        metal: ["iron", 5.6],
+        shade: ["clothRed", 5],
+        ...{legs: "iron", case: "leaves", fire: "stove", face: "paper"},
+        hangs: ["window", "drawings", "shelf", "drawings"],
+        stands: ["crates", "barrels"]
+    },
+    // where things are mended in good light: moss green, canvas and clay
+    porch: {
+        floor: ["boards", ["oak", 6], null, 0.5],
+        front: ["bricks", ["roofOchre", 5.4], ["roofOchre", 4.8], 0.6],
+        wall: ["timbered", {low: ["clothGreen", 4], high: ["straw", 6.4], beam: ["clothGreen", 5], rail: ["straw", 6]}],
+        carpet: {field: ["roofOchre", 4.4], border: ["straw", 6], inner: ["clothGreen", 5]},
+        partition: ["clothGreen", 4.4],
+        door: ["roofOchre", 5],
+        plan: ["leaf", 6.4],
+        wood: ["oak", 5.8],
+        dark: ["clothGreen", 3.6],
+        drawer: ["straw", 5.8],
+        paint: ["clothGreen", 4.2],
+        cloth: ["roofOchre", 5],
+        metal: ["brass", 5.4],
+        shade: ["straw", 5.6],
+        ...{legs: "trestle", case: "drawers", fire: "tiled", face: "felt"},
+        hangs: ["window", "hooks", "picture", "shelf"],
+        stands: ["plant", "plant"]
     }
 }
 /** The style of a room; that of the counting house for a trade that has none. */

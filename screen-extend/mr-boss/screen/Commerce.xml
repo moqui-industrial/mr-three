@@ -2,5 +2,10 @@
 <screen-extend>
     <shell-providers>
         <world-source name="commerce.door.orders" service="ironstone.three.DoorSources.get#CommerceOrders" screen="Commerce/Orders/Orders" sequence="10"/>
+        <world-source name="commerce.room.orders" service="ironstone.three.rooms.commerce.get#Orders" screen="Commerce/Orders/Orders" sequence="110"/>
+        <world-source name="commerce.room.carts" service="ironstone.three.rooms.commerce.get#Carts" screen="Commerce/Orders/Carts" sequence="120"/>
+        <world-source name="commerce.room.reviews" service="ironstone.three.rooms.commerce.get#Reviews" screen="Commerce/Merchandising/Reviews" sequence="130"/>
+        <world-source name="commerce.room.sales" service="ironstone.three.rooms.commerce.get#Sales" screen="Commerce/Reports/OnlineSales" sequence="140"/>
+        <world-source name="commerce.room.channels" service="ironstone.three.rooms.commerce.get#Channels" screen="Commerce/Reports/ChannelHealth" sequence="150"/>
     </shell-providers>
 </screen-extend>

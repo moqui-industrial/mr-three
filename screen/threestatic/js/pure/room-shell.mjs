@@ -221,6 +221,8 @@ function posts(long, apart, half, taken = []) {
         .map(beside)
         .filter(x => x !== null) // prettier-ignore
 }
+/** Whether what is so wide about x would be behind what hangs there, and run through it. */
+const isBehind = (x, half, taken) => taken.some(([from, to]) => x > from - half && x < to + half)
 /** Wainscot to the height of a hand, cloth above it, and a rail to hang pictures from. */
 function panelled({low, high: cloth, rail, beam}) {
     return {
@@ -285,7 +287,7 @@ function timbered({low, high: plaster, beam, rail}) {
             for (const [index, x] of at.entries()) {
                 mesh.box(x, 0, 0.07, 0.18, high - 0.02, 0.14, beam, {skip: "back bottom"})
                 const way = index % 2 ? -1 : 1
-                if (Math.abs(x + way * 0.62) < long / 2 && !taken.some(([from, to]) => x + way * 0.35 > from - 0.3 && x + way * 0.35 < to + 0.3))
+                if (Math.abs(x + way * 0.62) < long / 2 && !isBehind(x + way * 0.35, 0.3, taken))
                     mesh.beam([x + way * 0.08, high - 0.82, 0.04], [x + way * 0.62, high - 0.2, 0.04], 0.12, 0.08, lit(beam, -0.3), {up: [0, 0, 1], skip: "back top bottom"}) // prettier-ignore
             }
             mesh.box(0, high - 0.22, 0.06, long, 0.2, 0.12, lit(beam, -0.4), {skip: "back"})
@@ -322,16 +324,14 @@ const STYLES = {
             mesh.panel(-long / 2, long / 2, 0, WALLS.foot, 0, ["stone", 3.6])
             masonry(mesh, random, {x0: -long / 2, x1: long / 2, y0: 0, y1: WALLS.foot, role: "stone", shades: [-0.4, 0.3, 0.8], part: 0.85, course: 0.21, stone: 0.6}) // prettier-ignore
         },
-        wall(mesh, random, long, high) {
+        wall(mesh, random, long, high, taken) {
             mesh.planks(-long / 2, long / 2, 0, high, 0, Math.round(long / 0.42), ["limewash", 4.2], random, {spread: 0.7})
-            const posts = Math.max(2, Math.round(long / 3.4))
             mesh.box(0, high - 0.24, 0.07, long, 0.2, 0.14, ["oak", 4], {skip: "back"})
             mesh.box(0, 0, 0.06, long, 0.12, 0.12, ["oak", 4], {skip: "back"})
-            for (let at = 0; at <= posts; at++) {
-                const x = Math.max(-long / 2 + 0.11, Math.min(long / 2 - 0.11, -long / 2 + (long * at) / posts))
+            for (const x of posts(long, 3.4, 0.1, taken)) {
                 mesh.box(x, 0, 0.09, 0.2, high - 0.02, 0.18, ["oak", 4.6], {skip: "back bottom"})
                 for (const way of [-1, 1]) {
-                    if (Math.abs(x + way * 0.7) > long / 2) continue
+                    if (Math.abs(x + way * 0.7) > long / 2 || isBehind(x + way * 0.4, 0.3, taken)) continue
                     mesh.beam([x + way * 0.08, high - 0.85, 0.06], [x + way * 0.7, high - 0.2, 0.06], 0.13, 0.1, ["oak", 4.2], {up: [0, 0, 1], skip: "back top bottom"}) // prettier-ignore
                 }
             }

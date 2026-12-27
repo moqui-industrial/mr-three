@@ -24,6 +24,7 @@
 //   front       for a house with a front office, 16 × 15 m; a staff house without one is 16 × 12 m:
 //                 {title?, station: {id, title, on?}, counters: [{id, app, path?}]}: the counter for who comes from the street
 //   back        the title of the staff's room; "Staff room" without it
+//   floor       what lies on its floor beside the carpet of its trade, as a layout has it (room-shell.mjs), in the room's own metres
 //   stations    in the order the work goes, which is how they stand, clockwise from the left of the entrance. Each
 //                 {id, title, build, screens, create?, on?, wide?, readings?}: build one of desk, counter, table, bench, lectern, wallboard,
 //                 cabinet, shelf, rack and hearth (pure/fittings-trades.mjs); on up to three small things of pure/props.mjs; wide its width
@@ -32,7 +33,8 @@
 //                 room of its tag
 //   bay         a secured corner for one station more: {id, title, build, screens, ...}
 //   home        {title?, build?, on?}: the desk in the middle, with the app's Home
-//   motion      {station, build}: what moves by itself (pure/motions.mjs), at the back of that station
+//   motion      {station, build, at?}: what moves by itself (pure/motions.mjs), at the back of that station, or where `at` has it, as a
+//               layout says: for a large one, which needs an end of the station to itself
 //   character   {id, title, build, station}: in its place, one of pure/cast.mjs
 //   hangs, stands   what is on the walls and in the corners, where the trade's own do not do
 // The index cabinet and the settings cupboard stand at the right-hand wall of each room, with "settings": false for an app that has none.
@@ -318,7 +320,7 @@ export function furnish(house, group) {
         ...{space, kind: "interior", version: 1, of: app, title, trade, size: [WIDE, whole]},
         zones: [
             ...(front ? [{id: "front", title: front.title || "Front office", access: "front", area: [0, deep, WIDE, 4]}] : []),
-            {id: "back", title: group.back || "Staff room", access: "back", area: [0, 0, WIDE, deep], ...(style.carpet ? {floor: {carpet: [middle[0], middle[1] + 0.1, 5.4, 4.2]}} : {})}, // prettier-ignore
+            {id: "back", title: group.back || "Staff room", access: "back", area: [0, 0, WIDE, deep], ...(style.carpet || group.floor ? {floor: {...(style.carpet ? {carpet: [middle[0], middle[1] + 0.1, 5.4, 4.2]} : {}), ...group.floor}} : {})}, // prettier-ignore
             ...(bay ? [{id: bay.id, title: bay.title, access: "bay", area: [WIDE - BAY[0], 0, ...BAY]}] : [])
         ],
         clear: [
@@ -347,7 +349,7 @@ export function furnish(house, group) {
         ],
         decorations,
         characters: [],
-        ...(motion ? {motion: {...motion, at: topOf(motion, "the motion")}} : {}),
+        ...(motion ? {motion: {...motion, at: motion.at || topOf(motion, "the motion")}} : {}),
         counters: (front?.counters || []).map(({id, ...counter}) => ({id, station: front.station.id, ...counter}))
     }
     if (character) {
