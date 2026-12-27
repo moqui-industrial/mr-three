@@ -1,5 +1,5 @@
 // A room behind a door: the way in by the address and out again, the street kept meanwhile, the doors and the bay inside, the card of a
-// station by pointer and by keys, when what waits is asked for, and what the tray and Assist leave of the page. The village
+// station by pointer and by keys, when what waits is asked for, and what the tray, Assist and its canvas leave of the page. The village
 // (js/village.mjs, inside.mjs) with its page (screen/village/Town.qvue) and the Counting house of mod/millrace, over a server that is made up
 // here: what it really answers is Rooms' (test/), how a room is built Rooms' and RoomPictures', and whole walks RoomWalks' (the acceptance
 // suite). With --param shots=true it saves pictures.
@@ -308,9 +308,18 @@ feature("a door leads into its room by the address and out again, and the street
             world.turn(1)
             await until(() => room.updates > drawn)
             world.turn(-1)
-            // the room is seen whole beside the tray
-            const beside = []
-            for (const isOpen of [true, false]) beside.push([await besides(() => (root.trayOpen = isOpen)), world.goal.distance])
+            // what an Assist canvas hides of the page is not measured: the room stays as it is seen beside the tray, not as in no window at all
+            const frame = one(".m-layout-page"),
+                sizes = () => [...village.beside, root.$refs.page.isSmall, world.goal.distance]
+            await besides(() => (root.trayOpen = true))
+            const beside = [sizes()]
+            await besides(() => ((frame.style.display = "none"), window.dispatchEvent(new Event("resize"))))
+            await besides(() => (root.trayOpen = false))
+            beside.push(sizes())
+            frame.style.display = ""
+            await until(() => !village.beside[1])
+            await until(() => !world.request)
+            beside.push(sizes())
             // through a door by its name and back: the focus is on the name of the same door on the other side
             const door = []
             for (const id of ["door-staff", "door-staff-back"]) {
@@ -321,7 +330,7 @@ feature("a door leads into its room by the address and out again, and the street
             }
             return {
                 door,
-                beside: [...beside.map(([one]) => one), beside[0][1] > beside[1][1]],
+                beside: [...beside.map(one => one.slice(0, 3).join()), beside[1][3] - beside[0][3], beside[0][3] > beside[2][3]],
                 title: document.title,
                 address: went.at(-1),
                 pressed,
@@ -406,7 +415,7 @@ feature("a door leads into its room by the address and out again, and the street
         assert.deepEqual(door.free, ["0,400", 400, "0,420", "0,0", "0,0"])
         assert.deepEqual(there, {
             door: ["Door: Front office, here", "Door: Staff room, here"],
-            beside: ["0,400", "0,0", true],
+            beside: ["0,400,false", "0,400,false", "0,0,false", 0, true],
             title: "Counting house · Accounting",
             address: "village/Town?room=counting",
             pressed: 1,
@@ -534,6 +543,20 @@ feature(
                 all(".m-three-reading")[1].click()
                 await until(() => !one(".m-three-hud"))
                 seen.over = [went.at(-1), world.held, village.inside.data.asleep, state.station, asked.length]
+                // the way back is beside the page, and beside an Assist canvas in its place
+                await until(() => one(".m-three-return"))
+                const frame = one(".m-layout-page"),
+                    canvas = document.createElement("div"),
+                    away = () => one(".m-three-return").getBoundingClientRect().left - (frame.offsetWidth ? frame : canvas).getBoundingClientRect().left // prettier-ignore
+                seen.way = [away()]
+                canvas.className = "m-assist-canvas"
+                frame.after(canvas)
+                frame.style.display = "none"
+                one("#m-canvas").style.paddingLeft = "56px"
+                await until(() => away() === seen.way[0])
+                seen.way.push(away(), canvas.getBoundingClientRect().left)
+                canvas.remove()
+                frame.style.display = one("#m-canvas").style.paddingLeft = ""
                 // the shell names a page while the town's is still there: the name stays over the room, and in the room it is the room's
                 const named = (page, title) => {
                     document.title = title
@@ -658,6 +681,7 @@ feature(
             assert.deepEqual(kept, {
                 esc: true,
                 over: ["Accounting/Lists/billsHeld?organizationPartyId=ORG", true, true, "payables", 0],
+                way: [-42, -42, 104],
                 titles: ["Bills", "Counting house · Accounting"],
                 back: ["village/Town?room=counting", "No bill is on hold.", false, "room counting,state counting anew"],
                 due: 6,

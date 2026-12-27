@@ -30,10 +30,11 @@ export function returnBar(three) {
     button.hidden = true
     button.addEventListener("click", () => three.closeScreen())
     document.body.append(button)
-    const page = () => document.querySelector(".m-layout-page")
-    // it stands beside the frame, whose edges move with the drawers and the windows
+    // it stands beside the frame, whose edges move with the drawers and the windows: that of the page, or of an Assist canvas in its place
+    const frames = () => [...document.querySelectorAll(".m-layout-page, .m-assist-canvas")]
     const place = () => {
-        const rect = !button.hidden && page() && page().getBoundingClientRect()
+        const frame = !button.hidden && frames().find(one => one.getClientRects().length),
+            rect = frame && frame.getBoundingClientRect()
         if (!rect) return
         button.style.setProperty("--m-three-x", Math.round(rect.left) + "px")
         button.style.setProperty("--m-three-y", Math.round(rect.top) + "px")
@@ -45,7 +46,8 @@ export function returnBar(three) {
         button.title = text.textContent = three.room ? t("Back to the room") : t("Back to the town")
         document.body.classList.toggle("m-three-returns", isOpen)
         watch.disconnect()
-        if (isOpen && page()) watch.observe(page())
+        // the room of both too, as a canvas comes and goes
+        if (isOpen) for (const one of document.querySelectorAll("#m-canvas, .m-layout-page")) watch.observe(one)
         place()
     }
     window.addEventListener("resize", place)

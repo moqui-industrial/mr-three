@@ -845,13 +845,15 @@ module.exports = {
 
         resize() {
             const { frame } = this.$refs;
-            if (!frame) return;
+            if (!this.isSeen()) return;
             this.height = Math.max(240, Math.round(window.moqui.contentHeight(frame, 240)));
             this.isSmall = frame.clientWidth < 600 || this.height < 420;
             this.$nextTick(() => { this.measure(); this.paint(); });
         },
+        // not while an Assist canvas has the page's place, which hides this one: all stays as it was measured, and the observer tells when it is back
+        isSeen() { const { frame } = this.$refs; return !!frame && frame.clientWidth > 0; },
         measure() {
-            if (!this.labels || !this.$refs.frame) return;
+            if (!this.labels || !this.isSeen()) return;
             const covers = new Set(this.$refs.frame.querySelectorAll('[data-three-cover]'));
             for (const cover of covers) if (!this.covered.has(cover)) this.covers.observe(cover);
             for (const cover of this.covered) if (!covers.has(cover)) this.covers.unobserve(cover);
