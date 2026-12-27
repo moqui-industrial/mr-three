@@ -28,6 +28,8 @@ body.m-three-on :is(#top, .q-drawer, .m-layout-page, .m-assist-canvas, #m-canvas
 body.m-three-on.m-page-framed .m-layout-page { border-radius:10px 10px 0 0; box-shadow:0 10px 40px rgba(20,28,26,.45), 0 0 0 1px rgba(20,28,26,.18); }
 body.m-three-town #m-canvas .m-layout-page { background:none !important; pointer-events:none; }
 body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-events:auto; }
+/* what Assist writes in place of the town's page is read on a page's ground, not on the street */
+body.m-three-town .m-assist-canvas { background:var(--m-page-bg); }
 
 /* ---- what lies over the town ---- */
 .m-three-hud { --m-town-person:#c0482f; position:relative; overflow:clip; container-type:inline-size; margin:-8px -8px 0; color:var(--m-town-ink); font-size:.875rem; line-height:1.3; }
