@@ -12,8 +12,8 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // The packing preset's picture (views/box.mjs says what a picture is): the box, open and seen through from where one stands, with
-// the pieces that are in at a step. The step's own piece is in full color with lit edges and an arrow down to it, and those
-// before it are pale. Every piece that is seen has the number of its step. Where things stand is reckoned in pure/packing.mjs.
+// the pieces that are in at a step. The step's own piece is in full color with lit edges, a dark line around these, and an arrow down
+// to it, and those before it are pale. Every piece that is seen has the number of its step. Where things stand is reckoned in pure/packing.mjs.
 import {THREE} from "../kit.mjs"
 import {geometryOf} from "../material.mjs"
 import {cornersOf} from "../pure/box-view.mjs"
@@ -44,7 +44,7 @@ export class Preset {
         this.block = new THREE.BoxGeometry(1, 1, 1)
         this.paint = new THREE.MeshLambertMaterial()
         this.pieces = this.many(view.items.length)
-        this.edges = this.many((view.items.length + 1) * 12)
+        this.edges = this.many((view.items.length + 2) * 12)
         this.show()
     }
     // many blocks in one draw call, each with its place, size and color
@@ -84,8 +84,15 @@ export class Preset {
             this.shown.map(block => ({...block, color: colored(block)}))
         )
         const edged = (block, color, times) => edgesOf(block, this.thick * times).map(edge => ({...edge, color}))
+        // without color the lit edges are as light as cardboard: the dark line beside them shows which piece it is. It keeps off the walls
+        const [by, half] = [this.thick * 1.6, this.thick * 0.6]
+        const around = ({min, max}) => ({
+            min: min.map((value, axis) => Math.max(box.min[axis] + half, value - by)),
+            max: max.map((value, axis) => Math.min(box.max[axis] - (axis === 1 ? -by : half), value + by))
+        })
         this.fill(this.edges, [
             ...edged(box, paint.edge, 1),
+            ...(this.lit ? edged(around(this.lit), paint.edge, 1.2) : []),
             ...this.shown.flatMap(block => (block === this.lit ? edged(block, paint.lit, 2) : edged(block, paint.edge, 0.6)))
         ])
     }
@@ -139,16 +146,16 @@ export class Preset {
         const long = ink.size * 2.2,
             head = ink.size * 0.45
         const [from, tip] = [Math.max(3, top.y - long - ink.size * 0.5), top.y - ink.size * 0.5]
-        ctx.lineWidth = Math.max(2, ink.size * 0.2)
-        ctx.strokeStyle = ctx.fillStyle = PAINT.lit
+        const half = Math.max(1, ink.size * 0.1),
+            neck = tip - head * 1.5
         ctx.beginPath()
-        ctx.moveTo(top.x, from)
-        ctx.lineTo(top.x, tip - head)
+        for (const [x, y] of [[half, from], [half, neck], [head, neck], [0, tip], [-head, neck], [-half, neck], [-half, from]]) ctx.lineTo(top.x + x, y) // prettier-ignore
+        ctx.closePath()
+        ctx.lineJoin = "round"
+        ctx.lineWidth = Math.max(2, ink.size * 0.18)
+        ctx.strokeStyle = PAINT.edge
         ctx.stroke()
-        ctx.beginPath()
-        ctx.moveTo(top.x, tip)
-        ctx.lineTo(top.x - head, tip - head * 1.5)
-        ctx.lineTo(top.x + head, tip - head * 1.5)
+        ctx.fillStyle = PAINT.lit
         ctx.fill()
         ctx.font = ink.strong
         this.writeAt(ctx, ink, String(block.step), {x: top.x, y: top.y + ink.size * 0.3})

@@ -351,7 +351,8 @@ const level = {
 
 const model = {
     // the facility's aisles in small, each a rack that leans back and is filled from the floor up in the steps its own picture has: empty, less
-    // than half, half or more, full. A full one has a pennant as well, so it is told without its color
+    // than half, half or more, full. A full one has a pennant as well, with a pale edge that shows on the shelf behind it, so it is told
+    // without its color
     racks: {
         size: [2.5, 0.75, 0.9],
         sealAt: null,
@@ -379,8 +380,10 @@ const model = {
                                 mesh.box((side * wide) / 4.4, shelf * 0.24 + 0.035, 0.01, wide * 0.4, 0.15 - ((bin + shelf) % 2) * 0.025, 0.18, [isFull ? "clothRed" : (bin + shelf) % 2 ? "straw" : "roofOchre", 5.4]) // prettier-ignore
                         }
                         if (!isFull) return
-                        mesh.box(wide / 2, 0.74, 0, 0.03, 0.26, 0.03, ["oakDark", 5])
-                        mesh.box(wide / 2 - cloth / 2 - 0.01, 0.86, 0, cloth, 0.13, 0.025, ["clothRed", 5.4])
+                        // on a white field, so the red stands out of what is behind it without its color too
+                        mesh.box(wide / 2, 0.74, 0, 0.03, 0.34, 0.03, ["oakDark", 5])
+                        mesh.box(wide / 2 - (cloth + 0.04) / 2 - 0.01, 0.88, 0, cloth + 0.04, 0.2, 0.02, ["limewash", 6])
+                        mesh.box(wide / 2 - (cloth + 0.04) / 2, 0.92, 0.012, cloth - 0.02, 0.12, 0.012, ["clothRed", 4.6])
                     },
                     0.5
                 )
