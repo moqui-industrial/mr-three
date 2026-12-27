@@ -88,7 +88,7 @@ function pathRows({layout, houses, names}, waitsAt = () => []) {
 /** What is of the person's own (get#HudState), as lists of lines: where they work, their day, and their satchel. One with nothing to say is not there. */
 function ownRows(hud) {
     if (!hud) return []
-    const {scope, tracker, satchel} = hud,
+    const {scope, tracker, satchel, isSatchelUnread} = hud,
         {overdue, today, more} = tracker?.counts || {},
         choose = L("Choose another"),
         counts = [
@@ -113,10 +113,12 @@ function ownRows(hud) {
         {title: L("Your day"), lines: dayLines},
         {
             title: L("Satchel"),
-            lines: Array.from(satchel || [], ({entity, id, title, kind, path, parameters}) => ({
-                ...streetLine({text: title, note: kind, path, parameters}),
-                record: {entity, id}
-            }))
+            lines: isSatchelUnread
+                ? [streetLine({text: L("What is in it could not be read.")})]
+                : Array.from(satchel || [], ({entity, id, title, kind, path, parameters}) => ({
+                      ...streetLine({text: title, note: kind, path, parameters}),
+                      record: {entity, id}
+                  }))
         }
     ].filter(({lines}) => lines.length)
 }
@@ -142,7 +144,8 @@ function guidedRows(sri, open, names) {
                           number: index + 1,
                           title: one.appTitle ? town.nameOf(one, names) : one.title,
                           path: one.path,
-                          doorText: one.door === "shuttered" ? L("Not open to you") : "",
+                          doorText:
+                              one.door !== "shuttered" ? "" : one.room ? L("Its front is open to you") : L("Not open to you"),
                           say: one.say,
                           tryPath: one.try?.path || null,
                           tryText: one.try ? ec.resource.expand(L("Try it: ${page}"), "", {page: one.try.title}) : "",

@@ -33,6 +33,7 @@ along with this software (see the LICENSE.md file). If not, see
                 the one of its app. isFailed where it could not be read.</description></parameter>
             <parameter name="satchel" type="List"><description>Maps of entity, id, title, kind, icon, path, parameters and house; null for a user
                 who can keep none.</description></parameter>
+            <parameter name="isSatchelUnread" type="Boolean"><description>Whether the records in it could not be read just now; satchel is null then.</description></parameter>
             <parameter name="refreshSeconds" type="Integer"/>
         </out-parameters>
         <actions><script><![CDATA[

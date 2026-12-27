@@ -52,9 +52,9 @@ function pins() {
 }
 const keep = list => ec.user.setPreference(PINS, JSON.stringify(list.map(({entity, id}) => [entity, id])))
 
-/** The satchel as the person may see it, or null for someone whose apps tell nothing of a record. */
-function satchel(records = pins(), more = {}) {
-    const answer = ask("commons.hud.records", {records, ...more})
+/** The satchel as the person may see it by now, or null for someone whose apps tell nothing of a record, and where it could not be read. */
+function satchel(records) {
+    const answer = ask("commons.hud.records", {records})
     return answer && !answer.failed ? Array.from(answer.records || [], housed) : null
 }
 
@@ -89,7 +89,9 @@ function state({counts, anew, todaySources}) {
     return together(() => {
         const day = answerOf("commons.hud.today", {counts: /^[\d.]{1,20}$/.test(counts || "") ? counts : null, todaySources}),
             facility = answerOf("warehouse.hud.scope")?.scope,
-            records = pins()
+            hasSatchel = there.has("commons.hud.records"),
+            records = hasSatchel ? pins() : [],
+            held = records.length ? satchel(records) : []
         return {
             scope: {
                 organization: organization(answerOf("accounting.hud.scope")?.scope),
@@ -102,11 +104,8 @@ function state({counts, anew, todaySources}) {
                 counts: day.counts || {},
                 asOf: day.asOf || null
             },
-            satchel: !there.has("commons.hud.records")
-                ? null
-                : records.length
-                  ? satchel(records, {anew: anew === "Y" ? "Y" : null}) || []
-                  : [],
+            satchel: hasSatchel ? held : null,
+            isSatchelUnread: !held,
             refreshSeconds: Math.min(LONGEST, ...asked)
         }
     })

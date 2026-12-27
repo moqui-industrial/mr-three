@@ -112,6 +112,40 @@ feature(
     }
 )
 
+feature("a record that is shut to the person since, or has another title, is so in their satchel at once", {
+    when() {
+        const [entity, id] = CASE,
+            agent = accountOf("customerservice.agent"),
+            teams = () => ec.entity.find("mantle.party.PartyRelationship").condition({fromPartyId: agent.partyId, relationshipTypeEnumId: "PrtServiceTeam"}), // prettier-ignore
+            the = () => ec.entity.find(entity).condition({requestId: id}),
+            before = Array.from(teams().list(), ({partyRelationshipId, thruDate}) => ({partyRelationshipId, thruDate})),
+            {requestName} = the().one()
+        login("customerservice.agent")
+        // the source alone, asked for the same records each time
+        const titles = () =>
+            inside("component://mr-boss/screen/Commons.xml", () =>
+                Array.from(
+                    call("ironstone.three.TrackerSources.get#CommonsRecords", {records: [{entity, id}]}).records,
+                    one => one.title
+                )
+            )
+        try {
+            const seen = [titles()]
+            the().updateAll({requestName: "Another title"})
+            seen.push(titles())
+            teams().updateAll({thruDate: "2020-01-01 00:00:00"})
+            return {seen: [...seen, titles()]}
+        } finally {
+            the().updateAll({requestName})
+            for (const {partyRelationshipId, thruDate} of before)
+                ec.entity.find("mantle.party.PartyRelationship").condition({partyRelationshipId}).updateAll({thruDate})
+        }
+    },
+    then({seen}) {
+        assert.deepEqual(seen, [["When do the replacement filters ship?"], ["Another title"], []])
+    }
+})
+
 feature("a house that is not open to the person stays a stop of a walk and is told as that, with the sentence of its path", {
     when() {
         const plan = ec.resource.script("component://mr-three/script/Town.js").layout()

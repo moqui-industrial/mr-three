@@ -51,7 +51,8 @@ function today({todaySources}) {
               : null
     return {
         lines: items.slice(0, LINES).map(item => ({
-            key: [item.kind, item.workEffortId || item.requestId || item.timeEntryId || item.title].join(" "),
+            // the page keeps it for the tab, so it has no title in it
+            key: [item.kind, item.workEffortId || item.requestId || item.timeEntryId || ec.resource.digestText(String(item.title))].join(" "), // prettier-ignore
             title: item.title,
             note: [item.timeText, item.recordCaption].filter(Boolean).join(" \u00b7 "),
             late: !!item.overdue,
@@ -135,13 +136,13 @@ function timer() {
     }))
 }
 
-/** By name: `find`, what is made of it, how long it is kept, and what else than the person an answer is kept `by`. */
+/** By name: `find`, what is made of it, how long it is kept or that it is not (`isFresh`), and what else than the person an answer is kept `by`. */
 const sources = {
     // it asks each app that has a today-source
     "commons.hud.today": {seconds: 300, anew: 60, by: ({counts}) => counts, find: today, make: found => found || {}},
+    // a record may be shut to the person, or have another title, without anything that an answer is kept by being another
     "commons.hud.records": {
-        seconds: 300,
-        by: ({records: asked}) => JSON.stringify(asked),
+        isFresh: true,
         find: ({records: asked}) => records(asked),
         make: found => ({records: found || []})
     },

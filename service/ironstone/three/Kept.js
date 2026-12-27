@@ -118,10 +118,11 @@ function ask(source, p, make) {
 
 /** The readings of a source for the user, asked for or as they were kept, and after how many seconds to ask again: its own, or for an answer
  *  that was kept what is left of them, so that what someone sees as they come in, or in a second window, is no older than what others
- *  see. One that asks many apps is good for its own `anew` seconds to someone who comes back. A source that `lasts` answers what it last knew where it fails, marked stale and with its own time. */
+ *  see. One that asks many apps is good for its own `anew` seconds to someone who comes back. Nothing is kept of one that `isFresh`: it is
+ *  asked each time. A source that `lasts` answers what it last knew where it fails, marked stale and with its own time. */
 function read(name, source, p, make) {
     const seconds = source.seconds || 60,
-        key = keyOf(name, source, p),
+        key = source.isFresh ? null : keyOf(name, source, p),
         last = source.lasts && key ? cache().get(key)?.answer : null
     const lastly = reading => {
         const known = Array.from(last?.readings || []).find(each => each.key === reading.key)
