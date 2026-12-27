@@ -304,7 +304,7 @@ feature("each has the readings of what their own menu holds, and nothing says th
                 currencyUomId: "USD",
                 of: null
             },
-            ...{label: "Overdue from customers", note: null},
+            ...{label: "Overdue from customers", note: null, isToSet: false},
             text: `${ec.l10n.formatCurrency(overdue, "USD")} is overdue from customers`,
             ...{open: "Open Collections", path: "Accounting/Receivables/Collections"}
         })
@@ -434,8 +434,8 @@ feature(
                 noCurrency: read("accounting.room.aging", unset),
                 // who may set it is led to where that is done, and another to no page
                 toSet: [[], ["ACCOUNTING_ADMIN"]].map(permissions => {
-                    const [{path, about}] = withWithheld({permissions}, () => readingsOf("accounting.room.aging", unset))
-                    return [path, about.isToSet]
+                    const [{path, isToSet}] = withWithheld({permissions}, () => readingsOf("accounting.room.aging", unset))
+                    return [path, isToSet]
                 }),
                 closed: read("accounting.room.close", closed),
                 unknown: read("accounting.room.close", unknown)

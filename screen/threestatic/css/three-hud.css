@@ -39,7 +39,7 @@
 
 .m-three-side section { flex:none; padding:6px 4px; }
 .m-three-side header { display:flex; align-items:baseline; gap:8px; padding:2px 6px 3px; }
-.m-three-side h2 { margin:0; font-size:.95rem; font-weight:700; line-height:1.35; letter-spacing:0; }
+.m-three-side h2 { flex:none; margin:0; font-size:.95rem; font-weight:700; line-height:1.35; letter-spacing:0; }
 .m-three-side header p { flex:1 1 auto; margin:0; font-size:.84rem; color:var(--m-town-soft); }
 .m-three-side .m-three-all { margin-left:auto; min-height:26px; padding:3px 7px; border-radius:7px; font-size:.84rem; text-decoration:underline; text-underline-offset:2px; }
 .m-three-side li { display:flex; align-items:stretch; }

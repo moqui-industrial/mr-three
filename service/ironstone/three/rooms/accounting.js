@@ -49,7 +49,7 @@ const figure = (name, parameters) => (asked, isAnew) => {
 const noCurrency = () => ({
     value: null,
     note: L("The currency of the organization is not set, so no amount can be said"),
-    about: {isToSet: true},
+    isToSet: true,
     screen: has("ACCOUNTING_ADMIN") ? "Accounting/Settings/AccountingPreferences" : ""
 })
 const amount = (name, parameters) => (asked, isAnew) => {

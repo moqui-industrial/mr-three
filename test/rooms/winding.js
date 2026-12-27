@@ -1,5 +1,9 @@
 // What the specs know of the winding house (RoomLayouts, RoomLists and RoomPictures; test/rooms/README.md).
-const first = ({rows}) => rows[0].title
+/** Whether System's Home has what is said of something: the one thing there, which leads to its own page, or the first of several. */
+const isListed = (at, {rows, text}) =>
+    at({path: "system/Home"}).said(new RegExp((rows.length ? rows[0].title : text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+        ? 1
+        : 0
 ;({
     readers: [["john.doe", {}]],
     // a message that failed, for the list of them to have a row, an incident that is open, and a request of an agent older than the days its list shows by itself
@@ -28,19 +32,19 @@ const first = ({rows}) => rows[0].title
             ]
         ]
     },
-    shown: {
-        attention: ({value}) => (value === 1 ? "1 needs attention" : `${value} need attention`),
-        keysAttention: first,
-        engineAttention: first
+    shown: {attention: ({value}) => (value === 1 ? "1 needs attention" : `${value} need attention`)},
+    counts: {
+        incidents: (at, reading) => at(reading).rows("IncidentList").length,
+        keysAttention: isListed,
+        engineAttention: isListed
     },
-    counts: {incidents: (at, reading) => at(reading).rows("IncidentList").length},
     whole: "john.doe",
     // System's Home lists what each of these stands for, and is no page of these stations
     elsewhere: ["attention", "keysAttention", "engineAttention"],
     samples: {
         attention: {value: 5, rows: ["Disk", "Certificate", "Errors", "Backup", "Mail"].map(title => ({title}))},
         incidents: {value: 1},
-        keysAttention: {value: 1, rows: [{title: "Certificate"}]},
+        keysAttention: {value: 1},
         engineAttention: {value: 1, rows: [{title: "Outgoing mail"}, {title: "Backup"}]},
         messagesFailed: {value: 6},
         approvals: {value: 1}

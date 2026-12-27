@@ -23,9 +23,9 @@ along with this software (see the LICENSE.md file). If not, see
 //                 is something has "change"), `needs`, lists of permissions of each of which the user has to have one, `open`, the name of
 //                 the page it opens where that is not a list of what is counted, which then is no number on a station's name, and `find`
 //     find        answers the scope and for each reading what it found: value, late, of, parameters, screen where it opens another
-//                 than the source's, or "" for none, and `open` for its name, rows, of which one that the sentence has already is `isSaid`, note
-//                 and `about`, the words of its sentence; `about.isToSet` of one that is missing until something is set up, which its note
-//                 says and its screen is for. A balance has `other` beside its value, a
+//                 than the source's, or "" for none, and `open` for its name, rows, of which one that the sentence has already is `isSaid`, note,
+//                 `isToSet` of one that is missing until something is set up, which its note says and its screen is for, and `about`, the
+//                 words of its sentence. A balance has `other` beside its value, a
 //                 trend `before`, null where it is not known, and pegs `of`, or rows without one. No answer is a reading that
 //                 failed, a value of null one there is nothing to count for, which the note explains
 //     screen      the one that guards it (screen-extend/<component>/screen)
@@ -98,6 +98,7 @@ function readingOf({key, kind, unit, open}, {screen}, found, asOf) {
             parameters: parameters || {}
         })),
         note: found?.note || null,
+        isToSet: !!found?.isToSet,
         about: found?.about || {},
         open: open ? L(found?.open || open) : null,
         asOf: found?.asOf || asOf,

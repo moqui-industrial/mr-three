@@ -39,7 +39,7 @@ export function unchosenIn(readings, hrefOf) {
 /** The same of one station, where also what has to be set up is said beside what is read, and one without a page for this person has none: {text, href}. */
 function missingAt(station, readings, hrefOf) {
     const own = (station.readings || []).map(key => readings[key]).filter(Boolean),
-        toSet = own.find(({state, note, about}) => state === "missing" && note && about && about.isToSet)
+        toSet = own.find(({state, note, isToSet}) => state === "missing" && note && isToSet)
     return toSet ? {text: toSet.note, href: toSet.path ? hrefOf(toSet.path, toSet.parameters) : ""} : unchosenIn(own, hrefOf)
 }
 

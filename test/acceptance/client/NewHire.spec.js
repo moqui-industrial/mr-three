@@ -181,7 +181,7 @@ feature(
             assert.deepEqual(wrong, [], JSON.stringify(opened))
             end == "You finished the walk"
             // a cart and a station had something to count
-            assert.deepEqual(opened.filter(([, , , rows]) => rows > 0).map(([where]) => where), ["2 orders", "4 cart", "4 picking", "5 cart"]) // prettier-ignore
+            assert.deepEqual(opened.filter(([, , , rows]) => rows > 0).map(([where]) => where), ["2 orders", "4 cart", "4 picking", "5 cart", "5 receivables"]) // prettier-ignore
             assert.equal(opened.length, 11, JSON.stringify(opened))
         }
     }

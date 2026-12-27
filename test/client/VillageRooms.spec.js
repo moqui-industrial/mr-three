@@ -513,7 +513,7 @@ const words = () =>
                 // prettier-ignore
                 cardOf("payables", {room, view, readings: {
                     ...of({billsReview: {open: "Open Bills", path: "Bills", parameters: {}, rows: [{title: "It", isSaid: true}, {title: "Other"}]}, billsHeld: {open: "Open Bills", path: "Bills", parameters: {}, rows: []}}),
-                    apDue: {key: "apDue", state: "missing", note: "No currency is set", path: "", about: {isToSet: true}}
+                    apDue: {key: "apDue", state: "missing", note: "No currency is set", path: "", isToSet: true}
                 }}, String) // prettier-ignore
             ),
             known: cardOf("payables", {room, view, readings: {...unchosen, ...of()}}, String).unchosen,
