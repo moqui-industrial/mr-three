@@ -38,6 +38,20 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script></actions>
         <default-response type="none"/>
     </transition>
+    <!-- hemp: mr-three:outline/TownWalk#epeop -->
+    <!-- the zones of that room for the user, by which a service lets them be there (script/Doors.js asked, Presence.js): what `room` says too -->
+    <transition name="zones" method="get" read-only="true" begin-transaction="false">
+        <parameter name="house"/>
+        <actions><script>ec.web.sendJsonResponse({room: ec.resource.script('component://mr-three/script/Room.js').zonesOf(sri, house)})</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- who sees them there, which the page asks once -->
+    <!-- hemp: mr-three:outline/VillageSettings#eseen -->
+    <transition name="seen" method="post">
+        <parameter name="shown"/>
+        <service-call name="ironstone.three.PresenceServices.store#Presence" web-send-json-response="true" in-map="{shown:shown}"/>
+        <default-response type="none"/>
+    </transition>
     <!-- hemp: mr-three:outline/HouseRoom#esays -->
     <transition name="state" method="get" read-only="true">
         <parameter name="house"/><parameter name="part"/><parameter name="facilityId"/><parameter name="organizationPartyId"/><parameter name="anew"/>

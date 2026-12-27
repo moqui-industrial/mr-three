@@ -1,6 +1,6 @@
 # Attack surface: IronStone THREE (mr-three)
 
-THREE draws a town behind the application shell and reads what a building shows from the app that owns it. It also draws viewers on business screens, from the rows those screens have read. It adds no servlet, socket, token route or public page. Sign-in, sessions and headers are the framework's ([Attack-Surface-Web.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md)).
+THREE draws a town behind the application shell and reads what a building shows from the app that owns it. It also draws viewers on business screens, from the rows those screens have read. It adds no servlet, socket, token route or public page. It says who may be where in the village for the rooms of people on the framework's own notification socket ([Who sees whom](#who-sees-whom)). Sign-in, sessions and headers are the framework's ([Attack-Surface-Web.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md)).
 
 ## Mounts
 
@@ -43,6 +43,8 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 | `/apps/village/Directory/unpin` POST | The same service, to take a record out | The same |
 | `/apps/village/Town/walks` GET, read only | `script/Walks.js`: the guided walks, with the pages that are in this user's menus and the ids of the stations that are there for them (`Room.js`). It takes no parameter | Who may enter. No record of an app. A house that is not open to the user is named as on the map, or is not there under `locked-doors` `hidden` |
 | `/apps/village/Town/room` GET, read only | `script/Room.js`: the room behind a house's door, with the layout cut to what this user may see. Its parameter `house` is compared with the houses of the town, and any other value is 404 | [What a room says](#what-a-room-says). No record of an app |
+| `/apps/village/Town/zones` GET, read only | `Room.js`: of the same room only its size and its zones, each with its area, whether this user may enter it and how they see those in it. The parameter is `house` | The rule of `Town/room`. No room for this user is one answer, whatever the reason |
+| `/apps/village/Town/seen` POST | `ironstone.three.PresenceServices.store#Presence`: where others see the user (`shown`) | Who may enter. [Who sees whom](#who-sees-whom) |
 | `/apps/village/Town/state` GET, read only | `ironstone.three.SpaceServices.get#SpaceState`: what the stations of a room read, as sentences with the list each is of. With them are the acts of the app that this user can do at its stations now, each with its parameters, as [the app's source `<app>.acts.<what>`](#what-can-be-done-from-the-village) offers them. The parameters are `house`, `part` (a secured bay), `facilityId`, `organizationPartyId` and `anew` ([below](#what-is-kept)) | As `get#Baskets`, of the sources named `<app>.room.<what>` of the app whose house it is. [Kept for a while](#what-is-kept) |
 | `/apps/village/Room` | The two above as text; the parameters `house` and `houseBay` choose the room and the bay | The same |
 | `screen-extend/<component>/screen/<App>.xml`, the sources of an app | `ironstone.three.DoorSources`, `WarehouseSources`, `StreetSources` and `rooms.<app>` (`allow-remote="false"`): counts and sums made by the services of the app's own pages, in the proof yard the names of the user's first five work items and of what their running timer is on, in the bargain hall those of their first five open opportunities, in the clock house the titles of their first five events of today, in the post loft the names of the first five chat rooms with something unread (a direct message has none and is not named), in the mending porch and at the factors' scales the subjects of their first five open cases and purchase requests, in the print yard the first five dates of Marketing's own Upcoming, in the repair shed the names of the first five work orders assigned to them, in the survey loft those of the dashboards they have starred, of their own scheduled reports that failed and of the cards of the Insights home with open work on them, in the guild kitchen how long they themselves are clocked in and where, in the winding house the lines of the System home's own list of what needs an administrator, and in the street the titles on the job board, the names of the day and the numbers of the signs. `screen-extend/tools/` has the sources of System and that of Dashboards, whether an alert fires, and `screen-extend/dev-aide/` that of Dev AIDE, where it is loaded: how many changes of the site are not published, and whether a restart is waited for | Each runs as its app, in the frame of a screen of the app, with that app's grant and entity filters. A user who may not view that screen does not get the source at all |
@@ -137,7 +139,7 @@ A number stands in the street only where the page it opens has exactly the rows 
 
 ## What a user sets
 
-`/apps/village/Settings` has three transitions, `saveNames`, `saveTown` and `saveStart`. All are POST with the session token, and write preferences of the user who asks. They take no user and no name of a preference.
+`/apps/village/Settings` has four transitions, `saveNames`, `saveTown`, `savePeople` and `saveStart`. All are POST with the session token, and write preferences of the user who asks. They take no user and no name of a preference.
 
 | Transition | Preference | Values |
 | --- | --- | --- |
@@ -145,9 +147,31 @@ A number stands in the street only where the page it opens has exactly the rows 
 | `saveTown` | `THREE_HUD` | One of three; another is refused |
 | `saveTown` | `THREE_DOOR` | `room`, or `app` for anything else |
 | `saveTown` | `THREE_STILL`, `THREE_WALK`, `THREE_MAP_ROTATE`, `THREE_SOUND` | `Y`, or `N` for anything else |
+| `savePeople` | `THREE_SHOWN` | One of `all`, `town` and `none`; another is refused |
 | `saveStart` | `SHELL_START_APP` | Set to `village`, or cleared when it was that |
 
 The map writes `THREE_VIEW` and `THREE_PATHS`, and the town these two, `THREE_HUD`, `THREE_STILL` and `THREE_MAP_ROTATE`, through the shell's own `/apps/setPreference`, which takes any text. So `script/Town.js` reads each against its list of values, and any other is as if none were chosen. `THREE_PATHS` is a list of ids with commas between them: only those of paths of the plan are read from its first 400 characters, each once, for the map and the town of the user who chose them, and nothing is asked of an app for a path. `THREE_VIEW` chooses which of two screens `/qapps/village` opens, both under the same rules, and is compared with one word, never used as a path.
+
+## Who sees whom
+
+People who are in the village at the same time can see each other walk there. The connection, the frames and what each page is sent are the framework's ([Attack-Surface-Web.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Web.md), the notification socket). It asks `ironstone.three.PresenceServices.admit#Person` (the hook `socket-room` in `MoquiConf.xml`, `allow-remote="false"`) as the user of the socket, with authorization on, as they come into a place and again within each minute. `test/Presence.spec.js` asks it for each kind of user and place.
+
+| The user | What they are told |
+| --- | --- |
+| May not enter the village, comes from outside, is an agent at work, or signed in by an access token or a key of one use | Refused, by the grant or by the service |
+| In the street | The whole street is one zone, which each of them sees |
+| In a house whose app they have | The front and the back. A bay (Period Close) is theirs to enter by the rule of `Town/room`, and of who is in one that is not theirs they are told nothing |
+| In a house with a front whose app they have not | The front. Of those behind the glass: that somebody is there and moves, and no name, look, id or status |
+| In a house without a front whose app they have not, a garden, a name that is no house | Refused, in the same way for each |
+
+- The rule is that of the rooms: `admit#Person` asks the village's own page (`Town/zones`) as the user (`script/Doors.js`, `asked`). It runs with authorization on, whoever called the service, and its grant hands nothing on: with a grant that did, every app would be in the user's menu.
+- Nobody is shown who has not said so. `script/Seen.js` reads the user's own `THREE_SHOWN`: `all`, `town` for the streets alone, `none`. Without one, with any other text, or with one that is a group's or the server's, they are not shown. Who is not shown where they are is sent to nobody, and is sent nobody.
+- Who is invisible in the chat, or whose status cannot be read, is not shown either.
+- A right, a choice or a status that is taken away holds with the next answer, within a minute, and for a choice or a status that is set on a page of the user's at once, on all their pages (the topic `ThreeSeen`, which is sent to the user alone and is not stored).
+- What others are told of the user is their name by the rules of the chat, their status there (`available`, `away`, `busy`, `call`) and their look (`THREE_FIGURE`): eight plain words or small numbers at most, each of the form that `Seen.js` allows, so it carries no text of theirs. The shell's `/apps/setPreference` takes any text for both preferences, and they are read against these rules.
+- A page says where its user is, never who they are. The server takes only a position in a zone they may enter.
+- Where somebody is, is written nowhere: no row, no line of the log, no number of anyone's visits. `admit#Person` writes nothing at all. The browser keeps nothing of the others either.
+- A person with an app open over the town stands at the house of that app, and is seen there by who may see them in the street.
 
 ## What an administrator of the village sets
 

@@ -74,6 +74,7 @@ function choices() {
         door: of("DOOR", ["app", "room"]),
         sound: of("SOUND", ["N", "Y"]) === "Y",
         tour: /^[\w-]{1,40} \d{1,2}$/.exec(ec.user.getPreference("THREE_TOUR") || "")?.[0] || "",
+        ...ec.resource.script("component://mr-three/script/Seen.js").chosen(),
         paths: paths.filter(id => chosen.has(id))
     }
 }

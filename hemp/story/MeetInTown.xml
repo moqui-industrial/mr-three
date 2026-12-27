@@ -18,7 +18,7 @@ along with this software (see the LICENSE.md file). If not, see
     <description>What happens in a meeting is told in basic-comms' Meet in calls, and what people from outside settle with
         the organization in PASS's stories.</description>
     <activity id="ajaud" actors="framework:User" phase="P7">
-        <action>decides whether others see where in the town they are, only that they are there, or nothing</action>
+        <action>decides whether others see them in the streets and the houses of the town, in the streets only, or nowhere</action>
     </activity>
     <activity id="ah6kv" actors="framework:User" phase="P7">
         <action>sees who else is about</action>

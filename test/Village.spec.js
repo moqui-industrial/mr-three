@@ -60,11 +60,13 @@ function answers() {
     ]
         .concat(["SettingsSigns", "SettingsNormals", "SettingsNormals/scopeOptions"])
         .map(path => ask(path))
-        .concat(["Room", "Town/room", "Town/state"].map(path => ask(path, {house: "counting"})))
+        .concat(["Room", "Town/room", "Town/zones", "Town/state"].map(path => ask(path, {house: "counting"})))
         .concat(
             ask("Settings/saveNames", {townNames: "app"}, "post"),
             ask("Settings/saveTown", {townHud: "off"}, "post"),
             ask("Settings/saveStart", {startHere: "Y"}, "post"),
+            ask("Settings/savePeople", {townSeen: "all"}, "post"),
+            ask("Town/seen", {shown: "all"}, "post"),
             ask("act", {act: "none", house: "mending"}, "post"),
             ask("Town/pin", {entity: "none", id: "none"}, "post"),
             ...[
@@ -93,7 +95,8 @@ function served() {
             "SpaceServices.do#Act",
             "StreetServices.get#StreetState",
             "TrackerServices.get#HudState",
-            "TrackerServices.store#Pin"
+            "TrackerServices.store#Pin",
+            "PresenceServices.store#Presence"
         ].map(name => {
             ec.service
                 .sync()
@@ -152,7 +155,7 @@ feature("a user without the grant finds no village: no tile, no script and no an
         page.includes("/threestatic/js/three-view.js")
         page.includes('"world":false')
         !page.includes("three-boot.js")
-        assert.deepEqual(answers, {refused: 26, others: 0})
+        assert.deepEqual(answers, {refused: 29, others: 0})
     }
 })
 
@@ -180,10 +183,10 @@ feature("staff with the grant enter; someone from outside or of no organization 
     then({staff, external, marked, alone, unmarked}) {
         assert.deepEqual(staff, {menu: true, town: true})
         const no = "You may not enter the village"
-        assert.deepEqual(external, {menu: false, answers: {refused: 26, others: 0}, served: [no, no, no, no, no, no]})
+        assert.deepEqual(external, {menu: false, answers: {refused: 29, others: 0}, served: [no, no, no, no, no, no, no]})
         assert.deepEqual(marked, [false, false])
         unmarked == true
-        assert.deepEqual(alone, {menu: false, answers: {refused: 26, others: 0}})
+        assert.deepEqual(alone, {menu: false, answers: {refused: 29, others: 0}})
     }
 })
 
@@ -475,6 +478,8 @@ feature(
                     door: "app",
                     sound: false,
                     tour: "",
+                    shown: "",
+                    figure: {},
                     paths: []
                 },
                 {
@@ -487,6 +492,8 @@ feature(
                     sound: true,
                     // a walk and the number of a stop, and nothing else
                     tour: "",
+                    shown: "",
+                    figure: {},
                     paths: ["procurement", "distribution"]
                 }
             ])

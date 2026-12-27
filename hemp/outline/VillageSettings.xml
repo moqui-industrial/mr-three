@@ -21,6 +21,7 @@ along with this software (see the LICENSE.md file). If not, see
     <link type="implements" artifact="screen-extend:component://mr-three/screen-extend/webroot/screen/webroot/apps/AppList.xml"/>
     <link type="implements" artifact="screen:component://mr-three/screen/village.xml"/>
     <link type="code" file="script/Entry.js"/>
+    <link type="code" file="script/Seen.js"/>
     <section id="s4way" title="Way in">
         <element id="e1app" kind="link" label="Village">
             <shows>in the list of applications, in the account menu and in the search of commands, only to who may enter;
@@ -60,6 +61,17 @@ along with this software (see the LICENSE.md file). If not, see
             <response>it is so the next time the town is seen. Nothing is told by a sound alone</response>
             <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveTown:post"/>
+        </element>
+        <element id="eseen" kind="field" label="Who sees you">
+            <shows>whether who is in the town too sees the user in the streets and in the houses, in the streets only, or nowhere, which it is
+                until they choose; that they see others only where they are seen themselves; and that where they are is not
+                kept</shows>
+            <interaction>one is chosen: here, in the town as it asks once, or there among more</interaction>
+            <response>it holds at once, on every page the user has open</response>
+            <link type="designs" ref="story/MeetInTown#ajaud" pin="e27ae94d"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#savePeople:post"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/Settings.xml#TownPeople"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#seen:post"/>
         </element>
         <element id="e9dtl" kind="field" label="Detail on this device">
             <interaction>high, medium, low, or automatic</interaction>

@@ -46,6 +46,13 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script></actions>
         <default-response url="."/>
     </transition>
+    <!-- hemp: mr-three:outline/VillageSettings#eseen -->
+    <transition name="savePeople" method="post">
+        <parameter name="townSeen"/>
+        <service-call name="ironstone.three.PresenceServices.store#Presence" in-map="{shown:townSeen || 'unsaid'}"/>
+        <actions><script>if (!ec.message.hasError()) ec.message.addMessage(ec.l10n.localize('Saved'), 'success')</script></actions>
+        <default-response url="."/>
+    </transition>
     <!-- SHELL_START_APP alone, where the preferences of Commons save it with the rest of the appearance. Another app that was chosen
         there is not touched by leaving the box empty here -->
     <!-- hemp: mr-three:outline/VillageSettings#e7str -->
@@ -62,9 +69,10 @@ along with this software (see the LICENSE.md file). If not, see
 
     <actions><script><![CDATA[
         const town = ec.resource.script('component://mr-three/script/Town.js'), view = town.view(sri)
-        const {door, hud, still, walk, turns, sound} = view.choices, flag = (on) => on ? 'Y' : 'N'
-        settings = {townNames: view.names, townDoor: door, townHud: hud, townStill: flag(still), townWalk: flag(walk), townTurns: flag(turns), townSound: flag(sound),
+        const {door, hud, still, walk, turns, sound, shown} = view.choices, flag = (on) => on ? 'Y' : 'N'
+        settings = {townNames: view.names, townSeen: shown, townDoor: door, townHud: hud, townStill: flag(still), townWalk: flag(walk), townTurns: flag(turns), townSound: flag(sound),
             startHere: flag(ec.user.getPreference('SHELL_START_APP') === 'village')}
+        isInvisible = ec.resource.script('component://mr-three/service/ironstone/three/Presence.js').isInvisible()
         // for an attribute of the browser's template
         details = JSON.stringify([['', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]
             .map(([value, label]) => ({value, label: ec.l10n.localize(label)}))).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
@@ -111,6 +119,20 @@ along with this software (see the LICENSE.md file). If not, see
                         <p class="text-caption m-muted q-mb-none">${ec.l10n.localize('Less detail draws faster. Automatic measures it when the town opens.')}</p>
                     </div>
                 ]]></text><text type="tui" template="false">[]</text></render-mode>
+            </box-body></container-box>
+            <container-box><box-header title="People"/><box-body>
+                <!-- hemp: mr-three:outline/VillageSettings#eseen -->
+                <form-single name="TownPeople" transition="savePeople" map="settings">
+                    <field name="townSeen"><default-field title="Who is there too sees you"><radio>
+                        <option key="all" text="In the streets and in the houses"/>
+                        <option key="town" text="In the streets only"/>
+                        <option key="none" text="Nowhere"/>
+                    </radio></default-field></field>
+                    <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
+                </form-single>
+                <label type="p" text="You see others only where they can see you. In the back of a house those without its app see that somebody is there, and not who. Where you are is not kept, and nobody can look it up later."
+                        style="text-caption m-muted q-mb-none"/>
+                <label type="p" text="Your chat status is invisible, so nobody sees you now, and you see nobody." style="text-caption q-mt-sm q-mb-none" condition="isInvisible"/>
             </box-body></container-box>
             <container-box><box-header title="Start"/><box-body>
                 <form-single name="TownStart" transition="saveStart" map="settings">
