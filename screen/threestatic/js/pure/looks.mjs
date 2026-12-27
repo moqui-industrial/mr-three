@@ -14,11 +14,13 @@
 // How each kind of decoration can look, by the name a layout gives it in `look`: the pile of a hoist is bales in a sling, that of a bank desk
 // coins in a tray. A look is {size: [wide, high, deep] of what it stands on and carries, draw(mesh, told), tagAt?: where its late tag hangs,
 // sealAt?: where the seal of a zero stands, hang?: the height of the hook it swings from}. told is {level: 0 to 3, value, share: 0 to 1 or null,
-// of, rows, random}. A level of 0 is the tidy empty place. The first look of a kind is the one it has without a name.
+// of, other, before, rows, random}. A level of 0 is the tidy empty place. The first look of a kind is the one it has without a name.
 import {standing} from "./aisles.mjs"
 import {LAMP} from "./palette.mjs"
 import {LEAN, leaning, plate, sheet} from "./marks.mjs"
 import {sheaf, stack} from "./looks-stack.mjs"
+import {deskPiles} from "./looks-desk.mjs"
+import {signs} from "./looks-signs.mjs"
 
 const flat = {up: [0, 0, 1]}
 const low = {skip: "bottom"}
@@ -392,4 +394,5 @@ const model = {
     }
 }
 
-export const LOOKS = {stack, amount, slips, flag, timeleft, progress, level, model}
+/** Those of a balance, a trend, of pegs, a tray and a bell are looks-signs.mjs's, and the piles are looks-stack.mjs's and looks-desk.mjs's. */
+export const LOOKS = {stack: {...stack, ...deskPiles}, amount, slips, flag, timeleft, progress, level, model, ...signs}

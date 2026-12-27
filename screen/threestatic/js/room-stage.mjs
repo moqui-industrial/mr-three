@@ -17,6 +17,7 @@
 import {THREE, kit} from "./kits.mjs"
 import {geometryOf, glowTexture} from "./material.mjs"
 import {CAST, highOf} from "./pure/cast.mjs"
+import {MOTIONS} from "./pure/motions.mjs"
 import {buildDecoration, lookOf} from "./pure/decorations.mjs"
 import {lay} from "./pure/dressing.mjs"
 import {buildCovered, buildFitting, buildShape, laySlips, standBooks} from "./pure/fittings.mjs"
@@ -61,6 +62,8 @@ class Bulb extends THREE.Object3D {
 const say = (id, err) => console.error(`Room: ${id} was not built`, err)
 const boxOf = ({min, max}, by = 0) => new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max)).expandByScalar(by)
 const isIn = ({area: [x, z, wide, deep]}, [px, pz]) => px > x && px < x + wide && pz > z && pz < z + deep
+/** The id of what moves by itself among the characters: no character has it, as an id has no space. */
+const MOTION = "the motion"
 const isBack = ({id, pair}) => !!pair && id.endsWith("-back")
 
 // the pieces of the furniture kit as plain arrays, read once
@@ -199,7 +202,9 @@ export class RoomStage {
                 for (const thing of lying)
                     this.try(thing.piece, () => mesh.at(...thing.at, ((thing.turn || 0) * Math.PI) / 180, () => lay(mesh, thing, {kit, random: randomOf(thing.piece + thing.at)}))) // prettier-ignore
             }), {name: "dressing"}) // prettier-ignore
-        for (const one of room.characters) this.try(one.id, () => this.cast(one))
+        for (const one of room.characters) this.try(one.id, () => this.cast(one, CAST[one.build]()))
+        const {motion} = room
+        if (motion) this.try(motion.build, () => this.cast({...motion, id: MOTION}, MOTIONS[motion.build]()))
         this.lamps()
         this.motion.set(() => this.perform())
     }
@@ -215,7 +220,7 @@ export class RoomStage {
         this.walls.set(side, {group, high: 1, goal: 1})
     }
     fit(thing, id) {
-        const made = this.try(thing.id || thing.build, () => buildFitting(thing, this.kit))
+        const made = this.try(thing.id || thing.build, () => buildFitting(thing, this.kit, this.room.trade))
         if (!made) return null
         const mesh = this.add(made.mesh, {to: this.solid(id).group, name: thing.id || thing.build})
         mesh.position.set(thing.at[0], 0, thing.at[1])
@@ -240,9 +245,9 @@ export class RoomStage {
                 {casts: false, material: plain, name: "shapes"}
             )
     }
-    cast(one) {
-        const made = CAST[one.build](),
-            {still, moving, hang = 0, top = 0} = made,
+    /** A character, or what moves by itself: made is what stands of it and what moves. */
+    cast(one, made) {
+        const {still, moving, hang = 0, top = 0, act = one.build} = made,
             place = new THREE.Group(),
             pivot = new THREE.Group(),
             swing = new THREE.Group()
@@ -257,7 +262,12 @@ export class RoomStage {
         this.add(moving, {to: swing, name: one.id}).position.y = -hang
         const [x, y, z] = one.at,
             high = highOf(made)
-        this.members.set(one.id, {swing, high, box: boxOf({min: [x - 0.35, y, z - 0.35], max: [x + 0.35, y + high, z + 0.35]})})
+        this.members.set(one.id, {
+            swing,
+            high,
+            act,
+            box: boxOf({min: [x - 0.35, y, z - 0.35], max: [x + 0.35, y + high, z + 0.35]})
+        })
     }
     /** The daylight on the floor, and in the evening the lamps: pools on the floor, and a few lights where a graphics card has room for them. */
     lamps() {
@@ -337,7 +347,18 @@ export class RoomStage {
     decorate(decoration, isFirst) {
         const {id, at, turn, station, kind, look, reading: key} = decoration,
             reading = (this.readings || {})[key] || null,
-            stamp = reading && JSON.stringify([reading.state, reading.value, reading.of, reading.late, reading.rows]),
+            stamp =
+                reading &&
+                JSON.stringify([
+                    reading.state,
+                    reading.value,
+                    reading.of,
+                    reading.other,
+                    reading.before,
+                    reading.normal,
+                    reading.late,
+                    reading.rows
+                ]),
             old = this.decorated.get(id)
         if (old ? old.stamp === stamp : !stamp) return false
         if (old) {
@@ -358,7 +379,7 @@ export class RoomStage {
         const mesh = this.add(arrays, {to: swing, name: id})
         mesh.position.y = -hang
         this.decorated.set(id, {pivot, swing, mesh, stamp, hang})
-        if (!isFirst) this.motion.play(hang ? "sling" : "arrive", swing)
+        if (!isFirst) this.motion.play(hang ? "sling" : kind === "bell" && reading.value && reading.state === "ok" ? "ring" : "arrive", swing) // prettier-ignore
         return true
     }
     /** The lock on the door of a secured bay: whether it stands open to this person. */
@@ -378,17 +399,22 @@ export class RoomStage {
             const made = at === station && this.decorated.get(id)
             if (made && made.hang) this.motion.play("sling", made.swing)
         }
-        for (const {id, station: at, build} of this.room.characters) if (at === station) this.act(id, build)
+        for (const {id, station: at} of this.movers) if (at === station) this.act(id)
     }
-    act(id, build) {
+    /** All that has a movement of its own: the characters, and the one thing that has. */
+    get movers() {
+        const {characters, motion} = this.room
+        return motion ? [...characters, {...motion, id: MOTION}] : characters
+    }
+    act(id) {
         const member = this.members.get(id)
-        if (member) this.motion.play(build === "tallystick" ? "sway" : build, member.swing)
+        if (member) this.motion.play(member.act === "tallystick" ? "sway" : member.act, member.swing)
     }
     /** The room's own small comedy. */
     perform() {
         const sling = [...this.decorated.values()].find(({hang}) => hang)
         if (sling) this.motion.play("sling", sling.swing)
-        for (const {id, build} of this.room.characters) this.act(id, build)
+        for (const {id} of this.movers) this.act(id)
     }
 
     /** Where the names go and what can be picked: the stations, what stands on them, the doors and the characters. */

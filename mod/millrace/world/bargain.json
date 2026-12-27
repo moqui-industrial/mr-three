@@ -1,0 +1,91 @@
+{
+    "space": "bargain",
+    "kind": "interior",
+    "version": 1,
+    "of": "Sales",
+    "title": "Bargain hall",
+    "trade": "hall",
+    "size": [16, 15],
+    "zones": [
+        {"id": "front", "title": "Front office", "access": "front", "area": [0, 11, 16, 4]},
+        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 11], "floor": {"carpet": [9, 5.93, 5.4, 4.2]}}
+    ],
+    "clear": [
+        {"zone": "front", "area": [5.6, 12.6, 9.6, 2.2]},
+        {"zone": "back", "area": [3.2, 3.2, 3.4, 7.2]},
+        {"zone": "back", "area": [3.2, 8.1, 10.6, 2.3]}
+    ],
+    "partitions": [
+        {"kind": "glass", "line": [[0, 11], [8.4, 11]]},
+        {"kind": "solid", "line": [[8.4, 11], [16, 11]]}
+    ],
+    "portals": [
+        {"id": "street", "from": "front", "to": "exterior", "at": [9.6, 15]},
+        {"id": "staff", "title": "Staff room", "from": "front", "to": "back", "at": [7.6, 11]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [9.6, 13.8], "face": "north"}
+    ],
+    "stations": [
+        {"id": "quotes", "kind": "counter", "zone": "front", "title": "Quote counter", "shape": "desk", "build": "window", "at": [3.4, 12.3], "size": [4, 1], "face": "south", "screens": [], "on": ["card", "lamp"]},
+        {"id": "leads", "zone": "back", "title": "Lead bench", "shape": "table", "build": "bench", "at": [0.65, 8.2], "size": [1.2, 2.6], "face": "east", "screens": ["Pipeline/Leads", "Accounts"], "create": ["salesLead", "salesAccount", "salesContact"], "on": ["lamp", "cloth"]},
+        {"id": "pipeline", "zone": "back", "title": "Handshake board", "shape": "board", "build": "wallboard", "at": [0.625, 4.6], "size": [1.15, 3], "face": "east", "screens": ["Pipeline"], "create": true},
+        {"id": "offers", "zone": "back", "title": "Offer desk", "shape": "desk", "build": "desk", "at": [6, 0.65], "size": [4, 1.2], "face": "south", "screens": ["Quotes"], "create": true, "on": ["lamp", "inkwell", "stamps"]},
+        {"id": "orders", "zone": "back", "title": "Order rail", "shape": "desk", "build": "counter", "at": [10.7, 0.65], "size": [2.6, 1.2], "face": "south", "screens": ["Orders", "Agreements"], "on": ["spike"]},
+        {"id": "tally", "zone": "back", "title": "Tally shelf", "shape": "shelf", "build": "shelf", "at": [15.375, 4.025], "size": [1.15, 2.4], "face": "west", "screens": ["Reports"], "on": ["globe", "weights"]},
+        {"id": "home", "kind": "home", "zone": "back", "title": "Merchants' desk", "shape": "desk", "build": "desk", "at": [9, 5.83], "size": [2.4, 1.2], "face": "south", "screens": ["Home"], "on": ["lamp", "inkwell"]},
+        {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 7.35], "size": [1, 2.6], "face": "west", "screens": []},
+        {"id": "settings", "kind": "settings", "zone": "back", "title": "Settings cupboard", "shape": "cabinet", "build": "cupboard", "at": [15.5, 9.6], "size": [0.8, 1.2], "face": "west", "screens": ["Settings"]}
+    ],
+    "furniture": [
+        {"zone": "back", "shape": "seat", "build": "chair", "at": [9, 4.78], "size": [0.7, 0.7], "face": "south"},
+        {"zone": "front", "shape": "seat", "build": "settle", "at": [12.9, 11.65], "size": [2.4, 0.8], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "plant", "at": [0.55, 0.55], "size": [0.8, 0.8], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "sacks", "at": [14.75, 0.65], "size": [2.2, 1], "face": "south"},
+        {"zone": "front", "shape": "crate", "build": "plant", "at": [15.45, 11.65], "size": [0.8, 0.8], "face": "south"},
+        {"zone": "front", "shape": "crate", "build": "plant", "at": [0.55, 14.45], "size": [0.8, 0.8], "face": "south"}
+    ],
+    "dressing": [
+        {"zone": "back", "wall": "west", "piece": "window", "at": [1.7, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "picture", "at": [7.225, 1.55], "look": 1},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [8.45, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "banner", "at": [9.675, 1.3]},
+        {"zone": "back", "wall": "north", "piece": "picture", "at": [1.642, 1.55], "look": 1},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [2.883, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "banner", "at": [4.125, 1.3]},
+        {"zone": "back", "wall": "north", "piece": "shelf", "at": [5.917, 1.7], "count": 5, "first": 4},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [7.508, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [10.79, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [12.13, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "picture", "at": [13.22, 1.55], "look": 2},
+        {"zone": "back", "wall": "north", "piece": "banner", "at": [14.51, 1.3]},
+        {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "gables", "at": [9, 2.05], "size": 0.9},
+        {"zone": "back", "wall": "east", "piece": "banner", "at": [1.175, 1.3]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [2.15, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "shelf", "at": [6.619, 1.7], "count": 5, "first": 5},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [8.113, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [9.506, 1.55], "size": [1.05, 0.9]},
+        {"zone": "front", "wall": "west", "piece": "window", "at": [13, 1.55], "size": [1.1, 0.9]},
+        {"zone": "front", "wall": "east", "piece": "window", "at": [13, 1.55], "size": [1.1, 0.9]}
+    ],
+    "lights": [
+        {"zone": "back", "at": [3, 3.2, 6.82], "reach": 6.5},
+        {"zone": "back", "at": [9, 3.4, 3.3], "reach": 7},
+        {"zone": "back", "at": [13, 3.2, 6.6], "reach": 6.5, "strength": 0.8},
+        {"zone": "front", "at": [6.4, 3.3, 13.2], "reach": 7}
+    ],
+    "decorations": [
+        {"id": "leads", "station": "leads", "kind": "stack", "look": "cards", "reading": "leads", "at": [-0.46, 0.865, 0.26]},
+        {"id": "myOpportunities", "station": "pipeline", "kind": "slips", "look": "slips", "reading": "myOpportunities", "at": [-0.7, 0.86, 0.365]},
+        {"id": "pastClose", "station": "pipeline", "kind": "stack", "look": "stubs", "reading": "pastClose", "at": [0.39, 0.86, 0.205]},
+        {"id": "quoteRequests", "station": "offers", "kind": "tray", "look": "letters", "reading": "quoteRequests", "at": [-1.325, 0.835, 0.24]},
+        {"id": "quotesToSend", "station": "offers", "kind": "stack", "look": "tubes", "reading": "quotesToSend", "at": [-0.225, 0.835, 0.24]},
+        {"id": "quotesExpiring", "station": "offers", "kind": "stack", "look": "stubs", "reading": "quotesExpiring", "at": [0.79, 0.835, 0.23]},
+        {"id": "ordersBlocked", "station": "orders", "kind": "stack", "look": "bundles", "reading": "ordersBlocked", "at": [0, 1.03, 0.23]}
+    ],
+    "characters": [],
+    "motion": {"station": "orders", "build": "scales", "at": [0.58, 1.03, -0.36]},
+    "counters": [
+        {"id": "quotes", "station": "quotes", "app": "Sales"}
+    ]
+}

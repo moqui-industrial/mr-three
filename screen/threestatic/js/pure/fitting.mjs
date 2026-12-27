@@ -210,10 +210,12 @@ export function bookRow(mesh, wide, count, first = 0) {
     }
     return stand
 }
-/** Blank slips under a brass weight: a new record begins there. */
+/** Blank slips under a brass weight: a new record begins there. One or two lie about their place, a third at the left of these. */
 export function blankSlips(mesh, count) {
-    for (let at = 0; at < Math.min(3, count); at++)
-        mesh.at((at - (Math.min(3, count) - 1) / 2) * 0.3, 0, 0, (at % 2 ? 1 : -1) * 0.06, () => {
+    const shown = Math.min(3, count),
+        left = shown > 2 ? 1.5 : (shown - 1) / 2
+    for (let at = 0; at < shown; at++)
+        mesh.at((at - left) * 0.3, 0, 0, (at % 2 ? 1 : -1) * 0.06, () => {
             for (let leaf = 0; leaf < 3; leaf++) mesh.box(leaf * 0.008, leaf * 0.012, 0, 0.24, 0.012, 0.32, ["paper", leaf % 2 ? 4.6 : 6], low) // prettier-ignore
             mesh.box(0, 0.036, 0.05, 0.16, 0.004, 0.02, ["straw", 4], low)
             mesh.cylinder(0, 0.036, -0.07, 0.06, 0.05, 8, ["brass", 5], {topRadius: 0.05, topPaint: ["brass", 6.4]})

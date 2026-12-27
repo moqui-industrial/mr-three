@@ -20,8 +20,9 @@ import {LOOKS} from "./looks.mjs"
 
 /** The six states of a reading. `missing` has no look: what is missing is not there. */
 export const STATES = ["ok", "zero", "missing", "withheld", "stale", "failed"]
-/** How many a pile shows for a number: 1 to 4, 5 to 19, 20 and more. */
-export const stepOf = value => (!(value > 0) ? 0 : value < 5 ? 1 : value < 20 ? 2 : 3)
+/** How many a pile shows for a number: 1 to 4, 5 to 19, 20 and more; or, where it is said what is normal there, {low, high}: less, that, and
+ *  more. */
+export const stepOf = (value, {low = 5, high = 19} = {}) => (!(value > 0) ? 0 : value < low ? 1 : value <= high ? 2 : 3)
 /** How much of a whole, 0 to 1; null where it is not known. */
 export const shareOf = (value, of) => (of > 0 && Number.isFinite(value) ? Math.min(1, Math.max(0, value / of)) : null)
 
@@ -32,15 +33,15 @@ export const lookOf = (kind, look) => {
 }
 
 /**
- * reading: {kind, look, state, value, of, unit, late, rows}. Answers arrays (mesh.mjs), or null where there is nothing to see: a kind that is not
+ * reading: {kind, look, state, value, of, other, before, normal, unit, late, rows}. Answers arrays (mesh.mjs), or null where there is nothing to see: a kind that is not
  * known, no reading, and one that is missing.
  */
 export function buildDecoration(reading) {
-    const {kind, state, value = 0, of, late = 0, rows = []} = reading,
+    const {kind, state, value = 0, of, other, before, normal, late = 0, rows = []} = reading,
         look = lookOf(kind, reading.look)
     if (!look || !STATES.includes(state) || state === "missing") return null
     const {size, draw, tagAt = [size[0] / 2 + 0.16, 0.42, size[2] * 0.3], sealAt} = look,
-        isZero = state === "zero" || (state === "ok" && !value && !late)
+        isZero = state === "zero" || (state === "ok" && !value && !late && !other && !before)
     return meshOf(mesh => {
         if (state === "failed") {
             trestle(mesh, size)
@@ -54,10 +55,12 @@ export function buildDecoration(reading) {
         draw(mesh, {
             random: randomOf(`${kind} ${reading.look}`),
             value: amount,
-            level: stepOf(amount),
+            level: stepOf(amount, normal || undefined),
             share: shareOf(amount, of),
             of,
-            rows: isZero && kind !== "progress" && kind !== "model" ? [] : rows
+            other: isZero ? 0 : other,
+            before: isZero ? 0 : before,
+            rows: isZero && !["progress", "model", "pegs"].includes(kind) ? [] : rows
         })
         if (isZero && sealAt !== null) zeroSeal(mesh, sealAt || [0, 0.1, size[2] / 2 + 0.03])
         if (late > 0 && !isZero) lateTag(mesh, tagAt, stepOf(late))

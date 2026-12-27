@@ -109,7 +109,7 @@ feature("a house that is not theirs says that, and leads to its front at most, o
         const map = house.evaluate(element => element.querySelector(".m-town-lines").innerText),
             said = house.locator(".m-town-name").attribute("aria-label"),
             links = page.evaluate(() =>
-                ["counting", "bargain"].map(id =>
+                ["counting", "winding"].map(id =>
                     [...document.querySelectorAll(`[data-name=${id}] a[href]`)].map(link => link.getAttribute("href"))
                 )
             )
@@ -125,7 +125,7 @@ feature("a house that is not theirs says that, and leads to its front at most, o
     then({said, map, links, town, directory, shut, theirs}) {
         said == "Counting house, Accounting, not open to you"
         map.replace(/\s+/g, " ").trim() == "Counting house Accounting Not open to you"
-        // the front of the Counting house is anybody's; a house without a room leads nowhere
+        // the front of the Counting house is anybody's; a house of the staff alone leads nowhere
         assert.deepEqual(links, [["/qapps/village/Town?room=counting"], []])
         // no group, no right and nobody's name
         !/BOSS_|THREE_WORLD|userGroup|artifactGroup|John Doe/.test(town)

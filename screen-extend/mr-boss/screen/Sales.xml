@@ -4,5 +4,10 @@
         <world-source name="sales.door.opportunities" service="ironstone.three.DoorSources.get#SalesOpportunities" screen="Sales/Pipeline/Opportunities" sequence="10"/>
         <world-source name="sales.door.quotes" service="ironstone.three.DoorSources.get#SalesQuotes" screen="Sales/Quotes/Quotes" sequence="20"/>
         <world-source name="sales.door.orders" service="ironstone.three.DoorSources.get#SalesOrders" screen="Sales/Orders/Orders" sequence="30"/>
+        <world-source name="sales.room.leads" service="ironstone.three.rooms.sales.get#Leads" screen="Sales/Pipeline/Leads" sequence="110"/>
+        <world-source name="sales.room.opportunities" service="ironstone.three.rooms.sales.get#Opportunities" screen="Sales/Pipeline/Opportunities" sequence="120"/>
+        <world-source name="sales.room.requests" service="ironstone.three.rooms.sales.get#Requests" screen="Sales/Quotes/QuoteRequests" sequence="130"/>
+        <world-source name="sales.room.quotes" service="ironstone.three.rooms.sales.get#Quotes" screen="Sales/Quotes/Quotes" sequence="140"/>
+        <world-source name="sales.room.orders" service="ironstone.three.rooms.sales.get#Orders" screen="Sales/Orders/Orders" sequence="150"/>
     </shell-providers>
 </screen-extend>

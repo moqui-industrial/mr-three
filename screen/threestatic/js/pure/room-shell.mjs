@@ -19,7 +19,8 @@ import {TURN} from "./layout.mjs"
 import {meshOf, randomOf} from "./mesh.mjs"
 import {masonry} from "./parts.mjs"
 import {DOOR, PARTITION} from "./room.mjs"
-import {hang} from "./dressing.mjs"
+import {hang, wideOf} from "./dressing.mjs"
+import {tradeOf} from "./trade-styles.mjs"
 
 export const WALLS = {foot: 0.42, high: 2.9, thick: 0.3}
 export const SIDES = ["north", "east", "south", "west"]
@@ -102,6 +103,50 @@ function carpet(
         for (const side of [-1, 1]) mesh.box(x + side * (wide / 2 + 0.05), 0, z - deep / 2 + 0.08 + at * 0.16, 0.12, 0.012, 0.05, ["straw", 5], {skip: "bottom"}) // prettier-ignore
 }
 
+/** Tiles in rows, of two paints in turn. */
+function tiles(mesh, random, [x, z, w, d], [one, other], pitch = 0.8) {
+    const [across, down] = [w, d].map(long => Math.round(long / pitch))
+    for (let row = 0; row < down; row++)
+        for (let column = 0; column < across; column++) {
+            const [role, shade] = (row + column) % 2 ? one : other
+            flatFace(mesh, x + (column * w) / across + 0.008, x + ((column + 1) * w) / across - 0.008, z + (row * d) / down + 0.008, z + ((row + 1) * d) / down - 0.008, [role, shade + random.around(0, 0.3)]) // prettier-ignore
+        }
+}
+/** Bricks laid in pairs, each pair across the last. */
+function herringbone(mesh, random, [x0, z0, wide, deep], [one, other], pitch) {
+    const [across, down] = [wide, deep].map(long => Math.round(long / pitch)),
+        [w, d] = [wide / across, deep / down]
+    for (let row = 0; row < down; row++)
+        for (let column = 0; column < across; column++)
+            for (let half = 0; half < 3; half++) {
+                const isAlong = (row + column) % 2,
+                    [x, z] = [x0 + column * w, z0 + row * d],
+                    [role, shade] = random.chance(0.3) ? other : one,
+                    part = [half / 3, (half + 1) / 3]
+                const [a, b] = isAlong ? [[0, 1], part] : [part, [0, 1]] // prettier-ignore
+                flatFace(mesh, x + a[0] * w + 0.01, x + a[1] * w - 0.01, z + b[0] * d + 0.01, z + b[1] * d - 0.01, [role, shade + (isAlong ? 0.3 : -0.2) + random.around(0, 0.2)]) // prettier-ignore
+            }
+}
+/** The floors that a trade names (trade-styles.mjs), each with its paints and its pitch. */
+const PATTERNS = {
+    boards: (mesh, random, area, [[role, shade]], pitch) => boards(mesh, random, area, role, shade, pitch),
+    flags: (mesh, random, area, [one, other], pitch) =>
+        flags(mesh, random, area, () => {
+            const [role, shade] = random.chance(0.3) ? other : one
+            return [role, shade + random.around(0, 0.35)]
+        }, pitch), // prettier-ignore
+    bricks: (mesh, random, area, [one, other], pitch) => herringbone(mesh, random, area, [one, other], pitch),
+    tiles,
+    herringbone
+}
+/** The floor of a zone in a trade's style, with its carpet. */
+function plainFloor(style, mesh, random, {access, area, floor = {}}) {
+    const [pattern, one, other, pitch] = access === "front" ? style.front : style.floor
+    PATTERNS[pattern](mesh, random, area, [one, other || one], pitch)
+    if (floor.carpet) carpet(mesh, floor.carpet, style.carpet)
+    if (floor.runner) carpet(mesh, floor.runner, style.carpet)
+}
+
 const FLOORS = {
     barn(mesh, random, {area, floor = {}}) {
         boards(mesh, random, area, "oak", 5.1, 0.55)
@@ -123,14 +168,10 @@ const FLOORS = {
         }
     },
     counting(mesh, random, {access, area, floor = {}}) {
-        const [x, z, w, d] = area
-        if (access === "front") {
-            // tiles for the public, black and white as in a bank
-            const [across, down] = [w, d].map(long => Math.round(long / 0.8))
-            for (let row = 0; row < down; row++)
-                for (let column = 0; column < across; column++)
-                    flatFace(mesh, x + (column * w) / across + 0.008, x + ((column + 1) * w) / across - 0.008, z + (row * d) / down + 0.008, z + ((row + 1) * d) / down - 0.008, (row + column) % 2 ? ["limewash", 4 + random.around(0, 0.3)] : ["roofSlate", 5 + random.around(0, 0.3)]) // prettier-ignore
-        } else boards(mesh, random, area, "oak", access === "bay" ? 4.8 : 4.1, 0.42)
+        // for the public, black and white as in a bank
+        if (access === "front")
+            tiles(mesh, random, area, [["limewash", 4], ["roofSlate", 5]]) // prettier-ignore
+        else boards(mesh, random, area, "oak", access === "bay" ? 4.8 : 4.1, 0.42)
         if (floor.carpet) carpet(mesh, floor.carpet)
         if (floor.runner) carpet(mesh, floor.runner, {field: ["clothRed", 3.4], border: ["straw", 5], inner: ["clothRed", 4.4]})
     },
@@ -153,7 +194,8 @@ export function buildFloor(room) {
     return meshOf(mesh => {
         // the slab the room stands on, whose joints show between boards and flags
         mesh.box(wide / 2, -0.5, deep / 2, wide + 2 * out, 0.49, deep + 2 * out, ["oakDark", 2], {faces: {top: ["oakDark", 3]}})
-        const lay = FLOORS[room.trade] || FLOORS.counting
+        const style = tradeOf(room.trade),
+            lay = FLOORS[room.trade] || (style.floor ? (...how) => plainFloor(style, ...how) : FLOORS.counting)
         // a bay lies on the floor of the zone around it, on boards of its own; what is closed has a floor of one tone (buildVeiledFloor)
         for (const zone of room.zones) if (zone.title) mesh.group(() => lay(zone.access === "bay" ? mesh.translate(0, 0.004, 0) : mesh, randomOf(`${room.space} ${zone.id}`), zone)) // prettier-ignore
     })
@@ -165,6 +207,113 @@ export const buildVeiledFloor = ([x, z, wide, deep]) =>
 // ---- walls ----
 
 const CAP = ["oakDark", 2.4]
+const lit = ([role, shade], by) => [role, shade + by]
+/** Where the posts of a wall stand along it, about so far apart: beside what hangs there, taken: [[from, to]], and not through it. */
+function posts(long, apart, half, taken = []) {
+    const count = Math.max(2, Math.round(long / apart)),
+        isFree = x => Math.abs(x) <= long / 2 - half && taken.every(([from, to]) => x + half <= from || x - half >= to)
+    const beside = x => {
+        if (Math.abs(x) > long / 2 - half - 0.01) return x
+        for (let by = 0; by < apart * 0.45; by += 0.05) for (const way of [1, -1]) if (isFree(x + way * by)) return x + way * by
+        return null
+    }
+    return Array.from({length: count + 1}, (_, at) => Math.max(-long / 2 + half, Math.min(long / 2 - half, -long / 2 + (long * at) / count)))
+        .map(beside)
+        .filter(x => x !== null) // prettier-ignore
+}
+/** Wainscot to the height of a hand, cloth above it, and a rail to hang pictures from. */
+function panelled({low, high: cloth, rail, beam}) {
+    return {
+        out: 0,
+        foot: (mesh, random, long) => {
+            mesh.panel(-long / 2, long / 2, 0, WALLS.foot, 0, low)
+            mesh.box(0, 0, 0.03, long, 0.16, 0.06, lit(low, -1), {skip: "back"})
+        },
+        wall(mesh, random, long, high) {
+            mesh.panel(-long / 2, long / 2, 0, 0.72, 0, low)
+            const panels = Math.round(long / 0.95)
+            for (let at = 0; at < panels; at++) {
+                const x = -long / 2 + ((at + 0.5) * long) / panels
+                mesh.box(x, -0.2, 0.012, long / panels - 0.16, 0.8, 0.024, lit(low, 1), {skip: "back"})
+                mesh.panel(x - long / panels / 2 + 0.16, x + long / panels / 2 - 0.16, -0.1, 0.5, 0.03, lit(low, -0.6))
+            }
+            mesh.box(0, 0.7, 0.05, long, 0.09, 0.1, ["oak", 5], {skip: "back"})
+            const stripes = Math.round(long / 0.5)
+            for (let at = 0; at < stripes; at++)
+                mesh.panel(-long / 2 + (long * at) / stripes, -long / 2 + (long * (at + 1)) / stripes, 0.79, high, 0, lit(cloth, at % 2 ? 0 : 0.5)) // prettier-ignore
+            mesh.box(0, high - 0.4, 0.025, long, 0.05, 0.05, rail, {skip: "back"})
+            mesh.box(0, high - 0.16, 0.06, long, 0.16, 0.12, beam, {skip: "back"})
+        }
+    }
+}
+/** Stone or brick between columns, with a beam along its top. */
+function masoned({low, high: stone, beam, foot = [-0.4, 0.2, 0.7], stones = [0.3, 0.7, 1.1]}) {
+    return {
+        out: 0.16,
+        foot: (mesh, random, long, taken) => {
+            mesh.panel(-long / 2, long / 2, 0, WALLS.foot, 0, low)
+            masonry(mesh, random, {x0: -long / 2, x1: long / 2, y0: 0, y1: WALLS.foot, role: low[0], shades: foot, part: 0.95, course: 0.21, stone: 0.7}) // prettier-ignore
+            for (const x of posts(long, 4, 0.13, taken)) mesh.box(x, 0, 0.08, 0.24, WALLS.foot, 0.16, beam, {skip: "back bottom"})
+        },
+        wall(mesh, random, long, high, taken) {
+            mesh.panel(-long / 2, long / 2, 0, high, 0, [stone[0], ([, y]) => stone[1] - y * 0.3])
+            masonry(mesh, random, {x0: -long / 2, x1: long / 2, y0: 0, y1: high - 0.2, role: stone[0], shades: stones, part: 0.42, course: 0.3, stone: 0.72}) // prettier-ignore
+            mesh.box(0, high - 0.24, 0.08, long, 0.22, 0.16, lit(beam, -0.6), {skip: "back"})
+            for (const x of posts(long, 4, 0.13, taken))
+                mesh.box(x, 0, 0.08, 0.24, high - 0.02, 0.16, beam, {skip: "back bottom"})
+        }
+    }
+}
+/** Plaster between timbers, on a low wall of panels. */
+function timbered({low, high: plaster, beam, rail}) {
+    return {
+        out: 0.14,
+        foot: (mesh, random, long, taken) => {
+            mesh.panel(-long / 2, long / 2, 0, WALLS.foot, 0, low)
+            mesh.box(0, 0, 0.04, long, 0.14, 0.08, lit(beam, -1), {skip: "back"})
+            for (const x of posts(long, 2.7, 0.1, taken))
+                mesh.box(x, 0, 0.07, 0.18, WALLS.foot, 0.14, beam, {skip: "back bottom"})
+        },
+        wall(mesh, random, long, high, taken) {
+            mesh.panel(-long / 2, long / 2, 0, 0.6, 0, low)
+            const boardsAlong = Math.round(long / 0.32)
+            for (let at = 0; at < boardsAlong; at++)
+                mesh.box(-long / 2 + ((at + 0.5) * long) / boardsAlong, -0.28, 0.012, long / boardsAlong - 0.05, 0.84, 0.024, lit(low, (at % 3) * 0.3 + 0.3), {skip: "back bottom"}) // prettier-ignore
+            mesh.box(0, 0.58, 0.05, long, 0.1, 0.1, rail, {skip: "back"})
+            const at = posts(long, 2.7, 0.1, taken)
+            at.slice(1).forEach((to, index) => mesh.panel(at[index], to, 0.68, high, 0, lit(plaster, random.around(0, 0.25))))
+            for (const [index, x] of at.entries()) {
+                mesh.box(x, 0, 0.07, 0.18, high - 0.02, 0.14, beam, {skip: "back bottom"})
+                const way = index % 2 ? -1 : 1
+                if (Math.abs(x + way * 0.62) < long / 2 && !taken.some(([from, to]) => x + way * 0.35 > from - 0.3 && x + way * 0.35 < to + 0.3))
+                    mesh.beam([x + way * 0.08, high - 0.82, 0.04], [x + way * 0.62, high - 0.2, 0.04], 0.12, 0.08, lit(beam, -0.3), {up: [0, 0, 1], skip: "back top bottom"}) // prettier-ignore
+            }
+            mesh.box(0, high - 0.22, 0.06, long, 0.2, 0.12, lit(beam, -0.4), {skip: "back"})
+        }
+    }
+}
+/** Glazed tiles to the height of a head, and paint above a dark band. */
+function tiled({low, high: paint, beam, rail}) {
+    return {
+        out: 0,
+        foot: (mesh, random, long) => {
+            mesh.panel(-long / 2, long / 2, 0, WALLS.foot, 0, beam)
+            mesh.box(0, 0, 0.03, long, 0.12, 0.06, lit(beam, -1), {skip: "back"})
+        },
+        wall(mesh, random, long, high) {
+            mesh.panel(-long / 2, long / 2, 0, 1.32, 0, lit(low, -1.8))
+            const count = Math.round(long / 0.44)
+            for (let row = 0; row < 3; row++)
+                for (let at = 0; at < count; at++) {
+                    const from = -long / 2 + (long * at) / count
+                    mesh.panel(from + 0.012, from + long / count - 0.012, row * 0.44 + 0.012, row * 0.44 + 0.428, 0.012, lit(low, random.around(0, 0.35))) // prettier-ignore
+                }
+            mesh.box(0, 1.3, 0.03, long, 0.11, 0.06, rail, {skip: "back"})
+            mesh.panel(-long / 2, long / 2, 1.4, high, 0, paint)
+            mesh.box(0, high - 0.18, 0.05, long, 0.18, 0.1, beam, {skip: "back"})
+        }
+    }
+}
 /** Each draws the face of a wall's foot and of the rest of it. out: how far the posts stand out, which the lamps hang on. */
 const STYLES = {
     barn: {
@@ -188,49 +337,18 @@ const STYLES = {
             }
         }
     },
-    counting: {
-        out: 0,
-        foot: (mesh, random, long) => {
-            mesh.panel(-long / 2, long / 2, 0, WALLS.foot, 0, ["oakDark", 4])
-            mesh.box(0, 0, 0.03, long, 0.16, 0.06, ["oakDark", 3], {skip: "back"})
-        },
-        wall(mesh, random, long, high) {
-            // wainscot to the height of a hand, green cloth above it, and a rail to hang pictures from
-            mesh.panel(-long / 2, long / 2, 0, 0.72, 0, ["oakDark", 4])
-            const panels = Math.round(long / 0.95)
-            for (let at = 0; at < panels; at++) {
-                const x = -long / 2 + ((at + 0.5) * long) / panels
-                mesh.box(x, -0.2, 0.012, long / panels - 0.16, 0.8, 0.024, ["oakDark", 5], {skip: "back"})
-                mesh.panel(x - long / panels / 2 + 0.16, x + long / panels / 2 - 0.16, -0.1, 0.5, 0.03, ["oakDark", 3.4])
-            }
-            mesh.box(0, 0.7, 0.05, long, 0.09, 0.1, ["oak", 5], {skip: "back"})
-            const stripes = Math.round(long / 0.5)
-            for (let at = 0; at < stripes; at++)
-                mesh.panel(-long / 2 + (long * at) / stripes, -long / 2 + (long * (at + 1)) / stripes, 0.79, high, 0, ["riverGreen", at % 2 ? 4.4 : 4.9]) // prettier-ignore
-            mesh.box(0, high - 0.4, 0.025, long, 0.05, 0.05, ["brass", 5], {skip: "back"})
-            mesh.box(0, high - 0.16, 0.06, long, 0.16, 0.12, ["limewash", 4.6], {skip: "back"})
-        }
-    },
-    proofyard: {
-        out: 0.16,
-        foot: (mesh, random, long) => {
-            mesh.panel(-long / 2, long / 2, 0, WALLS.foot, 0, ["ironstone", 2.6])
-            masonry(mesh, random, {x0: -long / 2, x1: long / 2, y0: 0, y1: WALLS.foot, role: "ironstone", shades: [-1, -0.4, 0.2], part: 0.95, course: 0.21, stone: 0.7}) // prettier-ignore
-        },
-        wall(mesh, random, long, high) {
-            mesh.panel(-long / 2, long / 2, 0, high, 0, ["ironstone", ([, y]) => 4.9 - y * 0.3])
-            masonry(mesh, random, {x0: -long / 2, x1: long / 2, y0: 0, y1: high - 0.2, role: "ironstone", shades: [0.9, 1.3, 1.7, 2.1], part: 0.42, course: 0.3, stone: 0.72}) // prettier-ignore
-            mesh.box(0, high - 0.24, 0.08, long, 0.22, 0.16, ["doorBlue", 4], {skip: "back"})
-            const posts = Math.max(2, Math.round(long / 4))
-            for (let at = 0; at <= posts; at++) {
-                const x = Math.max(-long / 2 + 0.13, Math.min(long / 2 - 0.13, -long / 2 + (long * at) / posts))
-                mesh.box(x, 0, 0.08, 0.24, high - 0.02, 0.16, ["doorBlue", 4.6], {skip: "back bottom"})
-            }
-        }
-    }
+    counting: panelled({low: ["oakDark", 4], high: ["riverGreen", 4.4], rail: ["brass", 5], beam: ["limewash", 4.6]}), // prettier-ignore
+    proofyard: masoned({low: ["ironstone", 2.6], high: ["ironstone", 4.9], beam: ["doorBlue", 4.6], foot: [-1, -0.4, 0.2], stones: [0.9, 1.3, 1.7, 2.1]}) // prettier-ignore
 }
-const styleOf = room => STYLES[room.trade] || STYLES.counting
-
+/** The walls that a trade names (trade-styles.mjs), with its paints: made once each. */
+const WALLS_OF = {panelled, masoned, timbered, tiled},
+    made = new Map()
+function styleOf({trade}) {
+    const {wall} = tradeOf(trade)
+    if (!wall) return STYLES[trade] || STYLES.counting
+    if (!made.has(trade)) made.set(trade, WALLS_OF[wall[0]](wall[1]))
+    return made.get(trade)
+}
 /** The wall's own body behind its face, and its top, which is cut dark so that the room has an edge. */
 const body = (mesh, long, high, paint) =>
     mesh.box(0, 0, -WALLS.thick / 2 - 0.005, long + 2 * WALLS.thick, high, WALLS.thick, paint, {
@@ -238,12 +356,23 @@ const body = (mesh, long, high, paint) =>
         faces: {top: CAP}
     })
 
+/** The stretches of a wall that something hangs on, or a door is in, about its middle. */
+function takenOn({dressing, portals, size}, side) {
+    const hung = dressing.filter(({wall, piece}) => wall === side && piece !== "lamp").map(thing => [thing.at[0], wideOf(thing)]),
+        isAcross = side === "north" || side === "south",
+        line = side === "south" ? size[1] : side === "east" ? size[0] : 0,
+        doors = portals
+            .filter(({to, at}) => to === "exterior" && at[isAcross ? 1 : 0] === line)
+            .map(({at}) => [at[isAcross ? 0 : 1], 1.8])
+    return [...hung, ...doors].map(([at, wide]) => [alongSide(size, side, at) - wide / 2 - 0.04, alongSide(size, side, at) + wide / 2 + 0.04]) // prettier-ignore
+}
+
 export function buildFoot(room, side) {
     const random = randomOf(`${room.space} ${side} foot`)
     return meshOf(mesh =>
         onSide(mesh, room.size, side, long => {
             body(mesh, long, WALLS.foot, ["oakDark", 3])
-            styleOf(room).foot(mesh, random, long)
+            styleOf(room).foot(mesh, random, long, takenOn(room, side))
         })
     )
 }
@@ -253,12 +382,13 @@ export function buildWall(room, side, {kit = null} = {}) {
     const random = randomOf(`${room.space} ${side}`),
         high = WALLS.high - WALLS.foot,
         hung = room.dressing.filter(({wall}) => wall === side)
+    const taken = takenOn(room, side)
     const draw = part =>
         meshOf(mesh =>
             onSide(mesh, room.size, side, long => {
                 if (part === "wall") {
                     body(mesh, long, high, ["oakDark", 3])
-                    styleOf(room).wall(mesh, random, long, high)
+                    styleOf(room).wall(mesh, random, long, high, taken)
                 }
                 for (const thing of hung) {
                     const [at, up] = thing.at
@@ -328,7 +458,7 @@ export function buildPartition(room, number) {
     const {line, kind} = room.partitions[number],
         {low, high} = PARTITION,
         thick = 0.18,
-        wood = {barn: ["doorBlue", 4], counting: ["oakDark", 4.6], proofyard: ["doorBlue", 4.4]}[room.trade] || ["oakDark", 4.6]
+        wood = tradeOf(room.trade).partition
     // the runs beside its doors
     const runs = long => {
         const parts = []
@@ -388,14 +518,13 @@ export function buildPartition(room, number) {
     return {solid, pane}
 }
 
-const LEAVES = {barn: ["riverGreen", 4.6], counting: ["clothRed", 3.4], proofyard: ["doorBlue", 5]}
 /**
  * A door, in the room's metres. One in a partition is whole; one to the street stands in the wall that the view comes over, so of it there are the foot,
  * the step and a mat. isShut: it is closed for this person, and plain.
  */
 export function buildDoor(room, portal, {isShut = false} = {}) {
     const random = randomOf(portal.id),
-        leaf = isShut ? ["bark", 4] : LEAVES[room.trade] || ["doorBlue", 5]
+        leaf = isShut ? ["bark", 4] : tradeOf(room.trade).door
     return meshOf(mesh =>
         mesh.at(portal.at[0], 0, portal.at[1], TURN[portal.face], () => {
             if (!portal.lands) {

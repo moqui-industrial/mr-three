@@ -100,7 +100,7 @@ Following a component's directories in [Practices-App-Dev](../../../../../docs/d
 | `template/` | The viewers' widgets, shared by their host screens |
 | `mod/` | `millrace/world/` with the layouts, `cast/<name>/` with the specialists' briefs. Read by services and never served as files. `core`, the theme pack, the walks and the venues are to come ([§17.5](#175-the-built-in-mods)) |
 | `data/` | The world grant, its user group and its row in Admin › Access. `entity/` comes with the first entity of [§8.3](#83-installation-state) |
-| `build/` | The library build, the plan's drawing (`plan.mjs`) and the art pipeline (`kits/`), run by hand |
+| `build/` | The library build, the plan's drawing (`plan.mjs`), the furnishing of the rooms (`rooms.mjs`, from `rooms/<house>.json`) and the art pipeline (`kits/`), run by hand |
 | `test/`, `hemp/`, `plan/`, `docs/` | Specs ([§19](#19-testing)), requirements, these documents, the guides |
 
 Services are XML Actions first and JavaScript where they must be. There is no crate and no entity. Every screen works in
@@ -578,10 +578,9 @@ The privacy window is a rule about data first and a material second. What a brow
 - **A reading** has a key, a kind, a state, a value with its unit, the time it was made, and the screen and parameters
   that open what it counted. Its sentence is made once, on the server, and is the same on the card, in the live region
   and in the room as text.
-- **Decoration kinds.** A decoration binds a reading to a *kind*, which is a data contract and a way of drawing. Eight
-  are built, those the first three rooms use: stack, amount, slips, flag, time left, progress, level and model. Balance,
-  trend, pegs, tray and bell come with P6 ([the atlas](design-world.md#decoration-kinds)). A kind has named *looks*,
-  such as a sling or a ruled book.
+- **Decoration kinds.** A decoration binds a reading to a *kind*, which is a data contract and a way of drawing. The
+  thirteen of [the atlas](design-world.md#decoration-kinds) are built. A kind has named *looks*, such as a sling or a ruled
+  book.
 - **One call per space.** `ironstone.three.SpaceServices.get#SpaceState` runs each source of a room once, as the current
   user, `get#Baskets` those of the doors and `get#Readings` those of the street. Each reading has a state:
 

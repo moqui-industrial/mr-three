@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The sources of the counting house: what each reads is in accounting.js beside this, and why each is a service in RoomSources.xml. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="Receivables" allow-remote="false" authz-action="view">
+        <description>What of the organization's receivables is overdue.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('accounting.room.receivables', context))</script></actions>
+    </service>
+    <service verb="get" noun="Aging" allow-remote="false" authz-action="view">
+        <description>The organization's open receivables and payables.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('accounting.room.aging', context))</script></actions>
+    </service>
+    <service verb="get" noun="Bills" allow-remote="false" authz-action="view">
+        <description>The bills that await approval, for one who approves them, and the holds on bills.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('accounting.room.bills', context))</script></actions>
+    </service>
+    <service verb="get" noun="Bank" allow-remote="false" authz-action="view">
+        <description>What the bank accounts hold, in the organization's currency.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('accounting.room.bank', context))</script></actions>
+    </service>
+    <service verb="get" noun="Lines" allow-remote="false" authz-action="view">
+        <description>The bank lines that are not matched.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('accounting.room.lines', context))</script></actions>
+    </service>
+    <service verb="get" noun="Entries" allow-remote="false" authz-action="view">
+        <description>The journal entries that are not posted.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('accounting.room.entries', context))</script></actions>
+    </service>
+    <service verb="get" noun="Batches" allow-remote="false" authz-action="view">
+        <description>The journal batches with entries that did not post, for one who posts.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('accounting.room.batches', context))</script></actions>
+    </service>
+    <service verb="get" noun="Close" allow-remote="false" authz-action="view">
+        <description>The checks of the last month that has ended and is open, and when it ended, for one who closes it. Each check is run.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('accounting.room.close', context))</script></actions>
+    </service>
+</services>

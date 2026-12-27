@@ -2,7 +2,7 @@
 
 Use the [site plan](design-world.md#1-town-plan) numbers for wayfinding. Each house below has a face, an arrival object, a front meeting place and a set of stations. A person selects a station first, and its card has its readings, its books and its blank slips. With a mouse a book can be picked itself. Section names in code are exact path segments beneath the linked root. The books are the app’s own menu as this viewer has it, each with its localized title. A section that needs a record first, such as a saved Dashboard or a Playlist, is no book: one gets to it from its list. The seating recess, street meeting entrance and return portal use the [shared floor plan](design-world.md#3-buildings-and-thresholds).
 
-Three houses can be [gone into](../docs/Village.md#going-into-a-house): the [Receiving barn, the Counting house and the Proof yard](design-world-interiors.md). The other rooms are plans.
+Five houses can be [gone into](../docs/Village.md#going-into-a-house): the [Receiving barn, the Counting house and the Proof yard](design-world-interiors.md), which were furnished by hand, and the Bargain hall and the Winding house, which are made from what they [are to hold](../docs/Village.md#a-room-behind-a-door). The other rooms are plans.
 
 ## Street directory
 
@@ -138,11 +138,11 @@ The ruled staff ledger shows what customers owe past its date, from ironstone.ac
 
 Two facing gables shelter the offer desk. A customer can spread a quote on its sloping counter.
 
-Inside, sealed offer tubes show Quotes to send. mantle.sales.SalesWorkspaceServices.get#SalesHome supplies the quotesToSend counter. Open its ready listPath with its parameters as Home does. Scope to the selected organization and Sales capabilities. Every counter below comes from the same service with its own listPath. [Home source](../../mr-boss/screen/Sales/Home.xml)
+Inside, sealed offer tubes show Quotes to send. mantle.sales.SalesWorkspaceServices.get#SalesHome supplies the quotesToSend counter. Open its ready listPath with its parameters as Home does. Scope to the organizations of the person, all of them as Home has them, and to Sales capabilities. Every counter below comes from the same service with its own listPath. [Home source](../../mr-boss/screen/Sales/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
-| Lead bench | `Accounts` | Calling cards for `leads` · *stack* |
+| Lead bench | `Pipeline/Leads`, `Accounts` | Calling cards for `leads` · *stack* |
 | Handshake board | `Pipeline` | A slip per opportunity of `myOpportunities`, candle stubs for `pastClose` · *slips*, *time left* |
 | Offer desk | `Quotes` | The sealed tubes. A request tray for `quoteRequests`. Candle stubs for `quotesExpiring` · *stack*, *time left* |
 | Order rail | `Orders`, `Agreements` | A tied bundle for `ordersBlocked` · *stack* |

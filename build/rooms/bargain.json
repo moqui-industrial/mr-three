@@ -1,0 +1,55 @@
+{
+    "trade": "hall",
+    "front": {
+        "station": {"id": "quotes", "title": "Quote counter", "on": ["card", "lamp"]},
+        "counters": [{"id": "quotes", "app": "Sales"}]
+    },
+    "stations": [
+        {
+            "id": "leads",
+            "title": "Lead bench",
+            "build": "bench",
+            "screens": ["Pipeline/Leads", "Accounts"],
+            "on": ["lamp", "cloth"],
+            "create": ["salesLead", "salesAccount", "salesContact"],
+            "readings": [{"reading": "leads", "kind": "stack", "look": "cards"}]
+        },
+        {
+            "id": "pipeline",
+            "title": "Handshake board",
+            "build": "wallboard",
+            "wide": 3,
+            "screens": ["Pipeline"],
+            "create": true,
+            "readings": [
+                {"reading": "myOpportunities", "kind": "slips", "look": "slips"},
+                {"reading": "pastClose", "kind": "stack", "look": "stubs"}
+            ]
+        },
+        {
+            "id": "offers",
+            "title": "Offer desk",
+            "build": "desk",
+            "wide": 4,
+            "screens": ["Quotes"],
+            "on": ["lamp", "inkwell", "stamps"],
+            "create": true,
+            "readings": [
+                {"reading": "quoteRequests", "kind": "tray", "look": "letters"},
+                {"reading": "quotesToSend", "kind": "stack", "look": "tubes"},
+                {"reading": "quotesExpiring", "kind": "stack", "look": "stubs"}
+            ]
+        },
+        {
+            "id": "orders",
+            "title": "Order rail",
+            "build": "counter",
+            "screens": ["Orders", "Agreements"],
+            "on": ["spike"],
+            "readings": [{"reading": "ordersBlocked", "kind": "stack", "look": "bundles"}]
+        },
+        {"id": "tally", "title": "Tally shelf", "build": "shelf", "screens": ["Reports"], "on": ["globe", "weights"]}
+    ],
+    "home": {"title": "Merchants' desk", "on": ["lamp", "inkwell"]},
+    "motion": {"station": "orders", "build": "scales"}
+}

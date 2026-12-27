@@ -1,0 +1,62 @@
+{
+    "trade": "works",
+    "stations": [
+        {
+            "id": "inspection",
+            "title": "Inspection plate",
+            "build": "wallboard",
+            "wide": 3,
+            "screens": ["Monitor", "ThreadList", "Visit", "Cache", "PushHealth"],
+            "on": ["gauge"],
+            "readings": [
+                {"reading": "attention", "kind": "slips", "look": "slips"},
+                {"reading": "incidents", "kind": "bell", "look": "desk"}
+            ]
+        },
+        {
+            "id": "keys",
+            "title": "Key cabinet",
+            "build": "cabinet",
+            "screens": ["Access", "Security", "Certificates", "Vaults", "Audit", "Constitution"],
+            "on": ["keys"],
+            "readings": [{"reading": "keysAttention", "kind": "flag", "look": "seal"}]
+        },
+        {
+            "id": "governor",
+            "title": "Governor",
+            "build": "bench",
+            "screens": ["Instances", "Conf", "Components", "Resource", "Operations"],
+            "on": ["vice"],
+            "readings": [{"reading": "engineAttention", "kind": "flag", "look": "flag"}],
+            "wide": 3.2
+        },
+        {"id": "vault", "title": "Record vault", "build": "rack", "screens": ["Data", "EntitySync"]},
+        {
+            "id": "couriers",
+            "title": "Courier rack",
+            "build": "shelf",
+            "wide": 2.8,
+            "screens": [
+                "Integrations",
+                "Protocols",
+                "EdgeClients",
+                "EdgeNode",
+                "ChatBridges",
+                "ChatStickers",
+                "MeshAdmin",
+                "Print"
+            ],
+            "readings": [{"reading": "messagesFailed", "kind": "stack", "look": "bundles"}]
+        },
+        {
+            "id": "engines",
+            "title": "Speaking engines",
+            "build": "desk",
+            "screens": ["Llm", "SelfAudit", "Voice", "TerminalSessions"],
+            "on": ["horn"],
+            "readings": [{"reading": "approvals", "kind": "flag", "look": "seal"}]
+        }
+    ],
+    "home": {"title": "Watch desk", "build": "table", "on": ["lamp", "gauge"]},
+    "motion": {"station": "governor", "build": "governor"}
+}

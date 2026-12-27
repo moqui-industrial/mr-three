@@ -488,6 +488,8 @@ const words = () =>
                 markOf("payables"),
                 markOf("payables", {billsReview: {value: 0, state: "zero"}}),
                 markOf("payables", {}, key => key === "apDue"),
+                // a count beside a page that is no list of just that
+                markOf("payables", {billsReview: {open: "Open Bills"}}),
                 markOf("banking"),
                 markOf("banking", {}, key => key === "bankBalance")
             ],
@@ -658,7 +660,7 @@ feature(
         },
         then({card, kept, bay, marks, unchosen, said, known, things, close, spots}) {
             // a name has the first count that waits, never a sum or an amount
-            assert.deepEqual(marks, [[6, false, false], [2, false, false], [0, false, true], [31, true, false], null]) // prettier-ignore
+            assert.deepEqual(marks, [[6, false, false], [2, false, false], [0, false, true], [2, false, false], [31, true, false], null]) // prettier-ignore
             assert.deepEqual(unchosen, {text: "Choose an organization", href: "/Accounting/Home"})
             said == "Payables desk. Choose an organization."
             known == null

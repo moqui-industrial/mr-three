@@ -13,7 +13,7 @@
  */
 // What moves by itself in a room. Each room has one small comedy of its own: in the barn a corner of the sling catches, and it bobs before it
 // settles; at the cashier's desk Counterfoil hops to look over the edge and is held back by its ribbon; in the smithy Touchmark strikes a
-// slip and jumps. It plays when something changes or is picked, and now and then between for as long as somebody does something; the drawing
+// slip and jumps; elsewhere it is a thing of motions.mjs. It plays when something changes or is picked, and now and then between for as long as somebody does something; the drawing
 // rests meanwhile. In a still world all stand as they settle.
 
 /** The seconds between two plays, from and to. */
@@ -100,6 +100,55 @@ const ACTS = {
                 rotation.set(0, 0, 0.09 * Math.sin(since * 14) * Math.exp(-since * 4))
             }
         }
+    },
+    // the small movements of motions.mjs. Round about its axle, faster and slower again, and it stands as it stood
+    spin: {
+        long: 4.2,
+        pose({rotation, scale}, t) {
+            const part = t / 4.2,
+                going = Math.sin(part * Math.PI)
+            rotation.set(0, 10 * Math.PI * ease(part), 0)
+            // what flies round rises and spreads
+            scale.set(1 + 0.16 * going, 1 + 0.05 * going, 1 + 0.16 * going)
+        }
+    },
+    // a wheel goes on by three of its twelve teeth, a step for each
+    turn: {
+        long: 2.4,
+        pose({rotation}, t) {
+            const step = Math.min(3, t / 0.8),
+                whole = Math.floor(step)
+            rotation.set(0, 0, ((whole + ease(Math.min(1, (step - whole) * 2.4))) * -Math.PI) / 6)
+        }
+    },
+    swing: {
+        long: 4,
+        pose: ({rotation}, t) =>
+            rotation.set(0, 0, 0.34 * Math.sin(t * 5.2) * Math.min(1, t * 2) * (1 - ease(Math.min(1, t / 4))))
+    },
+    rock: {
+        long: 3.2,
+        pose: ({rotation}, t) => rotation.set(0, 0, 0.22 * Math.sin(t * 4.4) * Math.exp(-t * 1.1))
+    },
+    bob: {
+        long: 2.4,
+        pose({position, rotation}, t) {
+            const lift = Math.abs(Math.sin(t * 9)) * Math.exp(-t * 1.3)
+            position.set(0, 0.09 * lift, 0)
+            rotation.set(0, 0, 0.16 * Math.sin(t * 13) * Math.exp(-t * 1.5))
+        }
+    },
+    // slowly up, down at once, and a while on the paper
+    stamp: {
+        long: 1.8,
+        pose({position}, t) {
+            position.y = t < 0.7 ? 0.05 * ease(t / 0.7) : t < 0.85 ? 0.05 - 0.27 * ((t - 0.7) / 0.15) ** 2 : t < 1.2 ? -0.22 : -0.22 * (1 - ease((t - 1.2) / 0.6)) // prettier-ignore
+        }
+    },
+    // a bell that has just rung: once, and it dies away
+    ring: {
+        long: 1.8,
+        pose: ({rotation}, t) => rotation.set(0, 0, 0.24 * Math.sin(t * 19) * Math.exp(-t * 2.6))
     },
     // what has just come: it drops into its place
     arrive: {

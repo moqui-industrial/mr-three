@@ -19,7 +19,9 @@ import {BOOK, blankSlips, bookRow, chest, cupboard, leaning, piece, plate} from 
 import {BARN} from "./fittings-barn.mjs"
 import {COUNTING} from "./fittings-counting.mjs"
 import {PROOFYARD} from "./fittings-proofyard.mjs"
+import {COMMON_TRADES} from "./fittings-trades.mjs"
 import {SHAPES, placeIn} from "./room.mjs"
+import {tradeOf} from "./trade-styles.mjs"
 
 /** What every room has. */
 const COMMON = {
@@ -62,7 +64,7 @@ const COMMON = {
         piece(mesh, kit, "barrel", [0.42, 0, -0.03], 1.7, 1.02)
     }
 }
-const BUILDS = {...COMMON, ...BARN, ...COUNTING, ...PROOFYARD}
+const BUILDS = {...COMMON, ...COMMON_TRADES, ...BARN, ...COUNTING, ...PROOFYARD}
 export const isFitting = name => Object.hasOwn(BUILDS, name)
 
 /** A thing as it is seen from afar and behind the glass: its shape and size alone. */
@@ -100,15 +102,17 @@ export function buildCovered({shape, size: [wide, deep], at: [x, z]}) {
 
 /**
  * What stands at a station or is furniture, as arrays in the frame of its place, with where its books and slips go in that frame: {mesh, books:
- * [{at, wide}], slips: [x, y, z] | null}. thing: a station or a piece of furniture of readRoom.
+ * [{at, wide}], slips: [x, y, z] | null}, and for the furniture any trade has its marks and its top as well (fittings-trades.mjs). thing: a station or
+ * a piece of furniture of readRoom; trade: the room's.
  */
-export function buildFitting(thing, kit = null) {
+export function buildFitting(thing, kit = null, trade = "") {
     const {build, width, depth} = thing
     if (!isFitting(build)) return {mesh: buildShape({...thing, size: [width, depth], at: [0, 0]}), books: [], slips: null}
+    const how = {...thing, kit, trade: tradeOf(trade), random: randomOf(thing.id || build)}
     let told = {}
-    const mesh = meshOf(whole => (told = BUILDS[build](whole, {width, depth, kit, random: randomOf(thing.id || build)}) || {}))
-    const {books, slips = null} = told
-    return {mesh, books: books ? books.rows || [books] : [], slips}
+    const mesh = meshOf(whole => (told = BUILDS[build](whole, how) || {}))
+    const {books, slips = null, ...more} = told
+    return {...more, mesh, books: books ? books.rows || [books] : [], slips}
 }
 
 /** The books of a station on the boards it has for them: {mesh, books: [{at, box}]} in the room's metres, by their number in the list. */

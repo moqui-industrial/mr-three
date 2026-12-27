@@ -1,0 +1,43 @@
+// What the specs know of the winding house (RoomLayouts, RoomLists and RoomPictures; test/rooms/README.md).
+const first = ({rows}) => rows[0].title
+;({
+    readers: [["john.doe", {}]],
+    // a message that failed, for the list of them to have a row, and a request of an agent older than the days its list shows by itself
+    get data() {
+        return [
+            [
+                "moqui.service.message.SystemMessage",
+                {
+                    systemMessageId: "THREE_SPEC_FAILED",
+                    statusId: "SmsgError",
+                    isOutgoing: "Y",
+                    initDate: ec.user.nowTimestamp
+                }
+            ],
+            [
+                "moqui.agent.AgentApproval",
+                {
+                    agentApprovalId: "THREE_SPEC_WAITS",
+                    statusId: "AgaPending",
+                    requestedDate: Number(ec.user.nowTimestamp) - 30 * 86400000
+                }
+            ]
+        ]
+    },
+    shown: {
+        attention: ({value}) => (value === 1 ? "1 needs attention" : `${value} need attention`),
+        keysAttention: first,
+        engineAttention: first
+    },
+    whole: "john.doe",
+    // System's Home lists what each of these stands for, and is no page of these stations
+    elsewhere: ["attention", "keysAttention", "engineAttention"],
+    samples: {
+        attention: {value: 5, rows: ["Disk", "Certificate", "Errors", "Backup", "Mail"].map(title => ({title}))},
+        incidents: {value: 1},
+        keysAttention: {value: 1, rows: [{title: "Certificate"}]},
+        engineAttention: {value: 1, rows: [{title: "Outgoing mail"}, {title: "Backup"}]},
+        messagesFailed: {value: 6},
+        approvals: {value: 1}
+    }
+})

@@ -1,0 +1,9 @@
+<!-- What the village reads of System, which is the framework's own app, as mr-boss/screen/Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="system.room.attention" service="ironstone.three.rooms.system.get#Attention" screen="system/Home" sequence="110"/>
+        <world-source name="system.room.incidents" service="ironstone.three.rooms.system.get#Incidents" screen="system/Monitor/Incidents" sequence="120"/>
+        <world-source name="system.room.messages" service="ironstone.three.rooms.system.get#Messages" screen="system/Integrations/SystemMessages" sequence="130"/>
+        <world-source name="system.room.approvals" service="ironstone.three.rooms.system.get#Approvals" screen="system/Llm/Approvals/ApprovalList" sequence="140"/>
+    </shell-providers>
+</screen-extend>
