@@ -1,6 +1,7 @@
 // The town as World draws it (js/town-stage.mjs), from the layout with every door open: built whole without a fault, within the
 // calls and the triangles of a view (plan/impl-initial.md 6.2), and true to what it is told of doors, baskets, the camera and
-// the level. How it looks is TownPictures' (the acceptance suite); what it is built from is VillageBuilders'. No server.
+// the level. How it looks is TownPictures'; what it is built from is client/VillageBuilders.spec's. No server:
+//   target/debug/moqui test-client mr-three --acceptance --offline --spec TownBuilt
 spec({
     server: false,
     timeout: 60,

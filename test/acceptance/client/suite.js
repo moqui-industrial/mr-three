@@ -2,6 +2,7 @@
 // for the counters of the rooms.
 suite(
     [
+        "BoxPictures",
         "BoxTypeViewer",
         "CounterPages",
         "FramedCall",
@@ -13,6 +14,7 @@ suite(
         "RoomWalks",
         "SlingWalk",
         "StreetWalk",
+        "TownBuilt",
         "TownPictures",
         "TownWalks",
         "VillageVisit",

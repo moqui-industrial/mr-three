@@ -107,6 +107,8 @@ The acceptance specs run when asked, one at a time with `./moq accept mr-three -
 | `FramedCall` | The apps over the town, a room and the street with a call open |
 | `CounterPages` | The pages of the public site behind the counters of the rooms, for a visitor and for a customer |
 | `BasketLists`, `RoomLists`, `StreetLists` | What each house, each station of a room and each thing in the street says, against the page it opens |
+| `ViewerPages` | The business screens with a viewer and the example screen as the server writes them, for the browser and the terminal |
+| `TownBuilt`, `BoxPictures` | The whole town as it is built, within what a view may cost, and a box to the pixel, on paper too; both without a server |
 | `TownPictures`, `RoomPictures`, `PagePictures` | Pictures of the town, of the rooms, and of the village's pages and the viewers, by day and in the evening or the dark theme, to look at after a change to how they are drawn |
 | `LongTexts` | Every text of mr-three made longer, in German, for the pictures |
 
@@ -118,7 +120,7 @@ Parameters are those of `moqui test-client`, which `./moq accept` does not take:
   the browser prints it.
 - `--param locale=de` shows its pages in German, with texts as long as a translation's where the server has the database of
   `LongTexts`, whose first lines say how to start it.
-- `RoomPictures` needs no server: `target/debug/moqui test-client mr-three --acceptance --offline --spec RoomPictures`.
+- `RoomPictures`, `TownBuilt` and `BoxPictures` need no server: `target/debug/moqui test-client mr-three --acceptance --offline --spec RoomPictures`.
 
 The third command of the block above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in
 [build/kits](build/kits/README.md) tells whether the committed kits are what the sources give. After a change to the town's layout

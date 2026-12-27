@@ -1,5 +1,5 @@
 // What stands in the street, in words and as it is asked for (js/pure/street-words.mjs, js/street-data.mjs): the lists beside the map, the card
-// of each thing, and when it is read. How it is drawn is VillageBuilders' and VillageTown's; the pages are VillageMap's and VillageEngine's.
+// of each thing, and when it is read. How it is drawn is VillageBuilders' and acceptance/client/TownBuilt's; the pages are VillageMap's and VillageEngine's.
 // No server.
 let page
 spec({

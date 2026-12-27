@@ -12,6 +12,5 @@ suite([
     "VillageMap",
     "VillageRooms",
     "VillageStreet",
-    "VillageTown",
     "VillageWalk"
 ])
