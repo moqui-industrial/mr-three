@@ -335,23 +335,24 @@ feature("the directory lists the houses with what waits, and finds them by eithe
         ])
         assert.match(works.houseNumber, /^19–2\d$/)
         works.houseDoor == "shuttered"
+        assert.deepEqual([works, of("bargain")].map(({houseDoorText}) => houseDoorText), ["Not open to you", "Its front is open to you"]) // prettier-ignore
         last == "works"
         others == "maps,marble"
         // a garden is no stop of a path, nor is a house behind the gates of the works when they are shut; any other shut house is a stop.
         // A search leaves them alone
         assert.deepEqual(stops, [
             "Procurement / 1 / Pattern store · Products / Not open to you",
-            "Procurement / 2 / Factors’ scales · Purchasing / Not open to you",
+            "Procurement / 2 / Factors’ scales · Purchasing / Its front is open to you",
             "Procurement / 3 / Receiving barn · Warehouse / Warehouse",
             "Procurement / 4 / Counting house · Accounting / Accounting",
-            "Improvement / 1 / Proof yard · Projects / Not open to you",
+            "Improvement / 1 / Proof yard · Projects / Its front is open to you",
             "Improvement / 2 / Receiving barn · Warehouse / Warehouse",
             "Improvement / 3 / Repair shed · Maintenance / Not open to you",
-            "Distribution / 1 / Market hall · Commerce / Not open to you",
-            "Distribution / 2 / Bargain hall · Sales / Not open to you",
+            "Distribution / 1 / Market hall · Commerce / Its front is open to you",
+            "Distribution / 2 / Bargain hall · Sales / Its front is open to you",
             "Distribution / 3 / Receiving barn · Warehouse / Warehouse",
             "Distribution / 4 / Counting house · Accounting / Accounting",
-            "Distribution / 5 / Mending porch · CustomerService / Not open to you"
+            "Distribution / 5 / Mending porch · CustomerService / Its front is open to you"
         ])
         // what is on a handcart is said at the stop of its path, which here is one with the stop before the mill that is not there; that of a
         // path that is not there is said by itself, and then the rest of the street. A list with nothing to say is not there
@@ -402,7 +403,7 @@ feature("in the terminal each line of what waits is a link or a text of the cell
         // the paths of the business, with every house of theirs that one can walk to, whoever may open it
         stops.length == 15
         assert.deepEqual([stops[2][0], stops[2][1], stops[2][2].url], ["Procurement", "3", "/apps/Warehouse/Home"])
-        JSON.stringify(stops[3]).includes("Not open to you")
+        JSON.stringify(stops[3]).includes("Its front is open to you")
         // what is on the handcart of the stop is a link of the cell itself too, and a stop without one has none
         JSON.stringify(stops[2][4]).includes("/apps/Warehouse/Home")
         !JSON.stringify(stops[2][4]).includes("container")

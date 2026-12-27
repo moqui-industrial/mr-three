@@ -84,6 +84,10 @@ const shutIn = ({layout, houses}) =>
         .map(wall => houses.filter(({id, door}) => door !== "garden" && wall.houses?.includes(id)))
         .filter(behind => behind.length && behind.every(({door}) => door === "shuttered"))
 
+/** What is said of a door whose app is shut to the user, which may have a front that is there for all, else "": as doorWords of
+ *  js/pure/places.mjs. */
+const doorWords = ({door, room}) => (door !== "shuttered" ? "" : L(room ? "Its front is open to you" : "Not open to you"))
+
 /** A house's name as one text; one with no app has only its own. */
 const nameOf = ({title, appTitle}, how = "both") =>
     !appTitle || how === "trade" ? title : how === "app" ? appTitle : `${title} · ${appTitle}`
@@ -136,4 +140,4 @@ function view(sri) {
     }
 }
 
-;({layout, room, view, names, choices, nameOf, shutIn})
+;({layout, room, view, names, choices, nameOf, doorWords, shutIn})

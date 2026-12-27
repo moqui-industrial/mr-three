@@ -17,6 +17,7 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/TownWalk#eguid
 import {pathOf} from "./pure/guided.mjs"
 import {shownOf} from "./pure/paths.mjs"
+import {doorWords} from "./pure/places.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 
@@ -189,13 +190,7 @@ export class Tour {
             station: station ? station.title : "",
             stationId: station ? station.id : "",
             // what is to be said of a door that is not open to them, or of a station that is not there for them
-            shut: isClosed
-                ? stop.room
-                    ? t("Its front is open to you")
-                    : t("Not open to you")
-                : isShutThere
-                  ? t("The place for this is not open to you")
-                  : "",
+            shut: isClosed ? doorWords(stop, t) : isShutThere ? t("The place for this is not open to you") : "",
             say: stop.say,
             waits: this.waits.map(({text, path, parameters}) => ({text, path, parameters})),
             try: stop.try,

@@ -107,7 +107,8 @@ text, beside the map and in the directory too.
 
 ### Closed houses and the works
 
-A house with closed shutters is an app that is installed and not open to you. A garden is a lot with no house on it.
+A house with closed shutters is an app that is installed and not open to you; where its room has a front for everybody, the names, the map
+and the directory say that its front is open to you. A garden is a lot with no house on it.
 
 The tools of the framework (System, Tools, Dashboards, Dev AIDE, Gallery) stand together in **The Works**, a walled yard behind the
 square with two gates. If one of them is open to you, so are the gates. If none is, the gates are shut and nobody walks through: one

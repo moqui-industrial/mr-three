@@ -234,7 +234,7 @@ feature(
         then({door, front, answer, shut, card, byPointer, back, entered, byKeys, closed, out}) {
             ;[door, front, card].every(isRead)
             assert.deepEqual(door.acts, ["Go in"])
-            door.said == "Counting house, Accounting. Not open to you. Its front is open to you."
+            door.said == "Counting house, Accounting. Its front is open to you."
             front.heading == "Counting house · Accounting"
             front.here == "Front office"
             front.said == "Counting house, Accounting. Front office."

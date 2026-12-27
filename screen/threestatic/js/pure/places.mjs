@@ -57,6 +57,11 @@ export function placesOf(town, view, t = text => text) {
     return [...houses, ...works, ...things]
 }
 
+/** What is said of a door whose app is shut to the person, which may have a front that is there for all, else "". In the names, on the map, in a
+ *  walk and to a screen reader it is the same, and in the directory (script/Town.js). */
+export const doorWords = ({door, room}, t = text => text) =>
+    door !== "shuttered" ? "" : room ? t("Its front is open to you") : t("Not open to you")
+
 /** What waits at each house, by its id, for those that are open. */
 export const marksOf = (baskets, view) => {
     const open = new Set(view.houses.filter(({door}) => door === "open").map(({id}) => id))

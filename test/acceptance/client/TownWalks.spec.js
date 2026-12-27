@@ -205,7 +205,7 @@ feature(
             counting.here == "Counting house · Accounting"
             // its front is open to anybody: what is in there is RoomWalks'
             counting.act == "Go in"
-            counting.said.startsWith("Counting house, Accounting. Not open to you")
+            counting.said.startsWith("Counting house, Accounting. Its front is open to you")
             !counting.places.some(name => /BOSS_|THREE_/.test(name))
             opened.startsWith("/qapps/Warehouse")
             back.place == "barn"
@@ -244,7 +244,7 @@ feature("by keyboard alone: a visitor finds a house shut, and a worker goes into
         stops.every(isRead)
         Math.max(...picks) < 25
         counting.act == "Go in"
-        counting.said.startsWith("Counting house, Accounting. Not open to you")
+        counting.said.startsWith("Counting house, Accounting. Its front is open to you")
         assert.deepEqual(shut, ["/qapps/village/Town", "Not open to you"])
         barn.act == "Open Warehouse"
         barn.said.startsWith("Receiving barn, Warehouse")

@@ -123,14 +123,14 @@ feature("a house that is not theirs says that, and leads to its front at most, o
         return {said, map, links, town, directory, shut: row("Counting house"), theirs: row("Proof yard")}
     },
     then({said, map, links, town, directory, shut, theirs}) {
-        said == "Counting house, Accounting, not open to you"
-        map.replace(/\s+/g, " ").trim() == "Counting house Accounting Not open to you"
+        said == "Counting house, Accounting, its front is open to you"
+        map.replace(/\s+/g, " ").trim() == "Counting house Accounting Its front is open to you"
         // the front of the Counting house is anybody's; a house of the staff alone leads nowhere
         assert.deepEqual(links, [["/qapps/village/Town?room=counting"], []])
         // no group, no right and nobody's name
         !/BOSS_|THREE_WORLD|userGroup|artifactGroup|John Doe/.test(town)
         directory == "/apps/village/Directory"
-        shut.includes("Not open to you")
+        shut.includes("Its front is open to you")
         !shut.some(text => String(text).startsWith("/apps/Accounting"))
         theirs.some(text => String(text).startsWith("/apps/Projects"))
         theirs.some(text => /^Work items assigned to you: \d+$/.test(text))

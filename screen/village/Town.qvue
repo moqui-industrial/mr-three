@@ -44,7 +44,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <svg v-if="place.door === 'shuttered'" class="m-town-shutters" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h5.2v11H2zM8.8 2.5H14v11H8.8zM3.4 5h2.4M3.4 8h2.4M3.4 11h2.4M10.2 5h2.4M10.2 8h2.4M10.2 11h2.4"></path></svg>
                         <q-icon v-else-if="place.kind === 'door'" name="sym_o_door_open" size="1.1rem"></q-icon>
                         <span class="m-town-lines"><span class="m-town-first">{{ place.lines[0] }}</span><span v-if="place.lines[1]" class="m-town-second">{{ place.lines[1] }}</span>
-                            <span v-if="place.door === 'shuttered'" class="m-three-shut">{{ place.room ? t('Its front is open to you') : t('Not open to you') }}</span></span>
+                            <span v-if="place.door === 'shuttered'" class="m-three-shut">{{ doorWords(place) }}</span></span>
                         <span v-if="place.count" class="m-three-count" :class="{ 'is-stale': place.count.stale, 'is-failed': place.count.failed }"><q-icon v-if="place.count.failed" name="sym_o_build" size="1em"></q-icon><template v-else>{{ short(place.count.count) }}</template></span>
                     </component>
                     <button v-if="place.room && !isRoomFirst(place)" type="button" class="m-three-in" :aria-label="t('Go in: {place}', { place: place.lines[0] })" :title="t('Go in')" @click="village.goIn(place.id)"><q-icon name="sym_o_door_open" size="1.15rem"></q-icon></button>
@@ -683,13 +683,14 @@ module.exports = {
             if (!isHeld && order.some(({ id }, index) => id !== this.order[index])) this.order = order.map(({ id }) => id);
             this.ways = Object.fromEntries(order.map(({ id, goal }) => [id, wayTo(at, yaw, goal)]));
         },
+        doorWords(place) { return this.parts.places.doorWords(place, this.t); },
         // "Bargain hall, Sales, stop 3 of Distribution, 3 waiting, 60 metres, ahead to the right"
         spoken(place) {
-            const { metres = 0, way } = this.ways[place.id] || {}, isShut = place.door === 'shuttered', shut = place.room ? this.t('Its front is open to you') : this.t('Not open to you'),
+            const { metres = 0, way } = this.ways[place.id] || {}, shut = this.doorWords(place),
                 // a room is small: each step counts, and here is only what they are at
                 far = !this.room ? this.parts.places.saidMetres(metres) : this.isHere(place.id) ? 0 : Math.max(1, Math.round(metres));
             return [...(place.kind === 'door' ? [this.t('Door: {place}', { place: place.names[0] })] : place.names), ...this.stopsSaid(place),
-                isShut ? shut.toLowerCase() : place.count ? place.count.text : place.mark && this.parts.basket.waitsText(place.mark),
+                shut ? shut.toLowerCase() : place.count ? place.count.text : place.mark && this.parts.basket.waitsText(place.mark),
                 far ? (far === 1 ? this.t('1 metre') : this.t('{count} metres', { count: far })) : this.t('here'), far && way && this.t(way)].filter(Boolean).join(', ');
         },
         stopsSaid({ stops }) { return stops.map((stop) => this.parts.pathList.stopWords(stop, this.isChained)); },
@@ -802,7 +803,7 @@ module.exports = {
             this.told = key;
             // the stop of a walk was told as they set out, whenever they come to its door
             if (tour && (tour.at === house || (this.village.way.told || {}).isHere)) return;
-            if (place) this.say([[place.spokenName, ...this.stopsSaid(place)].join(', '), place.door === 'shuttered' ? this.t('Not open to you') : place.mark && this.parts.basket.waitsText(place.mark), place.room && place.door === 'shuttered' && this.t('Its front is open to you')].filter(Boolean).join('. ') + '.');
+            if (place) this.say([[place.spokenName, ...this.stopsSaid(place)].join(', '), this.doorWords(place) || (place.mark && this.parts.basket.waitsText(place.mark))].filter(Boolean).join('. ') + '.');
             else this.say([[last.texts[0], around && around !== last ? around.texts[0] : ''].filter(Boolean).join(', '), closed].filter(Boolean).join('. ') + '.');
         },
         keys() {

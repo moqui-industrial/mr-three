@@ -69,7 +69,7 @@ function pathRows({layout, houses, names}, waitsAt = () => []) {
                     stopNumber: String(index + 1),
                     stopHouse: town.nameOf(house, names),
                     stopPath: house.path || null,
-                    stopDoorText: house.door === "shuttered" ? L("Not open to you") : "",
+                    stopDoorText: town.doorWords(house),
                     stopWhat: what,
                     stopWaits: places.flatMap(place => waitsAt(way, place))
                 }
@@ -144,12 +144,7 @@ function guidedRows(sri, open, names) {
                           mark: one.number ? one.number + ". " : "",
                           title: one.appTitle ? town.nameOf(one, names) : one.title,
                           path: one.path,
-                          doorText:
-                              one.door === "shuttered"
-                                  ? L(one.room ? "Its front is open to you" : "Not open to you")
-                                  : one.isStationShut
-                                    ? L("The place for this is not open to you")
-                                    : "",
+                          doorText: town.doorWords(one) || (one.isStationShut ? L("The place for this is not open to you") : ""),
                           say: one.say,
                           tryPath: one.try?.path || null,
                           tryText: one.try ? ec.resource.expand(L("Try it: ${page}"), "", {page: one.try.title}) : "",
@@ -214,8 +209,7 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
     const view = town.view(sri),
         waits = new Map(Array.from(baskets || []).map(basket => [basket.house, basket])),
         wanted = plain(text),
-        fits = name => !wanted || plain(name).includes(wanted),
-        doors = {open: L("Open"), shuttered: L("Not open to you"), none: ""}
+        fits = name => !wanted || plain(name).includes(wanted)
     const rowOf = (house, behind = [house]) => {
         const basket = waits.get(house.id),
             first = behind[0].number,
@@ -226,7 +220,7 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
             houseName: town.nameOf(house, view.names),
             houseDistrict: view.districts.find(({id}) => id === house.district).title,
             houseDoor: house.door,
-            houseDoorText: doors[house.door],
+            houseDoorText: house.door === "open" ? L("Open") : town.doorWords(house),
             housePath: house.path || null,
             // what is behind the door for this person, and one who has only its front is told so there
             houseRoom: house.room || null,

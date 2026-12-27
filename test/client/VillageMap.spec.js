@@ -19,10 +19,12 @@ spec({
             page.addScript(src)
         page.evaluate(async at => {
             const js = at + "screen/threestatic/js/pure/"
-            const [map, layout, paths] = await Promise.all(["map", "layout", "paths"].map(name => import(`${js}${name}.mjs`)))
+            const [map, layout, paths, places] = await Promise.all(
+                ["map", "layout", "paths", "places"].map(name => import(`${js}${name}.mjs`))
+            )
             const read = async path => (await fetch(at + path)).text()
             const town = JSON.parse(await read("mod/millrace/world/exterior.json"))
-            Object.assign(window, {map, layout, paths, read, at, town, plan: layout.readLayout(town)})
+            Object.assign(window, {map, layout, paths, places, read, at, town, plan: layout.readLayout(town)})
         }, "/files/component/mr-three/")
     }
 })
@@ -249,8 +251,16 @@ feature(
                 const line = {id: "one", mark: "bale", legs: [{parts: [{line: [[0, 0], [9, 0]], long: 9}]}]} // prettier-ignore
                 const wide = [1, 2].map(wider => /stroke-width="([\d.]+)" stroke-dash/.exec(paths.drawPaths([line], {wider}))[1])
                 // the directory, on the server, has the rule of what is offered written again: with a garden, shut gates, and a chain in another order
-                const source = /const shutIn[^]*?function pathRows[^]*?\n}\n/.exec(await read("script/Directory.js"))[0],
-                    pathRows = new Function("town", "L", source + "return pathRows")({nameOf: ({id}) => id}, text => text),
+                // what is said of a door too, for each door there can be
+                const [shared, source] = await Promise.all(
+                        [["Town", /const shutIn[^]*?\nconst doorWords.*\n/], ["Directory", /function pathRows[^]*?\n}\n/]].map(async ([name, part]) => part.exec(await read(`script/${name}.js`))[0]) // prettier-ignore
+                    ),
+                    L = text => text,
+                    onServer = new Function("L", shared + "return {shutIn, doorWords, nameOf: ({id}) => id}")(L),
+                    pathRows = new Function("town", "L", source + "return pathRows")(onServer, L),
+                    said = [onServer, places].map(({doorWords}) =>
+                        ["open", "none", "shuttered"].flatMap(door => ["front", null].map(room => doorWords({door, room})))
+                    ),
                     turned = {...plan, paths: plan.paths.map(path => (path.of ? {...path, of: path.of.toReversed()} : path))},
                     listed = [
                         [plan, {}],
@@ -314,6 +324,7 @@ feature(
                     roof: [houseAt(plan.houses, [39, -11])?.id, houseAt(plan.houses, [0, -3])],
                     crowded,
                     wide: wide[1] / wide[0],
+                    said,
                     listed
                 }
             })
@@ -336,6 +347,7 @@ feature(
             roof,
             crowded,
             wide,
+            said,
             listed
         }) {
             assert.deepEqual(faults, [])
@@ -384,6 +396,7 @@ feature(
             assert.deepEqual(roof, ["barn", null])
             assert.deepEqual(crowded, [])
             wide == 2
+            assert.deepEqual(said, Array(2).fill(["", "", "", "", "Its front is open to you", "Not open to you"]))
             for (const [directory, map] of listed) assert.equal(directory, map)
         }
     }
@@ -438,7 +451,7 @@ feature(
                                   district,
                                   door: !app ? "none" : open.includes(id) ? "open" : "shuttered",
                                   ...(app && {appTitle: app}),
-                                  ...(open.includes(id) && {path: app})
+                                  ...(open.includes(id) ? {path: app} : id === "postloft" && {room: "front"})
                               }
                     ),
                     mapsPath: "maps",
@@ -818,7 +831,7 @@ feature(
             seen.names.length == 16
             seen.names.includes("Counting house, Accounting, 3 waiting")
             seen.names.includes("Receiving barn, Warehouse")
-            seen.names.includes("Post loft, Comms, not open to you")
+            seen.names.includes("Post loft, Comms, its front is open to you")
             assert.deepEqual(seen.links, ["/qapps/Accounting", null])
             seen.works == "The works: not open to you"
             assert.deepEqual(seen.behind, [null, null])
@@ -867,7 +880,7 @@ feature(
             assert.deepEqual(paths.all, [
                 "Full walk is shown: 15 stops, 393 m",
                 "Receiving barn, Warehouse, stop 3 of the full walk, Procurement, stop 6 of the full walk, Improvement, stop 8 of the full walk, Improvement, stop 13 of the full walk, Distribution",
-                "Post loft, Comms, not open to you",
+                "Post loft, Comms, its front is open to you",
                 15,
                 "none"
             ])

@@ -54,7 +54,7 @@ along with this software (see the LICENSE.md file). If not, see
             <div v-show="listed" id="TownMatches" class="m-town-matches" role="listbox" :aria-label="t('Buildings and apps found')">
                 <a v-for="(match, at) in matches.slice(0, 8)" :key="match.id" :id="'TownMatch' + at" class="m-town-match" :class="{ 'is-picked': at === picked, 'is-shut': !match.href }" role="option" tabindex="-1"
                         :aria-selected="at === picked ? 'true' : 'false'" :href="match.href || undefined" @mouseenter="pick(at, false)" @mousedown.prevent @click="openMatch($event, match)">
-                    <span class="m-town-lines"><span class="m-town-first">{{ match.names[0] }}</span><span v-if="match.names[1] || !match.href" class="m-town-second">{{ match.href ? match.names[1] : t('Not open to you') }}</span></span>
+                    <span class="m-town-lines"><span class="m-town-first">{{ match.names[0] }}</span><span v-if="match.names[1] || !match.href" class="m-town-second">{{ match.href ? match.names[1] : doorWords(match) }}</span></span>
                     <span v-if="match.count" class="m-town-basket"><span class="m-town-wicker" aria-hidden="true"></span>{{ shortCount(match.count) }}</span>
                 </a>
                 <p v-if="!matches.length">{{ t('Nothing here has that name.') }}</p>
@@ -94,7 +94,7 @@ along with this software (see the LICENSE.md file). If not, see
                                     :aria-label="spoken(house)" :tabindex="house.id === current ? 0 : -1" draggable="false" @click="open($event, house)">
                                 <svg v-if="!house.href" class="m-town-shutters" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h5.2v11H2zM8.8 2.5H14v11H8.8zM3.4 5h2.4M3.4 8h2.4M3.4 11h2.4M10.2 5h2.4M10.2 8h2.4M10.2 11h2.4"></path></svg>
                                 <span class="m-town-lines"><span class="m-town-first">{{ house.lines[0] }}</span><span v-if="house.lines[1]" class="m-town-second">{{ house.lines[1] }}</span>
-                                    <span v-if="!house.href" class="m-town-shut">{{ t('Not open to you') }}</span></span>
+                                    <span v-if="!house.href" class="m-town-shut">{{ doorWords(house) }}</span></span>
                             </a>
                             <!-- hemp: mr-three:outline/TownWalk#egoin -->
                             <a v-if="house.room" class="m-town-in" :href="roomOf(house)" :aria-label="t('Go in: {place}', { place: house.lines[0] })" :title="t('Go in')" :tabindex="house.id === current ? 0 : -1" draggable="false" @click="go($event, roomOf(house), house.id)"><q-icon name="sym_o_door_open" size="1.15rem"></q-icon></a>
@@ -202,7 +202,7 @@ module.exports = {
         entries() {
             const district = Object.fromEntries(this.town.districts.map((item) => [item.id, item.title]));
             const houses = this.town.houses.filter((house) => ['open', 'shuttered'].includes(house.door)).map((house) => ({ id: house.id, names: [house.title, house.appTitle].filter(Boolean),
-                place: district[house.district], closed: house.door !== 'open', href: house.path ? this.hrefOf(house.path) : '', count: this.marks[house.id] && house.door === 'open' ? this.marks[house.id].count : 0 }));
+                place: district[house.district], door: house.door, room: house.room, closed: house.door !== 'open', href: house.path ? this.hrefOf(house.path) : '', count: this.marks[house.id] && house.door === 'open' ? this.marks[house.id].count : 0 }));
             const others = this.town.otherApps.map((app) => ({ id: 'app ' + app.path, names: [app.title], place: '', closed: false, href: this.hrefOf(app.path), count: 0 }));
             if (this.town.mapsPath) others.unshift({ id: 'app maps', names: [this.t('Maps')], place: '', closed: false, href: this.hrefOf(this.town.mapsPath), count: 0 });
             return houses.concat(others);
@@ -433,11 +433,12 @@ module.exports = {
         waitsText(mark) { return this.basketOf.waitsText(mark); },
         timeText(time) { return window.moqui.l10n.formatZoned(time, { hour: 'numeric', minute: '2-digit' }); },
         shortCount(count) { return this.basketOf.shortCount(count); },
+        doorWords(place) { return this.pure.places.doorWords(place, this.t); },
         spoken(house) {
-            return [house.spokenName, house.href ? house.mark && this.waitsText(house.mark) : this.t('Not open to you').toLowerCase(),
+            return [house.spokenName, house.href ? house.mark && this.waitsText(house.mark) : this.doorWords(house).toLowerCase(),
                 ...(this.stopsBy[house.id] || []).map((stop) => this.pathParts.stopWords(stop, this.isChained))].filter(Boolean).join(', ');
         },
-        spokenEntry(entry) { return [...entry.names, entry.href ? entry.count && this.waitsText(entry) : this.t('Not open to you')].filter(Boolean).join(', '); },
+        spokenEntry(entry) { return [...entry.names, entry.href ? entry.count && this.waitsText(entry) : this.doorWords(entry)].filter(Boolean).join(', '); },
         hrefOf(path, parameters) { return this.basketOf.addressOf(this.$root.linkBasePath || '/qapps', path, parameters); },
         siblingOf(name) { return this.hrefOf('village/' + name); },
         watchNames() {
