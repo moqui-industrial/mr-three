@@ -52,7 +52,7 @@ const inPlant = readings => ({
     }
 })
 
-/** The filters of the report that a figure of Home opens, from its link. */
+/** The filters of the page that a figure of Home opens, from its link. */
 const filtersOf = url =>
     Object.fromEntries(
         String(url || "")
@@ -80,34 +80,25 @@ const counted = (name, parameters) => (plant, isAnew) => {
     const {asOf, summary} = homeOf(plant, isAnew)
     return summary[name] != null && {asOf, value: summary[name], parameters}
 }
-/** Of how many open work orders, those due first, Mantle looks whether they are short of materials (get#ProductionShortages): its list and Home
- *  know nothing of the others. */
-const LOOKED = 100
-/** The open work orders that wait for materials. Where there are more than are looked at, the sentence says so, and that none waits is not known. */
+/** The open work orders that wait for materials. Of many only those due first are looked at, by the list as by Home, which says so
+ *  (shortTruncated): then the sentence does too, and that none waits is not known. */
 function short(plant, isAnew) {
     const {
         asOf,
-        summary: {openCount, shortCount: value}
+        summary: {shortCount: value, shortTruncated, shortCheckedCount}
     } = homeOf(plant, isAnew)
-    if (value == null || openCount == null) return null
-    const looked = openCount > LOOKED ? LOOKED : null
+    if (value == null) return null
+    const looked = shortTruncated ? shortCheckedCount : null
     if (looked && !value)
         return {asOf, value: null, note: say("None of the ${looked} open work orders due first waits for materials, and the others are not looked at", {looked})} // prettier-ignore
     return {asOf, value, parameters: {short: "Y"}, about: {looked}}
 }
-/** A share of this month's, with the report on it. One that could be worked out only in part has failed; one there is nothing to work out from
+/** A share of this month's, with the page that Home opens for it: a report, and Capacity for the hours that are booked. One that could be worked out only in part has failed; one there is nothing to work out from
  *  says so. */
 const share = name => (plant, isAnew) => {
     const {asOf, figures} = homeOf(plant, isAnew),
         {value = null, valueText, complete, parameters} = figures[name] || {}
     return complete && {asOf, value, of: 1, note: value == null ? L(valueText) : null, parameters}
-}
-/** The hours that are booked of those there are, with the page of Planning that has them by work center for the same days: the report that Home
- *  opens has neither. */
-function utilization(plant, isAnew) {
-    const found = share("utilization")(plant, isAnew),
-        {eventDate_from: from, eventDate_thru: thru} = (found && found.parameters) || {}
-    return found && {...found, parameters: {...(plant.id ? {plantId: plant.id} : {}), loadDate_from: from, loadDate_thru: thru}}
 }
 function completed(plant, isAnew) {
     const {asOf, summary, figures} = homeOf(plant, isAnew)
@@ -127,7 +118,7 @@ const sources = {
     },
     "manufacturing.room.hours": {
         screen: "Manufacturing/Planning/Capacity",
-        ...inPlant([{key: "utilization", kind: "level", unit: "share", open: "Open Capacity", find: utilization}])
+        ...inPlant([{key: "utilization", kind: "level", unit: "share", open: "Open Capacity", find: share("utilization")}])
     },
     "manufacturing.room.machines": {
         screen: "Manufacturing/Reports/OperationPerformanceReport",

@@ -511,18 +511,26 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             seen = []
         const home = ({plantId}) => {
             seen.push(plantId)
-            return {summary: {inProgressCount: 1, lateCount: null, openCount: 100, shortCount: 0}, kpis}
+            return {summary: {inProgressCount: 1, lateCount: null, shortCount: 0}, kpis}
         }
-        /** Of so many open orders so many are short: the reading and what it says. */
-        const short = (openCount, shortCount) => {
-            const Home = {summary: {inProgressCount: 0, lateCount: 0, openCount, shortCount}}
+        /** So many are short, of all that are open or of so many that were looked at: the reading and what it says. */
+        const short = (shortCount, shortCheckedCount = null) => {
+            const Home = {
+                summary: {
+                    inProgressCount: 0,
+                    lateCount: 0,
+                    shortCount,
+                    shortTruncated: !!shortCheckedCount,
+                    shortCheckedCount: shortCheckedCount || 9
+                }
+            }
             answers = {SharedContext: () => plants, Home: () => Home}
             const reading = read("manufacturing.room.orders", {}).readings[2]
             return [reading.state, sentenceOf("manufacturing", reading)]
         }
-        /** Where the hours booked in a plant lead: to the page that has them, for the same days. */
+        /** Where the hours booked in a plant lead: to the page that has them, with the filters of Home's link. */
         const booked = () => {
-            const url = "/r?facilityId=MINE&eventDate_from=2026-12-01&eventDate_thru=2026-12-27",
+            const url = "/r?plantId=MINE&loadDate_from=2026-12-01&loadDate_thru=2026-12-27",
                 Home = {summary: {}, kpis: [{kpiId: "utilization", value: 0.5, complete: true, url}]}
             answers = {SharedContext: () => ({plantCount: 1, plantId: "MINE", plantName: "Mill"}), Home: () => Home}
             const [{value, path, parameters}] = read("manufacturing.room.hours", {}).readings
@@ -535,7 +543,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             return of("insights.room.dashboards", {Definitions: {definitions}})[0]
         }
         const rack = (...cards) => of("insights.room.attention", {Attention: {groups: [{cards}]}})[0],
-            [posted, broken, none, some] = [{providerKey: "Accounting.PostedEntries", count: 8}, {state: "failed"}, {count: 0}, {count: 2}] // prettier-ignore
+            [posted, broken, none, some] = [{isTotal: true, count: 8}, {state: "failed"}, {count: 0}, {count: 2}] // prettier-ignore
         const scheduled = given => of("insights.room.schedules", given)[0]
         const site = {unpublished: 0, siteComponents: ["mine"]},
             published = more => of("dev.room.overview", {Overview: {...site, ...more}})[0]
@@ -562,7 +570,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
                 rack(broken, broken)
             ],
             booked: booked(),
-            shorts: [short(100, 0), short(101, 0), short(101, 1), short(101, 3), short(null, 0)],
+            shorts: [short(0), short(0, 100), short(1, 100), short(3, 100), short(null)],
             schedules: [
                 scheduled({Schedules: {schedules: []}}),
                 scheduled({Schedules: {schedules: [{}]}, TodayItems: {items: []}})
@@ -586,11 +594,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
                     [0, 1, 2].map(value => sentenceOf(app, {key, state: value ? "ok" : "zero", value, late: null, about: {}}))
                 )
         )
-        // how far Mantle looks for orders that are short, which the sentence says
-        const looks = /shortageRunLimit = (\d+)/.exec(
-            ec.resource.getLocationText("component://mr-mantle/service/mantle/work/ProductionMaterials.js", false)
-        )[1]
-        return {...answered, ofAll, looks}
+        return {...answered, ofAll}
     },
     then({
         orders,
@@ -609,10 +613,8 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
         starred,
         imports,
         seen,
-        ofAll,
-        looks
+        ofAll
     }) {
-        looks == "100"
         const [share, page, {facilityId, ...days}] = booked
         assert.deepEqual([share, page, days], [0.5, "Manufacturing/Planning/Capacity", {plantId: "MINE", loadDate_from: "2026-12-01", loadDate_thru: "2026-12-27"}]) // prettier-ignore
         ofAll.length == 12
