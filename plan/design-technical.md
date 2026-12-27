@@ -751,7 +751,7 @@ a `station.json` beside its brief. [Cast, bindings and limitations](design-world
 ## 13. Presence
 
 Seeing other people needs each browser to send its position and receive the others', several times a second. It comes
-with P7; today a person walks alone.
+with P7.
 
 - **A small general `room` family on `/notws`, in the framework** (N1). It is one more family beside `watch` and `form`,
   its templates, and any add-on can use it. mr-three needs no crate for it, so it runs on the packaged server, and the

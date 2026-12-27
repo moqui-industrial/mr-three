@@ -19,6 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
         by the names, the keys and the directory. A terminal and the page's own print show the directory
         (outline/TownDirectory). What waits and which houses are open is as on the map.</description>
     <link type="implements" artifact="screen:component://mr-three/screen/village/Town.xml"/>
+    <link type="code" file="service/ironstone/three/Presence.js"/>
     <link type="code" file="service/ironstone/three/Tracker.js"/>
     <link type="code" file="service/ironstone/three/TrackerSources.js"/>
     <link type="code" file="script/Walks.js"/>
@@ -159,6 +160,14 @@ along with this software (see the LICENSE.md file). If not, see
             <response>the figure goes to the stop, whose words are read aloud, and its way lies in the streets with its numbers</response>
             <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#walks:get"/>
+        </element>
+        <element id="epeop" kind="label" label="Others">
+            <shows>who else is in the same street or room, where they walk, by the name the user knows them by, and whether they are away, busy or
+                in a call. Of those behind the glass of a house whose application the user has not, only that somebody is there;
+                of a room that is not there for them, nothing</shows>
+            <response>who does not want to be seen sees nobody, and is told so with the choice beside it</response>
+            <link type="designs" ref="story/MeetInTown#ah6kv" pin="eaaebc43"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#zones:get"/>
         </element>
         <element id="ecard" kind="label" label="Card of a thing">
             <shows>of the brass swallow and of the ceiba at the Forum steps: the name, one line, and links</shows>

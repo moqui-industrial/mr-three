@@ -35,4 +35,16 @@ function door(app, {open, shown, mounted}) {
     return {door: "shuttered", appTitle: shown.has(app) ? titleOf(shown.get(app)) : app}
 }
 
-;({apps, door, titleOf})
+/** What a transition of the town's page answers the user, for a service, which has no screen to ask the menu by: the transition runs as a request
+ *  of theirs would, with authorization on whoever called the service and under the village's own screen, whose grant hands nothing on. So
+ *  the doors are worked out here alone. */
+function asked(transition, parameters) {
+    const VILLAGE = "component://mr-three/screen/village.xml",
+        {status, text} = ec.artifactExecution.runAsUser(VILLAGE, () =>
+            ec.screen.render({screenPath: "apps/village/Town/" + transition, renderMode: "text", parameters})
+        )
+    if (status && Number(status) !== 200) throw new Error(`The village answered ${status} to ${transition}`)
+    return JSON.parse(text)
+}
+
+;({apps, door, titleOf, asked})

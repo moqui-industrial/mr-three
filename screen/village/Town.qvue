@@ -27,6 +27,10 @@ along with this software (see the LICENSE.md file). If not, see
         <a v-if="!refused" :href="hrefOf('village/Map')" @click="follow($event, hrefOf('village/Map'))">{{ t('Show the map') }}</a>
     </div>
     <template v-else>
+        <!-- hemp: mr-three:outline/VillageSettings#eseen -->
+        <!-- before all else of the town, for who comes to it by the keyboard -->
+        <component v-if="asksSeen && !notice" :is="parts.seen.SeenAsk" ref="ask" data-three-controls data-three-cover @choose="setShown" @later="askLater"></component>
+
         <!-- hemp: mr-three:outline/TownWalk#eline -->
         <nav v-if="hud === 'full'" class="m-three-line" data-three-controls data-three-cover :aria-label="t('Where you are')">
             <ol><li v-for="(part, at) in line" :key="part.id" :class="'is-' + part.id" :aria-current="at === line.length - 1 ? 'location' : undefined">
@@ -136,6 +140,14 @@ along with this software (see the LICENSE.md file). If not, see
                             </template>
                             <template v-if="hud !== 'full' && !isSmall && !reduced">
                                 <q-item clickable v-close-popup role="menuitemcheckbox" :aria-checked="still ? 'true' : 'false'" @click="setStill(!still)"><q-item-section>{{ t('Still world') }}</q-item-section><q-item-section v-if="still" side><q-icon name="sym_o_check"></q-icon></q-item-section></q-item>
+                                <q-separator></q-separator>
+                            </template>
+                            <!-- hemp: mr-three:outline/TownWalk#epeop -->
+                            <template v-if="others">
+                                <q-item-label header>{{ t('Others see you') }}</q-item-label>
+                                <q-item v-for="one in parts.seen.choices()" :key="one.value" clickable role="menuitemradio" :aria-checked="others.choice === one.value ? 'true' : 'false'" @click="setShown(one.value)">
+                                    <q-item-section>{{ one.label }}<q-item-label v-if="one.note" caption>{{ one.note }}</q-item-label></q-item-section><q-item-section v-if="others.choice === one.value" side><q-icon name="sym_o_check"></q-icon></q-item-section></q-item>
+                                <q-item clickable v-close-popup tag="a" :href="whoHref" @click="follow($event, whoHref)"><q-item-section>{{ t('Who is here') }}<q-item-label caption>{{ others.said }}</q-item-label></q-item-section></q-item>
                                 <q-separator></q-separator>
                             </template>
                             <q-item-label header>{{ t('Shown over the town') }}</q-item-label>
@@ -275,6 +287,8 @@ module.exports = {
             own: null, ownStale: false, way: null, tracked: '', tour: null, walks: null, walksFailed: false, walksShown: false, walkHeight: 0,
             // what came of the last act and how much room its line takes, and which one is under way
             notice: null, saidHeight: 0, busy: '',
+            // those who are where the person is, in a line, and whether these see them; null where nobody can be told of. isLater: they are not to be asked now
+            others: null, isLater: false,
             hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null,
             // what is tried beside the numbers: whether one finger pans in place of turning, and whether there is a stick
             pans: false, hasStick: true };
@@ -323,6 +337,9 @@ module.exports = {
         day() { return (this.own && this.own.tracker && this.own.tracker.counts) || {}; },
         marks() { return { stale: 'sym_o_schedule', failed: 'sym_o_build', withheld: 'sym_o_lock' }; },
         scope() { const { facilityName, organizationName } = (this.room && this.room.scope) || {}; return facilityName || organizationName || ''; },
+        // asked while there is nothing else to look at
+        asksSeen() { return !!this.others && !this.others.choice && !this.isLater && this.hud !== 'off' && !this.room && !this.entering && !this.tour && !this.station && !this.card; },
+        whoHref() { return this.hrefOf(this.room ? 'village/Room' : 'village/Directory', this.room ? { house: this.room.house } : undefined) + '#TownWho'; },
         unchosen() { return this.room && this.parts.station.unchosenIn(Object.values(this.room.readings), this.hrefOf); },
         isSheet() { return !!this.station && this.isSmall; },
         // how wide each is that the shell has open at the right, by its own state: the tray, and Assist, which slides in
@@ -391,6 +408,19 @@ module.exports = {
         named() { this.$nextTick(() => this.setNames()); },
         hasPaths(has) { if (!has) this.pathsShown = false; },
         own() { this.$nextTick(() => this.measure()); },
+        asksSeen(asks) {
+            if (!asks) {
+                this.holdFocus();
+                // where they went meanwhile is said at once
+                if (this.heldUntil === this.askedUntil) this.heldUntil = 0;
+            } else if (!this.village.wasAsked) {
+                // once in a visit of the village, as nothing moves the focus to it
+                this.village.wasAsked = true;
+                this.sayFirst(this.t('May others in the town see you? You can answer at the start of the town, or in the menu More.'));
+                this.askedUntil = this.heldUntil;
+            }
+            this.$nextTick(() => this.measure());
+        },
         // what was done is said here, and what was refused is an alert itself
         notice(notice) {
             const { acts } = this.village || {};
@@ -468,8 +498,8 @@ module.exports = {
         },
         loadParts() {
             const base = window.moqui.three.base() + 'js/';
-            return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map', 'pure/station', 'path-list', 'tracker', 'walks', 'acts', 'pure/street-words'].map((name) => import(base + name + '.mjs')))
-                .then(([labels, hud, basket, { keepView }, places, minimap, { nextPlace }, station, pathList, tracker, walks, acts, words]) => { this.parts = Vue.markRaw({ labels, hud, basket, keepView, places, minimap, nextPlace, station, pathList, tracker, walks, acts, words }); });
+            return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map', 'pure/station', 'path-list', 'tracker', 'walks', 'acts', 'pure/street-words', 'seen'].map((name) => import(base + name + '.mjs')))
+                .then(([labels, hud, basket, { keepView }, places, minimap, { nextPlace }, station, pathList, tracker, walks, acts, words, seen]) => { this.parts = Vue.markRaw({ labels, hud, basket, keepView, places, minimap, nextPlace, station, pathList, tracker, walks, acts, words, seen }); });
         },
 
         // ---- the town behind the page ----
@@ -497,6 +527,8 @@ module.exports = {
             this.readPaths();
             this.readStreet();
             this.readOwn();
+            this.isLater = !!window.moqui.three.store?.read().isSeenLater;
+            this.readOthers();
             this.readState();
             this.sort(true);
             this.entitle();
@@ -540,10 +572,11 @@ module.exports = {
         },
         changed(what) {
             if (this.village.steered) this.letGo(true);
-            if (what === 'space') { this.cameInto(); this.readOwn(); return; }
+            if (what === 'space') { this.cameInto(); this.readOwn(); this.readOthers(); return; }
             if (what === 'shut') this.say(this.t('There is no room to go into there.'));
             if (what === 'closed' && this.room) this.say(this.t('Not open to you'));
             if (what === 'pointed') { this.readState(); return; }
+            if (what === 'people') { this.readOthers(); return; }
             if (what === 'view') { this.readView(); this.draw(); }
             if (what === 'paths') this.readPaths();
             if (what === 'street') this.readStreet();
@@ -598,6 +631,12 @@ module.exports = {
             const told = tour.told;
             if (JSON.stringify(told) !== JSON.stringify(this.tour)) this.tour = told && Vue.markRaw(told);
             this.readWay();
+        },
+        readOthers() {
+            const { presence } = this.village;
+            if (!presence || !presence.client) return;
+            const { people, notes } = this.parts.seen.whoIn(presence.wanted, presence), count = people.length;
+            this.others = { choice: presence.choice, said: [count && (count === 1 ? this.t('1 person') : this.t('{count} people', { count })), ...notes].filter(Boolean).join('. ') };
         },
         readWay() {
             const { told } = this.village.way;
@@ -936,6 +975,14 @@ module.exports = {
         setHud(how) { this.hud = how; this.keepChoice('THREE_HUD', 'hud', how); },
         setTurns(turns) { this.turns = turns; this.keepChoice('THREE_MAP_ROTATE', 'turns', turns); },
         setStill(still) { this.village.setStill(still); },
+        async setShown(shown) {
+            const text = await this.village.setShown(shown);
+            if (!this.shown || !this.village) return;
+            if (text) this.village.acts.tell({ text, isRefused: true });
+            else this.say(shown === 'none' ? this.t('Nobody sees you, and you see nobody.') : shown === 'town' ? this.t('Others see you in the streets, and you see them there.') : this.t('Others see you in the streets and in the houses, and you see them there.'));
+        },
+        // for this tab; the menu More has it meanwhile
+        askLater() { this.isLater = true; window.moqui.three.store.write({ isSeenLater: true }); },
         // their switches, or away with them: by the small map, behind the compass on a phone, else among what is in More
         async showPaths() {
             if (!this.hasSmall) { this.moreShown = !this.moreShown; return; }
@@ -1058,7 +1105,7 @@ module.exports = {
             const walk = this.$refs.tour && this.$refs.tour.$el;
             this.walkHeight = walk ? walk.offsetHeight : 0;
             // what is under the line of what was done moves with it, and is measured where it then is
-            const { notice } = this.$refs, said = notice ? notice.$el.offsetHeight + 8 : 0;
+            const { notice, ask } = this.$refs, line = notice || ask, said = line ? line.$el.offsetHeight + 8 : 0;
             if (said !== this.saidHeight) { this.saidHeight = said; this.$nextTick(() => this.measure()); }
             this.clear();
             this.place();

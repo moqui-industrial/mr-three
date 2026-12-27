@@ -3,7 +3,8 @@
 // published, with the public smithy and its seller's quotes, support and supplier pages beside its Billing, for the counters of the
 // rooms: three@pass-site names it (suite.js).
 // Two that the demo has not are there for NewHire: someone new with the rights of the ordinary people of five apps, and none in Marketing, and
-// one who sees the cases of Customer Service as its agents do and may only look at them.
+// one who sees the cases of Customer Service as its agents do and may only look at them. Two more are there for TwoPeople, who meet in the town: one
+// of them has Accounting and the other has not.
 const SITE = "ZIZI_SHOP",
     fromDate = "2026-01-01 00:00:00",
     VIEWERS = "THREE_CASE_VIEWERS"
@@ -18,7 +19,9 @@ const NEW = {
             ["CUSTOMER_SERVICE", "AGENT"]
         ].flatMap(([app, role]) => [`BOSS_${app}`, `BOSS_${app}_${role}`])
     },
-    "new.viewer": {name: ["Victor", "Viewell"], groups: [VIEWERS, "BOSS_CUSTOMER_SERVICE_AGENT"]}
+    "new.viewer": {name: ["Victor", "Viewell"], groups: [VIEWERS, "BOSS_CUSTOMER_SERVICE_AGENT"]},
+    "new.walker": {name: ["Wanda", "Walker"], groups: ["BOSS_ACCOUNTING", "BOSS_ACCOUNTING_AR"]},
+    "new.porter": {name: ["Peter", "Porter"], groups: ["BOSS_WAREHOUSE", "BOSS_WAREHOUSE_PICK"]}
 }
 spec({
     setupSpec() {
@@ -61,7 +64,15 @@ spec({
 })
 
 feature("#name of the demo data can sign in", {
-    where: [{name: "john.doe"}, {name: "warehouse.admin"}, {name: "joe.developer"}, {name: "new.hire"}, {name: "new.viewer"}],
+    where: [
+        {name: "john.doe"},
+        {name: "warehouse.admin"},
+        {name: "joe.developer"},
+        {name: "new.hire"},
+        {name: "new.viewer"},
+        {name: "new.walker"},
+        {name: "new.porter"}
+    ],
     expect({name}) {
         login(name)
         ec.user.username == name

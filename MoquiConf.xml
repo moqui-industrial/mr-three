@@ -19,6 +19,11 @@
             <subscreens-item name="village" menu-title="Village" menu-index="98" location="component://mr-three/screen/village.xml"
                     menu-include="ec.resource.script('component://mr-three/script/Entry.js').mayEnter()"/>
         </screen>
+        <!-- who may be in a place of the village and whom they see there, for the rooms of people on the notification socket. It is asked as the
+            user of the socket, with their rights -->
+        <shell-providers>
+            <socket-room name="three" service="ironstone.three.PresenceServices.admit#Person"/>
+        </shell-providers>
     </screen-facade>
     <cache-list>
         <!-- what a person's baskets and the stations of a room said (service/ironstone/three/Kept.js), each for its source's own

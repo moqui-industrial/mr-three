@@ -112,9 +112,9 @@ function stationsFor(sri, {app, json, isOpen, menuOf}) {
     return cut(json, {closed, plain}).stations.map(({id}) => id)
 }
 
-/** The room of a house for the person, or null where there is none for them: a house without one, a garden, and a room that is all
- *  staff room to someone without the app. sri is the calling screen's. */
-function view(sri, house) {
+/** The house of a room that is there for the person, and what of it is theirs: `isOpen`, whether they have its app, and `hasFront`. Null where
+ *  there is no room for them: a house without one, a garden, and a room that is all staff room to someone without the app. */
+function roomOf(sri, house) {
     const file = town.room(house)
     if (!file) return null
     const {app, title} = town.layout().houses.find(({id}) => id === house),
@@ -123,6 +123,37 @@ function view(sri, house) {
         isOpen = door === "open",
         hasFront = json.zones.some(({access}) => access === "front")
     if (door === "garden" || door === "none" || (!isOpen && !hasFront)) return null
+    return {app, title, json, appTitle, isOpen, hasFront}
+}
+
+/** The zones of a room for who may stand where and who sees whom there (Presence.js), or null where there is no room for the person: each with
+ *  its area, whether they may enter it, and how they see those in it. The front is seen in full by all; the back in full with the app, and
+ *  through the glass without it; a bay by nobody but those who may enter it. The first that holds a place is its zone, so a bay comes before
+ *  the back it is in, and the line of the glass is the back's. A bay that the room as it is sent has not (RoomCut.js) is not here either. */
+function zonesOf(sri, house) {
+    const found = roomOf(sri, house)
+    if (!found) return null
+    const {app, json, isOpen} = found,
+        {closed, plain} = shutOf(json, isOpen, isOpen ? booksOf(sri, app).find : () => null),
+        there = cut(json, {closed, plain}).zones.map(({id}) => id),
+        ORDER = ["bay", "back", "front"]
+    return {
+        size: json.size,
+        zones: json.zones
+            .filter(({id}) => there.includes(id))
+            .sort((a, b) => ORDER.indexOf(a.access) - ORDER.indexOf(b.access))
+            .map(({id, access, area}) => {
+                const enters = access === "front" || (isOpen && !closed.includes(id))
+                return {id, access, area, enters, sees: enters ? "full" : access === "back" ? "veiled" : "none"}
+            })
+    }
+}
+
+/** The room of a house for the person, or null where there is none for them (roomOf). sri is the calling screen's. */
+function view(sri, house) {
+    const found = roomOf(sri, house)
+    if (!found) return null
+    const {app, title, json, appTitle, isOpen, hasFront} = found
 
     const {index, find} = isOpen ? booksOf(sri, app) : {index: [], find: () => null},
         slips = isOpen ? slipsOf(sri, app) : [],
@@ -340,4 +371,4 @@ function text(room, {readings, scope, acts} = {}) {
     }))
 }
 
-;({view, stationsFor, countersOf, sitePage, text, sentenceOf, wordsOf, labelOf, scopeText, worded})
+;({view, zonesOf, stationsFor, countersOf, sitePage, text, sentenceOf, wordsOf, labelOf, scopeText, worded})

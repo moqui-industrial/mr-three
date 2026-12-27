@@ -208,6 +208,25 @@ active, and say which on the card of each station. The sentences of outages, boo
 organization, name the active one themselves or say that they are over all of yours, and so do the notes of the handcarts and the doors. The
 Wheel mill reads all of your plants until you choose one in Manufacturing. Products is the whole catalog, and Commons and Comms are your own. Who works in no store reads so in the Market hall, and no number.
 
+### Others in the town
+
+Who walks in the town at the same time can see each other, in the street and in a room. The town asks you once whether others may see you: in
+the streets and in the houses, in the streets only, or nowhere. Until you choose nobody sees you. *More* has the choice too, and so has the page of
+the settings; it holds at once on every page you have open.
+
+- **You see others only where they see you.** Where you are not shown you see nobody, and the page says so.
+- **Who they are** you are told as the chat tells you: a name, or *Someone* where you may not know it; and whether they are away, busy or in a call.
+  Whose chat status is invisible is not shown, and sees nobody meanwhile.
+- **Behind the glass** of a house whose app you have not, you see that somebody is there and moves, and not who. In the back you are seen so
+  yourself by who stands in the front without the app.
+- **While you have an app open** over the town you stand at its house. Where you are seen in the houses too, others so see which app you are in. If you
+  chose the streets only, nobody sees you until you close it; then you are at that house's door.
+- **Nothing is kept** of where anybody is. You are gone from the town as you close it, and when its window was hidden for a minute.
+
+*Who is here*, in *More*, in the directory (the streets) and in a room as text, has the names as a list that changes as they come and go. Of many
+these are the fifty nearest, and how many more there are. A terminal, plain HTML and paper have it not: who reads there is not in the town. Nor are
+agents, and people from outside.
+
 ### Settings
 
 `/qapps/village/Settings` keeps these for the user, on every device:
@@ -221,11 +240,12 @@ Wheel mill reads all of your plants until you choose one in Manufacturing. Produ
 | Walk all the way | `THREE_WALK` | `Y`: a long way is not cut short |
 | Small map turns with the view | `THREE_MAP_ROTATE` | `Y` |
 | Sound | `THREE_SOUND` | `Y`: steps, doors, paper, a crate and a bell can be heard |
+| Others see you | `THREE_SHOWN` | `all`: in the streets and in the houses; `town`: in the streets only; `none`. Without it nobody does, and the town asks |
 | Start in the village | `SHELL_START_APP` | `village` |
 
 `THREE_VIEW` (`map` or `town`) is the page the user opened last, and `THREE_PATHS` has the ids of the paths that are on, with commas
 between them; the map and the town write both. `THREE_SATCHEL` has the records of the satchel, by kind and id, and `THREE_TOUR` the walk that
-was left and its stop. The sounds are made in the browser, and each is of something that is on the page as well; in the still world there are no
+was left and its stop. `THREE_FIGURE` is the look that others are sent, as JSON: up to eight plain words or small numbers by name. The sounds are made in the browser, and each is of something that is on the page as well; in the still world there are no
 steps, as nobody walks. A system set to reduce motion has the still world, whatever
 is chosen. Any other world rests by itself: where you did nothing for about 20 seconds, the wheel, the river and the clouds slow down and
 stop, and the next thing you do lets them go on. What changes meanwhile is still shown, such as the time on the clock or what waits.
@@ -319,6 +339,24 @@ board. `bunting` of the plan has the lines it hangs along, from a fountain or a 
 What is drawn of it is one mesh for the whole town, made again with each answer (`buildStanding` in `js/pure/scenery.mjs`): the loads in
 `js/pure/carts.mjs`, slips, signs and bunting in `js/pure/signs.mjs`, the terrace in `js/pure/terrace.mjs`. The words of the cards and of the
 lists beside the map are in `js/pure/street-words.mjs`.
+
+### Others in a place
+
+The framework's rooms of people (Rooms in mr-moqui's `docs/tools/Comms.md`) carry who is where. The places are `three/street` and
+`three/<house>`.
+
+- `ironstone.three.PresenceServices.admit#Person` answers them who may be in a place, in which of its zones, and how each zone is seen (`full`, `veiled`,
+  `none`). It is the zones of the layout by the rule of the doors: a new house or room needs nothing here.
+- `script/Seen.js` has what a person chose; `says` in `service/ironstone/three/Presence.js` the words that may be said in a place.
+- `js/presence.mjs` is the page's side: `Village.presence`. It has the `people` who are there, the `marks` behind the glass, and where each is at a
+  time, `at(id, now)`: `x` and `z` in metres, `turn` in radians as the walker's `heading`, and `gait` (0 stands, 1 walks, 2 runs, 3 sits), a quarter of a
+  second behind so that it is smooth (`js/pure/tracks.mjs`). `on(listener)` tells of each frame, and `say(what, {to, at})` says a word.
+- `js/choice.mjs` has what the person chose, as the page and the server have it: the last choice holds, in whatever order two of them come through, and
+  *Nowhere* at once. The page asks `Town/seen` again after its connection was lost.
+- `js/seen.mjs` has the words for all of it.
+
+Nothing may write where a person is, a line of the log included (`test/Presence.spec.js`; two people in two browsers are the acceptance spec
+`TwoPeople`).
 
 ### What can be done from here
 
