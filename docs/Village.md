@@ -41,7 +41,7 @@ zooms, and the compass at the top opens the small map and the rest.
 - **The small map** shows the doors, what waits and the landmarks. Click a place on it to go there, or pick one with the
   arrow keys and press Enter.
 - **All places** has every house, also those far from you, whose names are not over the town.
-- **An open app** lies over the town. The button beside it, or under it on a phone, leads back to the house.
+- **An open app** lies over the town. The button at its left, or under it on a phone, leads back to the house.
 - **More** (…) chooses how much lies over the town, and has the keys, the settings and the way out.
 
 Names stand over the houses you can see. Where there is no room for all, those of open houses come first; one without room is

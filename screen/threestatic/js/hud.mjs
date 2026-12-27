@@ -15,7 +15,8 @@
 // the town, which must be there when the town's page is not, and the stick for a finger. Styles: css/three-world.css.
 const t = (text, values) => window.moqui.t(text, values)
 
-/** The button that closes the screen over the town: beside the frame's corner, or a bar under the page where it fills a phone.
+/** The button that closes the screen over the town: beside the frame's left corner, or a bar under the page where it fills a phone. What the
+ *  shell opens beside or over a page (a call, the tray, Assist, a window) comes from the right, so it is never under that.
  *  three-boot.js makes it once, with the first screen that is framed. */
 export function returnBar(three) {
     const button = document.createElement("button"),
@@ -34,7 +35,7 @@ export function returnBar(three) {
     const place = () => {
         const rect = !button.hidden && page() && page().getBoundingClientRect()
         if (!rect) return
-        button.style.setProperty("--m-three-x", Math.round(rect.right) + "px")
+        button.style.setProperty("--m-three-x", Math.round(rect.left) + "px")
         button.style.setProperty("--m-three-y", Math.round(rect.top) + "px")
     }
     const watch = new ResizeObserver(place)

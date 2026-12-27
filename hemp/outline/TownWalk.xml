@@ -119,7 +119,7 @@ along with this software (see the LICENSE.md file). If not, see
     </section>
     <section id="sback" title="Over an open application">
         <element id="eback" kind="button" label="Back to the town">
-            <shows>beside the page, and under it on a phone</shows>
+            <shows>at the left of the page, clear of a call or a panel at its right, and under it on a phone</shows>
             <response>the page closes, and the user stands at the house it belongs to; what was typed and not saved is asked about
                 first</response>
             <link type="designs" ref="story/GoToWork#a7kqn"/>
