@@ -122,12 +122,10 @@ feature(
     {
         expect() {
             holds(({check, each, sound, looksRight, houses, buildHouse, HOUSE_LIMIT}) => {
-                // the shapes the town has are looked at in the town
-                const others = ["counter", "shut", "arched", "least"]
                 each(houses, (name, spec) => {
                     const house = buildHouse(spec)
                     sound(house, name, HOUSE_LIMIT)
-                    if (others.includes(name)) looksRight(house, name, [30], [10, 50])
+                    looksRight(house, name, [30], [35])
                 })
                 const ordinary = buildHouse().triangles
                 check(ordinary > 1300 && ordinary < 1900, `the ordinary house has ${ordinary} triangles`)
@@ -244,7 +242,7 @@ feature(
                     for (const [part, mesh] of Object.entries(moving)) {
                         sound(mesh, `${name}, ${part}`, 800)
                         // Only the rope is open, above in its pulley and below in the hook.
-                        if (part !== "rope") looksRight(mesh, `${name}, ${part}`)
+                        if (part !== "rope") looksRight(mesh, `${name}, ${part}`, [30], [35])
                         all += mesh.triangles
                     }
                     check(all <= LANDMARK_LIMIT, `${name} with its parts: ${all} triangles of ${LANDMARK_LIMIT}`)
