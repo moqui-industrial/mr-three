@@ -104,6 +104,9 @@ smooth movement, more looks from the free figures, the distant body and figures 
 people on the small map, talk and follow. Being shown (with place, only in town, not at all) is asked of each person first; until they
 answer they are not shown. External accounts are refused until P10.
 
+**Not in the approved plan, for the owner to confirm:** a person sees others only where they are shown themself. Someone who is not
+shown sees nobody there either, so nobody watches unseen; the page says so beside the setting.
+
 **Usable when:** two browsers see each other move; a changed script in a front room learns no name from the back; a lost app ends its
 back room within a minute; someone not shown is not sent at all; closing the last tab leaves nothing stored.
 
