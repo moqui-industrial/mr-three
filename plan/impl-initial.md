@@ -45,8 +45,9 @@ Sections: [1 summary](#1-summary) · [2 for approval](#2-for-your-approval) · [
    this; a release with models needs N3 ([§8](#8-what-other-repositories-must-gain)).
 
 **The largest proposed change is the art.** Build the street's houses in code and take figures, furniture and props from
-KayKit. In a quick browser trial a code-built house looked closest to the concept paintings, and it needs no art
-download. That is one judgement, so P0 builds a side-by-side page for you to choose from (A1).
+KayKit. In a quick browser trial a code-built house looked closest to the
+[concept paintings](https://github.com/moqui/mr-three/tree/bdfa91c0ca75e67c6b368416fa1f1cf53b3bc9a9/plan), and it needs no
+art download. That is one judgement, so P0 builds a side-by-side page for you to choose from (A1).
 
 **The order front-loads what is useful alone.** After the spike come the first viewer, a 2D map of the town that opens
 every app in one click and shows what waits at seven of the doors, the 3D town, and the warehouse and packing viewers.
@@ -787,7 +788,7 @@ and need no decision.
 | # | Where | Finding | Handled by |
 | --- | --- | --- | --- |
 | F1 | atlas, arrival; technical §12 | At 50° the skyline is out of view from any useful distance | B1 |
-| F2 | atlas §1 and its SVG | 8 north-facing doors, the gatehouse over the arrival point, streets of 2.3 m. The painting shows an open gate and doors facing the viewer, so the plan and the picture disagree | B2 |
+| F2 | atlas §1 and its SVG | 8 north-facing doors, the gatehouse over the arrival point, streets of 2.3 m. The [painting](https://github.com/moqui/mr-three/blob/bdfa91c0ca75e67c6b368416fa1f1cf53b3bc9a9/plan/millrace-arrival-painting.jpg) the atlas then had shows an open gate and doors facing the viewer, so the plan and the picture disagreed | B2 |
 | F3 | technical §2, §15, N3 | `.glb` is refused, not sent as octet-stream (since December 23) | N3 |
 | F4 | technical §9, §10, §17 | An inherited world grant passes the check of a service called under it, and row filters come from the grant that let the call in, so the app's own are lost. An act has no guard at all | C1, N19 |
 | F5 | technical §9.2 | `isPermitted` inherits the caller's grant, so it does not ask the menu's question | C2 |

@@ -1,7 +1,7 @@
 # IronStone THREE
 
-> **In design (before 0.1.0).** THREE is a design with its first parts built: this repository has the plans, the concept
-> art, the characters' briefs, viewers of boxes, racks, packing and product sizes in the business screens, and the town as a
+> **In design (before 0.1.0).** THREE is a design with its first parts built: this repository has the plans, the
+> characters' briefs, viewers of boxes, racks, packing and product sizes in the business screens, and the town as a
 > map, a directory and in 3D. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the IronStone suites it will build on are in early development and not ready for production: their data model changes
 > without migrations and a security review is under way, so they run on development machines only, with no real
 > data. The full notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
@@ -10,7 +10,7 @@ IronStone THREE (*Three-d Hosted-Roleplay Enterprise Ensuite*) is a three.js add
 [MR Moqui](https://github.com/moqui/mr-moqui), the Moqui framework in Rust. It brings 3D into business screens where
 shape and size matter, and gives the same applications a second front door in a market town called **Millrace**.
 
-![Millrace from the south gate, painted before two houses moved: the counting house, now on Mill Lane, is on the left, the clock, now on the left of the square, is ahead, and the receiving hoist and millwheel are on the river to the right.](plan/millrace-arrival.jpg)
+![Millrace from the south gate, as it is built: the clock tower on the left, the proof yard at the head of the square with the arch into the works beside it, the market hall with its striped awning and the print yard on the right, and over the roofs the coin of the counting house and the rim of the millwheel. In front are the Forum steps, a fingerpost and the map table.](plan/millrace-arrival.jpg)
 
 ## A walk through Millrace
 
