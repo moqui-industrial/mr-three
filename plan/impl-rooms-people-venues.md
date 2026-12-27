@@ -7,7 +7,7 @@ is meant is in the [technical design](design-technical.md) and the [world design
 
 | Phase | Repositories | State |
 | --- | --- | --- |
-| [P6 Every room and the street](#p6-every-room-and-the-street) | mr-three, mr-boss, mr-mantle, mr-moqui | Started December 27, 2026 |
+| [P6 Every room and the street](#p6-every-room-and-the-street) | mr-three, mr-boss, mr-mantle, mr-moqui | Built and reviewed December 27, 2026; not yet in a full run |
 | [P7 People](#p7-people) | mr-moqui, mr-three | |
 | [P8 Meetings](#p8-meetings) | mr-moqui, mr-three | |
 | [P9 Sound and venues](#p9-sound-and-venues) | mr-moqui, mr-three | |
@@ -72,6 +72,14 @@ The owner decided on December 26 and 27, 2026:
 - Acts through one service, `SpaceServices.do#Act`, by POST: take a case (with Undo), take a work order, clock in or out, stop a timer.
   A refusal is said in words. What posts, pays or ships only opens its real form.
 - The four guided walks, and one along each path, as data. Effect sounds from CC0 sources, off at first.
+
+**Where it is built otherwise**
+
+- "Take it" is on the job board alone. The Unclaimed basket (Mending porch) and the Hook board (Repair shed) count the same work and
+  lead to its list, where the app's own button takes it: a station says how many there are, and the act needs one record.
+- The effect sounds are made in the browser (`js/sounds.mjs`), with no file, so no CC0 source is needed for them.
+- The active organization is chosen in Accounting, as everywhere in the apps. Someone who works in several and does not have Accounting,
+  as a buyer, sees all of theirs and is told how many; a choice of their own would have to come from the shell.
 
 **Usable when:** every house has a room; the counts along each path match the lists they open; a user who may only view an app is
 refused its act; a new hire can follow Distribution from end to end.
