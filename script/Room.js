@@ -235,9 +235,8 @@ function sentenceOf(app, reading) {
     if (state === "withheld") return say("${label}: not shown to you", {label})
     if (state === "missing") return note ? `${label}: ${note}` : say("${label}: nothing to read", {label})
     const said = saidOf(app, reading)
-    return state === "stale" ? say("${said} (last known, ${time})", {said, time: timeOf(asOf)}) : said
+    return state === "stale" ? say("${said} (last known, ${time})", {said, time: town.timeOf(asOf)}) : said
 }
-const timeOf = asOf => ec.l10n.format(new Date(asOf), "HH:mm")
 
 const wordsOf = (app, reading) => ({
     label: labelOf(app, reading.key),
@@ -331,4 +330,4 @@ function text(room, {readings, scope, acts} = {}) {
     }))
 }
 
-;({view, stationsFor, countersOf, sitePage, text, sentenceOf, wordsOf, labelOf, scopeText, timeOf, worded})
+;({view, stationsFor, countersOf, sitePage, text, sentenceOf, wordsOf, labelOf, scopeText, worded})

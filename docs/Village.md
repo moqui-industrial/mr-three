@@ -8,7 +8,7 @@ with the same names, the same doors and the same numbers of what waits.
 | `/qapps/village/Map` | The town from above. It needs no 3D |
 | `/qapps/village/Town` | The town in 3D, walked with a small figure |
 | `/qapps/village/Town?room=<house>` | The room behind a door, in 3D: `barn`, `counting`, `clockhouse` and so on |
-| `/qapps/village/Directory` | All places as a list. A terminal, plain HTML and the page's own print show it in place of the map and the town |
+| `/qapps/village/Directory` | The directory: all places as a list. A terminal, plain HTML and the page's own print show it in place of the map and the town |
 | `/qapps/village/Room?house=<house>` | A room as text, with the same sentences. A terminal and paper show it too |
 
 A page's own print is the one with `renderMode=html-print`. What the browser prints is the page that is open: of the map the map
@@ -47,7 +47,7 @@ zooms, and the compass at the top opens the small map and the rest.
 - **The line at the top** says where you are: the town, the district, and the house or street. Each part leads there.
 - **The small map** shows the doors, what waits and the landmarks. Click a place on it to go there, or pick one with the
   arrow keys and press Enter.
-- **All places** has every house, also those far from you, whose names are not over the town.
+- **Directory** has every house, also those far from you, whose names are not over the town.
 - **An open app** lies over the town. The button at its left, or under it on a phone, leads back to the house.
 - **A call** stands beside the town as it does beside any page, and goes on as you walk, open an app or go into a room. The town,
   a room and an open app have the rest of the window.
@@ -63,8 +63,8 @@ a dot, or the number of what waits.
 At the left of the town stands what is your own. On a phone and in a room it is one line, and the button beside it opens the rest.
 
 - **Where you work**: the organization and, for who has Warehouse, the facility. It is what the apps have as chosen. Where there is another to
-  choose, the line leads to the page where that is done, Accounting's Home for the organization and Warehouse's for the facility. Who has not
-  that app is told where they work and no more.
+  choose, the line leads to the page where that is done, Accounting's Home for the organization and Warehouse's for the facility, and you stand where
+  you stood after it. Who has not that app is told where they work and no more.
 - **Your day**: how many of your tasks are overdue and due today, how many other things the day has (events, and what waits for you in the
   apps), and the first three of them all, what is overdue in front. The door of the Clock house counts your whole task list in Commons, which
   also has the tasks you gave to others or follow. A line opens its item, and *More* the *Today* of the tray, which has all of it. What is due is read again after five minutes, and as you come back from a page.
@@ -82,7 +82,7 @@ The directory has the same as text, first on the page. There a record can be tak
 ### Guided walks
 
 A guided walk leads you from stop to stop, and says at each in a sentence what is done there. There are seven: *First visit*, *Warehouse
-round*, *Contributor's way*, *By the keyboard*, and one along each path of the business. They are under the small map, on the map under
+round*, *Contributor's way*, *By the keyboard*, and one along each path of the business. They are under the small map (in *More* where that is hidden), on the map under
 *Paths*, and in the directory, where a walk can be read as well as begun.
 
 At a stop stand its sentence, what waits there on the handcart, with its list, and *Try it*, the page of the app that is used there. *Go in*

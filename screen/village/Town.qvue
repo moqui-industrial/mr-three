@@ -89,7 +89,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <li><button type="button" @click="travel(anchor('square'))">{{ t('Square') }}</button></li>
                     <li><button type="button" @click="travel(anchor('gate'))">{{ t('Gate') }}</button></li>
                     <li><a :href="hrefOf('village/Map')" @click="follow($event, hrefOf('village/Map'))">{{ t('Map') }}</a></li>
-                    <li><a :href="hrefOf('village/Directory')" @click="follow($event, hrefOf('village/Directory'))">{{ t('All places') }}</a></li>
+                    <li><a :href="hrefOf('village/Directory')" @click="follow($event, hrefOf('village/Directory'))">{{ t('Directory') }}</a></li>
                 </ul>
                 <!-- hemp: mr-three:outline/TownWalk#epath -->
                 <button v-if="hasPaths" type="button" class="m-three-paths" aria-haspopup="dialog" :aria-expanded="pathsShown ? 'true' : 'false'" aria-keyshortcuts="P" :aria-label="pathsSaid">
@@ -121,12 +121,17 @@ along with this software (see the LICENSE.md file). If not, see
                 </template>
                 <q-btn flat dense icon="sym_o_more_horiz" :aria-label="t('More')" aria-haspopup="menu">
                     <q-tooltip>{{ t('More') }}</q-tooltip>
-                    <q-menu v-model="moreShown" anchor="top right" self="bottom right" @before-show="readLengths">
+                    <q-menu v-model="moreShown" anchor="top right" self="bottom right" @before-show="readMore">
                         <q-list class="m-three-more">
                             <template v-if="hasPaths && !hasSmall">
                                 <q-item-label header>{{ t('Paths') }}</q-item-label>
                                 <component :is="parts.pathList.PathList" compact :paths="paths" :chosen="chosen" :lengths="lengths" :dark="dark" @toggle="togglePath"></component>
                                 <q-item clickable v-close-popup tag="a" :href="stopsHref" @click="follow($event, stopsHref)"><q-item-section>{{ t('The stops as text') }}</q-item-section></q-item>
+                                <q-separator></q-separator>
+                            </template>
+                            <template v-if="!hasSmall && !tour">
+                                <q-item-label header>{{ t('Guided walks') }}</q-item-label>
+                                <component :is="parts.walks.WalkList" :walks="walks" :is-failed="walksFailed" :left="village.tour.left" @start="startWalk" @again="readWalks"></component>
                                 <q-separator></q-separator>
                             </template>
                             <template v-if="hud !== 'full' && !isSmall && !reduced">
@@ -343,7 +348,7 @@ module.exports = {
             const place = this.looking && this.places.find((one) => one.id === this.looking);
             if (!place) return null;
             const { icon, text } = this.parts.places.THINGS[place.thing], links = place.thing === 'swallow'
-                ? [{ text: this.t('Map'), href: this.hrefOf('village/Map') }, { text: this.t('All places'), href: this.hrefOf('village/Directory') }, { text: this.t('Search') }]
+                ? [{ text: this.t('Map'), href: this.hrefOf('village/Map') }, { text: this.t('Directory'), href: this.hrefOf('village/Directory') }, { text: this.t('Search') }]
                 : ['clockhouse', 'postloft'].map((id) => this.places.find((one) => one.id === id)).filter((one) => one && one.path)
                     .map((one) => ({ text: one.names.join(' · '), href: this.hrefOf(one.path), house: one.id }));
             return { ...place, icon, text: this.t(text), links };
@@ -510,7 +515,7 @@ module.exports = {
             this.draw();
             this.announce();
             // back from another screen, where the person left; someone who only arrives keeps the focus they have
-            if (typeof village.left === 'string') { const { left } = village; village.left = null; if (!this.looking || !this.room) this.focusName(left); }
+            if (typeof village.left === 'string') { const { left } = village; village.left = null; if (!this.focusScope() && (!this.looking || !this.room)) this.focusName(left); }
             else if (this.room && this.isNowhere()) this.$refs.heading.focus({ preventScroll: true });
             if (/[?&]measure=1\b/.test(location.search)) { village.world.restless = true; this.count(); this.counting = setInterval(() => this.count(), 1000); }
         },
@@ -735,6 +740,13 @@ module.exports = {
             else this.labels.place(world.camera, { person: state.at, here: state.house, asked, houses: stage.houses, faded: world.rig && world.rig.faded, most: this.isSmall ? 4 : Math.min(9, 4 + Math.floor(this.labels.edge.width / 260)) });
         },
         nameOf(id) { return this.$refs.names && this.$refs.names.querySelector('[data-place="' + id + '"] .m-three-label'); },
+        // the line of where they work that they came from, or on a phone the button that opens the drawer with it
+        focusScope() {
+            const { scope } = this.village, line = scope && this.$refs.frame.querySelector('[data-scope="' + scope + '"], .m-three-open-side');
+            this.village.scope = '';
+            if (line) line.focus({ preventScroll: true });
+            return !!line;
+        },
         focusName(id) { (this.nameOf(id) || this.$refs.heading).focus({ preventScroll: true }); },
         onNameFocus(event) {
             const id = event.target.closest('[data-place]').dataset.place, before = this.focused;
@@ -849,8 +861,10 @@ module.exports = {
         // ---- what is of the person's own ----
 
         // a line of their day is opened and tracked; the way itself is gone when no address is given
-        goOwn(event, href, line) {
+        goOwn(event, href, line, scope) {
             if (!href) { this.village.way.go(); return; }
+            // where the organization or the facility is chosen they do not go: they are here again after it, at that line
+            if (scope && event && !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) this.village.scope = scope;
             if (line && line.house && !(event && (event.ctrlKey || event.metaKey || event.shiftKey))) this.village.way.track(line);
             if (event) this.follow(event, href);
         },
@@ -894,7 +908,9 @@ module.exports = {
             if (!tour.walks) await tour.load();
             Object.assign(this, { walks: tour.walks && Vue.markRaw(tour.walks), walksFailed: tour.isFailed });
         },
-        startWalk(event, walk, index) { this.walksShown = this.opened = false; this.village.tour.start(walk.id, index); },
+        // what the menu More has where there is no small map
+        readMore() { this.readLengths(); if (!this.hasSmall) this.readWalks(); },
+        startWalk(event, walk, index) { this.walksShown = this.moreShown = this.opened = false; this.village.tour.start(walk.id, index); },
         leaveWalk() { this.sayFirst(this.village.tour.leave() ? this.t('You finished the walk') : this.t('You left the walk')); if (this.isNowhere()) this.$refs.heading.focus({ preventScroll: true }); },
         sayStop() {
             const { place, names, station, stationId, shut, say, waits } = this.tour;

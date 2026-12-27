@@ -108,6 +108,7 @@ class Village {
         this.onFrame = null
         // where the focus goes back to when a screen over the town closes: a house, or "" for none; null while there is no such way back
         this.left = null
+        this.scope = ""
         // the room the person is in, and the one they are on their way into
         this.inside = null
         this.entering = ""
@@ -795,12 +796,13 @@ class Village {
         return app ? this.view.houses.find(house => house.path === app) || null : null
     }
     /** The page is at a path: the person is at that app's house. On the town's own page they stay where they are, in the street or in `room`,
-     *  the house whose room the address names. A page that opens over a room leaves them there, whichever app it is of. */
+     *  the house whose room the address names. A page that opens over a room leaves them there, whichever app it is of, and so does one where they
+     *  choose what they work in (`scope`, the line they came from). */
     at(path, isTown, room = "") {
         const {state, world, walker, inside} = this,
             isFirst = !this.isPlaced,
             wasOpen = state.screenOpen,
-            house = isTown || inside || this.entering ? null : this.houseOfPath(path)
+            house = isTown || inside || this.entering || this.scope ? null : this.houseOfPath(path)
         this.isPlaced = true
         this.keys.release()
         state.screenOpen = !isTown

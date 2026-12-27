@@ -101,7 +101,7 @@ function banner() {
         name,
         text: name
             ? ec.resource.expand(L("You work in ${organization}"), "", {organization: name})
-            : L("No organization is chosen: you see what is of any of yours")
+            : L("You work in your organizations: none of them is chosen")
     }
 }
 

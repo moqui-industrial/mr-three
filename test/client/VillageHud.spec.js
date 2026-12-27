@@ -611,6 +611,7 @@ feature("the page names what is near as links, says where the person is, and doe
             await tick()
             press("p")
             await until(() => one(".m-three-more .m-town-switch"))
+            seen.more = all(".m-three-more .q-item__label--header").map(({innerText}) => innerText)
             press("p")
             town.setHud("full")
             await tick()
@@ -736,6 +737,7 @@ feature("the page names what is near as links, says where the person is, and doe
         assert.deepEqual(seen.card, ["Brass Swallow", ["/qapps/village/Map", "/qapps/village/Directory"], true])
         assert.deepEqual(seen.back, [true, true])
         assert.deepEqual(seen.held, ["face bargain", true, false])
+        assert.deepEqual(seen.more, ["Paths", "Guided walks", "Shown over the town"])
         assert.deepEqual(seen.board, [true, null, "Mill Lane, Marketside. Job board.", null])
         seen.turned == 0.5
         // the line, the small map, the prompt, the names and More

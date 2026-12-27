@@ -740,7 +740,10 @@ feature(
 // a person's own day, records and walk in the town of three houses
 const own = () => ({
     hud: {
-        scope: {organization: {text: "Ziret & Co.", path: null}, facility: {text: "North barn", path: "Warehouse/Home"}},
+        scope: {
+            organization: {text: "Ziret & Co.", isChosen: true, path: null},
+            facility: {text: "North barn", isChosen: true, path: "Warehouse/Home"}
+        },
         tracker: {
             lines: [
                 {key: "a", title: "Count aisle 3", note: "Overdue since Fri", late: true, icon: "", path: "Warehouse/Counts", parameters: {countId: "1"}, house: "barn"}, // prettier-ignore
@@ -809,6 +812,15 @@ feature(
                 // the way: said, drawn on the ground up to the door, and gone as they stand there
                 village.goTo("counting", {instant: true})
                 await calm()
+                // who chooses where they work stands where they stood after it, at the line they came from
+                const scopeLine = () => one("[data-scope=facility]"),
+                    stood = walker.goal.join()
+                scopeLine().click()
+                await until(() => !one(".m-three-hud"))
+                seen.scoped = [went.at(-1), walker.goal.join() === stood]
+                three.closeScreen()
+                await until(() => scopeLine() && document.activeElement === scopeLine())
+                seen.scoped.push(scopeLine().title, state.house)
                 one(".m-three-lead").click()
                 await until(() => one(".m-three-way"))
                 const {way} = village,
@@ -1041,6 +1053,7 @@ feature(
                 shuts,
                 silent,
                 cues,
+                scoped,
                 tablet,
                 across,
                 upright
@@ -1060,6 +1073,7 @@ feature(
                 ["/apps/village/act", {act: "sales.act.take", house: "bargain", parameters: '{"id":"8"}'}]
             ])
             anew == true
+            assert.deepEqual(scoped, ["Warehouse/Home", true, "Choose another", "counting"])
             assert.deepEqual(tablet, [116, true, true])
             assert.deepEqual(across, [1, 0])
             upright == "Counting house Front office"

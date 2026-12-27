@@ -67,7 +67,8 @@ function organization(way) {
         name = (activeOrg || (mine.length === 1 ? mine[0] : null))?.organizationName
     if (!name && !mine.length) return null
     return {
-        text: name || ec.resource.expand(L("All your organizations (${count})"), "", {count: mine.length}),
+        text: name || ec.resource.expand(L("Your organizations (${count})"), "", {count: mine.length}),
+        isChosen: !!name,
         path: way?.path || null
     }
 }
@@ -97,7 +98,9 @@ function state({counts, anew, todaySources}) {
         return {
             scope: {
                 organization: organization(answerOf("accounting.hud.scope")?.scope),
-                facility: facility ? {text: facility.name || L("No facility is chosen"), path: facility.path} : null
+                facility: facility
+                    ? {text: facility.name || L("No facility is chosen"), isChosen: !!facility.name, path: facility.path}
+                    : null
             },
             // one that could not be read is told as that, and one of an app that is not theirs is nothing
             tracker: day && {

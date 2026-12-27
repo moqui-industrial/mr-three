@@ -84,6 +84,9 @@ const shutIn = ({layout, houses}) =>
         .map(wall => houses.filter(({id, door}) => door !== "garden" && wall.houses?.includes(id)))
         .filter(behind => behind.length && behind.every(({door}) => door === "shuttered"))
 
+/** When something was read, as the suite writes a time of day. */
+const timeOf = time => ec.l10n.format(new Date(time), "h:mm a")
+
 /** What is said of a door whose app is shut to the user, which may have a front that is there for all, else "": as doorWords of
  *  js/pure/places.mjs. */
 const doorWords = ({door, room}) => (door !== "shuttered" ? "" : L(room ? "Its front is open to you" : "Not open to you"))
@@ -140,4 +143,4 @@ function view(sri) {
     }
 }
 
-;({layout, room, view, names, choices, nameOf, doorWords, shutIn})
+;({layout, room, view, names, choices, nameOf, doorWords, timeOf, shutIn})

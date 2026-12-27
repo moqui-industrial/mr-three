@@ -188,7 +188,7 @@ All but Sound are there ([how they are used](../docs/Village.md#your-day-your-wa
 | Element | Shows and does | Source |
 | --- | --- | --- |
 | Place line | World › district › building, or the street; in a room, the station. Selecting a part travels there. | The layout and the current route |
-| Small map | The space around the person, described below, with ways under it: Square, Gate, Map and All places, and the switches of the [paths of the business](#1-town-plan). In a room: Street, Map and the room as text. | The current space's layout |
+| Small map | The space around the person, described below, with ways under it: Square, Gate, Map and Directory, and the switches of the [paths of the business](#1-town-plan). In a room: Street, Map and the room as text. | The current space's layout |
 | View | Turn, zoom, *Still world*, and *More*: how much is shown, the keys, the settings and Leave. | — |
 | Names | Both names over each house in view, with the number of what waits. | The layout, the doors and the baskets |
 | Action prompt | What Enter or a tap does here: “Open Accounting”, “Open the map”. *Go in* stands beside it. | The place the person is at |

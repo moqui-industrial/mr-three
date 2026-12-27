@@ -65,7 +65,7 @@ along with this software (see the LICENSE.md file). If not, see
         <render-mode><text type="html-print" location="component://mr-three/template/paper.html" template="false"/><text type="tui" template="false">[]</text></render-mode>
         <section name="RoomNone" condition="!houseRoom"><widgets>
             <label type="p" text="There is no room here."/>
-            <link url="../Directory" text="All places" link-type="anchor" condition="!isOnPaper"/>
+            <link url="../Directory" text="Directory" link-type="anchor" condition="!isOnPaper"/>
         </widgets></section>
         <section name="RoomOpen" condition="houseRoom"><widgets>
             <!-- the room, its zones and their stations are headings below one another, for who goes from one to the next by them -->
@@ -80,7 +80,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <container style="row q-gutter-sm q-gutter-x-md">
                     <link url="//${houseRoom.path}" text="${ec.resource.expand('Open ${app}', '', {app: houseRoom.appTitle})}" link-type="anchor" condition="houseRoom.path"/>
                     <link url="../Town" text="Walk in" link-type="anchor" parameter-map="{room: house}" condition="sri.getRenderMode() === 'qvt'"/>
-                    <link url="../Directory" text="All places" link-type="anchor"/>
+                    <link url="../Directory" text="Directory" link-type="anchor"/>
                 </container>
             </widgets></section>
             <section name="RoomScope" condition="houseScope.text"><widgets>
@@ -137,7 +137,7 @@ along with this software (see the LICENSE.md file). If not, see
                         </widgets></section>
                         <section name="RoomSlips" condition="houseStation.slips.length &amp;&amp; !isOnPaper"><widgets>
                             <container style="row q-gutter-sm q-gutter-x-md">
-                                <label type="span" text="New:" style="m-muted"/>
+                                <label type="span" text="Blank slips:" style="m-muted"/>
                                 <section-iterate name="RoomSlip" list="houseStation.slips" entry="houseSlip"><widgets>
                                     <link url="//${houseSlip.path}" text="${houseSlip.label}" link-type="anchor" parameter-map="houseSlip.parameters"/>
                                 </widgets></section-iterate>

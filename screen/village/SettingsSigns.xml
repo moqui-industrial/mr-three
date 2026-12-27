@@ -49,6 +49,7 @@ along with this software (see the LICENSE.md file). If not, see
     </actions>
     <widgets>
         <container-row><row-col lg="8" md="10">
+            <container style="q-mb-sm"><link url="../Settings" text="Settings" icon="sym_o_arrow_back"/></container>
             <container-box><box-header title="Signs in the town"/><box-body>
                 <label type="p" style="text-caption m-muted" text="A sign shows one number of a dashboard. Each person sees it as they may read the dashboard, and one who may not read it sees no sign."/>
                 <!-- hemp: mr-three:outline/VillageSigns#elist -->

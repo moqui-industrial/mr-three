@@ -115,7 +115,7 @@ feature(
             const [first] = tracker.lines
             assert.deepEqual([first.house, first.path, first.late], ["proofyard", "Projects/WorkItems/WorkItemDetail", true])
             // where they work, with a way to choose for who has more than one, and who has chosen one can choose another
-            assert.deepEqual(scope, {organization: {text: "Biziwork Services", path: null}, facility: null})
+            assert.deepEqual(scope, {organization: {text: "Biziwork Services", isChosen: true, path: null}, facility: null})
             one.path == "Accounting/Home"
         }
     }

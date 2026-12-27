@@ -153,7 +153,7 @@ feature(
             return {end, before, after, stops, opened, wrong}
         },
         then({end, before, after, stops, opened, wrong}) {
-            assert.deepEqual(before, ["All your organizations (2)", "No facility is chosen"])
+            assert.deepEqual(before, ["Your organizations (2)", "No facility is chosen"])
             assert.deepEqual(after, [ORGANIZATION, FACILITY])
             // each stop is told in one breath: where, what is done there, and what waits
             assert.deepEqual(

@@ -94,7 +94,7 @@ feature("a reading is one sentence, true in each of its states", {
             "No receipt is expected",
             "1 receipt is expected",
             "1,204 receipts are expected, 3 overdue",
-            "2 receipts are expected, 1 overdue (last known, 14:05)",
+            "2 receipts are expected, 1 overdue (last known, 2:05 PM)",
             "Receipts: Choose a facility",
             "Receipts: not shown to you",
             "Receipts: Reading unavailable",

@@ -313,7 +313,7 @@ feature("by keyboard alone: from the town to the map and back, and by the list o
         page.settle()
         seen.last.push(opens())
         page.waitFor(() => document.querySelector(".m-three-name[data-form=full]"))
-        tabTo(page, () => /^All places$/.test(document.activeElement.innerText || ""), 120)
+        tabTo(page, () => /^Directory$/.test(document.activeElement.innerText || ""), 120)
         page.keyboard.press("Enter")
         page.waitFor(
             () =>

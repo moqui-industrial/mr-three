@@ -84,14 +84,13 @@ function ownRows(hud) {
     if (!hud) return []
     const {scope, tracker, satchel, isSatchelUnread} = hud,
         {overdue, today, others, more} = tracker?.counts || {},
-        choose = L("Choose another"),
         said = (text, count) => count > 0 && ec.resource.expand(L(text), "", {count: number(count)}),
         tasks = [said("${count} overdue", overdue), said("${count} due today", today)].filter(Boolean),
         // as dayWords of js/tracker.mjs has it
         counts = [tasks.length && ec.resource.expand(L("Tasks: ${counts}"), "", {counts: tasks.join(", ")}), said("Others: ${count}", others)].filter(Boolean) // prettier-ignore
     const scopeLines = [scope.organization, scope.facility]
         .filter(Boolean)
-        .flatMap(({text, path}) => [{...streetLine({text, path}), note: path ? choose : ""}])
+        .map(({text, path, isChosen}) => streetLine({text, path, note: path && L(isChosen ? "Choose another" : "Choose one")}))
     const dayLines = tracker
         ? [
               ...(counts.length ? [streetLine({text: counts.join(" \u00b7 ")})] : []),
@@ -166,7 +165,7 @@ const houseOf = path => town.layout().houses.find(({app}) => app === String(path
 function streetRows(street) {
     if (!street) return []
     const {jobs, day, terrace, signs} = street,
-        timeOf = time => ec.l10n.format(new Date(time), "HH:mm")
+        {timeOf} = town
     const listLine = list =>
         streetLine({
             ...list,

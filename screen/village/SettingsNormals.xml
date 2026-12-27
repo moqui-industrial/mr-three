@@ -51,6 +51,7 @@ along with this software (see the LICENSE.md file). If not, see
     </actions>
     <widgets>
         <container-row><row-col lg="8" md="10">
+            <container style="q-mb-sm"><link url="../Settings" text="Settings" icon="sym_o_arrow_back"/></container>
             <container-box><box-header title="Usual amounts"/><box-body>
                 <label type="p" style="text-caption m-muted" text="A pile in the town is small, usual or high. Where nothing is said here it is small up to 4 and high from 20 on."/>
                 <!-- hemp: mr-three:outline/VillageSigns#enorm -->

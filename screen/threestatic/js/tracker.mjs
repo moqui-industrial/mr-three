@@ -121,7 +121,7 @@ export const TownSide = {
         // one line, and the rest in a drawer: on a phone, and in a room, whose walls the column would hide
         isBrief: Boolean
     },
-    // go: the click, the address and what is opened, for the page to follow; track, a line or null; more: the whole list; unpin, a record; open: whether
+    // go: the click, the address, the line of the day it is of and the scope that is chosen there, for the page to follow; track, a line or null; more: the whole list; unpin, a record; open: whether
     // the drawer is; again: it is to be asked for once more
     emits: ["go", "track", "more", "unpin", "open", "again"],
     data: () => ({isOpen: false}),
@@ -137,11 +137,19 @@ export const TownSide = {
             return [
                 organization && {
                     ...organization,
+                    id: "organization",
                     icon: "sym_o_flag",
                     label: t("Organization: {name}", {name: organization.text})
                 },
-                facility && {...facility, icon: "sym_o_warehouse", label: t("Facility: {name}", {name: facility.text})}
-            ].filter(Boolean)
+                facility && {
+                    ...facility,
+                    id: "facility",
+                    icon: "sym_o_warehouse",
+                    label: t("Facility: {name}", {name: facility.text})
+                }
+            ]
+                .filter(Boolean)
+                .map(one => ({...one, choose: one.path ? (one.isChosen ? t("Choose another") : t("Choose one")) : ""}))
         },
         pins() {
             return (this.hud && this.hud.satchel) || []
@@ -213,9 +221,9 @@ export const TownSide = {
         address({path, parameters}) {
             return path ? this.hrefOf(path, parameters) : undefined
         },
-        go(event, one, line = null) {
+        go(event, one, line = null, scope = "") {
             this.isOpen = false
-            this.$emit("go", event, this.address(one), line)
+            this.$emit("go", event, this.address(one), line, scope)
         },
         close() {
             this.isOpen = false
@@ -234,7 +242,7 @@ export const TownSide = {
         <p v-if="unread" class="m-three-unread"><q-icon name="sym_o_schedule" size="1.1rem"></q-icon><span>{{ unread }}</span><button type="button" class="m-three-all" @click="$emit('again')">{{ t('Try again') }}</button></p>
         <!-- hemp: mr-three:outline/TownWalk#escop -->
         <ul v-if="scopes.length" class="m-three-scopes" :aria-label="t('Where you work')"><li v-for="one in scopes" :key="one.icon">
-            <component :is="one.path ? 'a' : 'span'" :href="address(one)" :aria-label="one.path ? one.label + '. ' + t('Choose another') : one.label" :title="one.path ? t('Choose another') : undefined" @click="one.path && go($event, one)">
+            <component :is="one.path ? 'a' : 'span'" :data-scope="one.id" :href="address(one)" :aria-label="[one.label, one.choose].filter(Boolean).join('. ')" :title="one.choose || undefined" @click="one.path && go($event, one, null, one.id)">
                 <q-icon :name="one.icon" size="1.1rem"></q-icon><span>{{ one.text }}</span><q-icon v-if="one.path" class="m-three-go" name="sym_o_unfold_more" size="1.1rem"></q-icon></component></li></ul>
         <!-- hemp: mr-three:outline/TownWalk#ewayp -->
         <div v-if="way" class="m-three-way" role="group" :aria-label="t('Your way')">

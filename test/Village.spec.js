@@ -415,8 +415,9 @@ feature("in the terminal each line of what waits is a link or a text of the cell
         // their own day above it, where they work with the way to choose, and a walk that is read here with the stops that are not theirs
         for (const text of [
             "Your day",
-            "All your organizations (2)",
+            "Your organizations (2)",
             "No facility is chosen",
+            "Choose one",
             "/apps/Warehouse/Home",
             "Guided walks",
             "Tell customers what is new",
