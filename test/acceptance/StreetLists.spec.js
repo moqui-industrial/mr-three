@@ -1,0 +1,110 @@
+// Every number that stands in the street (StreetSources.js) against the page it opens, as that page is sent to the person: the load of each
+// handcart and those of it that are late, the lists of the job board with their slips, the checks of the beacon and the month of the
+// hourglass. The rules of the street are Street.spec's.
+// Run: ./moq accept mr-three --spec StreetLists
+const {FACILITY, call, inside, store, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
+const VILLAGE = "component://mr-three/screen/village.xml",
+    // the books are of one organization, the warehouse of another, and the work orders of any
+    ORGANIZATIONS = ["BOSS_ACCT_ORG", "ORG_ZIZI_RETAIL", null]
+/** Who reads it: an administrator of everything, and the people whose work the carts are. */
+const PEOPLE = {
+    "john.doe": [],
+    "warehouse.admin": [],
+    "finance.admin": [],
+    "customerservice.agent": [],
+    "purchasing.buyer": []
+}
+
+/** The page as the person is sent it for the terminal. */
+function pageOf({path, parameters}) {
+    ec.artifactExecution.enableAuthz()
+    try {
+        const {output, errorMessages} = screenTest("apps")
+            .renderMode("tui")
+            .render(path, {...parameters, pageNoLimit: "true"}, null)
+        return errorMessages.length ? JSON.stringify(errorMessages.join()) : output
+    } finally {
+        ec.artifactExecution.disableAuthz()
+        ec.message.clearErrors()
+    }
+}
+/** The first list of a page that has pages. */
+function listIn(node) {
+    if (!node || typeof node !== "object") return null
+    if (node.t === "formList" && node.paging) return node
+    for (const part of Object.values(node)) {
+        const found = listIn(part)
+        if (found) return found
+    }
+    return null
+}
+/** How many rows the longest list of a page has, of one that shows all of them. */
+const mostRows = node =>
+    !node || typeof node !== "object"
+        ? 0
+        : Math.max(node.t === "formList" ? node.rows.length : 0, ...Object.values(node).map(mostRows))
+const rowsOf = link => listIn(JSON.parse(pageOf(link)))?.paging.count ?? null
+
+spec({
+    setupSpec() {
+        login("john.doe")
+        ec.artifactExecution.disableAuthz()
+        join(PEOPLE)
+    },
+    cleanupSpec() {
+        login("john.doe")
+    }
+})
+
+feature("each number in the street is the rows of the list that it opens", {
+    when() {
+        const seen = {},
+            wrong = []
+        const each = Object.keys(PEOPLE).flatMap(username => ORGANIZATIONS.map(organization => [username, organization]))
+        for (const [username, organization] of each) {
+            login(username)
+            ec.user.setPreference("ACTIVE_ORGANIZATION", organization)
+            ec.user.setPreference("FacilityActive", FACILITY)
+            const {handoffs, jobs, terrace} = inside(VILLAGE, () => call("ironstone.three.StreetServices.get#StreetState"))
+            const check = (key, what, says, shows) => says === shows || wrong.push({username, key, what, says, shows})
+            for (const {key, value, late, state, open, rows, ...link} of Array.from(handoffs)) {
+                seen[key] = seen[key] || (open ? state : value)
+                if (open) continue
+                check(key, "rows", value, rowsOf(link))
+                if (rows.length) check(key, "late", late, rowsOf(rows[0]))
+            }
+            for (const list of Array.from(jobs?.lists || [])) {
+                seen[list.title] = seen[list.title] || list.count
+                const page = pageOf(list)
+                check(list.title, "rows", list.count, listIn(JSON.parse(page))?.paging.count ?? null)
+                for (const {title, path, act} of Array.from(jobs.slips))
+                    if (path.startsWith(list.path.split("/")[0]) && !page.includes(JSON.stringify(title).slice(1, -1)))
+                        wrong.push({username, title, act})
+            }
+            const {checks, month} = terrace
+            if (checks) {
+                seen.checks = checks.value
+                check("checks", "rows", checks.value, mostRows(JSON.parse(pageOf(checks))))
+            }
+            if (month?.value) {
+                seen.month = month.value
+                const {timePeriodId} = month.parameters,
+                    {thruDate, isClosed} = ec.entity.find("mantle.party.time.TimePeriod").condition({timePeriodId}).one(),
+                    ago = Math.floor((Date.now() - Date.parse(ec.l10n.format(thruDate, "yyyy-MM-dd"))) / 86400000)
+                // in the person's zone a day may have begun that has not in another
+                check("month", "days", true, Math.abs(month.value - ago) <= 1 && isClosed !== "Y")
+                check("month", "page", true, pageOf(month).includes(timePeriodId))
+            }
+        }
+        return {seen, wrong}
+    },
+    then({seen, wrong}) {
+        assert.deepEqual(wrong, [])
+        // each list had a row to count for somebody, but for the page that has no list of the work orders that wait alone
+        assert.deepEqual(
+            Object.keys(seen).filter(key => !seen[key]),
+            []
+        )
+        assert.equal(Object.keys(seen).length, 12)
+    }
+})

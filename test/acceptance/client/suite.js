@@ -11,6 +11,7 @@ suite(
         "RoomPictures",
         "RoomWalks",
         "SlingWalk",
+        "StreetWalk",
         "TownPictures",
         "TownWalks",
         "VillageVisit",
