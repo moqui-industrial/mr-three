@@ -144,15 +144,17 @@ button.m-town-tool { border:0; background:none; font:inherit; font-size:.875rem;
     .m-town-card { left:8px; top:8px; width:calc(100% - 16px); padding:4px 8px 8px; } .m-town-head { margin-bottom:2px; } .m-town-panel { max-height:calc(var(--m-town-high) * .45); } .m-town-switch, .m-town-to-stop { min-height:44px; } .m-town-zoom { right:8px; bottom:8px; } .m-town-zoom .q-btn { width:44px; height:44px; } .m-town-stale { left:8px; bottom:8px; }
 }
 @media (forced-colors:active) { .m-town-house, .m-town-basket, .m-town-dot { border:1px solid CanvasText; } .m-town-wicker { background:CanvasText; } }
-/* On paper the whole map as it is on the screen, made as wide as a sheet, under its title; and after it, where they are open, the paths with
+/* On paper the whole map as it is on the screen, made to fit a sheet under its title; and after it, where they are open, the paths with
    every stop, side by side and as large as the text of a page, which over the map would end where the map does. The names keep their cards,
    which the shell takes from everything, and are dark on light in every theme. */
 @media print {
     :is(body, .body--dark) :is(.m-town-map, .m-three-hud, .m-town-paths) { --m-town-paper:#fff; --m-town-ink:#000; --m-town-soft:#444; --m-town-line:#888; --m-town-shade:transparent; --m-town-halo:#fff; }
+    /* the shell's page is as high as the window, which of a tall one is a second sheet with nothing on it */
+    :is(.q-layout, .q-page):has(.m-town-map) { min-height:0 !important; }
     .m-town-map { container-type:normal; display:flex; flex-direction:column; align-items:flex-start; gap:8px; height:auto !important; margin:0; overflow:visible; }
     .m-town-card { display:contents; }
     .m-town-head { margin:0; }
-    .m-town-pane { position:relative; flex:none; width:calc(var(--m-town-wide) * 1px); height:var(--m-town-high); zoom:min(1, 700 / var(--m-town-wide)); break-inside:avoid; }
+    .m-town-pane { position:relative; flex:none; width:calc(var(--m-town-wide) * 1px); height:var(--m-town-high); zoom:min(1, 700 / var(--m-town-wide), 880 / var(--m-town-tall)); break-inside:avoid; }
     .m-town-stale { position:static; order:1; max-width:none; }
     .m-town-panel { order:2; width:100%; max-height:none; margin:0; overflow:visible; }
     .m-town-panel > .m-town-paths { display:grid; grid-template-columns:repeat(auto-fit, minmax(13.5rem, 1fr)); gap:8px 12px; }

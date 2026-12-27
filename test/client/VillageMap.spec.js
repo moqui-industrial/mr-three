@@ -683,6 +683,14 @@ feature(
                     title.bottom <= drawn.top && drawn.width <= 700.5,
                     stops.filter(({top, bottom}) => top >= drawn.bottom && bottom <= whole.bottom).length
                 ]
+                // and one of a tall window is on the sheet its title is on
+                const {map} = root.$refs,
+                    {height} = map
+                map.height = 1300
+                await Vue.nextTick()
+                seen.paths.paper.push(one(".m-town-pane").getBoundingClientRect().height <= 880.5)
+                map.height = height
+                await Vue.nextTick()
                 forPaper.forEach(({media}) => (media.mediaText = "print"))
                 document.documentElement.style.fontSize = "24px"
                 await turn("improvement")
@@ -798,7 +806,7 @@ feature(
             const {paths} = seen
             assert.deepEqual(paths.none, ["false", null, "", null, "Full walk is not shown, nor any of its paths"])
             assert.deepEqual(paths.beside, ["15 at 1.0", "10 at 0.7"])
-            assert.deepEqual(paths.paper, [true, 15])
+            assert.deepEqual(paths.paper, [true, 15, true])
             assert.deepEqual([...new Set(paths.rows)].sort(), ["full true", "small true"])
             assert.deepEqual(paths.offered, [
                 "false Procurement 4 stops, 54 m",

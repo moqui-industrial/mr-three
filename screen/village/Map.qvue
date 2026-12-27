@@ -21,7 +21,7 @@ along with this software (see the LICENSE.md file). If not, see
     stops under them and the spoken names of the houses say the same.
     The styles are threestatic/css/three-map.css. -->
 <!-- hemp: mr-three:outline/TownDirectory#std3f -->
-<template><div class="m-page-fill"><div ref="frame" class="m-town-map" :style="{ height: height + 'px', '--m-town-high': height + 'px', '--m-town-wide': width }">
+<template><div class="m-page-fill"><div ref="frame" class="m-town-map" :style="{ height: height + 'px', '--m-town-high': height + 'px', '--m-town-tall': height, '--m-town-wide': width }">
     <h1 v-if="!town" class="m-visually-hidden">{{ t('Map') }}</h1>
     <div v-if="failed" class="m-town-message" role="alert">
         <p>{{ t('The map did not load.') }}</p>

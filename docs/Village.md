@@ -12,8 +12,8 @@ with the same names, the same doors and the same numbers of what waits.
 | `/qapps/village/Room?house=<house>` | A room as text, with the same sentences. A terminal and paper show it too |
 
 A page's own print is the one with `renderMode=html-print`. What the browser prints is the page that is open: of the map the map
-itself, as it stands on the screen and as wide as the sheet, under its title, and after it, where *Paths* is open, all of its list; of the
-town and of a room in 3D the names of what is there, as a list.
+itself, as it stands on the screen and as large as the sheet has room, under its title, and after it, where *Paths* is open, all
+of its list; of the town and of a room in 3D the names of what is there, as a list.
 
 `/qapps/village` opens the map, or the town for a user who was there last. The village is for administrators and for the
 staff in the group `THREE_WORLD_USERS`
