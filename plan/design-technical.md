@@ -723,6 +723,10 @@ a `station.json` beside its brief. [Cast, bindings and limitations](design-world
   nearer or rises where it must, and what hides the person fades. A wall is built and fades from corner to corner, and
   does so also where it hides the ground within 5 m before them. Interiors have no roof and low near walls, and are looked
   into from above, at 34° to 56°.
+- **One finger** turns the view, and pulls it nearer and farther. That it moves the view over the ground instead, as on a map, is
+  built to be compared with it on a phone, each with and without the stick, and is offered with the measurements alone
+  ([`?measure=1`](../docs/Village.md#the-page-over-the-town)). Moved so, the view goes at most 8 m and 0.8 of its distance from
+  the person, fades nothing for them once they are out of the picture, and comes back as they walk.
 - **Moving.** Click or tap a spot to walk there (A* on the walk grid, then smoothed); click a house, a station or a
   thing to go to it and use it; arrow keys or WASD, or a touch stick, and later a gamepad. A person walks at 2.1 m/s and
   runs at 5.2. A way longer than 40 m is cut short with a brief fade, unless the person chose to walk it (`THREE_WALK`).

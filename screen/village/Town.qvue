@@ -193,7 +193,7 @@ along with this software (see the LICENSE.md file). If not, see
         <!-- what the pointer is over in a room: a book, a mark. The card says the same in its list -->
         <div v-if="tip" class="m-three-tip" :class="{ 'is-left': tip.isLeft }" :style="{ left: tip.x + 'px', top: tip.y + 'px' }" aria-hidden="true">{{ tip.text }}</div>
 
-        <div v-show="isTouch && hud !== 'off' && !card && !station" ref="stick" class="m-three-stick" data-three-controls data-three-cover aria-hidden="true"><span></span></div>
+        <div v-show="isTouch && hasStick && hud !== 'off' && !card && !station" ref="stick" class="m-three-stick" data-three-controls data-three-cover aria-hidden="true"><span></span></div>
 
         <div v-if="stale" class="m-three-stale" data-three-controls data-three-cover><q-icon name="sym_o_schedule" size="1.2em"></q-icon>
             <span>{{ asOf ? t('What waits is as of {time}.', { time: timeText(asOf) }) : t('What waits could not be read.') }}</span>
@@ -205,8 +205,14 @@ along with this software (see the LICENSE.md file). If not, see
 
         <!-- for the checks on other machines (?measure=1): not part of what a person sees, and so in English -->
         <section v-if="numbers" class="m-three-numbers" data-three-controls data-three-cover aria-label="Measure">
-            <dl><template v-for="[name, value] in numbers" :key="name"><dt>{{ name }}</dt><dd>{{ value }}</dd></template></dl>
-            <button v-for="count in [0, 20, 50]" :key="count" type="button" @click="village.people(count)">{{ count }} people</button>
+            <!-- folded on a phone, where they would lie over what is tried -->
+            <details :open="!isTouch"><summary>Numbers</summary>
+                <dl><template v-for="[name, value] in numbers" :key="name"><dt>{{ name }}</dt><dd>{{ value }}</dd></template></dl>
+                <button v-for="count in [0, 20, 50]" :key="count" type="button" @click="village.people(count)">{{ count }} people</button>
+            </details>
+            <!-- what one finger does, and with and without the stick, to compare on a phone: the first of each is what a person has. Neither is kept -->
+            <p role="group" aria-label="One finger">One finger: <button v-for="how in ['turns', 'pans']" :key="how" type="button" :aria-pressed="(how === 'pans') === pans ? 'true' : 'false'" @click="setPans(how === 'pans')">{{ how }}</button></p>
+            <p role="group" aria-label="Stick">Stick: <button v-for="how in ['shown', 'hidden']" :key="how" type="button" :aria-pressed="(how === 'shown') === hasStick ? 'true' : 'false'" @click="hasStick = how === 'shown'">{{ how }}</button></p>
         </section>
     </template>
     <div class="m-visually-hidden" role="status" aria-live="polite">{{ said }}</div>
@@ -230,7 +236,9 @@ module.exports = {
             // the paths of the business: those there are, the ids of those that are on, how long each is, and what stands at each house
             paths: [], chosen: [], lengths: {}, stops: {}, isChained: false, pathsShown: false, moreShown: false, dark: false,
             still: false, reduced: false, looking: null,
-            hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null };
+            hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null,
+            // what is tried beside the numbers: whether one finger pans in place of turning, and whether there is a stick
+            pans: false, hasStick: true };
     },
     computed: {
         basket() { return this.parts.basket.Basket; },
@@ -442,6 +450,8 @@ module.exports = {
             if (!village) return;
             if (village.onFrame) village.onFrame = null;
             village.world.restless = false;
+            if (this.pans) this.setPans(false);
+            this.hasStick = true;
             for (const off of [this.off, this.offStick, this.offKeys, ...Object.values(this.layers)]) if (off) off();
             this.layers = {};
             if (this.labels) this.labels.dispose();
@@ -849,6 +859,7 @@ module.exports = {
             else if (rect.width > frame.clientWidth * 0.8) this.village.cover({ corner, top: frame.getBoundingClientRect().top, bottom: window.innerHeight - rect.top }, true);
             else this.village.cover({ corner, left: rect.right, right: corner ? corner[0] : 0 }, frame.clientWidth < 1150);
         },
+        setPans(pans) { this.pans = pans; this.village.world.setPans(pans); },
         async count() {
             const { level, people, calls, triangles, frame } = await this.village.measure();
             this.numbers = Object.entries({ level, people, calls, triangles, ...frame });

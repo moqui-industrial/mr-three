@@ -12,12 +12,13 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // One drawn world on one canvas behind the page: the renderer, the light, the camera and its input, and a loop that draws only while
-// something moves, and rests where nobody does anything. What it draws is a space, {id, stage, grid, entry, blocks, kept?, curve?, aim?}: the
-// stage is what stands there, {group, targets, update(seconds, {still, lively}) → still moving, due?() → milliseconds until it looks
-// different by itself, fade(ids), setLevel(level), setDark(dark), dispose()}; the blocks, {min, max, id?, isOpen?}, are what the camera keeps
-// out of or sees past. A space that is kept stays built while another is shown; one with a curve and an aim is looked at in its own way (a
-// room). Who moves in it are its actors, {update(seconds, {lively}) → still moving}. It knows no town. `lively`, from 1 to 0, is how much of
-// the time is given to what moves by itself; what answers the person has all of it.
+// something moves, and rests where nobody does anything. What it draws is a space, {id, stage, grid, entry, blocks, extent?, kept?, curve?,
+// aim?}: the stage is what stands there, {group, targets, update(seconds, {still, lively}) → still moving, due?() → milliseconds until it
+// looks different by itself, fade(ids), setLevel(level), setDark(dark), dispose()}; the blocks, {min, max, id?, isOpen?}, are what the camera
+// keeps out of or sees past, and the extent, {min, max}, is the ground a finger may move the view over. A space that is kept stays built while
+// another is shown; one with a curve and an aim is looked at in its own way (a room). Who moves in it are its actors, {update(seconds,
+// {lively}) → still moving}. It knows no town. `lively`, from 1 to 0, is how much of the time is given to what moves by itself; what answers
+// the person has all of it.
 import {THREE} from "./kit.mjs"
 import {CURVE, FIELD_OF_VIEW, Rig, clampDistance, ease, stepYaw} from "./pure/camera.mjs"
 import {paletteTexture} from "./material.mjs"
@@ -66,6 +67,8 @@ export class World {
         this.texture = paletteTexture(roles)
         this.material = new THREE.MeshLambertMaterial({map: this.texture})
         this.rig = new Rig()
+        // one finger moves the view over the ground in place of turning it, and two turn it as they turn: tried on phones (?measure=1)
+        this.pans = false
         this.space = null
         // the spaces that are built and not shown, and how the shadows were when each went
         this.kept = new Map()
@@ -167,6 +170,8 @@ export class World {
         this.lively = 1
         this.rig.curve = (space && space.curve) || CURVE
         this.rig.person = null
+        this.rig.extent = (space && space.extent) || null
+        this.rig.settle()
         if (space) {
             const {stage} = space,
                 was = this.kept.get(space)
@@ -231,11 +236,34 @@ export class World {
         this.look({yaw: this.goal.yaw + yaw, distance: this.goal.distance * factor})
         this.rig.byHand = true
     }
+    /** One finger pans, or turns the view as ever, and then the view is where the person is. */
+    setPans(pans) {
+        this.pans = pans
+        this.rig.hold(null)
+        if (!pans) this.comeBack()
+        this.wake()
+    }
+    /** The view that was moved away goes back to the person, at once in a world that is still. */
+    comeBack() {
+        const {rig} = this
+        rig.comeBack()
+        rig.isCut = rig.isCut || (this.still && !!rig.back)
+    }
+    /** A finger, or the middle of two, has hold of the ground there in the window, which stays under it. */
+    hold(x, y) {
+        const {camera, moved} = this,
+            high = Math.tan((camera.fov * Math.PI) / 360)
+        this.rig.hold([(((x + moved[0]) / window.innerWidth) * 2 - 1) * high * camera.aspect, (1 - ((y + moved[1]) / window.innerHeight) * 2) * high]) // prettier-ignore
+        this.wake()
+    }
     /** The camera goes with the one it follows; true while it is not where it should be. */
     follow(seconds) {
         const {rig, camera, followed, space} = this
         if (followed) {
             const [x, z] = followed.at
+            // whoever walks is looked at again
+            if (this.stood && (this.stood[0] !== x || this.stood[1] !== z)) this.comeBack()
+            this.stood = [x, z]
             rig.person = space && space.aim ? [x, 0, z] : null
             rig.goal.target = rig.person ? space.aim(followed.at, rig.goal) : [x, 0, z]
         }
@@ -329,7 +357,7 @@ export class World {
     shadows(now, moving) {
         const {position} = this.sun.target,
             snap = value => Math.round(value / 8) * 8,
-            [x, z] = [snap(this.rig.now.target[0]), snap(this.rig.now.target[2])]
+            [x, z] = [snap(this.rig.aimed[0]), snap(this.rig.aimed[2])]
         if (position.x !== x || position.z !== z) {
             position.set(x, 0, z)
             this.sun.position.set(x - 60, 62, z + 70)
@@ -419,10 +447,25 @@ export class World {
         }
         const pointers = new Map()
         let moved = 0,
-            pinch = 0
+            pinch = 0,
+            twist = 0
         const span = () => {
             const [a, b] = [...pointers.values()]
             return Math.hypot(a.x - b.x, a.y - b.y)
+        }
+        const slant = () => {
+            const [a, b] = [...pointers.values()]
+            return Math.atan2(b.y - a.y, b.x - a.x)
+        }
+        const hold = () => {
+            const all = [...pointers.values()]
+            this.hold(...["x", "y"].map(way => all.reduce((sum, one) => sum + one[way], 0) / all.length))
+        }
+        const isPan = event => this.pans && event.pointerType === "touch"
+        // another finger, or one less: what these have hold of is theirs. One that has just come down may be a tap
+        const grasp = event => {
+            this.rig.hold(null)
+            if (isPan(event) && pointers.size && moved === Infinity) hold()
         }
         // a finger is less steady than a mouse
         const isTap = event => moved <= (event.pointerType === "touch" ? 10 : 5)
@@ -434,6 +477,8 @@ export class World {
             // two fingers are no tap, not even when the first one goes
             moved = pointers.size > 1 ? Infinity : 0
             pinch = pointers.size === 2 ? span() : 0
+            twist = pinch && slant()
+            grasp(event)
         })
         on(this.canvas, "pointermove", event => {
             const from = pointers.get(event.pointerId)
@@ -444,17 +489,24 @@ export class World {
             const dx = event.clientX - from.x,
                 dy = event.clientY - from.y
             moved += Math.hypot(dx, dy)
+            const pans = isPan(event)
             pointers.set(event.pointerId, {x: event.clientX, y: event.clientY})
             if (pointers.size === 2) {
-                const wide = span()
-                if (pinch) this.handle(0, pinch / wide)
+                const wide = span(),
+                    way = slant()
+                if (pans) hold()
+                // the ground goes round as the fingers do
+                if (pinch) this.handle(pans ? Math.atan2(Math.sin(way - twist), Math.cos(way - twist)) : 0, pinch / wide)
                 pinch = wide
+                twist = way
             } else if (pointers.size === 1 && !isTap(event)) {
-                this.handle(-dx * 0.006, Math.exp(dy * 0.004))
+                if (pans) hold()
+                else this.handle(-dx * 0.006, Math.exp(dy * 0.004))
             }
         })
         const end = event => {
             if (!pointers.delete(event.pointerId)) return
+            grasp(event)
             if (event.type === "pointerup" && isTap(event))
                 this.select(event.clientX, event.clientY, event.pointerType !== "touch")
         }

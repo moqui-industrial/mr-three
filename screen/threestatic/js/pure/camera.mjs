@@ -67,6 +67,40 @@ export function cameraOf({target, distance, yaw, curve}) {
     }
 }
 
+/** Where the ground ends for a hand that has hold of it, from the camera on, as a part of the view's distance: what is farther, and the sky, is
+ *  held as if it were there, or a finger near the horizon would pull the town from under itself. */
+const GRASP = 2
+/** The ground under a point of the picture, [x, z] in metres from what the view is about. `at`: how far right of the picture's middle and over
+ *  it the point is, as parts of how far ahead it is. */
+export function groundAt([right, over], {distance, yaw, curve}) {
+    const {position, look} = cameraOf({target: [0, 0, 0], distance, yaw, curve}),
+        way = look.map((value, axis) => value - position[axis]),
+        long = Math.hypot(...way),
+        [fx, fy, fz] = way.map(value => value / long),
+        flat = Math.hypot(fx, fz),
+        dx = fx - (right * fz + over * fx * fy) / flat,
+        dy = fy + over * flat,
+        dz = fz + (right * fx - over * fz * fy) / flat,
+        most = GRASP * distance,
+        far = Math.hypot(dx, dz) || 1,
+        part = (dy < 0 ? Math.min(most, (far * position[1]) / -dy) : most) / far
+    return [position[0] + dx * part, position[2] + dz * part]
+}
+
+/** How far a view may be moved from the person, in metres and in parts of its distance: about to where they leave the picture. */
+const TETHER = [8, 0.8]
+/** A view moved away from `target` by [x, z], as far as it may be: near enough to the person, and to nothing beyond the space's `extent`. */
+export function tethered(away, target, distance, extent) {
+    const long = Math.hypot(...away),
+        most = TETHER[0] + TETHER[1] * distance,
+        held = long > most ? away.map(value => (value / long) * most) : away
+    if (!extent) return held
+    return held.map((value, axis) => {
+        const from = target[axis * 2]
+        return Math.min(Math.max(extent.max[axis], from), Math.max(Math.min(extent.min[axis], from), from + value)) - from
+    })
+}
+
 /** Whether something stands in the way between two points. A box one of them is in is in the way too, unless it is the person's own. */
 export function crosses(from, to, {min, max}, margin = 0) {
     let enter = 0,
@@ -309,6 +343,14 @@ export class Rig {
         // how steeply it looks down here, and where the person is when it does not look at them
         this.curve = CURVE
         this.person = null
+        // how far a hand moved the view from the one it follows, on the ground, and what it looks at with that; the ground the hand has hold of,
+        // {on, at}; and the way back. extent: the edges of the ground it may be moved over
+        this.away = [0, 0]
+        this.aimed = [0, 0, 0]
+        this.held = null
+        this.back = null
+        this.extent = null
+        this.view = {distance: 24, yaw: 0, curve: CURVE}
         this.isCut = true
         // turned and zoomed by a hand on it, which it follows at once, or by a step, which it takes its time for
         this.byHand = false
@@ -323,24 +365,67 @@ export class Rig {
         this.blocks = blocks
         this.nearAt = null
     }
+    /** A hand has hold of the ground at a point of the picture (groundAt); null as it lets go. What it took first stays under it. */
+    hold(at) {
+        if (!at) this.held = null
+        else if (this.held) this.held.at = at
+        else {
+            const [x, z] = groundAt(at, this.view)
+            this.held = {on: [this.aimed[0] + x, this.aimed[2] + z], at}
+            this.back = null
+        }
+    }
+    /** Back to the one it follows, once no hand holds it. */
+    comeBack() {
+        if (!this.held && !this.back && this.isAway) this.back = {from: this.away, glide: new Glide(1)}
+    }
+    /** Nothing of it is moved any more. */
+    settle() {
+        Object.assign(this, {away: [0, 0], held: null, back: null})
+    }
+    get isAway() {
+        return !!(this.held || this.away[0] || this.away[1])
+    }
+    /** What it looks at by now: the one it follows, or as far from them as it was moved. Where the camera has to rise over a roof meanwhile, what
+     *  is held slips under the hand. */
+    slide(seconds, isCut) {
+        const {held, back, view, extent} = this,
+            {target} = this.now
+        if (back) {
+            // to two centimetres
+            const left = isCut ? 0 : back.glide.step(0, 0.45, seconds, {near: 0.02 / Math.hypot(...back.from)})
+            this.away = back.from.map(value => value * left)
+            if (!left) this.back = null
+        } else if (this.isAway) {
+            const under = held && groundAt(held.at, view)
+            if (held) this.away = held.on.map((value, axis) => value - under[axis] - target[axis * 2])
+            // nearer by the wheel or a button it may be moved less far
+            this.away = tethered(this.away, target, view.distance, extent)
+        }
+        return [target[0] + this.away[0], target[1], target[2] + this.away[1]]
+    }
     /** One step nearer to where it should be; true while it is not there. calm: the one it follows stands at a door. */
     step(seconds, {calm = false} = {}) {
         const {goal, now, isCut, byHand, glides} = this
         this.isCut = false
-        const from = now.target
-        now.target = from.map((value, at) => {
+        const from = this.aimed
+        now.target = now.target.map((value, at) => {
             const next = isCut ? goal.target[at] : ease(value, goal.target[at], 0.09, seconds)
             return Math.abs(next - goal.target[at]) < 0.004 ? goal.target[at] : next
         })
         const glide = (name, end, time, more) => (isCut ? glides[name].set(end) : glides[name].step(end, time, seconds, more))
         now.distance = glide("distance", goal.distance, byHand ? 0.1 : 0.3, {near: 0.01})
         now.yaw = glide("yaw", goal.yaw, byHand ? 0.08 : 0.42, {most: byHand ? Infinity : 2.4 / (1 + this.lag), near: 0.0005})
-        const near = this.around()
         const {curve, person} = this
-        // a room is looked into from above, and nothing there is high enough to come nearer for
-        this.part = person ? 1 : partOf({...now, curve}, near, {kept: isCut ? 1 : this.part, calm})
+        // a room is looked into from above, and nothing there is high enough to come nearer for. A view that was moved away from the person
+        // stays as near as it was, or what the hand holds would slip
+        if (person) this.part = 1
+        else if (!this.isAway) this.part = partOf({...now, curve}, this.around(now.target), {kept: isCut ? 1 : this.part, calm})
         const parted = glide("parted", this.part, 0.5)
-        const {position, look} = cameraOf({...now, curve, distance: partly(now.distance, parted)})
+        this.view = {distance: partly(now.distance, parted), yaw: now.yaw, curve}
+        const aimed = (this.aimed = this.slide(seconds, isCut)),
+            near = this.around(aimed)
+        const {position, look} = cameraOf({...this.view, target: aimed})
         const climbAt = ([x, y, z]) => Math.max(0, heightOver(x, z, near) - y),
             climb = climbAt(position)
         // it begins to rise before it comes to a wall: where it is going to in the next moment, and on its way round
@@ -349,7 +434,7 @@ export class Rig {
             : Math.max(
                   climb,
                   ...[0.25, 0.5, 0.75, 1].map(part => {
-                      const target = now.target.map((value, at) => value + ((value - from[at]) / seconds) * part * 0.7),
+                      const target = aimed.map((value, at) => value + ((value - from[at]) / seconds) * part * 0.7),
                           view = {
                               target,
                               curve,
@@ -369,6 +454,7 @@ export class Rig {
         this.look = look
         this.faded = this.fades(near)
         return (
+            !!this.back ||
             glides.climb.value !== ahead ||
             parted !== this.part ||
             now.distance !== goal.distance ||
@@ -377,8 +463,8 @@ export class Rig {
         )
     }
     /** The blocks the camera can come to from where it is, looked up when it has gone some way. */
-    around() {
-        const {target, distance} = this.now,
+    around(target) {
+        const {distance} = this.now,
             last = this.nearAt,
             reach = distance + 12
         if (
@@ -396,6 +482,8 @@ export class Rig {
     }
     /** What hides the one it follows, by its ids. One that is faded stays so until it is well out of the way. */
     fades(blocks) {
+        // whom the view was moved away from by half its distance is hardly in it, and hidden by nothing
+        if (!this.person && Math.hypot(...this.away) > this.now.distance / 2) return []
         const target = this.person || this.now.target,
             named = blocks.filter(({id}) => id),
             hiding = (some, margin = 0) => [

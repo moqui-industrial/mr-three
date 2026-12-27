@@ -213,6 +213,102 @@ feature("on a round of all doors nobody is in a wall, and the camera is in none,
     }
 })
 
+feature(
+    "a hand that has hold of the ground moves the view over it, no farther than the person is found again, and it comes back to them",
+    {
+        when() {
+            return page.evaluate(() => {
+                const {Rig, cameraOf, groundAt} = camera,
+                    faults = new Set(),
+                    apart = (a, b) => Math.hypot(...a.map((value, axis) => value - b[axis]))
+                // seen from the camera a point of the ground is where the hand is: how far right of the middle and over it
+                const seenAt = ([x, z], view) => {
+                    const {position, look} = cameraOf({target: [0, 0, 0], ...view}),
+                        unit = way => way.map(value => value / Math.hypot(...way)),
+                        dot = (a, b) => a.reduce((sum, value, axis) => sum + value * b[axis], 0),
+                        ahead = unit(look.map((value, axis) => value - position[axis])),
+                        right = unit([-ahead[2], 0, ahead[0]]),
+                        over = [right[1] * ahead[2] - right[2] * ahead[1], right[2] * ahead[0] - right[0] * ahead[2], right[0] * ahead[1] - right[1] * ahead[0]], // prettier-ignore
+                        way = [x, 0, z].map((value, axis) => value - position[axis])
+                    return [right, over].map(side => dot(way, side) / dot(way, ahead))
+                }
+                for (const view of [
+                    {distance: 12, yaw: -0.1},
+                    {distance: 45, yaw: 2},
+                    {distance: 110, yaw: 4}
+                ])
+                    for (const at of [[0, -0.3], [-0.4, -0.1], [0.5, -0.45]]) // prettier-ignore
+                        if (apart(seenAt(groundAt(at, view), view), at) > 1e-9) faults.add(`${view.distance} m, ${at}`)
+                // the sky is held as the ground at the end of it
+                const {position} = cameraOf({target: [0, 0, 0], distance: 12, yaw: 0}),
+                    sky = [0.4, 0.6].map(over => apart(groundAt([0, over], {distance: 12, yaw: 0}), [position[0], position[2]]))
+
+                const rig = new Rig(),
+                blocks = town.houses.filter(({gate}) => !gate).map(({id, box: {min, max}}) => ({id, min: [min[0], 0, min[1]], max: [max[0], 8.5, max[1]]})) // prettier-ignore
+                rig.setBlocks(blocks)
+                rig.extent = town.extent
+                Object.assign(rig.goal, {target: [0, 0, 12], distance: 12, yaw: 0})
+                rig.step(0)
+                const under = at => groundAt(at, rig.view).map((value, axis) => value + rig.aimed[axis * 2])
+                // across the roofs and back, nearer and round: what is held stays under the hand, and the camera is in no house
+                const from = [0.2, -0.25],
+                    held = under(from)
+                let slips = 0
+                rig.byHand = true
+                rig.hold(from)
+                for (let at = 0; at <= 120; at++) {
+                    const part = Math.sin((at / 120) * Math.PI * 2),
+                        to = [from[0] + part * 0.45, from[1] + part * 0.1]
+                    if (at === 60) Object.assign(rig.goal, {distance: 20, yaw: 0.6})
+                    rig.hold(to)
+                    rig.step(1 / 60)
+                    slips = Math.max(slips, apart(under(to), held))
+                    const [x, y, z] = rig.position
+                    if (blocks.some(({min, max}) => x > min[0] && x < max[0] && y < max[1] && z > min[2] && z < max[2])) faults.add("the camera is in a house") // prettier-ignore
+                }
+                // let go it stays; pulled on and on it goes to where the person is hardly seen, and not out of the town
+                rig.hold(null)
+                const stays = rig.away.join()
+                rig.step(1 / 60)
+                const pull = at => {
+                    for (let time = 0; time < 9; time++) {
+                        rig.hold([0, 0])
+                        rig.hold(at)
+                        rig.step(1 / 60)
+                        rig.hold(null)
+                    }
+                    return Math.hypot(...rig.away)
+                }
+                const kept = [stays === rig.away.join(), pull([0.9, 0]).toFixed(1), rig.faded.length]
+                Object.assign(rig.goal, {distance: 100, yaw: 0})
+                for (let at = 0; at < 60; at++) rig.step(1 / 60)
+                pull([-0.9, 0])
+                kept.push(Math.round(rig.aimed[0] - town.extent.max[0]))
+                // and back, gently: how long, and the most of it at once
+                const whole = Math.hypot(...rig.away)
+                let [seconds, most] = [0, 0]
+                for (rig.comeBack(); rig.isAway && seconds < 5; seconds += 1 / 60) {
+                    const last = rig.away
+                    rig.step(1 / 60)
+                    most = Math.max(most, apart(last, rig.away) / whole)
+                }
+                return {faults: [...faults], sky, slips, kept, seconds, most, back: apart(rig.aimed, rig.now.target)}
+            })
+        },
+        then({faults, sky, slips, kept, seconds, most, back}) {
+            assert.deepEqual(faults, [])
+            assert.deepEqual(sky.map(far => far.toFixed(3)), ["24.000", "24.000"]) // prettier-ignore
+            slips < 0.001
+            // 8 m and 0.8 of the 20 m the camera is away
+            assert.deepEqual(kept, [true, "24.0", 0, 0])
+            seconds > 0.5
+            seconds < 3
+            most < 0.04
+            back == 0
+        }
+    }
+)
+
 feature("a far way is cut short, a still world has nobody walk, and a hand steers along a wall and not into it", {
     when() {
         return page.evaluate(() => {

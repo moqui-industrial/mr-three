@@ -89,6 +89,7 @@ export class Inside {
         this.space = {
             id: this.house,
             town: room,
+            extent: room.extent,
             grid: roomGrid(room, {closed}),
             entry: {at: entry.at, heading: TURN[entry.face] ?? Math.PI},
             stage,

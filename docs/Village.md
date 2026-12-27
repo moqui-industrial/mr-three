@@ -259,4 +259,6 @@ over it. All paths below are under `screen/threestatic/`.
 - The canvas is hidden from a screen reader. Whatever the picture says has to be on the page in words too.
 
 `/qapps/village/Town?measure=1` shows how fast the town is drawn, and puts up to 50 people on the streets, to check a
-machine.
+machine. The scenery does not rest there. On a phone it also offers another way to look around, to compare with the usual one: *One
+finger: pans* moves the view over the ground, which stays under the finger, and two fingers zoom and turn it as on a map; the view stays
+near the person and comes back to them as they walk. *Stick: hidden* leaves walking to a tap. Neither is kept.

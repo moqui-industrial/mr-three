@@ -167,6 +167,9 @@ body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-event
 .m-three-stale { left:44px; bottom:12px; display:flex; align-items:center; gap:6px; max-width:22rem; padding:3px 6px 3px 10px; font-size:.84rem; }
 .m-three-numbers { left:12px; top:64px; padding:8px 10px; font-size:.78rem; font-variant-numeric:tabular-nums; }
 .m-three-numbers dl { display:grid; grid-template-columns:auto auto; gap:0 10px; margin:0 0 6px; }
+.m-three-numbers p { margin:6px 0 0; } .m-three-numbers button[aria-pressed=true] { font-weight:700; text-decoration:underline; }
+.m-three-numbers summary { cursor:pointer; } .m-three-numbers summary::before { content:"+"; margin-right:6px; } .m-three-numbers [open] > summary::before { content:"\2212"; }
+.is-touch .m-three-numbers button { min-width:44px; min-height:44px; padding:6px 10px; } .is-touch .m-three-numbers summary { padding:12px 0; }
 .m-three-numbers dt { font-weight:600; } .m-three-numbers dd { margin:0; text-align:right; }
 
 /* a window too narrow for them beside the buttons has what can be done, and a card, above those */

@@ -111,6 +111,7 @@ class Village {
             id: town.space,
             kept: true,
             town,
+            extent: town.extent,
             grid: walkGrid(town, {trees: (this.trees = placeTrees(town))}),
             entry,
             stage: null,

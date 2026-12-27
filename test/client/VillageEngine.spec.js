@@ -223,6 +223,47 @@ feature("the world is drawn while something moves, and does what a pointer and t
             for (let turn = 0; turn < 40; turn++)
                 world.canvas.dispatchEvent(new WheelEvent("wheel", {deltaY: -60, cancelable: true}))
             const near = goal.distance
+            // one finger turns the view. Where it is tried that it pans, the ground it is on stays under it, and under the middle of two,
+            // which turn it as they turn; and whoever then walks is looked at again
+            const touch = (type, x, y, pointerId = 1) => fire(type, x, y, {pointerType: "touch", pointerId}),
+                under = (x, y) => {
+                    const {origin, direction} = world.ray(x, y),
+                        far = origin.y / -direction.y
+                    return [origin.x + direction.x * far, origin.z + direction.z * far]
+                },
+                slip = (...ways) => Math.hypot(...[0, 1].map(axis => ways[0][axis] - ways[1][axis]))
+            const pull = () => {
+                world.look({yaw: 0, distance: 30}, true)
+                run(5)
+                touch("pointerdown", 200, 200)
+                touch("pointermove", 215, 200)
+                const from = under(215, 200)
+                touch("pointermove", 290, 240)
+                run(300)
+                return [+goal.yaw.toFixed(2), +goal.distance.toFixed(1), slip(from, under(290, 240)) < 0.01]
+            }
+            const fingers = [pull()]
+            touch("pointerup", 290, 240)
+            world.setPans(true)
+            fingers.push(pull())
+            touch("pointerdown", 290, 140, 2)
+            const middle = under(290, 190)
+            // a quarter turn as the clock goes, and twice as far apart
+            touch("pointermove", 390, 240, 2)
+            touch("pointermove", 190, 240)
+            run(400)
+            fingers.push([+goal.yaw.toFixed(2), +goal.distance.toFixed(1), slip(middle, under(290, 240)) < 0.01])
+            touch("pointerup", 390, 240, 2)
+            touch("pointerup", 190, 240)
+            const away = Math.hypot(...world.rig.away)
+            world.followed.at = [0, -1]
+            world.wake()
+            run(2)
+            fingers.push([away > 2, Math.hypot(...world.rig.away) / away > 0.98, told.splice(0).length])
+            run(300)
+            fingers.push(world.rig.aimed.map(Math.round).join())
+            world.followed.at = [0, 0]
+            world.setPans(false)
             // the drawing goes and comes back
             world.canvas.dispatchEvent(new Event("webglcontextlost", {cancelable: true}))
             run(5)
@@ -275,7 +316,7 @@ feature("the world is drawn while something moves, and does what a pointer and t
             const canvases = document.querySelectorAll("canvas").length
             world.dispose()
             return {
-                ...{house, tower, gate, ground, faded, drag, pinch, near, lose, tap, steered, code, jumps: jumps.length},
+                ...{house, tower, gate, ground, faded, drag, pinch, near, fingers, lose, tap, steered, code, jumps: jumps.length},
                 canvases: [canvases, document.querySelectorAll("canvas").length]
             }
         })
@@ -308,7 +349,7 @@ feature("the world is drawn while something moves, and does what a pointer and t
         assert.deepEqual(wakes, [true, false, true, true, true])
         walks.frames > 140
         measured == 200
-        const {house, tower, gate, ground, faded, drag, pinch, near, lose, tap, steered, code, jumps, canvases} = input
+        const {house, tower, gate, ground, faded, drag, pinch, near, fingers, lose, tap, steered, code, jumps, canvases} = input
         house == "house"
         tower == "gate"
         gate == "8,-14"
@@ -319,6 +360,8 @@ feature("the world is drawn while something moves, and does what a pointer and t
         pinch.distance == 15
         pinch.told == 0
         near == 6
+        const quarter = +(Math.PI / 2).toFixed(2)
+        assert.deepEqual(fingers, [[-0.54, 35.2, false], [0, 30, true], [quarter, 15, true], [true, true, 0], "0,0,-1"])
         assert.deepEqual(lose, {lost: 0, back: true, told: "lost true,lost false"})
         assert.deepEqual(tap, ["0,-1", 1, true, "0,-1;stop"])
         assert.deepEqual(steered, ["0,-1", "0.71,-0.71", "0.89,-0.45 run", "stop"])
