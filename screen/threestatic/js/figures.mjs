@@ -95,6 +95,7 @@ export class Figure {
             this.actions = Object.fromEntries(clips.filter(({name}) => STANDS.includes(name)).map(actionOf))
             this.arms = Object.fromEntries(clips.filter(({name}) => name.startsWith("arm-")).map(actionOf))
             this.bones = {}
+            this.object = object
             object.traverse(part => {
                 if (part.isBone) this.bones[plainOf(part.name)] = part
             })
@@ -104,7 +105,17 @@ export class Figure {
             mesh.castShadow = mesh.receiveShadow = true
             this.group.add(mesh)
         }
+        // how much there is to draw of them
+        this.triangles = 0
+        this.group.traverse(({geometry}) => geometry && (this.triangles += geometry.index.count / 3))
         this.show([0, 0], Math.PI, 0, 0)
+    }
+    /** Nobody sees them again. What the card has of their bones is each figure's own; the geometry is kept for who looks the same. */
+    dispose() {
+        if (!this.mixer) return
+        this.mixer.stopAllAction()
+        this.mixer.uncacheRoot(this.object)
+        this.object.traverse(part => part.isSkinnedMesh && part.skeleton.dispose())
     }
     /** Begin to do something of DOES, or go on with it when it began so many seconds ago; "" for nothing. */
     does(what, since = 0) {

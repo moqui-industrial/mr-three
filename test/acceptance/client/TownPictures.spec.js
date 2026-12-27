@@ -5,6 +5,7 @@
 // --param views=gate,square takes some of them, --param size=375x812 another size, --param light=dark one light, --param level=low
 // another level, --param all=true the page over the town too, --param paths=full the paths of the business (procurement,improvement for two),
 // --param people=50 as many made-up people in the streets, who then walk, and with --param gathered=true all of them about the person,
+//   (the most a view has: --param people=50 --param street=holiday --param paths=full, also gathered, when what is drawn in the streets changes),
 // --param gray=true all of it without color: what then looks alike differs by color alone, and needs a shape, a line or a lightness of its own.
 // The pictures in plan/ are three of these by day, as JPEG (sips -s format jpeg -s formatOptions 80 <png> --out <jpg>), and are taken again
 // when the town has changed, each with an --out of its own, as the first two are both saved as town-gate-day.png:

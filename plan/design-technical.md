@@ -792,7 +792,10 @@ with P7; today a person walks alone.
   member about five snapshots of the room a second: a compact array per figure (id, x, z, heading, animation). Browsers
   interpolate between snapshots.
 - **Limits.** 50 figures shown per space, the nearest first, with a count of the rest; the same number as the media
-  server's legs per room. Far ones are the distant figure of [§15](#15-assets).
+  server's legs per room. Far ones are the crowd of [§15](#15-assets).
+- **Not there yet.** A sign that somebody has the same screen open: a member's frames say where they stand and nothing of what they read, so
+  the offer to who walks with somebody is of the door or the station they stand at. To sit down on a bench: a figure that is told to sit is drawn so,
+  and the walker has no such state.
 - **Status.** Away, do not disturb and in-a-call show on the figure, from the `userStatus` pushes that chat already
   sends; one whose status is invisible is not shown.
 - **Cluster.** Nodes exchange a room's snapshots only when both have people in it, on a cluster topic of the family. On
@@ -916,7 +919,8 @@ since it has both a screen wall and a board wall; the other three come with P9.
   (stalls, a fence, a fountain, a well, most of them Kenney's), which no scene uses yet. Figures are cloned with their
   skeleton. A look is a body, a coat, skin, hair, a hat and a cloak
   (`kits/figures.json`): the palette columns of the body are rewritten, and hats and cloaks are built in code. The nearest
-  few others are such figures; the rest are one crowd of instanced parts (`js/crowd.mjs`), whatever their number.
+  few others are such figures, as many as the place leaves calls and triangles for; the rest are one crowd in one mesh, written anew for each
+  picture (`js/crowd.mjs`), with a third of the triangles for who is over 22 m away. More bodies wait for their files.
 - **Limits**, checked by the pipeline and by specs: 2,500 triangles for a house, 4,000 for a landmark, 6,000 for a near
   figure, 1,500 for a distant one, 500 for a prop unless its entry says why, one material, and 4 MB for all kits, which
   are committed.

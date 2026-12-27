@@ -56,7 +56,7 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                     decorations,
                     {LOOKS},
                     {THREE},
-                    {PeopleStage},
+                    {LIMITS, PeopleStage},
                     {DemoPresence},
                     {People},
                     {waysOf},
@@ -107,7 +107,7 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                     presence.stop()
                     crowd = PeopleStage.make(world, make)
                     // the nearest to the camera have a body, so it has to stand first
-                    world.persons = () => crowd.update(presence, performance.now(), level, {people: known})
+                    world.persons = () => crowd.update(presence, performance.now(), level, {people: known, limits: LIMITS.room, person: {at, heading: 0, isStanding: true}}) // prettier-ignore
                 }
                 const settle = async () => {
                     for (let frame = 0; frame < 3; frame++) {
@@ -211,7 +211,7 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                     return {cost: {}, faults: [], looks: ["plans"]}
                 }
                 /** The people: in what they can do, near by in the back row and from afar before it; then their looks, and what somebody leaves in a place. */
-                window.lineUpPeople = async ({dark}) => {
+                window.lineUpPeople = async ({dark, isPlain}) => {
                     const DOING = [[], [1.2], [5], [0, 3], [0, 0, "wave"], [0, 0, "nod"], [0, 0, "shrug"], [0, 0, "point"], [0, 0, "knock"], [1.2, 0, "wave"]], // prettier-ignore
                         group = new THREE.Group(),
                         crowd = new Crowd(world),
@@ -241,14 +241,11 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                         figure.show([x, 4.4], at % 3 ? 0.3 : 2.6, 0, 0)
                         group.add(figure.group)
                     }
-                    far.push({x: 15.4, z: 4.4, heading: 0, isVeiled: true})
-                    Object.keys(figures.SIGNS).forEach((what, at) => {
-                        const mesh = new THREE.Mesh(material.geometryOf(figures.SIGNS[what]()), world.material)
-                        mesh.position.set(at * 1.7, 0, 6.6)
-                        group.add(mesh)
-                    })
                     group.add(crowd.group)
-                    crowd.show(far)
+                    // in front the shapes beside them, and somebody in the rings of the one whose card is open
+                    const shapes = Object.keys(figures.SHAPES).map((what, at) => ({what, x: at * 1.7, z: 6.6, heading: 0.4}))
+                    far.push({x: shapes.find(({what}) => what === "chosen").x, z: 6.6, heading: 0.4, look: lookAt(40)})
+                    const show = () => crowd.show(far, shapes)
                     const floor = new THREE.Mesh(
                         new THREE.PlaneGeometry(80, 80),
                         new THREE.MeshLambertMaterial({color: "#B99C78"})
@@ -267,6 +264,11 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                     })
                     world.setDark(dark)
                     world.look({distance: 13, yaw: 0}, true)
+                    await settle()
+                    // as near as the camera is, or as from afar
+                    show()
+                    if (isPlain) for (const one of far) if (!one.isVeiled) crowd.throng.person({...one, z: one.z + 1.1}, true)
+                    if (isPlain) crowd.mesh.geometry.setDrawRange(0, crowd.throng.count)
                     return {cost: await settle(), faults: [], looks: ["people"]}
                 }
                 /** Ten looks in every state, side by side on a plain floor: the looks from left to right, the states from the back to the front. */
@@ -353,7 +355,7 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                     name === "plans"
                         ? page.evaluate(what => plans(what), {dark})
                         : name === "people"
-                          ? page.evaluate(what => lineUpPeople(what), {dark})
+                          ? page.evaluate(what => lineUpPeople(what), {dark, isPlain: !!params.plain})
                           : name.startsWith("looks")
                             ? page.evaluate(what => lineUp(what), {part: +name.split("-")[1] || 1, kind: params.kind, dark})
                             : page.evaluate(({name, how}) => enter(name, how), {
@@ -382,8 +384,7 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                 `${view}: ${calls} calls, ${triangles} triangles, ${geometries} geometries${looks ? ": " + looks.join(", ") : ""}`
             )
             if (!looks)
-                // the others in it may take as many calls more as a view of the town has
-                assert.ok(calls > 10 && calls <= (params.people ? 150 : 120) && triangles <= 150000, `${view}: ${calls} calls, ${triangles} triangles`) // prettier-ignore
+                assert.ok(calls > 10 && calls <= 120 && triangles <= 150000, `${view}: ${calls} calls, ${triangles} triangles`) // prettier-ignore
         }
     }
 })

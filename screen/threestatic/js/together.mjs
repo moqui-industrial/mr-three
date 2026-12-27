@@ -15,8 +15,8 @@
 // drawn (people-stage.mjs), says what the person does to them, and walks with one of them. The page reads it as it is told "people", and
 // has their names, the menu at each and the list of them (people-page.mjs). What is known of a person is what the server says of them.
 import {figureMaker} from "./figures.mjs"
-import {People, nameOf, offersFor, saidOf} from "./pure/people.mjs"
-import {PeopleStage} from "./people-stage.mjs"
+import {Hearsay, People, nameOf, offersFor, saidOf} from "./pure/people.mjs"
+import {LIMITS, PeopleStage} from "./people-stage.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 /** Milliseconds between two looks at where the one is that is walked with, and how near is near enough, in metres. */
@@ -32,6 +32,11 @@ const DRIFT = 700
 const EARSHOT = 14
 /** How far before the person a thing is that they point at by the keyboard, in metres. */
 const AHEAD = 5
+/** How far from the end of a counter its flag stands, in metres. */
+const ATEND = 0.22
+/** Where the one they walked with went in is offered for so many milliseconds, and while the person is so near that door, in metres. */
+const OFFERED = 15000,
+    NEARBY = 9
 
 export class Together {
     constructor(village) {
@@ -41,9 +46,12 @@ export class Together {
         this.stage = null
         // the one whose card is open, the one under the pointer, the one walked with, and whether the next place that is chosen is pointed at
         Object.assign(this, {chosen: "", over: "", followed: "", isPointing: false})
-        // what the page says next, and what it offers of the one that is walked with
-        this.said = ""
-        this.note = ""
+        // what the page says next, {text, how: "first" before what is said of the place or "aside" where nothing else is said, isTheirs: another
+        // did it}, and what of it is also written, {text, isMine: it is meant for the person}
+        this.said = null
+        this.note = null
+        this.hearsay = new Hearsay()
+        // what is offered of the one that is walked with: {title, run}, and `until` and `at` of what is over by itself
         this.offer = null
         this.heardAt = 0
         this.actor = {isOther: true, update: (seconds, {lively}) => this.update(lively)}
@@ -66,6 +74,7 @@ export class Together {
         this.leave()
         this.people.clear()
         this.presence = presence
+        Object.assign(this, {chosen: "", offer: null})
         if (this.stage) this.stage.isStale = true
         this.off = presence ? presence.on(frame => this.hear(frame)) : null
         this.village.world.wake()
@@ -86,9 +95,14 @@ export class Together {
             this.wearOwn()
             village.where(true)
         }
-        if (this.chosen && !people.roster.has(this.chosen)) this.choose("")
+        const {chosen, followed} = this
         if (what === "said") this.tellOf(frame)
-        if (this.followed && !people.roster.has(this.followed)) this.lost()
+        if (chosen && !people.roster.has(chosen)) {
+            this.choose("")
+            // who is walked with is told of below, and whoever left the place themselves knows
+            if (chosen !== followed && people.place) this.tellGone(this.chosenName)
+        }
+        if (followed && !people.roster.has(followed)) this.lost()
         village.tell("people")
     }
     /** The next picture: at once, and in a world that is still once in a while. */
@@ -116,6 +130,7 @@ export class Together {
         if (walker.figure && key === this.worn) return
         this.worn = key
         if (walker.figure) world.scene.remove(walker.figure.group)
+        if (walker.figure) walker.figure.dispose()
         walker.figure = make(look)
         walker.show(0)
         world.scene.add(walker.figure.group)
@@ -128,8 +143,15 @@ export class Together {
         if (!stage || world.held) return false
         const now = performance.now(),
             isActing = people.pass(now),
-            moving = stage.update(presence, now, world.level, {people, lively})
+            moving = stage.update(presence, now, world.level, {
+                ...{people, lively, chosen: this.chosen},
+                limits: village.inside ? LIMITS.room : LIMITS.street,
+                person: {at: walker.at, heading: walker.heading, isStanding: !walker.moving},
+                isFree: (spot, from) => this.isFree(spot, from),
+                spotOf: sign => this.spotOf(sign)
+            })
         if (this.followed) this.keepUp(now)
+        this.endOffer(now)
         const own = !!walker.figure && !!walker.figure.doing
         if (world.still && isActing) this.wake()
         return (
@@ -138,6 +160,29 @@ export class Together {
                 (own || isActing || now - this.heardAt < DRIFT) &&
                 (own || people.seen.size > 0 || people.veiled.size > 0))
         )
+    }
+
+    /** Whether one who is told to be at `from` can be drawn at another spot: on free ground of the same zone, with nothing between. */
+    isFree(spot, from) {
+        const {inside, space} = this.village,
+            {grid} = space,
+            middle = [(spot[0] + from[0]) / 2, (spot[1] + from[1]) / 2]
+        if (![spot, middle].every(at => grid.isFree(...grid.cellOf(at)))) return false
+        return !inside || inside.zoneAt(inside.room, spot) === inside.zoneAt(inside.room, from)
+    }
+    /** Where what somebody did is seen, {x, y, z}: the flag of a counter's bell on the counter's own top, at the end of it; else undefined. */
+    spotOf({what, at}) {
+        const {inside, space} = this.village,
+            station = what === "bell" && inside && inside.room.stations.find(one => Math.hypot(one.at[0] - at[0], one.at[one.at.length - 1] - at[1]) < 0.5), // prettier-ignore
+            {box} = (station && space.stage.stations.find(({id}) => id === station.id)) || {}
+        if (!box) return undefined
+        const {min, max} = box,
+            isWide = max.x - min.x >= max.z - min.z
+        return {
+            x: isWide ? max.x - ATEND : (min.x + max.x) / 2,
+            y: Math.min(station.high, max.y),
+            z: isWide ? (min.z + max.z) / 2 : max.z - ATEND
+        }
     }
 
     // ---- what the person does ----
@@ -233,6 +278,9 @@ export class Together {
         const next = id && this.people.roster.has(id) ? id : ""
         if (next === this.chosen) return
         this.chosen = next
+        if (next) this.chosenName = this.nameOf(next)
+        this.village.world.wake()
+        if (this.stage) this.stage.isStale = true
         if (next) this.village.look(null)
         this.village.tell("people")
     }
@@ -279,14 +327,31 @@ export class Together {
         if (isSaid) this.tell(t("You walk alone again"))
         this.village.tell("people")
     }
-    /** The one they walked with is no longer there: what is behind the door they went to is offered, and not gone into. */
+    tellGone(name) {
+        this.tell(t("{name} is not here any more", {name: name || t("Someone")}), {isTheirs: true, isMine: true})
+    }
+    /** The one they walked with is no longer there: what is behind the door they went to is offered for a while, and not gone into. */
     lost() {
         const {village, last} = this,
             house = !village.inside && last && this.houseAt(last)
         Object.assign(this, {followed: "", order: undefined, offer: null})
-        this.tell(t("{name} is not here any more", {name: last ? last.name : t("Someone")}), true)
-        if (house && house.room)
-            this.offer = {title: t("Go in: {place}", {place: house.title}), run: () => village.goIn(house.id)}
+        this.tellGone(last && last.name)
+        if (!house || !house.room) return
+        this.offer = {
+            ...{title: t("Go in: {place}", {place: house.title}), run: () => village.goIn(house.id)},
+            ...{until: performance.now() + OFFERED, at: [last.x, last.z]}
+        }
+        // where nothing moves there is no picture that would end it
+        clearTimeout(this.ending)
+        this.ending = setTimeout(() => this.endOffer(), OFFERED + 50)
+    }
+    /** An offer of that kind is over with its time, and as the person goes elsewhere. */
+    endOffer(now = performance.now()) {
+        const {offer} = this,
+            {at} = this.village.walker
+        if (!offer || !offer.until || (now < offer.until && Math.hypot(offer.at[0] - at[0], offer.at[1] - at[1]) < NEARBY)) return
+        this.offer = null
+        this.village.tell("people")
     }
     keepUp(now) {
         if (now - this.looked < LOOK) return
@@ -308,12 +373,12 @@ export class Together {
             village.world.wake()
         }
         this.order = walker.order
-        this.offerOf(place)
+        this.offerOf({...place, x: place.at[0], z: place.at[1]})
     }
     /** Where the one they walk with stands, the page of that place is offered: only what is open to the person themselves, and asked first. */
     offerOf(place) {
         const {village} = this,
-            offer = place.speed ? null : village.inside ? this.stationOffer(place) : this.houseOffer(place)
+            offer = place.pace > 0.1 ? null : village.inside ? this.stationOffer(place) : this.houseOffer(place)
         if ((offer && offer.key) === (this.offer && this.offer.key)) return
         this.offer = offer
         if (offer) this.tell(offer.title)
@@ -355,23 +420,28 @@ export class Together {
 
     // ---- what is said ----
 
-    /** The page says it, and writes it where the person did not do it themselves. */
-    tell(text, isTheirs = false) {
+    /** The page says it: what the person did at once, and of others as Hearsay has it. isTheirs: another did it, so it is written too. isMine: it is
+     *  for the person. */
+    tell(text, {isTheirs = false, isMine = false, how = "first"} = {}) {
         if (!text) return
-        this.said = text
-        if (isTheirs) this.note = text
+        this.said = {text, how, isTheirs}
+        if (isTheirs) this.note = {text, isMine}
         this.village.tell("said")
     }
     tellOf(act) {
+        const {people, village} = this
+        if (act.from === people.me) return
         // what somebody does at the other end of the town is theirs, unless it is for the person
         const place = act.from && this.placeOf(act.from),
-            [x, z] = this.village.walker.at
-        if (place && act.to !== this.people.me && Math.hypot(place.x - x, place.z - z) > EARSHOT) return
-        this.tell(
-            saidOf(act, this.people, t, at => this.placeNear(at)),
-            true
-        )
-        if (act.from !== this.people.me && (act.what === "bell" || act.what === "knock")) this.village.sounds.play(act.what === "bell" ? "bell" : "crate") // prettier-ignore
+            [x, z] = village.walker.at,
+            isMine = Hearsay.isMine(act, people.me)
+        if (place && !isMine && Math.hypot(place.x - x, place.z - z) > EARSHOT) return
+        const {what} = act,
+            text = saidOf(act, people, t, at => this.placeNear(at)),
+            how = text && this.hearsay.of(act, text, people.me, performance.now())
+        if (!how) return
+        if (what === "bell" || what === "knock") village.sounds.play(what === "bell" ? "bell" : "crate")
+        this.tell(text, {isTheirs: true, isMine, how})
     }
     /** The name of the place nearest to a spot, or "". */
     placeNear([x, z]) {
@@ -391,11 +461,12 @@ export class Together {
     }
     /** The person went through a door: the others there are other people. */
     changedSpace() {
-        Object.assign(this, {chosen: "", over: "", isPointing: false})
+        Object.assign(this, {chosen: "", over: "", isPointing: false, offer: null})
         if (this.presence && this.presence.changedSpace) this.presence.changedSpace()
     }
     stop() {
         clearTimeout(this.soon)
+        clearTimeout(this.ending)
         if (this.off) this.off()
         this.village.world.actors.delete(this.actor)
         if (this.stage) this.stage.dispose()

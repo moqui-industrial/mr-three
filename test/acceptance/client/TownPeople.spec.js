@@ -75,7 +75,7 @@ feature("the others are listed and met by the keyboard, one of them is walked wi
         shot("pointed")
         const pointed = ask(() => {
             const {others, walker} = moqui.three.village
-            return [others.isPointing, others.stage.signs.size > 0, walker.figure.doing]
+            return [others.isPointing, others.stage.signs.length > 0, walker.figure.doing]
         })
         // in a world that stands still they are set down where they are, and nobody walks
         const still = page.evaluate(async () => {

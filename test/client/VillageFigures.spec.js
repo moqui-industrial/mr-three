@@ -1,5 +1,6 @@
 // Who else is in the village, without a server and with nothing drawn: how somebody looks (js/pure/figures.mjs), who is known by what the
-// server says and what is said and offered of them, and where their names go in the window (js/pure/people.mjs). That they are drawn within the
+// server says and what is said and offered of them, where those in one spot stand and where their names go in the window (js/pure/people.mjs), and
+// the arrays of a crowd (js/pure/crowd.mjs). That they are drawn within the
 // limits is TownPictures' and RoomPictures', the page with them VillageRooms'.
 const AT = "/files/component/mr-three/screen/threestatic/"
 let page
@@ -68,7 +69,7 @@ feature(
                         // before a door, which is too wide to stand beside: not at all
                         item("door", 200, 110, 12),
                         item("hidden", 300, 200, 5, {isBefore: false}),
-                        item("edge", 395, 200, 8)
+                        item("edge", 379, 200, 8)
                     ],
                     taken = [door, {x: 0, y: 250, width: 400, height: 50}],
                     now = arrangePeople(items, size, {taken}),
@@ -78,7 +79,11 @@ feature(
                 // four in a row at the same spot, of whom two may have a name: the nearest, and the one that is asked for
                 const crowd = [1, 2, 3, 4].map(far => item("p" + far, 200, 200, far, {isAsked: far === 4})),
                     few = arrangePeople(crowd, size, {most: 2})
+                // moved from over its head a name would be nearer to the head of one who has none: it is left out
+                const shut = [{x: 160, y: 177, width: 80, height: 23}],
+                    beside = heads => arrangePeople([item("a", 200, 200, 5)], size, {taken: shut, heads}).a
                 const names = {
+                moved: [beside(undefined), beside([{id: "a", x: 200, y: 200}, {id: "b", x: 204, y: 176}])].map(spot => spot && [spot.x, spot.y]),
                 over: now.near.x,
                 shown: Object.keys(now).filter(id => now[id]),
                 clash: rooms.some((room, at) => [...taken, ...rooms.slice(at + 1)].some(other => meets(room, other))),
@@ -104,7 +109,7 @@ feature(
             })
         },
         then({
-            names: {over, shown, clash, inside, few, kept},
+            names: {over, shown, clash, inside, few, kept, moved},
             faults,
             first,
             chosen,
@@ -122,6 +127,7 @@ feature(
             inside
             assert.deepEqual(few, ["p1", "p4"])
             assert.deepEqual(kept, ["a"])
+            assert.deepEqual(moved, [[200, 172.5], null])
             assert.deepEqual(faults, [])
             assert.deepEqual(first, {body: "tunic", coat: "blue", skin: "tone1", hair: "dark", hat: "none", cloak: "none"})
             assert.deepEqual(chosen, {body: "coat", coat: "red", skin: "tone1", hair: "dark", hat: "none", cloak: "none"})
@@ -136,10 +142,10 @@ feature(
 )
 
 feature(
-    "nobody behind the glass is a person: no name, no look, nothing to choose; and who may not be written to or called is not offered so",
+    "nobody behind the glass is a person: no name, no look, nothing to choose; who may not be written to or called is not offered so; and who stands in another's spot is drawn beside them",
     {
         when() {
-            return page.evaluate(() => {
+            const seen = page.evaluate(() => {
                 const all = known(),
                     has = {hasChat: true, hasCall: true},
                     offers = person => people.offersFor(person, has).map(({what}) => what),
@@ -175,8 +181,21 @@ feature(
                 seen.gone = [all.count, all.veiled.size, all.place]
                 return seen
             })
+            return {seen, reckoned: page.evaluate(reckon, AT)}
         },
-        then(seen) {
+        then({seen, reckoned: {spots, bodies, heard, crowd}}) {
+            assert.deepEqual(spots, {apartBy: true, free: true, moved: "p0 p1 p10 p11 p2 p3 p4 p5 p6 p7 p8 p9", first: "b", again: true, full: {}}) // prettier-ignore
+            assert.deepEqual(bodies, ["2,1", "2,1", "5,2", "0,0", "0,0"])
+            assert.deepEqual(heard, [
+                "0 aside Ann waves",
+                "1 first Bo waves to you",
+                "4 aside Cy points at the mill",
+                "6 first Ed points at 6000",
+                "16 aside Di waves",
+                "17 first The bell rings",
+                "22 first Bo waves to you"
+            ])
+            assert.deepEqual(crowd, {cost: [true, true], reach: [true, true, true, true], ends: true, lit: true})
             assert.deepEqual(seen, {
                 people: [
                     ["a", "Ann Baker", {hat: "cap"}, "busy", "ANN"],
@@ -210,3 +229,66 @@ feature(
         }
     }
 )
+
+/** Those in one spot, how many have a body, what is told of others, and the arrays of a crowd. */
+async function reckon(at) {
+    const {apart, bodiesIn, Hearsay} = people,
+                    // a counter to the north of them, and a wall two metres to the east
+                    isFree = ([x, z]) => z > -0.3 && x < 2,
+                    spot = (id, x = 0, z = 0) => ({id, at: [x, z], heading: Math.PI}),
+                    all = [...Array.from({length: 12}, (_, at) => spot("p" + at)), spot("q", 0.9), spot("r", 1.5, 5)],
+                    aside = apart(all, {person: [0, 0], isFree}),
+                    drawn = [[0, 0], ...all.map(({id, at}) => aside[id] || at)],
+                    apartBy = Math.min(...drawn.flatMap(([x, z], at) => drawn.slice(at + 1).map(other => Math.hypot(x - other[0], z - other[1])))) // prettier-ignore
+    const spots = {
+        apartBy: apartBy >= 0.6,
+        free: drawn.every(isFree),
+        moved: Object.keys(aside).join(" "),
+        first: Object.keys(apart([spot("b"), spot("a")])).join(),
+        again: JSON.stringify(apart([...all].reverse(), {person: [0, 0], isFree})) === JSON.stringify(aside),
+        // no room at all
+        full: apart([spot("a"), spot("b")], {isFree: () => false})
+    }
+    const most = {bodies: 5, shadows: 2},
+                    bodies = [[3, 1e5], [100, 6000], [100, 1e5], [0, 1e5], [-4, -9]].map(([calls, triangles]) => Object.values(bodiesIn({calls, triangles}, most)).join()) // prettier-ignore
+    // what is told in half a minute, of somebody who waves to all every three seconds and of one who waves to the person as often
+    const told = new Hearsay(),
+        heard = []
+    for (let now = 0; now < 30000; now += 1000) {
+        const hear = (from, what, to, text) => {
+            const how = told.of({from, what, to}, text, "ME", now)
+            if (how) heard.push([now / 1000, how, text].join(" "))
+        }
+        if (now % 3000 === 0) hear("a", "wave", "", "Ann waves")
+        if (now % 3000 === 1000) hear("b", "wave", "ME", "Bo waves to you")
+        if (now === 4000) hear("c", "point", "", "Cy points at the mill")
+        if (now === 5000) hear("d", "wave", "", "Di waves")
+        if (now > 5000 && now < 12000) hear("e", "point", "ME", "Ed points at " + now)
+        if (now === 16000) hear("d", "wave", "", "Di waves")
+        if (now === 17000) hear("", "bell", "", "The bell rings")
+    }
+    // fifty of the distance, in the arrays they are drawn from
+    const {Throng} = await import(at + "js/pure/crowd.mjs"),
+        throng = new Throng(),
+        fill = isPlain => {
+            throng.begin()
+            for (let one = 0; one < 50; one++) throng.person({x: one * 3, z: 7, heading: 1, gait: 1, phase: 0.2, look: figures.lookOf(choices, {}, "visit-" + one)}, isPlain) // prettier-ignore
+            return throng.count / 3
+        },
+        [full, plain] = [fill(false), fill(true)],
+        of = (list, axis) => Array.from({length: throng.vertices}, (_, at) => list[at * 3 + axis]),
+        xs = of(throng.positions, 0),
+        ys = of(throng.positions, 1)
+    const crowd = {
+        cost: [full < 18000, plain < 7500],
+        reach: [
+            Math.min(...xs) > -0.9,
+            Math.max(...xs) < 147.9 && Math.max(...xs) > 146.9,
+            Math.min(...ys) > -0.05,
+            Math.max(...ys) < 1.9
+        ],
+        ends: Math.max(...throng.indices.subarray(0, throng.count)) === throng.vertices - 1,
+        lit: of(throng.normals, 0).every((x, at) => Math.abs(Math.hypot(x, throng.normals[at * 3 + 1], throng.normals[at * 3 + 2]) - 1) < 1e-3) // prettier-ignore
+    }
+    return {spots, bodies, heard, crowd}
+}

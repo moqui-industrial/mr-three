@@ -1057,7 +1057,19 @@ feature(
                 root.setUrl("/qapps/village/Town?room=counting")
                 await until(() => village.inside && one("[data-place=payables]"))
                 await calm()
-                return plain(".m-three-line")
+                // the line of what somebody does is under what is of the person's own, and leaves the prompt alone, at a counter with two rows of it
+                const line = plain(".m-three-line")
+                village.goTo("cashier", {instant: true})
+                await until(() => one(".m-three-act"))
+                const note = document.createElement("div"),
+                    boxOf = what => what.getBoundingClientRect()
+                note.className = "m-three-note"
+                note.innerText = "Ann Baker waves to you"
+                one(".m-three-hud").append(note)
+                const isClear =
+                    boxOf(note).top > boxOf(one(".m-three-side")).bottom && boxOf(note).bottom < boxOf(one(".m-three-act")).top
+                note.remove()
+                return [line, isClear]
             })
             page.setViewport(1280, 800)
             page.evaluate(() => until(() => !root.$refs.page.isSmall))
@@ -1107,7 +1119,7 @@ feature(
             assert.deepEqual(tablet, [116, true, true])
             // the open column has the first of the day once
             assert.deepEqual(across, [1, ["Count aisle 3 1 of 6", 1], ["Your work and your satchel", 1], 0])
-            upright == "Counting house Front office"
+            assert.deepEqual(upright, ["Counting house Front office", true])
             assert.deepEqual(refused, ["Someone else has it", "alert", "sales.act.back"])
             assert.deepEqual(on, ["It is yours"])
             assert.deepEqual(questions, [["Clock in", "Now?"]])
@@ -1217,6 +1229,14 @@ feature("someone without the app has the front alone, and the door to the staff 
             press("o", document.body)
             await until(() => all(".m-three-folk li").length)
             seen.people.menu = all(".m-three-folk li").map(one => one.innerText.replace(/\s+/g, " ").trim())
+            // whoever is nearer by now does not move up under the pointer
+            const over = root.$refs.page,
+                near = places.b
+            places.b = {...near, x: x + 1}
+            over.readFolk()
+            await Vue.nextTick()
+            seen.people.stays = [over.folk.all.map(({id}) => id).join(), ...all(".m-three-folk li b").map(one => one.innerText)]
+            places.b = near
             one(".m-three-folk li button").click()
             await until(() => one(".m-three-person"))
             seen.people.busy = [plain(".m-three-person h2"), does(), document.activeElement === one(".m-three-person")]
@@ -1232,9 +1252,31 @@ feature("someone without the app has the front alone, and the door to the staff 
             press("k", document.body)
             village.others.startPointing()
             world.onGround([6, 12])
-            hear({type: "say", what: "bell", from: null, to: null, at: null})
-            await until(() => /bell/.test(told()))
-            seen.people.done = [plain(".m-three-note"), said, calls]
+            // what others do waits until what was said last is heard, and what is for all to see is not said over what is said of the place
+            const heard = () => [plain(".m-three-note"), told()].join(" | "),
+                act = (what, from, to) => (hear({type: "say", what, from, to, at: null}), Vue.nextTick())
+            await act("bell", null, null)
+            seen.people.heard = [heard()]
+            over.readUntil = 0
+            over.tellNext()
+            over.say("Staff only.")
+            await act("wave", "a", null)
+            seen.people.heard.push(heard())
+            seen.people.done = [said, calls]
+            // on a phone the focus goes back from a card to what is there to be seen
+            over.isSmall = true
+            await act("wave", "a", "ME")
+            await until(() => one(".m-three-compass"))
+            seen.people.small = [plain(".m-three-note")]
+            press("o", document.body)
+            await until(() => over.folkShown && all(".m-three-folk li button").length)
+            all(".m-three-folk li button").at(-1).click()
+            await until(() => one(".m-three-person"))
+            // they are gone while their card is open
+            hear({type: "people", in: [], out: ["b"]})
+            await until(() => !one(".m-three-person") && document.activeElement !== document.body)
+            seen.people.small.push(plain(".m-three-note"), document.activeElement.className)
+            over.isSmall = false
             village.others.meet(null)
             await until(() => !one(".m-three-folks"))
             // the counter is a page of its own
@@ -1246,6 +1288,24 @@ feature("someone without the app has the front alone, and the door to the staff 
             await until(() => !village.inside)
             await until(() => /^Enter Go in/.test(plain(".m-three-act")))
             seen.street = [plain(".m-three-act"), plain("[data-place=counting] .m-three-shut")]
+            // the one they walked with is gone at a door: it is offered while they are near it, for a while, and not in another place
+            const {others} = village,
+                [dx, dz] = village.town.houseOf("counting").step,
+                offered = change => {
+                    Object.assign(others, {followed: "a", last: {x: dx, z: dz, name: "Ann Baker"}})
+                    others.lost()
+                    const {title} = others.offer
+                    change()
+                    return others.offer ? title : ""
+                }
+            seen.offered = [
+                offered(() => others.endOffer()),
+                offered(() => others.endOffer(performance.now() + 16000)),
+                offered(() => (walker.stand([dx, dz + 14]), others.endOffer())),
+                offered(() => others.changedSpace())
+            ]
+            village.goTo("counting", {instant: true})
+            await calm()
             // whoever they walk with may stand at any door: what is behind it is offered where it is open to them too
             seen.offers = ["counting", "bargain"].map(id => {
                 const [x, z] = village.town.houseOf(id).step,
@@ -1277,11 +1337,18 @@ feature("someone without the app has the front alone, and the door to the staff 
                 over: ["Ann Baker", "Someone"],
                 menu: ["Ann Baker Busy, 2 metres, to the left", "Someone 4 metres, to the right"],
                 busy: ["Ann Baker", "wave follow call", true],
+                stays: ["b,a", "Ann Baker", "Someone"],
                 other: "wave follow",
-                done: ["The bell rings at the counter", ["wave a", "knock 7.6,11", "point 6,12"], ["ANN"]] // prettier-ignore
+                heard: [
+                    "The bell rings at the counter | You point at Cashier's slope",
+                    "The bell rings at the counter | Staff only."
+                ],
+                small: ["Ann Baker waves to you", "Someone is not here any more", "m-three-compass"],
+                done: [["wave a", "knock 7.6,11", "point 6,12"], ["ANN"]] // prettier-ignore
             },
             counter: ["/pub/Billing", "_blank", "noopener"],
             street: ["Enter Go in", "Its front is open to you"],
+            offered: ["Go in: Counting house", "", "", ""],
             offers: [null, "Open Sales too?"],
             refused: [null, "", null]
         })

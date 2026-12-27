@@ -213,20 +213,25 @@ Wheel mill reads all of your plants until you choose one in Manufacturing. Produ
 ### The people about you
 
 Where others are shown to you, they walk about the town and the rooms as you do, each with their name over them, the nearest first. A
-name never stands over a door, a stop or another name; who has no room for one is still in the list. Beside a name is a sign for *away*,
+name never stands over a door, a stop, another name or somebody else's head; who has no room for one is still in the list. Who stands in one
+spot with others is drawn beside them, and your own figure has a ring at its feet while others are near, with a point the way you look. Beside a name is a sign for *away*,
 *busy* and *in a call*, and nothing for who is free. The small map has a dot for each.
 
-*People* under the small map, or O, says how many are here and lists them with how far and which way they are, the nearest first. Choose
-one there, by their name or in the picture, and their card has what can be done:
+*People* under the small map, or O, says how many are here and lists them with how far and which way they are, the nearest first as it
+was opened. Choose one there, by their name or in the picture: two rings are at their feet, and their card has what can be done:
 
 - **Wave**, which they are told.
 - **Walk with them**: you go where they go, until you walk yourself or choose *Stop walking with them*. Where they stand at a door that is open to you, or at a
-  station of a room, you are asked whether to open the same; nothing opens by itself, and a door that is shut to you is not offered.
+  station of a room, you are asked whether to open the same; nothing opens by itself, and a door that is shut to you is not offered. The
+  question goes after a while, and as you walk on or into another place.
 - **Write to them** and **Call**, where you may see them in the chat: the shell's own chat and call.
 
 *Wave*, *Nod*, *Shrug* and *Point* at the top of the list are for all who are near. After *Point*, click a thing, a house or the ground, or
 press Enter for what is ahead: an arrow stands there for some seconds. At a door that is shut to you K knocks, and at a counter it
-rings the bell, whose flag goes up for who is in the room.
+rings the bell, whose flag goes up on the counter for who is in the room.
+
+What others do is told in a line, and to a screen reader after what was said last: what is meant for you, but the same
+from one person no more than once in 20 seconds, and what is for all only now and then, where nothing else is said.
 
 Behind the glass of a room that is not open to you people are gray shapes, all alike. They have no name, are in no list and on no map,
 and cannot be chosen; the list says only that somebody is there.
@@ -489,8 +494,8 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/way.mjs`, `js/guide.mjs` | Where one is led, in words, and the dots on the ground |
 | `js/walks.mjs`, `js/pure/guided.mjs` | The guided walks: the stop one is at, the list of them, and the check of their files |
 | `js/together.mjs`, `js/pure/people.mjs` | `moqui.three.village.others`: who is here, by the frames of a presence (`meet`), and what is done with them; names, offers and what is said |
-| `js/people-stage.mjs`, `js/crowd.mjs` | How the others are drawn: the nearest as figures, the rest as one crowd in a few calls, who is behind the glass in one tone |
-| `js/figures.mjs`, `js/pure/figures.mjs` | A figure of a look, how it moves and what it can do; looks, hats and cloaks, and the signs left in a place |
+| `js/people-stage.mjs`, `js/crowd.mjs`, `js/pure/crowd.mjs` | How the others are drawn: the nearest as figures, as many as the place leaves room for, the rest as one crowd in two calls, plainer far off; who is behind the glass in one tone |
+| `js/figures.mjs`, `js/pure/figures.mjs` | A figure of a look, how it moves and what it can do; looks, hats and cloaks, the rings, and the signs left in a place |
 | `js/people-page.mjs` | The names over them, the list, the card and the line of what somebody does |
 | `js/people-demo.mjs` | Made-up people, for measuring and pictures |
 | `js/acts.mjs` | An act and what came of it, for the map and the town; `script/PageActs.js` is the same for the pages of text |

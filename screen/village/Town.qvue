@@ -175,7 +175,7 @@ along with this software (see the LICENSE.md file). If not, see
         <component v-if="notice" :is="parts.acts.ActNotice" ref="notice" :notice="notice" has-key data-three-controls data-three-cover @undo="(event) => act(null, '', event)" @close="village.acts.close()"></component>
 
         <!-- hemp: mr-three:outline/TownWalk#efolk -->
-        <component v-if="folk && (note || folk.offer)" :is="parts.people.PeopleNote" :text="note" :offer="folk.offer" @take="village.others.takeOffer()" @close="closeNote"></component>
+        <component v-if="folk && (note || folk.offer)" :is="parts.people.PeopleNote" :text="note ? note.text : ''" :offer="folk.offer" :style="{ '--m-card': cardHeight + 'px' }" @take="village.others.takeOffer()" @close="closeNote"></component>
         <component v-if="folk && folk.person" :is="parts.people.PersonCard" ref="person" :person="folk.person" :is-inside="!!room" @take="(what) => village.others.take(what, folk.person.id)" @close="chooseOne('')"></component>
 
         <!-- hemp: mr-three:outline/TownWalk#estat -->
@@ -301,7 +301,7 @@ module.exports = {
             // what came of the last act and how much room its line takes, and which one is under way
             notice: null, saidHeight: 0, busy: '',
             // who else is there (readOthers of people-page.mjs), or null where nobody is told of; and what one of them did last
-            folk: null, folkShown: false, note: '',
+            folk: null, folkShown: false, note: null, cardHeight: 0,
             hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null,
             // what is tried beside the numbers: whether one finger pans in place of turning, and whether there is a stick
             pans: false, hasStick: true };
@@ -414,9 +414,10 @@ module.exports = {
         line() { this.$nextTick(() => this.measure()); },
         aside() { this.$nextTick(() => this.measure()); },
         hud() { this.$nextTick(() => { this.measure(); this.paint(); }); },
-        'folk.person.id'(id, before) { this.layer('person', id, () => this.chooseOne('')); this.$nextTick(() => { this.focusPerson(id, before); this.measure(); }); },
+        'folk.person.id'(id, before) { this.layer('person', id, () => this.chooseOne('')); this.$nextTick(() => { this.focusPerson(id, before); this.liftNote(); this.measure(); }); },
         'folk.isPointing'(is) { this.layer('pointing', is, () => this.village.others.startPointing(false)); this.$nextTick(() => this.measure()); },
-        note() { this.$nextTick(() => this.measure()); },
+        note() { this.holdFocus(); this.$nextTick(() => { this.liftNote(); this.measure(); }); },
+        'folk.offer.title'() { this.holdFocus(); this.$nextTick(() => { this.liftNote(); this.measure(); }); },
         isSmall() { this.opened = false; this.$nextTick(() => this.measure()); },
         named() { this.$nextTick(() => this.setNames()); },
         hasPaths(has) { if (!has) this.pathsShown = false; },
@@ -490,11 +491,14 @@ module.exports = {
     },
     methods: {
         t(text, values) { return window.moqui.t(text, values); },
-        say(text) { this.said = this.said === text ? text + '\u00a0' : text; },
+        say(text) {
+            this.said = this.said === text ? text + '\u00a0' : text;
+            this.readUntil = performance.now() + Math.max(READ, text.length * LETTER);
+        },
         // what is to be heard to its end before anything is said of the place
         sayFirst(text) {
             this.say(text);
-            this.heldUntil = performance.now() + Math.max(READ, text.length * LETTER);
+            this.heldUntil = this.readUntil;
         },
         loadParts() {
             const base = window.moqui.three.base() + 'js/';
@@ -567,6 +571,7 @@ module.exports = {
             clearInterval(this.counting);
             this.counting = null;
             clearTimeout(this.noted);
+            clearTimeout(this.telling);
             clearTimeout(this.settling);
             clearTimeout(this.saying);
             this.off = this.offStick = this.offKeys = this.labels = this.village = null;
@@ -678,6 +683,9 @@ module.exports = {
             const { heading } = this.$refs, wasInHud = this.isWithin() || this.wasWithin, { house } = this.room || {};
             this.wasWithin = false;
             this.picked = this.over = this.pointed = this.told = '';
+            // what was done in the other place is over
+            this.note = null;
+            this.untold = '';
             this.from = null;
             this.readView();
             this.readState();
@@ -841,7 +849,7 @@ module.exports = {
         // Enter and the arrow keys are the town's again: the pointer leaves the focus on nothing it pressed, nor does walking by the keys
         letGo(all) {
             const { frame } = this.$refs, on = document.activeElement;
-            if (frame && on && on !== frame && frame.contains(on) && !on.closest('.m-three-told, .m-three-station' + (all ? '' : ', [aria-haspopup]'))) on.blur();
+            if (frame && on && on !== frame && frame.contains(on) && !on.closest('.m-three-told, .m-three-station' + (all ? '' : ', [aria-haspopup], .m-three-compass'))) on.blur();
         },
         onPointed(event) { if (event.detail) this.letGo(); },
         // where the person is and what waits there, once they stand and what was said first has been heard
@@ -942,7 +950,7 @@ module.exports = {
         // what had the focus in a card or in the line of what was done may be gone with the next answer: it goes on in what is left of them
         holdFocus() {
             const on = document.activeElement;
-            if (!on || !on.closest || !on.closest('.m-three-told, .m-three-station, .m-town-notice') || (this.village && this.village.steered)) return;
+            if (!on || !on.closest || !on.closest('.m-three-told, .m-three-station, .m-town-notice, .m-three-note') || (this.village && this.village.steered)) return;
             this.$nextTick(() => { if (this.shown && this.isNowhere()) (this.undoButton() || this.$refs.card || this.$refs.heading).focus({ preventScroll: true }); });
         },
 
@@ -959,25 +967,41 @@ module.exports = {
         chooseOne(id) { this.byMenu = this.folkShown || this.moreShown; this.closeFolk(); this.village.others.choose(id); },
         gesture(what) { this.closeFolk(); this.village.others.gesture(what); },
         point() { this.closeFolk(); this.village.others.startPointing(); },
-        // whoever chose one of them in the menu goes on in the card, and from it back to the button of the menu
+        // whoever chose one of them in the menu goes on in the card, and from it back to the button of the menu, or on a phone to that of the drawer it is in
         focusPerson(id, before) {
             const { person, frame } = this.$refs;
             if (id && this.byMenu && person) person.$el.focus({ preventScroll: true });
-            else if (!id && before && this.fromMenu && this.isNowhere() && !this.village.steered) (frame.querySelector('.m-three-folks') || this.$refs.heading).focus({ preventScroll: true });
+            else if (!id && before && this.fromMenu && this.isNowhere() && !this.village.steered) ([...frame.querySelectorAll('.m-three-folks, .m-three-compass')].find((one) => one.offsetWidth) || this.$refs.heading).focus({ preventScroll: true });
             this.fromMenu = !!id && this.byMenu;
         },
-        // what somebody did, or what the person did themselves: said at once, before what is said of the place
+        // what the person did themselves is said at once, before what is said of the place. What somebody else did takes nobody's voice: what is
+        // meant for the person waits until what was said last is heard, and is told after it; the rest is said only where nothing else is
         hearOthers() {
-            const { others } = this.village;
-            this.sayFirst(others.said);
+            const { others } = this.village, { said: { text, how, isTheirs }, note } = others;
+            if (!isTheirs) this.sayFirst(text);
+            else if (how === 'first') { this.untold = text; this.tellNext(); }
+            else if (this.isQuiet() && !this.untold) this.say(text);
             this.readFolk();
-            if (!others.note) return;
-            this.note = others.note;
-            others.note = '';
+            others.note = null;
+            // what is for all to see does not take the line from what is for the person
+            if (!note || (this.note && this.note.isMine && !note.isMine)) return;
+            this.note = note;
             clearTimeout(this.noted);
-            this.noted = setTimeout(() => { this.note = ''; }, this.parts.people.NOTED * 1000);
+            this.noted = setTimeout(() => { this.note = null; }, this.parts.people.NOTED * 1000);
         },
-        closeNote() { this.note = ''; this.village.others.offer = null; this.readFolk(); },
+        isQuiet() { return !(this.readUntil > performance.now()); },
+        tellNext() {
+            clearTimeout(this.telling);
+            if (!this.untold || !this.village) return;
+            // what is said of the place meanwhile has its time too, so each comes in its turn
+            if (!this.isQuiet()) { this.telling = setTimeout(() => this.tellNext(), this.readUntil - performance.now() + 20); return; }
+            const { untold } = this;
+            this.untold = '';
+            this.sayFirst(untold);
+        },
+        // with a card open the line is over the card
+        liftNote() { const card = this.$refs.frame.querySelector(':scope > .m-three-told'); this.cardHeight = card ? this.$refs.frame.getBoundingClientRect().bottom - card.getBoundingClientRect().top : 0; },
+        closeNote() { this.note = null; this.village.others.offer = null; this.readFolk(); },
 
         // ---- the guided walks ----
 

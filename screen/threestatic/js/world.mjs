@@ -79,6 +79,10 @@ export class World {
         this.actors = new Set()
         // who else stands there and can be chosen: a line of sight → {id, distance} or null
         this.persons = () => null
+        // what of a picture is theirs, and what the last one took without it that had its shadows drawn too: {calls, triangles}, or null in a
+        // place of which none was drawn yet
+        this.extra = {calls: 0, triangles: 0}
+        this.spent = null
         // the camera goes with this actor, {at}; calm: who stands at a door, before which the view keeps clear
         this.followed = null
         this.calm = false
@@ -166,6 +170,7 @@ export class World {
             else if (before.stage.dispose) before.stage.dispose()
         }
         this.space = space
+        this.spent = null
         this.faded = ""
         // whoever comes to a place sees it move
         this.stirred = performance.now()
@@ -343,7 +348,10 @@ export class World {
             scenery = this.stage ? this.stage.update(seconds, {still, lively}) : false
         // the last picture stays, so its shadows are those of what is in it
         this.shadows(now, moving || others || !(turning || scenery || this.measuring))
+        const {info, shadowMap} = this.renderer,
+            isWhole = shadowMap.needsUpdate || !shadowMap.enabled
         this.renderer.render(this.scene, this.camera)
+        if (isWhole) this.spent = {calls: info.render.calls - this.extra.calls, triangles: info.render.triangles - this.extra.triangles} // prettier-ignore
         this.frames++
         // what the page does with a frame does not stop the next one
         try {

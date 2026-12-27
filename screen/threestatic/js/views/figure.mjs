@@ -33,7 +33,8 @@ export class Preset {
         this.shadows.cast({solid: [{min: [-0.24, 0, -0.2], max: [0.24, 1.6, 0.2]}]})
         makerFor(solid).then(make => {
             if (this.closed) return
-            const {group} = make(make.lookOf(look))
+            this.figure = make(make.lookOf(look))
+            const {group} = this.figure
             group.rotation.y = 0
             this.scene.add(group)
             changed()
@@ -53,6 +54,7 @@ export class Preset {
     }
     dispose() {
         this.closed = true
+        if (this.figure) this.figure.dispose()
         this.shadows.clear()
         this.scene.clear()
     }

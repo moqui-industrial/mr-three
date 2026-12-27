@@ -92,7 +92,13 @@ export const PeopleNames = {
                 eye = [camera.position.x, camera.position.y, camera.position.z],
                 solid = houses.filter(({id, blocks}) => blocks && !faded.includes(id)),
                 elements = [...this.$el.children]
-            const items = []
+            const items = [],
+                // of all who are drawn and of the person themselves, though most have no name in the window
+                all = others.stage ? [...others.stage.stands.values()].map(({id, x, z}) => [id, x, z]) : this.near.map(({id}) => [id, others.placeOf(id)]).filter(([, place]) => place).map(([id, {x, z}]) => [id, x, z]), // prettier-ignore
+                heads = [...all, ["", ...others.village.walker.at]]
+                    .map(([id, x, z]) => ({id, ...project([x, OVER, z], view, projection, window_)}))
+                    .filter(({deep}) => deep > 1)
+                    .map(({id, x, y}) => ({id, x: x - edge.left, y: y - edge.top}))
             for (const [at, {id}] of this.near.entries()) {
                 const element = elements[at],
                     place = element && others.placeOf(id)
@@ -103,7 +109,7 @@ export const PeopleNames = {
                     isHidden = solid.some(({blocks}) => blocks.some(block => crosses(eye, [place.x, 1.4, place.z], block)))
                 items.push({...{id, element, x: x - edge.left, y: y - edge.top, isAsked, far: deep, isBefore: deep > 1 && !isHidden}, ...this.sizes.get(id)}) // prettier-ignore
             }
-            const now = arrangePeople(items, edge, {taken, most, was: this.was})
+            const now = arrangePeople(items, edge, {taken, heads, most, was: this.was})
             for (const {id, element} of items) {
                 const spot = now[id]
                 element.classList.toggle("is-out", !spot)
@@ -125,13 +131,25 @@ export const PeopleList = {
     name: "ThreePeopleList",
     props: {others: {type: Object, required: true}, isInside: Boolean},
     emits: ["choose", "gesture", "point"],
-    data: () => ({GESTURES, POINT}),
+    data: () => ({GESTURES, POINT, order: []}),
     computed: {
+        // in the order they had as the list was opened, and who came since after them: nobody moves away from under a pointer
         shown() {
-            return this.others.all.slice(0, LISTED)
+            const {order} = this,
+                placeOf = ({id}) => order.indexOf(id) + 1 || Infinity
+            return [...this.others.all].sort((a, b) => placeOf(a) - placeOf(b) || 0).slice(0, LISTED)
         },
         more() {
             return this.others.count - this.shown.length
+        }
+    },
+    watch: {
+        others: {
+            immediate: true,
+            handler({all}) {
+                const came = all.filter(({id}) => !this.order.includes(id)).map(({id}) => id)
+                if (came.length) this.order = [...this.order, ...came]
+            }
         }
     },
     methods: {t, whereabouts},

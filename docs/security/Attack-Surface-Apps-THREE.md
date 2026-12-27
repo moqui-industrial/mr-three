@@ -158,6 +158,7 @@ What the town's page has of other people is what the presence sends it. The rule
 - Who is behind the glass is a place and whether they move. They are drawn in one tone, are in no list, name or dot of the small map, and cannot be chosen; the page says only that somebody is there.
 - *Write to them* and *Call* are there only with a `userId`, which is sent only where the user may see that person in the chat. They open the shell's own chat and call, which check again.
 - Whoever is walked with, only a door that is open to the user is offered, by the doors the server sent this user, and only when they agree.
+- What others do takes nobody's voice or room: it is said after what the page says itself, the same act of one person to the user no more than once in 20 seconds, one for all no more than once in two minutes and with 15 seconds between any two (6 for *Point*) (`Hearsay` in `js/pure/people.mjs`), and only the last six signs are drawn.
 - Nobody's name, place or act is stored in the browser.
 - `?measure=1&people=20` shows made-up people, and sends nothing.
 

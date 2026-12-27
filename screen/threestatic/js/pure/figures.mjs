@@ -12,7 +12,7 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // What someone looks like, as data: what they chose of kits/figures.json, or what the number of their visit gives who chose nothing; the hats
-// and the cloak; and the plain people of the distance in the parts they are drawn from (crowd.mjs), with how these are held as they walk,
+// and the cloak; and the plain people of the distance in the parts they are put together from (crowd.mjs), with how these are held as they walk,
 // sit, wave and point. Metres, the feet at 0, the face to +z. No three.js and no page here.
 import {meshOf, randomOf} from "./mesh.mjs"
 import {BASE_SHADE, COLUMNS, SHADES, uvAt} from "./palette.mjs"
@@ -99,10 +99,11 @@ export const HATS = {
         for (const side of [-1, 1]) mesh.beam([side * 0.04, 1.26, -0.45], [side * 0.12, 1.02, -0.5], 0.09, 0.03, ["clothGreen", 3.6]) // prettier-ignore
     }
 }
-/** A cloak from the shoulders to the knees, open in front. */
-export function cloak(mesh, [role, shift = 0]) {
-    const rings = [[0.24, 0.98, 0.21], [0.34, 0.84, 0.29], [0.4, 0.55, 0.36], [0.47, 0.25, 0.44]], // prettier-ignore
-        steps = 8,
+/** A cloak from the shoulders to the knees, open in front. isPlain: as far off as nobody sees more of it. */
+export function cloak(mesh, [role, shift = 0], isPlain = false) {
+    const all = [[0.24, 0.98, 0.21], [0.34, 0.84, 0.29], [0.4, 0.55, 0.36], [0.47, 0.25, 0.44]], // prettier-ignore
+        rings = isPlain ? [all[0], all[1], all[3]] : all,
+        steps = isPlain ? 4 : 8,
         point = ([wide, y, deep], step) => {
             const angle = 0.95 + ((2 * Math.PI - 1.9) * step) / steps
             return [Math.sin(angle) * wide, y, Math.cos(angle) * deep]
@@ -155,13 +156,13 @@ export function gaitOf(speed) {
 
 // ---- the people of the distance ----
 
-/** Near white: a part painted so has the color its instance is given, and is darker in the lower shades. */
+/** Near white: a part painted so takes the color of its person's look, and is darker in the lower shades. */
 const own = (shade = 7) => ["paper", shade]
 /** What the parts are turned about, in metres: the shoulder and the hip at the right (+x is their left). */
 export const JOINTS = {shoulder: [0.2, 0.86, 0], hip: [0.13, 0.41, 0]}
 
 /** The parts of someone far off, each arrays about the point it is turned about: `body` of the coat's color, `arm` and `leg` twice, `hand` of
- *  the skin's, `head`, and the two ways the hair is worn. A few dozen triangles each; about 240 for all of someone. */
+ *  the skin's, `head`, and the two ways the hair is worn. A few dozen triangles each; about 260 for all of someone. */
 export const CROWD = {
     body: () =>
         meshOf(mesh =>
@@ -193,26 +194,28 @@ export const CROWD = {
             mesh.box(0, 1.13, 0.36, 0.07, 0.09, 0.07, own(6), {taper: [0.015, 0.03], skip: "back bottom"})
         }),
     short: () => meshOf(mesh => hair(mesh, 1.14)),
-    long: () => meshOf(mesh => hair(mesh, 0.9)),
-    /** Who is only told to be there: one shape, the same for all. */
-    veil: () =>
-        meshOf(mesh => {
-            mesh.lathe(
-                [
-                    [0.3, 0.02],
-                    [0.27, 0.5],
-                    [0.16, 0.95]
-                ],
-                7,
-                own(5),
-                {paints: [own(4.6), own(5.6)]}
-            )
-            mesh.lathe([[0.16, 0.96], [0.33, 1.12], [0.34, 1.4], [0.18, 1.62]], 7, own(6), {topPaint: own(7), paints: [own(4.6), own(5.4), own(6.4)]}) // prettier-ignore
-        })
+    long: () => meshOf(mesh => hair(mesh, 0.9))
+}
+/** The same parts for farther off, where a hand is no more than a dot: about 100 triangles for all of someone, and 30 for a hat. */
+export const PLAINER = {
+    body: () => meshOf(mesh => round(mesh, 1, 0.86, () => mesh.lathe([[0.33, 0.27], [0.26, 0.72], [0.15, 0.97]], 5, own(), {turn: Math.PI / 5, top: false, paints: [own(6), own()]}))), // prettier-ignore
+    arm: () => meshOf(mesh => mesh.box(0, -0.46, 0, 0.17, 0.5, 0.17, own(6.4), {taper: 0.03, skip: "bottom top"})),
+    leg: () => meshOf(mesh => mesh.box(0, -0.41, 0.01, 0.16, 0.42, 0.2, ["ink", 4], {skip: "bottom top"})),
+    head: () => meshOf(mesh => mesh.lathe([[0.17, 0.92], [0.38, 1.14], [0.36, 1.45]], 6, own(), {turn: Math.PI / 6, top: false, paints: [own(5.6), own()]})), // prettier-ignore
+    short: () => meshOf(mesh => hair(mesh, 1.14, true)),
+    long: () => meshOf(mesh => hair(mesh, 0.9, true)),
+    hats: Object.fromEntries(
+        [
+            ["straw", [[0.62, 1.47], [0.41, 1.55], [0.26, 1.76]], ["straw", 5]],
+            ["cap", [[0.44, 1.46], [0.46, 1.58], [0.24, 1.72]], ["roofSlate", 4]],
+            ["beret", [[0.42, 1.48], [0.5, 1.6], [0.2, 1.74]], ["clothRed", 4]],
+            ["scarf", [[0.45, 1.36], [0.42, 1.6], [0.2, 1.76]], ["clothGreen", 5]]
+        ].map(([id, lathe, [role, shade]]) => [id, mesh => mesh.lathe(lathe, 6, [role, shade], {topPaint: [role, shade + 1], paints: [[role, shade - 1], [role, shade]]})]) // prettier-ignore
+    )
 }
 /** Hair to a height at the back and the sides, and over the forehead in front. */
-function hair(mesh, low) {
-    const sides = 9,
+function hair(mesh, low, isPlain = false) {
+    const sides = isPlain ? 6 : 9,
         ring = (radius, y, front = y) =>
             Array.from({length: sides}, (_, at) => {
                 const angle = ((at + 0.5) * 2 * Math.PI) / sides + Math.PI,
@@ -223,7 +226,8 @@ function hair(mesh, low) {
                     Math.cos(angle) * radius * 0.96 - 0.02
                 ]
             })
-    mesh.loft([ring(0.41, low, 1.4), ring(0.43, Math.max(low + 0.15, 1.3), 1.47), ring(0.36, 1.58), ring(0.16, 1.69)], own(), {paints: [own(5), own(6.2), own(7)], topPaint: own(7)}) // prettier-ignore
+    if (isPlain) mesh.loft([ring(0.42, low, 1.42), ring(0.41, 1.5), ring(0.2, 1.69)], own(), {paints: [own(5.6), own(6.8)], topPaint: own(7)}) // prettier-ignore
+    else mesh.loft([ring(0.41, low, 1.4), ring(0.43, Math.max(low + 0.15, 1.3), 1.47), ring(0.36, 1.58), ring(0.16, 1.69)], own(), {paints: [own(5), own(6.2), own(7)], topPaint: own(7)}) // prettier-ignore
 }
 
 /** How far a leg swings at a walk and at a run, in radians. */
@@ -284,9 +288,35 @@ export function putPart(out, first, {x, z, heading, rise = 0, back = 0, lean = 0
 }
 const HIPS = 0.41
 
-// ---- what someone does that is seen on the ground or at a counter ----
+// ---- what is by them: the shape of who is only told to be there, rings about the feet, and what someone does that stays a while ----
 
-export const SIGNS = {
+/** Who is only told to be there: the tone of the haze over a zone that is shut (room-stage.mjs), darker, or they would be lost in it. */
+const veil = (shade = 0) => ["roofSlate", 4.4 + shade]
+/** A ring on the ground, dark within and light without, so that it is seen on any ground and without its color. */
+const ringOn = (mesh, wide, sides, paint) =>
+    mesh.group(() => {
+        mesh.translate(0, 0.035, 0).rotateX(-Math.PI / 2)
+        mesh.ring(wide - 0.07, wide, 0.02, sides, paint, {side: ["paper", 7], skip: "back"})
+        mesh.ring(wide, wide + 0.045, 0.012, sides, ["paper", 7], {skip: "back"})
+    })
+export const SHAPES = {
+    veil: () =>
+        meshOf(mesh => {
+            mesh.lathe([[0.3, 0.02], [0.27, 0.5], [0.16, 0.95]], 7, veil(), {paints: [veil(-0.6), veil(0.2)]}) // prettier-ignore
+            mesh.lathe([[0.16, 0.96], [0.33, 1.12], [0.34, 1.4], [0.18, 1.62]], 7, veil(), {topPaint: veil(1.2), paints: [veil(-0.6), veil(), veil(0.7)]}) // prettier-ignore
+        }),
+    /** About the person's own feet, with a point where they look, as their arrow on the small map. */
+    own: () =>
+        meshOf(mesh => {
+            ringOn(mesh, 0.5, 20, ["clothRed", 5])
+            for (const [wide, y, paint] of [[0.23, 0.035, ["paper", 7]], [0.16, 0.05, ["clothRed", 5]]]) mesh.face([[wide, y, 0.53], [-wide, y, 0.53], [0, y, 0.6 + wide * 1.3]], paint) // prettier-ignore
+        }),
+    /** About the feet of the one whose card is open: two rings. */
+    chosen: () =>
+        meshOf(mesh => {
+            ringOn(mesh, 0.48, 20, ["ink", 4])
+            ringOn(mesh, 0.66, 20, ["ink", 4])
+        }),
     /** An arrow that comes down on what is pointed at, and a ring about the spot. */
     point: () =>
         meshOf(mesh => {
