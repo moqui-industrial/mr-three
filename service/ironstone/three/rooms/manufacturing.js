@@ -102,12 +102,25 @@ const share = name => (plant, isAnew) => {
         {value = null, valueText, complete, parameters} = figures[name] || {}
     return complete && {asOf, value, of: 1, note: value == null ? L(valueText) : null, parameters}
 }
-/** The hours that are booked of those there are, with the page of Planning that has them by work center for the same days: the report that Home
- *  opens has neither. */
-function utilization(plant, isAnew) {
-    const found = share("utilization")(plant, isAnew),
-        {eventDate_from: from, eventDate_thru: thru} = (found && found.parameters) || {}
-    return found && {...found, parameters: {...(plant.id ? {plantId: plant.id} : {}), loadDate_from: from, loadDate_thru: thru}}
+/** The hours that are booked of those there are, over the days from the first of this month through today, as the page of Planning has them by
+ *  work center for the same days. Home counts them up to now, which is another share than that page's. */
+function utilization({id: plantId}) {
+    const day = date => ec.l10n.format(date, "yyyy-MM-dd"),
+        today = day(ec.user.nowTimestamp),
+        days = {loadDate_from: today.slice(0, 8) + "01", loadDate_thru: today},
+        [fromDate, thruDate] = ec.user.getPeriodRange("loadDate", days),
+        asked = {plantFacilityId: plantId, fromDate, thruDate, pageSize: 200},
+        centers = Array.from(probe("mantle.work.ProductionPlanningServices.get#WorkCenterLoad", asked).centerList || []),
+        sum = field => centers.reduce((all, one) => all + Number(one[field] || 0), 0),
+        available = sum("availableHours")
+    // one whose hours could not be read leaves the share unknown
+    if (centers.some(({periodList}) => !Array.from(periodList || []).length)) return null
+    return {
+        value: available > 0 ? Math.round((sum("loadHours") / available) * 10000) / 10000 : null,
+        of: 1,
+        note: available > 0 ? null : L("No available hours"),
+        parameters: {...(plantId ? {plantId} : {}), ...days}
+    }
 }
 function completed(plant, isAnew) {
     const {asOf, summary, figures} = homeOf(plant, isAnew)

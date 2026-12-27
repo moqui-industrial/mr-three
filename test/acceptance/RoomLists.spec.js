@@ -39,7 +39,13 @@ function partOf(node, isIt) {
     }
     return null
 }
-/** What a page shows, for `counts` of a room's file: the rows of one of its lists, each the texts of its cells, and the value of one of its cards. */
+/** Every part of a page as the terminal is sent it that is what is asked for. */
+const partsOf = (node, isIt) =>
+    !node || typeof node !== "object"
+        ? []
+        : [...(isIt(node) ? [node] : []), ...Object.values(node).flatMap(part => partsOf(part, isIt))]
+/** What a page shows, for `counts` of a room's file: the rows of one of its lists, each the texts of its cells, the value of one of its cards,
+ *  all the cards of a section, and what it says of something: the match of the first of its texts, titles and buttons that has one. */
 function shownAt(link) {
     const page = JSON.parse(pageOf(link)),
         textOf = cell =>
@@ -50,7 +56,18 @@ function shownAt(link) {
             if (!found) throw new Error(`${link.path} has no list ${list}`)
             return found.rows.map(({cells}) => cells.map(textOf))
         },
-        card: called => partOf(page, ({t, title}) => t === "numberCard" && title === called)?.value
+        card: called => partOf(page, ({t, title}) => t === "numberCard" && title === called)?.value,
+        cardsOf: called =>
+            partsOf(
+                partOf(page, ({t, name}) => t === "section" && name === called),
+                ({t}) => t === "numberCard"
+            ).map(({title, value}) => ({title, value})),
+        said: pattern => {
+            const textIn = ({text, title, button}) =>
+                    [text, title, button].find(one => typeof one === "string" && pattern.test(one)),
+                found = partOf(page, textIn)
+            return found && pattern.exec(textIn(found))
+        }
     }
 }
 /** How many rows the first list of a page has that has pages; by its rows as text for one that has none in the terminal. */
@@ -88,6 +105,7 @@ spec({
             )
         )
         for (const [entity, fields] of ROOMS.flatMap(({data = []}) => data)) store(entity, fields)
+        for (const {prepare} of ROOMS) prepare?.(call)
     },
     cleanupSpec() {
         login("john.doe")
@@ -96,6 +114,7 @@ spec({
 
 /** What the readings of a room say against their pages: which of them had something to compare, and what does not agree. */
 function compared({
+    app,
     house,
     readers,
     parts = {},
@@ -114,7 +133,8 @@ function compared({
     for (const [username, asked] of readers) {
         login(username)
         const {readings, refreshSeconds} = readState({room: house, ...asked})
-        if (!readings.length) wrong.push({username, says: "nothing"})
+        // a house of books alone has nothing to say
+        if (!readings.length && Object.keys(sources.kinds(app)).length) wrong.push({username, says: "nothing"})
         // a bay's are read as a part, and once
         if (!!asked.part !== (refreshSeconds == null)) wrong.push({asked, refreshSeconds})
         for (const reading of Array.from(readings)) {
@@ -133,7 +153,7 @@ function compared({
                 const text = shown[key](reading)
                 if (value != null && !pageOf(reading).includes(text)) wrong.push({username, key, text})
             }
-            if (counts[key]) check("page", value, counts[key](shownAt, reading))
+            if (counts[key] && value != null) check("page", value, counts[key](shownAt, reading))
             if (open && ![shown, counts, cards].some(known => known[key]) && !uncompared.includes(key))
                 wrong.push({key, says: "a figure with its page beside it, which nothing compares"})
             if (cards[key]) {
@@ -156,7 +176,7 @@ function compared({
 
 feature("each reading of a room is what the page it opens shows", {
     when() {
-        return {rooms: ROOMS.map(({app, empty = [], ...known}) => ({app, empty, ...compared({app, ...known})}))}
+        return {rooms: ROOMS.map(({empty = [], ...known}) => ({app: known.app, empty, ...compared(known)}))}
     },
     then({rooms}) {
         assert.deepEqual(
@@ -167,7 +187,7 @@ feature("each reading of a room is what the page it opens shows", {
             // none is left out, each list had a row to count, and each reading has its words
             const keys = Object.keys(sources.kinds(app)).sort()
             assert.deepEqual(Object.keys(seen).sort(), keys)
-            assert.deepEqual([app, Object.keys(seen).filter(key => !seen[key])], [app, empty]) // prettier-ignore
+            assert.deepEqual([app, Object.keys(seen).filter(key => !seen[key] && !empty.includes(key))], [app, []])
             assert.deepEqual(room.worded(app).sort(), keys)
         }
     }

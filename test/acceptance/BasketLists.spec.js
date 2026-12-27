@@ -1,9 +1,22 @@
 // Every parcel of the town's baskets (DoorSources.js), each for someone who has work in its list: the number it says is the rows that
 // the list's own service answers, in its app, with the parameters the parcel gives. The rules of a basket are Baskets.spec's.
 // Run: ./moq accept mr-three --spec BasketLists
-const {FACILITY, LISTS, call, readBaskets, parcelsOf, count, store, accountOf, notify, write, party, join, giveRetailWork} =
-    ec.resource.script("component://mr-three/test/BasketsLib.js")
-const LEAVE = "mantle.humanres.LeaveServices."
+const {
+    FACILITY,
+    LISTS,
+    call,
+    readBaskets,
+    parcelsOf,
+    count,
+    store,
+    accountOf,
+    notify,
+    write,
+    party,
+    join,
+    giveRetailWork,
+    askForLeave
+} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 /** People who between them have work in every app, each in the demo's groups and these: a Services developer who also mends, a Retail
  *  manager with a hand in most of its apps, a service agent who looks after the server, and an approver of bills who is HR
  *  too. */
@@ -69,22 +82,7 @@ function fixture() {
     party("mantle.work.effort.WorkEffortParty", {workEffortId: "BOSS_WH_LOAD"}, manager, "Worker")
     party("mantle.work.effort.WorkEffortParty", {workEffortId: "BOSS_MFG_RUN_A"}, manager, "Worker")
     notify("people.manager", "MarketingSendApproval", "MarketingPageReview", "PeopleLeaveApproval", "PurchaseOrderApproval")
-    const employment = {partyRelationshipIds: ["BOSS_PPL_TOMAS_EMP"], leavePolicyId: "BOSS_PPL_LP_ANNUAL"},
-        year = new Date().getFullYear() + 1
-    call(LEAVE + "assign#Policy", {...employment, fromDate: "2026-01-02", reason: "Spec"})
-    call(LEAVE + "allocate#Leave", {
-        ...employment,
-        amount: "5",
-        periodFromDate: year + "-01-01",
-        periodThruDate: year + "-12-31",
-        operationKey: "THREE_SPEC_LEAVE"
-    })
-    call(LEAVE + "submit#Request", {
-        partyRelationshipId: "BOSS_PPL_TOMAS_EMP",
-        leaveTypeEnumId: "PltAnnual",
-        fromDate: year + "-06-02",
-        dayPartEnumId: "LdpMorning"
-    })
+    askForLeave("02")
     notify("finance.approve", "PeopleLeaveApproval", "PayrollRunApproval")
 }
 
@@ -96,6 +94,10 @@ spec({
     },
     cleanupSpec() {
         login("john.doe")
+        // who has no voicemail box in the demo has none for the specs that follow
+        const {userId} = accountOf("joe.developer")
+        for (const {voicemailBoxId} of ec.entity.find("moqui.call.VoicemailBox").condition({userId}).list())
+            for (const entity of ["Voicemail", "VoicemailBox"]) ec.entity.find("moqui.call." + entity).condition({voicemailBoxId}).deleteAll() // prettier-ignore
     }
 })
 

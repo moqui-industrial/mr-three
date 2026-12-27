@@ -145,6 +145,28 @@ function giveRetailWork(partyId) {
     store("mantle.request.Request", {requestId: "BOSS_PUR_REQ_A", filedByPartyId: partyId})
     store("mantle.order.OrderHeader", {orderId: "BOSS_CS_SO_PICK", statusId: "OrderPlaced"})
 }
+/** Have a report of people.manager's ask for a morning of leave on a day of June next year, each spec for one of its own, which is then
+ *  theirs to decide. */
+function askForLeave(day) {
+    const LEAVE = "mantle.humanres.LeaveServices.",
+        partyRelationshipId = "BOSS_PPL_TOMAS_EMP",
+        employment = {partyRelationshipIds: [partyRelationshipId], leavePolicyId: "BOSS_PPL_LP_ANNUAL"},
+        year = new Date().getFullYear() + 1
+    call(LEAVE + "assign#Policy", {...employment, fromDate: "2026-01-02", reason: "Spec"})
+    call(LEAVE + "allocate#Leave", {
+        ...employment,
+        amount: "5",
+        periodFromDate: year + "-01-01",
+        periodThruDate: year + "-12-31",
+        operationKey: "THREE_SPEC_LEAVE"
+    })
+    call(LEAVE + "submit#Request", {
+        partyRelationshipId,
+        leaveTypeEnumId: "PltAnnual",
+        fromDate: `${year}-06-${day}`,
+        dayPartEnumId: "LdpMorning"
+    })
+}
 
 ;({
     ...{
@@ -164,5 +186,6 @@ function giveRetailWork(partyId) {
         party,
         join
     },
-    giveRetailWork
+    giveRetailWork,
+    askForLeave
 })

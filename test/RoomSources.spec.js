@@ -503,7 +503,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             return read(name, asked).readings.map(({key, state, value, note}) => [key, state, value, note])
         }
         const kpis = [
-            {kpiId: "utilization", value: 0.5, complete: false, url: "/r?a=1"},
+            {kpiId: "scrapRate", value: 0.5, complete: false, url: "/r?a=1"},
             {kpiId: "oee", value: null, valueText: "Not calculable", complete: true}
         ]
         const plants = {plantCount: 2, plantId: null, allPlants: true},
@@ -520,13 +520,21 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             const reading = read("manufacturing.room.orders", {}).readings[2]
             return [reading.state, sentenceOf("manufacturing", reading)]
         }
-        /** Where the hours booked in a plant lead: to the page that has them, for the same days. */
-        const booked = () => {
-            const url = "/r?facilityId=MINE&eventDate_from=2026-12-01&eventDate_thru=2026-12-27",
-                Home = {summary: {}, kpis: [{kpiId: "utilization", value: 0.5, complete: true, url}]}
-            answers = {SharedContext: () => ({plantCount: 1, plantId: "MINE", plantName: "Mill"}), Home: () => Home}
-            const [{value, path, parameters}] = read("manufacturing.room.hours", {}).readings
-            return [value, path, parameters]
+        /** The hours booked in a plant, by those of its work centers, and where they lead: to the page that has them, for the days asked for. */
+        const booked = (...centers) => {
+            let asked = null
+            const [{state, value, path, parameters}] = (() => {
+                answers = {
+                    SharedContext: () => ({plantCount: 1, plantId: "MINE", plantName: "Mill"}),
+                    WorkCenterLoad(p) {
+                        asked = p
+                        return {centerList: centers.map(([loadHours, availableHours]) => ({loadHours, availableHours, periodList: availableHours == null ? [] : [{}]}))} // prettier-ignore
+                    }
+                }
+                return read("manufacturing.room.hours", {}).readings
+            })()
+            const [fromDate, thruDate] = ec.user.getPeriodRange("loadDate", parameters)
+            return {state, value, path, plantId: parameters.plantId, isPage: asked.plantFacilityId === "MINE" && String([asked.fromDate, asked.thruDate]) === String([fromDate, thruDate])} // prettier-ignore
         }
         const clock = employments => of("people.room.clock", {MyClock: {employments}})[0]
         const starred = ids => {
@@ -547,7 +555,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
         const answered = {
             orders: ["MINE", "OTHER", null].map(facilityId => of("manufacturing.room.orders", {...mine, Home: home}, {facilityId})).pop(), // prettier-ignore
             machines: of("manufacturing.room.machines", {...mine, Home: home}),
-            hours: of("manufacturing.room.hours", {...mine, Home: home}),
+            losses: of("manufacturing.room.losses", {...mine, Home: home}),
             none: of("manufacturing.room.orders", {SharedContext: {plantCount: 0}, Home: home})[0],
             many: of("maintenance.room.orders", {MaintenanceHome: {counters: {...counts, capped: true}}}).slice(1),
             rounds: [rounds({capped: true}), rounds({pmCapped: true})],
@@ -561,7 +569,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
                 rack(broken, none),
                 rack(broken, broken)
             ],
-            booked: booked(),
+            booked: [booked([1, 2], ["1", "2"]), booked([0, 0]), booked([1, 2], [])],
             shorts: [short(100, 0), short(101, 0), short(101, 1), short(101, 3), short(null, 0)],
             schedules: [
                 scheduled({Schedules: {schedules: []}}),
@@ -595,7 +603,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
     then({
         orders,
         machines,
-        hours,
+        losses,
         none,
         many,
         rounds,
@@ -613,8 +621,15 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
         looks
     }) {
         looks == "100"
-        const [share, page, {facilityId, ...days}] = booked
-        assert.deepEqual([share, page, days], [0.5, "Manufacturing/Planning/Capacity", {plantId: "MINE", loadDate_from: "2026-12-01", loadDate_thru: "2026-12-27"}]) // prettier-ignore
+        assert.deepEqual(
+            booked.map(({state, value}) => [state, value]),
+            [
+                ["ok", 0.5],
+                ["missing", null],
+                ["failed", null]
+            ]
+        )
+        assert.deepEqual(booked[0], {state: "ok", value: 0.5, path: "Manufacturing/Planning/Capacity", plantId: "MINE", isPage: true}) // prettier-ignore
         ofAll.length == 12
         assert.deepEqual(
             ofAll.filter(text => !text.includes("your organizations")),
@@ -629,9 +644,9 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             ["shortOrders", "zero", 0, null]
         ])
         assert.deepEqual(
-            [...hours, ...machines],
+            [...losses, ...machines],
             [
-                ["utilization", "failed", null, null],
+                ["scrapRate", "failed", null, null],
                 ["oee", "missing", null, "Not calculable"]
             ]
         )
