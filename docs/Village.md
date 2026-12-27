@@ -111,8 +111,10 @@ paths. It is read again after a minute to ten, as each app says, and never while
 
 ### Going into a house
 
-The Receiving barn (Warehouse), the Counting house (Accounting), the Bargain hall (Sales), the Proof yard (Projects) and the Winding
-house (System) have a room. *Go in* is beside *Open* in the prompt, and is the small door on the house's name, here and on the map. The door at the front of the room leads
+These houses have a room: the Receiving barn (Warehouse), the Counting house (Accounting), the Bargain hall (Sales), the Proof yard
+(Projects), the Wheel mill (Manufacturing), the Repair shed (Maintenance), the Guild kitchen (People), the Survey loft (Insights), the
+Seal house (Admin), and of the works the Winding house (System), the Instrument shop (Tools), the Picture gallery (Dashboards), the
+Drawing office (Dev AIDE) and the Model shed (Gallery). *Go in* is beside *Open* in the prompt, and is the small door on the house's name, here and on the map. The door at the front of the room leads
 out, and so do Back, G and *Street* under the small map: you are then before that house. The address is the room's, so a page
 that is loaded again is in the same place.
 
@@ -135,16 +137,16 @@ or its number, and the name comes as you point at it or come to it by the Tab ke
   where the site has not the app for it, the counter says that it is closed.
 
 Someone without the app can go into the front of the Counting house, of the Bargain hall and of the Proof yard. What is behind the glass
-is plain shapes to them, and its door says that it is not open. The barn and the Winding house are the staff's alone.
+is plain shapes to them, and its door says that it is not open. The other rooms are the staff's alone.
 
 What a room says is read as you come in, then about once a minute, and at once when you come back from a page; never while a
 page lies over it or the window is not seen. So a receipt that a colleague enters is in the sling, on its stand and in its sentence within
 about a minute, with nothing to load again. What takes long to work out is asked for less often: the sums and the ledger's
-counts in the Counting house and what needs an administrator in the Winding house are five minutes old at most, the Bargain hall
-two, how full the racks are and
-what a manager looks after in Projects ten. Coming back, nothing is older than ten seconds. An answer that fails leaves what was known, with its time. Where a facility
-or an organization has to be chosen in the app first, the room says so, with the way there. In the Bargain hall nothing is to be chosen: as
-Sales does, it reads over all of your organizations.
+counts in the Counting house and what needs an administrator in the Winding house are five minutes old at most, the
+people, the reports and the imports too; the Bargain hall, the Wheel mill and the Repair shed two; how full the racks are, what a manager
+looks after in Projects, the attention rack of the Survey loft and the checks of the Seal house ten. Coming back, nothing is older than ten seconds. An answer that fails leaves what was known, with its time. Where a facility
+or an organization has to be chosen in the app first, the room says so, with the way there. In the Bargain hall, the Repair shed, the Guild kitchen and the Survey loft nothing is to be chosen: as
+their apps do, they read over all of your organizations, and the Wheel mill over all of your plants until you choose one in Manufacturing.
 
 ### Settings
 
@@ -285,12 +287,12 @@ yard were furnished by hand and have no such file. The whole format is at the to
 
 | Member | What it says |
 | --- | --- |
-| `trade` | The style of floor, walls, doors and furniture, of `js/pure/trade-styles.mjs`: `hall` for merchants, `works` where an engine runs, `clerks` where letters are written and people are heard, `shop` where goods are shown, `study` where one measures and draws, and `barn`, `counting` and `proofyard` |
+| `trade` | The style of floor, walls, doors and furniture, of `js/pure/trade-styles.mjs`: `hall` for merchants, `works` where an engine runs, `clerks` where letters are written and people are heard, `shop` where goods are shown, `study` where one measures and draws, `mill` where water turns the machines, `shed` where things are mended, `kitchen` where one sits down together, `seals` where a seal is given, `laboratory` where one tries things, `gallery` where pictures hang, `draughts` where plans are drawn, `models` where small towns are built, and `barn`, `counting` and `proofyard` |
 | `front` | The counter of the front office, with the pages of the public site it opens; a house of the staff alone has none |
 | `stations` | In the order the work goes: they stand so, clockwise from the left of the entrance. Each has its `id`, `title`, `screens` and `create` as in a layout; its `build`, one of desk, counter, table, bench, lectern, wallboard, cabinet, shelf, rack and hearth; up to three small things `on` it that say what is done there, of `js/pure/props.mjs`; and its `readings`, each with its kind and look, from left to right |
 | `bay` | One station more in a secured corner |
-| `home` | The desk in the middle, with the app's Home |
-| `motion` | The one thing that moves by itself now and then, of `js/pure/motions.mjs`: a governor, scales, a pendulum, a gear, a kettle, a lantern or a press; or a `character` in its place, and not both |
+| `home` | The desk in the middle, with the app's Home. It may have another `title`, `build`, `screens` and small things, and `readings` of its own |
+| `motion` | The one thing that moves by itself now and then, of `js/pure/motions.mjs`, such as a governor, scales, a kettle or a windmill; or a `character` in its place, and not both |
 
 The clear ground, the index cabinet, the settings cupboard, the lamps, what hangs on the walls and the house's sign are placed by
 themselves. What there is not, and what does not fit, is an error that names the station, as a fourth small thing on it is.

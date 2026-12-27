@@ -12,7 +12,7 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // The characters that stand in the rooms as landmarks (plan/design-world-interiors.md): the Tallystick on its peg beside the hoist, Counterfoil, the
-// little book on its ribbon at the cashier's desk, and Touchmark, the proof stamp on its anvil. Each is {still, moving}: what stands, or null, and
+// little book on its ribbon at the cashier's desk, Touchmark, the proof stamp on its anvil, and Survey Glass, the mirror on its legs. Each is {still, moving}: what stands, or null, and
 // what moves of it, both about its own foot with its face to +z. They are lively and say nothing yet: no speech mark is on them.
 import {plate} from "./marks.mjs"
 import {meshOf} from "./mesh.mjs"
@@ -97,6 +97,36 @@ export const CAST = {
             mesh.group(() => mesh.translate(0, 0.31, 0).lathe([[0.075, 0], [0.13, 0.08], [0.17, 0.2], [0.16, 0.3], [0.09, 0.38]], 11, ["oak", 5.4], {topPaint: ["oak", 6.4], paints: [["oak", 4.4], ["oak", 5], ["oak", 5.6], ["oak", 6.2]]})) // prettier-ignore
             face(mesh, 0, 0.52, 0.145, {apart: 0.068, size: 0.044, brow: ["oakDark", 3]})
             mesh.box(0, 0.425, 0.12, 0.07, 0.018, 0.03, ["oakDark", 3])
+        })
+    }),
+    /** A mirror between two arms, that tilts and turns: what it shows is painted sky, whoever stands before it. */
+    surveyglass: () => ({
+        still: meshOf(mesh => {
+            for (let at = 0; at < 3; at++) {
+                const angle = (at * 2 * Math.PI) / 3 + Math.PI
+                mesh.beam([0, 0.3, 0], [Math.sin(angle) * 0.22, 0, Math.cos(angle) * 0.22], 0.045, 0.045, ["oakDark", 5])
+                mesh.box(Math.sin(angle) * 0.22, 0, Math.cos(angle) * 0.22, 0.06, 0.03, 0.06, ["brass", 5], low)
+            }
+            mesh.cylinder(0, 0.26, 0, 0.055, 0.1, 9, ["brass", 5], {topRadius: 0.04, topPaint: ["brass", 6.4]})
+        }),
+        top: 0.36,
+        moving: meshOf(mesh => {
+            mesh.beam([-0.27, 0.05, 0], [0.27, 0.05, 0], 0.05, 0.045, ["brass", 4.6])
+            for (const side of [-1, 1]) {
+                mesh.box(side * 0.27, 0.05, 0, 0.04, 0.3, 0.045, ["brass", 5], low)
+                mesh.group(() => plate(mesh.translate(side * 0.27, 0.35, 0.02), 0.045, 0.02, ["brass", 6.4], {sides: 8}))
+            }
+            mesh.translate(0, 0.35, 0).rotateX(-0.12)
+            // the tube behind the mirror, whose rim has the marks of who made it
+            mesh.group(() => mesh.translate(0, 0, -0.13).ring(0.001, 0.15, 0.12, 14, ["oakDark", 5], {side: ["oakDark", 5]}))
+            mesh.group(() => mesh.translate(0, 0, -0.03).ring(0.17, 0.235, 0.06, 20, ["brass", 5.6], {side: ["brass", 4]}))
+            for (let at = 0; at < 12; at++) mesh.group(() => mesh.rotateZ((at * Math.PI) / 6).box(0, 0.186, 0.03, at % 3 ? 0.012 : 0.03, 0.034, 0.006, ["oakDark", 3])) // prettier-ignore
+            mesh.group(() => plate(mesh.translate(0, 0, 0), 0.172, 0.01, ["foam", 5], {sides: 20}))
+            // a cloud and the edge of a hill, painted
+            for (const [x, y, wide] of [[-0.03, 0.1, 0.13], [0.02, 0.122, 0.08], [0.075, -0.01, 0.06]]) mesh.box(x, y, 0.012, wide, 0.024, 0.004, ["paper", 7]) // prettier-ignore
+            mesh.face([[-0.155, -0.07, 0.013], [-0.1, -0.138, 0.013], [0, -0.17, 0.013], [0.1, -0.138, 0.013], [0.155, -0.07, 0.013], [0.04, -0.085, 0.013], [-0.05, -0.06, 0.013]], ["leaf", 5.6]) // prettier-ignore
+            face(mesh, 0, 0.03, 0.012, {apart: 0.062, size: 0.042, brow: ["oakDark", 3]})
+            mesh.box(0, -0.052, 0.014, 0.06, 0.014, 0.01, ["oakDark", 3])
         })
     })
 }

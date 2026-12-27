@@ -1,0 +1,76 @@
+{
+    "space": "repair",
+    "kind": "interior",
+    "version": 1,
+    "of": "Maintenance",
+    "title": "Repair shed",
+    "trade": "shed",
+    "size": [16, 12],
+    "zones": [
+        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 12], "floor": {"carpet": [9, 6.46, 5.4, 4.2]}}
+    ],
+    "clear": [
+        {"zone": "back", "area": [3.2, 3.2, 3.4, 8.2]},
+        {"zone": "back", "area": [3.2, 9.1, 10.6, 2.3]}
+    ],
+    "partitions": [],
+    "portals": [
+        {"id": "street", "from": "back", "to": "exterior", "at": [9, 12]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [9, 10.8], "face": "north"}
+    ],
+    "stations": [
+        {"id": "requests", "zone": "back", "title": "Request hatch", "shape": "desk", "build": "counter", "at": [0.65, 9.267], "size": [1.2, 3], "face": "east", "screens": ["Requests", "Scheduling"], "on": ["bell"]},
+        {"id": "orders", "zone": "back", "title": "Hook board", "shape": "board", "build": "wallboard", "at": [0.625, 5.033], "size": [1.15, 4.4], "face": "east", "screens": ["WorkOrders"], "create": true, "on": ["mallet"]},
+        {"id": "rounds", "zone": "back", "title": "Round board", "shape": "table", "build": "bench", "at": [5.833, 0.65], "size": [3.4, 1.2], "face": "south", "screens": ["Preventive", "Procedures"], "on": ["oilcan"]},
+        {"id": "plant", "zone": "back", "title": "Plant table", "shape": "table", "build": "table", "at": [10.467, 0.75], "size": [2.8, 1.4], "face": "south", "screens": ["Equipment", "Facilities"], "on": ["vice"]},
+        {"id": "tally", "zone": "back", "title": "Tally shelf", "shape": "shelf", "build": "shelf", "at": [15.375, 4.525], "size": [1.15, 2.4], "face": "west", "screens": ["Reports"], "on": ["globe"]},
+        {"id": "home", "kind": "home", "zone": "back", "title": "Mender's desk", "shape": "desk", "build": "desk", "at": [9, 6.36], "size": [2.6, 1.2], "face": "south", "screens": ["Home"], "on": ["lamp", "papers"]},
+        {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 8.35], "size": [1, 2.6], "face": "west", "screens": []},
+        {"id": "settings", "kind": "settings", "zone": "back", "title": "Settings cupboard", "shape": "cabinet", "build": "cupboard", "at": [15.5, 10.6], "size": [0.8, 1.2], "face": "west", "screens": ["Settings"]}
+    ],
+    "furniture": [
+        {"zone": "back", "shape": "seat", "build": "chair", "at": [9, 5.31], "size": [0.7, 0.7], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "barrels", "at": [1, 0.6], "size": [1.7, 0.9], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "sacks", "at": [14.75, 0.65], "size": [2.2, 1], "face": "south"}
+    ],
+    "dressing": [
+        {"zone": "back", "wall": "west", "piece": "window", "at": [1.567, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "ladder", "at": [9.005, 1.75]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [10.878, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "ladder", "at": [2.075, 1.75]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [3.75, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "tools", "at": [5.225, 1.45]},
+        {"zone": "back", "wall": "north", "piece": "coil", "at": [6.8, 1.75]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [7.725, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [10.788, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [12.125, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "ladder", "at": [13.863, 1.75]},
+        {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "ladder", "at": [9, 2.05], "size": 0.9},
+        {"zone": "back", "wall": "east", "piece": "tools", "at": [1.813, 1.45]},
+        {"zone": "back", "wall": "east", "piece": "coil", "at": [7.019, 1.75]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [8.412, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [10.156, 1.55], "size": [1.05, 0.9]}
+    ],
+    "lights": [
+        {"zone": "back", "at": [3, 3.2, 7.44], "reach": 6.5},
+        {"zone": "back", "at": [9, 3.4, 3.3], "reach": 7},
+        {"zone": "back", "at": [13, 3.2, 7.2], "reach": 6.5, "strength": 0.8}
+    ],
+    "decorations": [
+        {"id": "requests", "station": "requests", "kind": "tray", "look": "letters", "reading": "requests", "at": [-0.6, 1.03, 0.24]},
+        {"id": "bookings", "station": "requests", "kind": "stack", "look": "cards", "reading": "bookings", "at": [0.625, 1.03, 0.26]},
+        {"id": "unassigned", "station": "orders", "kind": "pegs", "look": "tools", "reading": "unassigned", "at": [-1.24, 0.86, 0.345]},
+        {"id": "highPriority", "station": "orders", "kind": "stack", "look": "tags", "reading": "highPriority", "at": [0.05, 0.86, 0.395]},
+        {"id": "overdueOrders", "station": "orders", "kind": "stack", "look": "stubs", "reading": "overdueOrders", "at": [0.98, 0.86, 0.205]},
+        {"id": "overdueRounds", "station": "rounds", "kind": "flag", "look": "sandglass", "reading": "overdueRounds", "at": [-1.188, 0.865, 0.32]},
+        {"id": "unknownMeters", "station": "rounds", "kind": "stack", "look": "slates", "reading": "unknownMeters", "at": [-0.225, 0.865, 0.29]},
+        {"id": "drafts", "station": "rounds", "kind": "stack", "look": "pages", "reading": "drafts", "at": [0.963, 0.865, 0.23]},
+        {"id": "outOfService", "station": "plant", "kind": "pegs", "look": "shadows", "reading": "outOfService", "at": [0, 0.825, 0.41]},
+        {"id": "myOrders", "station": "home", "kind": "slips", "look": "slips", "reading": "myOrders", "at": [0, 0.835, 0.39]}
+    ],
+    "characters": [],
+    "motion": {"station": "rounds", "build": "grindstone", "at": [0.98, 0.865, -0.34]},
+    "counters": []
+}

@@ -101,6 +101,16 @@ const ACTS = {
             }
         }
     },
+    // it turns to one side, tilts to see what is there, and looks at who came
+    surveyglass: {
+        long: 3.6,
+        pose({rotation}, t) {
+            const there = t < 0.8 ? ease(t / 0.8) : t < 2 ? 1 : t < 2.8 ? 1 - ease((t - 2) / 0.8) : 0,
+                since = t - 0.8
+            rotation.set(there * (0.1 + (since > 0 ? 0.12 * settle(since, 9, 3) : 0)), 0.7 * there, 0)
+            if (t > 2.8) rotation.set(0.09 * Math.sin((t - 2.8) * 15) * Math.exp(-(t - 2.8) * 5), 0, 0)
+        }
+    },
     // the small movements of motions.mjs. Round about its axle, faster and slower again, and it stands as it stood
     spin: {
         long: 4.2,

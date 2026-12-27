@@ -1,0 +1,68 @@
+{
+    "space": "picture",
+    "kind": "interior",
+    "version": 1,
+    "of": "dashboards",
+    "title": "Picture gallery",
+    "trade": "gallery",
+    "size": [16, 12],
+    "zones": [
+        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 12], "floor": {"carpet": [9, 6.46, 5.4, 4.2]}}
+    ],
+    "clear": [
+        {"zone": "back", "area": [3.2, 3.2, 3.4, 8.2]},
+        {"zone": "back", "area": [3.2, 9.1, 10.6, 2.3]}
+    ],
+    "partitions": [],
+    "portals": [
+        {"id": "street", "from": "back", "to": "exterior", "at": [9, 12]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [9, 10.8], "face": "north"}
+    ],
+    "stations": [
+        {"id": "easel", "zone": "back", "title": "Catalog easel", "shape": "lectern", "build": "lectern", "at": [0.65, 8.833], "size": [1.2, 2], "face": "east", "screens": ["Playlists"], "on": ["brushes"]},
+        {"id": "framing", "zone": "back", "title": "Framing bench", "shape": "table", "build": "bench", "at": [0.65, 5.067], "size": [1.2, 2.6], "face": "east", "screens": ["Panels", "Annotations", "CalcGrid"], "on": ["frame", "mallet"]},
+        {"id": "pigments", "zone": "back", "title": "Pigment shelf", "shape": "shelf", "build": "shelf", "at": [5.8, 0.625], "size": [2.4, 1.15], "face": "south", "screens": ["Datasets", "Explore", "Analysis"], "on": ["bottles", "brushes"]},
+        {"id": "hanging", "zone": "back", "title": "Hanging schedule", "shape": "board", "build": "wallboard", "at": [10.2, 0.625], "size": [2.4, 1.15], "face": "south", "screens": ["Alerts", "Schedules", "Reports"], "on": ["clock"]},
+        {"id": "store", "zone": "back", "title": "Store room", "shape": "rack", "build": "rack", "at": [15.275, 4.525], "size": [1.35, 2.8], "face": "west", "screens": ["GitSync"]},
+        {"id": "home", "kind": "home", "zone": "back", "title": "Curator's desk", "shape": "desk", "build": "desk", "at": [9, 6.36], "size": [2.4, 1.2], "face": "south", "screens": ["Home"], "on": ["lamp", "frame"]},
+        {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 9.4], "size": [1, 2.6], "face": "west", "screens": []}
+    ],
+    "furniture": [
+        {"zone": "back", "shape": "seat", "build": "chair", "at": [9, 5.31], "size": [0.7, 0.7], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "plant", "at": [0.55, 0.55], "size": [0.8, 0.8], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "plant", "at": [15.45, 0.55], "size": [0.8, 0.8], "face": "south"}
+    ],
+    "dressing": [
+        {"zone": "back", "wall": "west", "piece": "frames", "at": [1.825, 1.45]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [3.45, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [4.775, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "picture", "at": [6.3, 1.55], "look": 0},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [7.375, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "banner", "at": [8.45, 1.3]},
+        {"zone": "back", "wall": "west", "piece": "frames", "at": [10.275, 1.45]},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [1.983, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [3.567, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "picture", "at": [12.375, 1.55], "look": 0},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [13.45, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "banner", "at": [14.525, 1.3]},
+        {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "frames", "at": [8.25, 2.05], "size": 0.9},
+        {"zone": "back", "wall": "east", "piece": "picture", "at": [1.275, 1.55], "look": 2},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [2.35, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "banner", "at": [7.069, 1.3]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [8.313, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "frames", "at": [10.106, 1.45]}
+    ],
+    "lights": [
+        {"zone": "back", "at": [3, 3.2, 7.44], "reach": 6.5},
+        {"zone": "back", "at": [9, 3.4, 3.3], "reach": 7},
+        {"zone": "back", "at": [13, 3.2, 7.2], "reach": 6.5, "strength": 0.8}
+    ],
+    "decorations": [
+        {"id": "firing", "station": "hanging", "kind": "bell", "look": "hung", "reading": "firing", "at": [0, 0.86, 0.305]}
+    ],
+    "characters": [],
+    "motion": {"station": "easel", "build": "crooked", "at": [0.28, 1.025, -0.36]},
+    "counters": []
+}

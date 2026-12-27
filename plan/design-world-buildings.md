@@ -2,7 +2,7 @@
 
 Use the [site plan](design-world.md#1-town-plan) numbers for wayfinding. Each house below has a face, an arrival object, a front meeting place and a set of stations. A person selects a station first, and its card has its readings, its books and its blank slips. With a mouse a book can be picked itself. Section names in code are exact path segments beneath the linked root. The books are the app’s own menu as this viewer has it, each with its localized title. A section that needs a record first, such as a saved Dashboard or a Playlist, is no book: one gets to it from its list. The seating recess, street meeting entrance and return portal use the [shared floor plan](design-world.md#3-buildings-and-thresholds).
 
-Five houses can be [gone into](../docs/Village.md#going-into-a-house): the [Receiving barn, the Counting house and the Proof yard](design-world-interiors.md), which were furnished by hand, and the Bargain hall and the Winding house, which are made from what they [are to hold](../docs/Village.md#a-room-behind-a-door). The other rooms are plans.
+A house whose room is in `mod/millrace/world/` can be [gone into](../docs/Village.md#going-into-a-house). The [Receiving barn, the Counting house and the Proof yard](design-world-interiors.md) were furnished by hand, and the others are made from what they [are to hold](../docs/Village.md#a-room-behind-a-door). A room that is not there yet is a plan.
 
 ## Street directory
 
@@ -228,48 +228,49 @@ The working sling shows the purchase receipts expected at the selected facility,
 
 ### 13 · Wheel mill / Manufacturing
 
-Wheel rim in profile above a little spillway. Through the staff portal the centre is a bench with jig blocks.
+Wheel rim in profile above a little spillway. Inside, gray stone stands between oak posts, belts hang from the shaft on the wall, and the centre is a bench with jig blocks. The gear on the line shaft turns now and then.
 
-Jigs on the bench stand for work in progress in the selected plant. ironstone.manufacturing.HomeServices.get#Home, summary.inProgressCount, opens [WorkOrders/Find](../../mr-boss/screen/Manufacturing/WorkOrders/Find.xml) with statusId=WeInProgress. Its kpis are text, so a gauge waits until it gives numbers. The outside wheel turns at the same pace on a holiday. [Home source](../../mr-boss/screen/Manufacturing/Home.xml)
+Jigs on the bench stand for work in progress in the plant that is chosen in Manufacturing, or in all of the person's plants while none is. ironstone.manufacturing.HomeServices.get#Home, summary.inProgressCount, opens [WorkOrders/Find](../../mr-boss/screen/Manufacturing/WorkOrders/Find.xml) with statusId=WeInProgress. A figure of its kpis opens the report that works it out, with the same filters, and is a failed reading where the report could be read only in part. The outside wheel turns at the same pace on a holiday. [Home source](../../mr-boss/screen/Manufacturing/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
 | Planning table | `Planning`, `Approvals` | — |
 | Pattern wall | `BillsOfMaterials`, `Routings` | — |
-| Jig bench | `WorkOrders`, `ShopFloor` | The jigs. An hourglass tag for `lateCount`. Empty outlines on a shadow board for `shortCount` · *stack*, *time left*, *pegs* |
-| Line shaft | `WorkCenters` | Two gauges on the shaft for the `utilization` and `oee` of kpis, covered when kpiStatus withholds them · *level* |
-| Proving bench | `Quality` | A scrap bin filled to `scrapRate` · *level* |
-| Out-work door | `Subcontracting` | — |
+| Jig bench | `WorkOrders`, `ShopFloor` | The jigs. An hourglass that has run out for `lateCount`. Empty outlines on a shadow board for `shortCount` · *stack*, *flag*, *pegs* |
+| Line shaft | `WorkCenters` | Two dials for the `utilization` and `oee` of kpis, not there while there is nothing to work them out from · *level* |
+| Proving bench | `Quality` | A tray of samples for the open inspections. A scrap cask filled to `scrapRate` · *stack*, *level* |
 | Finished shelf | `Reports` | Finished pieces for `completedCount` this month · *stack* |
+| Out-work door | `Subcontracting` | — |
 
 ### 14 · Repair shed / Maintenance
 
-A ladder leans on a patched roof on Mill Lane, across from the counting house, with an outsized mallet over the door. On arrival an empty tool hook catches the light.
+A ladder leans on a patched roof on Mill Lane, across from the counting house, with an outsized mallet over the door. Inside, ladders and coils hang over a floor of old brick, and the grindstone on the round board turns now and then.
 
-Waiting hooks show unassigned work orders for an authorized organization and facility. mantle.work.MaintenanceReportServices.get#MaintenanceHome, counters.unassignedCount, uses the unassigned link from Home into [WorkOrders/Find](../../mr-boss/screen/Maintenance/WorkOrders/Find.xml). [Home source](../../mr-boss/screen/Maintenance/Home.xml)
+Waiting hooks show unassigned work orders, over all of the person's organizations as Home has them, or of the one asked for. mantle.work.MaintenanceReportServices.get#MaintenanceHome, counters.unassignedCount, uses the unassigned link from Home into [WorkOrders/Find](../../mr-boss/screen/Maintenance/WorkOrders/Find.xml). Where it stopped counting (`capped`, `pmCapped`) no number is known. Who sees only the work assigned to them has the numbers of just that. [Home source](../../mr-boss/screen/Maintenance/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
-| Request hatch | `Requests` | — |
-| Hook board | `WorkOrders`, `Scheduling` | The waiting hooks. Red-rag tools for `highPriorityCount`. A candle for `overdueCount` · *pegs*, *time left* |
-| Round board | `Preventive`, `Procedures` | A turning board with a candle for `overduePmCount` and blank dials for `unknownMeterCount` · *time left* |
-| Plant table | `Equipment`, `Facilities` | The facility's equipment in miniature, with an out-of-order tag for each of `downResourceCount` · *model*, *pegs* |
+| Request hatch | `Requests`, `Scheduling` | Letters for the requests nobody has looked at. Cards for the bookings to decide · *tray*, *stack* |
+| Hook board | `WorkOrders` | The waiting hooks. Red-rag tools for `highPriorityCount`. Candle stubs for `overdueCount` · *pegs*, *stack* |
+| Round board | `Preventive`, `Procedures` | An hourglass that has run out for `overduePmCount`, blank slates for `unknownMeterCount` and pages for the procedures in draft · *flag*, *stack* |
+| Plant table | `Equipment`, `Facilities` | The outline of a tool for each outage that is open · *pegs* |
 | Tally shelf | `Reports` | — |
+| Mender's desk | Home | The work orders the person is on · *slips* |
 
 ### 15 · Guild kitchen / People
 
-A low chimney and a long table with a place left clear near the door. A hinged screen shields desks on the far side.
+A low chimney and a long table with a place left clear near the door. Inside, copper pots hang over red and cream tiles, a tiled hearth keeps the reports warm, and the kettle on the desk steams now and then. The purse cupboard has a corner of its own behind a screen.
 
-The decisions folio opens the Home Decisions waiting destination, [MyTeam](../../mr-boss/screen/People/MyTeam.xml) or [Approvals](../../mr-boss/screen/People/Approvals.xml) according to capability. For the manager with request approval and no staff summary, use mantle.humanres.PeopleServices.find#DueWork with kinds=decision. The staff version uses the Home summary’s decisions count and Approvals. Private payslips stay on their owning screens. [Home source](../../mr-boss/screen/People/Home.xml)
+The decisions folio opens [MyTeam](../../mr-boss/screen/People/MyTeam.xml), whose lists show what mantle.humanres.PeopleServices.find#DueWork counts with kinds=decision. Nothing here tells of pay, of health or of anybody's absence, and nobody is named. Private payslips stay on their owning screens. [Home source](../../mr-boss/screen/People/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
-| Coat pegs, by the door | `Time` | The viewer's own peg, coat on or off, from mantle.humanres.AttendanceServices.get#MyClock. A tag for timesheet weeks not submitted · *pegs* |
-| Long table | `Employees`, `Staffing` | Empty chairs for `vacancies`, new mugs for `joins` · *pegs* |
-| Decisions folio | `MyTeam`, `Approvals` | The folio and a wax seal for `decisions` · *flag* |
-| Purse cupboard, behind the screen | `Payroll`, `Expenses` | — |
+| Coat pegs, by the door | `Time` | The viewer's own peg, coat on or off, from mantle.humanres.AttendanceServices.get#MyClock; there is none for someone who does not clock in. Slates for the timesheets of last week that are missing, for who follows them · *pegs*, *stack* |
+| Long table | `Employees`, `Staffing` | A mug for the people in the viewer's directory, empty chairs for the vacant positions, cards for who joined in the last 30 days · *stack*, *pegs* |
+| Decisions folio | `MyTeam`, `Approvals` | The folio and a wax seal for the decisions that wait for the viewer · *flag* |
 | Growth shelf | `Development`, `Performance` | — |
-| Tally shelf | `Reports` | — |
+| Tally hearth | `Reports` | — |
+| Purse cupboard, behind the screen | `Payroll`, `Expenses` | — |
 
 ### 16 · Proof yard / Projects
 
@@ -287,31 +288,31 @@ The folded proofs on the code rack are the reviews that wait for this person, wh
 
 ### 17 · Survey loft / Insights
 
-A sighting frame cuts a notch in the roof. Inside, a long sighting rule points across cards laid out by owner.
+A sighting frame cuts a notch in the roof. Inside, drawings hang on walls the color of parchment, and the attention rack stands in the middle with Survey Glass, the mirror, beside it.
 
-Turn the attention rack to see one group from ironstone.insights.RegistryServices.get#Attention at a time. Keep scope, as-of time and card.valueText. Select the owner-provided card.url. Each group retains its own failure state. [Home source](../../mr-boss/screen/Insights/Home.xml)
+The attention rack has the cards of ironstone.insights.RegistryServices.get#Attention on which something waits, each with its owner, its text and its own page. They are never added up: what is said is on how many cards something waits, and how many could not be read. [Home source](../../mr-boss/screen/Insights/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
-| Attention rack | Home | The owners' cards · *slips* |
-| Signal mast | `Alerts` | One flag per firing alert series, and one ring when a series starts firing. org.moqui.report.ReportServices.get#AlertState answers one rule at a time, so the mast waits for a list of those that fire · *flag*, *bell* |
-| Chart table | `Dashboards`, `Panels`, `Playlists` | — |
-| Route table | `Flows` | The three paths of the business in miniature, with the same handcarts as the street · *model* |
-| Report press | `Reports`, `ReportBuilder`, `SavedReports`, `ScheduledReports`, `ManagementDigest` | — |
+| Attention rack | Home | The owners' cards, the first five · *slips* |
+| Signal mast | `Alerts` | A flag that is up while a business alert fires whose state the viewer may know, from org.moqui.report.ReportServices.find#FiringAlerts · *flag* |
+| Chart table | `Dashboards`, `Panels`, `Playlists` | A slip for each dashboard the viewer has starred · *slips* |
+| Route table | `Flows` | — |
+| Report press | `Reports`, `ReportBuilder`, `SavedReports`, `ScheduledReports`, `ManagementDigest` | Blotted sheets for the viewer's own scheduled reports that failed or are paused · *stack* |
 | Reckoning grid | `CalcGrid` | — |
 
 ### 18 · Seal house / Admin
 
-A key-shaped finial and a shallow tray of seal dies inside. Every die has its own impression.
+A key-shaped finial, and inside red damask over walnut and boards full of keys. A shallow tray holds the seal dies; every die has its own impression, and one that is cracked is a job that failed. The key on the courier desk swings now and then.
 
-The cracked die shows card.failedJobs.value from org.moqui.admin.ReadinessServices.get#Overview through AdminRegistry.overview. Follow the permitted card URL, preserving its owning mount. System and Tools each require their own grant. [Home source](../../mr-boss/screen/Admin/Home.xml)
+Each reading is for who looks after it, by the permission its own list asks for, and opens that list: org.moqui.admin.OperationServices.find#JobRuns and find#Messages with state=failed, org.moqui.admin.ReadinessServices.get#Readiness with state=notReady, mantle.party.IdentityServices.find#Invitations with state=pending, and org.moqui.admin.DataTransferServices.find#ImportRuns with state=partial. The backup is among the checks. Failed sign-ins have no reading, as no page of Admin lists just these. System and Tools each require their own grant. [Home source](../../mr-boss/screen/Admin/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
-| Die tray | `Operations` | The cracked die, and one die for each other readiness card: `transports`, `backup`, `signIn` · *flag* |
-| Key board | `Users`, `Access`, `Security` | — |
-| Record chest | `Audit`, `Data` | — |
-| Courier desk | `Integrations`, `Protocols` | — |
+| Die tray | `Operations` | The cracked dies for the runs of jobs that failed. A seal for the checks that are not met · *stack*, *flag* |
+| Key board | `Users`, `Access`, `Security` | Letters for the invitations nobody has accepted · *tray* |
+| Record chest | `Audit`, `Data` | Blotted sheets for the imports that have rows left to correct · *stack* |
+| Courier desk | `Integrations`, `Protocols` | Tied bundles for the messages that failed · *stack* |
 | Perch | `Agents` | — |
 | Works door | `System` | — |
 
@@ -332,7 +333,7 @@ Static inspection book opens [Monitor/Metrics](../../../base/tools/screen/System
 
 ### 20 · Instrument shop / tools
 
-Set square on the lintel. A level drafting table opens on a plain grid of drawers.
+Set square on the lintel. Inside, white glaze and pale blue, rules and gauges on the walls, a level drafting table and a plain grid of drawers. The metronome on the desk swings now and then. It holds books alone.
 
 The gridded rule opens [Database/Overview](../../../base/tools/screen/Tools/Database/Overview.xml) from the same source as the Home shortcut, with TOOLS_APP. The Load book follows its extra LOAD_RUNNER condition. [Home source](../../../base/tools/screen/Tools/Home.xml)
 
@@ -345,23 +346,24 @@ The gridded rule opens [Database/Overview](../../../base/tools/screen/Tools/Data
 
 ### 21 · Picture gallery / dashboards
 
-Three empty gilt frames in the pediment. Inside, easels face away from the street.
+Three empty gilt frames in the pediment. Inside, gilt frames hang on dark walls, and the one on the catalog easel hangs crooked and sets itself straight now and then.
 
-The catalog easel opens [Home](../../../base/tools/screen/Dashboards/Home.xml) for DASHBOARDS_APP. A bound sign reads org.moqui.report.ReportServices.render#Dashboard only for a viewer entitled to the selected definition. [Home source](../../../base/tools/screen/Dashboards/Home.xml)
+The desk opens [Home](../../../base/tools/screen/Dashboards/Home.xml) for DASHBOARDS_APP. A bound sign reads org.moqui.report.ReportServices.render#Dashboard only for a viewer entitled to the selected definition. [Home source](../../../base/tools/screen/Dashboards/Home.xml)
 
-| Station | Sections |
-| --- | --- |
-| Catalog easel | Home, `Playlists` |
-| Framing bench | `Panels`, `Annotations`, `CalcGrid` |
-| Pigment shelf | `Datasets`, `Explore`, `Analysis` |
-| Hanging schedule | `Alerts`, `Schedules`, `Reports` |
-| Store room | `GitSync` |
+| Station | Sections | Readings |
+| --- | --- | --- |
+| Catalog easel | `Playlists` | — |
+| Framing bench | `Panels`, `Annotations`, `CalcGrid` | — |
+| Pigment shelf | `Datasets`, `Explore`, `Analysis` | — |
+| Hanging schedule | `Alerts`, `Schedules`, `Reports` | A bell that has rung while an alert fires whose state the viewer may know, from org.moqui.report.ReportServices.find#FiringAlerts · *bell* |
+| Store room | `GitSync` | — |
+| Curator's desk | Home | — |
 
 ### 22 · Drawing office / dev
 
-A plumb line hangs from an unfinished gable. Inside, a tracing board leans at the window.
+A plumb line hangs from an unfinished gable, and another on the proving easel inside, where it swings now and then. The walls are as blue as a blueprint, the boards long and pale, and a tracing board leans at the window.
 
-Overview has the centre desk. The tracing frame opens [Artifacts/Search](../../../dev/dev-aide/screen/DevAide/Artifacts/Search.xml). Keep the dev component and Dev AIDE screen grants on the entrance. Without the dev-aide component its place is a garden. [Overview source](../../../dev/dev-aide/screen/DevAide/Overview.xml)
+Overview has the centre table, with rolled plans for the changes of the site that are not published and a bell that has rung while a restart is waited for (*stack*, *bell*), both from org.moqui.devaide.WorkspaceServices.get#Overview. The tracing frame opens [Artifacts/Search](../../../dev/dev-aide/screen/DevAide/Artifacts/Search.xml). Keep the dev component and Dev AIDE screen grants on the entrance. Without the dev-aide component its place is a garden. [Overview source](../../../dev/dev-aide/screen/DevAide/Overview.xml)
 
 | Station | Sections |
 | --- | --- |
@@ -374,15 +376,16 @@ Overview has the centre desk. The tracing frame opens [Artifacts/Search](../../.
 
 ### 23 · Model shed / gallery
 
-A dollhouse-size facade sits above the door. Inside there is an architectural pattern case.
+A dollhouse-size facade sits above the door. Inside, small houses stand on every wall and the drawers are painted as a toy box is. The windmill on the desk turns now and then. It holds books alone.
 
-A sample card opens Landing, the gallery’s default. The other pattern drawers open the matching archetype. The gallery needs its ADMIN grant. Without the example component its place is a garden. [Home source](../../../dev/example/screen/Gallery/Landing.xml)
+The model table opens Landing, the gallery’s default. The other pattern drawers open the matching archetype. The gallery needs its ADMIN grant. Without the example component its place is a garden. [Home source](../../../dev/example/screen/Gallery/Landing.xml)
 
 | Station | Sections |
 | --- | --- |
-| Page drawers | `Landing`, `List`, `Detail`, `Record360`, `Report`, `Board`, `Lanes`, `Calendar` |
+| Page drawers | `List`, `Detail`, `Record360`, `Report`, `Board`, `Lanes`, `Calendar` |
 | Work drawers | `Task`, `Wizard`, `Editor`, `Handheld`, `Split` |
 | Part drawers | `Dialog`, `Panel`, `Message`, `NavCards`, `Views`, `Widgets` |
+| Model table | `Landing` |
 
 ## Front counters and civic rooms
 

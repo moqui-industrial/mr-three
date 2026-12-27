@@ -1,0 +1,37 @@
+{
+    "trade": "laboratory",
+    "stations": [
+        {
+            "id": "drafting",
+            "title": "Drafting table",
+            "build": "table",
+            "screens": ["Database", "Schema", "Sql"],
+            "on": ["square", "compass"]
+        },
+        {
+            "id": "samples",
+            "title": "Sample drawers",
+            "build": "cabinet",
+            "screens": ["Data", "Etl"],
+            "wide": 2.6,
+            "on": ["bottles", "glass"]
+        },
+        {
+            "id": "tests",
+            "title": "Test bench",
+            "build": "bench",
+            "screens": ["Service", "RestApi", "Load"],
+            "on": ["vice", "gauge"]
+        },
+        {
+            "id": "gauges",
+            "title": "Gauge wall",
+            "build": "wallboard",
+            "screens": ["ArtifactStats", "StatusFlows"],
+            "on": ["weights"]
+        }
+    ],
+    "home": {"title": "Instrument desk", "on": ["lamp"]},
+    "motion": {"station": "home", "build": "metronome"},
+    "settings": false
+}

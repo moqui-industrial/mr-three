@@ -3,6 +3,12 @@
     <shell-providers>
         <world-source name="maintenance.door.orders" service="ironstone.three.DoorSources.get#MaintenanceOrders" screen="Maintenance/WorkOrders/Find" sequence="10"/>
         <world-source name="maintenance.street.orders" service="ironstone.three.StreetSources.get#MaintenanceOrders" screen="Maintenance/WorkOrders/Find" sequence="40"/>
+        <world-source name="maintenance.room.orders" service="ironstone.three.rooms.maintenance.get#Orders" screen="Maintenance/WorkOrders/Find" sequence="110"/>
+        <world-source name="maintenance.room.rounds" service="ironstone.three.rooms.maintenance.get#Rounds" screen="Maintenance/Preventive/DueMaintenance" sequence="120"/>
+        <world-source name="maintenance.room.procedures" service="ironstone.three.rooms.maintenance.get#Procedures" screen="Maintenance/Procedures/Find" sequence="130"/>
+        <world-source name="maintenance.room.downtime" service="ironstone.three.rooms.maintenance.get#Downtime" screen="Maintenance/Equipment/Downtime" sequence="140"/>
+        <world-source name="maintenance.room.requests" service="ironstone.three.rooms.maintenance.get#Requests" screen="Maintenance/Requests/Find" sequence="150"/>
+        <world-source name="maintenance.room.bookings" service="ironstone.three.rooms.maintenance.get#Bookings" screen="Maintenance/Scheduling/BookingRequests" sequence="160"/>
         <world-act name="maintenance.act.takeOrder" service="ironstone.three.ActServices.take#WorkOrder" screen="Maintenance/WorkOrders/Find" sequence="210"/>
     </shell-providers>
 </screen-extend>

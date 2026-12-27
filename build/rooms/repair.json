@@ -1,0 +1,60 @@
+{
+    "trade": "shed",
+    "stations": [
+        {
+            "id": "requests",
+            "title": "Request hatch",
+            "build": "counter",
+            "screens": ["Requests", "Scheduling"],
+            "wide": 3,
+            "on": ["bell"],
+            "readings": [
+                {"reading": "requests", "kind": "tray", "look": "letters"},
+                {"reading": "bookings", "kind": "stack", "look": "cards"}
+            ]
+        },
+        {
+            "id": "orders",
+            "title": "Hook board",
+            "build": "wallboard",
+            "screens": ["WorkOrders"],
+            "wide": 4.4,
+            "on": ["mallet"],
+            "create": true,
+            "readings": [
+                {"reading": "unassigned", "kind": "pegs", "look": "tools"},
+                {"reading": "highPriority", "kind": "stack", "look": "tags"},
+                {"reading": "overdueOrders", "kind": "stack", "look": "stubs"}
+            ]
+        },
+        {
+            "id": "rounds",
+            "title": "Round board",
+            "build": "bench",
+            "screens": ["Preventive", "Procedures"],
+            "wide": 3.4,
+            "on": ["oilcan"],
+            "readings": [
+                {"reading": "overdueRounds", "kind": "flag", "look": "sandglass"},
+                {"reading": "unknownMeters", "kind": "stack", "look": "slates"},
+                {"reading": "drafts", "kind": "stack", "look": "pages"}
+            ]
+        },
+        {
+            "id": "plant",
+            "title": "Plant table",
+            "build": "table",
+            "screens": ["Equipment", "Facilities"],
+            "on": ["vice"],
+            "readings": [{"reading": "outOfService", "kind": "pegs", "look": "shadows"}]
+        },
+        {"id": "tally", "title": "Tally shelf", "build": "shelf", "screens": ["Reports"], "on": ["globe"]}
+    ],
+    "home": {
+        "title": "Mender's desk",
+        "on": ["lamp", "papers"],
+        "wide": 2.6,
+        "readings": [{"reading": "myOrders", "kind": "slips", "look": "slips"}]
+    },
+    "motion": {"station": "rounds", "build": "grindstone"}
+}

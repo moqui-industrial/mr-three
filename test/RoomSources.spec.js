@@ -414,6 +414,91 @@ feature(
     }
 )
 
+feature("what an app's own answer leaves open is not said to be nothing, and a plant that is not the person's is not read", {
+    when() {
+        login("john.doe")
+        let answers = {}
+        const nameOf = service => service.split("#")[1],
+            answer = (service, p) => answers[nameOf(service)]?.(p) || {}
+        const {read} = over({ScriptLib: {checkedCall: answer, checkedProbe: answer}, Kept: ASKED}).script(
+            THREE + "RoomSources.js"
+        )
+        /** The readings of a source of these answers: of each its state, what it counts and its note. */
+        const of = (name, given, asked = {}) => {
+            answers = Object.fromEntries(Object.entries(given).map(([service, one]) => [service, typeof one === "function" ? one : () => one])) // prettier-ignore
+            return read(name, asked).readings.map(({key, state, value, note}) => [key, state, value, note])
+        }
+        const kpis = [
+            {kpiId: "utilization", value: 0.5, complete: false, url: "/r?a=1"},
+            {kpiId: "oee", value: null, valueText: "Not calculable", complete: true}
+        ]
+        const plants = {plantCount: 2, plantId: null, allPlants: true},
+            mine = {Choices: {options: [{value: "MINE", label: "Mill"}]}, SharedContext: plants},
+            seen = []
+        const home = ({plantId}) => {
+            seen.push(plantId)
+            return {summary: {inProgressCount: 1, lateCount: null, shortCount: 0}, kpis}
+        }
+        const clock = employments => of("people.room.clock", {MyClock: {employments}})[0]
+        const starred = ids => {
+            ec.user.setPreference("REPORT_STARRED", ids)
+            const definitions = [{id: "a"}, {id: "of tools", component: "tools"}]
+            return of("insights.room.dashboards", {Definitions: {definitions}})[0]
+        }
+        const counts = {unassignedCount: 100, highPriorityCount: 1, overdueCount: 2, overduePmCount: 3, unknownMeterCount: 0}
+        const rounds = more => of("maintenance.room.rounds", {MaintenanceHome: {counters: {...counts, ...more}}})
+        const imports = unansweredTargetList =>
+            of("admin.room.imports", {ImportRuns: {transferCount: 0, defaultDays: 90, unansweredTargetList}})[0]
+        const answered = {
+            orders: ["MINE", "OTHER", null].map(facilityId => of("manufacturing.room.orders", {...mine, Home: home}, {facilityId})).pop(), // prettier-ignore
+            machines: of("manufacturing.room.machines", {...mine, Home: home}),
+            none: of("manufacturing.room.orders", {SharedContext: {plantCount: 0}, Home: home})[0],
+            many: of("maintenance.room.orders", {MaintenanceHome: {counters: {...counts, capped: true}}}).slice(1),
+            rounds: [rounds({capped: true}), rounds({pmCapped: true})],
+            clocks: [clock([{clockingEnabled: false, clockedIn: true}]), clock([{clockingEnabled: true}, {clockingEnabled: true, clockedIn: true}])], // prettier-ignore
+            attention: [
+                of("insights.room.attention", {Attention: {groups: []}})[0],
+                of("insights.room.attention", {Attention: {groups: [{cards: [{state: "failed"}, {count: 0}, {count: 2}]}]}})[0]
+            ],
+            starred: ['["a", "gone", "of tools"]', "no list"].map(starred),
+            imports: [imports([]), imports([{targetId: "a"}])],
+            seen
+        }
+        ec.user.setPreference("REPORT_STARRED", null)
+        return answered
+    },
+    then({orders, machines, none, many, rounds, clocks, attention, starred, imports, seen}) {
+        const more = "There are more than Home counts"
+        // that of the person is read, and any other as if none were asked for
+        assert.deepEqual([...new Set(seen)], ["MINE", null])
+        assert.deepEqual(orders, [
+            ["inProgress", "ok", 1, null],
+            ["lateOrders", "failed", null, null],
+            ["shortOrders", "zero", 0, null]
+        ])
+        assert.deepEqual(machines, [
+            ["utilization", "failed", null, null],
+            ["oee", "missing", null, "Not calculable"]
+        ])
+        assert.deepEqual(none, ["inProgress", "missing", null, "You have no plant to work in"])
+        assert.deepEqual(many, ["unassigned", "highPriority", "overdueOrders"].map(key => [key, "missing", null, more])) // prettier-ignore
+        assert.deepEqual(rounds, [
+            [["overdueRounds", "ok", 3, null], ["unknownMeters", "zero", 0, null]],
+            ["overdueRounds", "unknownMeters"].map(key => [key, "missing", null, more])
+        ]) // prettier-ignore
+        assert.deepEqual(clocks, [["clockedIn", "missing", null, "You do not clock in"], ["clockedIn", "ok", 1, null]]) // prettier-ignore
+        assert.deepEqual(attention, [["attention", "missing", null, "No app counts work for you there"], ["attention", "ok", 1, null]]) // prettier-ignore
+        assert.deepEqual(starred, [
+            ["starred", "ok", 1, null],
+            ["starred", "zero", 0, null]
+        ])
+        assert.deepEqual(imports, [
+            ["importsPartial", "zero", 0, null],
+            ["importsPartial", "failed", null, null]
+        ])
+    }
+})
+
 feature("an administrator has every reading and a manager theirs, and an agent of a person those that are left to it", {
     when() {
         const [counting, yard] = ["Accounting", "Projects"].map(namesOf)

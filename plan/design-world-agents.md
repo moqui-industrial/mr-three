@@ -2,7 +2,7 @@
 
 A book with no speech mark opens a screen. A book with the scalloped speech mark can be asked a question. In the directory the distinction is spelled out: **Open My invoices** and **Ask Counterfoil**. NPCs are local specialists a person addresses deliberately. The town does not send a model a prompt every time someone strolls past a desk.
 
-Five of the seven stand at their places, two outdoors and three in their rooms. They are landmarks with a card of ordinary links, and have no speech mark until they can answer. Grok the Rock and Survey Glass come with their rooms.
+Six of the seven stand at their places, two outdoors and four in their rooms. They are landmarks with a card of ordinary links, and have no speech mark until they can answer. Grok the Rock comes with his room.
 
 ## The cast
 

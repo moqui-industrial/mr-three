@@ -1,0 +1,47 @@
+{
+    "trade": "seals",
+    "stations": [
+        {
+            "id": "dies",
+            "title": "Die tray",
+            "build": "table",
+            "screens": ["Operations"],
+            "wide": 3.2,
+            "on": ["dies"],
+            "readings": [
+                {"reading": "jobsFailed", "kind": "stack", "look": "dies"},
+                {"reading": "notReady", "kind": "flag", "look": "seal"}
+            ]
+        },
+        {
+            "id": "keys",
+            "title": "Key board",
+            "build": "cabinet",
+            "screens": ["Users", "Access", "Security"],
+            "wide": 2.8,
+            "on": ["lamp"],
+            "create": true,
+            "readings": [{"reading": "invitations", "kind": "tray", "look": "letters"}]
+        },
+        {
+            "id": "records",
+            "title": "Record chest",
+            "build": "shelf",
+            "screens": ["Audit", "Data"],
+            "wide": 2.6,
+            "readings": [{"reading": "importsPartial", "kind": "stack", "look": "blotted"}]
+        },
+        {
+            "id": "couriers",
+            "title": "Courier desk",
+            "build": "desk",
+            "screens": ["Integrations", "Protocols"],
+            "on": ["stamps"],
+            "readings": [{"reading": "messagesFailed", "kind": "stack", "look": "bundles"}]
+        },
+        {"id": "perch", "title": "Perch", "build": "lectern", "screens": ["Agents"], "on": ["horn"]},
+        {"id": "works", "title": "Works door", "build": "cabinet", "screens": ["System"], "on": ["gauge"]}
+    ],
+    "home": {"title": "Keeper's desk", "on": ["lamp", "inkwell"]},
+    "motion": {"station": "couriers", "build": "key"}
+}

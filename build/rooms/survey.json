@@ -1,0 +1,40 @@
+{
+    "trade": "study",
+    "stations": [
+        {
+            "id": "signals",
+            "title": "Signal mast",
+            "build": "bench",
+            "screens": ["Alerts"],
+            "on": ["horn"],
+            "readings": [{"reading": "firing", "kind": "flag", "look": "flag"}]
+        },
+        {
+            "id": "charts",
+            "title": "Chart table",
+            "build": "table",
+            "screens": ["Dashboards", "Panels", "Playlists"],
+            "wide": 3.2,
+            "on": ["compass", "scrolls"],
+            "readings": [{"reading": "starred", "kind": "slips", "look": "slips"}]
+        },
+        {"id": "routes", "title": "Route table", "build": "table", "screens": ["Flows"], "on": ["globe", "glass"]},
+        {
+            "id": "press",
+            "title": "Report press",
+            "build": "counter",
+            "screens": ["Reports", "ReportBuilder", "SavedReports", "ScheduledReports", "ManagementDigest"],
+            "wide": 3.2,
+            "on": ["stamps", "papers"],
+            "readings": [{"reading": "reportsFailed", "kind": "stack", "look": "blotted"}]
+        },
+        {"id": "reckoning", "title": "Reckoning grid", "build": "lectern", "screens": ["CalcGrid"], "on": ["weights"]}
+    ],
+    "home": {
+        "title": "Attention rack",
+        "build": "lectern",
+        "wide": 3,
+        "readings": [{"reading": "attention", "kind": "slips", "look": "slips"}]
+    },
+    "character": {"id": "surveyglass", "title": "Survey Glass", "build": "surveyglass", "station": "home"}
+}

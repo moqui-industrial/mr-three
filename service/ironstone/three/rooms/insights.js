@@ -1,0 +1,157 @@
+/*
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+*/
+// The survey loft: what its stations read of the reports and alerts the person has, and of what waits in the other apps, as Insights' own Home
+// has it; and what each of them says. How such a file is made is in RoomSources.js.
+
+const {call, probe, L, say, inOrganization, inApp} = ec.resource.script(
+    "component://mr-three/service/ironstone/three/RoomMakers.js"
+)
+
+const CONTEXT = "ironstone.insights.ContextServices.get#Context",
+    /** Home asks the owner of each count, a dozen services for who has every app. */
+    DEAR = 600
+/** The page a card of Home opens, as the address of an app's page and its filters. */
+function pageOf(url) {
+    const [path, query = ""] = String(url || "")
+        .replace(/^\/qapps\//, "")
+        .split("?")
+    return {
+        screen: path || null,
+        parameters: Object.fromEntries(
+            query
+                .split("&")
+                .filter(Boolean)
+                .map(pair => pair.split("=").map(decodeURIComponent))
+        )
+    }
+}
+/** The cards of Home on which something waits, each of the app that counts it; they are never added up, as one order can wait on several. One
+ *  whose app did not answer is said to be missing. */
+function attention(asked) {
+    const cards = Array.from(probe("ironstone.insights.RegistryServices.get#Attention", asked).groups || []).flatMap(
+            ({ownerName, cards}) => Array.from(cards || [], card => ({ownerName, ...card}))
+        ),
+        waiting = cards.filter(({count}) => Number(count) > 0)
+    if (!cards.length) return {value: null, note: L("No app counts work for you there")}
+    return {
+        value: waiting.length,
+        about: {unread: cards.filter(({state}) => state === "failed").length},
+        rows: waiting
+            .slice(0, 5)
+            .map(({ownerName, title, countText, url}) => ({title: `${ownerName}, ${title}: ${countText}`, ...pageOf(url)}))
+    }
+}
+/** The dashboards the person has starred and may still read, those starred last first, without what Insights leaves to Tools. */
+function starred() {
+    let ids = []
+    try {
+        ids = JSON.parse(ec.user.getPreference("REPORT_STARRED") || "[]")
+    } catch (_) {
+        // what is no list is none, as on the page
+    }
+    const known = Array.from(
+            probe("org.moqui.report.ReportServices.list#Definitions", {definitionType: "dashboard"}).definitions || []
+        ),
+        found = (Array.isArray(ids) ? ids : [])
+            .map(id => known.find(one => one.id === id && one.component !== "tools"))
+            .filter(Boolean)
+    return {
+        value: found.length,
+        parameters: {starredOnly: "Y"},
+        rows: found.slice(0, 5).map(({id, title}) => ({
+            title: title || id,
+            screen: "Insights/Dashboard",
+            parameters: {definitionId: id}
+        }))
+    }
+}
+/** The person's own scheduled reports whose last run failed, or that wait to be resumed. */
+function reportsFailed() {
+    const {items} = probe("ironstone.insights.DeliveryServices.get#TodayItems"),
+        rows = Array.from(items || [], ({title, url}) => ({title, ...pageOf(url)}))
+    return {value: rows.length, rows: rows.slice(0, 5)}
+}
+
+const sources = {
+    "insights.room.attention": {
+        screen: "Insights/Home",
+        ...inOrganization([{key: "attention", kind: "slips", open: "Open the Insights home", find: attention}], {
+            context: CONTEXT,
+            home: "Insights/Home",
+            everywhere: () => L(call(CONTEXT).allOrganizations ? "Every organization" : "Your organizations"),
+            seconds: DEAR
+        })
+    },
+    "insights.room.alerts": {
+        screen: "Insights/Alerts/Rules",
+        ...inApp([
+            {
+                key: "firing",
+                kind: "flag",
+                find: () => ({
+                    value: probe("org.moqui.report.ReportServices.find#FiringAlerts", {
+                        businessOnly: true,
+                        hiddenComponents: ["tools"]
+                    }).alertCount,
+                    parameters: {view: "firing"}
+                })
+            }
+        ])
+    },
+    "insights.room.dashboards": {
+        screen: "Insights/Dashboards",
+        ...inApp([{key: "starred", kind: "slips", find: starred}], {seconds: 300})
+    },
+    "insights.room.schedules": {
+        screen: "Insights/ScheduledReports",
+        ...inApp([{key: "reportsFailed", kind: "stack", open: "Open Scheduled reports", find: reportsFailed}], {seconds: 300})
+    }
+}
+
+const words = {
+    attention: [
+        "Needs attention",
+        ({value, about: {unread}}) => {
+            const said = !value ? L("Nothing waits on the cards of the Insights home") : value === 1 ? L("Something waits on 1 card of the Insights home") : say("Something waits on ${count} cards of the Insights home", {count: value}) // prettier-ignore
+            return unread ? say("${said}; ${unread} could not be read", {said, unread}) : said
+        }
+    ],
+    firing: [
+        "Alerts",
+        "No business alert you may see is firing",
+        "1 business alert is firing",
+        "${count} business alerts are firing"
+    ],
+    starred: [
+        "Starred dashboards",
+        "You have starred no dashboard",
+        "You have starred 1 dashboard",
+        "You have starred ${count} dashboards"
+    ],
+    reportsFailed: [
+        "Your scheduled reports",
+        "None of your scheduled reports failed or is paused",
+        "1 of your scheduled reports failed or is paused",
+        "${count} of your scheduled reports failed or are paused"
+    ]
+}
+
+const characters = {
+    surveyglass: {
+        text: "The mirror by the attention rack. It shows painted sky, whoever looks into it; what waits is on the cards, each of the app that counts it.",
+        pages: ["Home"]
+    }
+}
+
+;({sources, words, characters})

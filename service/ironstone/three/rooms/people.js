@@ -1,0 +1,142 @@
+/*
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+*/
+// The guild kitchen: what its stations read of the people the person works with, and of the person's own clock, and what each of them says.
+// Nothing here tells of pay or of anybody's absence, and nobody is named. How such a file is made is in RoomSources.js.
+
+const {call, probe, L, say, inOrganization, counting, inApp} = ec.resource.script(
+    "component://mr-three/service/ironstone/three/RoomMakers.js"
+)
+
+const CONTEXT = "ironstone.people.ContextServices.get#SharedContext",
+    PEOPLE = "mantle.humanres.",
+    SECONDS = 300
+/** What People's lists answer over all the employers of the person, or for the one asked for. */
+const inPeople = readings =>
+    inOrganization(readings, {
+        context: CONTEXT,
+        home: "People/Home",
+        everywhere: () => L(call(CONTEXT).allOrganizations ? "Every organization" : "Your organizations"),
+        seconds: SECONDS
+    })
+/** Whether the person is clocked in, by each of the employments they clock for; there is no peg for one who clocks for none. */
+function clockedIn() {
+    const own = Array.from(probe(PEOPLE + "AttendanceServices.get#MyClock").employments || []).filter(
+            ({clockingEnabled}) => clockingEnabled
+        ),
+        isIn = own.filter(one => one.clockedIn)
+    if (!own.length) return {value: null, note: L("You do not clock in")}
+    return {
+        value: isIn.length,
+        about: {since: isIn[0]?.sinceText || null},
+        rows: own.map(({organizationName, stateText}) => ({title: `${organizationName}: ${stateText}`}))
+    }
+}
+
+const sources = {
+    "people.room.clock": {
+        screen: "People/Time/Clock",
+        ...inApp([{key: "clockedIn", kind: "pegs", needs: [["PEOPLE_SELF_SERVICE"]], open: "Open the Clock", find: clockedIn}], {
+            seconds: 60
+        })
+    },
+    "people.room.timesheets": {
+        screen: "People/Time/Timesheets",
+        ...inApp(
+            [
+                {
+                    key: "weeksMissing",
+                    kind: "stack",
+                    needs: [["PEOPLE_TEAM_VIEW", "TIMESHEET_APPROVE"]],
+                    find: counting("mantle.work.TimesheetServices.find#Timesheets", "rowListCount", {
+                        list: "missing",
+                        withCounts: false
+                    })
+                }
+            ],
+            {seconds: SECONDS}
+        )
+    },
+    "people.room.employees": {
+        screen: "People/Employees/List",
+        ...inPeople([
+            {key: "employed", kind: "stack", find: counting(PEOPLE + "PeopleServices.find#Employees", "employeesCount", {})},
+            {
+                key: "joined",
+                kind: "stack",
+                needs: [["PEOPLE_HR_VIEW"]],
+                find: counting(PEOPLE + "PeopleServices.find#Employees", "employeesCount", {change: "joined"})
+            }
+        ])
+    },
+    "people.room.positions": {
+        screen: "People/Staffing/Positions",
+        ...inPeople([
+            {
+                key: "vacancies",
+                kind: "pegs",
+                needs: [["PEOPLE_HR_VIEW", "PEOPLE_RECRUIT_VIEW", "PAYROLL_VIEW", "PEOPLE_CONFIGURE"]],
+                find: counting(PEOPLE + "PositionServices.find#Positions", "positionsCount", {vacancy: "vacant"})
+            }
+        ])
+    },
+    "people.room.decisions": {
+        screen: "People/MyTeam",
+        ...inApp(
+            [
+                {
+                    key: "decisions",
+                    kind: "flag",
+                    needs: [["PEOPLE_REQUEST_APPROVE"]],
+                    open: "Open My team",
+                    find: counting(PEOPLE + "PeopleServices.find#DueWork", "dueWorkCount", {kinds: "decision"})
+                }
+            ],
+            {seconds: SECONDS}
+        )
+    }
+}
+
+const words = {
+    clockedIn: [
+        "Your clock",
+        ({value, about: {since}}) => (value ? say("You are clocked in since ${since}", {since}) : L("You are clocked out"))
+    ],
+    weeksMissing: [
+        "Timesheets missing",
+        "Last week's timesheet of everybody whose time you follow is in",
+        "1 timesheet of last week is missing",
+        "${count} timesheets of last week are missing"
+    ],
+    employed: [
+        "Employees",
+        "No employee is in your directory",
+        "1 employee is in your directory",
+        "${count} employees are in your directory"
+    ],
+    joined: [
+        "Joined",
+        "Nobody joined in the last 30 days",
+        "1 person joined in the last 30 days",
+        "${count} people joined in the last 30 days"
+    ],
+    vacancies: ["Vacant positions", "No position is vacant", "1 position is vacant", "${count} positions are vacant"],
+    decisions: [
+        "Decisions",
+        "No decision about people waits for you",
+        "1 decision about people waits for you",
+        "${count} decisions about people wait for you"
+    ]
+}
+
+;({sources, words})

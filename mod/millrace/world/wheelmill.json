@@ -1,0 +1,76 @@
+{
+    "space": "wheelmill",
+    "kind": "interior",
+    "version": 1,
+    "of": "Manufacturing",
+    "title": "Wheel mill",
+    "trade": "mill",
+    "size": [16, 12],
+    "zones": [
+        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 12], "floor": {"carpet": [9, 6.46, 5.4, 4.2]}}
+    ],
+    "clear": [
+        {"zone": "back", "area": [3.2, 3.2, 3.4, 8.2]},
+        {"zone": "back", "area": [3.2, 9.1, 10.6, 2.3]}
+    ],
+    "partitions": [],
+    "portals": [
+        {"id": "street", "from": "back", "to": "exterior", "at": [9, 12]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [9, 10.8], "face": "north"}
+    ],
+    "stations": [
+        {"id": "planning", "zone": "back", "title": "Planning table", "shape": "table", "build": "table", "at": [0.75, 8.633], "size": [1.4, 2.8], "face": "east", "screens": ["Planning", "Approvals"], "on": ["lamp", "papers"]},
+        {"id": "patterns", "zone": "back", "title": "Pattern wall", "shape": "board", "build": "wallboard", "at": [0.625, 4.767], "size": [1.15, 2.4], "face": "east", "screens": ["BillsOfMaterials", "Routings"], "on": ["scrolls"]},
+        {"id": "jigs", "zone": "back", "title": "Jig bench", "shape": "table", "build": "bench", "at": [5.1, 0.65], "size": [4.6, 1.2], "face": "south", "screens": ["WorkOrders", "ShopFloor"], "create": true, "on": ["vice", "jig"]},
+        {"id": "shaft", "zone": "back", "title": "Line shaft", "shape": "table", "build": "bench", "at": [9, 0.65], "size": [2.8, 1.2], "face": "south", "screens": ["WorkCenters"], "create": true, "on": ["oilcan"]},
+        {"id": "proving", "zone": "back", "title": "Proving bench", "shape": "table", "build": "bench", "at": [11.9, 0.65], "size": [2.6, 1.2], "face": "south", "screens": ["Quality"], "on": ["weights"]},
+        {"id": "finished", "zone": "back", "title": "Finished shelf", "shape": "shelf", "build": "shelf", "at": [15.375, 3.55], "size": [1.15, 2.2], "face": "west", "screens": ["Reports"]},
+        {"id": "outwork", "zone": "back", "title": "Out-work door", "shape": "desk", "build": "counter", "at": [15.35, 5.7], "size": [1.2, 1.8], "face": "west", "screens": ["Subcontracting"], "on": ["spike"]},
+        {"id": "home", "kind": "home", "zone": "back", "title": "Master's desk", "shape": "desk", "build": "desk", "at": [9, 6.36], "size": [2.4, 1.2], "face": "south", "screens": ["Home"], "on": ["lamp", "clock"]},
+        {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 8.35], "size": [1, 2.6], "face": "west", "screens": []},
+        {"id": "settings", "kind": "settings", "zone": "back", "title": "Settings cupboard", "shape": "cabinet", "build": "cupboard", "at": [15.5, 10.6], "size": [0.8, 1.2], "face": "west", "screens": ["Settings"]}
+    ],
+    "furniture": [
+        {"zone": "back", "shape": "seat", "build": "chair", "at": [9, 5.31], "size": [0.7, 0.7], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "crates", "at": [0.725, 0.725], "size": [1.15, 1.15], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "barrels", "at": [15, 0.6], "size": [1.7, 0.9], "face": "south"}
+    ],
+    "dressing": [
+        {"zone": "back", "wall": "west", "piece": "window", "at": [1.506, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [2.811, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "shaft", "at": [7.438, 1.75]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [9.008, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "tools", "at": [10.454, 1.45]},
+        {"zone": "back", "wall": "north", "piece": "shaft", "at": [2.055, 1.75]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [3.71, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "tools", "at": [5.24, 1.45]},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [7.22, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "shaft", "at": [11.05, 1.75]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [12.65, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "tools", "at": [14.125, 1.45]},
+        {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "wheel", "at": [9, 2.05], "size": 0.9},
+        {"zone": "back", "wall": "east", "piece": "tools", "at": [6.487, 1.45]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [8.425, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [10.162, 1.55], "size": [1.05, 0.9]}
+    ],
+    "lights": [
+        {"zone": "back", "at": [3, 3.2, 7.44], "reach": 6.5},
+        {"zone": "back", "at": [9, 3.4, 3.3], "reach": 7},
+        {"zone": "back", "at": [13, 3.2, 7.2], "reach": 6.5, "strength": 0.8}
+    ],
+    "decorations": [
+        {"id": "inProgress", "station": "jigs", "kind": "stack", "look": "jigs", "reading": "inProgress", "at": [-1.455, 0.865, 0.24]},
+        {"id": "lateOrders", "station": "jigs", "kind": "flag", "look": "sandglass", "reading": "lateOrders", "at": [-0.46, 0.865, 0.32]},
+        {"id": "shortOrders", "station": "jigs", "kind": "pegs", "look": "shadows", "reading": "shortOrders", "at": [0.685, 0.865, 0.37]},
+        {"id": "utilization", "station": "shaft", "kind": "level", "look": "dial", "reading": "utilization", "at": [-0.773, 0.865, 0.32]},
+        {"id": "oee", "station": "shaft", "kind": "level", "look": "dial", "reading": "oee", "at": [0.153, 0.865, 0.32]},
+        {"id": "inspections", "station": "proving", "kind": "stack", "look": "samples", "reading": "inspections", "at": [-0.475, 0.865, 0.23]},
+        {"id": "scrapRate", "station": "proving", "kind": "level", "look": "cask", "reading": "scrapRate", "at": [0.65, 0.865, 0.14]},
+        {"id": "completed", "station": "finished", "kind": "stack", "look": "cartons", "reading": "completed", "at": [0, 0.84, 0.125]}
+    ],
+    "characters": [],
+    "motion": {"station": "shaft", "build": "gear", "at": [0.68, 0.865, -0.34]},
+    "counters": []
+}
