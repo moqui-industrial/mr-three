@@ -278,6 +278,8 @@ feature("the page names what is near as links, says where the person is, and doe
                 gone = [],
                 kept = [],
                 failed = []
+            // another app's title of a field has the word of the key, which stays that of the key
+            moqui.l10n.setCatalog({Enter: "Ingresar"})
             // what is said a moment after the last step is said at once here
             const soon = window.setTimeout
             window.setTimeout = (run, ms, ...rest) => soon(run, ms === 400 ? 0 : ms, ...rest)
