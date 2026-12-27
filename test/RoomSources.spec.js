@@ -3,7 +3,7 @@
 // read only as a part; and nothing is said of what a person may not have. Every reading against the page it opens is the acceptance
 // spec RoomLists.
 // Run: ./moq test mr-three --spec RoomSources
-const {FACILITY, call, inside, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
+const {FACILITY, call, inside, join, overdueAtHome} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const VILLAGE = "component://mr-three/screen/village.xml",
     THREE = "component://mr-three/service/ironstone/three/"
 const {sentenceOf, worded} = ec.resource.script("component://mr-three/script/Room.js"),
@@ -113,13 +113,14 @@ feature("each has the readings of what their own menu holds, and nothing says th
         login("finance.ar")
         return {
             mine: stateOf({room: "counting"}),
+            overdue: overdueAtHome("BOSS_ACCT_ORG"),
             // an organization that is not theirs
             other: stateOf({room: "counting", organizationPartyId: "ORG_ZIZI_RETAIL"}),
             bay: stateOf({room: "counting", part: "close"}),
             others: ["barn", "none"].map(room => stateOf({room, facilityId: FACILITY}))
         }
     },
-    then({mine, other, bay, others}) {
+    then({mine, overdue, other, bay, others}) {
         const {asOf, rows, parameters, ...reading} = mine.readings[0]
         assert.deepEqual(keysOf(mine), ["arOverdue"])
         // what its sentence was made of stays here
@@ -128,13 +129,14 @@ feature("each has the readings of what their own menu holds, and nothing says th
                 key: "arOverdue",
                 kind: "amount",
                 state: "ok",
-                value: 380,
+                value: overdue,
                 late: null,
                 unit: "money",
                 currencyUomId: "USD",
                 of: null
             },
-            ...{label: "Overdue from customers", text: "$380.00 is overdue from customers", note: null},
+            ...{label: "Overdue from customers", note: null},
+            text: `${ec.l10n.formatCurrency(overdue, "USD")} is overdue from customers`,
             ...{open: "Open Collections", path: "Accounting/Receivables/Collections"}
         })
         assert.deepEqual([rows, parameters], [[], {organizationPartyId: "BOSS_ACCT_ORG"}])

@@ -3,7 +3,7 @@
 // for them has none; and the room as text (village/Room) says the same. The refusal of someone who may not enter the village is
 // Village.spec's, and what the stations read RoomSources.spec's.
 // Run: ./moq test mr-three --spec Rooms
-const {store, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
+const {store, join, overdueAtHome} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const {countersOf} = ec.resource.script("component://mr-three/script/Room.js")
 const SITE = "ZIZI_SHOP"
 const layoutOf = house => JSON.parse(ec.resource.getLocationText(`component://mr-three/mod/millrace/world/${house}.json`, false))
@@ -156,16 +156,17 @@ feature("the counters open the site the installation names once it is published,
 
 feature("the room as text has the same stations, sentences and books, each with its way", {
     when() {
-        return {page: ask("finance.ar", "Room", {house: "counting", houseBay: "close"})}
+        const page = ask("finance.ar", "Room", {house: "counting", houseBay: "close"})
+        return {page, overdue: ec.l10n.formatCurrency(overdueAtHome("BOSS_ACCT_ORG"), "USD")}
     },
-    then({page}) {
+    then({page, overdue}) {
         const {c: drawn} = JSON.parse(page),
             said = JSON.stringify(drawn),
             at = text => said.indexOf(`"text":"${text}`)
         assert.deepEqual(
             [
                 ...["Counting house · Accounting", "Accounting Demo Company", "Cashier's slope", "Receivables desk"],
-                ...["$380.00 is overdue from customers", "Open Collections", "Books:", 'Receivables"', "Index cabinet"]
+                ...[`${overdue} is overdue from customers`, "Open Collections", "Books:", 'Receivables"', "Index cabinet"]
             ].filter((text, index, all) => at(text) < 0 || (index && at(text) < at(all[index - 1]))),
             []
         )
