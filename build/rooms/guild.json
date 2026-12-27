@@ -6,6 +6,7 @@
             "title": "Coat pegs",
             "build": "bench",
             "screens": ["Time"],
+            "acts": ["people.act.punch"],
             "wide": 4,
             "on": ["clock"],
             "create": true,

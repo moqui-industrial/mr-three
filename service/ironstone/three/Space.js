@@ -126,11 +126,15 @@ function state({room, part, facilityId, organizationPartyId, anew}) {
         return withNormals(name, answer.readings, answer.scope)
     }
     const {together} = ec.resource.script("component://mr-three/service/ironstone/three/Kept.js"),
-        readings = together(() => names.flatMap(answerOf))
+        [readings, acts] = together(() => [
+            names.flatMap(answerOf),
+            part || !house?.app ? [] : ec.resource.script("component://mr-three/service/ironstone/three/Tracker.js").offers(room, house.app, parameters) // prettier-ignore
+        ])
     return {
         room,
         scope: scopeText(scope),
         asOf: readings.map(({asOf}) => asOf).filter(Boolean).sort()[0] || null, // prettier-ignore
+        acts,
         readings: readings.map(({about, ...reading}) => ({...reading, ...wordsOf(house.app, {about, ...reading})})),
         // what a bay reads is read as someone goes in, and never again by itself
         refreshSeconds: part ? null : refreshSeconds

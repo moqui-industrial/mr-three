@@ -55,6 +55,12 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveTown:post"/>
         </element>
+        <element id="esnd1" kind="field" label="Sound">
+            <shows>whether what the user does in the town can be heard: a step, a door, a page; off until it is turned on</shows>
+            <response>it is so the next time the town is seen. Nothing is told by a sound alone</response>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveTown:post"/>
+        </element>
         <element id="e9dtl" kind="field" label="Detail on this device">
             <interaction>high, medium, low, or automatic</interaction>
             <response>the town is drawn so in this browser alone; automatic measures it as the town opens</response>

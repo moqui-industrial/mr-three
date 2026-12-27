@@ -45,6 +45,28 @@ along with this software (see the LICENSE.md file). If not, see
                 in-map="{room:house, part:part, facilityId:facilityId, organizationPartyId:organizationPartyId, anew:anew}"/>
         <default-response type="none"/>
     </transition>
+    <!-- what lies over the town: whose work the user sees, what is due, and their satchel, into which a record is put and out of which it is
+        taken from any page over the town -->
+    <!-- hemp: mr-three:outline/TownWalk#etrak -->
+    <transition name="hud" method="get" read-only="true">
+        <parameter name="counts"/><parameter name="anew"/>
+        <service-call name="ironstone.three.TrackerServices.get#HudState" web-send-json-response="true" 
+                in-map="{counts:counts, anew:anew, todaySources:ec.resource.script('component://mr-three/service/ironstone/three/Tracker.js').todaySources(sri)}"/>
+        <default-response type="none"/>
+    </transition>
+    <!-- hemp: mr-three:outline/TownWalk#esatc -->
+    <transition name="pin" method="post">
+        <parameter name="entity"/><parameter name="id"/><parameter name="isPinned"/>
+        <service-call name="ironstone.three.TrackerServices.store#Pin" web-send-json-response="true"
+                in-map="{entity:entity, id:id, isPinned:isPinned !== 'N'}"/>
+        <default-response type="none"/>
+    </transition>
+    <!-- the guided walks as they are for the user (script/Walks.js) -->
+    <!-- hemp: mr-three:outline/TownWalk#eguid -->
+    <transition name="walks" method="get" read-only="true" begin-transaction="false">
+        <actions><script>ec.web.sendJsonResponse({walks: ec.resource.script('component://mr-three/script/Walks.js').view(sri)})</script></actions>
+        <default-response type="none"/>
+    </transition>
     <widgets>
         <render-mode>
             <text type="qvue" location="component://mr-three/screen/village/Town.qvue" template="false"/>

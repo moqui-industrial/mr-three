@@ -1,0 +1,13 @@
+{
+    "id": "procurement",
+    "sequence": 11,
+    "title": "Procurement",
+    "path": "procurement",
+    "about": "A product, its supplier, its receipt and its bill",
+    "stops": [
+        {"at": "pattern", "station": "samples", "try": {"screen": "Products/Products"}},
+        {"at": "scales", "station": "orders", "try": {"screen": "Purchasing/Orders/PurchaseOrders"}},
+        {"at": "barn", "station": "receiving", "try": {"screen": "Warehouse/Receiving/Receipts"}},
+        {"at": "counting", "station": "payables", "try": {"screen": "Accounting/Payables/Bills"}}
+    ]
+}

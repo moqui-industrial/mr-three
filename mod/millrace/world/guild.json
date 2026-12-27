@@ -26,7 +26,7 @@
         {"id": "entry", "at": [9, 10.8], "face": "north"}
     ],
     "stations": [
-        {"id": "pegs", "zone": "back", "title": "Coat pegs", "shape": "table", "build": "bench", "at": [0.65, 9.167], "size": [1.2, 4], "face": "east", "screens": ["Time"], "create": true, "on": ["clock"]},
+        {"id": "pegs", "zone": "back", "title": "Coat pegs", "shape": "table", "build": "bench", "at": [0.65, 9.167], "size": [1.2, 4], "face": "east", "screens": ["Time"], "create": true, "acts": ["people.act.punch"], "on": ["clock"]},
         {"id": "people", "zone": "back", "title": "Long table", "shape": "table", "build": "table", "at": [0.75, 4.733], "size": [1.4, 4.6], "face": "east", "screens": ["Employees", "Staffing"], "create": true, "on": ["loaf", "mugs"]},
         {"id": "decisions", "zone": "back", "title": "Decisions folio", "shape": "desk", "build": "desk", "at": [4.95, 0.65], "size": [2.2, 1.2], "face": "south", "screens": ["MyTeam", "Approvals"], "on": ["inkwell"]},
         {"id": "growth", "zone": "back", "title": "Growth shelf", "shape": "shelf", "build": "shelf", "at": [8.5, 0.625], "size": [2.4, 1.15], "face": "south", "screens": ["Development", "Performance"], "on": ["bottles"]},

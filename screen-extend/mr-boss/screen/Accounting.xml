@@ -13,5 +13,6 @@
         <world-source name="accounting.room.entries" service="ironstone.three.rooms.accounting.get#Entries" screen="Accounting/GeneralLedger/JournalEntries" sequence="160"/>
         <world-source name="accounting.room.batches" service="ironstone.three.rooms.accounting.get#Batches" screen="Accounting/GeneralLedger/JournalBatches" sequence="170"/>
         <world-source name="accounting.room.close" service="ironstone.three.rooms.accounting.get#Close" screen="Accounting/PeriodClose/PeriodCloseDetail" sequence="180"/>
+        <world-source name="accounting.hud.scope" service="ironstone.three.TrackerSources.get#AccountingScope" screen="Accounting/Home" sequence="310"/>
     </shell-providers>
 </screen-extend>

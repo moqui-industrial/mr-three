@@ -300,3 +300,31 @@ export function buildRibbon(laid, town, {dark = false, far = false} = {}) {
     }
     return layers.toArrays()
 }
+
+// ---- the way that is shown ----
+
+/** How the dots lie that lead someone on: metres from one to the next, and how large each is. In a room both are smaller. */
+const DOTS = {street: {apart: 1.4, size: 0.62}, room: {apart: 0.55, size: 0.24}}
+/** The color of who walks, on the maps too, so nothing else that lies there has it; and with a light middle a dot is none of a path's. */
+const LEAD = {day: "#C0482F", dark: "#FF8F6B"}
+
+/** A line as dots, {arrays, dots: [[x, z]]}: each a disc with an edge and a middle, all of as many triangles, in the order they are walked. The first is a step
+ *  away from where the line begins. */
+export function buildDots(line, {dark = false, isInside = false} = {}) {
+    const {apart, size} = DOTS[isInside ? "room" : "street"],
+        track = trackOf(line),
+        count = Math.max(1, Math.floor(track.long / apart)),
+        dots = Array.from({length: count}, (_, at) => track.at(((at + 1) * track.long) / count).at),
+        [color, edge] = [LEAD[dark ? "dark" : "day"], EDGES[dark ? "dark" : "day"]].map(hex => rgbOf(hex).map(linear)),
+        round = SHAPES.round.filter((_, at) => at % 2 === 0),
+        layers = new Layers(1)
+    for (const [x, z] of dots)
+        // one after the other in one layer, so that the first of them can be left out
+        for (const [part, rgb] of [
+            [size + 0.22 * size, edge],
+            [size, color],
+            [size * 0.42, edge]
+        ])
+            layers.add(0, round.map(([a, b]) => [x + a * part, z - b * part]), triangulate(round), rgb) // prettier-ignore
+    return {arrays: layers.toArrays(), dots}
+}

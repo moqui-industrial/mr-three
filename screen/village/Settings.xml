@@ -31,15 +31,15 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script></actions>
         <default-response url="."/>
     </transition>
-    <!-- hemp: mr-three:outline/VillageSettings#e5twn, mr-three:outline/VillageSettings#edoor -->
+    <!-- hemp: mr-three:outline/VillageSettings#e5twn, mr-three:outline/VillageSettings#edoor, mr-three:outline/VillageSettings#esnd1 -->
     <transition name="saveTown" method="post">
-        <parameter name="townDoor"/><parameter name="townHud"/><parameter name="townStill"/><parameter name="townWalk"/><parameter name="townTurns"/>
+        <parameter name="townDoor"/><parameter name="townHud"/><parameter name="townStill"/><parameter name="townWalk"/><parameter name="townTurns"/><parameter name="townSound"/>
         <actions><script><![CDATA[
             if (!['full', 'minimal', 'off'].includes(townHud)) ec.message.addError(ec.l10n.localize('Choose what is shown over the town'))
             else {
                 ec.user.setPreference('THREE_DOOR', townDoor === 'room' ? 'room' : 'app')
                 ec.user.setPreference('THREE_HUD', townHud)
-                for (const [name, chosen] of [['THREE_STILL', townStill], ['THREE_WALK', townWalk], ['THREE_MAP_ROTATE', townTurns]])
+                for (const [name, chosen] of [['THREE_STILL', townStill], ['THREE_WALK', townWalk], ['THREE_MAP_ROTATE', townTurns], ['THREE_SOUND', townSound]])
                     ec.user.setPreference(name, chosen === 'Y' ? 'Y' : 'N')
                 ec.message.addMessage(ec.l10n.localize('Saved'), 'success')
             }
@@ -62,8 +62,8 @@ along with this software (see the LICENSE.md file). If not, see
 
     <actions><script><![CDATA[
         const town = ec.resource.script('component://mr-three/script/Town.js'), view = town.view(sri)
-        const {door, hud, still, walk, turns} = view.choices, flag = (on) => on ? 'Y' : 'N'
-        settings = {townNames: view.names, townDoor: door, townHud: hud, townStill: flag(still), townWalk: flag(walk), townTurns: flag(turns),
+        const {door, hud, still, walk, turns, sound} = view.choices, flag = (on) => on ? 'Y' : 'N'
+        settings = {townNames: view.names, townDoor: door, townHud: hud, townStill: flag(still), townWalk: flag(walk), townTurns: flag(turns), townSound: flag(sound),
             startHere: flag(ec.user.getPreference('SHELL_START_APP') === 'village')}
         // for an attribute of the browser's template
         details = JSON.stringify([['', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]
@@ -98,6 +98,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="townStill"><default-field title="Movement"><check><option key="Y" text="Still world: nothing moves by itself"/></check></default-field></field>
                     <field name="townWalk"><default-field title="Walking"><check><option key="Y" text="Walk all the way, however far"/></check></default-field></field>
                     <field name="townTurns"><default-field title="Small map"><check><option key="Y" text="Turns with the view"/></check></default-field></field>
+                    <field name="townSound"><default-field title="Sound"><check><option key="Y" text="Steps, doors and paper can be heard"/></check></default-field></field>
                     <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                 </form-single>
                 <!-- the device's own, kept in the browser by threestatic/js/three-boot.js -->

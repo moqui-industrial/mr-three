@@ -2,7 +2,7 @@
 // does, for who may press it, and no more than that. It is refused in words to who may only view the app; what someone else has taken
 // meanwhile stays theirs; what can be taken back is; and a count of the app is read anew after it.
 // Run: ./moq test mr-three --spec Acts
-const {call, inside, readBaskets, store, accountOf, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
+const {call, inside, store, accountOf, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const VILLAGE = "component://mr-three/screen/village.xml"
 /** Who does what, and the house it is done in. */
 const AGENT = "customerservice.agent",
@@ -54,6 +54,30 @@ const punches = username =>
         .find("mantle.humanres.attendance.AttendancePunch")
         .condition({partyId: partyOf(username)})
         .count()
+/** What the clock of the worker offers just now: the act, which way, and what is asked first. */
+function clockOffers() {
+    login(WORKER)
+    return inside("component://mr-boss/screen/People.xml", () =>
+        Array.from(call("ironstone.three.TrackerSources.get#PeopleClock", {}).offers)
+    ).map(({act: name, parameters, confirm}) => [name, parameters.directionEnumId, confirm])
+}
+/** What the person who is signed in can do at the stations of the proof yard just now, of what an app offers. */
+const offersThere = (app = "Projects") =>
+    ec.resource
+        .script("component://mr-three/service/ironstone/three/Tracker.js")
+        .offers("proofyard", app, {})
+        .map(({act: name, station, parameters}) => [name, station, parameters.workEffortId || null])
+/** An act, or the way back from the last one, as the pages of text send it: the error they are told, or "". */
+function byPage(username, transition, parameters = {}) {
+    if (ec.user.username !== username) login(username)
+    ec.artifactExecution.enableAuthz()
+    try {
+        return screenTest("apps/village").renderMode("tui").render("Directory/" + transition, parameters, "post").errorMessages.join() // prettier-ignore
+    } finally {
+        ec.artifactExecution.disableAuthz()
+        ec.message.clearErrors()
+    }
+}
 /** Run while every grant these people have of an app lets them view and nothing more. */
 function onlyViewing(usernames, run) {
     const GRANT = "moqui.security.ArtifactAuthz",
@@ -79,6 +103,8 @@ function onlyViewing(usernames, run) {
     } finally {
         login("john.doe")
         write("AUTHZA_ALL")
+        // what was offered to who may only look is kept a while
+        ec.cache.getCache("mr-three.doors").clear()
     }
 }
 
@@ -112,16 +138,21 @@ feature("who may only view an app is refused each of its acts, in words, and not
             [DEVELOPER, "projects.act.discardTimer", {timeEntryId: "1"}]
         ]
         const before = {punches: punches(WORKER), timers: timersOf(DEVELOPER).length}
-        const answers = onlyViewing([AGENT, TECHNICIAN, WORKER, DEVELOPER], () => tries.map(each => act(...each)))
+        const [answers, offered] = onlyViewing([AGENT, TECHNICIAN, WORKER, DEVELOPER], () => [
+            tries.map(each => act(...each)),
+            // nor is it offered
+            clockOffers()
+        ])
         return {
             tried: tries.map(([, name]) => name),
             answers,
+            offered,
             before,
             after: {punches: punches(WORKER), timers: timersOf(DEVELOPER).length},
             taken: assigneeOf(FREE_CASE)
         }
     },
-    then({tried, answers, before, after, taken}) {
+    then({tried, answers, offered, before, after, taken}) {
         // every act there is
         tried == Object.keys(ec.resource.script("component://mr-three/script/Acts.js").acts)
         answers.map(({error}) => error) ==
@@ -129,6 +160,7 @@ feature("who may only view an app is refused each of its acts, in words, and not
                 title => `You may look at ${title} and change nothing there`
             )
         answers.every(({kind}) => kind == "unauthorized")
+        offered == []
         after == before
         taken == []
     }
@@ -174,10 +206,11 @@ feature("a case nobody has is taken by who works on cases, told of when someone 
 
 feature("a technician takes a work order nobody has, and what was kept of the house is asked for again", {
     when() {
+        // what is counted at the door, by its source alone
         const mine = () =>
-            readBaskets()
-                .find(({house}) => house === "repair")
-                .parcels.find(({key}) => key === "maintenance.orders.mine").value
+            inside("component://mr-boss/screen/Maintenance.xml", () =>
+                Array.from(call("ironstone.three.DoorSources.get#MaintenanceOrders", {}).readings)
+            ).find(({key}) => key === "maintenance.orders.mine").value
         // who plans the work and does not do it may not, and is told so without the name of a permission
         const planner = act(PLANNER, "maintenance.act.takeOrder", {workEffortId: FREE_ORDER})
         login(TECHNICIAN)
@@ -197,15 +230,20 @@ feature("a technician takes a work order nobody has, and what was kept of the ho
 feature("a person clocks in and out as their own clock offers it, and never for another", {
     when() {
         const clock = (directionEnumId, more = {}) => act(WORKER, "people.act.punch", {directionEnumId, ...more})
+        // what their app offers them just now, which no station of the proof yard names
+        const offered = clockOffers(),
+            elsewhere = offersThere("People")
         const out = clock("AtdOut"),
             other = clock("AtdIn", {partyRelationshipId: "BOSS_PPL_TOMAS_EMP"}),
             unsaid = clock(null),
             came = clock("AtdIn", {operationKey: "SPEC1", partyId: "BOSS_PPL_TOMAS"}),
             repeated = clock("AtdIn", {operationKey: "SPEC1"}),
             went = clock("AtdOut")
-        return {out, other, unsaid, came, repeated, went, count: punches(WORKER)}
+        return {offered, elsewhere, out, other, unsaid, came, repeated, went, count: punches(WORKER)}
     },
-    then({out, other, unsaid, came, repeated, went, count}) {
+    then({offered, elsewhere, out, other, unsaid, came, repeated, went, count}) {
+        offered == [["people.act.punch", "AtdIn", "Clock in now? The time is recorded."]]
+        elsewhere == []
         out.error == "Your clock says: Clocked out"
         other.error == "You have no clock here"
         unsaid.error == "Clock in or out"
@@ -223,12 +261,17 @@ feature(
             const start = () => act(DEVELOPER, "projects.act.startTimer", {workEffortId: ITEM}),
                 undone = ({undo}) => act(DEVELOPER, undo.act, undo.parameters),
                 stop = parameters => act(DEVELOPER, "projects.act.stopTimer", parameters)
-            const started = start(),
+            // what the station has by now, and the act by a page of text, which keeps the way back itself
+            login(DEVELOPER)
+            const offered = [offersThere()],
+                started = byPage(DEVELOPER, "act", {act: "projects.act.startTimer", house: "proofyard", parameters: JSON.stringify({workEffortId: ITEM})}), // prettier-ignore
                 running = timersOf(DEVELOPER),
                 same = start()
+            offered.push(offersThere())
             const {timeEntryId} = store("mantle.work.time.TimeEntry", {partyId: partyOf(AGENT), fromDate: ec.user.nowTimestamp})
             const others = stop({timeEntryId}),
-                back = undone(started),
+                back = byPage(DEVELOPER, "undoAct"),
+                again = byPage(DEVELOPER, "undoAct"),
                 left = timersOf(DEVELOPER).length
             // an hour later the page still shows its Undo
             const second = start()
@@ -240,14 +283,33 @@ feature(
                 goesOn = timersOf(DEVELOPER).length,
                 stopped = stop({}),
                 idle = stop({})
-            return {started, running, same, others, back, left, late, goesOn, stopped, idle, theirs: timersOf(AGENT).length}
+            return {
+                offered,
+                started,
+                running,
+                same,
+                others,
+                back,
+                again,
+                left,
+                late,
+                goesOn,
+                stopped,
+                idle,
+                theirs: timersOf(AGENT).length
+            }
         },
-        then({started, running, same, others, back, left, late, goesOn, stopped, idle, theirs}) {
-            started.stale == ["proofyard"]
-            running.map(row => [row.workEffortId, row.timeEntryId]) == [[ITEM, started.undo.parameters.timeEntryId]]
+        then({offered, started, running, same, others, back, again, left, late, goesOn, stopped, idle, theirs}) {
+            const [first, during] = offered
+            first[0] == ["projects.act.startTimer", "time", ITEM]
+            first.length <= 3
+            during == [["projects.act.stopTimer", "time", null]]
+            started == ""
+            running.map(row => row.workEffortId) == [ITEM]
             same.undo == null
             others.error == "No timer of yours is running"
-            back.text == "Timer discarded: under a minute"
+            back == ""
+            again == "There is nothing to take back any more"
             left == 0
             late.error == "Your timer has run for a minute or more: stop it, and its time is recorded"
             goesOn == 1

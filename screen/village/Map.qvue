@@ -36,7 +36,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <!-- hemp: mr-three:outline/TownWalk#eopen -->
                 <a class="m-town-tool" :href="siblingOf('Town')" @click="go($event, siblingOf('Town'))"><q-icon name="sym_o_directions_walk" size="1.35em"></q-icon><span>{{ t('Walk') }}</span><q-tooltip>{{ t('Walk in the town in 3D') }}</q-tooltip></a>
                 <!-- hemp: mr-three:outline/TownDirectory#epway -->
-                <button v-if="offered.length" ref="pathsButton" type="button" class="m-town-tool" :aria-expanded="pathsShown ? 'true' : 'false'" :aria-controls="pathsShown ? 'TownPaths' : undefined" @click="openPaths(!pathsShown)">
+                <button ref="pathsButton" type="button" class="m-town-tool" :aria-expanded="pathsShown ? 'true' : 'false'" :aria-controls="pathsShown ? 'TownPaths' : undefined" @click="openPaths(!pathsShown)">
                     <q-icon name="sym_o_conversion_path" size="1.35em"><span v-if="shownCount && !pathsShown" class="m-town-on" aria-hidden="true">{{ shownCount }}</span></q-icon><span>{{ t('Paths') }}</span>
                     <span v-if="shownCount && !pathsShown" class="m-visually-hidden">{{ t('{count} shown', { count: shownCount }) }}</span>
                     <q-tooltip>{{ t('Paths of the business through the town') }}</q-tooltip></button>
@@ -59,11 +59,14 @@ along with this software (see the LICENSE.md file). If not, see
                 </a>
                 <p v-if="!matches.length">{{ t('Nothing here has that name.') }}</p>
             </div>
-            <div v-if="offered.length && pathsOpen" v-show="pathsShown" id="TownPaths" ref="paths" class="m-town-panel" @keydown.esc.stop.prevent="openPaths(false, true)">
-                <component :is="pathParts.PathList" :paths="offered" :chosen="chosen" :laid="laidPaths" :lengths="lengths" :name-of="pathStopName" :dark="dark" @toggle="togglePath" @stop="toStop"></component>
+            <div v-if="pathsOpen" v-show="pathsShown" id="TownPaths" ref="paths" class="m-town-panel" @keydown.esc.stop.prevent="openPaths(false, true)">
+                <component v-if="offered.length" :is="pathParts.PathList" :paths="offered" :chosen="chosen" :laid="laidPaths" :lengths="lengths" :name-of="pathStopName" :dark="dark" @toggle="togglePath" @stop="toStop"></component>
+                <!-- hemp: mr-three:outline/TownWalk#eguid -->
+                <h2 class="m-town-part">{{ t('Guided walks') }}</h2>
+                <component :is="walkParts.WalkList" :walks="walks" :is-failed="walksFailed" :left="walkLeft" :href-of="walkHref" @start="(event, { id }) => go(event, walkHref(id))" @again="readWalks"></component>
             </div>
             <div v-if="streetShown" id="TownStreet" ref="street" class="m-town-panel" @keydown.esc.stop.prevent="openStreet(false, true)">
-                <component :is="streetList" :sections="sections" :href-of="hrefOf" :as-of="street.asOf" :stale="streetStale" @go="(event, href) => go(event, href)"></component>
+                <component :is="streetList" :sections="sections" :href-of="hrefOf" :as-of="street.asOf" :stale="streetStale" :busy="busy" @go="(event, href) => go(event, href)" @act="act"></component>
             </div>
         </section>
 
@@ -128,6 +131,8 @@ along with this software (see the LICENSE.md file). If not, see
             <q-btn flat dense icon="sym_o_fit_screen" :aria-label="t('Show the whole town')" @click="fit"><q-tooltip>{{ t('Show the whole town') }}</q-tooltip></q-btn>
         </div>
 
+        <!-- hemp: mr-three:outline/TownWalk#eacte -->
+        <component v-if="done" ref="done" :is="actParts.ActNotice" :notice="done" @undo="(event) => act(null, event)" @close="acts.close()"></component>
         <div v-if="notice" class="m-town-stale" role="alert"><q-icon name="sym_o_info" size="1.2em"></q-icon><span>{{ notice }}</span>
             <q-btn flat round dense size="sm" icon="sym_o_close" :aria-label="t('Close')" @click="notice = ''"></q-btn></div>
         <div v-else-if="stale" class="m-town-stale"><q-icon name="sym_o_schedule" size="1.2em"></q-icon>
@@ -152,6 +157,8 @@ module.exports = {
             keptIds: [], pathsOpen: false, isMeasured: false, rowPlaces: {}, step: 0,
             // what stands in the street, as text beside the map
             street: null, streetStale: false, streetOpen: false,
+            // the guided walks, once they are looked at, and where one was left; what came of the last act, and which is under way
+            walks: null, walksFailed: false, walkLeft: null, done: null, busy: '',
             // in pixels: the size of a stop's number, and the room round a house's middle for the number of what waits
             numberSize: 22, middle: 16 };
     },
@@ -264,7 +271,7 @@ module.exports = {
             { keys: '+', action: 'zoomIn', label: this.t('Zoom in'), run: () => this.zoom(1.4) },
             { keys: '-', action: 'zoomOut', label: this.t('Zoom out'), run: () => this.zoom(1 / 1.4) },
             { keys: '0', action: 'fit', label: this.t('Show the whole town'), run: () => this.fit() },
-            { keys: 'p', action: 'paths', label: this.t('Paths of the business through the town'), when: () => this.offered.length > 0, run: () => this.openPaths(!this.pathsShown, true) }
+            { keys: 'p', action: 'paths', label: this.t('Paths of the business through the town'), run: () => this.openPaths(!this.pathsShown, true) }
         ]);
         this.measureFrame();
         const { three } = window.moqui;
@@ -283,6 +290,7 @@ module.exports = {
         if (this.sizeObserver) this.sizeObserver.disconnect();
         if (this.answers) this.answers.stop();
         if (this.streetReader) this.streetReader.stop();
+        if (this.acts) this.acts.stop();
         if (this.offKeys) this.offKeys();
         clearTimeout(this.keepTimer);
         this.keep();
@@ -303,16 +311,19 @@ module.exports = {
         parts() {
             const moqui = window.moqui, base = ((moqui.config && moqui.config.three && moqui.config.three.base) || '/threestatic/') + 'js/';
             return Promise.all([
-                Promise.all(['pure/layout', 'pure/plan', 'pure/map', 'pure/places', 'pure/paths', 'town-data', 'basket', 'path-list', 'pure/street-words', 'street-data', 'street-list'].map((name) => import(base + name + '.mjs'))),
+                Promise.all(['pure/layout', 'pure/plan', 'pure/map', 'pure/places', 'pure/paths', 'town-data', 'basket', 'path-list', 'pure/street-words', 'street-data', 'street-list', 'walks', 'acts'].map((name) => import(base + name + '.mjs'))),
                 moqui.loadScript('/js/WebrootCode.js', null, () => !!(moqui.codeEditor && moqui.codeEditor.components)),
                 this.styled
-            ]).then(([[layout, plan, map, places, paths, { TownData, keepView, keepPaths, keptPaths }, basketOf, pathParts, words, { StreetData }, { StreetList }]]) => {
+            ]).then(([[layout, plan, map, places, paths, { TownData, keepView, keepPaths, keptPaths }, basketOf, pathParts, words, { StreetData }, { StreetList }, walkParts, actParts]]) => {
                 Object.assign(this, { keepView, keepPaths, keptPaths });
                 this.pure = Vue.markRaw({ layout, plan, map, places, paths });
                 this.basketOf = Vue.markRaw(basketOf);
                 this.pathParts = Vue.markRaw(pathParts);
                 this.words = Vue.markRaw(words);
                 this.streetList = Vue.markRaw(StreetList);
+                this.walkParts = Vue.markRaw(walkParts);
+                this.actParts = Vue.markRaw(actParts);
+                if (!this.acts && this.shown) this.acts = Vue.markRaw(new actParts.Acts({ shell: this.$root, changed: () => this.heardActs(), stale: () => { this.answers.hurry(); this.streetReader.hurry(); } }));
                 if (!this.answers && this.shown) this.answers = new TownData({ shell: this.$root, base: this.base, changed: (what, news) => this.answered(what, news) });
                 if (!this.streetReader && this.shown) { this.streetReader = new StreetData({ shell: this.$root, base: this.base, changed: () => this.showStreet() }); this.showStreet(); }
             });
@@ -345,6 +356,7 @@ module.exports = {
         },
         showStreet() {
             const { street, stale } = this.streetReader;
+            this.holdFocus();
             Object.assign(this, { street: street && Vue.markRaw(street), streetStale: stale });
             if (this.streetOpen) this.$nextTick(() => this.settle());
         },
@@ -370,6 +382,41 @@ module.exports = {
         },
         // the room behind the door, in the town in 3D
         roomOf({ id }) { return this.siblingOf('Town') + '?room=' + encodeURIComponent(id); },
+        // the house whose act it is comes with the line's page
+        // a line's act, or with none the way back from the last. Who does it by the keyboard goes on at Undo, where there is one
+        async act(line, event) {
+            const isDone = await (line ? this.acts.run(line.act, this.words.houseOf(line, this.plan.houses)) : this.acts.undo());
+            if (!isDone || !this.shown || !event || event.detail) return;
+            await this.$nextTick();
+            const undo = this.undoButton();
+            if (undo) undo.focus({ preventScroll: true });
+        },
+        undoButton() { const { done } = this.$refs; return done ? done.$el.querySelector('.m-town-do') : null; },
+        heardActs() {
+            const { notice, busy } = this.acts;
+            this.busy = busy;
+            if (this.done === notice) return;
+            this.done = notice && Vue.markRaw(notice);
+            // what was done is said here, and what was refused is an alert itself
+            if (notice && !notice.isRefused && this.acts.heard !== notice) { this.acts.heard = notice; this.say(notice.text); }
+            this.holdFocus();
+        },
+        // the button that had the focus may be gone with what was done or with the next answer: it goes on at Undo, or at the button of the lists
+        holdFocus() {
+            const on = document.activeElement;
+            if (!on || !on.closest || !on.closest('.m-town-notice, #TownStreet')) return;
+            this.$nextTick(() => {
+                const at = document.activeElement, { streetButton, heading } = this.$refs;
+                if (this.shown && (!at || at === document.body)) (this.undoButton() || streetButton || heading).focus({ preventScroll: true });
+            });
+        },
+        walkHref(id) { return this.siblingOf('Town') + '?walk=' + encodeURIComponent(id); },
+        async readWalks() {
+            this.walkLeft = this.walkParts.leftAt((this.town.choices || {}).tour);
+            if (this.walks) return;
+            try { this.walks = Vue.markRaw(await this.walkParts.loadWalks(this.$root)); } catch (err) { console.info('The guided walks were not read', err && err.status); }
+            this.walksFailed = !this.walks;
+        },
         readBaskets() { return this.answers ? this.answers.read(true) : null; },
         sayChanges(news) {
             const changes = news.map(({ house, count }) => {
@@ -574,7 +621,10 @@ module.exports = {
         // open or shut as the person leaves it in this tab. By the key the focus goes along, there and back
         openPaths(isOpen, goes) {
             this.pathsOpen = isOpen;
-            if (isOpen) this.listShown = this.streetOpen = false;
+            if (isOpen) {
+                this.listShown = this.streetOpen = false;
+                this.readWalks();
+            }
             this.store({ paths: isOpen, street: false });
             if (!isOpen) this.pointed = '';
             // the switches come first, and how long each path is a moment after

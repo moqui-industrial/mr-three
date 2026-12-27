@@ -5,6 +5,7 @@ suite(
         "BoxTypeViewer",
         "CounterPages",
         "FramedCall",
+        "NewHire",
         "PackingPlan",
         "PagePictures",
         "ProductSizeViewer",

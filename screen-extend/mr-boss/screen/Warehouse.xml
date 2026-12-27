@@ -22,5 +22,6 @@
         <world-source name="warehouse.room.shipping" service="ironstone.three.rooms.warehouse.get#Shipping" screen="Warehouse/Shipping/Shipments" sequence="190"/>
         <world-source name="warehouse.room.returns" service="ironstone.three.rooms.warehouse.get#Returns" screen="Warehouse/Returns/Returns" sequence="200"/>
         <world-source name="warehouse.room.counts" service="ironstone.three.rooms.warehouse.get#Counts" screen="Warehouse/Counts/Counts" sequence="210"/>
+        <world-source name="warehouse.hud.scope" service="ironstone.three.TrackerSources.get#WarehouseScope" screen="Warehouse/Home" sequence="310"/>
     </shell-providers>
 </screen-extend>

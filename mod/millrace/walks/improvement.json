@@ -1,0 +1,15 @@
+{
+    "id": "improvement",
+    "sequence": 12,
+    "title": "Improvement",
+    "path": "improvement",
+    "about": "From a plan to a product and the equipment behind it",
+    "stops": [
+        {"at": "proofyard", "station": "trestle", "try": {"screen": "Projects/Projects"}},
+        {"at": "drawing", "station": "plans", "try": {"screen": "dev/UiDesign"}},
+        {"at": "barn", "station": "racks", "try": {"screen": "Warehouse/Inventory"}},
+        {"at": "wheelmill", "station": "jigs", "try": {"screen": "Manufacturing/WorkOrders"}},
+        {"at": "barn", "station": "putaway", "try": {"screen": "Warehouse/Receiving/Putaway"}},
+        {"at": "repair", "station": "orders", "try": {"screen": "Maintenance/WorkOrders"}}
+    ]
+}

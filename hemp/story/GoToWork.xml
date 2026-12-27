@@ -56,6 +56,17 @@ along with this software (see the LICENSE.md file). If not, see
         <condition>If they have room for more work</condition>
         <action>finds on the square what in their own queues nobody has yet</action>
     </activity>
+    <activity id="amk3d" actors="framework:User" phase="P6">
+        <action>takes such work, clocks in or starts the timer where they stand, and takes it back if they did not mean it</action>
+    </activity>
+    <activity id="aw4dy" actors="framework:User" phase="P6">
+        <condition>If they want to know what is first today</condition>
+        <action>reads what is late and what is due next, and is led to where it is done</action>
+    </activity>
+    <activity id="as5tc" actors="framework:User" phase="P6">
+        <condition>If they come back to the same few records all day</condition>
+        <action>keeps them at hand and opens each at once</action>
+    </activity>
     <activity id="adn5s" actors="framework:User" phase="P6">
         <action>sees from the town what day it is and what holds for everybody: a holiday, an event, a number that is shown to all who may
             read it</action>

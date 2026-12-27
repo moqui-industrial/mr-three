@@ -71,7 +71,9 @@ function run({act, house: houseId, parameters}) {
     const done = Array.from(answer.results || [])[0]
     // no such app for the user, or not the screen that has the button
     if (!done) return refuse(L("That is not open to you"))
-    ec.resource.script("component://mr-three/service/ironstone/three/Kept.js").forget(house.app)
+    const {forget} = ec.resource.script("component://mr-three/service/ironstone/three/Kept.js")
+    // and the day over the town, which has the work of every app
+    for (const app of [house.app, "Commons"]) forget(app)
     return {done: true, text: done.text, undo: done.undo || null, stale: [house.id]}
 }
 

@@ -85,12 +85,83 @@ function pathRows({layout, houses, names}, waitsAt = () => []) {
     }
 }
 
+/** What is of the person's own (get#HudState), as lists of lines: where they work, their day, and their satchel. One with nothing to say is not there. */
+function ownRows(hud) {
+    if (!hud) return []
+    const {scope, tracker, satchel, isSatchelUnread} = hud,
+        {overdue, today, more} = tracker?.counts || {},
+        choose = L("Choose another"),
+        counts = [
+            overdue && ec.resource.expand(L("${count} overdue"), "", {count: number(overdue)}),
+            today && ec.resource.expand(L("${count} due today"), "", {count: number(today)})
+        ].filter(Boolean)
+    const scopeLines = [scope.organization, scope.facility]
+        .filter(Boolean)
+        .flatMap(({text, path}) => [{...streetLine({text, path}), note: path ? choose : ""}])
+    const dayLines = tracker
+        ? [
+              ...(counts.length ? [streetLine({text: counts.join(", ")})] : []),
+              ...Array.from(tracker.lines, ({title, note, path, parameters}) =>
+                  streetLine({text: title, note, path, parameters})
+              ),
+              ...(tracker.lines.length ? [] : [streetLine({text: L("Nothing is due today")})]),
+              ...(more ? [streetLine({text: ec.resource.expand(L("and ${count} more"), "", {count: number(more)}), path: "Commons/Home"})] : []) // prettier-ignore
+          ]
+        : []
+    return [
+        {title: L("Where you work"), lines: scopeLines},
+        {title: L("Your day"), lines: dayLines},
+        {
+            title: L("Satchel"),
+            lines: isSatchelUnread
+                ? [streetLine({text: L("What is in it could not be read.")})]
+                : Array.from(satchel || [], ({entity, id, title, kind, path, parameters}) => ({
+                      ...streetLine({text: title, note: kind, path, parameters}),
+                      record: {entity, id}
+                  }))
+        }
+    ].filter(({lines}) => lines.length)
+}
+
+/** The guided walks, the one that is read with its stops. */
+function guidedRows(sri, open, names) {
+    const [, left, stop] = /^([\w-]+) (\d+)$/.exec(town.choices().tour) || []
+    return ec.resource
+        .script("component://mr-three/script/Walks.js")
+        .view(sri)
+        .map(({id, title, about, stops}) => ({
+            id,
+            title,
+            about,
+            left:
+                id === left
+                    ? ec.resource.expand(L("Go on at stop ${number} of ${count}"), "", {number: stop, count: stops.length})
+                    : null,
+            stops:
+                id !== open
+                    ? []
+                    : stops.map((one, index) => ({
+                          number: index + 1,
+                          title: one.appTitle ? town.nameOf(one, names) : one.title,
+                          path: one.path,
+                          doorText:
+                              one.door !== "shuttered" ? "" : one.room ? L("Its front is open to you") : L("Not open to you"),
+                          say: one.say,
+                          tryPath: one.try?.path || null,
+                          tryText: one.try ? ec.resource.expand(L("Try it: ${page}"), "", {page: one.try.title}) : "",
+                          tryParameters: one.try?.parameters || {}
+                      }))
+        }))
+}
+
 const streetLine = ({text, note, path, parameters}) => ({
     text,
     note: note || "",
     path: path || null,
     parameters: parameters || {}
 })
+/** The house of the app a page is of. */
+const houseOf = path => town.layout().houses.find(({app}) => app === String(path).split("/")[0])?.id
 /** What else stands in the street (get#StreetState), as lists of lines with the page that each opens: the job board, the day, the ridge and the
  *  signs, as sectionsOf of js/pure/street-words.mjs has them. A list with nothing to say is not there. */
 function streetRows(street) {
@@ -102,8 +173,11 @@ function streetRows(street) {
             ...list,
             text: `${list.title}: ${list.state === "failed" ? L("Reading unavailable") : number(list.count)}`
         })
-    const slipLine = slip =>
-        streetLine({...slip, text: slip.title, note: [slip.note, slip.late && L("late")].filter(Boolean).join(" \u00b7 ")})
+    const slipLine = slip => ({
+        ...streetLine({...slip, text: slip.title, note: [slip.note, slip.late && L("late")].filter(Boolean).join(" \u00b7 ")}),
+        // what the act of the page needs, of the house whose app the slip is of
+        act: slip.act ? {act: slip.act.act, house: houseOf(slip.path), parameters: JSON.stringify(slip.act.parameters)} : null
+    })
     const signLine = sign =>
         streetLine({
             ...sign,
@@ -130,8 +204,9 @@ function streetRows(street) {
 }
 
 /** The houses that fit the search, as rows of the list, and what is open beside them. find: text, part of a name; waiting, only
- *  houses where something waits. The paths of the business are there whole, and so is what stands in the street, whatever is searched for. */
-function rows(sri, baskets, {text, waiting, street} = {}) {
+ *  houses where something waits. The paths of the business are there whole, and so is what stands in the street, whatever is searched for; hud is
+ *  get#HudState's answer, and walk the guided walk that is read. */
+function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
     const view = town.view(sri),
         waits = new Map(Array.from(baskets || []).map(basket => [basket.house, basket])),
         wanted = plain(text),
@@ -186,6 +261,9 @@ function rows(sri, baskets, {text, waiting, street} = {}) {
         houses: houses.filter(row => fits(row.houseNames) && (!waiting || row.houseWaiting)),
         others: waiting ? [] : others.filter(({title}) => fits(title)),
         ...paths,
+        own: ownRows(hud),
+        isDayFailed: hud?.tracker?.isFailed || false,
+        guided: guidedRows(sri, walk, view.names),
         street: [...(carts.size ? [{title: L("Handcarts"), lines: [...carts].map(streetLine)}] : []), ...streetRows(street)]
     }
 }

@@ -46,7 +46,7 @@ function cut(json, {closed = [], plain = [], isRead = () => true, counters = jso
         portals: (json.portals || [])
             .filter(({from, to}) => !gone.has(to) && !isShut(from))
             .map(portal => (isShut(portal.to) ? only(portal, CLOSED.portal) : titled(portal))),
-        stations: kept.map(({screens, create, ...station}) => titled(station)),
+        stations: kept.map(({screens, create, acts, ...station}) => titled(station)),
         shapes: [...(json.stations || []), ...(json.furniture || [])].filter(isPlain).map(thing => only(thing, CLOSED.shape)),
         furniture: (json.furniture || []).filter(({zone}) => !isShut(zone)),
         dressing: (json.dressing || []).filter(({zone}) => !isShut(zone)),

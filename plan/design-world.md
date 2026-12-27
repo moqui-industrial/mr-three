@@ -144,7 +144,7 @@ A room nobody has furnished by hand is to be generated: its stations come from t
 
 ## 4. Public life and navigation
 
-The map, the gate, the counters and the directory are there. Meetings, sound, other people and guided walks are still a plan.
+The map, the gate, the counters and the directory are there. So are the guided walks. Meetings, the sound of others and other people are still a plan.
 
 **On the map.** The map is a mode of its own: it needs no 3D, opens any app in one click, and does not look like a game in an open office. Every house has its fixed place, its names, its door and what waits there, and a search finds it by either name. *Walk* leads from it into the town.
 
@@ -162,7 +162,7 @@ The map, the gate, the counters and the directory are there. Meetings, sound, ot
 
 **On a bench or in the terminal.** The text directory has the same houses, names, door looks and numbers as the town, by district, and each room has a page in words with the same stations and sentences. Over the town the names are links and buttons of the page, nearest first, and every move of the camera has a button, so Tab, Enter and Esc cover the entire journey.
 
-**Guided walks.** A walk is a short way with numbered stops, drawn as a ribbon on the ground and as a list in the directory, as the [paths of the business](#1-town-plan) are. Each stop has one sentence, a focused object and an optional “try it” that opens the real screen. The [four paper walks](design-world-interiors.md#four-paper-walks) are the first, and each path of the business is to be one: its stops and their sentences are there. A walk is data in a mod, so a company can write its own for a new hire. On any focus label, “What is this?” opens the Knowledge article for that station where one exists, or the local specialist.
+**Guided walks.** A walk is a short way with numbered stops, drawn as a ribbon on the ground and as a list in the directory, as the [paths of the business](#1-town-plan) are ([how one is written](../docs/Village.md#a-guided-walk)). Each stop has one sentence, a focused object and an optional “try it” that opens the real screen. The [four paper walks](design-world-interiors.md#four-paper-walks) are there, and one along each path of the business, with its stops and their sentences. A walk is data in a mod, so a company can write its own for a new hire. On any focus label, “What is this?” opens the Knowledge article for that station where one exists, or the local specialist.
 
 ### The HUD and the minimap
 
@@ -183,7 +183,7 @@ What belongs to the person rather than to a place sits in a heads-up display ove
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The first five are there. The others come with the other rooms, and Sound with the calls.
+All but Sound are there ([how they are used](../docs/Village.md#your-day-your-way-and-your-satchel)). Sound comes with the calls.
 
 | Element | Shows and does | Source |
 | --- | --- | --- |
@@ -192,31 +192,31 @@ The first five are there. The others come with the other rooms, and Sound with t
 | View | Turn, zoom, *Still world*, and *More*: how much is shown, the keys, the settings and Leave. | — |
 | Names | Both names over each house in view, with the number of what waits. | The layout, the doors and the baskets |
 | Action prompt | What Enter or a tap does here: “Open Accounting”, “Open the map”. *Go in* stands beside it. | The place the person is at |
-| Scope pennant | The active organization, facility or store, which a station's card names already. Select it to change scope with the app's own selector. | The apps' scope selection |
+| Scope pennant | The active organization and facility, which a station's card names too. Select it to change them with the app's own selector. | The apps' scope selection |
 | Waypoint | The tracked item's name, direction and distance. A matching guide line lies on the ground to its door or station. | The item selected in the work tracker |
 | Work tracker | Three lines at most, overdue first, with counts. Selecting a line opens the item and tracks it. “More” opens the tray's Today, which stays the full list. | [Shell counts](../../../base/framework/service/org/moqui/ui/ShellServices.xml) (today, overdue, approvals, notifications, chat, email, calls) and mantle.work.WorkEffortServices.get#UserTodayItems |
-| Satchel | Up to five record slips the person pinned or just used, on keys 1 to 5. A station that takes that kind of record offers “Open here”. No task needs it. | Shell record links. The pinned list is a new preference. |
+| Satchel | Up to five record slips the person pinned, on keys 1 to 5. A station that takes that kind of record is to offer “Open here”. No task needs it. | ironstone.shared.ChatterServices.get#RecordInfo. The pinned list is a preference of ids. |
 | Sound | Listening and microphone, the name of the sound space and who can hear in it, and whether the call is being recorded. | Presence and the call |
 
 - **It is ordinary page content over the canvas.** Text stays sharp, localized, focusable and readable by a screen reader.
 - **Nothing lives only in the HUD.** Each element is a short view of something the tray, the directory or the world also has.
 - **It shows the viewer's own information only**, as every reading does.
 - **It gets out of the way.** A person chooses everything, the small map and the prompt, or only the names. It hides while a framed window is open, except for the way back and later the sound.
-- **On a phone** the small map and the view buttons fold behind a compass, and a touch stick takes the lower corner. The compass is to carry the waypoint's arrow, the tracker to be one line and the satchel a drawer.
+- **On a phone** the small map and the view buttons fold behind a compass, and a touch stick takes the lower corner. The compass carries the waypoint's arrow, the tracker is one line and the satchel a drawer.
 - **The theme pack styles it**, and mods are to fill its named slots.
 
 **The small map**, a minimap as games have it, is drawn from the layout of the space the person is in, in the pack's colors, so it cannot drift from the world and it works for rooms, venues and newly claimed lots.
 
 | | |
 | --- | --- |
-| Shows | The person and their heading. Landmarks by their signs. Each street door as open to them or shuttered. What waits at a door, as a number or a dot. The paths of the business that are on, with the numbers of their stops where there is room. To come: the waypoint and guide line, meeting rooms in session that they may join, and people they receive in full, as dots. Names are for the full map only. |
+| Shows | The person and their heading. Landmarks by their signs. Each street door as open to them or shuttered. What waits at a door, as a number or a dot. The paths of the business that are on, with the numbers of their stops where there is room. The waypoint and its line. To come: meeting rooms in session that they may join, and people they receive in full, as dots. Names are for the full map only. |
 | Never shows | A veiled figure, anything behind the pane for a front-office viewer, or another person's readings. |
 | Use | Select a place to travel there. Zoom from about 40 m across to the whole town. North stays up, or the map turns with the camera, as the person prefers. |
 | Indoors | The room plan: stations, doors, the line of the pane, and a blank back zone for someone standing in the front. |
 | In a venue | The seating plan, with the stage and who is speaking. |
 | As text | The names over the town, nearest first, and the directory. |
 
-A few personal things are to stay in the world. The **guide line** is a dotted ribbon from the figure to the tracked item. A **messenger pigeon** lands near the figure when a notification arrives, and selecting it opens the notification. With reduced motion it is a badge on the work tracker and nothing flies. The figure's **pose** says reading (a window is open), in a call or away, to those who may see the figure in full. [HUD design](design-technical.md#75-the-hud-and-the-minimap)
+A few personal things stay in the world. The **guide line** is a line of dots from the figure to the tracked item. To come: a **messenger pigeon** lands near the figure when a notification arrives, and selecting it opens the notification. With reduced motion it is a badge on the work tracker and nothing flies. The figure's **pose** says reading (a window is open), in a call or away, to those who may see the figure in full. [HUD design](design-technical.md#75-the-hud-and-the-minimap)
 
 ## 5. The village NPCs
 
@@ -286,7 +286,7 @@ These come with the other rooms and the meetings, except for the blank slips, wh
 
 ### Acts with a real effect
 
-An act in the world may travel, open a screen, start a draft, or change the person's own reversible state. Anything that posts, pays, approves, receives or ships is finished in the real form. An act runs as a change in the app that owns it, so someone who may only view the app is refused. The first acts, all still to come:
+An act in the world may travel, open a screen, start a draft, or change the person's own reversible state. Anything that posts, pays, approves, receives or ships is finished in the real form. An act runs as a change in the app that owns it, so someone who may only view the app is refused. The first acts; [which of them are there](../docs/Village.md#what-you-can-do-from-here) the guide says:
 
 | Act | Effect |
 | --- | --- |

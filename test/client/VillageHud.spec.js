@@ -344,6 +344,11 @@ feature("the page names what is near as links, says where the person is, and doe
                 },
                 cover() {},
                 look: id => set({looking: id}, "look"),
+                standing: {street: null},
+                tracker: {hud: null, isPinned: () => false},
+                acts: {notice: null, busy: ""},
+                way: {tracked: null, told: null, line: null},
+                tour: {told: null, walks: [], left: null},
                 ...{paths: paths.pathsOf(town), chosen: [], laid: null, stops: {}, isChained: false},
                 togglePath(id) {
                     const chosen = paths.toggled(village.chosen, id, village.paths),

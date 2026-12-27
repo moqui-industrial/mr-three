@@ -178,8 +178,15 @@ const counts = {
             "1 work order waits for materials",
             "${count} work orders wait for materials"
         ],
-        find: () =>
-            counted("mantle.work.ProductionServices.find#ProductionOrders", "orderRowsCount", {short: "Y"}, null, L(IN_YOURS))
+        // of many open work orders only those due first are looked at (Mantle's shortageRunLimit), by its list as by this
+        find() {
+            const {shortRunCount, checkedRunCount, truncated} = probe("mantle.work.ProductionServices.get#ProductionShortages"),
+                value = Number(shortRunCount),
+                note = truncated
+                    ? say("Of the ${looked} open work orders due first", {looked: number(checkedRunCount)})
+                    : L(IN_YOURS)
+            return {value: truncated && !value ? null : value, parameters: {short: "Y"}, note}
+        }
     },
     "accounting.street.bills": {
         seconds: DEAR,
@@ -252,13 +259,14 @@ function readingOf({key, label, screen, open, ...source}, found, asOf) {
 const SLIPS = 8
 /** By name, a list of unassigned work: its `title`, the `screen` of the list and that of one of its records, and `find`, which answers
  *  how many there are and the first of them, each its title as the app shows it, a note, and what the list and the record are opened with.
- *  `act` is the act that takes a slip and what it needs of the record. */
+ *  `act` is the act that takes a slip and what it needs of the record, and `entity` what the record is. */
 const jobs = {
     "customerservice.street.cases": {
         title: "Unassigned cases",
         screen: "CustomerService/Cases/Cases",
         record: "CustomerService/Cases/CaseDetail",
         act: "customerservice.act.takeCase",
+        entity: "mantle.request.Request",
         find() {
             const parameters = {view: "unassigned"},
                 asked = {appRoot: "CustomerService", ...parameters, pageSize: SLIPS},
@@ -280,6 +288,7 @@ const jobs = {
         screen: "Maintenance/WorkOrders/Find",
         record: "Maintenance/WorkOrders/WorkOrderDetail",
         act: "maintenance.act.takeOrder",
+        entity: "mantle.work.effort.WorkEffort",
         find() {
             const parameters = {savedFind: "unassigned"},
                 found = probe("ironstone.maintenance.WorkOrderServices.find#WorkOrderRows", {...parameters, pageSize: SLIPS})
@@ -296,7 +305,7 @@ const jobs = {
         }
     }
 }
-const listOf = ({title, screen, record, act}, {count, parameters, rows}, asOf) => ({
+const listOf = ({title, screen, record, act, entity}, {count, parameters, rows}, asOf) => ({
     readings: [],
     asOf,
     list: {title: L(title), count, path: screen, parameters},
@@ -307,6 +316,7 @@ const listOf = ({title, screen, record, act}, {count, parameters, rows}, asOf) =
         late,
         path: record,
         parameters: id,
+        record: {entity, id: Object.values(id)[0]},
         act: {act, parameters: id}
     }))
 })
@@ -324,8 +334,8 @@ function dayOf() {
     if (!partyId) return {holiday: null, events: []}
     const {capacityList} = probe("mantle.work.ResourceServices.get#PartyCapacity", {partyId, fromDate: today, thruDate: today}),
         day = Array.from(Array.from(capacityList || [])[0]?.dayList || []).find(each => each.day === today)
-    // what is on a person's own calendar is theirs and hangs no bunting: only an event that is for everybody does
-    const asked = {partyId, start: today, end: dayAt(nowMillis() + DAY), includeAllUsers: true},
+    // the last day asked for is one of those answered; what is on a person's own calendar is theirs and hangs no bunting: only an event that is for everybody does
+    const asked = {partyId, start: today, end: today, excludeCancelled: true, includeAllUsers: true},
         found = Array.from(probe("mantle.work.EventServices.get#FullCalendarData", asked).eventList || []).filter(
             event => event.workEffortId && !event.freeBusyOnly
         ),

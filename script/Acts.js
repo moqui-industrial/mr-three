@@ -53,12 +53,23 @@ const acts = {
 /** The act of that name in the house of its app, or null. */
 const find = (name, app) => (Object.hasOwn(acts, name) && app && acts[name].app === app ? acts[name] : null)
 
-/** The parameters of an act as text, those it takes and no other. */
-const given = ({takes}, parameters) =>
-    Object.fromEntries(
+/** What a page sent as JSON, since a form has text alone; what cannot be read is nothing. */
+function read(text) {
+    try {
+        return JSON.parse(text)
+    } catch (error) {
+        ec.logger.warn(`The parameters of an act were not read: ${error.message}`)
+        return null
+    }
+}
+/** The parameters of an act as text, those it takes and no other. They are a map, or one as JSON. */
+function given({takes}, parameters) {
+    const asked = typeof parameters === "string" ? read(parameters) : parameters
+    return Object.fromEntries(
         takes
-            .filter(name => ["string", "number"].includes(typeof parameters?.[name]) && String(parameters[name]) !== "")
-            .map(name => [name, String(parameters[name])])
+            .filter(name => ["string", "number"].includes(typeof asked?.[name]) && String(asked[name]) !== "")
+            .map(name => [name, String(asked[name])])
     )
+}
 
 ;({acts, find, given})

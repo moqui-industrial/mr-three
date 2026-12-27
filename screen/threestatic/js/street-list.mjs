@@ -18,14 +18,17 @@ const t = (text, values) => window.moqui.t(text, values)
 
 export const StreetList = {
     name: "ThreeStreetList",
-    // sections: sectionsOf; hrefOf(path, parameters) makes an address; go is sent with the click and the address, for the page to follow
+    // sections: sectionsOf; hrefOf(path, parameters) makes an address; go is sent with the click and the address, for the page to follow,
+    // and act with a line that has one
     props: {
         sections: {type: Array, required: true},
         hrefOf: {type: Function, required: true},
         asOf: {type: String, default: ""},
-        stale: Boolean
+        stale: Boolean,
+        // the act that is under way, while no other can be done
+        busy: {type: String, default: ""}
     },
-    emits: ["go"],
+    emits: ["go", "act"],
     methods: {
         t,
         countText: count => window.moqui.l10n.format(count, "#,##0"),
@@ -46,6 +49,7 @@ export const StreetList = {
                     <q-icon v-if="line.isFailed" name="sym_o_build" size="1.1rem"></q-icon>
                     <span class="m-town-lines"><span class="m-town-first">{{ line.text }}</span><span v-if="noteOf(line)" class="m-town-second">{{ noteOf(line) }}</span></span>
                 </component>
+                <button v-if="line.act" type="button" class="m-town-do" :aria-disabled="busy ? 'true' : undefined" :aria-label="line.act.title + ': ' + line.text" @click="$emit('act', line, $event)">{{ line.act.title }}</button>
             </li>
             <li v-if="section.more" class="m-town-second">{{ t('and {count} more', { count: countText(section.more) }) }}</li>
         </ul>

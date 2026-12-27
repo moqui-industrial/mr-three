@@ -1,0 +1,23 @@
+{
+    "id": "warehouse-round",
+    "sequence": 2,
+    "title": "Warehouse round",
+    "about": "From the square to the sling with what is due today",
+    "stops": [
+        {
+            "at": "square",
+            "title": "Square",
+            "say": "A day in the warehouse begins here: Quay Street leads from the square down to the water."
+        },
+        {
+            "at": "barn",
+            "say": "The barn has a door to the street and a landing at the water. The number at its door is your own work in it."
+        },
+        {
+            "at": "barn",
+            "station": "receiving",
+            "say": "The sling says in one sentence how much is expected and how much of it is late, and opens just those receipts.",
+            "try": {"screen": "Warehouse/Receiving/Receipts"}
+        }
+    ]
+}

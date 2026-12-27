@@ -405,7 +405,7 @@ feature(
                 const basket = (house, state, parcels, more = {}) => ({house, state, parcels, asOf: "2026-12-26T10:00:00Z", refreshSeconds: 60, ...more}) // prettier-ignore
                 const street = {
                     handoffs: [{cart: "cart-landing", way: "procurement", house: "barn", state: "ok", value: 3, text: "3 purchases are due", note: "East", path: "Warehouse/Receipts", parameters: {facilityId: "E"}}], // prettier-ignore
-                    jobs: {lists: [{title: "Cases", state: "ok", count: 1204, path: "Cases"}], slips: [{title: "No water", late: true, path: "Case"}], more: 1203}, // prettier-ignore
+                    jobs: {lists: [{title: "Cases", state: "ok", count: 1204, path: "Cases"}], slips: [{title: "No water", late: true, path: "Case", act: {act: "take", parameters: {id: "1"}, title: "Take it"}}], more: 1203}, // prettier-ignore
                     day: {holiday: null, events: [{title: "Fair", path: "Event"}]},
                     terrace: {organization: {name: "Mill", text: "You work in Mill"}, month: null, checks: null},
                     signs: [
@@ -683,15 +683,27 @@ feature(
                 const [cart] = all("#TownStreet a")
                 click(cart)
                 seen.street = [one("#TownStreet").innerText.replace(/\s+/g, " ").trim(), cart.getAttribute("href"), gone.pop()]
+                // a slip taken by the keyboard is said where all is said here, and the focus goes on at the way back
+                answers.act = {text: "It is yours", undo: {act: "back", parameters: {id: "1"}}, stale: []}
+                one("#TownStreet .m-town-do").focus()
+                document.activeElement.click()
+                await until(() => one(".m-town-notice"))
+                await Vue.nextTick()
+                await Vue.nextTick()
+                seen.taken = [status(), one(".m-town-notice").getAttribute("role"), document.activeElement.innerText]
+                root.$refs.map.acts.close()
                 button().click()
                 await until(() => one("#TownPaths")?.innerText.includes(" m"))
                 seen.street.push(one("#TownStreet"))
+                // the guided walks did not come here, and it is said
+                await until(() => one(".m-town-unread"))
+                seen.taken.push(one(".m-town-unread").innerText.replace(/\s+/g, " "))
                 seen.paths.offered = all(".m-town-switch").map(item => [item.getAttribute("aria-pressed"), item.querySelector(".m-town-lines").innerText.replace(/\s+/g, " ").trim()].join(" ")) // prettier-ignore
                 await turn("distribution")
                 seen.paths.one = [
                     status(),
                     label("barn"),
-                    all("#TownPaths li").length,
+                    all("#TownPaths li:not(.m-town-unread)").length,
                     one(".m-town-ways").innerHTML.match(/data-path/g).length
                 ]
                 await turn("full")
@@ -873,8 +885,9 @@ feature(
             ])
             assert.deepEqual(paths.without, ["procurement false", "distribution true", "full false"])
             assert.deepEqual(paths.beneath, ["false false", "true true"])
+            assert.deepEqual(seen.taken, ["It is yours", null, "Undo", "The guided walks could not be read. Try again"])
             assert.deepEqual(seen.street, [
-                "Handcarts 3 purchases are due Procurement · East Job board Cases: 1,204 No water late and 1,203 more Today Fair Ridge terrace You work in Mill Signs Orders: 12 Sales · As of 6:41 PM",
+                "Handcarts 3 purchases are due Procurement · East Job board Cases: 1,204 No water late Take it and 1,203 more Today Fair Ridge terrace You work in Mill Signs Orders: 12 Sales · As of 6:41 PM",
                 "/qapps/Warehouse/Receipts?facilityId=E",
                 "/qapps/Warehouse/Receipts?facilityId=E",
                 null
