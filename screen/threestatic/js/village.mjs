@@ -43,6 +43,8 @@ const BEHIND = 14,
 const SLING = {house: "barn", source: "warehouse.street.sling"}
 /** Milliseconds a frame may take, in the middle of a second's drawing, for a level to be kept. */
 const MOST = {high: 22, medium: 34}
+/** From so many on the browser may be asking for frames this seldom of itself. */
+const SELDOM = 400
 
 const doorsOf = ({houses}) => Object.fromEntries(houses.map(({id, door}) => [id, door]))
 const refusal = () => Object.assign(new Error("The village is not open to this user"), {code: "refused"})
@@ -713,6 +715,13 @@ class Village {
             const times = (await world.measure(1000)).sort((a, b) => a - b),
                 middle = times[times.length >> 1] || 999
             if (middle <= MOST[world.level]) break
+            // a window that others cover is asked for a frame a second, though it is not hidden: that says nothing of the device, and it is
+            // judged when the person comes to it
+            if (middle > SELDOM && world.cost() < middle / 4) {
+                world.setLevel("high")
+                this.judging = false
+                return
+            }
             world.setLevel(middle > 60 || world.level === "medium" ? "low" : "medium")
         }
         this.judging = false
@@ -791,17 +800,19 @@ class Village {
         const theme = new MutationObserver(dress),
             motion = matchMedia("(prefers-reduced-motion: reduce)"),
             keep = () => this.keep(),
-            // a town that opened in a tab behind is measured when it is seen
+            // a town that opened in a tab behind, or in a window that others cover, is measured when it is seen
             seen = () => this.judge()
         theme.observe(document.body, {attributes: true, attributeFilter: ["class"]})
         motion.addEventListener("change", dress)
         window.addEventListener("pagehide", keep)
         document.addEventListener("visibilitychange", seen)
+        window.addEventListener("focus", seen)
         this.offs = [
             () => theme.disconnect(),
             () => motion.removeEventListener("change", dress),
             () => window.removeEventListener("pagehide", keep),
-            () => document.removeEventListener("visibilitychange", seen)
+            () => document.removeEventListener("visibilitychange", seen),
+            () => window.removeEventListener("focus", seen)
         ]
     }
     /** The browser takes the drawing away now and then and gives it back; when it does not, or does it twice, there is the map. */

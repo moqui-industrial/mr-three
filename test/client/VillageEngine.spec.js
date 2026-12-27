@@ -612,9 +612,15 @@ feature("the town has the person at the house of the open screen, takes what the
             village.setLevel("low")
             three.setLevel("")
             const levels = []
-            world.measure = () => (levels.push(world.level), Promise.resolve([world.level === "high" ? 40 : 20]))
             village.isFull = true
+            // covered by other windows, it is given a frame a second though one takes it 3 ms: nothing is said of the device yet
+            world.measure = () => Promise.resolve([1000])
+            world.cost = () => 3
             document.dispatchEvent(new Event("visibilitychange"))
+            await turn()
+            levels.push(three.measured(), stage.level)
+            world.measure = () => (levels.push(world.level), Promise.resolve([world.level === "high" ? 40 : 20]))
+            window.dispatchEvent(new Event("focus"))
             await turn()
             levels.push(three.level(), three.measured(), stage.level)
             three.setLevel("")
@@ -665,7 +671,7 @@ feature("the town has the person at the house of the open screen, takes what the
         assert.deepEqual(acts, ["open", true, "/qapps/Sales", true, "closed", true, 0])
         assert.deepEqual(gates, ["6,-24", "6,-24", "closed", "6,-24", "-4,-34", "6,-24"])
         // a moment to get ready, then a second at each level that is too slow
-        assert.deepEqual(levels, ["high", "high", "medium", "", "medium", "medium"])
+        assert.deepEqual(levels, ["", "high", "high", "high", "medium", "", "medium", "medium"])
         refused == 1
         assert.deepEqual(lost, [0, "/qapps/village/Map", "The town could not be drawn any more, so here is the map.", false, 0])
         none == "This browser cannot draw the town, so here is the map."

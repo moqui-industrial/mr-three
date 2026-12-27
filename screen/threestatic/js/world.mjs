@@ -375,6 +375,16 @@ export class World {
             this.wake()
         })
     }
+    /** The milliseconds that one frame takes this device, however seldom the browser asks for one. */
+    cost() {
+        const {renderer} = this,
+            gl = renderer.getContext(),
+            from = performance.now()
+        renderer.render(this.scene, this.camera)
+        // read back, so the card has drawn it
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+        return performance.now() - from
+    }
     /** The milliseconds a frame takes by now, in the middle of the last ones. */
     get pace() {
         const last = this.times.slice(-15).sort((a, b) => a - b)
