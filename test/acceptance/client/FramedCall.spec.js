@@ -108,12 +108,13 @@ const faults = (page, {isDocked = true, isUnder = false} = {}) =>
         },
         [isDocked, isUnder]
     )
-/** How far the person stands from the middle of the page, in pixels, once the picture is at rest. */
+/** How far the person stands from the middle of the page, less what the tray or Assist lies over, in pixels, once the picture is at rest. */
 function offCenter(page) {
     const at = () =>
         page.evaluate(() => {
             const {world, state} = moqui.three.village,
-                {left, right} = document.querySelector("#m-canvas .m-layout-page").getBoundingClientRect(),
+                [{left, right: edge}, ...over] = ["#m-canvas .m-layout-page", "#m-tray", "#m-assist-drawer"].map(selector => document.querySelector(selector)?.getBoundingClientRect() || {}), // prettier-ignore
+                right = Math.min(edge, ...over.filter(({width}) => width).map(({left}) => left)),
                 seen = world.camera.position.clone().set(state.at[0], 1, state.at[1]).project(world.camera)
             return Math.round(((seen.x + 1) / 2) * innerWidth - (left + right) / 2)
         })
@@ -195,6 +196,9 @@ feature("an app over the town, a room and the street have the room beside a call
             inTown(page)
             off[`assist-${width}`] = offCenter(page)
             assist(false)
+            tray(true)
+            off[`tray-${width}`] = offCenter(page)
+            tray(false)
             // the call in a window over an app, and on its own page in the frame
             go(page, APPS.accounting)
             page.evaluate(() => moqui.call.closePanel())

@@ -48,6 +48,8 @@ zooms, and the compass at the top opens the small map and the rest.
 - **An open app** lies over the town. The button at its left, or under it on a phone, leads back to the house.
 - **A call** stands beside the town as it does beside any page, and goes on as you walk, open an app or go into a room. The town,
   a room and an open app have the rest of the window.
+- **The tray and Assist** may lie over the town. The person in the street, or the room, is then in the middle of what they leave of it,
+  except on a phone, where they leave nothing.
 - **More** (…) chooses how much lies over the town, and has the keys, the settings and the way out.
 
 Names stand over the houses you can see. Where there is no room for all, those of open houses come first; one without room is
@@ -264,6 +266,8 @@ over it. All paths below are under `screen/threestatic/`.
 - An element that takes the pointer needs `data-three-controls`; without it a click goes through to the town.
 - An element that names should not lie under needs `data-three-cover`.
 - An element that uses the arrow keys itself needs `data-three-keys`.
+- What stands beside the page (the menu, a call, Assist where it is docked) or lies over it at the right (the tray, Assist in a window under
+  1440 px) moves the picture: `clear()` of `Town.qvue` tells the village which part of the window it has.
 - Enter does what the prompt says only while the focus is on nothing that takes Enter itself; the prompt shows the key only
   then. A click on a control, and walking by the keys, let go of the focus.
 - The street is kept while the user is in a room: it is not drawn, moved or read for, and is there at once on the way out. A room is

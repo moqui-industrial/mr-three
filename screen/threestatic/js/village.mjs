@@ -656,10 +656,10 @@ class Village {
         this.three.goOut({replace: true})
         this.tell("shut")
     }
-    /** What of the window the village has not, in pixels: `beside`, how wide what stands at its left and right is (the menu, a call, Assist).
-     *  While the person is in a room, what lies over that too: `corner`, the width and height from the window's edges of what the small map takes of
-     *  the upper right one, and a card over an edge of the window, {top, right, bottom, left}; and whether what is left is so little that the
-     *  person is to be in the middle of it. */
+    /** What of the window the village has not, in pixels: `beside`, how wide what stands or lies at its left and right is (the menu, a call, the
+     *  tray, Assist). While the person is in a room, what lies over that too: `corner`, the width and height from the window's edges of what the
+     *  small map takes of the upper right one, and a card over an edge of the window, {top, right, bottom, left}; and whether what is left is so
+     *  little that the person is to be in the middle of it. */
     cover({beside = [0, 0], ...inset}, isTight = false) {
         Object.assign(this, {inset, beside, isTight})
         if (this.inside) this.world.wake()

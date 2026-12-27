@@ -1,7 +1,8 @@
 // A room behind a door: the way in by the address and out again, the street kept meanwhile, the doors and the bay inside, the card of a
-// station by pointer and by keys, and when what waits is asked for. The village (js/village.mjs, inside.mjs) with its page (screen/village/
-// Town.qvue) and the Counting house of mod/millrace, over a server that is made up here: what it really answers is Rooms' (test/), how a
-// room is built Rooms' and RoomPictures', and whole walks RoomWalks' (the acceptance suite). With --param shots=true it saves pictures.
+// station by pointer and by keys, when what waits is asked for, and what the tray and Assist leave of the page. The village
+// (js/village.mjs, inside.mjs) with its page (screen/village/Town.qvue) and the Counting house of mod/millrace, over a server that is made up
+// here: what it really answers is Rooms' (test/), how a room is built Rooms' and RoomPictures', and whole walks RoomWalks' (the acceptance
+// suite). With --param shots=true it saves pictures.
 const AT = "/files/component/mr-three/"
 let page
 spec({
@@ -19,7 +20,8 @@ spec({
             <link rel="stylesheet" href="${AT}screen/threestatic/css/three-world.css">
             <!-- the name of an icon is no text -->
             <style>.q-icon { display:none !important; }</style></head>
-            <body style="margin:0"><div id="apps-root"><div class="q-layout"><div id="top" style="height:50px"></div><div id="m-canvas"><main class="q-page q-pa-sm m-layout-page"><div id="app"></div></main></div></div></div></body></html>`)
+            <body style="margin:0"><div id="apps-root"><div class="q-layout"><div id="top" style="height:50px"></div><div id="m-canvas"><main class="q-page q-pa-sm m-layout-page"><div id="app"></div></main></div></div></div>
+            <div id="m-tray" style="position:fixed; top:0; right:0; width:400px"></div></body></html>`)
         for (const src of [
             "/libs/vue/vue.global.prod.js",
             "/libs/quasar/quasar.umd.prod.js",
@@ -170,8 +172,10 @@ spec({
             const part = tag => text.slice(text.indexOf(`<${tag}>`) + tag.length + 2, text.lastIndexOf(`</${tag}>`)),
                 module = {}
             new Function("module", part("script"))(module)
+            // Assist as the shell has it: a drawer over the page, as the tray is
+            const assist = (moqui.assist = {state: Vue.reactive({open: false}), beside: () => (assist.state.open ? "drawer" : null), drawerWidth: () => 420}) // prettier-ignore
             const app = Vue.createApp({
-                data: () => ({linkBasePath: "/qapps", currentLinkUrl: "/qapps/AppList", userId: "ANN", shellCounts: {a: 1}, loading: 0, keysHelpShow: false, listeners: []}), // prettier-ignore
+                data: () => ({linkBasePath: "/qapps", currentLinkUrl: "/qapps/AppList", userId: "ANN", shellCounts: {a: 1}, loading: 0, keysHelpShow: false, listeners: [], trayOpen: false, trayDockedTabs: [{}], trayWidthShown: 400}), // prettier-ignore
                 computed: {isTown() { return this.currentLinkUrl.split("?")[0] === "/qapps/village/Town" }}, // prettier-ignore
                 methods: {
                     setUrl(url) {
@@ -220,6 +224,15 @@ spec({
                 },
                 told: () => one(".m-three-hud > [role=status]").innerText,
                 labelOf: id => one(`[data-place="${id}"] .m-three-label`),
+                // what is measured once `change` is made, and the village rests: it is no doing of the person's, and has no end of frames
+                besides: async change => {
+                    const {stirred} = world
+                    change()
+                    await Vue.nextTick()
+                    await Vue.nextTick()
+                    await until(() => !world.request)
+                    return [...village.beside, ...(world.stirred === stirred ? [] : ["stirred"])].join()
+                },
                 press: (key, element = document.activeElement || document.body) => {
                     const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true})
                     element.dispatchEvent(event)
@@ -261,7 +274,19 @@ feature("a door leads into its room by the address and out again, and the street
             offered.push(plain(".m-three-act"))
             village.choices.door = "app"
             village.where(true)
-            return offered
+            // the street is in the middle of what the tray, or Assist where it is wider, leaves of the page, and of all of it where that is nothing
+            const {state: assist} = moqui.assist,
+                tray = one("#m-tray"),
+                free = [await besides(() => (root.trayOpen = true))]
+            free.push(
+                world.inset.right,
+                await besides(() => (assist.open = true)),
+                await besides(() => (tray.style.width = root.trayWidthShown = "1200px")),
+                await besides(() => (root.trayOpen = assist.open = false))
+            )
+            tray.style.width = "400px"
+            root.trayWidthShown = 400
+            return {offered, free}
         })
         if (params.shots) page.screenshot("door")
         const there = page.evaluate(async () => {
@@ -283,6 +308,9 @@ feature("a door leads into its room by the address and out again, and the street
             world.turn(1)
             await until(() => room.updates > drawn)
             world.turn(-1)
+            // the room is seen whole beside the tray
+            const beside = []
+            for (const isOpen of [true, false]) beside.push([await besides(() => (root.trayOpen = isOpen)), world.goal.distance])
             // through a door by its name and back: the focus is on the name of the same door on the other side
             const door = []
             for (const id of ["door-staff", "door-staff-back"]) {
@@ -293,6 +321,7 @@ feature("a door leads into its room by the address and out again, and the street
             }
             return {
                 door,
+                beside: [...beside.map(([one]) => one), beside[0][1] > beside[1][1]],
                 title: document.title,
                 address: went.at(-1),
                 pressed,
@@ -373,9 +402,11 @@ feature("a door leads into its room by the address and out again, and the street
         return {door, there, back, again}
     },
     then({door, there, back, again}) {
-        assert.deepEqual(door, ["Enter Open Accounting Go in", "Go in: Counting house", "Enter Go in Open Accounting"])
+        assert.deepEqual(door.offered, ["Enter Open Accounting Go in", "Go in: Counting house", "Enter Go in Open Accounting"])
+        assert.deepEqual(door.free, ["0,400", 400, "0,420", "0,0", "0,0"])
         assert.deepEqual(there, {
             door: ["Door: Front office, here", "Door: Staff room, here"],
+            beside: ["0,400", "0,0", true],
             title: "Counting house · Accounting",
             address: "village/Town?room=counting",
             pressed: 1,
