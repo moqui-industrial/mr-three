@@ -107,7 +107,8 @@ const clocks = () =>
         .map(({partyRelationshipId, directionEnumId, organizationName, stateText}, _, all) => ({
             act: "people.act.punch",
             parameters: {partyRelationshipId, directionEnumId},
-            note: [all.length > 1 && organizationName, stateText && L(stateText)].filter(Boolean).join(" \u00b7 "),
+            // of which clock, where there are several: how the one stands is said beside it
+            note: all.length > 1 ? [organizationName, stateText && L(stateText)].filter(Boolean).join(" \u00b7 ") : "",
             confirm:
                 directionEnumId === "AtdOut"
                     ? L("Clock out now? The time is recorded.")

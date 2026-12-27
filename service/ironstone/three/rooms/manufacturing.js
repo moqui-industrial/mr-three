@@ -70,7 +70,7 @@ const homeOf = ({id: plantId}, isAnew) =>
         SECONDS,
         () => {
             const {summary, kpis} = probe("ironstone.manufacturing.HomeServices.get#Home", {...APP, plantId}),
-                figures = Array.from(kpis || [], ({kpiId, value, valueText, complete, url}) => [kpiId, {value: value ?? null, valueText, complete, parameters: filtersOf(url)}]) // prettier-ignore
+                figures = Array.from(kpis || [], ({kpiId, value, complete, url}) => [kpiId, {value: value ?? null, complete, parameters: filtersOf(url)}]) // prettier-ignore
             return {summary: {...summary}, figures: Object.fromEntries(figures)}
         },
         {isAnew}
@@ -96,11 +96,11 @@ function short(plant, isAnew) {
     return {asOf, value, parameters: {short: "Y"}, about: {looked}}
 }
 /** A share of this month's, with the report on it. One that could be worked out only in part has failed; one there is nothing to work out from
- *  says so. */
-const share = name => (plant, isAnew) => {
+ *  says so with its name. */
+const share = (name, none) => (plant, isAnew) => {
     const {asOf, figures} = homeOf(plant, isAnew),
-        {value = null, valueText, complete, parameters} = figures[name] || {}
-    return complete && {asOf, value, of: 1, note: value == null ? L(valueText) : null, parameters}
+        {value = null, complete, parameters} = figures[name] || {}
+    return complete && {asOf, value, of: 1, note: value == null ? L(none) : null, parameters}
 }
 /** The hours that are booked of those there are, over the days from the first of this month through today, as the page of Planning has them by
  *  work center for the same days. Home counts them up to now, which is another share than that page's. */
@@ -144,11 +144,27 @@ const sources = {
     },
     "manufacturing.room.machines": {
         screen: "Manufacturing/Reports/OperationPerformanceReport",
-        ...inPlant([{key: "oee", kind: "level", unit: "share", open: "Open the Performance report", find: share("oee")}])
+        ...inPlant([
+            {
+                key: "oee",
+                kind: "level",
+                unit: "share",
+                open: "Open the Performance report",
+                find: share("oee", "The overall equipment effectiveness of this month cannot be worked out")
+            }
+        ])
     },
     "manufacturing.room.losses": {
         screen: "Manufacturing/Reports/LossReport",
-        ...inPlant([{key: "scrapRate", kind: "level", unit: "share", open: "Open the Loss report", find: share("scrapRate")}])
+        ...inPlant([
+            {
+                key: "scrapRate",
+                kind: "level",
+                unit: "share",
+                open: "Open the Loss report",
+                find: share("scrapRate", "The share lost of what was made this month cannot be worked out")
+            }
+        ])
     },
     "manufacturing.room.finished": {
         screen: "Manufacturing/Reports/WorkOrderStatusReport",

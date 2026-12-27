@@ -14,9 +14,10 @@ along with this software (see the LICENSE.md file). If not, see
 // The guild kitchen: what its stations read of the people the person works with, and of the person's own clock, and what each of them says.
 // Nothing here tells of pay or of anybody's absence, and nobody is named. How such a file is made is in RoomSources.js.
 
-const {probe, L, say, inOrganization, counting, allOf, inApp, overActive, ofActive} = ec.resource.script(
+const {probe, kept, L, say, inOrganization, counting, allOf, inApp, overActive, ofActive} = ec.resource.script(
     "component://mr-three/service/ironstone/three/RoomMakers.js"
 )
+const {uncheckedCall} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 
 const CONTEXT = "ironstone.people.ContextServices.get#SharedContext",
     PEOPLE = "mantle.humanres.",
@@ -30,6 +31,16 @@ const capped = (service, field, parameters, cap) =>
         const answer = probe(service, {...parameters, pageSize: 1})
         return answer[cap] ? {value: null, note: L("There are more than are counted here")} : {value: answer[field], parameters}
     })
+/** Whether People's directory has anybody for the person: it refuses who sees no employer, has nobody in their line and no self-service. */
+const readsDirectory = () => {
+    const {
+        capabilities: may,
+        partyId,
+        organizationPartyIds,
+        reportPartyIds
+    } = kept.once("people.scope", () => uncheckedCall(PEOPLE + "PeopleServices.get#Scope"))
+    return !!((may?.staff && organizationPartyIds?.length) || (may?.self && partyId) || reportPartyIds?.length)
+}
 /** Whether the person is clocked in, by each of the employments they clock for; there is no peg for one who clocks for none. */
 function clockedIn() {
     const own = Array.from(probe(PEOPLE + "AttendanceServices.get#MyClock").employments || []).filter(
@@ -40,7 +51,8 @@ function clockedIn() {
     return {
         value: isIn.length,
         about: {since: isIn[0]?.sinceText || null},
-        rows: own.map(({organizationName, stateText}) => ({title: `${organizationName}: ${stateText}`}))
+        // a peg for each; of one alone the sentence says it
+        rows: own.map(({organizationName, stateText}) => ({title: `${organizationName}: ${stateText}`, isSaid: own.length === 1}))
     }
 }
 
@@ -72,6 +84,7 @@ const sources = {
     },
     "people.room.employees": {
         screen: "People/Employees/List",
+        isFor: readsDirectory,
         ...inPeople([
             {key: "employed", kind: "stack", find: counting(PEOPLE + "PeopleServices.find#Employees", "employeesCount", {})},
             {

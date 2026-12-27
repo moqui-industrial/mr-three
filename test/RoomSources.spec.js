@@ -289,7 +289,7 @@ feature("each has the readings of what their own menu holds, and nothing says th
     },
     then({mine, overdue, other, bay, others}) {
         const {asOf, rows, parameters, ...reading} = mine.readings[0]
-        assert.deepEqual(keysOf(mine), ["arOverdue"])
+        assert.deepEqual(keysOf(mine), ["arOverdue", "invoicesUnpaid"])
         // what its sentence was made of stays here
         assert.deepEqual(reading, {
             ...{
@@ -310,7 +310,7 @@ feature("each has the readings of what their own menu holds, and nothing says th
         })
         assert.deepEqual([rows, parameters], [[], {organizationPartyId: "BOSS_ACCT_ORG"}])
         assert.deepEqual([mine.scope.text, mine.scope.path, mine.refreshSeconds], ["Accounting Demo Company", null, 300])
-        assert.deepEqual(other.readings.map(({key, state, value, text}) => [key, state, value, text]), [["arOverdue", "missing", null, "Overdue from customers: Choose an organization"]]) // prettier-ignore
+        assert.deepEqual(other.readings.map(({key, state, value, text}) => [key, state, value, text]), [["arOverdue", "missing", null, "Overdue from customers: Choose an organization"], ["invoicesUnpaid", "missing", null, "Unpaid invoices: Choose an organization"]]) // prettier-ignore
         assert.deepEqual(other.scope, {text: "Choose an organization", path: "Accounting/Home"})
         for (const {readings, scope, refreshSeconds} of others)
             assert.deepEqual([readings, scope, refreshSeconds], [[], {text: null, path: null}, 600])
@@ -395,7 +395,7 @@ feature(
             const home = {summary: {currencyUomId: "USD", arDue: 0, apDue: 5, openMonth: null}, workSources: []},
                 [closed, unknown] = ["zero", "failed"].map(state => ({...home, workSources: [{key: "closeMonth", state}]})),
                 month = {...home, summary: {openMonth: {timePeriodId: "MAY", thruDate: String(Date.parse("2027-01-31"))}}}
-            const read = (name, answer) => {
+            const readingsOf = (name, answer) => {
                 // the sources as they are, over these answers of the services
                 const scripts = {
                     ScriptLib: {
@@ -408,9 +408,11 @@ feature(
                     Kept: ASKED,
                     DoorSources: {organizationOf: () => ({id: "ORG", name: "Org"})}
                 }
-                const {read} = over(scripts).script(THREE + "RoomSources.js")
-                return read(name, {}).readings.map(({key, state, value}) => [key, state, value])
+                return over(scripts)
+                    .script(THREE + "RoomSources.js")
+                    .read(name, {}).readings
             }
+            const read = (...asked) => readingsOf(...asked).map(({key, state, value}) => [key, state, value])
             signIn("john.doe")
             const {timeZone} = ec.user
             ec.user.setTimeZone("America/Denver")
@@ -424,16 +426,26 @@ feature(
             asked.length = 0
             withWithheld({permissions: ["INVOICE_APPROVE"]}, () => read("accounting.room.bills", home))
             const bills = asked.join()
+            const unset = {...home, summary: {...home.summary, currencyUomId: null}}
             return {
                 bills,
                 ended,
                 known: read("accounting.room.aging", home),
-                noCurrency: read("accounting.room.aging", {...home, summary: {...home.summary, currencyUomId: null}}),
+                noCurrency: read("accounting.room.aging", unset),
+                // who may set it is led to where that is done, and another to no page
+                toSet: [[], ["ACCOUNTING_ADMIN"]].map(permissions => {
+                    const [{path, about}] = withWithheld({permissions}, () => readingsOf("accounting.room.aging", unset))
+                    return [path, about.isToSet]
+                }),
                 closed: read("accounting.room.close", closed),
                 unknown: read("accounting.room.close", unknown)
             }
         },
-        then({bills, ended, known, noCurrency, closed, unknown}) {
+        then({bills, ended, known, noCurrency, toSet, closed, unknown}) {
+            assert.deepEqual(toSet, [
+                ["Accounting/Settings/AccountingPreferences", true],
+                ["", true]
+            ])
             bills == "BillExceptions"
             ended.map(([, , days]) => days) == [-1, -1, -1, -2]
             known ==
@@ -466,9 +478,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
         let answers = {}
         const nameOf = service => service.split("#")[1],
             answer = (service, p) => answers[nameOf(service)]?.(p) || {}
-        const {read} = over({ScriptLib: {checkedCall: answer, checkedProbe: answer}, Kept: ASKED}).script(
-            THREE + "RoomSources.js"
-        )
+        const {read, keysOf} = over({ScriptLib: {checkedCall: answer, checkedProbe: answer, uncheckedCall: answer}, Kept: ASKED}).script(THREE + "RoomSources.js") // prettier-ignore
         /** The readings of a source of these answers: of each its state, what it counts and its note. */
         const of = (name, given, asked = {}) => {
             answers = Object.fromEntries(Object.entries(given).map(([service, one]) => [service, typeof one === "function" ? one : () => one])) // prettier-ignore
@@ -509,6 +519,11 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             return {state, value, path, plantId: parameters.plantId, isPage: asked.plantFacilityId === "MINE" && String([asked.fromDate, asked.thruDate]) === String([fromDate, thruDate])} // prettier-ignore
         }
         const clock = employments => of("people.room.clock", {MyClock: {employments}})[0]
+        /** Whether the number of employees is there for one whose scope in People is this. */
+        const readers = scope => {
+            answers = {Scope: () => scope}
+            return keysOf(["people.room.employees"]).includes("employed")
+        }
         const starred = ids => {
             ec.user.setPreference("REPORT_STARRED", ids)
             const definitions = [{id: "a"}, {id: "of tools", component: "tools"}]
@@ -531,6 +546,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             none: of("manufacturing.room.orders", {SharedContext: {plantCount: 0}, Home: home})[0],
             many: of("maintenance.room.orders", {MaintenanceHome: {counters: {...counts, capped: true}}}).slice(1),
             rounds: [rounds({capped: true}), rounds({pmCapped: true})],
+            directory: [{}, {reportPartyIds: ["A"]}, {capabilities: {staff: true}, organizationPartyIds: ["O"]}].map(readers),
             clocks: [clock([{clockingEnabled: false, clockedIn: true}]), clock([{clockingEnabled: true}, {clockingEnabled: true, clockedIn: true}])], // prettier-ignore
             attention: [
                 rack(),
@@ -583,6 +599,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
         many,
         rounds,
         clocks,
+        directory,
         attention,
         booked,
         shorts,
@@ -626,7 +643,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             [...losses, ...machines],
             [
                 ["scrapRate", "failed", null, null],
-                ["oee", "missing", null, "Not calculable"]
+                ["oee", "missing", null, "The overall equipment effectiveness of this month cannot be worked out"]
             ]
         )
         assert.deepEqual(none, ["inProgress", "missing", null, "You have no plant to work in"])
@@ -636,6 +653,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             ["overdueRounds", "unknownMeters"].map(key => [key, "missing", null, more])
         ]) // prettier-ignore
         assert.deepEqual(clocks, [["clockedIn", "missing", null, "You do not clock in"], ["clockedIn", "ok", 1, null]]) // prettier-ignore
+        assert.deepEqual(directory, [false, true, true])
         const nobody = ["missing", null, "No app counts work for you there"],
             unread = ["missing", null, "No card that could be read has open work on it; 1 could not be read"]
         assert.deepEqual(attention, [nobody, nobody, ["zero", 0, null], ["ok", 1, null], unread, ["failed", null, null]].map(one => ["attention", ...one])) // prettier-ignore
@@ -726,7 +744,7 @@ feature("an administrator has every reading and a manager theirs, and an agent o
         assert.deepEqual(schedulers, [["reportsFailed"], []])
         assert.deepEqual(worker, ["myOpen", "overdue", "dueWeek", "reviewsWaiting", "hoursWeek", "timer"])
         assert.deepEqual(manager, ["timesheetsToApprove", "projectsAtRisk", "milestonesSoon"])
-        assert.deepEqual(all, ["arOverdue", "arDue", "apDue", "billsReview", "billsHeld", "bankBalance", "unmatched", "unposted", "batchesFailed", "closeChecks", "periodEnd"]) // prettier-ignore
+        assert.deepEqual(all, ["arOverdue", "invoicesUnpaid", "arDue", "apDue", "billsReview", "billsHeld", "bankBalance", "unmatched", "unposted", "batchesFailed", "closeChecks", "periodEnd"]) // prettier-ignore
         assert.deepEqual(organizations, [[["billsReview", "ok", true], ["billsHeld", "ok", true]], [["billsReview", "zero", false], ["billsHeld", "zero", false]]]) // prettier-ignore
         assert.deepEqual(agent, [["billsHeld", "ok", true]])
     }
@@ -779,9 +797,15 @@ feature("an answer is kept for its seconds and says how many are left, and is th
         } catch (error) {
             refused = error.message
         }
-        return {answers, refused, once}
+        // an app that refuses the person holds nothing for them, and has not failed
+        const deny = () => {
+                throw new Error("Error: PERMISSION_DENIED: That is not yours")
+            },
+            {isNone} = kept.read("three.spec", {isFresh: true, find: deny}, {}, found => ({readings: [], isNone: !found}))
+        return {answers, refused, once, isNone}
     },
-    then({answers, refused, once}) {
+    then({answers, refused, once, isNone}) {
+        isNone == true
         assert.deepEqual(answers, [
             [1, 60, ["ok", 0, 0], ["zero", 0, 0]],
             [1, 1, ["ok", 0, 0], ["zero", 0, 0]],
@@ -843,6 +867,9 @@ feature("a room may be of an app whose screens another component has: the framew
         )
         listed = []
         const nothing = of("system.room.attention").map(reading => sentenceOf("system", reading))
+        listed = Array.from({length: 7}, (_, at) => ({key: "k" + at, text: "Thing " + at, link: null}))
+        const [{value, rows: some}] = of("system.room.attention"),
+            crowd = [value, some.length, some.slice(-1).map(({title, path}) => ({title, path}))[0]]
         listed = items
         const waiting = of("system.room.approvals")[0]
         count = () => {
@@ -867,7 +894,7 @@ feature("a room may be of an app whose screens another component has: the framew
             parameters: of("system.room.attention")[0].rows[0].parameters,
             said: of("system.room.attention").map(reading => sentenceOf("system", reading)),
             incidents: of("system.room.incidents").map(({state, value, unit}) => [state, value, unit]),
-            ...{resources, unsaid, nothing, isRefused},
+            ...{resources, unsaid, nothing, isRefused, crowd},
             approvals: [waiting.value, waiting.open, waiting.parameters.statusId, sentenceOf("system", waiting)],
             // that each is open here; what they then read of this installation is RoomLists'
             system: openTo("system"),
@@ -876,16 +903,19 @@ feature("a room may be of an app whose screens another component has: the framew
             others: (signIn("finance.ar"), openTo("system"))
         }
     },
-    then({attention, parameters, said, resources, unsaid, nothing, isRefused, incidents, approvals, system, dev, others}) {
+    then({attention, parameters, said, resources, unsaid, nothing, isRefused, crowd, incidents, approvals, system, dev, others}) {
         const home = "system/Home"
         assert.deepEqual(attention, [
             ["attention", "ok", 4, ["system/Certificates", "system/Monitor/Metrics", null, null], home],
             // that there is something, and not how much
             ["keysAttention", "ok", 1, ["system/Certificates", "system/Monitor/Metrics"], home],
-            ["engineAttention", "ok", 1, [null], home]
+            // one alone is said whole, and is no row under itself
+            ["engineAttention", "ok", 1, [], home]
         ])
+        // of more than five the first are there, and how many more on the page that lists them
+        assert.deepEqual(crowd, [7, 6, {title: "and 2 more", path: home}])
         assert.deepEqual(parameters, {id: "A"})
-        assert.deepEqual(said, ["4 things need an administrator", "The certificate is self-signed, and more", "5 wait for the database"]) // prettier-ignore
+        assert.deepEqual(said, ["4 things need an administrator", "Several things about keys, certificates and access need an administrator", "5 wait for the database"]) // prettier-ignore
         assert.deepEqual(nothing, ["The System home lists nothing that needs an administrator", "The System home lists nothing about keys, certificates and access", "The System home lists nothing about the machine and its settings"]) // prettier-ignore
         resources.includes("disk") && resources.includes("certificates")
         assert.deepEqual(unsaid, [])

@@ -227,15 +227,21 @@ export const TownSide = {
         },
         close() {
             this.isOpen = false
+        },
+        /** The line that was pressed is below then, so who pressed it goes on at the button that closes. */
+        openAll() {
+            this.isOpen = true
+            this.$nextTick(() => this.$refs.toggle && this.$refs.toggle.focus({preventScroll: true}))
         }
     },
     template: `
 <div class="m-three-side" :class="{ 'is-brief': isBrief, 'is-drawer': isBrief && isOpen }" data-three-cover>
     <div v-if="isBrief" class="m-three-brief" data-three-controls>
-        <component :is="!way && first.line && first.line.path ? 'a' : 'button'" :type="way || !first.line || !first.line.path ? 'button' : undefined" class="m-three-first" :href="!way && first.line ? address(first.line) : undefined"
-                @click="!way && first.line && first.line.path ? go($event, first.line, first.line) : (isOpen = !isOpen)">
+        <span v-if="isOpen" class="m-three-first"><span>{{ t('Your work and your satchel') }}</span></span>
+        <component v-else :is="!way && first.line && first.line.path ? 'a' : 'button'" :type="way || !first.line || !first.line.path ? 'button' : undefined" class="m-three-first" :href="!way && first.line ? address(first.line) : undefined"
+                @click="!way && first.line && first.line.path ? go($event, first.line, first.line) : openAll()">
             <q-icon :name="first.icon" size="1.25rem"></q-icon><span>{{ first.text }}</span><small v-if="first.note" :class="{ 'is-late': first.late }">{{ first.note }}</small></component>
-        <button type="button" class="m-three-open-side" :aria-expanded="isOpen ? 'true' : 'false'" aria-controls="TownSide" :aria-label="t('Your work and your satchel')" @click="isOpen = !isOpen">
+        <button ref="toggle" type="button" class="m-three-open-side" :aria-expanded="isOpen ? 'true' : 'false'" aria-controls="TownSide" :aria-label="t('Your work and your satchel')" @click="isOpen = !isOpen">
             <q-icon :name="isOpen ? 'sym_o_close' : 'sym_o_backpack'" size="1.4rem"></q-icon><span v-if="pins.length && !isOpen" class="m-three-few" aria-hidden="true">{{ pins.length }}</span></button>
     </div>
     <div v-if="(!isBrief || isOpen) && hasParts" id="TownSide" class="m-three-parts" data-three-controls>

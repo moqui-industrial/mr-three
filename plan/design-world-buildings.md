@@ -127,7 +127,7 @@ The ruled staff ledger shows what customers owe past its date, from ironstone.ac
 
 | Station | Sections | Readings |
 | --- | --- | --- |
-| Receivables desk | `Receivables` | The ruled book for `arOverdue`, a second ribbon for `arDue` · *amount* |
+| Receivables desk | `Receivables` | The ruled book for `arOverdue`, the invoices not paid for `invoicesUnpaid` · *stack*, a second ribbon for `arDue` · *amount* |
 | Payables desk | `Payables`, `Approvals` | Bills under a weight for `billsReview`, bills in a clamp for `billsHeld`, a ribbon for `apDue` · *stack*, *amount* |
 | Banking desk | `Banking`, `Payments` | The straightedge for `bankBalance`, a loose-coin tray for `unmatched` bank lines · *amount*, *stack* |
 | Ledger table | `GeneralLedger`, `Tax`, `Budgets`, `Reports` | Unruled pages for `unposted`, a blotted page for `batchesFailed` · *stack* |

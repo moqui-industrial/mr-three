@@ -14,7 +14,9 @@ along with this software (see the LICENSE.md file). If not, see
 // The winding house: what its stations read of this installation, for who looks after it, and what each of them says. How such a file is
 // made is in RoomSources.js.
 
-const {entity, probe, L, say, shared, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
+const {entity, probe, L, say, shared, firstOf, inApp} = ec.resource.script(
+    "component://mr-three/service/ironstone/three/RoomMakers.js"
+)
 
 /** System's own Home, asked once for all the stations: it goes through the machine's resources, the listeners and every check of
  *  readiness, and answers what needs an administrator, the worst first. Each item is one line with the page that settles it. */
@@ -46,7 +48,7 @@ const rowOf = ({text, link, parameters}) => ({
 /** All that Home lists. */
 function listed(asked, isAnew) {
     const {asOf, items} = attention(isAnew)
-    return {asOf, value: items.length, rows: items.slice(0, 5).map(rowOf)}
+    return {asOf, value: items.length, rows: firstOf(items.map(rowOf))}
 }
 /** That Home lists something of a kind, and not how much, as the page has the rest beside it: the items of these keys, which lead to another
  *  page or to none, and what is settled in these sections, as each check of readiness is that an app adds. */
@@ -55,7 +57,12 @@ const flagged =
     (asked, isAnew) => {
         const {asOf, items} = attention(isAnew),
             here = items.filter(({key, link}) => keys.includes(key) || sections.includes(String(link || "").split("/")[3]))
-        return {asOf, value: here.length ? 1 : 0, rows: here.slice(0, 5).map(rowOf)}
+        // the sentence is the one line itself and leads where it does, or says of what there are several, which are below it
+        if (here.length === 1) {
+            const [{title, screen, parameters}] = here.map(rowOf)
+            return {asOf, value: 1, about: {title}, ...(screen && {open: "Open it", screen, parameters})}
+        }
+        return {asOf, value: here.length ? 1 : 0, rows: firstOf(here.map(rowOf))}
     }
 const KEYS = {
         keys: ["certificates", "acmeRenewal", "selfSignedCertificate", "oldFormatFields", "usernameCollisions"],
@@ -110,11 +117,11 @@ const sources = {
     }
 }
 
-// what a flag stands for: the first line of what Home says there, and that there is more
+// what a flag stands for: the line of what Home says there, or that there are several
 const first =
-    none =>
-    ({value, rows}) =>
-        !value ? L(none) : rows.length === 1 ? rows[0].title : say("${title}, and more", {title: rows[0].title})
+    (none, many) =>
+    ({value, about: {title}}) =>
+        !value ? L(none) : title || L(many)
 const FAILED = "No system message of the last ${days} days has failed"
 const words = {
     attention: [
@@ -123,8 +130,20 @@ const words = {
         "1 thing needs an administrator",
         "${count} things need an administrator"
     ],
-    keysAttention: ["Keys and access", first("The System home lists nothing about keys, certificates and access")],
-    engineAttention: ["The engine", first("The System home lists nothing about the machine and its settings")],
+    keysAttention: [
+        "Keys and access",
+        first(
+            "The System home lists nothing about keys, certificates and access",
+            "Several things about keys, certificates and access need an administrator"
+        )
+    ],
+    engineAttention: [
+        "The engine",
+        first(
+            "The System home lists nothing about the machine and its settings",
+            "Several things about the machine and its settings need an administrator"
+        )
+    ],
     incidents: ["Incidents", "No incident is open", "An incident is open"],
     messagesFailed: [
         "Failed messages",

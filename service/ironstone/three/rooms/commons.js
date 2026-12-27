@@ -13,7 +13,9 @@ along with this software (see the LICENSE.md file). If not, see
 */
 // The clock house: what its stations read of the person's own day, and what each of them says. How such a file is made is in RoomSources.js.
 
-const {probe, kept, L, say, number, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
+const {probe, kept, L, say, number, firstOf, inApp} = ec.resource.script(
+    "component://mr-three/service/ironstone/three/RoomMakers.js"
+)
 
 /** The person's events of today, those they are asked to and have not declined, as the Calendar shows the day: with those that are over and
  *  each of a series, which the card on Home leaves out. */
@@ -27,10 +29,12 @@ function eventsToday() {
     return {
         value: events.length,
         // a busy interval that they may not open has no page
-        rows: events.slice(0, 5).map(({title, workEffortId, freeBusyOnly}) => ({
-            title: String(title || workEffortId).replace(` [${workEffortId}]`, ""),
-            ...(freeBusyOnly ? {} : {screen: "Commons/Calendar/EventDetail", parameters: {workEffortId}})
-        }))
+        rows: firstOf(
+            events.map(({title, workEffortId, freeBusyOnly}) => ({
+                title: String(title || workEffortId).replace(` [${workEffortId}]`, ""),
+                ...(freeBusyOnly ? {} : {screen: "Commons/Calendar/EventDetail", parameters: {workEffortId}})
+            }))
+        )
     }
 }
 /** The counts of the Tasks list, which one find has for all of its chips. Besides the tasks the person is on, which are those of their day, it

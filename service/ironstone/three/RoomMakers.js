@@ -127,6 +127,15 @@ const inApp = (readings, {first, everywhere, ...more} = {}) => ({
     }
 })
 
+/** The first rows of a list, for the card of its station, and as the last of them how many more there are, which opens the page of the sentence.
+ *  of is how many there are, where that is more than the rows. */
+const FIRST = 5
+function firstOf(rows, {of = rows.length, parameters = {}} = {}) {
+    const shown = rows.slice(0, FIRST),
+        more = of - shown.length
+    return more > 0 ? [...shown, {title: say("and ${count} more", {count: number(more)}), parameters}] : shown
+}
+
 /** What a list has that takes no organization: it is of the active one alone, or of all of the person's while none is active. With
  *  `everywhere` in its source and the words of ofActive its sentence says of which. */
 const overActive = find => (asked, isAnew, active) => {
@@ -139,4 +148,4 @@ const ofActive = (label, one, all) => [
     ({value, about: {organization}}) => say((organization ? one : all)[!value ? 0 : value === 1 ? 1 : 2], {organization, count: number(value)}) // prettier-ignore
 ]
 
-;({call, probe, entity, kept, L, say, number, numberOf, shared, inFacility, listed, inOrganization, counting, allOf, inApp, overActive, ofActive}) // prettier-ignore
+;({call, probe, entity, kept, L, say, number, numberOf, shared, firstOf, inFacility, listed, inOrganization, counting, allOf, inApp, overActive, ofActive}) // prettier-ignore

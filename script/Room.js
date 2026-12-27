@@ -261,9 +261,17 @@ const CHECKS = {blocked: "blocks the close", warning: "to review", unavailable: 
 const rowText = ({title, state}) => (CHECKS[state] ? `${title}: ${L(CHECKS[state])}` : title)
 /** The lines below a reading's sentence: its first items, those overdue, each aisle, or each check that is not clear. */
 const rowsOf = ({rows}) =>
-    Array.from(rows || []).flatMap(({title, state, path, parameters}) =>
-        state === "clear" ? [] : [{text: rowText({title, state}), path, parameters}]
+    Array.from(rows || []).flatMap(({title, state, isSaid, path, parameters}) =>
+        state === "clear" || isSaid ? [] : [{text: rowText({title, state}), path, parameters}]
     )
+
+const isSamePage =
+    ({open, openPath, parameters}) =>
+    other =>
+        !!open &&
+        other.open === open &&
+        other.openPath === openPath &&
+        JSON.stringify(other.parameters) === JSON.stringify(parameters)
 
 /** The room as the page of screen/village/Room.xml has it: by zone, its stations in walking order, each with its sentences and their ways,
  *  its books and its blank slips. room is view()'s answer; readings are those that were read, with `scope`, for which what has to be
@@ -280,11 +288,13 @@ function text(room, {readings, scope, acts} = {}) {
         rows: rowsOf(reading)
     })
     const station = ({id, title, books, slips, readings: keys, card}) => {
-        const read = keys.map(key => byKey.get(key)).filter(Boolean)
+        const read = keys.map(key => byKey.get(key)).filter(Boolean),
+            lines = read.filter(reading => !isSaidAbove(reading)).map(lineOf)
         return {
             title,
             text: card?.text || "",
-            lines: read.filter(reading => !isSaidAbove(reading)).map(lineOf),
+            // one page that several of them lead to is named after the last
+            lines: lines.map((line, at) => (lines.slice(at + 1).some(isSamePage(line)) ? {...line, open: null} : line)),
             acts: Array.from(acts || [])
                 .filter(offer => offer.station === id)
                 .map(({act, parameters, title: name, note, confirm}) => ({

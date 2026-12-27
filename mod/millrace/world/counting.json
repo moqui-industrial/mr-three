@@ -74,6 +74,7 @@
     ],
     "decorations": [
         {"id": "arOverdue", "station": "receivables", "kind": "amount", "look": "ruled-book", "reading": "arOverdue", "at": [-0.55, 1.02, 0.2]},
+        {"id": "invoicesUnpaid", "station": "receivables", "kind": "stack", "look": "bills", "reading": "invoicesUnpaid", "at": [0.62, 1.02, 0.2]},
         {"id": "arDue", "station": "receivables", "kind": "amount", "look": "ribbon", "reading": "arDue", "at": [0.2, 1.02, 0.2]},
         {"id": "billsReview", "station": "payables", "kind": "stack", "look": "bills", "reading": "billsReview", "at": [-0.35, 0.84, 0.25]},
         {"id": "billsHeld", "station": "payables", "kind": "stack", "look": "held-bills", "reading": "billsHeld", "at": [0.12, 0.84, 0.25]},

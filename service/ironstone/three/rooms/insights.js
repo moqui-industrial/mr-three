@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The survey loft: what its stations read of the reports and alerts the person has, and of what waits in the other apps, as Insights' own Home
 // has it; and what each of them says. How such a file is made is in RoomSources.js.
 
-const {call, probe, L, say, inOrganization, inApp} = ec.resource.script(
+const {call, probe, L, say, firstOf, inOrganization, inApp} = ec.resource.script(
     "component://mr-three/service/ironstone/three/RoomMakers.js"
 )
 
@@ -53,9 +53,13 @@ function attention(asked) {
     return {
         value: waiting.length,
         about: {unread},
-        rows: waiting
-            .slice(0, 5)
-            .map(({ownerName, title, countText, url}) => ({title: `${ownerName}, ${title}: ${countText}`, ...pageOf(url)}))
+        rows: firstOf(
+            waiting.map(({ownerName, title, countText, url}) => ({
+                title: `${ownerName}, ${title}: ${countText}`,
+                ...pageOf(url)
+            })),
+            {parameters: asked}
+        )
     }
 }
 /** The dashboards the person has starred and may still read, those starred last first, without what Insights leaves to Tools. */
@@ -76,11 +80,10 @@ function starred() {
     return {
         value: found.length,
         parameters: {starredOnly: "Y"},
-        rows: found.slice(0, 5).map(({id, title}) => ({
-            title: title || id,
-            screen: "Insights/Dashboard",
-            parameters: {definitionId: id}
-        }))
+        rows: firstOf(
+            found.map(({id, title}) => ({title: title || id, screen: "Insights/Dashboard", parameters: {definitionId: id}})),
+            {parameters: {starredOnly: "Y"}}
+        )
     }
 }
 /** The schedules of reports are asked for with a grant of their own, which not everybody has who may receive reports. */
@@ -93,7 +96,7 @@ function reportsFailed() {
     if (!Array.from(probe(SCHEDULES).schedules || []).length) return {value: null, note: L("You have scheduled no report")}
     const {items} = probe("ironstone.insights.DeliveryServices.get#TodayItems"),
         rows = Array.from(items || [], ({title, url}) => ({title, ...pageOf(url)}))
-    return {value: rows.length, rows: rows.slice(0, 5)}
+    return {value: rows.length, rows: firstOf(rows)}
 }
 
 const sources = {

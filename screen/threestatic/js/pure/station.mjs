@@ -36,6 +36,13 @@ export function unchosenIn(readings, hrefOf) {
     return first && !readings.some(isSaid) ? {text: first.note, href: hrefOf(first.path, first.parameters)} : null
 }
 
+/** The same of one station, where also what has to be set up is said beside what is read, and one without a page for this person has none: {text, href}. */
+function missingAt(station, readings, hrefOf) {
+    const own = (station.readings || []).map(key => readings[key]).filter(Boolean),
+        toSet = own.find(({state, note, about}) => state === "missing" && note && about && about.isToSet)
+    return toSet ? {text: toSet.note, href: toSet.path ? hrefOf(toSet.path, toSet.parameters) : ""} : unchosenIn(own, hrefOf)
+}
+
 /** How it is with what a station reads, where nothing of it is known: "asked" or "failed", else "". What stands in a bay is read by itself. */
 function unreadIn({zone, readings}, room, stateOf = () => "read") {
     const state = (readings || []).length ? stateOf(isBay(room, zone) ? zone : "") : "read"
@@ -141,7 +148,7 @@ export function cardOf(id, {room, view, readings = {}, stateOf, acts = []}, href
             text: (own.card && own.card.text) || "",
             unread: unreadIn(own, room, stateOf)
         },
-        unchosen: unchosenIn((own.readings || []).map(key => readings[key]).filter(Boolean), hrefOf),
+        unchosen: missingAt(own, readings, hrefOf),
         readings: readingsOf(own, readings).map(reading => ({
             key: reading.key,
             text: reading.text || reading.label,
@@ -155,7 +162,7 @@ export function cardOf(id, {room, view, readings = {}, stateOf, acts = []}, href
             // a check that is clear is in the sentence; the others are named, also where they have no page of their own
             rows: isKnown(reading)
                 ? (reading.rows || [])
-                      .filter(({state, title}) => title && state !== "clear")
+                      .filter(({state, title, isSaid: isTold}) => title && state !== "clear" && !isTold)
                       .map(({text, ...row}) => linkOf({...row, label: text}))
                 : []
         })),
@@ -168,6 +175,11 @@ export function cardOf(id, {room, view, readings = {}, stateOf, acts = []}, href
         links: (view.counters || []).filter(({station}) => station === id).map(linkOf),
         characters: (view.characters || []).filter(({station}) => station === id).map(({id: one, title}) => ({id: one, title}))
     }
+    // one page that several of them lead to is named after the last
+    card.readings.forEach((reading, at) => {
+        const isSame = ({open}) => open && open.title === reading.open.title && open.href === reading.open.href
+        if (reading.open && card.readings.slice(at + 1).some(isSame)) reading.open = null
+    })
     card.isEmpty =
         !(own.readings || []).length && !card.text && ["acts", "books", "slips", "links"].every(name => !card[name].length)
     return card
@@ -195,7 +207,7 @@ export function saidIn({room, view, readings = {}, stateOf}, {zone, station}, na
     const own = station && (view.stations || []).find(({id}) => id === station)
     if (own) {
         const said = readingsOf(own, readings).map(({text, label}) => text || label),
-            {text} = unchosenIn((own.readings || []).map(key => readings[key]).filter(Boolean), String) || {},
+            {text} = missingAt(own, readings, String) || {},
             failed = unreadIn(own, room, stateOf) === "failed" && t("What waits could not be read.")
         return [own.title, ...said, text, failed].filter(Boolean).map(end).join(" ")
     }

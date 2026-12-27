@@ -503,6 +503,19 @@ const words = () =>
             ],
             unchosen: cardOf("payables", {room, view, readings: unchosen}, path => "/" + path).unchosen,
             said: saidIn({room, view, readings: unchosen}, {station: "payables"}, []),
+            // what has to be set up is said beside what is read; a row that the sentence says already is not there, and one page two readings lead
+            // to is named once, after the last
+            whole: (({unchosen: {text, href}, readings: list}) => [
+                text,
+                href,
+                list.map(({open, rows}) => [open && open.title, rows.map(({title}) => title)])
+            ])(
+                // prettier-ignore
+                cardOf("payables", {room, view, readings: {
+                    ...of({billsReview: {open: "Open Bills", path: "Bills", parameters: {}, rows: [{title: "It", isSaid: true}, {title: "Other"}]}, billsHeld: {open: "Open Bills", path: "Bills", parameters: {}, rows: []}}),
+                    apDue: {key: "apDue", state: "missing", note: "No currency is set", path: "", about: {isToSet: true}}
+                }}, String) // prettier-ignore
+            ),
             known: cardOf("payables", {room, view, readings: {...unchosen, ...of()}}, String).unchosen,
             things: [
                 nameOfThing({kind: "decoration", id: "billsHeld"}, {room, view, readings: of()}),
@@ -685,12 +698,20 @@ feature(
             })
             return {card, covered, kept, bay, ...words()}
         },
-        then({card, covered, kept, bay, marks, unchosen, said, known, things, close, spots}) {
+        then({card, covered, kept, bay, marks, unchosen, said, whole, known, things, close, spots}) {
             // a name has the first count that waits, never a sum or an amount
             assert.deepEqual(marks, [[6, false, false], [2, false, false], [0, false, true], [2, false, false], [31, true, false], null]) // prettier-ignore
             assert.deepEqual(unchosen, {text: "Choose an organization", href: "/Accounting/Home"})
             said == "Payables desk. Choose an organization."
             known == null
+            assert.deepEqual(whole, [
+                "No currency is set",
+                "",
+                [
+                    [null, ["Other"]],
+                    ["Open Bills", []]
+                ]
+            ])
             assert.deepEqual(covered, [768, []])
             assert.deepEqual(things, ["2 bills are on hold.", "Approvals"])
             assert.deepEqual(close, [["door-close"], ["close", "door-close-back"]])
@@ -1013,7 +1034,16 @@ feature(
             const across = page.evaluate(async () => {
                 const day = () => one(".m-three-side").getClientRects().length
                 await until(() => root.$refs.page.isSmall)
-                const seen = [day()]
+                const seen = [day()],
+                    brief = () => [
+                        plain(".m-three-brief .m-three-first"),
+                        plain(".m-three-side").split("Count aisle 3").length - 1
+                    ]
+                seen.push(brief())
+                one(".m-three-open-side").click()
+                await Vue.nextTick()
+                seen.push(brief())
+                one(".m-three-open-side").click()
                 village.look("job-board")
                 await until(() => one(".m-three-told"))
                 seen.push(day())
@@ -1075,7 +1105,8 @@ feature(
             anew == true
             assert.deepEqual(scoped, ["Warehouse/Home", true, "Choose another", "counting"])
             assert.deepEqual(tablet, [116, true, true])
-            assert.deepEqual(across, [1, 0])
+            // the open column has the first of the day once
+            assert.deepEqual(across, [1, ["Count aisle 3 1 of 6", 1], ["Your work and your satchel", 1], 0])
             upright == "Counting house Front office"
             assert.deepEqual(refused, ["Someone else has it", "alert", "sales.act.back"])
             assert.deepEqual(on, ["It is yours"])

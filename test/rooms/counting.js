@@ -31,6 +31,7 @@ const ORGANIZATION = {organizationPartyId: "BOSS_ACCT_ORG"},
     whole: "finance.admin",
     samples: {
         arOverdue: {value: 48250.5, unit: "money"},
+        invoicesUnpaid: {value: 9, late: 2},
         arDue: {value: 12000, unit: "money"},
         billsReview: {value: 6},
         billsHeld: {value: 2},

@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The print yard: what its stations read of the marketing of the person's organizations, all of them as Marketing's own Home does, and what
 // each of them says. How such a file is made is in RoomSources.js.
 
-const {call, probe, L, say, number, shared, allOf, inApp} = ec.resource.script(
+const {call, probe, L, say, number, shared, firstOf, allOf, inApp} = ec.resource.script(
         "component://mr-three/service/ironstone/three/RoomMakers.js"
     ),
     doors = ec.resource.script("component://mr-three/service/ironstone/three/DoorSources.js")
@@ -64,12 +64,14 @@ function upcoming() {
     const {sharedLinks} = call(CONTEXT)
     return {
         value: list.length,
-        rows: list.slice(0, 5).map(({kind, title, date, recordId, recordParameter, route}) => ({
-            title: `${ec.l10n.format(Number(date), "d MMM")} · ${L(kind)}: ${title}`,
-            ...(sharedLinks[PAGES[route]] && recordId
-                ? {screen: "Marketing/" + PAGES[route], parameters: {[recordParameter || "marketingCampaignId"]: recordId}}
-                : {})
-        }))
+        rows: firstOf(
+            list.map(({kind, title, date, recordId, recordParameter, route}) => ({
+                title: `${ec.l10n.format(Number(date), "d MMM")} · ${L(kind)}: ${title}`,
+                ...(sharedLinks[PAGES[route]] && recordId
+                    ? {screen: "Marketing/" + PAGES[route], parameters: {[recordParameter || "marketingCampaignId"]: recordId}}
+                    : {})
+            }))
+        )
     }
 }
 /** The sends that failed or are uncertain, counted by their list: Home's card counts their deliveries. */

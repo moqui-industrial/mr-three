@@ -16,6 +16,7 @@ along with this software (see the LICENSE.md file). If not, see
 const {probe, kept, L, say, shared, inOrganization, counting} = ec.resource.script(
     "component://mr-three/service/ironstone/three/RoomMakers.js"
 )
+const {has} = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const DAY = 86400000
 
 /** Of which permissions one is needed to read what: for all of Accounting's, or for the one side. */
@@ -43,17 +44,39 @@ const figure = (name, parameters) => (asked, isAnew) => {
     const {asOf, summary} = homeOf(asked, isAnew)
     return summary[name] != null && {asOf, value: summary[name], parameters}
 }
-// Home counts only what is in the organization's own currency: where it does not know which that is, its sums are of nothing
+// Home counts only what is in the organization's own currency: where it does not know which that is, its sums are of nothing, and who may set it
+// is led to where that is done
+const noCurrency = () => ({
+    value: null,
+    note: L("The currency of the organization is not set, so no amount can be said"),
+    about: {isToSet: true},
+    screen: has("ACCOUNTING_ADMIN") ? "Accounting/Settings/AccountingPreferences" : ""
+})
 const amount = (name, parameters) => (asked, isAnew) => {
     const {asOf, summary} = homeOf(asked, isAnew),
         {currencyUomId} = summary
-    if (!currencyUomId) return {asOf, value: null, note: L("The currency of the organization is not known"), parameters}
+    if (!currencyUomId) return {asOf, ...noCurrency()}
     const found = figure(name, parameters)(asked, isAnew)
     return found && {...found, currencyUomId}
 }
 const work = (key, parameters) => (asked, isAnew) => {
     const {asOf, work: rows} = homeOf(asked, isAnew)
     return rows[key]?.count != null && {asOf, value: rows[key].count, parameters}
+}
+/** The invoices to customers that are not paid, as the cart at the door counts them, by the find of their own list. */
+function unpaid(asked) {
+    const count = queue =>
+            Number(probe("mantle.account.InvoiceServices.find#Receivables", {...asked, queue, pageSize: 1}).recordsCount),
+        value = count("unpaid"),
+        late = value ? count("overdue") : 0,
+        screen = "Accounting/Receivables/Invoices"
+    return {
+        value,
+        late,
+        screen,
+        parameters: {queue: "unpaid"},
+        rows: late ? [{title: L("Only the overdue ones"), screen, parameters: {...asked, queue: "overdue"}}] : []
+    }
 }
 /** What there is to say of the month to close, read by read(period); none where Home says that no month waits, and nothing where
  *  it could not find out. */
@@ -105,7 +128,8 @@ const sources = {
                 needs: [READS.receivables],
                 open: "Open Collections",
                 find: amount("arOverdue")
-            }
+            },
+            {key: "invoicesUnpaid", kind: "stack", needs: [READS.receivables], find: unpaid}
         ])
     },
     "accounting.room.aging": {
@@ -220,6 +244,12 @@ const words = {
         "Overdue from customers",
         "Nothing in ${currency} is overdue from customers",
         "${amount} is overdue from customers"
+    ],
+    invoicesUnpaid: [
+        "Unpaid invoices",
+        "Every invoice to a customer is paid",
+        "1 invoice to a customer is not paid",
+        "${count} invoices to customers are not paid"
     ],
     arDue: ["Due from customers", "Customers owe nothing in ${currency}", "Customers owe ${amount}"],
     apDue: ["Due to suppliers", "Nothing in ${currency} is owed to suppliers", "${amount} is owed to suppliers"],

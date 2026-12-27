@@ -121,6 +121,8 @@ function once(name, run) {
     return answer
 }
 
+/** Whether an app refused what was asked: the code of its error, which the framework puts "Error: " before. */
+const isDenied = error => /_DENIED$/.test(reasonCode(String(error?.message ?? "").replace(/^(Error: )+/, "")) || "")
 /** What a source finds for the user, made into its answer; made of nothing for one whose list opens and then refuses them. */
 function ask(source, p, make) {
     const asOf = now(),
@@ -131,7 +133,7 @@ function ask(source, p, make) {
         found = source.find(p, organizations)
     } catch (error) {
         // a list that opens and then refuses the person holds nothing for them; anything else is a source that failed
-        if (ec.message.errorClass(error) !== "unauthorized" && !/_DENIED$/.test(reasonCode(error) || "")) throw error
+        if (ec.message.errorClass(error) !== "unauthorized" && !isDenied(error)) throw error
     }
     return make(found, asOf)
 }

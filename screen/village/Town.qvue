@@ -170,7 +170,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <p v-if="station.text">{{ station.text }}</p>
                 <p v-if="station.unread === 'asked'" class="m-three-soft">{{ t('Reading what waits…') }}</p>
                 <p v-else-if="station.unread" class="m-three-soft">{{ t('What waits could not be read.') }} <button type="button" class="m-three-open" @click="reader().read(true)">{{ t('Try again') }}</button></p>
-                <p v-if="station.unchosen" class="m-three-readings"><a class="m-three-reading" :href="station.unchosen.href" @click="follow($event, station.unchosen.href)"><q-icon name="sym_o_help" size="1.15rem"></q-icon><span>{{ station.unchosen.text }}</span><q-icon class="m-three-go" name="sym_o_chevron_right" size="1.2rem"></q-icon></a></p>
+                <p v-if="station.unchosen" class="m-three-readings"><component :is="station.unchosen.href ? 'a' : 'span'" class="m-three-reading" :href="station.unchosen.href || undefined" @click="station.unchosen.href && follow($event, station.unchosen.href)"><q-icon name="sym_o_help" size="1.15rem"></q-icon><span>{{ station.unchosen.text }}</span><q-icon v-if="station.unchosen.href" class="m-three-go" name="sym_o_chevron_right" size="1.2rem"></q-icon></component></p>
                 <ul v-if="station.readings.length" class="m-three-readings">
                     <li v-for="one in station.readings" :key="one.key" :class="'is-' + one.state">
                         <component :is="one.href ? 'a' : 'span'" class="m-three-reading" :href="one.href || undefined" @click="one.href && follow($event, one.href)">

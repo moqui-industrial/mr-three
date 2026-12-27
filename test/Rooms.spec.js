@@ -76,7 +76,7 @@ feature("a room holds what the app's own menu gives the person, and nothing in t
             ...{id: "receivables", zone: "back", title: "Receivables desk"},
             books: [{name: "Receivables", title: "Receivables", path: "Accounting/Receivables"}],
             slips: [{label: "Invoice", path: "Accounting/QuickCreate/NewInvoice", parameters: {}}],
-            readings: ["arOverdue"]
+            readings: ["arOverdue", "invoicesUnpaid"]
         })
         // forms whose pages stand outside the sections, two of them and three at one station
         assert.deepEqual(
@@ -95,7 +95,7 @@ feature("a room holds what the app's own menu gives the person, and nothing in t
             gone = [
                 ...placed.flatMap(({screens}) => screens).filter(name => !theirs.includes(name)),
                 ...placed.filter(({id}) => !station(id)).flatMap(({title}) => [title]),
-                ...decorations.map(({reading}) => reading).filter(key => key !== "arOverdue"),
+                ...decorations.map(({reading}) => reading).filter(key => !["arOverdue", "invoicesUnpaid"].includes(key)),
                 ...["Period close", "NewBill", "NewEntry", "accounting.room", "RoomSources"]
             ]
         ;["PeriodClose", "Period Close", "Payables", "Payables desk", "Settings", "closeChecks"].every(name =>

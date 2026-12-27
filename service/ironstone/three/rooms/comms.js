@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The post loft: what its stations read of the person's own mail, chat and calls, and what each of them says. How such a file is made is in
 // RoomSources.js.
 
-const {probe, entity, L, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js"),
+const {probe, entity, L, firstOf, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js"),
     doors = ec.resource.script("component://mr-three/service/ironstone/three/DoorSources.js")
 
 /** What waits at the door of the house, which is counted the same in it. */
@@ -43,7 +43,10 @@ function unreadRooms() {
         names = Object.entries(roomNameMap || {}).filter(([chatRoomId]) => Number(roomCounts?.[chatRoomId]?.counted) > 0)
     return {
         value: unreadRoomCount,
-        rows: names.slice(0, 5).map(([chatRoomId, title]) => ({title, parameters: {chatRoomId}}))
+        rows: firstOf(
+            names.map(([chatRoomId, title]) => ({title, parameters: {chatRoomId}})),
+            {of: Number(unreadRoomCount) || 0}
+        )
     }
 }
 const missedCalls = () => ({
