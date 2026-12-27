@@ -1,6 +1,6 @@
 // The rooms behind the doors, each that a house of the plan has (mod/millrace/world/<house>.json): their format and its check, the ground one
-// walks on, what a closed zone keeps, the decorations in every state, the rooms that build/rooms.mjs makes, and one room of each trade built once by js/room-stage.mjs with all
-// that is asked of it. No server and no drawing: that what a layout names of the apps is there is RoomLayouts' (test/), how they look RoomPictures' (the
+// walks on, what a closed zone keeps, the decorations in every state, the rooms that build/rooms.mjs makes, and as few rooms as have among them every way to build one, each built once by
+// js/room-stage.mjs with all that is asked of it. No server and no drawing: that what a layout names of the apps is there is RoomLayouts' (test/), how they look RoomPictures' (the
 // acceptance suite), and who is in them the village's (VillageRooms).
 const WORLD = "mod/millrace/world/",
     houses = JSON.parse(files.read(WORLD + "exterior.json")).houses.filter(({app}) => app),
@@ -51,7 +51,24 @@ spec({
                     camera.position.set(8, 20, 30)
                     return {material: new MeshLambertMaterial(), hemisphere: new HemisphereLight(), sun: Object.assign(new Object3D(), {color: new Color()}), scene: new Scene(), camera, dark: false, still: true, wakes: 0, wake() { this.wakes++ }} // prettier-ignore
                 }
-                window.rooms = {...room, ...camera, ...fittings, ...decorations, ...dressing, CAST, LOOKS, standing, cardOf, TRADES, isProp, MOTIONS, ...shell, inksOf, ...generator, RoomStage, THREE, world, layouts, cut, copy: value => JSON.parse(JSON.stringify(value))} // prettier-ignore
+                /** As few of the things as have among them each of the ways that all of them have, the one with the most of them new first. */
+                const fewest = (things, waysOf) => {
+                    const left = new Set(things.flatMap(waysOf)),
+                        newOf = thing => new Set(waysOf(thing)).intersection(left).size
+                    const taken = []
+                    while (left.size) {
+                        const next = things.reduce((best, one) => (newOf(one) > newOf(best) ? one : best))
+                        waysOf(next).forEach(way => left.delete(way))
+                        taken.push(next)
+                    }
+                    return taken
+                }
+                /** How a trade is built: its floors, its walls and its furniture, which the oldest three have of their own. */
+                const waysOf = trade => {
+                    const {floor, front, wall, legs, case: doors, fire, face} = TRADES[trade]
+                    return floor ? [`floor ${floor[0]}`, `front ${front[0]}`, `wall ${wall[0]}`, `legs ${legs}`, `case ${doors}`, `fire ${fire}`, `face ${face}`] : [trade] // prettier-ignore
+                }
+                window.rooms = {fewest, waysOf, ...room, ...camera, ...fittings, ...decorations, ...dressing, CAST, LOOKS, standing, cardOf, TRADES, isProp, MOTIONS, ...shell, inksOf, ...generator, RoomStage, THREE, world, layouts, cut, copy: value => JSON.parse(JSON.stringify(value))} // prettier-ignore
             },
             {at: "/files/component/mr-three/", houses: names}
         )
@@ -243,7 +260,16 @@ feature(
                     const made = groups.map(([id, group]) => [id, written(furnish(houses.find(house => house.id === id), group))]) // prettier-ignore
                     const faults = [],
                         build = ["desk", "counter", "table", "bench", "lectern", "wallboard", "cabinet", "shelf", "rack", "hearth"] // prettier-ignore
-                    for (const trade of Object.keys(TRADES)) {
+                    // the ways to build a thing differ by few words of its trade; what it is painted with is looked at as data
+                    for (const [
+                        trade,
+                        {hangs, stands, legs, case: front, fire, face, plan, floor, front: street, wall, carpet, ...paints}
+                    ] of Object.entries(TRADES)) {
+                        // prettier-ignore
+                        const used = [plan, ...Object.values(paints), ...Object.values(carpet || {}), ...Object.values(wall?.[1] || {}), ...[floor, street].flatMap(one => one?.slice(1, 3) || [])] // prettier-ignore
+                        for (const paint of used) if (paint && !(roles[paint[0]] && paint[1] >= 0 && paint[1] < 8)) faults.push(`${trade}: there is no ${paint}`) // prettier-ignore
+                    }
+                    for (const trade of rooms.fewest(Object.keys(TRADES), rooms.waysOf)) {
                         for (const one of build) {
                             const thing = {id: one, shape: "desk", build: one, width: 2.6, depth: 1.3, create: true, on: ["lamp"]}, // prettier-ignore
                                 {mesh, books, slips, marks, top} = buildFitting(thing, null, trade),
@@ -363,7 +389,7 @@ feature(
 )
 
 feature(
-    "a room of each trade is built within its budget, with its books, readings and counters to pick, sinks and fades what is in the way, moves only when it may, and gives all back",
+    "a room of every way to build one is within its budget, with its books, readings and counters to pick, sinks and fades what is in the way, moves only when it may, and gives all back",
     {
         when() {
             return page.evaluate(async () => {
@@ -390,9 +416,14 @@ feature(
                         thing.counted = true
                     }
                 }
-                // one of each trade: the others differ in what is said of them alone, which is looked at as data
-                const trades = new Set(layouts.map(({trade}) => trade))
-                for (const json of Array.from(trades, trade => layouts.find(one => one.trade === trade))) {
+                // the fullest first; the others differ in what is said of them alone, which is looked at as data
+                const full = ({stations, furniture, dressing, decorations}) => [stations, furniture, dressing, decorations].flat().length, // prettier-ignore
+                    waysOf = ({trade, zones, motion, counters = []}) =>
+                        [...rooms.waysOf(trade), ...zones.map(({access}) => access), motion ? "moves" : "rests", ...(counters.length ? ["counters"] : [])] // prettier-ignore
+                for (const json of rooms.fewest(
+                    layouts.slice().sort((a, b) => full(b) - full(a)),
+                    waysOf
+                )) {
                     const room = readRoom(json),
                         world = make(),
                         faults = [],
@@ -463,14 +494,14 @@ feature(
                     count(stage)
                     const {length} = stage.group.children
                     stage.dispose()
-                    answers.push({trade: json.trade, faults, calls, triangles, bare, full: kinds(), wanted: {book: view.stations.flatMap(({books}) => books).length + 24, decoration: room.decorations.length - 1, counter: view.counters.length, character: room.characters.length}, moves: [room.motion?.build, stage.members.has("the motion")], sunk, blocks: blocks.map(({id}) => id), picks: [before > 0, faded, at() - before], isStill, seconds, plays, lit: lit === json.lights.length, low, left: [alive, stage.owned.size, stage.group.children.length], had: length > 10, timer: stage.motion.comedy}) // prettier-ignore
+                    answers.push({house: json.space, faults, calls, triangles, bare, full: kinds(), wanted: {book: view.stations.flatMap(({books}) => books).length + 24, decoration: Math.max(0, room.decorations.length - 1), counter: view.counters.length, character: room.characters.length}, moves: [room.motion?.build, stage.members.has("the motion")], sunk, blocks: blocks.map(({id}) => id), picks: [before > 0, faded, at() - before], isStill, seconds, plays, lit: lit === json.lights.length, low, left: [alive, stage.owned.size, stage.group.children.length], had: length > 10, timer: stage.motion.comedy}) // prettier-ignore
                 }
                 return {answers}
             })
         },
         then({answers}) {
             for (const {
-                trade,
+                house,
                 faults,
                 calls,
                 triangles,
@@ -490,17 +521,17 @@ feature(
                 had,
                 timer
             } of answers) {
-                log.info(`${trade}: ${calls} meshes, ${triangles} triangles`)
+                log.info(`${house}: ${calls} meshes, ${triangles} triangles`)
                 assert.deepEqual(faults, [])
                 // each that casts a shadow is drawn twice when the shadow is
-                assert.ok(calls <= 80 && triangles <= 150000, `${trade}: ${calls} meshes, ${triangles} triangles`)
+                assert.ok(calls <= 80 && triangles <= 150000, `${house}: ${calls} meshes, ${triangles} triangles`)
                 assert.ok(!bare.decoration, "a decoration stands before its reading came")
-                for (const [kind, count] of Object.entries(wanted)) assert.equal(full[kind] || 0, count, `${trade}: ${kind}`)
-                assert.equal(isThere, !!motion, `${trade}: what moves by itself`)
+                for (const [kind, count] of Object.entries(wanted)) assert.equal(full[kind] || 0, count, `${house}: ${kind}`)
+                assert.equal(isThere, !!motion, `${house}: what moves by itself`)
                 assert.deepEqual(sunk, ["south", "west"])
                 assert.deepEqual(blocks, [])
                 assert.deepEqual(picks, [true, 0, 0])
-                assert.ok(isStill && seconds > 1 && seconds < 8, `${trade}: it moves for ${seconds} s`)
+                assert.ok(isStill && seconds > 1 && seconds < 8, `${house}: it moves for ${seconds} s`)
                 assert.deepEqual(plays, [false, true])
                 assert.ok(lit && had)
                 assert.deepEqual(low, [0, true])

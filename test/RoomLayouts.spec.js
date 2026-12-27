@@ -8,6 +8,9 @@ const {sitePage} = ec.resource.script("component://mr-three/script/Room.js"),
 /** What the specs know of a room: test/rooms/<house>.js. */
 const known = house => ec.resource.script(`component://mr-three/test/rooms/${house}.js`)
 
+const isFile = path =>
+    ["mr-boss", "tools"].some(from => ec.resource.getLocationReference(`component://${from}/screen/${path}.xml`).exists)
+
 /** What a layout and its app say of each other, by house. */
 function compared({id, app}) {
     const found = room(id)
@@ -16,7 +19,10 @@ function compared({id, app}) {
         read = kinds(app),
         // these stand at another page than the one that guards them: who has the one has the other too
         {elsewhere = []} = known(id),
-        isThere = path => ec.screen.pathTarget("", `apps/${app}/${path}`) === "screen",
+        // a file among the app's screens is one of them, and is not read for it; what has none there is looked up as an address is
+        isThere = path =>
+            isFile(`${app[0].toUpperCase()}${app.slice(1)}/${path}`) ||
+            ec.screen.pathTarget("", `apps/${app}/${path}`) === "screen",
         isHeld = ({station, reading}) =>
             stations
                 .find(one => one.id === station)
