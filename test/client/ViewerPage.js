@@ -33,7 +33,7 @@
         return counted
     }
     window.until = async test => {
-        for (let at = 0; at < 1600 && !test(); at++) await wait(5)
+        for (let at = 0; at < 1600 && !test(); at++) await wait(0)
         return !!test()
     }
     // mounts viewers in place of those there: each as {el, view (the component), picture}

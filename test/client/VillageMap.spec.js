@@ -515,7 +515,7 @@ feature(
                 app.component("town-map", Object.assign(module.exports, {template: part("template")}))
                 const root = app.mount("#app")
                 const until = async holds => {
-                    for (let tries = 0; tries < 200 && !holds(); tries++) await new Promise(done => soon(done, 5))
+                    for (let tries = 0; tries < 200 && !holds(); tries++) await new Promise(done => soon(done))
                 }
                 const one = selector => document.querySelector(selector),
                     all = selector => [...document.querySelectorAll(selector)],

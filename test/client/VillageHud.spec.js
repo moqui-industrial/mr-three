@@ -401,7 +401,7 @@ feature("the page names what is near as links, says where the person is, and doe
             app.component("town-page", Object.assign(module.exports, {template: part("template")}))
             const root = app.mount("#app")
             const until = async (holds, tries = 200) => {
-                for (; tries && !holds(); tries--) await new Promise(done => soon(done, 5))
+                for (; tries && !holds(); tries--) await new Promise(done => soon(done))
                 return holds()
             }
             const one = selector => document.querySelector(selector),

@@ -35,7 +35,7 @@ spec({
                         const [{value, done, fail}] = it.asks.splice(index, 1)
                         if (isLost) fail(new Error("Lost"))
                         else done((it.kept = value || it.kept))
-                        await new Promise(next => setTimeout(next))
+                        for (let turn = 0; turn < 10; turn++) await null
                     },
                     tell: message => listeners.ALL(message),
                     connect: open => ((it.open = open), states.forEach(hear => hear(open ? "open" : "closed"))),
@@ -123,7 +123,7 @@ feature(
                         one.tell({room: "left", place: "three/street", why})
                         one.pass(3000)
                         const soon = one.kinds().length
-                        one.pass(120000)
+                        one.pass(120000, 1000)
                         one.connect(true)
                         return [why, [isStill, soon, one.kinds().length ? "again" : one.presence.state]]
                     })

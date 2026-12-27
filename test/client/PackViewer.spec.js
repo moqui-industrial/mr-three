@@ -24,7 +24,7 @@ spec({
                 const parts = {}
                 moqui.qvt = {registerLate: (name, part) => (parts[name] = part)}
                 window.until = async test => {
-                    for (let at = 0; at < 1600 && !test(); at++) await new Promise(done => setTimeout(done, 5))
+                    for (let at = 0; at < 1600 && !test(); at++) await new Promise(done => setTimeout(done))
                     return !!test()
                 }
                 // mounts a viewer in place of the one there

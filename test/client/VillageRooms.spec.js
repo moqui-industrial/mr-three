@@ -206,8 +206,7 @@ spec({
             })
             document.body.append(config)
             const until = async holds => {
-                for (const last = Date.now() + 5000; !holds() && Date.now() < last; )
-                    await new Promise(done => setTimeout(done, 4))
+                for (const last = Date.now() + 5000; !holds() && Date.now() < last; ) await new Promise(done => setTimeout(done))
                 if (!holds())
                     throw new Error(
                         `It never held: ${holds}; asked ${asked}; went ${went}; focus ${document.activeElement.outerHTML.slice(0, 160)}`
