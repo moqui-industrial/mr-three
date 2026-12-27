@@ -1,5 +1,6 @@
 {
-    "trade": "study",
+    "trade": "survey",
+    "floor": {"rose": [9, 6.46, 4.5]},
     "stations": [
         {
             "id": "signals",

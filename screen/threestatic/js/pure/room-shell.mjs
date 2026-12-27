@@ -86,6 +86,18 @@ function floorRing(mesh, [x, z], inner, outer, paint, sides = 40) {
     for (let step = 0; step < sides; step++)
         mesh.faceTo([at(inner, step), at(outer, step), at(outer, step + 1), at(inner, step + 1)], [0, 1, 0], paint)
 }
+/** A compass rose painted on the floor as on a chart: two rings and sixteen points, each half light and half dark, the four winds the longest. */
+function rose(mesh, [x, z, radius], {light = ["straw", 5], dark = ["ink", 5]} = {}) {
+    for (const [inner, outer] of [[0.93, 0.96], [0.985, 1]]) floorRing(mesh, [x, z], radius * inner, radius * outer, dark, 64) // prettier-ignore
+    const wind = (turn, long, half, y) =>
+        mesh.at(x, y, z, turn, () => {
+            for (const side of [-1, 1])
+                mesh.faceTo([[0, 0, 0], [side * half, 0, half], [0, 0, long]], [0, 1, 0], side < 0 ? light : dark) // prettier-ignore
+        })
+    for (let at = 0; at < 16; at++) if (at % 2) wind((at * Math.PI) / 8, radius * 0.78, radius * 0.1, 0.006)
+    for (let at = 0; at < 8; at++) if (at % 2) wind((at * Math.PI) / 4, radius * 0.9, radius * 0.14, 0.008)
+    for (let at = 0; at < 4; at++) wind((at * Math.PI) / 2, radius * 1.08, radius * 0.17, 0.01)
+}
 /** A carpet with a border and a fringe at its ends. */
 function carpet(
     mesh,
@@ -143,6 +155,7 @@ const PATTERNS = {
 function plainFloor(style, mesh, random, {access, area, floor = {}}) {
     const [pattern, one, other, pitch] = access === "front" ? style.front : style.floor
     PATTERNS[pattern](mesh, random, area, [one, other || one], pitch)
+    if (floor.rose) rose(mesh, floor.rose, style.rose)
     if (floor.carpet) carpet(mesh, floor.carpet, style.carpet)
     if (floor.runner) carpet(mesh, floor.runner, style.carpet)
 }

@@ -20,7 +20,7 @@
 //               and furniture: trade-styles.mjs), size
 //   clear       {zone, area}: ground that stays free, 2 m or wider
 //   zones       {id, title, access: "front" | "back" | "bay", area, floor?}. A bay lies in the back zone and is secured by itself. floor: what is
-//               on it, {carpet, runner: [x, z, wide, deep], turning: [x, z, radius], way: a line, hearth: [x, z]}
+//               on it, {carpet, runner: [x, z, wide, deep], turning, rose: [x, z, radius], way: a line, hearth: [x, z]}
 //   partitions  {line: [[x, z], [x, z]], kind: "glass" | "solid" | "grille"}: whole, the doors in them included
 //   portals     {id, from, to: a zone | "exterior", at, title?}: a door in a wall, one of them to the street; readRoom gives each its other
 //               side as well

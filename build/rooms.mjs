@@ -77,7 +77,7 @@ const HANGS = {
         tools: [1.45]
     },
     ...{drawings: [1.5], gauges: [1.55], pipes: [1.55], clock: [1.75], lamp: [2.05]},
-    ...{shaft: [1.75], ladder: [1.75], pots: [1.6], keyboard: [1.45], frames: [1.45], rules: [1.5], houses: [1.7]}
+    ...{shaft: [1.75], ladder: [1.75], pots: [1.6], keyboard: [1.45], frames: [1.45], rules: [1.5], houses: [1.7], stars: [1.45]}
 }
 const wideFor = piece => wideOf({piece, ...HANGS[piece][1]})
 const WIDE = 16,

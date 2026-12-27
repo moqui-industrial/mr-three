@@ -286,12 +286,29 @@ const HANGS = {
             mesh.panel(x - 0.03, x + 0.03, 0.05, 0.17, 0.214, ["oakDark", 4])
             for (const side of [-0.065, 0.065]) mesh.panel(x + side - 0.028, x + side + 0.028, high * 0.72, high * 0.72 + 0.075, 0.214, ["glass", 0]) // prettier-ignore
         }
+    },
+    /** Two charts of the night sky: a figure of stars on each, with the lines between them. */
+    stars(mesh) {
+        const charts = [
+            [-0.5, 0.5, [[-0.28, -0.12], [-0.1, 0.04], [0.06, -0.04], [0.24, 0.1], [0.2, 0.3], [-0.02, 0.26]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 1]]],
+            [0.55, 0.4, [[-0.2, 0.2], [-0.04, 0.08], [0.02, -0.1], [0.2, -0.2], [0.16, 0.16]], [[0, 1], [1, 2], [2, 3], [1, 4]]]
+        ] // prettier-ignore
+        for (const [x, radius, stars, lines] of charts)
+            mesh.group(() => {
+                mesh.translate(x, 0.5, 0.03)
+                plate(mesh, radius, 0.05, ["brass", 5.4])
+                mesh.translate(0, 0, 0.05)
+                plate(mesh, radius - 0.05, 0.01, ["doorBlue", 3.4])
+                mesh.group(() => mesh.ring(radius * 0.62, radius * 0.64, 0.014, 24, ["foam", 3.4], {skip: "back"}))
+                for (const [from, to] of lines) mesh.beam([...stars[from], 0.014], [...stars[to], 0.014], 0.012, 0.006, ["foam", 5], flat) // prettier-ignore
+                for (const [at, [sx, sy]] of stars.entries()) mesh.group(() => plate(mesh.translate(sx, sy, 0.014), at % 3 ? 0.03 : 0.045, 0.014, ["paper", 6])) // prettier-ignore
+            })
     }
 }
 export const canHang = name => name === "lamp" || Object.hasOwn(HANGS, name)
 
 /** How wide each piece is that hangs on a wall, with its frame. */
-const WIDTHS = {picture: 0.8, shelf: 1.5, banner: 0.8, hooks: 1.3, coil: 0.6, tools: 1.7, drawings: 1.9, gauges: 1.6, pipes: 1.8, clock: 0.5, lamp: 0.4, emblem: 1.3, shaft: 1.95, ladder: 2.1, pots: 1.6, keyboard: 1.2, frames: 1.9, rules: 1.6, houses: 1.6} // prettier-ignore
+const WIDTHS = {picture: 0.8, shelf: 1.5, banner: 0.8, hooks: 1.3, coil: 0.6, tools: 1.7, drawings: 1.9, gauges: 1.6, pipes: 1.8, clock: 0.5, lamp: 0.4, emblem: 1.3, shaft: 1.95, ladder: 2.1, pots: 1.6, keyboard: 1.2, frames: 1.9, rules: 1.6, houses: 1.6, stars: 2} // prettier-ignore
 export const wideOf = ({piece, size}) => (piece === "window" ? (size ? size[0] : 1) + 0.25 : WIDTHS[piece] || 1)
 
 /** Draws what hangs on a wall. part: "wall", or "sky" for the panes alone. */

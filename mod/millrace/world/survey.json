@@ -4,10 +4,10 @@
     "version": 1,
     "of": "Insights",
     "title": "Survey loft",
-    "trade": "study",
+    "trade": "survey",
     "size": [16, 12],
     "zones": [
-        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 12], "floor": {"carpet": [9, 6.46, 5.4, 4.2]}}
+        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 12], "floor": {"carpet": [9, 6.46, 5.4, 4.2], "rose": [9, 6.46, 4.5]}}
     ],
     "clear": [
         {"zone": "back", "area": [3.2, 3.2, 3.4, 8.2]},
@@ -32,32 +32,30 @@
     ],
     "furniture": [
         {"zone": "back", "shape": "seat", "build": "chair", "at": [9, 5.31], "size": [0.7, 0.7], "face": "south"},
-        {"zone": "back", "shape": "crate", "build": "plant", "at": [0.55, 0.55], "size": [0.8, 0.8], "face": "south"},
-        {"zone": "back", "shape": "crate", "build": "globe", "at": [15.375, 0.625], "size": [0.95, 0.95], "face": "south"}
+        {"zone": "back", "shape": "crate", "build": "globe", "at": [0.625, 0.625], "size": [0.95, 0.95], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "crates", "at": [15.275, 0.725], "size": [1.15, 1.15], "face": "south"}
     ],
     "dressing": [
-        {"zone": "back", "wall": "west", "piece": "window", "at": [1.512, 1.55], "size": [1.05, 0.9]},
-        {"zone": "back", "wall": "west", "piece": "lamp", "at": [2.825, 2.05]},
-        {"zone": "back", "wall": "west", "piece": "drawings", "at": [4.437, 1.5]},
-        {"zone": "back", "wall": "west", "piece": "shelf", "at": [6.6, 1.7], "count": 5, "first": 5},
-        {"zone": "back", "wall": "west", "piece": "lamp", "at": [8.012, 2.05]},
-        {"zone": "back", "wall": "west", "piece": "picture", "at": [9.075, 1.55], "look": 2},
-        {"zone": "back", "wall": "west", "piece": "window", "at": [10.587, 1.55], "size": [1.05, 0.9]},
-        {"zone": "back", "wall": "north", "piece": "drawings", "at": [2.008, 1.5]},
-        {"zone": "back", "wall": "north", "piece": "lamp", "at": [3.617, 2.05]},
-        {"zone": "back", "wall": "north", "piece": "shelf", "at": [5.025, 1.7], "count": 5, "first": 4},
-        {"zone": "back", "wall": "north", "piece": "picture", "at": [6.633, 1.55], "look": 1},
-        {"zone": "back", "wall": "north", "piece": "lamp", "at": [7.692, 2.05]},
-        {"zone": "back", "wall": "north", "piece": "window", "at": [10.838, 1.55], "size": [1.05, 0.9]},
-        {"zone": "back", "wall": "north", "piece": "lamp", "at": [12.225, 2.05]},
-        {"zone": "back", "wall": "north", "piece": "drawings", "at": [13.913, 1.5]},
+        {"zone": "back", "wall": "west", "piece": "stars", "at": [1.914, 1.45]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [3.629, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [4.993, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "rules", "at": [6.957, 1.5]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [8.471, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "stars", "at": [10.186, 1.45]},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [1.74, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [3.08, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "rules", "at": [4.57, 1.5]},
+        {"zone": "back", "wall": "north", "piece": "stars", "at": [6.86, 1.45]},
+        {"zone": "back", "wall": "north", "piece": "stars", "at": [11.162, 1.45]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [12.875, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [14.237, 1.55], "size": [1.05, 0.9]},
         {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "frame", "at": [9, 2.05], "size": 0.9},
-        {"zone": "back", "wall": "east", "piece": "shelf", "at": [1.864, 1.7], "count": 5, "first": 6},
-        {"zone": "back", "wall": "east", "piece": "lamp", "at": [3.529, 2.05]},
-        {"zone": "back", "wall": "east", "piece": "picture", "at": [4.843, 1.55], "look": 1},
-        {"zone": "back", "wall": "east", "piece": "window", "at": [6.607, 1.55], "size": [1.05, 0.9]},
-        {"zone": "back", "wall": "east", "piece": "lamp", "at": [8.171, 2.05]},
-        {"zone": "back", "wall": "east", "piece": "drawings", "at": [10.036, 1.5]}
+        {"zone": "back", "wall": "east", "piece": "rules", "at": [1.714, 1.5]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [3.229, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "stars", "at": [4.943, 1.45]},
+        {"zone": "back", "wall": "east", "piece": "stars", "at": [7.457, 1.45]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [9.171, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [10.536, 1.55], "size": [1.05, 0.9]}
     ],
     "lights": [
         {"zone": "back", "at": [3, 3.2, 7.44], "reach": 6.5},

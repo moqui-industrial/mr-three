@@ -288,7 +288,7 @@ The folded proofs on the code rack are the reviews that wait for this person, wh
 
 ### 17 · Survey loft / Insights
 
-A sighting frame cuts a notch in the roof. Inside, drawings hang on walls the color of parchment, and the attention rack stands in the middle with Survey Glass, the mirror, beside it.
+A sighting frame cuts a notch in the roof. Inside, charts of the stars hang on walls as dark as the night between pale posts. The attention rack stands in the middle, on a compass rose painted on the planks, with Survey Glass, the mirror, beside it.
 
 The attention rack has the cards of ironstone.insights.RegistryServices.get#Attention with open work on them, each with its owner, its text and its own page; those that are only totals (posted entries, active SKUs, variants) are left out. They are never added up: what is said is how many cards have open work on them, and how many could not be read. [Home source](../../mr-boss/screen/Insights/Home.xml)
 

@@ -398,6 +398,26 @@ export const TRADES = {
         ...{legs: "panel", case: "drawers", fire: "tiled", face: "slate"},
         hangs: ["window", "houses", "shelf"],
         stands: ["crates", "plant"]
+    },
+    // under the sighting frame: walls of the night with the stars on them, and a floor of pale planks that a compass rose is painted on
+    survey: {
+        floor: ["boards", ["road", 5.6], null, 0.8],
+        front: ["flags", ["stone", 5.6], ["stone", 6.2], 0.9],
+        wall: ["timbered", {low: ["roofSlate", 3.4], high: ["ink", 5.4], beam: ["road", 5], rail: ["brass", 5.6]}],
+        carpet: {field: ["ink", 4.4], border: ["brass", 5.4], inner: ["water", 4]},
+        partition: ["ink", 5],
+        door: ["brass", 4.6],
+        plan: ["clothBlue", 7.2],
+        wood: ["road", 4.6],
+        dark: ["ink", 5],
+        drawer: ["brass", 5.4],
+        paint: ["ink", 5.6],
+        cloth: ["water", 4],
+        metal: ["brass", 6],
+        shade: ["brass", 5.4],
+        ...{legs: "iron", case: "leaves", fire: "stove", face: "slate"},
+        hangs: ["stars", "window", "rules", "stars"],
+        stands: ["globe", "crates"]
     }
 }
 /** The style of a room; that of the counting house for a trade that has none. */
