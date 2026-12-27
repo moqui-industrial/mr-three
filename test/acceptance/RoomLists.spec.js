@@ -16,6 +16,11 @@ const sources = ec.resource.script("component://mr-three/service/ironstone/three
     room = ec.resource.script("component://mr-three/script/Room.js"),
     readState = asked => inside(VILLAGE, () => call("ironstone.three.SpaceServices.get#SpaceState", asked))
 
+const stateOf = asked => {
+    const {readings, ...answer} = readState(asked)
+    return {...answer, readings: Array.from(readings)}
+}
+
 /** The page as the person is sent it for the terminal, or its rows as text. */
 function pageOf({path, parameters}, mode = "tui") {
     ec.artifactExecution.enableAuthz()
@@ -222,3 +227,30 @@ feature("a room has every section and every form of its app at a station, for on
         }
     }
 })
+
+feature(
+    "in Sales nothing is to be chosen: its stations read over all of the person's organizations as its Home does, or in the one asked for",
+    {
+        when() {
+            const ORGANIZATION = "ORG_ZIZI_RETAIL"
+            login("sales.rep")
+            const {organizationPartyIds} = call("ironstone.sales.ContextServices.get#SharedContext"),
+                {counters} = call("mantle.sales.SalesWorkspaceServices.get#SalesHome")
+            return {
+                organizations: organizationPartyIds.length,
+                home: Object.fromEntries(Array.from(counters, ({counterKey, count}) => [counterKey, Number(count)])),
+                all: stateOf({room: "bargain"}),
+                one: stateOf({room: "bargain", organizationPartyId: ORGANIZATION})
+            }
+        },
+        then({organizations, home, all, one}) {
+            organizations > 1
+            assert.deepEqual(Object.fromEntries(all.readings.map(({key, value}) => [key, value])), home)
+            assert.deepEqual(all.scope, {organizationName: "Your organizations", text: "Your organizations", path: null})
+            const asked = ({readings}) => [...new Set(readings.map(({parameters}) => parameters.organizationPartyId))]
+            assert.deepEqual([asked(all), asked(one)], [[undefined], ["ORG_ZIZI_RETAIL"]])
+            all.readings.concat(one.readings).every(({state}) => ["ok", "zero"].includes(state))
+            one.scope.text !== all.scope.text
+        }
+    }
+)

@@ -15,6 +15,11 @@ const PEOPLE = {
     "purchasing.buyer": []
 }
 
+/** The handcarts at the stops of the paths, in their order. */
+const CARTS = Array.from(ec.resource.script("component://mr-three/script/Town.js").layout().paths)
+    .flatMap(({stops}) => stops || [])
+    .flatMap(({at, waits}) => (waits || []).map(({cart}) => `${cart} ${at}`))
+
 /** Whose timer is started and taken back. */
 const WORKER = "joe.developer"
 
@@ -87,6 +92,21 @@ feature("each number in the street is the rows of the list that it opens", {
             ec.user.setPreference("FacilityActive", FACILITY)
             const {handoffs, jobs, terrace} = inside(VILLAGE, () => call("ironstone.three.StreetServices.get#StreetState"))
             const check = (key, what, says, shows) => says === shows || wrong.push({username, key, what, says, shows})
+            // in the order of the paths, each with a sentence and either a number or the page that has more
+            const carts = handoffs.map(({cart, house}) => `${cart} ${house}`)
+            check("carts", "order", carts.join(), CARTS.filter(cart => carts.includes(cart)).join())
+            if (username === "john.doe") check("carts", "all", carts.length, CARTS.length)
+            for (const {key, state, value, text, path, open} of Array.from(handoffs)) {
+                check(key, "says", true, !!(text && path))
+                if (state !== "missing") check(key, "number or page", !!open, value === null)
+            }
+            if (jobs) {
+                const total = Array.from(jobs.lists).reduce((sum, {count}) => sum + count, 0)
+                check("slips", "pinned", jobs.slips.length, Math.min(8, total))
+                check("slips", "more", jobs.more, total - jobs.slips.length)
+                for (const {title, parameters, act} of Array.from(jobs.slips))
+                    check(title, "what takes it", JSON.stringify(act.parameters), JSON.stringify(parameters))
+            }
             for (const {key, value, late, state, open, rows, ...link} of Array.from(handoffs)) {
                 seen[key] = seen[key] || (open ? state : value)
                 if (open) continue

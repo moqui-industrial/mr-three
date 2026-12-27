@@ -179,7 +179,7 @@ The map writes `THREE_VIEW` and `THREE_PATHS`, and the town these two, `THREE_HU
 - They run with the grant of the screen that calls them, so a user of Warehouse needs no grant of THREE.
 - `get#RackView` and `get#FacilityRacks` of `ironstone.three.RackServices` are `allow-remote="false"` too. The first makes a view of what it is given; the second calls `get#LocationMap` as the user. Only the first has a row in `THREE_WORLD`, as the views above do: nothing in the village can have a facility read.
 - A viewer with a `url` asks only a path of this server, by GET, and a link of a view that is no path of this server is written as text.
-- A record's name reaches the browser as JSON in a plain attribute, HTML-escaped with `{` among the characters, and never in a bound attribute, so it is neither markup nor an expression (`test/BoxView.spec.js`). The html, print and terminal texts escape it in their own way.
+- A record's name reaches the browser as JSON in a plain attribute, HTML-escaped with `{` among the characters, and never in a bound attribute, so it is neither markup nor an expression (`test/RackView.spec.js`, `test/acceptance/ViewerPages.spec.js`). The html, print and terminal texts escape it in their own way.
 
 ## In the browser
 

@@ -1,10 +1,9 @@
-// The baskets at the doors (get#Baskets, DoorSources.js): what a parcel says waits is the number of rows of the list it opens, asked
-// for by that list's own service, in its app, with the parameters the parcel gives; each person is shown the parcels that are
+// The baskets at the doors (get#Baskets, DoorSources.js): each person is shown the parcels that are
 // theirs and nothing of another; an answer is kept for one person and for as long as what it was counted by holds; and a source
-// that fails is said to have failed while the others answer. Each person's baskets are read once. Every parcel there is, for people
-// who have work in every app, is the acceptance spec BasketLists.
+// that fails is said to have failed while the others answer. Each person's baskets are read once. That the number
+// of a parcel is the rows of the list it opens is the acceptance spec BasketLists.
 // Run: ./moq test mr-three --spec Baskets
-const {FACILITY, call, inside, readBaskets, parcelsOf, count, store, accountOf, notify, write, join, giveRetailWork} =
+const {FACILITY, call, inside, readBaskets, parcelsOf, store, accountOf, notify, write, join, giveRetailWork} =
     ec.resource.script("component://mr-three/test/BasketsLib.js")
 /** A group that may do nothing yet. */
 const CLERKS = "THREE_SPEC_CLERKS"
@@ -17,15 +16,6 @@ const PEOPLE = {
     "finance.ap": [CLERKS, "BOSS_PURCHASING", "BOSS_PURCHASING_REQUESTER"],
     "commerce.storestaff": []
 }
-/** The parcels whose lists are counted here: one of each way a list is asked for, by a facility, an organization, the person's stores and
- *  their own. */
-const COUNTED = [
-    "commons.tasks.overdue",
-    "comms.inbox.unread",
-    "warehouse.picks.mine",
-    "accounting.bills.review",
-    "commerce.orders.toApprove"
-]
 /** Let a party work in an organization. */
 const employ = (partyId, toPartyId) =>
     store("mantle.party.PartyRelationship", {
@@ -61,21 +51,19 @@ spec({
     }
 })
 
-feature("a parcel's number is the rows of the list it opens, and each person has the parcels that are theirs", {
+feature("each person has the parcels that are theirs, of the work that is theirs, and a facility that is not is none", {
     when() {
-        const seen = {},
-            counted = {}
+        const seen = {}
         for (const username of Object.keys(PEOPLE)) {
             login(username)
             seen[username] = readBaskets(username === "finance.approve" ? "THREE_SPEC_NONE" : FACILITY)
-            count(
-                counted,
-                parcelsOf(seen[username]).filter(({key}) => COUNTED.includes(key))
-            )
         }
         const basket = (username, name) => seen[username].find(({house}) => house === name)
+        const valueOf = (username, name) => parcelsOf(seen[username]).find(({key}) => key === name).value
         return {
-            counted,
+            // of the two orders that wait, the one of their store; and of the messages the one that is theirs
+            orders: valueOf("commerce.storestaff", "commerce.orders.toApprove"),
+            unread: valueOf("finance.ap", "comms.inbox.unread"),
             shown: Object.fromEntries(
                 Object.entries(seen).map(([username, baskets]) => [
                     username,
@@ -92,13 +80,8 @@ feature("a parcel's number is the rows of the list it opens, and each person has
             scales: basket("finance.ap", "scales")
         }
     },
-    then({counted, shown, houses, clock, picker, barn, scales}) {
-        Object.entries(counted).filter(([, {value, rows}]) => value !== rows) == []
-        // none of them has tasks, which is said too
-        Object.entries(counted)
-            .filter(([, {rows}]) => !rows)
-            .map(([key]) => key) == ["commons.tasks.overdue"]
-        Object.keys(counted).length == COUNTED.length
+    then({orders, unread, shown, houses, clock, picker, barn, scales}) {
+        // no tasks, which is said too
         clock.state == "zero"
         clock.count == 0
         clock.refreshSeconds == 60
@@ -109,9 +92,8 @@ feature("a parcel's number is the rows of the list it opens, and each person has
         shown["finance.ap"] == ["purchasing.requests.mine"]
         shown["commerce.storestaff"] == ["commerce.orders.toApprove"]
         houses == ["clockhouse", "postloft", "scales"]
-        // of the two that wait, the one of their store
-        counted["commerce.orders.toApprove"].value == 1
-        counted["comms.inbox.unread"].value == 1
+        orders == 1
+        unread == 1
         // a basket is asked for again after its sources' own time
         picker.state == "ok"
         picker.count == 1

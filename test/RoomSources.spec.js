@@ -1,7 +1,6 @@
 // What the stations of a room read (get#SpaceState, RoomSources.js and the files of the apps in rooms/, Kept.js): the sentence of a
-// reading in each of its states; a number is the rows of the list it opens; an answer is kept for its seconds, and given as the last known while its source fails; a bay is
-// read only as a part; and nothing is said of what a person may not have. Every reading against the page it opens is the acceptance
-// spec RoomLists.
+// reading in each of its states; an answer is kept for its seconds, and given as the last known while its source fails; a bay is read only
+// as a part; and nothing is said of what a person may not have. Every reading against the page it opens is the acceptance spec RoomLists.
 // Run: ./moq test mr-three --spec RoomSources
 const {FACILITY, call, inside, join, overdueAtHome} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const VILLAGE = "component://mr-three/screen/village.xml",
@@ -50,7 +49,7 @@ spec({
     setupSpec() {
         login("john.doe")
         ec.artifactExecution.disableAuthz()
-        join({"warehouse.pick": [], "finance.ar": [], "sales.rep": [], "insights.admin": []})
+        join({"warehouse.pick": [], "finance.ar": [], "insights.admin": []})
     },
     cleanupSpec() {
         ec.user.setEffectiveTime(null)
@@ -177,54 +176,6 @@ feature(
                     ["alert", "ok", 1, "change", "1 against  of "],
                     ["quiet", "zero", 0, "change", "none"]
                 ]
-        }
-    }
-)
-
-feature("a number in the barn is the rows of the list it opens, and what of it is overdue the rows of the link for that", {
-    when() {
-        login("warehouse.pick")
-        return inside("component://mr-boss/screen/Warehouse.xml", () => {
-            const [receiving] = sources.read("warehouse.room.receiving", {facilityId: FACILITY}).readings
-            const [rows, lateRows] = [receiving, receiving.rows[0]].map(
-                ({parameters}) =>
-                    Array.from(
-                        call("ironstone.warehouse.ReceiptServices.get#Receipts", {...parameters, pageSize: 200}).receiptRows
-                    ).length
-            )
-            return {receiving, rows, lateRows}
-        })
-    },
-    then({receiving, rows, lateRows}) {
-        const {state, value, late, path, open} = receiving
-        assert.deepEqual([state, value, late, path, open], ["ok", rows, lateRows, "Warehouse/Receiving/Receipts", null])
-        late > 0 && rows > late
-    }
-})
-
-feature(
-    "in Sales nothing is to be chosen: its stations read over all of the person's organizations as its Home does, or in the one asked for",
-    {
-        when() {
-            const ORGANIZATION = "ORG_ZIZI_RETAIL"
-            login("sales.rep")
-            const {organizationPartyIds} = call("ironstone.sales.ContextServices.get#SharedContext"),
-                {counters} = call("mantle.sales.SalesWorkspaceServices.get#SalesHome")
-            return {
-                organizations: organizationPartyIds.length,
-                home: Object.fromEntries(Array.from(counters, ({counterKey, count}) => [counterKey, Number(count)])),
-                all: stateOf({room: "bargain"}),
-                one: stateOf({room: "bargain", organizationPartyId: ORGANIZATION})
-            }
-        },
-        then({organizations, home, all, one}) {
-            organizations > 1
-            assert.deepEqual(Object.fromEntries(all.readings.map(({key, value}) => [key, value])), home)
-            assert.deepEqual(all.scope, {organizationName: "Your organizations", text: "Your organizations", path: null})
-            const asked = ({readings}) => [...new Set(readings.map(({parameters}) => parameters.organizationPartyId))]
-            assert.deepEqual([asked(all), asked(one)], [[undefined], ["ORG_ZIZI_RETAIL"]])
-            all.readings.concat(one.readings).every(({state}) => ["ok", "zero"].includes(state))
-            one.scope.text !== all.scope.text
         }
     }
 )
@@ -868,7 +819,7 @@ feature("a room may be of an app whose screens another component has: the framew
             approvals: [waiting.value, waiting.open, waiting.parameters.statusId, sentenceOf("system", waiting)],
             // that each is open here; what they then read of this installation is RoomLists'
             system: openTo("system"),
-            dev: isDev ? stateOf({room: "drawing"}).readings.map(({key, state}) => [key, state !== "failed"]) : null,
+            dev: isDev ? openTo("dev") : null,
             // someone who may not open System
             others: (login("finance.ar"), openTo("system"))
         }
@@ -893,9 +844,8 @@ feature("a room may be of an app whose screens another component has: the framew
             system,
             ["attention", "incidents", "messages", "approvals"].map(what => "system.room." + what)
         )
-        if (dev)
-            assert.deepEqual(dev, [["unpublished", true], ["restart", true]]) // prettier-ignore
-        else log.info("Dev AIDE is not loaded: its source is not asked")
+        if (dev) assert.deepEqual(dev, ["dev.room.overview"])
+        else log.info("Dev AIDE is not loaded: its source is not looked for")
         assert.deepEqual(others, [])
     }
 })
