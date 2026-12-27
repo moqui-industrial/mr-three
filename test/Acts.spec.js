@@ -203,6 +203,7 @@ feature("a technician takes a work order nobody has, and what is kept of the hou
     },
     then({before, taken, after, again}) {
         taken.done && taken.undo == null
+        taken.text == "Work order BOSS_MNT_WO_VAN is yours"
         taken.stale == ["repair"]
         after == before + 1
         again.error == "Work order BOSS_MNT_WO_VAN is yours already"
