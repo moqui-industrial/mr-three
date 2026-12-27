@@ -22,8 +22,8 @@ import {drawProp} from "./props.mjs"
 import {LAMP} from "./palette.mjs"
 
 const by = ([role, shade], more) => [role, shade + more]
-/** Two blank slips lie side by side at the right of the front. */
-const SLIPS = 0.62
+/** The blank slips lie side by side at the right of the front: two, or as many as `create` names, three at most. */
+const slipsWide = create => (create ? Math.min(3, create.length || 2) * 0.3 + 0.02 : 0)
 
 /** Puts the props on the back of a top, from the right, and says where the rest goes. front: how far the middle of the marks is from the edge. */
 function laid(mesh, {width, depth, on = [], trade, create, books = true}, y, {front = 0.36, back = 0.24, inset = 0.1} = {}) {
@@ -31,7 +31,7 @@ function laid(mesh, {width, depth, on = [], trade, create, books = true}, y, {fr
     on.forEach((name, at) => drawProp(mesh, name, [right - 0.2 - at * 0.42, y, -depth / 2 + back], trade))
     const free = right - on.length * 0.42 - left,
         wide = Math.min(1.5, free - 0.12),
-        slips = create ? SLIPS : 0
+        slips = slipsWide(create)
     return {
         books: books ? {at: [left + 0.06 + wide / 2, y, -depth / 2 + back], wide} : null,
         slips: [right - 0.31, y, depth / 2 - front + 0.06],
@@ -287,7 +287,7 @@ export const COMMON_TRADES = {
         return {
             books: {at: [-width / 2 + 0.05 + wide / 2, y, z - 0.12], wide},
             slips: [width / 2 - 0.3, y, z + 0.3],
-            marks: {at: [thing.create ? -SLIPS / 2 : 0, y, z + 0.24], wide: width - 0.2 - (thing.create ? SLIPS : 0), deep: 0.44},
+            marks: {at: [-slipsWide(thing.create) / 2, y, z + 0.24], wide: width - 0.2 - slipsWide(thing.create)},
             top: [0, y + high, z - 0.17]
         }
     },
@@ -314,5 +314,3 @@ export const COMMON_TRADES = {
         })
     }
 }
-/** How deep the ground of the marks is, for a look to stand on it before the books. */
-export const MARKS_DEEP = 0.66

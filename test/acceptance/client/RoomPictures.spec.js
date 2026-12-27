@@ -110,7 +110,8 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                                 zone,
                                 title,
                                 books: screens.flatMap(name => [1, 2, 3].map(at => book(name, at))),
-                                slips: create ? [{label: "New", path: "New"}] : [],
+                                // those it names, or two where it has room for as many
+                                slips: Array.from(create === true ? [1, 2] : create || [], () => ({label: "New", path: "New"})),
                                 readings: []
                             }
                         }),

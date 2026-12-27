@@ -11,7 +11,7 @@
             "build": "bench",
             "screens": ["Pipeline/Leads", "Accounts"],
             "on": ["lamp", "cloth"],
-            "create": true,
+            "create": ["salesLead", "salesAccount", "salesContact"],
             "readings": [{"reading": "leads", "kind": "stack", "look": "cards"}]
         },
         {
@@ -46,7 +46,6 @@
             "build": "counter",
             "screens": ["Orders", "Agreements"],
             "on": ["spike"],
-            "create": true,
             "readings": [{"reading": "ordersBlocked", "kind": "stack", "look": "bundles"}]
         },
         {"id": "tally", "title": "Tally shelf", "build": "shelf", "screens": ["Reports"], "on": ["globe", "weights"]}

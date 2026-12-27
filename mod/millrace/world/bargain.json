@@ -28,10 +28,10 @@
     ],
     "stations": [
         {"id": "quotes", "kind": "counter", "zone": "front", "title": "Quote counter", "shape": "desk", "build": "window", "at": [3.4, 12.3], "size": [4, 1], "face": "south", "screens": [], "on": ["card", "lamp"]},
-        {"id": "leads", "zone": "back", "title": "Lead bench", "shape": "table", "build": "bench", "at": [0.65, 8.2], "size": [1.2, 2.6], "face": "east", "screens": ["Pipeline/Leads", "Accounts"], "create": true, "on": ["lamp", "cloth"]},
+        {"id": "leads", "zone": "back", "title": "Lead bench", "shape": "table", "build": "bench", "at": [0.65, 8.2], "size": [1.2, 2.6], "face": "east", "screens": ["Pipeline/Leads", "Accounts"], "create": ["salesLead", "salesAccount", "salesContact"], "on": ["lamp", "cloth"]},
         {"id": "pipeline", "zone": "back", "title": "Handshake board", "shape": "board", "build": "wallboard", "at": [0.625, 4.6], "size": [1.15, 3], "face": "east", "screens": ["Pipeline"], "create": true},
         {"id": "offers", "zone": "back", "title": "Offer desk", "shape": "desk", "build": "desk", "at": [6, 0.65], "size": [4, 1.2], "face": "south", "screens": ["Quotes"], "create": true, "on": ["lamp", "inkwell", "stamps"]},
-        {"id": "orders", "zone": "back", "title": "Order rail", "shape": "desk", "build": "counter", "at": [10.7, 0.65], "size": [2.6, 1.2], "face": "south", "screens": ["Orders", "Agreements"], "create": true, "on": ["spike"]},
+        {"id": "orders", "zone": "back", "title": "Order rail", "shape": "desk", "build": "counter", "at": [10.7, 0.65], "size": [2.6, 1.2], "face": "south", "screens": ["Orders", "Agreements"], "on": ["spike"]},
         {"id": "tally", "zone": "back", "title": "Tally shelf", "shape": "shelf", "build": "shelf", "at": [15.375, 4.025], "size": [1.15, 2.4], "face": "west", "screens": ["Reports"], "on": ["globe", "weights"]},
         {"id": "home", "kind": "home", "zone": "back", "title": "Merchants' desk", "shape": "desk", "build": "desk", "at": [9, 5.83], "size": [2.4, 1.2], "face": "south", "screens": ["Home"], "on": ["lamp", "inkwell"]},
         {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 7.35], "size": [1, 2.6], "face": "west", "screens": []},
@@ -75,13 +75,13 @@
         {"zone": "front", "at": [6.4, 3.3, 13.2], "reach": 7}
     ],
     "decorations": [
-        {"id": "leads", "station": "leads", "kind": "stack", "look": "cards", "reading": "leads", "at": [-0.31, 0.865, 0.26]},
+        {"id": "leads", "station": "leads", "kind": "stack", "look": "cards", "reading": "leads", "at": [-0.46, 0.865, 0.26]},
         {"id": "myOpportunities", "station": "pipeline", "kind": "slips", "look": "slips", "reading": "myOpportunities", "at": [-0.7, 0.86, 0.365]},
         {"id": "pastClose", "station": "pipeline", "kind": "stack", "look": "stubs", "reading": "pastClose", "at": [0.39, 0.86, 0.205]},
         {"id": "quoteRequests", "station": "offers", "kind": "tray", "look": "letters", "reading": "quoteRequests", "at": [-1.325, 0.835, 0.24]},
         {"id": "quotesToSend", "station": "offers", "kind": "stack", "look": "tubes", "reading": "quotesToSend", "at": [-0.225, 0.835, 0.24]},
         {"id": "quotesExpiring", "station": "offers", "kind": "stack", "look": "stubs", "reading": "quotesExpiring", "at": [0.79, 0.835, 0.23]},
-        {"id": "ordersBlocked", "station": "orders", "kind": "stack", "look": "bundles", "reading": "ordersBlocked", "at": [-0.31, 1.03, 0.23]}
+        {"id": "ordersBlocked", "station": "orders", "kind": "stack", "look": "bundles", "reading": "ordersBlocked", "at": [0, 1.03, 0.23]}
     ],
     "characters": [],
     "motion": {"station": "orders", "build": "scales", "at": [0.58, 1.03, -0.36]},

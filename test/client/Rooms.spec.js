@@ -33,12 +33,13 @@ spec({
                         "pure/props",
                         "pure/motions",
                         "pure/room-shell",
+                        "pure/plan",
                         "room-stage",
                         "kit"
                     ]
                 const ask = window.fetch
                 window.fetch = (what, options) => ask(String(what.url || what).replace(location.origin, "").replace(/^\/threestatic\//, at + "screen/threestatic/"), options) // prettier-ignore
-                const [room, camera, fittings, decorations, dressing, {CAST}, {LOOKS}, {standing}, {cardOf}, {TRADES}, {isProp}, {MOTIONS}, shell, {RoomStage}, {THREE}] = await Promise.all(names.map(name => import(`${js}${name}.mjs`))), // prettier-ignore
+                const [room, camera, fittings, decorations, dressing, {CAST}, {LOOKS}, {standing}, {cardOf}, {TRADES}, {isProp}, {MOTIONS}, shell, {inksOf}, {RoomStage}, {THREE}] = await Promise.all(names.map(name => import(`${js}${name}.mjs`))), // prettier-ignore
                     layouts = await Promise.all(houses.map(async id => (await ask(`${at}mod/millrace/world/${id}.json`)).json())),
                     generator = await import(`${at}build/rooms.mjs`),
                     // the server's own, which needs nothing of it
@@ -50,7 +51,7 @@ spec({
                     camera.position.set(8, 20, 30)
                     return {material: new MeshLambertMaterial(), hemisphere: new HemisphereLight(), sun: Object.assign(new Object3D(), {color: new Color()}), scene: new Scene(), camera, dark: false, still: true, wakes: 0, wake() { this.wakes++ }} // prettier-ignore
                 }
-                window.rooms = {...room, ...camera, ...fittings, ...decorations, ...dressing, CAST, LOOKS, standing, cardOf, TRADES, isProp, MOTIONS, ...shell, ...generator, RoomStage, THREE, world, layouts, cut, copy: value => JSON.parse(JSON.stringify(value))} // prettier-ignore
+                window.rooms = {...room, ...camera, ...fittings, ...decorations, ...dressing, CAST, LOOKS, standing, cardOf, TRADES, isProp, MOTIONS, ...shell, inksOf, ...generator, RoomStage, THREE, world, layouts, cut, copy: value => JSON.parse(JSON.stringify(value))} // prettier-ignore
             },
             {at: "/files/component/mr-three/", houses: names}
         )
@@ -236,7 +237,7 @@ feature(
         when() {
             return page.evaluate(
                 texts => {
-                    const {groups, houses} = JSON.parse(texts)
+                    const {groups, houses, roles} = JSON.parse(texts)
                     const {furnish, written, readRoom, buildFitting, buildWall, buildFoot, buildFloor, SIDES, TRADES, MOTIONS} =
                         rooms
                     const made = groups.map(([id, group]) => [id, written(furnish(houses.find(house => house.id === id), group))]) // prettier-ignore
@@ -257,6 +258,21 @@ feature(
                         for (const mesh of [...SIDES.flatMap(side => [buildWall(room, side).wall, buildFoot(room, side)]), buildFloor(room)]) // prettier-ignore
                             if (!(mesh.triangles > 10)) faults.push(`${trade}: a part of the room is not there`)
                     }
+                    // what is open is told from what is closed on the small map, by day and in the evening
+                    for (const dark of [false, true]) {
+                        const inks = rooms.inksOf(roles, {dark}),
+                            partsOf = color => [1, 3, 5].map(at => parseInt(color.slice(at, at + 2), 16)),
+                            closed = partsOf(inks("roofSlate", 5))
+                        for (const [trade, {plan}] of Object.entries(TRADES))
+                            if (Math.hypot(...partsOf(inks(...plan)).map((part, at) => part - closed[at])) < 25) faults.push(`${trade}: its floor on the small map is as one that is closed`) // prettier-ignore
+                    }
+                    // a third slip lies at the left of the other two, on ground that no mark has
+                    const slipsOf = create => {
+                        const {marks, slips} = buildFitting({id: "a", shape: "desk", build: "desk", width: 2.6, depth: 1.3, create}, null, "hall"), // prettier-ignore
+                            {min, max} = rooms.laySlips({at: [0, 0], turn: 0}, slips, create.length || 2).box
+                        return {left: min[0] - marks.at[0] - marks.wide / 2, right: max[0]}
+                    }
+                    const slips = [true, ["a", "b", "c"]].map(slipsOf)
                     for (const [name, one] of Object.entries(MOTIONS)) if (!(one().moving.triangles > 10 && one().act)) faults.push(name) // prettier-ignore
                     const desk = {id: "a", title: "A", build: "desk", screens: []},
                         refused = [
@@ -264,7 +280,14 @@ feature(
                             {stations: [{...desk, build: "throne"}]},
                             {stations: [{...desk, readings: [{reading: "sales", kind: "stack", look: "cakes"}]}]},
                             {stations: [{...desk, readings: ["one", "two", "three"].map(reading => ({reading, kind: "slips", look: "slips"}))}]}, // prettier-ignore
-                            {stations: [desk], motion: {station: "attic", build: "gear"}}
+                            {stations: [desk], motion: {station: "attic", build: "gear"}},
+                            {stations: [{...desk, on: ["lamp", "lamp", "lamp", "lamp"]}]},
+                            {stations: [{...desk, on: ["unicorn"]}]},
+                            {stations: [{...desk, create: ["a", "b", "c", "d"]}]},
+                            {stations: [desk], bay: {...desk, id: "b", wide: 4}},
+                            {stations: [desk], motion: {station: "a", build: "gear"}, character: {id: "tag", title: "Tag", build: "tallystick", station: "a"}}, // prettier-ignore
+                            {stations: [desk], hangs: ["moon"]},
+                            {stations: [desk], trade: "circus"}
                         ].map(group => {
                             try {
                                 furnish(houses[0], {trade: "hall", ...group})
@@ -272,16 +295,18 @@ feature(
                                 return err.message
                             }
                         })
-                    return {made, faults, refused}
+                    return {made, faults, refused, slips}
                 },
                 // as text: lists that lie so deep do not arrive
-                JSON.stringify({groups, houses})
+                JSON.stringify({groups, houses, roles: JSON.parse(files.read("screen/threestatic/kits/palette.json")).roles})
             )
         },
-        then({made, faults, refused}) {
+        then({made, faults, refused, slips}) {
             for (const [house, text] of made) assert.equal(text, files.read(`mod/millrace/world/${house}.json`), `${house}: run node build/rooms.mjs`) // prettier-ignore
             assert.deepEqual(faults, [])
-            const wanted = [/do not fit along the walls/, /no furniture throne/, /no look cakes/, /need .* m more than it has/, /no station attic/] // prettier-ignore
+            const wanted = [/do not fit along the walls/, /no furniture throne/, /no look cakes/, /need .* m more than it has/, /no station attic/, /a: 4 small things/, /a: .* called unicorn/, /a: 4 forms/, /b: it is 4 m wide/, /a: a motion has the place of the character tag/, /called moon/, /no trade circus/] // prettier-ignore
+            assert.equal(refused.length, wanted.length)
+            for (const {left, right} of slips) assert.ok(left > -0.02 && right < 1.3, JSON.stringify(slips))
             wanted.forEach((pattern, at) => assert.match(refused[at], pattern))
         }
     }
