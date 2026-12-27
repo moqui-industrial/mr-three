@@ -338,12 +338,17 @@ feature(
 )
 
 feature(
-    "the picture has a box's true proportion, moves to a chosen box, draws nothing at rest, and turns under a finger that goes sideways",
+    "the picture has a box's true proportion, on paper too, moves to a chosen box, draws nothing at rest, and turns under a finger that goes sideways",
     {
         when() {
             return inPage(
                 async ({view, other}) => {
+                    // what the browser says of paper, as it would without a beforeprint
+                    const sheet = Object.assign(new EventTarget(), {matches: false}),
+                        media = window.matchMedia
+                    window.matchMedia = query => (query === "print" ? sheet : media.call(window, query))
                     const [{el, view: component, picture}, two] = await mount(view, other)
+                    window.matchMedia = media
                     await until(() => two.picture.frames && picture.frames && picture.preset.figure && !picture.request)
                     const shared = picture.renderer === two.picture.renderer
                     // the person's lowest and highest point in the scene
@@ -363,17 +368,46 @@ feature(
                     picture.turnBy(-picture.way.yaw, -9, true)
                     await until(() => !picture.request)
                     const {canvas} = picture
-                    const {data} = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height)
-                    let [left, right, top, bottom] = [Infinity, 0, Infinity, 0]
-                    for (let y = 0; y < canvas.height; y++)
-                        for (let x = 0; x < canvas.width; x++) {
-                            const at = (y * canvas.width + x) * 4
-                            if (data[at + 3] < 250 || data[at] - data[at + 2] < 60) continue
-                            left = Math.min(left, x)
-                            right = Math.max(right, x + 1)
-                            top = Math.min(top, y)
-                            bottom = Math.max(bottom, y + 1)
+                    const cardboard = () => {
+                        const {data} = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height)
+                        let [left, right, top, bottom] = [Infinity, 0, Infinity, 0]
+                        for (let y = 0; y < canvas.height; y++)
+                            for (let x = 0; x < canvas.width; x++) {
+                                const at = (y * canvas.width + x) * 4
+                                if (data[at + 3] < 250 || data[at] - data[at + 2] < 60) continue
+                                left = Math.min(left, x)
+                                right = Math.max(right, x + 1)
+                                top = Math.min(top, y)
+                                bottom = Math.max(bottom, y + 1)
+                            }
+                        return [right - left, bottom - top]
+                    }
+                    const [wide, high] = cardboard()
+                    // both pictures for paper and for the screen again, in a dark theme, by either thing a browser says of it
+                    document.body.style.cssText = "--m-text:#eee; background:#111"
+                    await until(() => picture.ink?.color === "rgb(238, 238, 238)" && !picture.request)
+                    const looks = () => [
+                        [canvas.width, two.picture.canvas.width, picture.ink.color, picture.ink.behind].join(" "),
+                        cardboard()
+                    ]
+                    const printed = [looks()]
+                    for (const say of [
+                        is => dispatchEvent(new Event(is ? "beforeprint" : "afterprint")),
+                        is => ((sheet.matches = is), sheet.dispatchEvent(new Event("change")))
+                    ])
+                        for (const is of [true, false]) {
+                            say(is)
+                            printed.push(looks())
                         }
+                    document.body.style.cssText = ""
+                    // and the style for paper, which does not pull it to the width of the sheet
+                    const forPaper = [...document.styleSheets]
+                        .filter(({href}) => /three-view\.css/.test(href))
+                        .flatMap(({cssRules}) => [...cssRules])
+                        .filter(({media}) => media?.mediaText === "print")
+                    forPaper.forEach(({media}) => (media.mediaText = "all"))
+                    const fits = [getComputedStyle(canvas).objectFit, canvas.clientWidth]
+                    forPaper.forEach(({media}) => (media.mediaText = "print"))
                     const wheel = more => {
                         const event = new WheelEvent("wheel", {deltaY: 40, cancelable: true, bubbles: true, ...more})
                         canvas.dispatchEvent(event)
@@ -428,8 +462,10 @@ feature(
                             heights,
                             chosen,
                             clicked,
-                            wide: right - left,
-                            high: bottom - top,
+                            wide,
+                            high,
+                            printed,
+                            fits,
                             wheels,
                             escapes,
                             turned,
@@ -447,7 +483,24 @@ feature(
                 }
             )
         },
-        then({rest, heights, chosen, clicked, wide, high, wheels, escapes, turned, shared, left, geometries, late, size}) {
+        then({
+            rest,
+            heights,
+            chosen,
+            clicked,
+            wide,
+            high,
+            printed,
+            fits,
+            wheels,
+            escapes,
+            turned,
+            shared,
+            left,
+            geometries,
+            late,
+            size
+        }) {
             rest == 0
             Math.abs(heights[0]) < 1e-6
             Math.abs(heights[1] - 1.7) < 1e-6
@@ -456,6 +509,14 @@ feature(
             wide > 300
             // the front is 60 by 20, to the pixel at each edge
             Math.abs(wide / high - 3) < 0.03
+            // on paper it is black on white and has the width that the style gives it there, and then all is as it was
+            const [screen, paper, back, ...again] = printed
+            screen[0].endsWith(" rgb(238, 238, 238) rgb(17, 17, 17)")
+            paper[0] == "1240 1240 rgb(0, 0, 0) rgb(255, 255, 255)"
+            Math.abs(paper[1][0] / paper[1][1] - 3) < 0.03
+            assert.deepEqual(back, screen)
+            assert.deepEqual(again, [paper, back])
+            assert.deepEqual(fits, ["contain", 620])
             // a plain wheel is the page's, and so is Esc once nothing is chosen
             assert.deepEqual(wheels, [false, true])
             assert.deepEqual(escapes, [true, "", false])
@@ -629,6 +690,11 @@ feature("a lost context comes back once; the second time, and without WebGL, the
                 const {frames} = picture
                 lose.loseContext()
                 await until(() => picture.renderer.lost)
+                // nothing can be drawn for paper now, and what is there is not taken away for it
+                dispatchEvent(new Event("beforeprint"))
+                const {canvas} = picture,
+                    stays = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean)
+                dispatchEvent(new Event("afterprint"))
                 lose.restoreContext()
                 await until(() => picture.frames > frames)
                 const back = component.phase
@@ -652,6 +718,7 @@ feature("a lost context comes back once; the second time, and without WebGL, the
                 const none = await mount(view, view)
                 HTMLCanvasElement.prototype.getContext = getContext
                 return {
+                    stays,
                     back,
                     gone,
                     kept,
@@ -662,7 +729,8 @@ feature("a lost context comes back once; the second time, and without WebGL, the
             {view: viewOf(MIXED)}
         )
     },
-    then({back, gone, kept, none, told}) {
+    then({stays, back, gone, kept, none, told}) {
+        stays == true
         back == "drawn"
         kept == true
         gone.includes("The picture cannot be drawn here. The sizes are below.")

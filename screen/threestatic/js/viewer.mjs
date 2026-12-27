@@ -25,6 +25,7 @@ const DRAGGED = 5 // pixels a pointer moves before it is a drag and no click
 const TURN = 0.0085 // radians for a pixel dragged
 const STEP = {button: Math.PI / 6, key: Math.PI / 12}
 const LOST_FOR = 5000 // milliseconds a lost context may take to come back
+const SHEET = 620 // pixels a picture has across on paper at most, as css/three-view.css has it: the room of a card on A4 and Letter
 
 // ---- the renderer of the page's pictures ----
 
@@ -233,14 +234,15 @@ class Picture {
         context.clearRect(0, 0, canvas.width, canvas.height)
         this.renderer.draw(this.preset.scene, camera, context, canvas.width, canvas.height)
         context.setTransform(canvas.width / frame.width, 0, 0, canvas.height / frame.height, 0, 0)
-        this.preset.write(context, at, this.ink || (this.ink = inkOf(canvas)))
+        this.preset.write(context, at, this.ink || (this.ink = inkOf(canvas, this.onPaper)))
         this.frames++
     }
     resize() {
-        const {clientWidth: width, clientHeight: height} = this.canvas
+        const {clientWidth, clientHeight: height} = this.canvas
         // a picture in a closed tab has no size: it is drawn when it has one
-        if (!width || !height) return
-        const ratio = Math.min(2, window.devicePixelRatio || 1)
+        if (!clientWidth || !height) return
+        const width = this.onPaper ? Math.min(SHEET, clientWidth) : clientWidth
+        const ratio = this.onPaper ? 2 : Math.min(2, window.devicePixelRatio || 1)
         const [across, down] = [Math.round(width * ratio), Math.round(height * ratio)]
         if (this.frame && this.canvas.width === across && this.canvas.height === down) return
         this.canvas.width = across
@@ -256,6 +258,16 @@ class Picture {
         cancelAnimationFrame(this.request)
         this.request = 0
         this.draw()
+    }
+    /** For paper, or for the screen again. A browser lays a page out for paper without a word to what is drawn on it, so the picture is
+     *  drawn before that, dark on white and no wider than most sheets have room for; on a narrower one it is made smaller, in proportion
+     *  (css/three-view.css). While the graphics are away nothing can be drawn, and paper has what the screen has. */
+    print(isPaper) {
+        if (isPaper === this.onPaper || (isPaper && this.renderer.lost)) return
+        this.onPaper = isPaper
+        // drawn also where the size is the same
+        this.frame = null
+        this.resize()
     }
 
     // ---- input ----
@@ -283,6 +295,12 @@ class Picture {
         // a window that moves to a screen with other pixels, and a font that came after the first picture
         this.on(window, "resize", () => this.resize())
         if (document.fonts) this.on(document.fonts, "loadingdone", () => this.themed())
+        // the last is for a browser that says neither of the two, and for a page that is shown as it would be printed
+        const sheet = matchMedia("print")
+        this.onPaper = sheet.matches
+        this.on(window, "beforeprint", () => this.print(true))
+        this.on(window, "afterprint", () => this.print(false))
+        this.on(sheet, "change", () => this.print(sheet.matches))
 
         this.on(canvas, "pointerdown", event => this.down(event))
         this.on(canvas, "pointermove", event => this.moved(event))
@@ -426,21 +444,22 @@ class Picture {
     }
 }
 
-// ---- the pen: the page's own text color and font ----
+// ---- the pen: the page's own text color and font, and on paper black on white ----
 
-function inkOf(canvas) {
+function inkOf(canvas, onPaper) {
     const style = getComputedStyle(canvas)
     const size = parseFloat(style.fontSize) || 12
     // what lies behind the picture, to set the text off from what it covers
     let behind = "rgb(255, 255, 255)"
-    for (let part = canvas; part; part = part.parentElement) {
+    for (let part = onPaper ? null : canvas; part; part = part.parentElement) {
         const color = getComputedStyle(part).backgroundColor
         if (color && color !== "transparent" && !/^rgba\(.*, 0\)$/.test(color)) {
             behind = color
             break
         }
     }
-    const {color, fontFamily} = style
+    const {fontFamily} = style,
+        color = onPaper ? "rgb(0, 0, 0)" : style.color
     const ink = {
         color,
         behind,

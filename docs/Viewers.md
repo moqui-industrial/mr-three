@@ -177,7 +177,10 @@ unit it relates only to inches (a hand, a mil) is not converted until it has a r
 | `html` and print (`html-print`) | A table of the same facts. Of a product without a size, paper has the sides without the ways to add them |
 
 The browser's own print of a page has the picture as it is at that moment, dark on white in every theme, without the buttons and
-choices around it (`@media print` in each style sheet of `screen/threestatic/css/`). One that is not drawn yet is left out.
+choices around it (`@media print` in each style sheet of `screen/threestatic/css/`). It is drawn for paper just before the browser
+prints (`print` in `js/viewer.mjs`), at most 620 pixels wide, so that its names can be read, and on a narrower sheet all of it is made
+smaller in proportion. One that is not drawn yet is left out. While the browser has taken the graphics away, paper has the picture as the
+screen has it, in the colors of the theme.
 
 ## The component and its presets
 

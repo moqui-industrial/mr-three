@@ -55,6 +55,10 @@ button.m-three-view-item[aria-pressed="true"] { border-color:var(--q-primary); b
 @media print {
     .m-three-view { --m-text:#000; --m-text-muted:#444; --m-border:#999; --m-panel-bg:#fff; --m-warning-text:#000; color:#000; }
     .m-three-view-buttons, .m-three-view-choice, .m-three-view-frame:has(> .m-three-view-wait) { display:none; }
+    /* a picture is drawn for paper before the width of the sheet is known, for 620px at most (SHEET in viewer.mjs), and is never pulled to it.
+       Where there is room for that it is not scaled, which Chromium does no finer than to a sixty-fourth */
+    .m-three-view-frame { box-sizing:content-box; max-width:620px; }
+    .m-three-view-canvas { object-fit:contain; }
     /* its title and its picture on one sheet, which a flex box does not promise */
     .m-three-view, .m-three-view-stage { display:block; }
     .m-three-view-stage, .m-three-view-item { break-inside:avoid; }
