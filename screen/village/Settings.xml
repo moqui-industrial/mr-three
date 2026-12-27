@@ -78,10 +78,9 @@ along with this software (see the LICENSE.md file). If not, see
         const figures = ec.resource.script('component://mr-three/script/Figures.js'), looks = figures.choices(), look = view.choices.figure,
             fieldOf = (part) => 'look' + part[0].toUpperCase() + part.slice(1)
         settings.lookHow = look.body ? 'own' : 'chance'
-        // the first of each where nothing is chosen yet, for the picture to have something to show
+        // the first of each where nothing is chosen yet
         for (const part of figures.PARTS) settings[fieldOf(part)] = look[part] || looks[part][0].id
         lookOptions = Object.fromEntries(figures.PARTS.map((part) => [part, looks[part].map(({id, title}) => ({id, title: ec.l10n.localize(title)}))]))
-        lookShown = figures.PARTS.map((part) => part + ': formProps.fields.' + fieldOf(part)).join(', ')
         // for an attribute of the browser's template
         details = JSON.stringify([['', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]
             .map(([value, label]) => ({value, label: ec.l10n.localize(label)}))).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
@@ -142,9 +141,9 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="lookHair"><default-field title="Hair"><drop-down><list-options list="lookOptions.hair" key="${id}" text="${title}"/></drop-down></default-field></field>
                     <field name="lookHat"><default-field title="Hat"><drop-down><list-options list="lookOptions.hat" key="${id}" text="${title}"/></drop-down></default-field></field>
                     <field name="lookCloak"><default-field title="Cloak"><drop-down><list-options list="lookOptions.cloak" key="${id}" text="${title}"/></drop-down></default-field></field>
-                    <!-- the picture goes with what is chosen, before it is saved -->
+                    <!-- the picture goes with what is chosen, before it is saved; and to choose one of these is to look so (three-view.js) -->
                     <field name="lookPicture"><default-field title=""><render-mode>
-                        <text type="qvt"><![CDATA[<m-three-view :view="{preset: 'figure', title: $mq.t('Your figure'), look: {${lookShown}}}" height="260px"></m-three-view>]]></text>
+                        <text type="qvt"><![CDATA[<m-three-figure :form="formProps" height="260px"></m-three-figure>]]></text>
                         <text type="tui" template="false">[]</text></render-mode></default-field></field>
                     <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                 </form-single>

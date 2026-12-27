@@ -14,6 +14,7 @@
 // m-three-view: things from a record drawn to scale in a business screen, with the same facts as text.
 //   <m-three-view view="(the view as JSON)" height="340px"></m-three-view>
 //   <m-three-view url="(a read-only transition that answers the view)"></m-three-view>
+// and m-three-figure, the picture of the person's own figure in the form of village/Settings.
 // The view is docs/Viewers.md's, and its `preset` names two modules: js/panels/<preset>.mjs checks the view and has the controls
 // and the text, js/views/<preset>.mjs draws. This file is on every page of the shell for a signed-in user
 // (screen-extend/…/qapps.xml), and for one who may not enter the village it is all there is of THREE on a page without a viewer:
@@ -493,5 +494,42 @@
         }
     }
 
+    /** The figure in the form where a person chooses how they look (village/Settings), beside the fields of its parts, `look` with the part's
+     *  name; form is what an m-form gives its slot. Who chooses one of them wants to look so and not by chance; and by chance there is no
+     *  one look to show. */
+    const figure = {
+        name: "mThreeFigure",
+        props: {form: {type: Object, required: true}, height: String},
+        computed: {
+            fields() {
+                return this.form.fields
+            },
+            look() {
+                return Object.fromEntries(
+                    ["Body", "Coat", "Skin", "Hair", "Hat", "Cloak"].map(part => [part.toLowerCase(), this.fields["look" + part]])
+                )
+            }
+        },
+        watch: {
+            look: {
+                // once the form knows whether it was they who changed it, and not the answer to what was saved
+                flush: "post",
+                handler(look, before) {
+                    if (this.form.hasFieldsChanged && JSON.stringify(look) !== JSON.stringify(before)) this.fields.lookHow = "own"
+                }
+            }
+        },
+        render() {
+            return this.fields.lookHow === "own"
+                ? h(component, {view: {preset: "figure", title: L("Your figure"), look: this.look}, height: this.height})
+                : h(
+                      "p",
+                      {class: "text-caption m-muted"},
+                      L("At each visit you look another way. Choose any of these to look so always.")
+                  )
+        }
+    }
+
     qvt.registerLate("m-three-view", component)
+    qvt.registerLate("m-three-figure", figure)
 })(globalThis)

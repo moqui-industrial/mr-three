@@ -41,7 +41,7 @@ along with this software (see the LICENSE.md file). If not, see
         </element>
         <element id="efigu" kind="field" label="Your figure">
             <shows>the figure as it will look, beside its body, coat, skin, hair, hat and cloak</shows>
-            <interaction>each is chosen, and saved together; or none, for another look at each visit</interaction>
+            <interaction>each is chosen, which is to look so, and saved together; or none, for another look at each visit</interaction>
             <response>the user's figure in the town has that look</response>
             <link type="designs" ref="story/MeetInTown#ah6kv" pin="eaaebc43"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveFigure:post"/>
