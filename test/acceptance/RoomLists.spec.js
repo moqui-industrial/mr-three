@@ -147,7 +147,7 @@ function compared({
             }
             if (asked.part !== bayOf(key)) wrong.push({asked, key})
             // a list with a row for one of them at least
-            seen[key] = seen[key] || (uncompared.includes(key) && !!open) || value > 0
+            seen[key] = seen[key] || (uncompared.includes(key) && !!open) || !!value
             const check = (what, says, shows) => says === shows || wrong.push({username, key, what, says, shows})
             if (shown[key]) {
                 const text = shown[key](reading)

@@ -2,7 +2,7 @@
 const first = ({rows}) => rows[0].title
 ;({
     readers: [["john.doe", {}]],
-    // a message that failed, for the list of them to have a row, and a request of an agent older than the days its list shows by itself
+    // a message that failed, for the list of them to have a row, an incident that is open, and a request of an agent older than the days its list shows by itself
     get data() {
         return [
             [
@@ -13,6 +13,10 @@ const first = ({rows}) => rows[0].title
                     isOutgoing: "Y",
                     initDate: ec.user.nowTimestamp
                 }
+            ],
+            [
+                "moqui.monitor.MonitorIncident",
+                {monitorIncidentId: "THREE_SPEC", title: "Spec", severity: "minor", statusId: "MicOpen", source: "user", detectedDate: ec.user.nowTimestamp} // prettier-ignore
             ],
             [
                 "moqui.agent.AgentApproval",
@@ -29,7 +33,7 @@ const first = ({rows}) => rows[0].title
         keysAttention: first,
         engineAttention: first
     },
-    uncompared: ["incidents"],
+    counts: {incidents: (at, reading) => at(reading).rows("IncidentList").length},
     whole: "john.doe",
     // System's Home lists what each of these stands for, and is no page of these stations
     elsewhere: ["attention", "keysAttention", "engineAttention"],

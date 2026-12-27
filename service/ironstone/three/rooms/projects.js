@@ -35,6 +35,16 @@ const counted =
         const {asOf, counts} = countsOf(managers, isAnew)
         return counts[name] != null && {asOf, value: counts[name], parameters}
     }
+/** The milestones of the projects a manager looks after that are due today or on one of the thirteen days after, with the filters of Roadmap
+ *  that Projects' own Home gives for them. */
+function milestonesSoon(asked, isAnew) {
+    const dueDay = offset => ec.l10n.format(ec.user.getPeriodRange("day", offset, ec.user.nowTimestamp)[0], "yyyy-MM-dd")
+    return counted(
+        "milestonesSoon",
+        {kind: "milestone", managed: "Y", due_from: dueDay("0"), due_thru: dueDay("13")},
+        true
+    )(asked, isAnew)
+}
 const mine = () => ec.user.userAccount?.partyId || "_NA_"
 // The first of the person's items in the order of the list, each its own record
 function myOpen() {
@@ -124,7 +134,7 @@ const sources = {
     },
     "projects.room.milestones": {
         screen: "Projects/Projects/Roadmap",
-        ...inWork([{key: "milestonesSoon", kind: "stack", open: "Open Roadmap", find: counted("milestonesSoon", {}, true)}], {
+        ...inWork([{key: "milestonesSoon", kind: "stack", find: milestonesSoon}], {
             isFor: isManager,
             seconds: 600
         })

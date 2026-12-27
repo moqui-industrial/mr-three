@@ -14,7 +14,20 @@ const ORGANIZATION = {organizationPartyId: "BOSS_ACCT_ORG"},
     shown: {arDue: money, apDue: money, closeChecks: ({rows}) => Array.from(rows).find(({state}) => state === "blocked").title},
     // Home, and the room with it, takes the credits past due off what is overdue, and Collections leaves them out
     cards: {arOverdue: {path: "Accounting/Home", title: "Receivables overdue", says: money}},
-    uncompared: ["bankBalance", "batchesFailed", "periodEnd"],
+    // what a statement of the bank came to
+    data: [["mantle.account.method.PaymentMethod", {paymentMethodId: "BOSS_ACCT_PAY_BANK", ledgerBalance: "88310"}]],
+    counts: {
+        bankBalance: (at, reading) =>
+            at(reading)
+                .rows("BankAccounts")
+                .reduce((all, [, , , balance]) => all + Number(balance.replace(/[^\d.-]/g, "")), 0),
+        periodEnd(at, reading) {
+            const [, end] = at(reading).said(/^\d{4}-\d\d-\d\d \W (\d{4}-\d\d-\d\d)$/)
+            return (Date.parse(end) - Date.parse(ec.l10n.format(ec.user.nowTimestamp, "yyyy-MM-dd"))) / 86400000
+        }
+    },
+    // the list has every batch and no mark at those with entries that did not post: only the review of one says so
+    uncompared: ["batchesFailed"],
     whole: "finance.admin",
     samples: {
         arOverdue: {value: 48250.5, unit: "money"},
