@@ -1,10 +1,10 @@
 // Two people in the town at the same time, each in a browser of their own over the server's own socket: they are asked first, then see each other
 // walk; the back of a house stays behind its glass, whatever a script asks for there; a right that is taken away ends the back within a minute;
-// who chose to be seen nowhere is sent to nobody; and once they are gone nothing of it is in the database. What the server admits is
+// who chose to be seen nowhere is sent to nobody; and once they are gone nothing of it is in the database, the server's log in it included. What the server admits is
 // Presence's (test/), what the page makes of it VillagePeople's (test/client).
 const WALKER = {username: "new.walker", name: "Wanda Walker", userId: "THREE_NEW_WALKER"},
     PORTER = {username: "new.porter", name: "Peter Porter", userId: "THREE_NEW_PORTER"}
-let admin, walker, porter
+let admin, walker, porter, before
 spec({
     timeout: 60,
     setupSpec() {
@@ -18,6 +18,7 @@ spec({
         }
         walker = WALKER.page
         porter = PORTER.page
+        before = traces()
     }
 })
 
@@ -32,6 +33,41 @@ function rowsOf(sqlText) {
     if (errors || error) throw new Error(errors || error)
     return records
 }
+/** What is counted in a table: `place`, rows with a place as the rooms name it; `where`, rows of one of the two with a place as a value of its
+ *  own; `person`, rows of one of the two. The names are in halves, as the statements are kept too. */
+const isPerson = "each::text ~ ('THREE_' || 'NEW_(WALKER|PORTER)|new[.]' || '(walker|porter)')",
+    counts = [
+        "each::text ~ ('three' || '/(street|counting)')",
+        `${isPerson} AND each::text ~ ('(^|[^[:alnum:]=/.-])(str' || 'eet|coun' || 'ting)($|[^[:alnum:]=/.-])')`,
+        isPerson
+    ].map(part => `count(*) FILTER (WHERE ${part})`)
+/** These of each table that has any, the server's log and spans (search.otel_logs, search.otel_spans) among them. */
+function traces() {
+    const tables = rowsOf(`SELECT quote_ident(table_schema) || '.' || quote_ident(table_name) FROM information_schema.tables
+            WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema')`).flat(),
+        all = {}
+    for (let at = 0; at < tables.length; at += 100)
+        for (const [
+            name,
+            ...found
+        ] of rowsOf(tables.slice(at, at + 100).map(name => `SELECT '${name}', ${counts} FROM ${name} each`).join(" UNION ALL "))) // prettier-ignore
+            if (found.some(Number)) all[name] = found.map(Number)
+    return all
+}
+/** The tables with rows of the two that are of their signing in, their pages and what they chose, of the right that was taken away and of this search. */
+const OF_USE = [
+    "public.database_audit",
+    "public.entity_audit_log",
+    "public.http_session",
+    "public.notification_message",
+    "public.notification_message_user",
+    "public.secret_access_log",
+    "public.user_login_history",
+    "public.user_preference",
+    "public.visit",
+    "search.otel_logs",
+    "search.otel_spans"
+]
 /** Whom the page has, and how many behind the glass. */
 const seen = page =>
     page.evaluate(() => {
@@ -117,7 +153,8 @@ feature(
             say({room: "join", place: "three/guild", at: [2, 2], turn: 0, no: 2})
             hear(2)
             script.close()
-            const frames = told.filter(text => text.startsWith('{"room":')),
+            // the server's frames have their members in any order
+            const frames = told.filter(text => JSON.parse(text).room),
                 glass = porter.waitFor(() => {
                     const {marks, people} = moqui.three.village.presence
                     return marks.length ? [people.map(({name}) => name), marks.length] : null
@@ -128,7 +165,7 @@ feature(
                 moqui.three.village.presence.on(({type, why, full}) => window.told.push({type, why, full}))
             })
             const rights = rowsOf(`SELECT user_group_member_id FROM user_group_member WHERE user_id = '${WALKER.userId}' AND user_group_id LIKE 'BOSS_ACCOUNTING%'`),
-            end = thruDate => rights.forEach(([userGroupMemberId]) => admin.post("/apps/system/Security/UserAccount/UserAccountDetail/updateUserGroupMember", {form: {userGroupMemberId, thruDate}})) // prettier-ignore
+            end = thruDate => rights.forEach(([userGroupMemberId]) => admin.post("/apps/system/Security/UserAccount/UserAccountDetail/updateUserGroupMember", {form: {userGroupMemberId, userId: WALKER.userId, thruDate}})) // prettier-ignore
             end("2026-01-02 00:00:00")
             const since = Date.now()
             // she sees the back in full no more, and stands in none of it
@@ -167,25 +204,21 @@ feature("one who chooses to be seen nowhere is gone at once and sees nobody; and
         walker.waitFor(() => !moqui.three.village.presence.people.length)
         const none = [seen(walker), seen(porter)]
         for (const page of [walker, porter]) page.close()
-        // each table's rows as text, for the name of a place where one of them was; the names are in halves, as the statements are kept too
-        const tables = rowsOf(`SELECT quote_ident(table_schema) || '.' || quote_ident(table_name) FROM information_schema.tables
-                WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema')`).flat(),
-            found = part => {
-                const all = []
-                for (let at = 0; at < tables.length; at += 100)
-                    all.push(...rowsOf(tables.slice(at, at + 100).map(name => `SELECT '${name}' FROM ${name} each WHERE ${part} HAVING count(*) > 0`).join(" UNION ALL ")).flat()) // prettier-ignore
-                return all
-            },
-            kept = found("each::text LIKE '%three' || '/street%' OR each::text LIKE '%three' || '/counting%'")
-        return {none, kept, there: found(`each::text LIKE '%${WALKER.userId}%'`).length}
+        // the log comes to its table a moment later
+        sleep(3000)
+        const after = traces(),
+            of = index => Object.keys(after).filter(name => after[name][index]),
+            grown = of(2).filter(name => after[name][2] > (before[name]?.[2] || 0) && !OF_USE.includes(name)),
+            // that the search would have found them
+            [control] = rowsOf(`SELECT ${counts} FROM (VALUES ('three/street', 1), ('${WALKER.userId} counting', 2)) each`).map(row => row.map(Number)) // prettier-ignore
+        return {none, place: of(0), where: of(1), grown, hasLog: !!after["search.otel_logs"], control}
     },
-    then({none, kept, there}) {
+    then({none, place, where, grown, hasLog, control}) {
         assert.deepEqual(none, [
             {state: "in", shown: true, names: [], marks: 0},
             {state: "off", shown: false, names: [], marks: 0}
         ])
-        // the search finds what there is: her account and more
-        there > 3
-        assert.deepEqual(kept, [])
+        assert.deepEqual([control, hasLog], [[1, 1, 1], true])
+        assert.deepEqual([place, where, grown], [[], [], []])
     }
 })
