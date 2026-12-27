@@ -39,7 +39,7 @@ function cut(json, {closed = [], plain = [], isRead = () => true, counters = jso
         isPlain = thing => isShut(thing.zone) || plain.includes(thing.id),
         kept = (json.stations || []).filter(station => !isPlain(station)),
         isAt = ({station}) => kept.some(({id}) => id === station)
-    const {space, title, trade, size, anchors, partitions} = json
+    const {space, title, trade, size, anchors, partitions, motion} = json
     return {
         ...titled({space, title, trade, size, anchors, partitions}),
         zones: json.zones.filter(({id}) => !gone.has(id)).map(zone => (isShut(zone.id) ? only(zone, CLOSED.zone) : titled(zone))),
@@ -54,6 +54,7 @@ function cut(json, {closed = [], plain = [], isRead = () => true, counters = jso
         clear: (json.clear || []).filter(({zone}) => !isShut(zone)),
         decorations: (json.decorations || []).filter(one => isAt(one) && isRead(one.reading)),
         characters: (json.characters || []).filter(one => !isShut(one.zone) && (!one.station || isAt(one))).map(titled),
+        ...(motion && isAt(motion) ? {motion} : {}),
         counters: counters.map(({id, station}) => ({id, station}))
     }
 }

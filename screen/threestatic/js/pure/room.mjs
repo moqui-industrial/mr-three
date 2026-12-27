@@ -16,8 +16,8 @@
 // An area is [x, z, wide, deep] and a size [wide, deep], both as they lie on the ground, whichever way the thing faces.
 //
 // The layout:
-//   kind: "interior", version: 1, space (the id of the house), of (the app), title, trade (the style of its floor, walls and doors:
-//               room-shell.mjs), size
+//   kind: "interior", version: 1, space (the id of the house), of (the app), title, trade (the style of its floor, walls, doors
+//               and furniture: trade-styles.mjs), size
 //   clear       {zone, area}: ground that stays free, 2 m or wider
 //   zones       {id, title, access: "front" | "back" | "bay", area, floor?}. A bay lies in the back zone and is secured by itself. floor: what is
 //               on it, {carpet, runner: [x, z, wide, deep], turning: [x, z, radius], way: a line, hearth: [x, z]}
@@ -26,19 +26,22 @@
 //               side as well
 //   stations    {id, kind?: "home" | "index" | "settings" | "counter", zone, title, shape, build, at, size, face, stand?: where one stands
 //               before it, screens: [the app's sections whose books it holds, or a page of one, "Receiving/Putaway"], create?: [names of
-//               quick-create entries, true for all that fit its screens]}. shape is one of SHAPES, build a function of fittings*.mjs
+//               quick-create entries, true for all that fit its screens], on?: [small things on it, of props.mjs]}. shape is one of SHAPES,
+//               build a function of fittings*.mjs
 //   furniture   {zone, shape, build, at, size, face}: what stands there and is no station
 //   dressing    {zone, piece, at: [x, y, z], turn?}: what lies in nobody's way; with a `wall` (north, east, south, west) it hangs there, `at` being
 //               [how far along the room, how high]. piece is a function of dressing.mjs, or "lamp" on a wall. What only some have:
 //               size ([wide, high] of a window, shutters or gates, a factor for others), look (which picture), count and first (how many
 //               books on a shelf, and which cover is the first), emblem (its name in emblems.mjs), role (a banner's color in the palette)
 //   lights      {zone, at, reach?, strength?}: where lamps light the room in the evening
-//   decorations {id, station, kind, look?, reading, at, turn?}: `reading` is a key of RoomSources.js and `kind` its kind there, look one of
+//   decorations {id, station, kind, look?, reading, at, turn?}: `reading` is a key of the app's own file (rooms/<app>.js) and `kind` its kind there, look one of
 //               looks.mjs for that kind; `at` is from the middle of its station, as one sees it who stands before it: to the right, up,
 //               toward them
 //   characters  {id, station?, zone, title, build, at: [x, y, z], turn?, size?: the ground it takes where it stands on the floor}. build is a
-//               name of cast.mjs. What its card says is in script/Room.js by its id, as is that of a station of the kind "counter"
-//   counters    {id, station, app, path?}: a page of the public site, by its app there and a place in it: SITE_PAGES in script/Room.js
+//               name of cast.mjs. What its card says is in the app's own file by its id, as is that of a station of the kind "counter"
+//   motion      {station, build, at, turn?}: the one thing that moves by itself where there is no character, `at` as that of a
+//               decoration, build a name of motions.mjs
+//   counters    {id, station, app, path?}: a page of the public site, by its app there and a place in it: `sitePages` of the app's own file
 //   anchors     {id, at, face}: "entry" is where one arrives
 // A turn is in degrees, counterclockwise as seen from above.
 //
@@ -134,8 +137,12 @@ export function readRoom(json) {
         const {at, turn, zone} = stationOf(decoration.station) || {at: [0, 0], turn: 0, zone: null}
         return {...decoration, zone, at: placeIn(at, turn, decoration.at), turn: turn + ((decoration.turn || 0) * Math.PI) / 180}
     })
+    // as a decoration on its station; its turn is in degrees, as a character's is
+    const at = json.motion && stationOf(json.motion.station),
+        motion = at ? {...json.motion, at: placeIn(at.at, at.turn, json.motion.at), turn: (at.turn * 180) / Math.PI + (json.motion.turn || 0)} : null // prettier-ignore
     return {
         ...json,
+        motion,
         space: json.space,
         zones,
         stations,
@@ -321,6 +328,12 @@ export function checkRoom(json) {
     } of [...(json.decorations || []), ...(json.counters || []), ...(json.characters || []).filter(one => one.station)]) // prettier-ignore
         if (!(json.stations || []).some(one => one.id === station)) say(id, `there is no station ${station}`)
     for (const {id, app} of json.counters || []) if (!app) say(id, "it names no app")
+    if (json.motion) {
+        const {station, build, at} = json.motion
+        if (!isList(at, 3)) say("motion", "at is not a place")
+        if (!(json.stations || []).some(({id}) => id === station)) say("motion", `there is no station ${station}`)
+        if (!build) say("motion", "it has no name")
+    }
     if (problems.length) return problems
 
     const room = readRoom(json),
@@ -366,6 +379,8 @@ export function checkRoom(json) {
         const {box} = room.stationOf(station)
         if (awayFrom(box, [at[0], at[2]]) > 0.6) say(id, `it is not at ${station}`)
     }
+    if (room.motion && awayFrom(room.stationOf(room.motion.station).box, [room.motion.at[0], room.motion.at[2]]) > 0.6)
+        say("motion", `it is not at ${room.motion.station}`)
     for (const portal of room.portals) {
         const {id, at, to, from: inside} = portal
         if (!room.zoneOf(inside) || (to !== "exterior" && !room.zoneOf(to))) say(id, `it leads from ${inside} to ${to}`)

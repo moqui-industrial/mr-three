@@ -13,8 +13,10 @@
  */
 // What hangs on the walls of the rooms and lies about in nobody's way, by the name a layout gives it in `piece`. On a wall it is drawn in the
 // wall's frame about its own place: x along the wall, y up, z into the room. A lamp is fitting.mjs'.
-import {drawEmblem} from "./emblems.mjs"
-import {bookRow, flat, low, piece, sheet} from "./fitting.mjs"
+import {drawSign} from "./house-signs.mjs"
+import {bookRow, flat, low, piece, plate, sheet} from "./fitting.mjs"
+import {DIAL} from "./palette.mjs"
+import {dial} from "./props.mjs"
 
 const HANGS = {
     /** The middle of its sill is its place. Its panes are drawn apart (part "sky"), since they are bright by day and dark in the evening. */
@@ -114,7 +116,7 @@ const HANGS = {
     },
     /** The trade's own sign, as it hangs over its door in the street. */
     emblem(mesh, {emblem = "coin", size = 1}) {
-        mesh.group(() => drawEmblem(mesh.translate(0, 0, 0.05).scale(size), emblem))
+        mesh.group(() => drawSign(mesh.translate(0, 0, 0.05).scale(size), emblem))
     },
     /** Drawings pinned up beside each other. */
     drawings(mesh, _, {random}) {
@@ -135,6 +137,35 @@ const HANGS = {
                 mesh.box(0, high - 0.05, 0.02, 0.05, 0.05, 0.03, ["clothRed", 5], {skip: "back"})
             })
     },
+    /** Three dials on a plate, each with its hand elsewhere. */
+    gauges(mesh) {
+        mesh.box(0, 0, 0.03, 1.6, 0.6, 0.06, ["iron", 4], {skip: "back", chamfer: 0.02})
+        for (const [at, x] of [-0.52, 0, 0.52].entries())
+            mesh.group(() => dial(mesh.translate(x, 0.3, 0.06), at === 1 ? 0.25 : 0.19, {hand: [-0.9, 0.4, 1.3][at]}))
+    },
+    /** Pipes along the wall, with a wheel to close them. */
+    pipes(mesh) {
+        for (const [y, radius] of [[0.1, 0.055], [0.36, 0.04]]) mesh.beam([-0.9, y, 0.12], [0.9, y, 0.12], radius * 2, radius * 2, ["brass", 4.4], flat) // prettier-ignore
+        for (const x of [-0.8, 0.8]) mesh.box(x, 0, 0.09, 0.1, 0.5, 0.18, ["iron", 4], {skip: "back"})
+        mesh.beam([0.3, 0.1, 0.12], [0.3, 0.75, 0.12], 0.07, 0.07, ["brass", 4.4], flat)
+        mesh.group(() => mesh.translate(-0.2, 0.36, 0.2).ring(0.12, 0.17, 0.04, 12, ["clothRed", 5]))
+        for (const turn of [0.4, 0.4 + Math.PI / 2]) mesh.group(() => mesh.translate(-0.2, 0.36, 0.22).rotateZ(turn).box(-0.0, -0.14, 0, 0.035, 0.28, 0.03, ["clothRed", 4.4])) // prettier-ignore
+    },
+    /** A clock in its case; what it shows is no time. */
+    clock(mesh) {
+        mesh.box(0, -0.42, 0.09, 0.4, 1.0, 0.18, ["oakDark", 5], {skip: "back", chamfer: 0.03})
+        mesh.gable(0, 0.58, 0.09, 0.5, 0.16, 0.22, ["oakDark", 5.8])
+        mesh.group(() => {
+            mesh.translate(0, 0.34, 0.18)
+            plate(mesh, 0.16, 0.03, ["brass", 5])
+            mesh.translate(0, 0, 0.03)
+            plate(mesh, 0.13, 0.008, DIAL)
+            mesh.beam([0, 0, 0.012], [0, 0.1, 0.012], 0.02, 0.008, ["ink", 2], flat)
+            mesh.beam([0, 0, 0.012], [0.07, 0.03, 0.012], 0.02, 0.008, ["ink", 2], flat)
+        })
+        mesh.box(0, -0.34, 0.185, 0.2, 0.42, 0.012, ["foam", 3], {skip: "back"})
+        mesh.group(() => plate(mesh.translate(0.03, -0.22, 0.195), 0.06, 0.02, ["brass", 6]))
+    },
     banner(mesh, {role = "clothRed"}) {
         mesh.beam([-0.42, 1.2, 0.1], [0.42, 1.2, 0.1], 0.05, 0.05, ["brass", 5], flat)
         mesh.group(() => mesh.translate(0, 0, 0.07).extrude([[-0.34, 0.16], [0, 0], [0.34, 0.16], [0.34, 1.2], [-0.34, 1.2]], 0.04, [role, 4.4], {side: [role, 3], skip: "back"})) // prettier-ignore
@@ -144,6 +175,10 @@ const HANGS = {
 export const canHang = name => name === "lamp" || Object.hasOwn(HANGS, name)
 
 /** Draws what hangs on a wall. part: "wall", or "sky" for the panes alone. */
+/** How wide each piece is that hangs on a wall, with its frame. */
+const WIDTHS = {picture: 0.8, shelf: 1.5, banner: 0.8, hooks: 1.3, coil: 0.6, tools: 1.7, drawings: 1.9, gauges: 1.6, pipes: 1.8, clock: 0.5, lamp: 0.4, emblem: 1.3} // prettier-ignore
+export const wideOf = ({piece, size}) => (piece === "window" ? (size ? size[0] : 1) + 0.25 : WIDTHS[piece] || 1)
+
 export function hang(mesh, thing, how) {
     if (how.part === "sky" && thing.piece !== "window") return
     HANGS[thing.piece](mesh, thing, how)

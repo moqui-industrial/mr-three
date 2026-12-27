@@ -13,13 +13,14 @@
  */
 // A room from above as SVG, for the small map: its floor, its walls and doors, and what stands in it. The
 // drawing is in the room's own metres (extent) and has no svg element around it, as drawTown's (plan.mjs) has none.
+import {tradeOf} from "./trade-styles.mjs"
+
 const f = value => +value.toFixed(2)
 const rect = ([x, z], [toX, toZ], attributes) =>
     `<rect x="${f(x)}" y="${f(z)}" width="${f(toX - x)}" height="${f(toZ - z)}" ${attributes}/>`
 
 /** Half the width of a wall, of a partition and of a door, in metres. */
 const [OUTER, INNER, LEAF] = [0.24, 0.11, 0.62]
-const FLOORS = {barn: ["road", 4.6], counting: ["oak", 6], proofyard: ["stone", 5]}
 
 /**
  * inks: inksOf's answer (plan.mjs), (role, shade) → color. zones: which zones this person may enter, by id: true or "open", "closed";
@@ -29,7 +30,7 @@ export function roomPlan(room, inks, {zones = {}} = {}) {
     const {min, max} = room.extent,
         isClosed = ({id, title}) => (zones[id] ? zones[id] === "closed" : !title),
         ink = inks("ink", 4),
-        [floor, shade] = FLOORS[room.trade] || FLOORS.counting
+        [floor, shade] = tradeOf(room.trade).plan
     const out = [
         rect(
             min.map(value => value - OUTER * 2),
