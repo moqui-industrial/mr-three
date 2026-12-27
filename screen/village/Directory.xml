@@ -23,13 +23,35 @@ along with this software (see the LICENSE.md file). If not, see
     <!-- named so that no list a link opens has a parameter of the name: a link would carry it there -->
     <parameter name="townText"/>
     <parameter name="townWaiting"/>
+    <!-- a guided walk that is read here -->
+    <parameter name="townWalk"/>
+
+    <!-- hemp: mr-three:outline/TownWalk#eacte -->
+    <transition name="act" method="post" begin-transaction="false">
+        <parameter name="act"/><parameter name="house"/><parameter name="parameters"/>
+        <actions><script>ec.resource.script('component://mr-three/script/PageActs.js').run({act, house, parameters})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="undoAct" method="post" begin-transaction="false">
+        <actions><script>ec.resource.script('component://mr-three/script/PageActs.js').takeBack()</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <!-- hemp: mr-three:outline/TownWalk#esatc -->
+    <transition name="unpin" method="post">
+        <parameter name="entity"/><parameter name="id"/>
+        <service-call name="ironstone.three.TrackerServices.store#Pin" in-map="{entity, id, isPinned:false}"/>
+        <default-response url="."/><error-response url="."/>
+    </transition>
 
     <actions>
         <service-call name="ironstone.three.SpaceServices.get#Baskets" out-map="townWaits" optional="true" failure-field="townWaitsFailure"/>
         <service-call name="ironstone.three.StreetServices.get#StreetState" out-map="townStreet" optional="true" failure-field="townStreetFailure"/>
+        <service-call name="ironstone.three.TrackerServices.get#HudState" out-map="townHud" optional="true" failure-field="townHudFailure"
+                in-map="{anew:'Y', todaySources:ec.resource.script('component://mr-three/service/ironstone/three/Tracker.js').todaySources(sri)}"/>
         <script><![CDATA[
             townRows = ec.resource.script('component://mr-three/script/Directory.js')
-                .rows(sri, townWaits?.baskets, {text: townText, waiting: townWaiting === 'Y', street: townStreet})
+                .rows(sri, townWaits?.baskets, {text: townText, waiting: townWaiting === 'Y', street: townStreet, hud: townHud, walk: townWalk})
+            townUndo = ec.resource.script('component://mr-three/script/PageActs.js').undo()
             isOnPaper = sri.getRenderMode() === 'html-print'
             // a sheet with some of the houses says so
             townSought = [townText && ec.l10n.localize('Name') + ': ' + townText,
@@ -51,6 +73,29 @@ along with this software (see the LICENSE.md file). If not, see
                 <field name="findButton"><default-field title="Find"><submit/></default-field></field>
                 <field-layout><field-row-big><field-ref name="townText"/><field-ref name="townWaiting"/><field-ref name="findButton"/></field-row-big></field-layout>
             </form-single>
+        </widgets></section>
+        <section name="TownUndo" condition="townUndo &amp;&amp; !isOnPaper"><widgets>
+            <container style="row items-center q-gutter-sm q-mb-sm">
+                <label text="${townUndo.text}" type="span"/>
+                <link url="undoAct" text="Undo" link-type="hidden-form" btn-type="default" icon="sym_o_undo"/>
+            </container>
+        </widgets></section>
+        <!-- what is of the person's own, as it lies over the town; on paper there is only the town -->
+        <section name="TownOwn" condition="!isOnPaper"><widgets>
+            <label type="p" id="TownOwnFailed" text="What is due could not be read. Open the directory again to try." condition="townHudFailure || townRows.isDayFailed"/>
+            <container-row><section-iterate name="TownOwnParts" list="townRows.own" entry="townPart"><widgets>
+                <row-col xs="12" sm="6" md="4" style="q-mb-md">
+                    <container style="m-paper-heading"><label type="h6" text="${townPart.title}"/></container>
+                    <section-iterate name="TownOwnLines" list="townPart.lines" entry="townLine"><widgets>
+                        <container>
+                            <link url="//${townLine.path}" text="${townLine.text}" link-type="anchor" parameter-map="townLine.parameters" condition="townLine.path"/>
+                            <label text="${townLine.text}" type="span" condition="!townLine.path"/>
+                            <label text="${townLine.note}" type="span" style="text-caption m-muted q-ml-xs" condition="townLine.note"/>
+                            <link url="unpin" text="Take out" link-type="hidden-form" btn-type="default" style="q-ml-xs" parameter-map="townLine.record" condition="townLine.record"/>
+                        </container>
+                    </widgets></section-iterate>
+                </row-col>
+            </widgets></section-iterate></container-row>
         </widgets></section>
         <label type="p" id="TownWaitsFailed" text="What waits could not be read. Open the directory again to try." condition="townWaitsFailure"/>
         <!-- hemp: mr-three:outline/TownDirectory#exvvv -->
@@ -157,9 +202,31 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="//${townLine.path}" text="${townLine.text}" link-type="anchor" parameter-map="townLine.parameters" condition="townLine.path"/>
                     <label text="${townLine.text}" type="span" condition="!townLine.path"/>
                     <label text="${townLine.note}" type="span" style="text-caption m-muted q-ml-xs" condition="townLine.note"/>
+                    <link url="act" text="Take it" link-type="hidden-form" btn-type="default" style="q-ml-sm" parameter-map="townLine.act" condition="townLine.act &amp;&amp; !isOnPaper"/>
                 </container>
             </widgets></section-iterate>
         </widgets></section-iterate>
+        <section name="TownGuided" condition="!isOnPaper"><widgets>
+            <container style="m-paper-heading"><label type="h6" id="TownGuidedTitle" text="Guided walks"/></container>
+            <section-iterate name="TownGuidedWalks" list="townRows.guided" entry="townWalkRow"><widgets>
+                <container style="q-mb-xs">
+                    <label text="${townWalkRow.title}" type="span" style="text-weight-medium"/>
+                    <label text="${townWalkRow.about}" type="span" style="m-muted q-mx-xs"/>
+                    <link url="../Town" text="${townWalkRow.left ? townWalkRow.left : ec.l10n.localize('Walk it')}" link-type="anchor" style="q-mr-sm" parameter-map="{walk: townWalkRow.id}"
+                            condition="sri.getRenderMode() === 'qvt'"/>
+                    <link url="." text="Read it" link-type="anchor" parameter-map="{townWalk: townWalkRow.id}" condition="!townWalkRow.stops.length"/>
+                </container>
+                <section-iterate name="TownGuidedStops" list="townWalkRow.stops" entry="townStop"><widgets>
+                    <container style="q-pl-md q-mb-xs">
+                        <label text="${townStop.number}. ${townStop.title}" type="span" condition="!townStop.path"/>
+                        <link url="//${townStop.path}" text="${townStop.number}. ${townStop.title}" link-type="anchor" condition="townStop.path"/>
+                        <label text="${townStop.doorText}" type="span" style="text-caption m-muted q-ml-xs" condition="townStop.doorText"/>
+                        <label text="${townStop.say}" type="span" style="q-ml-xs"/>
+                        <link url="//${townStop.tryPath}" text="${townStop.tryText}" link-type="anchor" style="q-ml-xs" parameter-map="townStop.tryParameters" condition="townStop.tryPath"/>
+                    </container>
+                </widgets></section-iterate>
+            </widgets></section-iterate>
+        </widgets></section>
         <section name="TownOtherApps" condition="townRows.others.length"><widgets>
             <container style="m-paper-heading"><label type="h6" text="Other apps"/></container>
             <label type="p" text="${townRows.others.map(other =&gt; other.title).join(', ')}" condition="isOnPaper"/>

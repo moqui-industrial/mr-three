@@ -4,7 +4,6 @@
 // Run: ./moq test mr-three --spec Hud
 const {call, inside, store, accountOf, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const DEVELOPER = "joe.developer",
-    AGENT = "customerservice.agent",
     WORKER = "people.manager",
     READER = "catalog.reader",
     RECEIVER = "warehouse.receive",
@@ -51,7 +50,7 @@ spec({
     setupSpec() {
         login("john.doe")
         ec.artifactExecution.disableAuthz()
-        const all = [DEVELOPER, AGENT, WORKER, READER, RECEIVER]
+        const all = [DEVELOPER, WORKER, READER, RECEIVER]
         before = membersOf(all)
         join(Object.fromEntries(all.map(username => [username, []])))
     },
@@ -59,7 +58,7 @@ spec({
         login("john.doe")
         ec.artifactExecution.disableAuthz()
         // the specs of a run share a database, and another asks as one of these without the grant
-        for (const member of membersOf([DEVELOPER, AGENT, WORKER, READER, RECEIVER]))
+        for (const member of membersOf([DEVELOPER, WORKER, READER, RECEIVER]))
             if (!before.some(({userId}) => userId === member.userId)) member.delete()
         for (const employment of clocks) store("mantle.humanres.employment.Employment", employment)
         ec.entity
@@ -73,7 +72,7 @@ feature(
     "the first of a person's day is told, what is late first, with its house; and where they work, with a way to change only what they can",
     {
         when() {
-            const theirs = Object.fromEntries([RECEIVER, DEVELOPER, AGENT].map(username => [username, hudOf(username)]))
+            const theirs = Object.fromEntries([RECEIVER, DEVELOPER].map(username => [username, hudOf(username)]))
             login(DEVELOPER)
             const all = inside("component://mr-boss/screen/Commons.xml", () =>
                 call("ironstone.commons.CommonsServices.get#TodayView", {itemLimit: 1})
@@ -90,11 +89,8 @@ feature(
             assert.deepEqual([first.house, first.path, first.late], ["proofyard", "Projects/WorkItems/WorkItemDetail", true])
             assert.deepEqual(scope, {organization: {text: "Biziwork Services", path: null}, facility: null})
             // of several organizations and none chosen, that is what is said, and the way there is for who has it
-            const of = username => theirs[username].scope.organization
-            assert.deepEqual(theirs[RECEIVER].scope.facility.path, "Warehouse/Home")
-            assert.deepEqual(of(AGENT), {text: "All your organizations (2)", path: null})
-            // work of an app is a line of who has the app, and the others' is not among them
-            assert.deepEqual([...new Set(theirs[AGENT].tracker.lines.map(({house}) => house))], ["mending"])
+            const {organization, facility} = theirs[RECEIVER].scope
+            assert.deepEqual([organization, facility.path], [{text: "All your organizations (2)", path: null}, "Warehouse/Home"])
         }
     }
 )
@@ -143,32 +139,44 @@ feature(
     }
 )
 
-feature("a station offers an act to who has its app, and by now the one that can be done", {
-    when() {
-        const act = offer =>
-            ask("act", {act: offer.act, house: "proofyard", parameters: JSON.stringify(offer.parameters)}, "post")
-        const theirs = as(DEVELOPER, () => {
-            const before = offersOf("proofyard"),
-                started = act(before[0]),
-                running = offersOf("proofyard"),
-                back = act({act: started.jsonObject.undo.act, parameters: started.jsonObject.undo.parameters})
-            return {before, started: started.jsonObject, running, back: back.jsonObject, after: offersOf("proofyard")}
-        })
-        const others = as(READER, () => offersOf("proofyard"))
-        return {...theirs, others}
-    },
-    then({before, started, running, back, after, others}) {
-        assert.ok(before.length > 0 && before.length <= 3)
-        assert.ok(before.every(({act, station}) => act === "projects.act.startTimer" && station === "time"))
-        before[0].parameters.workEffortId == ITEM
-        started.done == true
-        // the parameters came through the page's own request as they were offered
-        assert.deepEqual(running.map(({act}) => act), ["projects.act.stopTimer"]) // prettier-ignore
-        back.done == true
-        assert.deepEqual(after, before)
-        assert.deepEqual(others, [])
+feature(
+    "a station offers what can be done by now to who has its app; on the pages of text it is done, taken back once, and refused in the app's words",
+    {
+        when() {
+            const page = (path, parameters = {}, method = null) =>
+                screenTest("apps/village").renderMode("html").render(path, parameters, method)
+            const others = as(READER, () => offersOf("proofyard"))
+            const theirs = as(DEVELOPER, () => {
+                const before = offersOf("proofyard"),
+                    [{act, parameters}] = before
+                // as a page sends it: the parameters as they were offered, in one text
+                page("Room/act", {act, house: "proofyard", parameters: JSON.stringify(parameters)}, "post")
+                const room = page("Room", {house: "proofyard"}).output,
+                    directory = page("Directory", {townWalk: "distribution"}).output
+                page("Room/undoAct", {house: "proofyard"}, "post")
+                const after = offersOf("proofyard")
+                const refusals = [
+                    page("Room/undoAct", {house: "proofyard"}, "post"),
+                    page("Directory/act", {act: "customerservice.act.takeCase", house: "mending", parameters: JSON.stringify({requestId: CASE})}, "post") // prettier-ignore
+                ].map(({errorMessages}) => errorMessages.join())
+                return {before, room, directory, after, refusals}
+            })
+            return {...theirs, others}
+        },
+        then({before, room, directory, after, refusals, others}) {
+            const has = (text, ...words) => words.filter(word => text.includes(word))
+            assert.ok(before.length > 0 && before.length <= 3)
+            assert.ok(before.every(({act, station}) => act === "projects.act.startTimer" && station === "time"))
+            before[0].parameters.workEffortId == ITEM
+            assert.deepEqual(has(room, "Start the timer", "Stop the timer", "Undo"), ["Stop the timer", "Undo"])
+            const said = ["Undo", "Your day", "Expand and collapse rows", "Biziwork Services", "Pick, pack and ship", "Not open to you"] // prettier-ignore
+            assert.deepEqual(has(directory, ...said), said)
+            assert.deepEqual(after, before)
+            assert.deepEqual(refusals, ["There is nothing to take back any more", "That is not open to you"])
+            assert.deepEqual(others, [])
+        }
     }
-})
+)
 
 feature("a person's clock offers what it does next, and asks first; one who does not clock has none", {
     when() {

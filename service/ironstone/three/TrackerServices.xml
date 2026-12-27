@@ -17,7 +17,7 @@ along with this software (see the LICENSE.md file). If not, see
 <services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
     <service verb="get" noun="HudState" authz-action="view" transaction="ignore">
         <description>The organization and the facility the user works in, the first three items of their Today, and the records in their
-            satchel. What is of an app that is not open to them is null, and so is one that failed; a record they may no longer see is
+            satchel. What is of an app that is not open to them is null; a record they may no longer see is
             not there, and nothing says so.</description>
         <in-parameters>
             <parameter name="counts"><description>The shell's own counts as the page has them: when they changed, Today is read anew.</description></parameter>
@@ -30,7 +30,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="scope" type="Map"><description>organization and facility, each a map of text and path (the page where another
                 is chosen, or null), or null for none to tell of.</description></parameter>
             <parameter name="tracker" type="Map"><description>lines, counts and asOf, as TrackerSources define#Source has them; each line has house,
-                the one of its app.</description></parameter>
+                the one of its app. isFailed where it could not be read.</description></parameter>
             <parameter name="satchel" type="List"><description>Maps of entity, id, title, kind, icon, path, parameters and house; null for a user
                 who can keep none.</description></parameter>
             <parameter name="refreshSeconds" type="Integer"/>

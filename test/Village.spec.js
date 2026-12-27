@@ -45,7 +45,19 @@ const ask = (path, parameters = {}, method = null) =>
     screenTest("apps/village").renderMode("tui").render(path, parameters, method)
 // how many of the village's screens and transitions are refused for the user's rights (a 403 in a request), and how many are not
 function answers() {
-    const all = ["Map", "Directory", "Settings", "Town", "Viewers", "Map/town", "Map/baskets", "Map/street", "Town/street", "Town/hud", "Town/walks"]
+    const all = [
+        "Map",
+        "Directory",
+        "Settings",
+        "Town",
+        "Viewers",
+        "Map/town",
+        "Map/baskets",
+        "Map/street",
+        "Town/street",
+        "Town/hud",
+        "Town/walks"
+    ]
         .concat(["SettingsSigns", "SettingsNormals", "SettingsNormals/scopeOptions"])
         .map(path => ask(path))
         .concat(["Room", "Town/room", "Town/state"].map(path => ask(path, {house: "counting"})))
@@ -415,7 +427,9 @@ feature(
                 save("saveStart", {})
                 const back = preference("SHELL_START_APP")
                 const before = town.choices()
-                errors.push(save("saveTown", {townHud: "minimal", townStill: "Y", townTurns: "Y", townDoor: "room", townSound: "Y"}))
+                errors.push(
+                    save("saveTown", {townHud: "minimal", townStill: "Y", townTurns: "Y", townDoor: "room", townSound: "Y"})
+                )
                 // the browser may write any text here; one that is no choice is as none
                 ec.user.setPreference("THREE_VIEW", "../Admin")
                 ec.user.setPreference("THREE_TOUR", "distribution ../Admin")
@@ -439,7 +453,17 @@ feature(
             assert.deepEqual(here, ["village", "compact", "trade"])
             back == ""
             assert.deepEqual(chosen, [
-                {view: "map", hud: "full", still: false, walk: false, turns: false, door: "app", sound: false, tour: "", paths: []},
+                {
+                    view: "map",
+                    hud: "full",
+                    still: false,
+                    walk: false,
+                    turns: false,
+                    door: "app",
+                    sound: false,
+                    tour: "",
+                    paths: []
+                },
                 {
                     view: "map",
                     hud: "minimal",

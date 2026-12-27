@@ -23,10 +23,22 @@ along with this software (see the LICENSE.md file). If not, see
     <parameter name="house"/>
     <parameter name="houseBay"/>
 
+    <!-- hemp: mr-three:outline/TownWalk#eacte -->
+    <transition name="act" method="post" begin-transaction="false">
+        <parameter name="act"/><parameter name="house"/><parameter name="parameters"/>
+        <actions><script>ec.resource.script('component://mr-three/script/PageActs.js').run({act, house, parameters})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+    <transition name="undoAct" method="post" begin-transaction="false">
+        <actions><script>ec.resource.script('component://mr-three/script/PageActs.js').takeBack()</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
     <actions>
         <script><![CDATA[
             houseRoom = ec.resource.script('component://mr-three/script/Room.js').view(sri, house)
             houseBay = houseRoom?.bays[houseBay] === 'open' ? houseBay : null
+            houseUndo = ec.resource.script('component://mr-three/script/PageActs.js').undo()
             isOnPaper = sri.getRenderMode() === 'html-print'
         ]]></script>
         <!-- anew: the page is opened again by who comes back from a list, where they may have done what waited -->
@@ -42,7 +54,7 @@ along with this software (see the LICENSE.md file). If not, see
             if (houseRoom) {
                 const readings = [houseState, houseBayState].flatMap((state) => Array.from(state?.readings || []))
                 houseScope = houseState?.scope || {}
-                houseZones = ec.resource.script('component://mr-three/script/Room.js').text(houseRoom, {readings, scope: houseScope})
+                houseZones = ec.resource.script('component://mr-three/script/Room.js').text(houseRoom, {readings, scope: houseScope, acts: houseState?.acts})
                     .map((zone) => ({...zone, isUnread: zone.isReadOnEntry && zone.id !== houseBay}))
                 const town = ec.resource.script('component://mr-three/script/Town.js')
                 houseTitle = town.nameOf(houseRoom, town.names())
@@ -58,6 +70,12 @@ along with this software (see the LICENSE.md file). If not, see
         <section name="RoomOpen" condition="houseRoom"><widgets>
             <!-- the room, its zones and their stations are headings below one another, for who goes from one to the next by them -->
             <container style="m-paper-title"><label type="h3" text="${houseTitle}" style="text-h5 q-mt-none q-mb-xs"/></container>
+            <section name="RoomUndo" condition="houseUndo &amp;&amp; !isOnPaper"><widgets>
+                    <container style="row items-center q-gutter-sm q-mb-sm">
+                        <label text="${houseUndo.text}" type="span"/>
+                        <link url="undoAct" text="Undo" link-type="hidden-form" btn-type="default" icon="sym_o_undo" parameter-map="{house}"/>
+                    </container>
+                </widgets></section>
             <section name="RoomWays" condition="!isOnPaper"><widgets>
                 <container style="row q-gutter-sm q-gutter-x-md">
                     <link url="//${houseRoom.path}" text="${ec.resource.expand('Open ${app}', '', {app: houseRoom.appTitle})}" link-type="anchor" condition="houseRoom.path"/>
@@ -98,6 +116,14 @@ along with this software (see the LICENSE.md file). If not, see
                                     <label text="${houseLineRow.text}" type="span" condition="!houseLineRow.path"/>
                                 </container>
                             </widgets></section-iterate>
+                        </widgets></section-iterate>
+                        <!-- what can be done here, as at the station's own card -->
+                        <section-iterate name="RoomActs" list="isOnPaper ? [] : houseStation.acts" entry="houseAct"><widgets>
+                            <container style="row items-center q-gutter-x-sm q-my-xs">
+                                <link url="act" text="${houseAct.title}" link-type="hidden-form" btn-type="default" confirmation="${houseAct.confirm || ''}"
+                                        parameter-map="{act: houseAct.act, house, parameters: houseAct.json}"/>
+                                <label text="${houseAct.note}" type="span" style="m-muted" condition="houseAct.note"/>
+                            </container>
                         </widgets></section-iterate>
                         <!-- on paper what cannot be followed is one line of names -->
                         <label text="${ec.l10n.localize('Books:')} ${houseStation.books.map(book => book.title).join(', ')}" type="p" condition="isOnPaper &amp;&amp; houseStation.books.length"/>

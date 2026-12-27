@@ -82,7 +82,7 @@ function state({counts, anew, todaySources}) {
         asked = []
     const answerOf = (name, parameters = {}) => {
         const answer = there.has(name) ? ask(name, {anew: anew === "Y" ? "Y" : null, ...parameters}) : null
-        if (!answer || answer.failed) return null
+        if (!answer || answer.failed) return answer
         asked.push(answer.refreshSeconds || 60)
         return answer
     }
@@ -95,7 +95,13 @@ function state({counts, anew, todaySources}) {
                 organization: organization(answerOf("accounting.hud.scope")?.scope),
                 facility: facility ? {text: facility.name || L("No facility is chosen"), path: facility.path} : null
             },
-            tracker: day && {lines: Array.from(day.lines || [], housed), counts: day.counts, asOf: day.asOf},
+            // one that could not be read is told as that, and one of an app that is not theirs is nothing
+            tracker: day && {
+                isFailed: !!day.failed,
+                lines: Array.from(day.lines || [], housed),
+                counts: day.counts || {},
+                asOf: day.asOf || null
+            },
             satchel: !there.has("commons.hud.records")
                 ? null
                 : records.length

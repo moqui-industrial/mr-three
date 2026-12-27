@@ -22,6 +22,7 @@ along with this software (see the LICENSE.md file). If not, see
     <link type="code" file="service/ironstone/three/Tracker.js"/>
     <link type="code" file="service/ironstone/three/TrackerSources.js"/>
     <link type="code" file="script/Walks.js"/>
+    <link type="code" file="script/PageActs.js"/>
     <section id="sway0" title="Way in">
         <element id="eopen" kind="link" label="Walk">
             <shows>on the map</shows>
@@ -122,6 +123,8 @@ along with this software (see the LICENSE.md file). If not, see
                 taken back. Where it is refused the line says why. Nothing is done by walking into something</response>
             <link type="designs" ref="story/GoToWork#amk3d" pin="1aae9e1a"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village.xml#act:post"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Room.xml#act:post"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Directory.xml#act:post"/>
         </element>
         <element id="escop" kind="link" label="Where you work">
             <shows>the organization, and for who works in a warehouse the facility, that everything here is counted in; or that none is chosen</shows>
@@ -146,6 +149,7 @@ along with this software (see the LICENSE.md file). If not, see
             <response>the record's page opens</response>
             <link type="designs" ref="story/GoToWork#as5tc" pin="3bb191ab"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#pin:post"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Directory.xml#unpin:post"/>
         </element>
         <element id="eguid" kind="button" label="Guided walks">
             <shows>the walks there are, and where one was left; on a walk the stop: its number, what is done there, what waits there with

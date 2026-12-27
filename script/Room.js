@@ -253,8 +253,8 @@ const rowsOf = ({rows}) =>
 
 /** The room as the page of screen/village/Room.xml has it: by zone, its stations in walking order, each with its sentences and their ways,
  *  its books and its blank slips. room is view()'s answer; readings are those that were read, with `scope`, for which what has to be
- *  chosen first is said once, above them all. */
-function text(room, {readings, scope} = {}) {
+ *  chosen first is said once, above them all; acts are what can be done at its stations by now. */
+function text(room, {readings, scope, acts} = {}) {
     const byKey = new Map(Array.from(readings || []).map(reading => [reading.key, reading])),
         isSaidAbove = ({state, note}) => state === "missing" && !!scope?.path && note === scope.text
     const lineOf = reading => ({
@@ -265,12 +265,21 @@ function text(room, {readings, scope} = {}) {
         openPath: reading.path,
         rows: rowsOf(reading)
     })
-    const station = ({title, books, slips, readings: keys, card}) => {
+    const station = ({id, title, books, slips, readings: keys, card}) => {
         const read = keys.map(key => byKey.get(key)).filter(Boolean)
         return {
             title,
             text: card?.text || "",
             lines: read.filter(reading => !isSaidAbove(reading)).map(lineOf),
+            acts: Array.from(acts || [])
+                .filter(offer => offer.station === id)
+                .map(({act, parameters, title: name, note, confirm}) => ({
+                    act,
+                    title: name,
+                    note: note || "",
+                    confirm,
+                    json: JSON.stringify(parameters)
+                })),
             books,
             slips,
             links: card?.links || []
@@ -298,6 +307,7 @@ function text(room, {readings, scope} = {}) {
                 title: name,
                 text: said,
                 lines: [],
+                acts: [],
                 books: links.filter(({path}) => path).map(({label, path}) => ({title: label, path})),
                 slips: [],
                 links: links.filter(({url}) => url)
