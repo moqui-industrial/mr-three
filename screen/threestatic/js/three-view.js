@@ -269,6 +269,7 @@
                         view = this.shown
                         return module.open(this.$refs.canvas, this.preset, view, this.state, {
                             onSelect: id => this.select(id, true),
+                            onOpen: this.panel.open ? (id, event) => this.ask("open", null, this.api, id, event) : null,
                             onFail: err => this.failed(err)
                         })
                     })

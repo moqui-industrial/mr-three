@@ -41,7 +41,7 @@ along with this software (see the LICENSE.md file). If not, see
         <element id="ef5vj" kind="field" label="Find a location">
             <interaction>type an id, a part of one or of a description, and choose</interaction>
             <response>the location is lit in its aisle, its place, stock and capacity are written and read out, with links to its stock
-                and to its form</response>
+                and to its form; Enter once more opens the first of these</response>
             <link type="designs" ref="story/JudgeSizes#aw3zd"/>
         </element>
         <element id="ec8pg" kind="button" label="Stock, Holds, Open work">
@@ -53,6 +53,9 @@ along with this software (see the LICENSE.md file). If not, see
         <element id="ea3xs" kind="label" label="The aisles from above and one from the front">
             <shows>the sections of every aisle, and the levels and positions of the one that is chosen, the fullest at first; each location
                 is a button</shows>
+            <interaction>click a location, or press Enter on it; or click it twice at once, or press Enter on the one that is
+                chosen</interaction>
+            <response>the first chooses it, as finding it does; the second opens its stock, by the same link and in 3D as well</response>
             <link type="designs" ref="story/JudgeSizes#aw3zd"/>
             <link type="designs" ref="story/JudgeSizes#ao6e6"/>
         </element>

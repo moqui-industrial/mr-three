@@ -85,6 +85,9 @@ with a `screen-extend` (a screen of its own does the same in its `actions` and `
 - An aisle's share is of the locations with a capacity whose stock can be measured in its unit, and the table says how many those are
   when they are not all. Capacities in one unit are added up; with several units each unit's share counts by its number of
   locations.
+- One click on a location chooses it: its facts are written, with the links *Stock here* and *Edit*, and another click gives it up. A double
+  click, or Enter on the one that is chosen, in the picture and in *Find a location*, does what the first of these links does, so it goes
+  where that goes and to nobody else: to its stock, or to its form where there is no such link. With Ctrl or Cmd it opens in a tab of its own.
 - In a terminal, in plain HTML and on paper there is no location to choose, so a second list has those with stock on hold, open picks or an
   open count: where each is, and its facts in the browser's words. It has at most 30, then says how many more there are, and is left out
   where there is none.
@@ -182,6 +185,9 @@ two modules, and the list of presets at the top of `three-view.js` has a line fo
   there is none. It has no three.js. The comment at the top of `js/panels/box.mjs` is the interface.
 - `js/views/<preset>.mjs` draws the picture. The comment at the top of `js/views/box.mjs` is the interface, and `js/views/common.mjs`
   has the light, the shadows, the dimension lines and the names that pictures share.
+
+A preset whose things have a page of their own exports `open` from its panel: a double click on one in the picture, and Enter once it is
+chosen, call it.
 
 What is chosen, a color, a step or a mode is the component's state: it changes without a request, and the camera stays. The things a
 viewer lists only in the component stand as text before the preset's module has come, and when it does not.

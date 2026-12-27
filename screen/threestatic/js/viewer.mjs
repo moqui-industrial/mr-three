@@ -17,6 +17,7 @@
 // preset's (js/views/<preset>.mjs; js/views/box.mjs says what one must have).
 import {THREE} from "./kit.mjs"
 import {paletteRoles, paletteTexture} from "./material.mjs"
+import {firstOf} from "./pure/clicks.mjs"
 import * as orbit from "./pure/orbit.mjs"
 
 const MOVE = 240 // milliseconds of a camera's move
@@ -95,16 +96,17 @@ function sharedRenderer() {
 /**
  * Draws a preset's view in a canvas: {turn, tilt, zoom, whole, select, set, show, close}. The preset is one of three-view.js's, and
  * the view as its panel checked it; state is the preset's own (a color, a step). onSelect(id) is called when the viewer chooses
- * a thing in the picture, with "" for none, and changes nothing by itself; onFail(err) when it can draw no more.
+ * a thing in the picture, with "" for none, and changes nothing by itself; onOpen(id, event), where there is one, by a double click on a
+ * thing and by Enter with one chosen; onFail(err) when it can draw no more.
  */
-export async function open(canvas, preset, view, state, {onSelect, onFail}) {
+export async function open(canvas, preset, view, state, hears) {
     const [{Preset}, renderer] = await Promise.all([import("./views/" + preset + ".mjs"), sharedRenderer()])
-    return new Picture(canvas, view, state, Preset, renderer, onSelect, onFail)
+    return new Picture(canvas, view, state, Preset, renderer, hears)
 }
 
 class Picture {
-    constructor(canvas, view, state, Preset, renderer, onSelect, onFail) {
-        Object.assign(this, {canvas, Preset, renderer, onSelect, onFail})
+    constructor(canvas, view, state, Preset, renderer, {onSelect, onOpen, onFail}) {
+        Object.assign(this, {canvas, Preset, renderer, onSelect, onOpen, onFail})
         this.context = canvas.getContext("2d")
         this.camera = new THREE.PerspectiveCamera()
         this.frame = null
@@ -363,10 +365,17 @@ class Picture {
         if (!at) return
         this.pointers.delete(event.pointerId)
         if (event.type !== "pointerup" || this.dragged > DRAGGED) return
-        const id = this.thingAt(at)
-        if (id) this.onSelect(id === this.preset.selected ? "" : id)
+        const id = this.thingAt(at),
+            first = this.onOpen && firstOf(id, event)
+        if (first) this.onOpen(first, event)
+        else if (id) this.onSelect(id === this.preset.selected ? "" : id)
     }
     key(event) {
+        if (event.key === "Enter" && this.onOpen && this.preset.selected) {
+            event.preventDefault()
+            if (!event.repeat) this.onOpen(this.preset.selected, event)
+            return
+        }
         if (event.ctrlKey || event.metaKey || event.altKey) return
         const does = {
             ArrowLeft: () => this.turn(1, "key"),

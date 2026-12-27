@@ -20,6 +20,8 @@
 //                            was there under the view before it, {} at first
 //     pictured(view, state)  whether the 3D picture is to be drawn. Always, without it. three.js comes with the first that is
 //     said(view, id)         what is read out for a thing that is chosen, or null when no such thing can be
+//     open(api, id, event)   goes to a thing's own page: what a double click on it in the picture does, and Enter once it is chosen.
+//                            Without it neither does anything
 //     controls(h, api)       its controls, in a line over the picture and with it on a full screen
 //     flat(h, api)           what stands in the picture's place when there is none (pictured says no, or it failed), such as an SVG
 //     panel(h, api)          the text under the picture

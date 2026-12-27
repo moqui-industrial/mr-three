@@ -1,9 +1,9 @@
 // The racks viewer in the live client: a Warehouse administrator opens the Locations tab of the demo warehouse and reads which
-// aisle is full before any picture, finds a location by typing, reads what is there and follows its two links; colors the bins by
-// holds, turns to the 3D picture, which comes with three.js only then, and finds that choice again on the next visit; and someone
-// who may only read Warehouse has it on a phone in dark mode, with no picks, no counts and no form to edit. What is reckoned and
-// drawn is RackViewer's, and what the service makes of the records is RackView's. With --param shots=true it saves
-// a picture of each step.
+// aisle is full before any picture, finds a location by typing, reads what is there and follows its two links, and goes to its stock
+// by Enter and by a double click; colors the bins by holds, turns to the 3D picture, which comes with three.js only then, and finds
+// that choice again on the next visit; and someone who may only read Warehouse has it on a phone in dark mode, with no picks, no
+// counts and no form to edit. What is reckoned and drawn is RackViewer's, and what the service makes of the records is RackView's.
+// With --param shots=true it saves a picture of each step.
 // hemp: mr-three:scenario/FindFullAisle
 const LOCATIONS = "/qapps/Warehouse/Locations/FacilityDetail/Locations?facilityId=ZIRET_WH"
 // the one the demo data has on hold after a leak, in the aisle that is nearly full
@@ -71,10 +71,12 @@ feature("the text says which aisle is full, and the 2D picture needs no three.js
         shot(page, "locations")
         viewer(page).evaluate(node => node.scrollIntoView({block: "start"}))
         shot(page, "racks")
-        return {status, said: page.locator("#RackSummary").text(), engine: engine(page)}
+        return {status, said: page.locator("#RackSummary").text(), engine: engine(page), text: page.text()}
     },
-    then({status, said, engine}) {
+    then({status, said, engine, text}) {
         status == 200
+        // the list for the outputs with no picture is not here
+        !text.includes("Locations on hold or with open work")
         said.startsWith("Full: Area 01 · Aisle 03 (")
         assert.deepEqual(engine, [])
         page.locator(".m-rack-front").text().startsWith("Area 01 · Aisle 03 from the front")
@@ -111,6 +113,37 @@ feature("a location is found by typing, its facts are written, and its links lea
         pressed == "true"
         form.includes(LEAKED)
         address.includes("locationSeqId=" + LEAKED)
+    }
+})
+
+feature("Enter on the location that was found, and a double click on one in the picture, open its stock", {
+    when() {
+        const opened = () => {
+            page.waitFor(() => location.pathname.endsWith("/Inventory/Assets") && /[?&]locationSeqId=/.test(location.search))
+            return new RegExp("[?&]locationSeqId=([^&]*)").exec(page.url())[1]
+        }
+        page.goto(LOCATIONS)
+        stands(page)
+        find(page, LEAKED)
+        page.keyboard.press("Enter")
+        const byKey = opened()
+        page.goto(LOCATIONS)
+        stands(page)
+        // both clicks at once, as a finger or a mouse gives them
+        const meant = page.evaluate(() => {
+            const [, bin] = document.querySelectorAll(".m-rack-bin"),
+                {left, top} = bin.getBoundingClientRect()
+            for (const detail of [1, 2])
+                bin.dispatchEvent(
+                    new MouseEvent("click", {bubbles: true, cancelable: true, detail, clientX: left + 5, clientY: top + 5})
+                )
+            return bin.dataset.bin
+        })
+        return {byKey, byClicks: opened(), meant}
+    },
+    then({byKey, byClicks, meant}) {
+        byKey == LEAKED
+        byClicks == meant
     }
 })
 

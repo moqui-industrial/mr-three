@@ -16,6 +16,7 @@
 // the aisles from above and one of them from the front, each bin a button. It needs no three.js, and stands in for the 3D one
 // where that cannot be drawn. The table by aisle over it is the page's own (template/RackWidgets.xml).
 import {L, countOf, isNumber, textOf} from "./given.mjs"
+import {firstOf} from "../pure/clicks.mjs"
 import {
     PAINTS,
     SHOWS,
@@ -262,6 +263,33 @@ function choose(api, id) {
     api.say(place ? said(view, id) : L("All are shown"))
 }
 
+/** Go to a location, which is chosen then: what the first of its links does, to its stock or else to its form, with the keys that are held. */
+export function open(api, id, event) {
+    const viewer = event.target.closest(".m-three-view"),
+        {ctrlKey, metaKey} = event
+    if (id !== api.state.selected) choose(api, id)
+    // the links are there once it is chosen
+    Vue.nextTick(() => {
+        const link = viewer && viewer.querySelector(".m-rack-facts [href]")
+        if (link) link.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true, ctrlKey, metaKey}))
+    })
+}
+/** A click on a location: it is chosen, or no more where it was; the second one of a double click opens it. */
+function press(api, id, event) {
+    // a key that presses the button is no click
+    const first = event.detail ? firstOf(id, event) : ""
+    if (first) open(api, first, event)
+    else choose(api, id === api.state.selected ? "" : id)
+}
+/** Enter on the location that is chosen opens it; on another one it is a click, which chooses it. Held down it does only the first. */
+function enter(api, id, event) {
+    if (event.key !== "Enter" || !id || id !== api.state.selected) return
+    event.preventDefault()
+    // the field tells of a key a second time as it comes up from its input
+    event.stopPropagation()
+    if (!event.repeat) open(api, id, event)
+}
+
 function search(h, api) {
     const {view, state} = api
     const chosen = view.racks.places.get(state.selected)
@@ -283,6 +311,12 @@ function search(h, api) {
             hideDropdownIcon: true,
             inputDebounce: 100,
             behavior: "menu",
+            // while the list is open Enter takes one from it, and what is typed since is not the one that is chosen
+            onKeydown: event => {
+                const {target} = event
+                if (target.getAttribute("aria-expanded") !== "true" && target.value === state.selected)
+                    enter(api, state.selected, event)
+            },
             onFilter: (text, update) =>
                 update(
                     () => api.set({found: findBins(api.view.racks, text).map(optionOf(api.view))}),
@@ -308,9 +342,17 @@ function search(h, api) {
     )
 }
 
+const HINTS = {
+    stock: "Find a location, or choose one in the picture. A double click on it, or Enter once it is chosen, opens its stock.",
+    edit: "Find a location, or choose one in the picture. A double click on it, or Enter once it is chosen, opens its form.",
+    none: "Find a location, or choose one in the picture."
+}
 function facts(h, {view, state, link}) {
     const place = view.racks.places.get(state.selected)
-    if (!place) return h("div", {class: "m-rack-facts m-rack-none"}, L("Find a location, or choose one in the picture."))
+    if (!place) {
+        const leads = ["stock", "edit"].find(name => view.links[name]) || "none"
+        return h("div", {class: "m-rack-facts m-rack-none"}, L(HINTS[leads]))
+    }
     const {bin} = place
     // the page's list of locations finds an id also within another, and then its first row may be that one
     const text = bin.id.toLowerCase()
@@ -378,7 +420,10 @@ function plan(h, api) {
                 title: aisle.label + ": " + aisle.facts,
                 "aria-label": aisle.label + ": " + aisle.facts,
                 "aria-pressed": aisle.at === state.aisle ? "true" : "false",
-                onClick: () => {
+                onClick: event => {
+                    // on a narrow page the facts of the one just chosen push the picture down, and this under the second click
+                    const first = event.detail ? firstOf("", event) : ""
+                    if (first) return open(api, first, event)
                     if (chosen && chosen.aisle !== aisle.at) choose(api, "")
                     api.set({aisle: aisle.at, at: ""})
                 }
@@ -456,9 +501,9 @@ function front(h, api) {
             "aria-label": said(view, bin.id),
             "aria-pressed": picked ? "true" : "false",
             tabindex: bin.id === first ? 0 : -1,
-            onClick: () => choose(api, picked ? "" : bin.id),
+            onClick: event => press(api, bin.id, event),
             onFocus: () => state.at !== bin.id && api.set({at: bin.id}),
-            onKeydown: go,
+            onKeydown: event => (event.key === "Enter" ? enter(api, bin.id, event) : go(event)),
             // one that was found may be far along a long aisle
             onVnodeMounted: ({el}) => picked && el.scrollIntoView({block: "nearest", inline: "center"}),
             onVnodeUpdated: ({el, props}, before) =>
@@ -537,7 +582,8 @@ function floor(h, api) {
                         class: "m-rack-place",
                         title: said(view, bin.id),
                         "aria-pressed": picked ? "true" : "false",
-                        onClick: () => choose(api, picked ? "" : bin.id)
+                        onClick: event => press(api, bin.id, event),
+                        onKeydown: event => enter(api, bin.id, event)
                     },
                     [
                         h("span", {class: "m-rack-mark"}, [svg(h, cell, drawn(h, mark))]),

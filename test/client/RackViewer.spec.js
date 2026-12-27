@@ -48,6 +48,11 @@ spec({
                     window.viewer = viewer
                     return viewer
                 }
+                // the links of a location that were followed, with the key that opens a tab of its own
+                window.followed = []
+                document.addEventListener("click", ({target, ctrlKey}) => {
+                    if (target.matches("m-link")) followed.push(target.getAttribute("href") + (ctrlKey ? " in a tab" : ""))
+                })
                 window.racks = await import(at + "js/pure/racks.mjs")
                 window.panel = await import(at + "js/panels/racks.mjs")
             },
@@ -221,14 +226,15 @@ feature("an address puts a location in its rack, its state is a mark that needs 
     }
 })
 
-feature("the 2D picture opens the fullest aisle, chooses a bin with its facts and links, and loads nothing that draws in 3D", {
+feature("the 2D picture opens the fullest aisle, chooses a bin with its facts and opens it, and loads nothing that draws in 3D", {
     when() {
         return inPage(
             async ({view}) => {
-                const {$el: el} = await mount(
+                const viewer = await mount(
                     {...view, locations: [...view.locations, null, ["2-1-2"], {}]},
                     {mode: "2d", show: "stock"}
                 )
+                const {$el: el} = viewer
                 const buttons = () => [...el.querySelectorAll(".m-rack-bin")]
                 const opened = buttons().map(({dataset}) => dataset.bin)
                 const focusable = buttons().filter(({tabIndex}) => tabIndex === 0).length
@@ -254,6 +260,42 @@ feature("the 2D picture opens the fullest aisle, chooses a bin with its facts an
                     await Vue.nextTick()
                     docks.push(facts())
                 }
+                // a click chooses, and a second one at once opens what the first was on, whatever lies there by then; so does Enter once it is
+                // chosen, on its button and in the field, but not a key that is held down
+                const [a, b, empty] = buttons()
+                const click = (on, detail, clientX) =>
+                    on.dispatchEvent(new MouseEvent("click", {bubbles: true, detail, clientX, clientY: 9}))
+                const enter = (on, more) => {
+                    const event = new KeyboardEvent("keydown", {
+                        key: "Enter",
+                        keyCode: 13,
+                        bubbles: true,
+                        cancelable: true,
+                        ...more
+                    })
+                    on.dispatchEvent(event)
+                    return event.defaultPrevented
+                }
+                const ways = []
+                const after = async (...given) => {
+                    await Vue.nextTick()
+                    await Vue.nextTick()
+                    ways.push([viewer.selected, followed.splice(0).join(), ...given].join(" "))
+                }
+                click(a, 1, 10)
+                await after()
+                click(b, 2, 12)
+                await after()
+                click(b, 1, 100)
+                click(el.querySelector(".m-rack-aisle"), 2, 102)
+                await after()
+                click(a, 1, 200)
+                await after()
+                click(a, 1, 300)
+                await after(enter(empty))
+                click(empty, 1, 10)
+                await after(enter(empty), enter(empty, {repeat: true}))
+                await after(enter(el.querySelector(".m-rack-find input"), {ctrlKey: true}))
                 el.querySelector(".m-rack-aisle").click()
                 await Vue.nextTick()
                 const other = {bins: buttons().length, none: !!el.querySelector(".m-rack-none")}
@@ -264,6 +306,7 @@ feature("the 2D picture opens the fullest aisle, chooses a bin with its facts an
                     moved,
                     chosen,
                     docks,
+                    ways,
                     other,
                     images: el.querySelectorAll("img").length,
                     engine: loaded.filter(name => /viewer\.mjs|threestatic\/libs/.test(name)).length,
@@ -275,7 +318,7 @@ feature("the 2D picture opens the fullest aisle, chooses a bin with its facts an
             {view: SMALL}
         )
     },
-    then({opened, focusable, moved, chosen, docks, other, images, engine, shows, warned}) {
+    then({opened, focusable, moved, chosen, docks, ways, other, images, engine, shows, warned}) {
         assert.deepEqual(opened, ["2-1-1a", "2-1-1b", "2-1-2"])
         focusable == 1
         moved == "2-1-1b"
@@ -294,6 +337,15 @@ feature("the 2D picture opens the fullest aisle, chooses a bin with its facts an
         // the page's list finds this id in the next one too, whose form may be the first there; a closed place has none
         assert.deepEqual(docks[0].links, ["/stock?at=DOCK%201", "/list?text=DOCK%201"])
         assert.deepEqual(docks[1].facts, ["DOCK 10", "On the floor", "Pick", "Closed", "Stock here"])
+        assert.deepEqual(ways, [
+            "2-1-1a ",
+            "2-1-1a /stock?at=2-1-1a",
+            "2-1-1b /stock?at=2-1-1b",
+            "2-1-1a ",
+            "  false",
+            "2-1-2 /stock?at=2-1-2 true true",
+            "2-1-2 /stock?at=2-1-2 in a tab true"
+        ])
         assert.deepEqual(other, {bins: 3, none: true})
         images == 0
         engine == 0
@@ -326,6 +378,25 @@ feature("many locations are at most six draw calls, a color moves no camera, and
                 const from = [middle[0], middle[1], middle[2] + 30]
                 const hit = preset.hit({from, way: [0, 0, -1]})
                 const flat = racks.builtOf(preset.stood, preset.chosen)
+                // two clicks where a bin is, of which the second comes once the camera has gone nearer
+                viewer.select("")
+                picture.at = picture.goal
+                const canvas = viewer.$refs.canvas
+                const {left, top, width, height} = canvas.getBoundingClientRect()
+                const [clientX, clientY] = [left + width / 2, top + height / 2]
+                const meant = picture.thingAt({x: width / 2, y: height / 2})
+                const click = () => {
+                    for (const type of ["pointerdown", "pointerup"])
+                        canvas.dispatchEvent(
+                            new PointerEvent(type, {pointerId: 1, pointerType: "mouse", button: 0, clientX, clientY})
+                        )
+                }
+                click()
+                const once = viewer.selected === meant && !!meant && !followed.length
+                picture.at = picture.goal
+                click()
+                await Vue.nextTick()
+                await Vue.nextTick()
                 return {
                     phase: viewer.phase,
                     calls,
@@ -334,13 +405,15 @@ feature("many locations are at most six draw calls, a color moves no camera, and
                     // of the nine aisles before it an outline each, and nothing that stands
                     outlines: flat.filter(({paint}) => paint === "pad").length,
                     standing: Math.max(...flat.filter(block => block.min[2] >= max[2]).map(block => block.max[1])),
+                    once,
+                    twice: followed.splice(0).join() === "/stock?at=" + meant && viewer.selected === meant,
                     warned
                 }
             },
             {view: BIG}
         )
     },
-    then({phase, calls, still, hit, outlines, standing, warned}) {
+    then({phase, calls, still, hit, outlines, standing, once, twice, warned}) {
         phase == "drawn"
         // the person would be one more
         Object.values(calls).every(count => count > 1 && count <= 5)
@@ -348,6 +421,7 @@ feature("many locations are at most six draw calls, a color moves no camera, and
         hit == "B40"
         outlines == 9
         standing < 0.1
+        assert.deepEqual([once, twice], [true, true])
         assert.deepEqual(warned, [])
     }
 })
