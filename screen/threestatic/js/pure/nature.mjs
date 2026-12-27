@@ -476,12 +476,13 @@ export function buildLantern(spec = {}) {
 }
 
 /**
- * A handcart, its handles toward +z, standing on its two wheels and a prop. spec: load ("crates", "sacks" or null),
+ * A handcart, its handles toward +z, standing on its two wheels and a prop. spec: load ("crates", "sacks", "flowers" or null),
  * seed. Returns the arrays with `wheels`, the middles of the two wheels, and their radius.
  */
 export function buildCart(spec = {}) {
     const load = spec.load === undefined ? "crates" : spec.load
-    if (![null, "crates", "sacks"].includes(load)) throw new Error(`nature.load: ${load} is not one of crates, sacks`)
+    if (![null, "crates", "sacks", "flowers"].includes(load))
+        throw new Error(`nature.load: ${load} is not one of crates, sacks, flowers`)
     const random = randomOf(spec.seed ?? 1)
     const mesh = new Mesh()
     const [radius, bed] = [0.4, 0.55]
@@ -518,6 +519,15 @@ export function buildCart(spec = {}) {
                 mesh.box(0, h * 0.4, 0, w + 0.02, 0.05, d + 0.02, "bark", {skip: "bottom"})
             })
         }
+    } else if (load === "flowers") {
+        mesh.box(0, bed + 0.05, -0.1, 0.84, 0.14, 1.26, ["bark", 3], {skip: "bottom"})
+        for (let row = 0; row < 4; row++)
+            for (const side of [-1, 1])
+                mesh.at(side * 0.2 + random.around(0, 0.05), bed + 0.16, -0.56 + row * 0.31, random.between(0, 3), () => {
+                    mesh.lathe([[0.1, 0], [0.24, 0.14], [0.13, 0.32]], 5, ["leaf", 4 + random.around(0, 1)]) // prettier-ignore
+                    const bloom = [random.pick(["clothRed", "paper", "ochre"]), 5.6]
+                    for (const [x, z] of [[-0.11, 0.05], [0.1, 0.09], [0.02, -0.12]]) mesh.box(x, 0.25, z, 0.1, 0.1, 0.1, bloom, {skip: "bottom"}) // prettier-ignore
+                })
     } else if (load === "sacks") {
         for (const [x, y, z] of [
             [-0.19, 0, -0.38],

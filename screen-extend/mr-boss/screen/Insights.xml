@@ -1,0 +1,7 @@
+<!-- What the village reads of Insights, as Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="insights.street.signs" service="ironstone.three.StreetSources.get#InsightsSigns" screen="Insights/Dashboards" sequence="40"/>
+        <world-source name="insights.street.panels" service="ironstone.three.StreetSources.get#InsightsPanels" screen="Insights/Dashboards" sequence="50"/>
+    </shell-providers>
+</screen-extend>

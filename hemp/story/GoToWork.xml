@@ -48,6 +48,18 @@ along with this software (see the LICENSE.md file). If not, see
         <condition>If they want to know how the work of a house stands</condition>
         <action>goes in, and sees from what stands there what waits, what is late and what is done</action>
     </activity>
+    <activity id="ast7w" actors="framework:User" phase="P6">
+        <condition>If they want to know what is held up between one house and the next</condition>
+        <action>sees in the street what stands at each handover, and takes up what was counted there</action>
+    </activity>
+    <activity id="ajb4n" actors="framework:User" phase="P6">
+        <condition>If they have room for more work</condition>
+        <action>finds on the square what in their own queues nobody has yet</action>
+    </activity>
+    <activity id="adn5s" actors="framework:User" phase="P6">
+        <action>sees from the town what day it is and what holds for everybody: a holiday, an event, a number that is shown to all who may
+            read it</action>
+    </activity>
     <activity id="azqy2" actors="framework:User" phase="P6">
         <condition>If they are new</condition>
         <action>follows an order from house to house, and learns who does what</action>

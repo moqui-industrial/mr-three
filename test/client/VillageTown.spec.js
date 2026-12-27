@@ -76,6 +76,17 @@ feature("the whole town stands within the calls and triangles of a view, and fol
             scene.add(stage.group)
             stage.setDark(false)
             await stage.stages.full
+            const bare = see(0, 42, 12, START.yaw)
+            // all that can stand in the street does, as much as there can be: on every view, and before every landmark
+            const heaps = {state: "ok", value: 99, late: 30},
+                all = {
+                    handoffs: town.objects.filter(({kind}) => kind === "handcart").map(({id}) => ({cart: id, ...heaps})),
+                    jobs: {slips: Array(8).fill({late: true}), more: 5},
+                    day: {holiday: {title: "Fair"}, events: []},
+                    terrace: {organization: {name: "Mill"}, month: heaps, checks: heaps},
+                    signs: town.objects.filter(({kind}) => kind === "sign").map(({id}) => ({place: id, value: -88888.8}))
+                }
+            stage.setStreet(all)
             const views = {gate: see(0, 42, 12, START.yaw)}
             // what is seen of the bird and the table over the caps of the gate's towers can be clicked, and nobody walks through a tower
             const towers = stage.houses.find(({id}) => id === "gatehouse").blocks
@@ -190,8 +201,11 @@ feature("the whole town stands within the calls and triangles of a view, and fol
             stage.setBaskets({counting: {state: "failed", parcels: []}})
             const waits = [!!stage.baskets]
             stage.setBaskets({bargain: parcels(0)})
-            stage.setSling(7)
             waits.push(!stage.baskets, !!stage.built.get("barn").moving.get("sling").load)
+            // nothing of the street stays of what is no longer there
+            stage.setStreet({handoffs: [{cart: "cart-landing", state: "zero", value: 0}]})
+            waits.push(!stage.standing, !stage.built.get("barn").moving.get("sling").load)
+            stage.setStreet(all)
 
             // the view that takes the most: over the town from the river in the evening, with something at every door
             stage.setBaskets(Object.fromEntries(town.houses.map(({id}) => [id, {parcels: [9, 9, 9].map(value => ({state: "ok", value}))}]))) // prettier-ignore
@@ -219,6 +233,7 @@ feature("the whole town stands within the calls and triangles of a view, and fol
             const evening = [stage.pools.visible, world.material.emissiveIntensity > 0]
             const tufts = ["high", "medium"].map(level => (stage.setLevel(level), stage.tufts.visible))
             stage.setLevel("low")
+            stage.setStreet(null)
             const low = see(0, 42, 12).triangles
             scene.remove(stage.group)
             stage.dispose()
@@ -238,7 +253,7 @@ feature("the whole town stands within the calls and triangles of a view, and fol
                 paving: [paving.points.size > 5000, paving.twice],
                 // the ground of a square is all of its area, a little larger, and nothing beside it
                 squares: paving.squares / town.squares.reduce((sum, {area}) => sum + Math.abs(area.reduce((all, [x, z], at) => { const [nx, nz] = area[(at + 1) % area.length]; return all + x * nz - nx * z }, 0)) / 2, 0), // prettier-ignore
-                lower: low / views.gate.triangles,
+                lower: low / bare.triangles,
                 left: renderer.info.memory.geometries
             }
         })
@@ -271,7 +286,7 @@ feature("the whole town stands within the calls and triangles of a view, and fol
         assert.deepEqual(moves, [true, true, true, true])
         assert.deepEqual(holds, [false, false, true])
         assert.deepEqual(faded, [true, true, true, true])
-        assert.deepEqual(waits, [true, true, true])
+        assert.deepEqual(waits, [true, true, true, true, true])
         assert.deepEqual(doors, {kept: true, closed: [1, true, false], garden: [true, 0, false]})
         assert.deepEqual(gate, {towers: 4, inTheWay: 0, hidden: []})
         const [clock, coin, wheel, onPhone, isClear] = landmarks

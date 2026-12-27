@@ -45,13 +45,20 @@ const ask = (path, parameters = {}, method = null) =>
     screenTest("apps/village").renderMode("tui").render(path, parameters, method)
 // how many of the village's screens and transitions are refused for the user's rights (a 403 in a request), and how many are not
 function answers() {
-    const all = ["Map", "Directory", "Settings", "Town", "Viewers", "Map/town", "Map/baskets", "Town/readings"]
+    const all = ["Map", "Directory", "Settings", "Town", "Viewers", "Map/town", "Map/baskets", "Map/street", "Town/street"]
+        .concat(["SettingsSigns", "SettingsNormals"])
         .map(path => ask(path))
         .concat(["Room", "Town/room", "Town/state"].map(path => ask(path, {house: "counting"})))
         .concat(
             ask("Settings/saveNames", {townNames: "app"}, "post"),
             ask("Settings/saveTown", {townHud: "off"}, "post"),
-            ask("Settings/saveStart", {startHere: "Y"}, "post")
+            ask("Settings/saveStart", {startHere: "Y"}, "post"),
+            ...[
+                "SettingsSigns/storeSign",
+                "SettingsSigns/endSign",
+                "SettingsNormals/storeNormal",
+                "SettingsNormals/deleteNormal"
+            ].map(path => ask(path, {}, "post"))
         )
     const refused = all.filter(({errorMessages}) => /is not authorized for/.test(errorMessages.join()))
     return {refused: refused.length, others: all.length - refused.length}
@@ -66,10 +73,10 @@ function served() {
     const artifacts = ec.artifactExecution
     artifacts.push(VILLAGE, "AT_XML_SCREEN", "AUTHZA_VIEW", true)
     try {
-        return ["get#Readings", "get#Baskets", "get#SpaceState"].map(name => {
+        return ["SpaceServices.get#Baskets", "SpaceServices.get#SpaceState", "StreetServices.get#StreetState"].map(name => {
             ec.service
                 .sync()
-                .name("ironstone.three.SpaceServices." + name)
+                .name("ironstone.three." + name)
                 .parameters({room: "counting"})
                 .call()
             const said = ec.message.getErrorsString()
@@ -124,7 +131,7 @@ feature("a user without the grant finds no village: no tile, no script and no an
         page.includes("/threestatic/js/three-view.js")
         page.includes('"world":false')
         !page.includes("three-boot.js")
-        assert.deepEqual(answers, {refused: 14, others: 0})
+        assert.deepEqual(answers, {refused: 21, others: 0})
     }
 })
 
@@ -152,10 +159,10 @@ feature("staff with the grant enter; someone from outside or of no organization 
     then({staff, external, marked, alone, unmarked}) {
         assert.deepEqual(staff, {menu: true, town: true})
         const no = "You may not enter the village"
-        assert.deepEqual(external, {menu: false, answers: {refused: 14, others: 0}, served: [no, no, no]})
+        assert.deepEqual(external, {menu: false, answers: {refused: 21, others: 0}, served: [no, no, no]})
         assert.deepEqual(marked, [false, false])
         unmarked == true
-        assert.deepEqual(alone, {menu: false, answers: {refused: 14, others: 0}})
+        assert.deepEqual(alone, {menu: false, answers: {refused: 21, others: 0}})
     }
 })
 
@@ -244,7 +251,14 @@ feature("the directory lists the houses with what waits, and finds them by eithe
             ["Sales", "system", "tools"],
             ["Marketing", "Manufacturing"]
         )
-        const finds = [{}, {waiting: true}, {text: "COUNTING hoüse"}, {text: "warehouse"}, {text: "winding"}]
+        const street = {
+            handoffs: [{way: "improvement", stop: 4, house: "barn", text: "3 purchases are due", note: "Ziret", path: "Receipts", parameters: {a: "1"}}, {way: "gone", stop: 0, text: "2 bills"}],
+            jobs: {lists: [{title: "Cases", count: 1204}, {title: "Orders", state: "failed"}], slips: [{title: "No water", late: true}], more: 1203},
+            day: {holiday: {title: "Fair"}, events: []},
+            terrace: {organization: {text: "You work in Ziret"}, month: null, checks: null},
+            signs: []
+        } // prettier-ignore
+        const finds = [{street}, {waiting: true}, {text: "COUNTING hoüse"}, {text: "warehouse"}, {text: "winding"}]
         const [all, ...found] = checked(() => finds.map(find => rows(sri, baskets, find)))
         // one house of the works is open, Maps is not, and the person has houses named by their trade
         ec.user.setPreference("THREE_NAMES", "trade")
@@ -259,6 +273,14 @@ feature("the directory lists the houses with what waits, and finds them by eithe
             ),
             walks: all.walks.map(({joins}) => joins),
             same: found[0].stops.length,
+            waiting: all.stops.flatMap(({pathTitle, stopNumber, stopWaits}) =>
+                stopWaits.map(one => [pathTitle, stopNumber, one])
+            ),
+            street: all.street.map(({title, lines}) => [
+                title,
+                ...lines.map(({text, note}) => [text, note].filter(Boolean).join(" / "))
+            ]),
+            without: found[0].street.length,
             other: {
                 barn: other.houses.find(({houseId}) => houseId === "barn").houseName,
                 works: other.houses.filter(({houseDistrict}) => houseDistrict === "The Works").map(({houseDoor}) => houseDoor),
@@ -267,7 +289,7 @@ feature("the directory lists the houses with what waits, and finds them by eithe
             of: id => all.houses.find(({houseId}) => houseId === id)
         }
     },
-    then({found, works, last, others, stops, walks, same, other, of}) {
+    then({found, works, last, others, stops, walks, same, waiting, street, without, other, of}) {
         assert.deepEqual(of("barn").houseParcels, [
             {
                 text: "Picklists: 1,300 (2 late)",
@@ -310,6 +332,18 @@ feature("the directory lists the houses with what waits, and finds them by eithe
             "Distribution / 4 / Counting house · Accounting / Accounting",
             "Distribution / 5 / Mending porch · CustomerService / Not open to you"
         ])
+        // what is on a handcart is said at the stop of its path, which here is one with the stop before the mill that is not there; that of a
+        // path that is not there is said by itself, and then the rest of the street. A list with nothing to say is not there
+        assert.deepEqual(waiting, [
+            ["Improvement", "2", {text: "3 purchases are due", note: "Ziret", path: "Receipts", parameters: {a: "1"}}]
+        ])
+        assert.deepEqual(street, [
+            ["Handcarts", "2 bills"],
+            ["Job board", "Cases: 1,204", "Orders: Reading unavailable", "No water / late", "and 1,203 more"],
+            ["Today", "Your holiday: Fair"],
+            ["Ridge terrace", "You work in Ziret"]
+        ])
+        without == 0
         assert.deepEqual(walks, ["Procurement, Improvement, Distribution"])
         same == 12
         other.barn == "Receiving barn"
@@ -348,6 +382,11 @@ feature("in the terminal each line of what waits is a link or a text of the cell
         stops.length == 15
         assert.deepEqual([stops[2][0], stops[2][1], stops[2][2].url], ["Procurement", "3", "/apps/Warehouse/Home"])
         JSON.stringify(stops[3]).includes("Not open to you")
+        // what is on the handcart of the stop is a link of the cell itself too, and a stop without one has none
+        JSON.stringify(stops[2][4]).includes("/apps/Warehouse/Home")
+        !JSON.stringify(stops[2][4]).includes("container")
+        !stops[0][4]
+        said.includes("Ridge terrace")
         said.includes("Full walk: Procurement, Improvement, Distribution, one after the other.")
         // where the town's own link to them leads (Town.qvue, stopsHref)
         said.includes('"TownPathsTitle"')

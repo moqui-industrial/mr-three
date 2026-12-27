@@ -469,7 +469,17 @@ const THINGS = {
                 [-0.9, 0.45]
             ],
             ink("straw", 5)
-        )
+        ),
+    handcart: ink => rect(-0.5, -0.8, 0.5, 0.6, ink("oak", 5)) + rect(-0.3, -0.6, 0.3, 0.4, ink("oakDark", 4)),
+    "job-board": ink => rect(-1.3, -0.25, 1.3, 0.25, ink("roofSlate", 4)),
+    sign: ink => `<circle r="0.35" fill="${ink("stone", 4)}" stroke="${ink("ink", 4)}" stroke-width="0.12"/>`,
+    banner: ink => rect(-2, -1.5, 2, 1.6, ink("stone", 4)) + rect(-1, -0.4, 1.2, 0.2, ink("clothRed", 4)),
+    hourglass: ink =>
+        rect(-2, -1.5, 2, 1.6, ink("stone", 4)) +
+        `<circle r="0.9" fill="${ink("oakDark", 4)}"/><circle r="0.55" fill="${ink("foam", 4)}"/>`,
+    beacon: ink =>
+        rect(-2, -1.5, 2, 1.6, ink("stone", 4)) +
+        `<circle r="0.8" fill="${ink("iron", 4)}"/><circle r="0.45" fill="${ink("ochre", 5)}"/>`
 }
 
 const drawTree = ({at: [x, z], size}, ink, role) => {
@@ -486,7 +496,10 @@ export function drawTown(town, ink, {doors = null, frame = null} = {}) {
     )
     const things = (town.objects || [])
         .filter(({kind}) => THINGS[kind])
-        .map(({kind, at: [x, z]}) => `<g transform="translate(${n(x)} ${n(z)})">${THINGS[kind](ink)}</g>`)
+        .map(({kind, at: [x, z], face}) => {
+            const across = face === "east" || face === "west" ? " rotate(90)" : ""
+            return `<g transform="translate(${n(x)} ${n(z)})${across}">${THINGS[kind](ink)}</g>`
+        })
     const closed = quiet(ink)
     const houses = town.houses.map(house => {
         const door = doors?.[house.id]

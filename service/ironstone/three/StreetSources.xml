@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The sources of the town's street (the .street. sources of screen-extend/mr-boss/screen/*.xml), one service each, since a source is a
+    service that its app declares with the list that guards it. What each counts, and the list it opens, is in StreetSources.js.
+    None is ever a member of the world grant's artifact group: a grant of its own would stand in for the app's and drop the app's
+    filters. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="define" noun="Source" type="interface">
+        <description>What a source of the street is asked and answers: the parameters that are its own, and of the answer what it has.</description>
+        <in-parameters>
+            <parameter name="facilityId"><description>For a warehouse: this facility, not the one the user chose.</description></parameter>
+            <parameter name="organizationPartyId"><description>For accounting: this organization, not the active one.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="readings" type="List"><description>Maps of key, label, text (the whole sentence), state (ok, zero or missing), value,
+                late, unit, note (whose it is), asOf, path (of the list, under the apps root), parameters (the list's) and open, the name
+                of that page where it is not a list of just what is counted.</description></parameter>
+            <parameter name="list" type="Map"><description>Of a list of unassigned work: its title, count, path and parameters.</description></parameter>
+            <parameter name="slips" type="List"><description>The first records of that list: maps of id, title, note, late, path, parameters
+                and act, what takes it: the act's name and its parameters.</description></parameter>
+            <parameter name="day" type="Map"><description>Of the calendar: holiday, a map of title, path and parameters or null, and events, a
+                list of such maps.</description></parameter>
+            <parameter name="asOf"/>
+            <parameter name="refreshSeconds" type="Integer"/>
+        </out-parameters>
+    </service>
+    <service verb="get" noun="PurchasingOrders" allow-remote="false" authz-action="view">
+        <description>The purchase orders sent to a supplier who has not acknowledged them.</description>
+        <implements service="ironstone.three.StreetSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('purchasing.street.orders', context))</script></actions>
+    </service>
+    <service verb="get" noun="PurchasingUnbilled" allow-remote="false" authz-action="view">
+        <description>The order lines received and not billed.</description>
+        <implements service="ironstone.three.StreetSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('purchasing.street.unbilled', context))</script></actions>
+    </service>
+    <service verb="get" noun="WarehouseReceipts" allow-remote="false" authz-action="view">
+        <description>The purchase receipts expected at the user's facility, and how many of them are overdue.</description>
+        <implements service="ironstone.three.StreetSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('warehouse.street.receipts', context))</script></actions>
+    </service>
+    <service verb="get" noun="WarehousePutaway" allow-remote="false" authz-action="view">
+        <description>The stock of the user's facility that waits to be put away, made or received.</description>
+        <implements service="ironstone.three.StreetSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('warehouse.street.putaway', context))</script></actions>
+    </service>
+    <service verb="get" noun="WarehousePicking" allow-remote="false" authz-action="view">
+        <description>The open picklists of the user's facility, and how many of them are overdue.</description>
+        <implements service="ironstone.three.StreetSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('warehouse.street.picking', context))</script></actions>
+    </service>
+    <service verb="get" noun="ManufacturingShortages" allow-remote="false" authz-action="view">
+        <description>Whether work orders wait for materials, without a number, as no list has just these.</description>
+        <implements service="ironstone.three.StreetSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('manufacturing.street.shortages', context))</script></actions>
+    </service>
+    <service verb="get" noun="AccountingBills" allow-remote="false" authz-action="view">
+        <description>The approved bills of the user's organization that are not paid.</description>
+        <implements service="ironstone.three.StreetSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('accounting.street.bills', context))</script></actions>
+    </service>
+    <service verb="get" noun="AccountingReceivables" allow-remote="false" authz-action="view">
+        <description>The unpaid invoices to the customers of the user's organization, and how many of them are overdue.</description>
+        <implements service="ironstone.three.StreetSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('accounting.street.receivables', context))</script></actions>
+    </service>
+    <service verb="get" noun="AccountingClose" allow-remote="false" authz-action="view">
+        <description>The month of the user's organization that is over and not closed, for one who may close it.</description>
+        <implements service="ironstone.three.StreetSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('accounting.street.close', context))</script></actions>
+    </service>
+    <service verb="get" noun="CustomerServiceCases" allow-remote="false" authz-action="view">
+        <description>The unassigned cases of the user's queues: how many, and the first of them.</description>
+        <implements service="ironstone.three.StreetSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('customerservice.street.cases', context))</script></actions>
+    </service>
+    <service verb="get" noun="MaintenanceOrders" allow-remote="false" authz-action="view">
+        <description>The unassigned work orders the user may see: how many, and the first of them.</description>
+        <implements service="ironstone.three.StreetSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('maintenance.street.orders', context))</script></actions>
+    </service>
+    <service verb="get" noun="CommonsDay" allow-remote="false" authz-action="view">
+        <description>The day of the user: their holiday, and the events that are for everybody.</description>
+        <implements service="ironstone.three.StreetSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('commons.street.day', context))</script></actions>
+    </service>
+    <service verb="get" noun="AdminChecks" allow-remote="false" authz-action="view">
+        <description>The readiness checks that are not ready.</description>
+        <implements service="ironstone.three.StreetSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('admin.street.checks', context))</script></actions>
+    </service>
+    <service verb="get" noun="InsightsSigns" allow-remote="false" authz-action="view">
+        <description>What the signs of the town say: the number of one panel each, run as the user in the organizations Insights has for them. A sign
+            is left out where the user may not read its dashboard or its panel, whatever they were asked.</description>
+        <in-parameters>
+            <parameter name="signs" type="List"><description>Maps of worldSignId, placeId, definitionId, panelId and title.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="signs" type="List"><description>Maps of id, place, title, source (the dashboard's title), state (ok or missing), value,
+                figure (the value as text), asOf, path and parameters.</description></parameter>
+            <parameter name="refreshSeconds" type="Integer"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').read('insights.street.signs', context))</script></actions>
+    </service>
+    <service verb="get" noun="InsightsPanels" allow-remote="false" authz-action="view">
+        <description>The panels with a number of the dashboards the user may read, for one who puts up a sign.</description>
+        <out-parameters>
+            <parameter name="panels" type="List"><description>Maps of definitionId, panelId, title and panelTitle.</description></parameter>
+        </out-parameters>
+        <actions><script>panels = ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').readPanels()</script></actions>
+    </service>
+    <service verb="get" noun="WarehouseFacilities" allow-remote="false" authz-action="view">
+        <description>The facilities the user may choose in Warehouse, for one who says what is usual in one of them.</description>
+        <out-parameters>
+            <parameter name="facilities" type="List"><description>Maps of facilityId and text.</description></parameter>
+        </out-parameters>
+        <actions><script>facilities = ec.resource.script('component://mr-three/service/ironstone/three/StreetSources.js').readFacilities()</script></actions>
+    </service>
+</services>

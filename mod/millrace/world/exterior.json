@@ -76,8 +76,23 @@
         {"id": "fingerpost", "kind": "fingerpost", "at": [-3.4, 43.2], "size": [0.4, 0.4]},
         {"id": "ceiba", "kind": "ceiba", "at": [-14.5, 37.5], "size": [2.4, 2.4]},
         {"id": "notices", "kind": "notice-board", "at": [9.5, -9], "size": [2.2, 0.4]},
-        {"id": "cart", "kind": "cart", "at": [43.2, 3.4], "size": [2.4, 1.6]},
-        {"id": "square-cart", "kind": "cart", "at": [9.8, 4.6], "size": [1.4, 2.2], "load": "sacks", "turn": 0.5},
+        {"id": "flower-cart", "kind": "cart", "at": [9.8, 4.6], "size": [1.4, 2.2], "load": "flowers", "turn": 0.5},
+        {"id": "cart-orders", "kind": "handcart", "mark": "bale", "at": [23.3, -18], "size": [1.2, 2.2]},
+        {"id": "cart-landing", "kind": "handcart", "mark": "bale", "at": [45.6, -13.4], "size": [1.2, 2.2]},
+        {"id": "cart-unbilled", "kind": "handcart", "mark": "bale", "at": [32.5, -14.3], "size": [1.2, 2.2]},
+        {"id": "cart-bills", "kind": "handcart", "mark": "bale", "at": [25.7, 6.8], "size": [1.2, 2.2]},
+        {"id": "cart-shortages", "kind": "handcart", "mark": "wheel", "at": [33.8, -29.1], "size": [1.2, 2.2]},
+        {"id": "cart-putaway", "kind": "handcart", "mark": "wheel", "at": [32.5, -7.3], "size": [1.2, 2.2]},
+        {"id": "cart-picking", "kind": "handcart", "mark": "order", "at": [32.5, -17.6], "size": [1.2, 2.2]},
+        {"id": "cart-invoices", "kind": "handcart", "mark": "order", "at": [23.6, 17.8], "size": [2.2, 1.2], "face": "west"},
+        {"id": "job-board", "kind": "job-board", "at": [-9.2, -9], "size": [2.6, 0.5]},
+        {"id": "sign-square-east", "kind": "sign", "title": "Square, east side", "at": [13.4, -6.6], "size": [0.5, 0.5], "turn": -0.5},
+        {"id": "sign-square-west", "kind": "sign", "title": "Square, west side", "at": [-11.2, -4.4], "size": [0.5, 0.5], "turn": 0.5},
+        {"id": "sign-market", "kind": "sign", "title": "Market Street", "at": [-3.9, 23.6], "size": [0.5, 0.5], "turn": 0.3},
+        {"id": "sign-landing", "kind": "sign", "title": "The Landing", "at": [43.2, 3.4], "size": [0.5, 0.5]},
+        {"id": "ridge-banner", "kind": "banner", "at": [3, -55], "size": [3, 3], "y": 6.2},
+        {"id": "ridge-hourglass", "kind": "hourglass", "at": [7, -55], "size": [3, 3], "y": 6.2},
+        {"id": "ridge-beacon", "kind": "beacon", "at": [11, -55], "size": [3, 3], "y": 6.2},
         {"id": "guild-table", "kind": "yard", "at": [-19.25, 24.05], "size": [3.2, 1.8]},
         {"id": "proofyard-anvil", "kind": "yard", "at": [-3.4, -18.25], "size": [1.4, 1.1]},
         {"id": "repair-ladder", "kind": "yard", "at": [33.2, 10.15], "size": [1.4, 0.9]},
@@ -136,6 +151,7 @@
         {"id": "lantern-works-1", "kind": "lantern", "at": [3.6, -29.6], "size": [0.4, 0.4], "face": "north"},
         {"id": "lantern-works-2", "kind": "lantern", "at": [14.4, -33.6], "size": [0.4, 0.4], "face": "north"}
     ],
+    "bunting": [["fountain", "lantern-square-1"], ["fountain", "lantern-square-2"], ["fountain", "lantern-square-3"], ["fountain", "lantern-square-4"]],
     "anchors": [
         {"id": "gate", "title": "South gate", "at": [0, 38.8], "face": "north"},
         {"id": "square", "title": "The Square", "at": [0, 3], "face": "north"},
@@ -146,24 +162,31 @@
     "paths": [
         {"id": "procurement", "title": "Procurement", "mark": "bale", "stops": [
             {"at": "pattern", "what": "Describe the product and who supplies it"},
-            {"at": "scales", "what": "Order it from a supplier"},
-            {"at": "barn", "what": "Receive it and put it away"},
-            {"at": "counting", "what": "Match the bill and pay it"}
+            {"at": "scales", "what": "Order it from a supplier",
+                "waits": [{"cart": "cart-orders", "source": "purchasing.street.orders"}]},
+            {"at": "barn", "what": "Receive it and put it away",
+                "waits": [{"cart": "cart-landing", "source": "warehouse.street.receipts"}, {"cart": "cart-unbilled", "source": "purchasing.street.unbilled"}]},
+            {"at": "counting", "what": "Match the bill and pay it",
+                "waits": [{"cart": "cart-bills", "source": "accounting.street.bills"}]}
         ]},
         {"id": "improvement", "title": "Improvement", "mark": "wheel", "stops": [
             {"at": "proofyard", "what": "Plan the improvement and its tasks"},
             {"at": "drawing", "what": "Design it, build it and review it"},
             {"at": "barn", "what": "Take the materials from stock"},
-            {"at": "wheelmill", "what": "Make the product and inspect it"},
-            {"at": "barn", "what": "Put what was made in stock"},
+            {"at": "wheelmill", "what": "Make the product and inspect it",
+                "waits": [{"cart": "cart-shortages", "source": "manufacturing.street.shortages"}]},
+            {"at": "barn", "what": "Put what was made in stock",
+                "waits": [{"cart": "cart-putaway", "source": "warehouse.street.putaway"}]},
             {"at": "repair", "what": "Keep the equipment running"}
         ]},
         {"id": "distribution", "title": "Distribution", "mark": "order", "stops": [
             {"at": "printyard", "what": "Tell customers what is new"},
             {"at": "markethall", "what": "Offer it in the store"},
             {"at": "bargain", "what": "Quote and take the order"},
-            {"at": "barn", "what": "Pick, pack and ship"},
-            {"at": "counting", "what": "Invoice and collect the payment"},
+            {"at": "barn", "what": "Pick, pack and ship",
+                "waits": [{"cart": "cart-picking", "source": "warehouse.street.picking"}]},
+            {"at": "counting", "what": "Invoice and collect the payment",
+                "waits": [{"cart": "cart-invoices", "source": "accounting.street.receivables"}]},
             {"at": "mending", "what": "Help the customer and take returns"}
         ]},
         {"id": "full", "title": "Full walk", "of": ["procurement", "improvement", "distribution"]}

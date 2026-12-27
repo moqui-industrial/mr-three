@@ -4,10 +4,13 @@
     what its stations read. -->
 <screen-extend>
     <shell-providers>
-        <world-source name="warehouse.street.sling" service="ironstone.three.WarehouseSources.get#Sling" screen="Warehouse/Receiving/Receipts" sequence="40"/>
         <world-source name="warehouse.door.picks" service="ironstone.three.DoorSources.get#WarehousePicks" screen="Warehouse/Picking/Picklists" sequence="10"/>
         <world-source name="warehouse.door.inspections" service="ironstone.three.DoorSources.get#WarehouseInspections" screen="Warehouse/Inspection/Inspections" sequence="20"/>
         <world-source name="warehouse.door.counts" service="ironstone.three.DoorSources.get#WarehouseCounts" screen="Warehouse/Counts/Counts" sequence="30"/>
+        <world-source name="warehouse.street.receipts" service="ironstone.three.StreetSources.get#WarehouseReceipts" screen="Warehouse/Receiving/Receipts" sequence="40"/>
+        <world-source name="warehouse.street.putaway" service="ironstone.three.StreetSources.get#WarehousePutaway" screen="Warehouse/Receiving/Putaway" sequence="50"/>
+        <world-source name="warehouse.street.picking" service="ironstone.three.StreetSources.get#WarehousePicking" screen="Warehouse/Picking/Picklists" sequence="60"/>
+        <world-source name="warehouse.street.facilities" service="ironstone.three.StreetSources.get#WarehouseFacilities" screen="Warehouse/Home" sequence="70"/>
         <world-source name="warehouse.room.receiving" service="ironstone.three.RoomSources.get#WarehouseReceiving" screen="Warehouse/Receiving/Receipts" sequence="110"/>
         <world-source name="warehouse.room.putaway" service="ironstone.three.RoomSources.get#WarehousePutaway" screen="Warehouse/Receiving/Putaway" sequence="120"/>
         <world-source name="warehouse.room.inspection" service="ironstone.three.RoomSources.get#WarehouseInspection" screen="Warehouse/Inspection/Inspections" sequence="130"/>

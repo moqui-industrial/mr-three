@@ -105,13 +105,20 @@
 .m-town-switch:hover, .m-town-to-stop:hover { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
 .m-town-switch:focus-visible, .m-town-to-stop:focus-visible { outline:3px solid var(--q-primary); outline-offset:-2px; }
 .m-town-sample { flex:none; width:42px; height:9px; }
+/* what stands in the street, as lists */
+.m-town-today h2 { margin:8px 8px 0; font-size:.8rem; font-weight:600; line-height:1.4; letter-spacing:.02em; color:var(--m-town-soft); }
+.m-town-today ul { margin:0; padding:0; list-style:none; }
+.m-town-today .m-town-to-stop { color:var(--m-town-ink); text-decoration:none !important; overflow-wrap:anywhere; }
+.m-town-today span.m-town-to-stop { cursor:default; background:none; }
+.m-town-today :is(p, li).m-town-second { margin:0; padding:2px 8px; }
 .m-town-stops { margin:0 0 4px; padding:0 0 0 14px; list-style:none; }
 .m-town-to-stop { min-height:36px; padding:2px 8px; }
 .m-town-to-stop .m-town-first { font-size:.84rem; }
 
 .m-town-card { position:absolute; z-index:1; left:12px; top:12px; width:min(21.75rem, calc(100% - 24px)); padding:8px 10px 10px; border:1px solid var(--m-town-line); border-radius:12px; background:var(--m-town-paper); box-shadow:0 2px 12px var(--m-town-shade); }
 .m-town-head { display:flex; flex-wrap:wrap; align-items:center; gap:2px; margin-bottom:6px; }
-.m-town-head h1 { flex:1 1 auto; margin:0; padding-left:2px; font-size:1.3rem; font-weight:700; line-height:1.3; letter-spacing:0; outline:none; }
+/* the title, and under it the four that lead on */
+.m-town-head h1 { flex:1 1 100%; margin:0; padding-left:2px; font-size:1.3rem; font-weight:700; line-height:1.3; letter-spacing:0; outline:none; }
 .m-town-tool { display:flex; align-items:center; gap:5px; min-height:34px; padding:0 7px; border-radius:8px; color:var(--m-town-ink); font-size:.875rem; text-decoration:none !important; }
 button.m-town-tool { border:0; background:none; font:inherit; font-size:.875rem; cursor:pointer; }
 .m-town-tool[aria-expanded=true] { background:color-mix(in srgb, var(--m-town-ink) 14%, transparent); }

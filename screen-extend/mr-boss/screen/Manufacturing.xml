@@ -2,5 +2,6 @@
 <screen-extend>
     <shell-providers>
         <world-source name="manufacturing.door.orders" service="ironstone.three.DoorSources.get#ManufacturingOrders" screen="Manufacturing/WorkOrders/Find" sequence="10"/>
+        <world-source name="manufacturing.street.shortages" service="ironstone.three.StreetSources.get#ManufacturingShortages" screen="Manufacturing/WorkOrders/Find" sequence="40"/>
     </shell-providers>
 </screen-extend>

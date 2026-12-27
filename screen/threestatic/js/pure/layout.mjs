@@ -325,6 +325,12 @@ export function checkLayout(layout) {
         }
     }
 
+    checkCarts(town, say)
+    for (const line of town.bunting || [])
+        for (const id of line)
+            if (!(town.objects || []).some(object => object.id === id && ["fountain", "lantern"].includes(object.kind)))
+                say("bunting", `there is no fountain or lantern ${id} to tie it to`)
+
     const grid = walkGrid(town),
         gate = town.anchors.find(({id}) => id === "gate")
     if (!gate) say("anchors", "there is no gate to arrive at")
@@ -385,6 +391,37 @@ function checkWall(wall, town, say) {
                     ? `it is not behind the wall ${id}`
                     : `it is behind the wall ${id}, which does not say so`
             )
+}
+
+/** How far from its house a handcart may stand, and how near to its door, in metres. */
+const [NEAR, DOORWAY] = [6, 1.6]
+/** What waits at a stop stands on a handcart of its own, with the mark of the path: beside the stop's house, in no street and before no door. */
+function checkCarts(town, say) {
+    const carts = (town.objects || []).filter(({kind}) => kind === "handcart"),
+        taken = new Set()
+    for (const {id: path, mark, stops = []} of town.paths || [])
+        for (const {at, waits = []} of stops)
+            for (const {cart: id, source} of waits) {
+                const cart = carts.find(one => one.id === id),
+                    house = town.houseOf(at)
+                if (!/^\w+\.street\.\w+$/.test(source || "")) say(path, `at ${at} a cart has no source of the street`)
+                if (!cart || !house) {
+                    say(path, `there is no handcart ${id} at ${at}`)
+                    continue
+                }
+                if (taken.has(id)) say(id, "it stands at two stops")
+                taken.add(id)
+                if (cart.mark !== mark) say(id, `its mark is ${cart.mark}, and that of ${path} is ${mark}`)
+                const box = boxOf(cart.at, cart.size, "south"),
+                    corners = [box.min, [box.max[0], box.min[1]], box.max, [box.min[0], box.max[1]], box.min]
+                if (!meet(box, house.box, NEAR)) say(id, `it stands more than ${NEAR} m from ${at}`)
+                if (town.houses.some(one => meet(box, one.box, 0))) say(id, "it stands in a house")
+                for (const one of town.houses)
+                    if (distanceTo(one.step, corners) < DOORWAY) say(id, `it stands in the way to the door of ${one.id}`)
+                for (const {id: street, line, width} of town.streets)
+                    if (nearestOf(box, line) < width / 2) say(id, `it stands in ${street}`)
+            }
+    for (const {id} of carts) if (!taken.has(id)) say(id, "no stop has anything for it")
 }
 
 const turnOf = ([ax, az], [bx, bz], [x, z]) => (bx - ax) * (z - az) - (bz - az) * (x - ax)

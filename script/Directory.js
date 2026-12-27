@@ -40,8 +40,9 @@ const shutIn = ({layout, houses}) =>
 
 /** The paths of the business there are for the user, as rows: `stops`, each stop of each path in order, and `walks`, what each chain of
  *  paths joins. As pathsOf of js/pure/paths.mjs has it, which a script of the server cannot load: a garden is no stop, nor is a house behind
- *  shut gates, a house that comes twice in a row is one, and a path of less than two stops, or a chain of less than two paths, is not there. */
-function pathRows({layout, houses, names}) {
+ *  shut gates, a house that comes twice in a row is one, and a path of less than two stops, or a chain of less than two paths, is not there.
+ *  waitsAt(path, stop) answers what waits at a stop, by its place in the plan, to go on, as it is on its handcart in the town. */
+function pathRows({layout, houses, names}, waitsAt = () => []) {
     const shut = new Set(shutIn({layout, houses}).flatMap(behind => behind.map(({id}) => id))),
         houseOf = id => houses.find(house => house.id === id && house.door !== "garden" && !shut.has(id)),
         all = Array.from(layout.paths || [])
@@ -49,7 +50,16 @@ function pathRows({layout, houses, names}) {
         .filter(({stops}) => stops)
         .map(path => ({
             ...path,
-            stops: path.stops.filter(({at}) => houseOf(at)).filter(({at}, index, there) => at !== there[index - 1]?.at)
+            // one that is left out here as its house comes twice in a row leaves what waits there to the first
+            stops: path.stops
+                .map((stop, index) => ({...stop, places: [index]}))
+                .filter(({at}) => houseOf(at))
+                .reduce((there, stop) => {
+                    const last = there[there.length - 1]
+                    if (last?.at === stop.at) last.places.push(...stop.places)
+                    else there.push(stop)
+                    return there
+                }, [])
         }))
         .filter(({stops}) => stops.length > 1)
     const walks = all
@@ -57,8 +67,8 @@ function pathRows({layout, houses, names}) {
         .map(({title, of}) => ({title, joins: of.map(one => paths.find(({id}) => id === one)?.title).filter(Boolean)}))
         .filter(({joins}) => joins.length > 1)
     return {
-        stops: paths.flatMap(({title, stops}) =>
-            stops.map(({at, what}, index) => {
+        stops: paths.flatMap(({id: way, title, stops}) =>
+            stops.map(({at, what, places}, index) => {
                 const house = houseOf(at)
                 return {
                     pathTitle: title,
@@ -66,7 +76,8 @@ function pathRows({layout, houses, names}) {
                     stopHouse: town.nameOf(house, names),
                     stopPath: house.path || null,
                     stopDoorText: house.door === "shuttered" ? L("Not open to you") : "",
-                    stopWhat: what
+                    stopWhat: what,
+                    stopWaits: places.flatMap(place => waitsAt(way, place))
                 }
             })
         ),
@@ -74,9 +85,53 @@ function pathRows({layout, houses, names}) {
     }
 }
 
+const streetLine = ({text, note, path, parameters}) => ({
+    text,
+    note: note || "",
+    path: path || null,
+    parameters: parameters || {}
+})
+/** What else stands in the street (get#StreetState), as lists of lines with the page that each opens: the job board, the day, the ridge and the
+ *  signs, as sectionsOf of js/pure/street-words.mjs has them. A list with nothing to say is not there. */
+function streetRows(street) {
+    if (!street) return []
+    const {jobs, day, terrace, signs} = street,
+        timeOf = time => ec.l10n.format(new Date(time), "HH:mm")
+    const listLine = list =>
+        streetLine({
+            ...list,
+            text: `${list.title}: ${list.state === "failed" ? L("Reading unavailable") : number(list.count)}`
+        })
+    const slipLine = slip =>
+        streetLine({...slip, text: slip.title, note: [slip.note, slip.late && L("late")].filter(Boolean).join(" \u00b7 ")})
+    const signLine = sign =>
+        streetLine({
+            ...sign,
+            text: sign.figure == null ? sign.title : `${sign.title}: ${sign.figure}`,
+            note: [sign.source, sign.asOf && ec.resource.expand(L("As of ${time}"), "", {time: timeOf(sign.asOf)})]
+                .filter(Boolean)
+                .join(" \u00b7 ")
+        })
+    const more = jobs?.more > 0 ? [streetLine({text: ec.resource.expand(L("and ${count} more"), "", {count: number(jobs.more)})})] : [] // prettier-ignore
+    return [
+        {title: L("Job board"), lines: jobs ? [...Array.from(jobs.lists, listLine), ...Array.from(jobs.slips, slipLine), ...more] : []}, // prettier-ignore
+        {
+            title: L("Today"),
+            lines: [
+                ...(day.holiday
+                    ? [{...day.holiday, title: ec.resource.expand(L("Your holiday: ${name}"), "", {name: day.holiday.title})}]
+                    : []),
+                ...Array.from(day.events)
+            ].map(one => streetLine({...one, text: one.title}))
+        },
+        {title: L("Ridge terrace"), lines: [terrace.organization, terrace.month, terrace.checks].filter(Boolean).map(streetLine)},
+        {title: L("Signs"), lines: Array.from(signs, signLine)}
+    ].filter(({lines}) => lines.length)
+}
+
 /** The houses that fit the search, as rows of the list, and what is open beside them. find: text, part of a name; waiting, only
- *  houses where something waits. The paths of the business are there whole, whatever is searched for. */
-function rows(sri, baskets, {text, waiting} = {}) {
+ *  houses where something waits. The paths of the business are there whole, and so is what stands in the street, whatever is searched for. */
+function rows(sri, baskets, {text, waiting, street} = {}) {
     const view = town.view(sri),
         waits = new Map(Array.from(baskets || []).map(basket => [basket.house, basket])),
         wanted = plain(text),
@@ -120,10 +175,18 @@ function rows(sri, baskets, {text, waiting} = {}) {
             })
     )
     const others = [...(view.mapsPath ? [{title: L("Maps"), path: view.mapsPath}] : []), ...view.otherApps]
+    // what waits is said at its stop, and by itself where the path is not there for them, as when it has no other house of theirs
+    const carts = new Set(street?.handoffs || [])
+    const paths = pathRows(view, (way, stop) => {
+        const here = [...carts].filter(one => one.way === way && one.stop === stop)
+        here.forEach(one => carts.delete(one))
+        return here.map(streetLine)
+    })
     return {
         houses: houses.filter(row => fits(row.houseNames) && (!waiting || row.houseWaiting)),
         others: waiting ? [] : others.filter(({title}) => fits(title)),
-        ...pathRows(view)
+        ...paths,
+        street: [...(carts.size ? [{title: L("Handcarts"), lines: [...carts].map(streetLine)}] : []), ...streetRows(street)]
     }
 }
 

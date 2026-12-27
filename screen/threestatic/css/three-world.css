@@ -140,6 +140,14 @@ body.m-three-town .m-assist-canvas { background:var(--m-page-bg); }
 .m-three-told ul { display:flex; flex-wrap:wrap; gap:4px; }
 .m-three-told li :is(a, button) { display:block; min-height:32px; padding:6px 10px; border:1px solid var(--m-town-line) !important; border-radius:8px; }
 
+.m-three-told li small { margin-left:.5em; color:var(--m-town-soft); }
+/* the card of a thing that says what waits: a line for each, and it scrolls within itself where they are many */
+.m-three-told ul.is-long { flex-direction:column; flex-wrap:nowrap; gap:2px; max-height:min(19rem, 42vh); margin:0 -8px; overflow:auto; overscroll-behavior:contain; }
+.m-three-told .is-long li :is(a, span) { display:block; min-height:0; padding:5px 8px; border:0 !important; border-radius:8px; line-height:1.3; overflow-wrap:anywhere; }
+.m-three-hud .m-three-told .is-long li a { font-weight:600; text-decoration:underline; text-decoration-color:var(--m-town-line); text-underline-offset:3px; }
+.m-three-told .is-long small { display:inline-block; width:100%; margin-left:0; font-size:.8rem; font-weight:400; color:var(--m-town-soft); }
+.m-three-told .is-long > .m-three-soft { padding:0 8px; }
+
 .m-three-act > .m-three-second { border-left:1px solid var(--m-town-line) !important; border-radius:0 8px 8px 0; font-weight:500; }
 
 /* the card of a station: at the side of a wide window, a sheet over the lower half of a phone */

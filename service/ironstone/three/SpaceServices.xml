@@ -16,23 +16,6 @@ along with this software (see the LICENSE.md file). If not, see
     themselves: each source runs as the app that declares it (the world-source hook, plan/impl-initial.md §5.3), so its rows are
     what that app shows the same user, and a source of an app the user may not open is not there at all. -->
 <services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
-    <service verb="get" noun="Readings" authz-action="view" transaction="ignore">
-        <description>The readings of the town's scene that the apps give the user, or those of one source. What waits at the doors is
-            get#Baskets'. One source that fails is one failed entry, and the others answer.</description>
-        <in-parameters>
-            <parameter name="sourceId"><description>Only this source.</description></parameter>
-        </in-parameters>
-        <out-parameters>
-            <parameter name="sources" type="List"><description>Each source's sourceId, state (ok or failed), milliseconds and
-                readings: maps of key, state (ok, zero, stale, missing, withheld or failed), value, unit, scope, asOf, screen (a
-                path under the apps root) and parameters.</description></parameter>
-        </out-parameters>
-        <actions><script><![CDATA[
-            if (!ec.resource.script('component://mr-three/script/Entry.js').mayEnter()) {
-                ec.message.addError(ec.l10n.localize('You may not enter the village')); return }
-            sources = ec.resource.script('component://mr-three/service/ironstone/three/Space.js').readings(sourceId)
-        ]]></script></actions>
-    </service>
     <service verb="get" noun="Baskets" authz-action="view" transaction="ignore">
         <description>What waits at the doors of the town for the user: for each house a basket, whose parcels are each the number of
             rows of one list of the house's app and the way to that list. A house whose app is not open to the user has none, and

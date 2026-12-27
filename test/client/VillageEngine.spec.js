@@ -538,7 +538,7 @@ feature("the town has the person at the house of the open screen, takes what the
             })
             const waits = value => ({baskets: [{house: "bargain", state: "ok", parcels: [{state: "ok", value}]}]})
             sessionStorage.clear()
-            answers = {"Map/town": viewOf({}), "Map/baskets": waits(3), "Town/readings": {sources: []}}
+            answers = {"Map/town": viewOf({}), "Map/baskets": waits(3), "Town/street": {handoffs: []}}
             go("/qapps/village/Town")
             // turned on in the map while the engine came: the town was asked for before that
             moqui.threePaths = {user: "ANN", ids: ["trade"], since: performance.now()}
@@ -634,6 +634,33 @@ feature("the town has the person at the house of the open screen, takes what the
             await turn()
             levels.push(three.level(), three.measured(), stage.level)
             three.setLevel("")
+            // what stands in the street: asked for once the town is whole, not behind a screen; a thing that says something is offered by its
+            // title and has a card, and one that says nothing has neither. What is on the ridge is looked at from where the person is
+            village.judge = () => {}
+            const near = id => (village.goTo(id, {instant: true}), run(60), [state.action?.label, village.act(), state.looking]),
+                cart = {
+                    cart: "cart-bills",
+                    house: "counting",
+                    way: "procurement",
+                    state: "ok",
+                    value: 3,
+                    label: "Bills to pay",
+                    text: "3 bills"
+                },
+                street = [near("cart-bills")]
+            answers["Town/street"] = {handoffs: [cart], terrace: {organization: {name: "Mill", text: "You work in Mill"}}}
+            asked.length = 0
+            village.at("/qapps/Sales", false)
+            street.push(asked.includes("Town/street"))
+            village.at("/qapps/village/Town", true)
+            await turn()
+            street.push(asked.filter(name => name === "Town/street").length, !!stage.standing, near("cart-bills"))
+            const stood = walker.goal.join()
+            village.choose({kind: "thing", id: "ridge-banner"})
+            street.push(state.looking, walker.goal.join() === stood, village.toldAt({id: "ridge-banner", kind: "banner"}).title)
+            village.choose({kind: "thing", id: "ridge-hourglass"})
+            village.standing.show({handoffs: []})
+            street.push(state.looking, !!stage.standing)
             // refused by the server, and the drawing lost: once it is waited for, twice is too often
             const {fail} = three,
                 {error} = console
@@ -665,13 +692,14 @@ feature("the town has the person at the house of the open screen, takes what the
                 acts,
                 gates,
                 levels,
+                street,
                 refused,
                 lost,
                 none: three.said
             }
         }, AT)
     },
-    then({fading, starts, paths, over, behind, back, acts, gates, levels, refused, lost, none}) {
+    then({fading, starts, paths, over, behind, back, acts, gates, levels, street, refused, lost, none}) {
         assert.deepEqual(fading, ["bargain", "barn", "counting", "fountain", "tree", "works"])
         assert.deepEqual(starts, [true, null, 3, "trade"])
         assert.deepEqual(paths, [1, 1, 1, 0, 4, 0])
@@ -682,6 +710,7 @@ feature("the town has the person at the house of the open screen, takes what the
         assert.deepEqual(gates, ["6,-24", "6,-24", "closed", "6,-24", "-4,-34", "6,-24"])
         // a moment to get ready, then a second at each level that is too slow
         assert.deepEqual(levels, [true, "", "high", "low", "high", "high", "medium", "", "medium", "medium"])
+        assert.deepEqual(street, [[null, false, null], false, 1, true, ["Bills to pay", true, "cart-bills"], "ridge-banner", true, "Mill", null, false]) // prettier-ignore
         refused == 1
         assert.deepEqual(lost, [0, "/qapps/village/Map", "The town could not be drawn any more, so here is the map.", false, 0])
         none == "This browser cannot draw the town, so here is the map."

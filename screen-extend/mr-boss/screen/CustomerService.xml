@@ -2,5 +2,6 @@
 <screen-extend>
     <shell-providers>
         <world-source name="customerservice.door.cases" service="ironstone.three.DoorSources.get#CustomerServiceCases" screen="CustomerService/Cases/Cases" sequence="10"/>
+        <world-source name="customerservice.street.cases" service="ironstone.three.StreetSources.get#CustomerServiceCases" screen="CustomerService/Cases/Cases" sequence="40"/>
     </shell-providers>
 </screen-extend>

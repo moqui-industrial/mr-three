@@ -2,5 +2,6 @@
 <screen-extend>
     <shell-providers>
         <world-source name="admin.door.checks" service="ironstone.three.DoorSources.get#AdminChecks" screen="Admin/Operations/Health" sequence="10"/>
+        <world-source name="admin.street.checks" service="ironstone.three.StreetSources.get#AdminChecks" screen="Admin/Operations/Health" sequence="40"/>
     </shell-providers>
 </screen-extend>

@@ -90,13 +90,13 @@ function view(sri) {
     })
     const gardens = new Set(houses.filter(({door}) => door === "garden").map(({id}) => id)),
         housed = new Set(file.json.houses.map(({app}) => app).filter(Boolean))
-    // the layout itself in the user's language. A garden keeps the lot alone: its id, number, place, size and district, which are the same
-    // in every installation and so do not say whether an app is there
+    // the layout itself in the user's language, less what is asked for the handcarts, which is the server's (Street.js). A garden keeps the lot
+    // alone: its id, number, place, size and district, which are the same in every installation and so do not say whether an app is there
     const plan = {...file.json}
     for (const [list, items] of Object.entries(plan))
         if (Array.isArray(items)) plan[list] = items.map(item => (item?.title ? {...item, title: L(item.title)} : item))
     plan.paths = (plan.paths || []).map(path =>
-        path.stops ? {...path, stops: path.stops.map(stop => ({...stop, what: L(stop.what)}))} : path
+        path.stops ? {...path, stops: path.stops.map(({waits, ...stop}) => ({...stop, what: L(stop.what)}))} : path
     )
     plan.houses = plan.houses.map(house => {
         if (!gardens.has(house.id)) return house

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What stands in the street of the town, and the pages where an administrator of the village puts up its signs and says what is usual
+    (StreetAdmin.js). get#StreetState reads no app's data itself: each source runs as the app that declares it (the world-source
+    hook), so its rows are what that app shows the same user. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="StreetState" authz-action="view" transaction="ignore">
+        <description>What stands in the street for the user, each with the page it is of. Nothing is there of a source whose screen is not open to
+            them, and nothing says so. One source that fails is one failed reading, and the others answer.</description>
+        <out-parameters>
+            <parameter name="handoffs" type="List"><description>For each handcart of the layout that has something to say: cart (its id), way (the
+                path of the business), house (of the stop), and a reading: key, label, text (the whole sentence), state (ok, zero, missing or
+                failed), value, late, note, normal (low and high), asOf, path (of the list, under the apps root), parameters (the list's) and
+                open, the name of that page where it is not a list of just what is counted.</description></parameter>
+            <parameter name="jobs" type="Map"><description>The job board, or null: lists (title, state, count, path and parameters), slips (eight
+                at most: id, title, note, late, path, parameters and act, the name and parameters of what takes it) and more, how many
+                there are beside them.</description></parameter>
+            <parameter name="day" type="Map"><description>holiday, the user's own today, or null, and events, those of today for everybody:
+                maps of title, path and parameters.</description></parameter>
+            <parameter name="terrace" type="Map"><description>organization (name and text), and the readings month (to close) and checks (not
+                ready), null where they are not the user's.</description></parameter>
+            <parameter name="signs" type="List"><description>Maps of id, place (an object of the layout), title, source, state (ok or missing),
+                value, figure (the value as text), asOf, path and parameters.</description></parameter>
+            <parameter name="asOf"/>
+            <parameter name="refreshSeconds" type="Integer"/>
+        </out-parameters>
+        <actions><script><![CDATA[
+            if (!ec.resource.script('component://mr-three/script/Entry.js').mayEnter()) {
+                ec.message.addError(ec.l10n.localize('You may not enter the village')); return }
+            ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Street.js').state())
+        ]]></script></actions>
+    </service>
+    <!-- the administrator's own; each asks for THREE_WORLD_ADMIN itself, whoever calls it -->
+    <service verb="get" noun="Signs" authz-action="view">
+        <description>The signs of the town, those that are down too, and what one can be bound to: the places of the layout, and the panels with
+            a number of the dashboards the user may read.</description>
+        <out-parameters>
+            <parameter name="signs" type="List"/>
+            <parameter name="places" type="List"/>
+            <parameter name="panels" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetAdmin.js').signs())</script></actions>
+    </service>
+    <service verb="store" noun="Sign">
+        <description>Puts up a sign, or changes one. A place has one sign at a time.</description>
+        <in-parameters>
+            <parameter name="worldSignId"/>
+            <parameter name="placeId"/>
+            <parameter name="panelKey"><description>The dashboard and its panel, as get#Signs names them.</description></parameter>
+            <parameter name="title"><description>The panel's own when empty.</description></parameter>
+            <parameter name="fromDate" type="Timestamp"><description>Now when empty.</description></parameter>
+            <parameter name="thruDate" type="Timestamp"/>
+        </in-parameters>
+        <out-parameters><parameter name="worldSignId"/></out-parameters>
+        <actions><script>worldSignId = ec.resource.script('component://mr-three/service/ironstone/three/StreetAdmin.js').storeSign(context)</script></actions>
+    </service>
+    <service verb="end" noun="Sign">
+        <description>Takes a sign down now.</description>
+        <in-parameters><parameter name="worldSignId"/></in-parameters>
+        <actions><script>ec.resource.script('component://mr-three/service/ironstone/three/StreetAdmin.js').endSign(context)</script></actions>
+    </service>
+    <service verb="get" noun="Normals" authz-action="view">
+        <description>What is usual of the piles of the town, and for what it can be said: the piles, and the facilities and organizations of the
+            user.</description>
+        <out-parameters>
+            <parameter name="normals" type="List"/>
+            <parameter name="piles" type="List"/>
+            <parameter name="facilities" type="List"/>
+            <parameter name="organizations" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/StreetAdmin.js').normals())</script></actions>
+    </service>
+    <service verb="store" noun="Normal">
+        <description>Says what is usual of a pile, in one facility, in one organization or everywhere.</description>
+        <in-parameters>
+            <parameter name="worldSourceNormalId"/>
+            <parameter name="readingId"><description>The pile, as get#Normals names it.</description></parameter>
+            <parameter name="facilityId"/>
+            <parameter name="organizationPartyId"/>
+            <parameter name="lowValue"><description>Fewer than this is little.</description></parameter>
+            <parameter name="highValue"><description>More than this is much.</description></parameter>
+        </in-parameters>
+        <out-parameters><parameter name="worldSourceNormalId"/></out-parameters>
+        <actions><script>worldSourceNormalId = ec.resource.script('component://mr-three/service/ironstone/three/StreetAdmin.js').storeNormal(context)</script></actions>
+    </service>
+    <service verb="delete" noun="Normal">
+        <description>Forgets what is usual of a pile: it goes by the number alone again.</description>
+        <in-parameters><parameter name="worldSourceNormalId"/></in-parameters>
+        <actions><script>ec.resource.script('component://mr-three/service/ironstone/three/StreetAdmin.js').deleteNormal(context)</script></actions>
+    </service>
+</services>

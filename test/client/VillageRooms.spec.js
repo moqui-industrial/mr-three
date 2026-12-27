@@ -78,7 +78,7 @@ spec({
                 }
             }
             Stand.prototype.setPaths = function (laid) { this.laid = laid } // prettier-ignore
-            for (const name of ["setView", "setBaskets", "setReadings", "setSling", "setDark", "setLevel", "fade", "nudge"]) Stand.prototype[name] = () => {} // prettier-ignore
+            for (const name of ["setView", "setBaskets", "setReadings", "setStreet", "setDark", "setLevel", "fade", "nudge"]) Stand.prototype[name] = () => {} // prettier-ignore
             window.standIns = {TownStage: Stand, RoomStage: Stand, figureMaker: () => new Promise(() => {})}
             const isHere = ({id}) => ["counting", "bargain", "barn"].includes(id)
             // what the server says of the town, and of the room for who has the app and for who has not
@@ -257,7 +257,7 @@ const goIn = () =>
 feature("a door leads into its room by the address and out again, and the street is kept as it was meanwhile", {
     when() {
         const door = page.evaluate(async () => {
-            Object.assign(answers, {town: town("open", {paths: ["distribution"]}), baskets: {baskets: []}, readings: {sources: []}, "room counting": inside(), "state counting": readings(2), "state counting close": checks()}) // prettier-ignore
+            Object.assign(answers, {town: town("open", {paths: ["distribution"]}), baskets: {baskets: []}, street: {handoffs: []}, "room counting": inside(), "state counting": readings(2), "state counting close": checks()}) // prettier-ignore
             root.setUrl("/qapps/village/Town")
             await until(() => one(".m-three-name"))
             here()

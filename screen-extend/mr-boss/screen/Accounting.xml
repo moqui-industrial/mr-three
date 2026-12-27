@@ -2,6 +2,9 @@
 <screen-extend>
     <shell-providers>
         <world-source name="accounting.door.bills" service="ironstone.three.DoorSources.get#AccountingBills" screen="Accounting/Payables/Bills" sequence="10"/>
+        <world-source name="accounting.street.bills" service="ironstone.three.StreetSources.get#AccountingBills" screen="Accounting/Payables/Bills" sequence="40"/>
+        <world-source name="accounting.street.receivables" service="ironstone.three.StreetSources.get#AccountingReceivables" screen="Accounting/Receivables/Invoices" sequence="50"/>
+        <world-source name="accounting.street.close" service="ironstone.three.StreetSources.get#AccountingClose" screen="Accounting/PeriodClose/PeriodCloseDetail" sequence="60"/>
         <world-source name="accounting.room.receivables" service="ironstone.three.RoomSources.get#AccountingReceivables" screen="Accounting/Receivables/Collections" sequence="110"/>
         <world-source name="accounting.room.aging" service="ironstone.three.RoomSources.get#AccountingAging" screen="Accounting/Reports/Aging" sequence="120"/>
         <world-source name="accounting.room.bills" service="ironstone.three.RoomSources.get#AccountingBills" screen="Accounting/Payables/Bills" sequence="130"/>
