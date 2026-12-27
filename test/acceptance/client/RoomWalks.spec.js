@@ -1,9 +1,10 @@
 // The four paper walks of plan/design-world-interiors.md to their end, inside the rooms (TownWalks has them as far as the doors), each by the
 // pointer and by the keyboard alone: a visitor at the cashier's slope of a Counting house that is not theirs, as far as the tab of
 // the public site; a worker at the receiving stand of the barn, from its sentence to the list it counted and back; a contributor in
-// the Proof yard, on a phone, at the public smithy and at the review stand; and from the list of all places by the room as text. At
-// each stop the page is read as a screen reader has it. What the page works out is VillageRooms', what each reading counts RoomLists',
-// and how the rooms look RoomPictures'. With --param shots=true it saves a picture of each stop, with dark=true in the dark theme.
+// the Proof yard, at the public smithy and behind the staff's door at the code rack, on a phone and by the keys; and from the list of all
+// places by the room as text. At each stop the page is read as a screen reader has it. What the page works out is VillageRooms', what each
+// reading counts RoomLists', that it follows a change SlingWalk's, and how the rooms look RoomPictures'. With --param shots=true it saves a
+// picture of each stop, with dark=true in the dark theme.
 const WORKER = "warehouse.admin",
     WORKER_ID = "BOSS_WH_ADMIN",
     CONTRIBUTOR = "john.doe"
@@ -209,9 +210,9 @@ feature(
             isAt(page, "counting")
             const back = [page.evaluate(() => location.search), focused(page)]
 
-            // the same by the keys alone
+            // the same by the keys alone, from another house: at the door already, where this tab has them, the first Enter goes in
             page.goto("/qapps/village/Town")
-            inTown(page)
+            goTo(page, "barn")
             watchTabs(page)
             pick(page, "counting")
             page.keyboard.press("Enter")
@@ -464,6 +465,45 @@ feature(
             page.keyboard.press("Escape")
             page.waitFor(() => !document.querySelector(".m-three-station"))
             const closed = focused(page)
+            // through the door to the staff's side, to the code rack, and to the reviews that wait there and back
+            const {door, rack} = page.evaluate(() => {
+                const {room: yard, view} = moqui.three.village.inside
+                return {
+                    door: "door-" + yard.portals.find(({to}) => to === "back").id,
+                    rack: view.stations.find(({readings}) => readings.includes("reviewsWaiting")).id
+                }
+            })
+            toPlace(page, door)
+            page.keyboard.press("Enter")
+            page.waitFor(() => moqui.three.village.state.zone === "back" && !moqui.three.village.state.moving)
+            page.waitFor(() => document.activeElement.closest("[data-place]"))
+            const staff = [heard(page), focused(page)]
+            shot(page, "keys-staff")
+            toPlace(page, rack)
+            page.keyboard.press("Enter")
+            cardOf(page, rack)
+            isBy(page, rack)
+            page.waitFor(() => /waits? for you/.test(document.querySelector(".m-three-hud > [role=status]").innerText))
+            const card = heard(page)
+            shot(page, "keys-rack")
+            const steps = toLink(page, "reviews? waits? for you")
+            page.keyboard.press("Enter")
+            // a list of one page says how many it has in its tab
+            const list = [
+                appOpen(page, "Projects"),
+                page.waitFor(
+                    () => (document.querySelector("#m-canvas").innerText.match(/Waiting for my review · (\d+)/) || [])[1]
+                )
+            ]
+            page.waitFor(() => document.activeElement !== document.body)
+            tabTo(page, () => document.activeElement.matches(".m-three-return"), null, 250)
+            page.keyboard.press("Enter")
+            inRoom(page, "proofyard")
+            cardOf(page, rack)
+            const returned = [focused(page)]
+            page.keyboard.press("Escape")
+            page.waitFor(() => !document.querySelector(".m-three-station"))
+            returned.push(focused(page), rack)
             // the small map inside: the arrows pick a station
             tabTo(page, () => document.activeElement.matches(".m-three-chart"))
             page.keyboard.press("End")
@@ -473,9 +513,9 @@ feature(
             page.waitFor(() => location.pathname.endsWith("/village/Map") && document.querySelector(".m-town-names.is-placed"))
             page.locator("[data-name=barn] .m-town-in").click()
             inRoom(page, "barn")
-            return {text, links, lines, room, tab, closed, picked}
+            return {text, links, lines, room, tab, closed, staff, card, steps, list, returned, picked}
         },
-        then({text, links, lines, room, tab, closed, picked}) {
+        then({text, links, lines, room, tab, closed, staff, card, steps, list, returned, picked}) {
             assert.deepEqual(
                 lines.filter(line => !text.includes(line)),
                 []
@@ -487,6 +527,17 @@ feature(
             links.some(([target, href]) => target === "_blank" && href.endsWith("/code/-/search?kind=issue"))
             assert.deepEqual(tab, ["/code/-/search?kind=issue noopener"])
             closed == "issues"
+            // on the other side of the door they are at its name there, and hear where they are
+            const [there, at] = staff
+            ;[there, card].every(isRead)
+            there.here != "Public smithy"
+            at.startsWith("door-")
+            const said = card.card.lines.find(line => /^\d+ reviews? waits? for you/.test(line))
+            card.said.includes(said)
+            steps > 0
+            said.startsWith(list[1] + " ")
+            list[0].startsWith("/qapps/Projects/Code/MergeRequests")
+            assert.deepEqual(returned, [list[0], returned[2], returned[2]])
             !!picked
         }
     }

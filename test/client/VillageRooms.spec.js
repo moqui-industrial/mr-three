@@ -266,8 +266,13 @@ feature("a door leads into its room by the address and out again, and the street
         if (params.shots) page.screenshot("door")
         const there = page.evaluate(async () => {
             const {stage} = village
+            const before = went.length
             one(".m-three-second").focus()
             one(".m-three-second").click()
+            // pressed once more while the door opens: the same address again would load the page again
+            await until(() => village.entering)
+            village.goIn("counting")
+            const pressed = went.length - before
             await until(() => village.inside && one("[data-place=payables]"))
             await calm()
             // who came in by a key is at the room's heading
@@ -290,6 +295,7 @@ feature("a door leads into its room by the address and out again, and the street
                 door,
                 title: document.title,
                 address: went.at(-1),
+                pressed,
                 space: [state.space, state.zone, state.action.label],
                 street: [stage.updates - updates, !!stage.closed, !!stage.group.parent, village.data.asleep],
                 line: plain(".m-three-line"),
@@ -372,6 +378,7 @@ feature("a door leads into its room by the address and out again, and the street
             door: ["Door: Front office, here", "Door: Staff room, here"],
             title: "Counting house · Accounting",
             address: "village/Town?room=counting",
+            pressed: 1,
             space: ["counting", "front", "Go to Staff room"],
             // not drawn, not given back, not in the picture, and nothing is asked for it
             street: [0, false, false, true],

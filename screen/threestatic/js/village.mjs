@@ -535,9 +535,10 @@ class Village {
 
     // ---- into a room and out again ----
 
-    /** By the address, so Back leaves the room and a page that is loaded again comes back into it. */
+    /** By the address, so Back leaves the room and a page that is loaded again comes back into it. A second press while the door opens does
+     *  nothing: the same address once more would load the page again. */
     goIn(house) {
-        this.three.goIn(house)
+        if (this.entering !== house) this.three.goIn(house)
     }
     goOut() {
         this.three.goOut()
