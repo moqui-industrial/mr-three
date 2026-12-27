@@ -33,7 +33,8 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                 `<body style="margin: 0; overflow: hidden"><style>.m-three-canvas {position: fixed; inset: 0; width: 100vw; height: 100vh}${params.gray ? " html {filter: grayscale(1)}" : ""}</style></body></html>` // prettier-ignore
         )
         page.evaluate(
-            async ({at, layouts, level, cutter}) => {
+            async ({at, texts, level, cutter}) => {
+                const layouts = JSON.parse(texts)
                 const ask = window.fetch
                 window.fetch = (what, options) =>
                     ask(
@@ -218,7 +219,7 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                     return {cost: await settle(), faults: [], looks: shown.map(({look}) => look)}
                 }
             },
-            {at: AT, layouts: ROOMS, level: params.level || "high", cutter: files.read("script/RoomCut.js")}
+            {at: AT, texts: JSON.stringify(ROOMS), level: params.level || "high", cutter: files.read("script/RoomCut.js")}
         )
         const SHARES = Array.from({length: +(params.aisles || 0)}, (_, at) => (at % 9 === 2 ? 0.95 : ((at * 7) % 10) / 12))
         const answers = {},
