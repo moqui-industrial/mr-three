@@ -97,6 +97,8 @@ feature("each person has the parcels that are theirs, of the work that is theirs
         // a basket is asked for again after its sources' own time
         picker.state == "ok"
         picker.count == 1
+        // theirs, and not everybody's
+        picker.parcels[0].parameters.assigneePartyId == accountOf("warehouse.pick").partyId
         picker.parcels[0].note == "Biziwork Retail Warehouse"
         scales.refreshSeconds == 300
         // a facility that is not theirs is none
