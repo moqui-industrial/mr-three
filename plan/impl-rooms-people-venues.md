@@ -1,0 +1,161 @@
+# IronStone THREE — P6 to P9: rooms, people, meetings, sound and venues
+
+December 27, 2026 — approved. It takes the place of the sections P6 to P9 of the [implementation plan](impl-initial.md), which keeps what
+is built (P0 to P5), the ground rules ([§4](impl-initial.md#4-ground-rules)) and the phases after these. At the end every house has a
+room, the street shows the work moving, people see each other, meetings can be walked into, and sound fades with distance. How each part
+is meant is in the [technical design](design-technical.md) and the [world design](design-world.md).
+
+| Phase | Repositories | State |
+| --- | --- | --- |
+| [P6 Every room and the street](#p6-every-room-and-the-street) | mr-three, mr-boss, mr-mantle, mr-moqui | Started December 27, 2026 |
+| [P7 People](#p7-people) | mr-moqui, mr-three | |
+| [P8 Meetings](#p8-meetings) | mr-moqui, mr-three | |
+| [P9 Sound and venues](#p9-sound-and-venues) | mr-moqui, mr-three | |
+
+## Decisions
+
+The owner decided on December 26 and 27, 2026:
+
+- P6 to P9 go on now, in place of the four-week use test.
+- The socket and call changes in mr-moqui go on master now. Each gets its own security review, since the review for 0.1.0 is not
+  closed and will have to read them.
+- Layout E, the landmarks and all names are approved.
+- Free CC0 figures only.
+- The test budgets stay at 12 s (server) and 10 s (browser). They are raised only with the owner's agreement and measured numbers.
+
+**What reading the code changed** against the phases as written in `impl-initial.md`
+
+- All 18 building sheets match today's menus. The Drawing office sheet needs no rewrite.
+- Reading keys are global today (`counts`, `returns`, `receiving`), so 18 more rooms would collide. They become per app first.
+- `world-source` can already run a change. Acts need a mark that sets them apart from readings, and the mr-three side.
+- Holidays exist already (`mantle.work.ResourceServices.get#PartyCapacity`). No list of firing alerts exists.
+- The media server already sends each voice separately, so volume by distance works in the browser without N5.
+- `CallSession`, `CallParticipant` and `CallLeg` rows are kept. A street call has to delete its own, or it would record who was where.
+- Away from the call page the call dock turns off all but one camera, so N15 is required for faces in P8, not optional.
+- The people kit already has a body for the distance.
+
+## P6: every room and the street
+
+**6.0 The test runner's wait** after each browser feature was made short in mr-moqui on December 26, 2026, before this began.
+
+**6.1 Foundation** (first, one agent)
+
+- **A room generator run at build time**, `build/rooms.mjs`: it reads a short grouping file per house (stations, their sections,
+  readings with kind and look) and writes an ordinary `mod/millrace/world/<house>.json`, with `--check` as `build/plan.mjs` has.
+  Room checks, the cut of what a person may not see, and hand tuning then work as they do now. Generating at run time waits for P12.
+- Generic fittings and trade styles in `js/pure/fittings.mjs` and `room-shell.mjs`; the five missing kinds (balance, trend, pegs,
+  tray, bell) in `room.mjs`, `decorations.mjs` and `looks.mjs`.
+- Keys, sources and sentences per app: `RoomSources.js` and the word tables of `script/Room.js` are split into one file per app.
+
+**6.2 Owning apps and framework** (beside 6.1)
+
+- `find#FiringAlerts` with a `firing` filter on the Alerts page (`ReportAlerts.js`, `ReportServices.xml`).
+- Manufacturing's `kpi.value` passed on in its `HomeServices.xml`; Marketing's registrations as numbers.
+- List filters where a count has none (short and high-priority work orders), and a technician taking a work order themself.
+- The mark for acts in `shell.rs` and the XSD.
+
+**6.3 Rooms** (after 6.1, two agents)
+
+- 6.3a: Commons, Comms, Commerce, Sales, Marketing, Customer Service with Grok the Rock.
+- 6.3b: Products, Purchasing, Manufacturing, Maintenance, People, Insights with Survey Glass, Admin, and the five works houses.
+- System and Dev AIDE get readings; Tools, Dashboards and Gallery hold books only, at most a bell for firing alerts.
+- A reading is offered only where its link opens exactly what it counted (`RoomLists` compares them); otherwise it opens the page
+  without a count. No pay figures anywhere. Each room has one small motion of its own.
+
+**6.4 Street, HUD and acts** (beside 6.3, one agent)
+
+- Handcarts at the stops of the paths, each with a count and its list. "Packed, not invoiced" is left out: no service counts it.
+- Job board, holiday and calendar dressing, ridge terrace, notice board.
+- Signs: entity `WorldSign`, a settings page, number cards from `ReportServices.render#Dashboard`. Entity `WorldSourceNormal` for
+  normal ranges.
+- HUD: scope pennant, work tracker (three lines from Commons' today sources), waypoint, satchel.
+- Acts through one service, `SpaceServices.do#Act`, by POST: take a case (with Undo), take a work order, clock in or out, stop a timer.
+  A refusal is said in words. What posts, pays or ships only opens its real form.
+- The four guided walks, and one along each path, as data. Effect sounds from CC0 sources, off at first.
+
+**Usable when:** every house has a room; the counts along each path match the lists they open; a user who may only view an app is
+refused its act; a new hire can follow Distribution from end to end.
+
+## P7: people
+
+**7.1 A `room` family on `/notws`** (mr-moqui, one agent)
+
+- New `crates/moqui-host/src/notws/room.rs`, modeled on `form.rs`. A slot in `notws.rs` holds the newest snapshot, so positions never
+  fill the queue that calls and notifications share. About five snapshots a second, the nearest 50 people, own size and rate limits.
+- **Admission** by a new conf provider kind, `socket-room`, run as the user with authorization on. It is asked again within a minute,
+  and an error never extends it. The server checks coordinates against the zones, not the zone a browser claims.
+- **The glass:** someone without the app gets positions behind it under an id that changes at every crossing, with no name or figure.
+- **Names** follow the framework's own rule (`watch/names.rs`): full names within an organization, usernames across, none for the
+  invisible. This replaces the plan's "staff under their display name".
+- Short messages: point, follow, knock, emote, counter flag. Only the flag crosses the glass, without identity.
+- **Cluster:** nodes announce rooms with people in them and send snapshots directly, replacing one not yet sent. Nothing goes over the
+  `notify` transport.
+
+**7.2 In mr-three** (two agents): the admission service (`Presence.js`, reusing `Entry.js`, `Doors.js`, `Room.js`), `js/presence.mjs`,
+smooth movement, more looks from the free figures, the distant body and figures without a shadow to stay within 300,000 triangles,
+people on the small map, talk and follow. Being shown (with place, only in town, not at all) is asked of each person first; until they
+answer they are not shown. External accounts are refused until P10.
+
+**Usable when:** two browsers see each other move; a changed script in a front room learns no name from the back; a lost app ends its
+back room within a minute; someone not shown is not sent at all; closing the last tab leaves nothing stored.
+
+## P8: meetings
+
+**8.1 Calls** (mr-moqui, `Calls.js`, `CallServices.xml`, `WebrootCall.js`)
+
+- **Quiet start:** `start#Call` gains `quiet`: nobody is rung and no missed calls are written. The chat room row is locked so that two
+  people walking in together make one call. The first person in is host, but a room that keeps transcripts starts none until someone
+  asks for it.
+- **State for members:** a push with the number of people inside, merged in large rooms, and `get#RoomCalls` for door signs.
+- **Client hooks (N15):** join listening only, without a microphone error; add a microphone later; volume per person; the wanted video
+  layer; mute and raised hands told to late joiners, with their order.
+- **Whiteboard (N13):** `exportToCanvas` from the bundle and a read-only live board, loaded only for a wall in view.
+
+**8.2 In mr-three**
+
+- `WorldRoom` with its settings page, door signs and knocking, two seeded general rooms, `world.json`, and `/qapps/venue/<chatRoomId>`.
+- The **Clock-face room**: screen wall, board wall, plaques with camera pictures (only those in view, small layers), "Open here" for a
+  followed screen, and the furniture: quill, agenda, sandglass, speaking order, notes desk.
+- "Join in 3D" on the call window, and on a calendar event whose link names a call. Mantle gets no new field.
+- To settle first: joining a call goes through Comms' transitions, so someone without Comms cannot join. The venue screen gets its own,
+  guarded by the right to join that call.
+
+**Usable when:** someone on the ordinary call page and someone who walked in see each other's faces in one meeting; a shared screen
+opens flat from the wall; a call member without the world grant enters the venue and not the town.
+
+## P9: sound and venues
+
+- **Space call** (mr-moqui): a call kind of its own, joined only through the P7 socket for the place the server has the person in.
+  Audio only, enforced in the media server. No host, recording, captions, stage or transfer; no log and no status. Its rows are deleted
+  as people leave. An incoming call leaves it.
+- **Distance sound** (mr-three): full within 3 m, silent at 15 m. Listening and microphone are both off at first. One call per
+  enclosure, the front and back of a house apart. The sound panel says plainly that anyone in the place may hear, because each browser
+  receives every voice there. Someone not shown can neither listen nor speak.
+- **Summit table, Great hall, Cliff theatre**, for 50 people at most.
+
+**Usable when:** two people outdoors fade with distance; nothing is heard through a door; a browser outside a place is refused its
+sound; an afternoon of walking leaves call histories empty.
+
+## How the work runs
+
+- At most three agents at a time, in worktrees under `target/sec-wt`, one Rust build at a time. Agents run focused tests only.
+- After each phase: a review by other agents, with a separate security review for 6.4's acts, 7.1, 8.1 and the space call; the
+  findings fixed; pictures looked at; the plan, guides and attack-surface files updated; commits on master; and a report to the owner.
+- **Documents of mr-moqui that change:** `docs/security/Attack-Surface-{Routes,Comms,Cluster-Edge}.md`, `docs/tools/Comms.md`,
+  `docs/interfaces/WebRTC.md`, `docs/Privacy.md`, `docs/ui/Qvt-Client.md`, and a line in `plans/Security-Review2.md` naming the commits
+  its last pass has to read.
+- New texts are written so that they can be translated; Spanish and Chinese stay in P13.
+
+## Verification
+
+- **Each phase:** the "Usable when" sentence as an acceptance spec, run alone. One regression test per access rule, shown to fail without
+  the rule. `moqui check`, `check --hemp`, `lint --screens`, `lint --scripts`, `build/plan.mjs --check` and `build/rooms.mjs --check`.
+- **P6:** `Rooms` checks every layout as data but builds only one room per style, to stay within the budget. `RoomLists` covers all
+  readings, and `RoomPictures` every room, by day, in the dark and in gray. Limits per room stay at 120 calls and 150,000 triangles.
+  The time of each Home service is measured; dear ones are kept 5 to 10 minutes.
+- **P7:** Rust tests beside `form_tests.rs`, with a cluster of two members; a walk with two browsers; the town measured with 20 and
+  50 people.
+- **P8 and P9:** two browsers with Chromium's fake camera and microphone, as `CallFlow` does; the media server's own tests; the rows left
+  after a space call are counted.
+- **At the end:** the full run of the suites, which goes by all commits since the last one.
+- **Not possible on the build machine:** echo on real loudspeakers, an iPhone's volume, real phones, Safari and Firefox.

@@ -123,7 +123,7 @@ file ([§5.3](#53-three-contracts-to-settle-first)); a no to that keeps the hand
 | Q6 | May the spike download its art? | Yes: single files from KayKit's GitHub at pinned commits, and `kenney_fantasy-town-kit_2.0.zip` from OpenGameArt. Two CC0 packs are only on itch.io, so you would download those: KayKit's Character Animations 1.1, and Quaternius's Universal Animation Library 2 for the carry clip. |
 | Q11 | Who tests, and on which installation? | The names test: anyone who knows the business, before P2 fixes the layout. The four-week test needs an installation in daily use, and today the suites run on development machines with no real data. Until there is one, you decide after P5 from your own use. |
 
-Q7 and Q8 are answered too; Q3, Q4, Q9 and Q10 can wait for later phases ([§9](#9-decisions-and-open-questions)).
+Q4, Q7 and Q8 are answered too; Q3, Q9 and Q10 can wait for later phases ([§9](#9-decisions-and-open-questions)).
 
 ## 3. Scope and order
 
@@ -135,11 +135,11 @@ Q7 and Q8 are answered too; Q3, Q4, Q9 and Q10 can wait for later phases ([§9](
 | P3 The town | World mode, houses, camera, figure, first HUD | rest of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p3--the-town)); its look, landmarks and names wait for your approval, the speed test needs people |
 | P4 Viewers | Warehouse racks, product size, packing | rest of T2 | mr-three; mr-boss, mr-mantle (the reads) | M | Built on December 26, 2026 ([what was built](#p4--viewers)) |
 | P5 Three rooms | Receiving barn, counting house, proof yard; the station card; the other baskets | first half of T3 | mr-three; mr-boss, mr-mantle, mr-moqui (N17) | L | Built on December 26, 2026 ([what was built](#p5--three-rooms)) |
-| **Use test** | Four weeks of voluntary use, then you decide whether P6 onward goes ahead | | | | |
-| P6 Every room and the street | Generated rooms, remaining kinds, signs, handcarts on the paths, rest of the HUD, guided walks | second half of T3 | mr-three; mr-boss, mr-moqui (N17) | L | |
-| P7 People | Presence rooms, figures of others, point, follow, the glass | T4 | mr-moqui (N1, N11), mr-three | L | |
-| P8 Meetings | Bound meeting rooms, the first venue with big screen and board | part of T5 | mr-moqui (N4, N6, N13, N15), mr-three | M | |
-| P9 Sound and venues | Distance sound; the other three venues | rest of T5 | mr-moqui (N4, N15), mr-three | M | |
+| **Use test** | Four weeks of voluntary use before P6 | | | | Left out: on December 26, 2026 you decided to go on |
+| P6 Every room and the street | Generated rooms, remaining kinds, signs, handcarts on the paths, rest of the HUD, guided walks | second half of T3 | mr-three; mr-boss, mr-moqui (N17) | L | [Plan of its own](impl-rooms-people-venues.md) |
+| P7 People | Presence rooms, figures of others, point, follow, the glass | T4 | mr-moqui (N1, N11), mr-three | L | [Plan of its own](impl-rooms-people-venues.md) |
+| P8 Meetings | Bound meeting rooms, the first venue with big screen and board | part of T5 | mr-moqui (N4, N6, N13, N15), mr-three | M | [Plan of its own](impl-rooms-people-venues.md) |
+| P9 Sound and venues | Distance sound; the other three venues | rest of T5 | mr-moqui (N4, N15), mr-three | M | [Plan of its own](impl-rooms-people-venues.md) |
 | P10 Visitors | Front counters with PASS pages in the window; external users | T6 | mr-pass (N10), mr-three | M | |
 | P11 The cast speaks | The seven specialists answer through Assist | Later in the design | mr-moqui (N18), mr-three | M | |
 | P12 Mods opened | Scanning, enabling, lots, patches, interface version 1, an example mod | T7 | mr-three | L | |
@@ -636,75 +636,13 @@ walks are `RoomWalks`, `RoomLists` and `RoomPictures` in `test/acceptance/`.
 
 ### P6 — Every room and the street
 
-- Generated rooms for the other 18 staff houses, from the building sheets as grouping files. The Drawing office's sheet
-  is rewritten first, because Dev AIDE's menu was rebuilt.
-- The remaining kinds: balance, trend, pegs, tray and bell; and an administrator's normal range for a reading.
-- Signs bound to dashboards (`WorldSign`) with the page that binds them, and the notice board.
-- The bodies of Grok the Rock and Survey Glass in their rooms.
-- The street: handcarts on the paths of the business (which are drawn, [P3](#p3--the-town)), job board, calendar dressing,
-  ridge terrace. Holidays come from an organization's working schedule, since facilities have none.
-- The acts with a real effect, each run as the app that owns it, so that a view-only grant refuses it, and each finished
-  in the real form where it posts, pays or ships.
-- The rest of the HUD: scope pennant, work tracker (from the apps' existing Today sources), waypoint and satchel. The
-  room plan on the small map came with P5.
-- Ambience and effect sounds, off until a person turns them on.
-- The four guided walks, and one along each path of the business, as data: Procurement, Improvement, Distribution and the full
-  walk have their stops and a sentence for each.
-
-**Usable when:** every building has a room, the counts along each path match the lists they open, a user who may only
-view an app is refused its act, and a new hire can follow Distribution from end to end.
-
 ### P7 — People
-
-- **In the framework (A4):** a `room` family on `/notws`. A service named in conf admits a socket for a minute at a
-  time and answers the name others see, the zone, and which zones the member sees in full. The server refuses a
-  position outside those zones and limits the rate and size of what a browser sends. It sends about five snapshots a
-  second, and a new one replaces one not yet sent, so it never fills the queue.
-- **Across a cluster,** nodes exchange a room's snapshots only when both have people in it. On the `notify` transport,
-  which may keep messages in the database, people see only those on their own node. The design allowed two snapshots a
-  second there.
-- **Two audiences from the start:** back-room figures go to a front-room member only as veiled shapes.
-- Figures of others, the distant figure, people on the minimap, cosmetics, identity rules, and the three visibility
-  choices of B12 as an explicit first choice.
-- **Many people in view** go over the limits of a picture as the figures are today: 7,000 to 8,000 triangles for each, with its
-  shadow (P3). The distant figure and figures without a shadow have to bring that down.
-- Selecting a person offers talk and follow without walking to them. Point, emotes and the counter flag.
-
-**Usable when:** two browsers see each other move, a front-room browser never receives a name or status from the back
-room even when its script is changed, a person who loses an app stops receiving its back room within a minute, an
-invisible person is not sent at all, and closing the last tab leaves nothing stored.
 
 ### P8 — Meetings
 
-- **Quiet start** (N4, N6): the first person into a room starts its call without ringing anyone, and the room's members
-  see its state. Everyone enters with microphone and camera off; the call page turns both on unless told otherwise, and
-  a click on a door must not put someone live.
-- Bound rooms (`WorldRoom`) with the page that binds them, door signs, knocking, and a plaque with a camera picture for
-  everyone. With P7, those who walked in stand as figures.
-- **The Clock-face room** as the first venue, opened with "Join in 3D" or through a door in the town.
-- The big screen follows the call's stage, which was built after the design: a shared screen or browser as video, a
-  board as its picture, a followed screen as a card with "Open here". Following, raised hands, laser and ink are the
-  call's own.
-- The board wall shows the whiteboard's saved picture first, then a live one (N13).
-- The rest of the meeting furniture: the recording quill, agenda, sandglass, speaking order and notes desk.
-
-**Usable when:** someone on the ordinary call page and someone who walked in are in one meeting and see each other's
-faces, a shared screen opens flat from the wall, and a call member without the world grant enters the venue and not the
-town.
-
 ### P9 — Sound and venues
 
-- Distance sound by volume (C9), listening and microphone both off at first, one call per enclosure, and the HUD's
-  sound panel. It says plainly that anyone in the place may hear. Someone who chose not to be shown can neither listen
-  nor speak.
-- A **space call** (part of N4). Only someone the server has in that place may join. It has no host and cannot be
-  recorded, captioned or transcribed, because the first passer-by would otherwise hold those rights over the street.
-  It writes no call log and does not set a person's status to "in a call".
-- The Summit table, Great hall and Cliff theatre, at the call's limit of 50.
-
-**Usable when:** two people outdoors fade with distance on loudspeakers without echo; nothing is
-heard through a door; a browser outside a room is refused its sound; and an afternoon of walking leaves call histories
-empty.
+These four have a plan of their own since December 27, 2026: [rooms, people, meetings, sound and venues](impl-rooms-people-venues.md).
 
 ### P10 — Visitors
 
@@ -800,12 +738,14 @@ The questions answered so far, December 26, 2026:
 | Q2 | Yes: converted kits are committed to mr-three, 4 MB in all. |
 | Q5 | The first device is the Mac desktop, an M1 Pro. Linux and Android are planned here and picked up on another machine ([§13](#13-verification)). iPhone, Windows and integrated-GPU laptops rely on community feedback and GitHub issues for now. |
 | Q6 | Yes: from KayKit's GitHub and OpenGameArt. The two itch.io packs are downloaded by hand. |
-| Q7 | Yes: server 12 s and client 10 s. For the review after P5: on the M1 Pro, with the release build, the server specs take 5.4 to 6.1 s and the client specs 9.1 s, once 2 s of waste were out of them. The proposal is to leave both as they are for P6, whose rooms are mostly data that the same specs check. |
+| Q7 | Yes: server 12 s and client 10 s. For the review after P5: on the M1 Pro, with the release build, the server specs take 5.4 to 6.1 s and the client specs 9.1 s, once 2 s of waste were out of them. Both stay as they are (December 27, 2026). |
+| Q4 | No: free figures only (December 27, 2026). |
 | Q8 | Yes: a small HEMP set, from P1 on (`hemp/`). |
 | Q11 | You for now, with community feedback. After P5 you decide from your own use, unless a team works in IronStone by then. |
 
-Two choices inside that approval are still yours to make: the redrawn town with its landmarks and district names
-([the plan](millrace-plan.svg), or the town itself at `/qapps/village/Town`; B2, B8), and whether to go on after P5 (B14).
+On December 26 and 27, 2026 you approved the redrawn town with its landmarks and all names (B2, B8), decided to go on with P6 to P9
+(B14), and lifted the condition of Q1 that changes to sockets and calls wait until after 0.1.0: they go on master, each with a security
+review of its own ([the plan](impl-rooms-people-venues.md#decisions)).
 
 The concept and the designs say what these decisions and the findings of [§10](#10-findings) made of them.
 
@@ -814,9 +754,8 @@ The concept and the designs say what these decisions and the findings of [§10](
 | # | Question | Recommendation | Needed by |
 | --- | --- | --- | --- |
 | Q3 | Is the PASS site on the village's host, or on its own? | Support both: personal pages in the window on one host, a new tab on two | P10 |
-| Q4 | Buy KayKit Series 6 for two unarmed townsfolk? | Yes, if you like P0's figures. It is CC0, listed at $19.99 and shown at $13.39 on December 25. The town has two of the free Adventurers without their weapons, which is enough to go on | whenever other people walk there, P7 |
 | Q9 | Spanish and Chinese texts while THREE is outside a release series? | Write texts so they can be translated, and translate at P13. Keep trade names as proper names; the app name beside them is translated | P13 |
-| Q10 | Do external visitors also hold `EXTERNAL_USER`? | Yes, though it costs something the concept promises. It hides other users' presence, and it withholds every agent permission, so visitors could not ask the five specialists who stand where visitors go; those would only open screens for them. Letting a visitor ask one chosen agent needs a rule of its own in the framework. A no shows visitors the staff's presence | P7 |
+| Q10 | Do external visitors also hold `EXTERNAL_USER`? | Yes, though it costs something the concept promises. It hides other users' presence, and it withholds every agent permission, so visitors could not ask the five specialists who stand where visitors go; those would only open screens for them. Letting a visitor ask one chosen agent needs a rule of its own in the framework. A no shows visitors the staff's presence | P10; until then the town's presence refuses external accounts |
 
 ## 10. Findings
 
@@ -843,7 +782,7 @@ and need no decision.
 | F16 | technical §17.1 | A file sent by `sendResourceResponse` is cached for a day and an `.mjs` gets a type browsers refuse | P12 |
 | F17 | buildings 10 | The catalog summary has no `missingPrice`; use `incomplete` as the Pattern store's reading | P6 |
 | F18 | buildings 06, 13, 17, 18 | Accounting's rows have no key, Manufacturing's measures no number, alerts no list of what is firing, and readiness attention is cut at ten | N17 |
-| F19 | buildings 22, 19 | Dev AIDE's menu was rebuilt; System's Instance is now Instances | P6 |
+| F19 | buildings 22, 19 | Dev AIDE's menu was rebuilt; System's Instance is now Instances | Both sheets were corrected before P6 |
 | F20 | technical §10.1 | The close checklist needs a period and runs every check, so it leaves the street; only the hourglass stays there | P6 |
 | F21 | agents | Agents are listed for everyone who may use Assist, not per person | N18 |
 | F22 | technical §7.3 | The shell's start app setting does what `THREE_START` would | P2 |

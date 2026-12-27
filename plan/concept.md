@@ -200,6 +200,7 @@ Games and business applications share three needs, and THREE is designed for all
 | [design-world.md](design-world.md) | The world atlas: the plan, the art, the HUD and the functional decorations of Millrace. With it the [buildings](design-world-buildings.md), the [first interiors](design-world-interiors.md), the [cast](design-world-agents.md) and the [venues](design-world-venues.md) |
 | [design-technical.md](design-technical.md) | How it is built, from the shell to presence and sound, and what the framework must gain |
 | [impl-initial.md](impl-initial.md) | The order of the work and what each phase delivers |
+| [impl-rooms-people-venues.md](impl-rooms-people-venues.md) | The phases P6 to P9 in detail |
 | [The village](../docs/Village.md), [Viewers](../docs/Viewers.md) | How what is built is used and extended |
 
 What is useful alone comes first: the viewers, the map with what waits at each door, the town, and three of its rooms.
