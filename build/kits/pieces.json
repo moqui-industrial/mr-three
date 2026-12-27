@@ -165,6 +165,16 @@
         "run": { "source": "kaykit-character-animations", "file": "Rig_Medium_MovementBasic.glb", "clip": "Running_B" },
         "sit": { "source": "kaykit-character-animations", "file": "Rig_Medium_Simulation.glb", "clip": "Sit_Chair_Idle" },
         "wave": { "source": "kaykit-character-animations", "file": "Rig_Medium_Simulation.glb", "clip": "Waving" },
+        "point": {
+          "source": "kaykit-character-animations",
+          "file": "Rig_Medium_CombatRanged.glb",
+          "clip": "Ranged_1H_Aiming"
+        },
+        "reach": {
+          "source": "kaykit-character-animations",
+          "file": "Rig_Medium_General.glb",
+          "clip": "Interact"
+        },
         "hold": { "source": "kaykit-character-animations", "file": "Rig_Medium_Tools.glb", "clip": "Holding_B" }
       },
       "figures": [
@@ -182,7 +192,8 @@
           "roles": "kaykit-mage",
           "nodes": ["Mage_ArmLeft", "Mage_ArmRight", "Mage_Body", "Mage_Head", "Mage_LegLeft", "Mage_LegRight"]
         },
-        { "name": "townswoman-far", "class": "figure-far", "of": "townswoman", "to": 1400 }
+        { "name": "townswoman-far", "class": "figure-far", "of": "townswoman", "to": 1400 },
+        { "name": "clerk-far", "class": "figure-far", "of": "clerk", "to": 1400 }
       ]
     }
   ]

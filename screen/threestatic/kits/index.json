@@ -373,8 +373,8 @@
     {
       "name": "people",
       "file": "people.glb",
-      "sha256": "656a2f8ba6b05af262cffbf2f8bad991354fafa47e8c198eac8993846d1d2ed5",
-      "bytes": 143068,
+      "sha256": "0f01fe4185c7bba43be13917124ccaf6c8acc297a4d1e996308e6c21c2c0a525",
+      "bytes": 176616,
       "clips": [
         {
           "name": "idle",
@@ -402,6 +402,17 @@
           "name": "wave",
           "seconds": 2.133,
           "from": "Waving"
+        },
+        {
+          "name": "point",
+          "seconds": 1.067,
+          "from": "Ranged_1H_Aiming",
+          "speed": 0.25
+        },
+        {
+          "name": "reach",
+          "seconds": 1.3,
+          "from": "Interact"
         },
         {
           "name": "hold",
@@ -440,6 +451,17 @@
             1.482,
             1.685,
             0.772
+          ],
+          "source": "kaykit-adventurers"
+        },
+        {
+          "name": "clerk-far",
+          "class": "figure-far",
+          "triangles": 1400,
+          "size": [
+            1.502,
+            1.697,
+            0.979
           ],
           "source": "kaykit-adventurers"
         }
