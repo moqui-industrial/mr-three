@@ -478,7 +478,8 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             three.back()
             const sent = log.splice(0)
             // a page of text is read again by what is pressed in it: the focus goes to the walk it opened, to what was done, or to what is there now
-            const written = frame.innerHTML,
+            const soon = window.setTimeout,
+                written = frame.innerHTML,
                 again = async (pressed, html) => {
                     frame.querySelector(pressed).focus()
                     frame.querySelector(pressed).click()
@@ -489,6 +490,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
                 },
                 read = '<a href="?townWalk=round">Read it</a><button>Start</button>'
             moqui.focusBack = {place: () => "place", find: () => frame.querySelector("button")}
+            window.setTimeout = (run, ms, ...rest) => soon(run, ms === 60 ? 0 : ms, ...rest)
             go("/qapps/village/Directory")
             frame.innerHTML = read
             frame.querySelector("a").addEventListener("click", event => event.preventDefault())
@@ -497,6 +499,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
                 await again("button", '<span id="TownDone">It runs</span><button>Stop</button>'),
                 await again("button", "<button>Start</button>")
             ]
+            window.setTimeout = soon
             frame.innerHTML = written
             log.length = 0
             // what a tab keeps is one user's
