@@ -22,21 +22,21 @@ along with this software (see the LICENSE.md file). If not, see
     <step id="cq4hs">
         <text>View a facility with an aisle that is nearly full, one with little in it and one with no capacities: the first is named
             as full, and nothing is said of the last but that it cannot be told.</text>
-        <link type="tests" ref="story/JudgeSizes#ao6e6"/>
+        <link type="tests" ref="story/JudgeSizes#ao6e6" pin="9d49716d"/>
     </step>
     <step id="cb8wt">
         <text>Mark the locations by stock, by holds and by open work: every mark differs in shape, and who may see neither picks nor
             counts is not offered the last.</text>
-        <link type="tests" ref="story/JudgeSizes#ao6e6"/>
+        <link type="tests" ref="story/JudgeSizes#ao6e6" pin="9d49716d"/>
     </step>
     <step id="cz2lf">
         <text>Find a location by its id: it is lit from above, from the front and in the 3D picture, with nothing before it, its facts are
             in words, and its stock and its form are one step away.</text>
-        <link type="tests" ref="story/JudgeSizes#aw3zd"/>
+        <link type="tests" ref="story/JudgeSizes#aw3zd" pin="a4588b2e"/>
     </step>
     <step id="cw6rd">
         <text>Click a location twice at once, or press Enter on the one that is chosen: the page of its stock opens. Where there is no
             picture, the locations with stock on hold or open work are listed with the same facts.</text>
-        <link type="tests" ref="story/JudgeSizes#aw3zd"/>
+        <link type="tests" ref="story/JudgeSizes#aw3zd" pin="a4588b2e"/>
     </step>
 </test-scenario>

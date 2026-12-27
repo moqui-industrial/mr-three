@@ -24,17 +24,17 @@ along with this software (see the LICENSE.md file). If not, see
     <section id="s4rnq" title="Aisles">
         <element id="ek7tw" kind="label" label="Full aisles">
             <shows>which aisles are full, or which is the fullest, how many locations have stock and how many have stock on hold</shows>
-            <link type="designs" ref="story/JudgeSizes#ao6e6"/>
+            <link type="designs" ref="story/JudgeSizes#ao6e6" pin="9d49716d"/>
         </element>
         <element id="em2cz" kind="table" label="Aisles">
             <shows>for each aisle, and for each type of place on the floor, the share of the capacity in use, the locations, those with
                 stock and with stock on hold, and the open picks and counts for who may see them; also in a terminal and on paper</shows>
-            <link type="designs" ref="story/JudgeSizes#ao6e6"/>
+            <link type="designs" ref="story/JudgeSizes#ao6e6" pin="9d49716d"/>
         </element>
         <element id="ev8mk" kind="table" label="Locations on hold or with open work">
             <shows>in a terminal, in plain HTML and on paper, where no location can be chosen: each with stock on hold, open picks or an
                 open count, where it is and what the browser says of it; the first 30, and how many more there are</shows>
-            <link type="designs" ref="story/JudgeSizes#aw3zd"/>
+            <link type="designs" ref="story/JudgeSizes#aw3zd" pin="a4588b2e"/>
         </element>
     </section>
     <section id="s9hbd" title="Where each location is">
@@ -42,13 +42,13 @@ along with this software (see the LICENSE.md file). If not, see
             <interaction>type an id, a part of one or of a description, and choose</interaction>
             <response>the location is lit in its aisle, its place, stock and capacity are written and read out, with links to its stock
                 and to its form; Enter once more opens the first of these</response>
-            <link type="designs" ref="story/JudgeSizes#aw3zd"/>
+            <link type="designs" ref="story/JudgeSizes#aw3zd" pin="a4588b2e"/>
         </element>
         <element id="ec8pg" kind="button" label="Stock, Holds, Open work">
             <interaction>one for each of what can be marked</interaction>
             <response>each location is marked by it, with a shape as well as a color, and a key counts the marks; the page does not
                 load again</response>
-            <link type="designs" ref="story/JudgeSizes#ao6e6"/>
+            <link type="designs" ref="story/JudgeSizes#ao6e6" pin="9d49716d"/>
         </element>
         <element id="ea3xs" kind="label" label="The aisles from above and one from the front">
             <shows>the sections of every aisle, and the levels and positions of the one that is chosen, the fullest at first; each location
@@ -56,13 +56,13 @@ along with this software (see the LICENSE.md file). If not, see
             <interaction>click a location, or press Enter on it; or click it twice at once, or press Enter on the one that is
                 chosen</interaction>
             <response>the first chooses it, as finding it does; the second opens its stock, by the same link and in 3D as well</response>
-            <link type="designs" ref="story/JudgeSizes#aw3zd"/>
-            <link type="designs" ref="story/JudgeSizes#ao6e6"/>
+            <link type="designs" ref="story/JudgeSizes#aw3zd" pin="a4588b2e"/>
+            <link type="designs" ref="story/JudgeSizes#ao6e6" pin="9d49716d"/>
         </element>
         <element id="ed6qk" kind="button" label="3D">
             <interaction>instead of the drawing from above and from the front</interaction>
             <response>the racks stand in a picture that can be turned, beside a person; the choice is kept on the device</response>
-            <link type="designs" ref="story/JudgeSizes#aw3zd"/>
+            <link type="designs" ref="story/JudgeSizes#aw3zd" pin="a4588b2e"/>
         </element>
     </section>
 </screen-outline>

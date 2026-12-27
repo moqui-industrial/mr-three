@@ -22,14 +22,14 @@ along with this software (see the LICENSE.md file). If not, see
     <step id="cn5vf">
         <text>View products with a shipping size, with their own, with a side of the carton missing, and round ones: each has one
             whole size, next to a thing of about that size.</text>
-        <link type="tests" ref="story/JudgeSizes#akyhb"/>
+        <link type="tests" ref="story/JudgeSizes#akyhb" pin="9648fb82"/>
     </step>
     <step id="ck2jw">
         <text>Compare a product with another thing: the product keeps its size, and the thing has its own.</text>
-        <link type="tests" ref="story/JudgeSizes#akyhb"/>
+        <link type="tests" ref="story/JudgeSizes#akyhb" pin="9648fb82"/>
     </step>
     <step id="cy7eg">
         <text>View a product with a side missing: it says which, and who may edit the product adds it from there.</text>
-        <link type="tests" ref="story/JudgeSizes#am4tz"/>
+        <link type="tests" ref="story/JudgeSizes#am4tz" pin="b379bc60"/>
     </step>
 </test-scenario>

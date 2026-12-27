@@ -26,38 +26,38 @@ along with this software (see the LICENSE.md file). If not, see
                 why, that it would be too heavy, that something has no size or box type, that there are too many pieces, or that the package
                 is empty; then how many
                 pieces go in, how much of the box they fill, what they weigh of what it takes, and what is left over</shows>
-            <link type="designs" ref="story/JudgeSizes#ad0h6"/>
-            <link type="designs" ref="story/JudgeSizes#a55gz"/>
+            <link type="designs" ref="story/JudgeSizes#ad0h6" pin="109f3ed9"/>
+            <link type="designs" ref="story/JudgeSizes#a55gz" pin="27f29088"/>
         </element>
         <element id="e7wbx" kind="field" label="Pack in">
             <shows>the package that is being packed, else the smallest box of the facility that holds everything left; once all is
                 packed, the last package that has something in it</shows>
             <interaction>another package or another box of the facility is chosen</interaction>
             <response>the plan is that of the other one, and the page is at the choice again; no package is added or changed</response>
-            <link type="designs" ref="story/JudgeSizes#a55gz"/>
+            <link type="designs" ref="story/JudgeSizes#a55gz" pin="27f29088"/>
         </element>
         <element id="e2mzs" kind="table" label="What cannot be placed">
             <shows>every product without a full size, or with a quantity that is no number of pieces, and why; it leads to where
                 the size is recorded</shows>
-            <link type="designs" ref="story/JudgeSizes#a55gz"/>
+            <link type="designs" ref="story/JudgeSizes#a55gz" pin="27f29088"/>
         </element>
     </section>
     <section id="s8stp" title="One step at a time">
         <element id="e6one" kind="label" label="Step">
             <shows>in letters that can be read from the packing table: the number, the product and its size, where it goes and how it
                 lies; the picture has the box open, what is in it by then, and this piece marked</shows>
-            <link type="designs" ref="story/JudgeSizes#ad0h6"/>
+            <link type="designs" ref="story/JudgeSizes#ad0h6" pin="109f3ed9"/>
         </element>
         <element id="e9nxt" kind="button" label="Start, Back, Next, and a slider">
             <interaction>pressed or moved</interaction>
             <response>that step is shown, and it stays when the page comes again after a scan</response>
-            <link type="designs" ref="story/JudgeSizes#ad0h6"/>
+            <link type="designs" ref="story/JudgeSizes#ad0h6" pin="109f3ed9"/>
         </element>
     </section>
     <section id="s5lst" title="All steps">
         <element id="e5kfc" kind="table" label="Steps">
             <shows>every step in the order the pieces go in, with the same words, in a browser, in a terminal and on paper</shows>
-            <link type="designs" ref="story/JudgeSizes#ad0h6"/>
+            <link type="designs" ref="story/JudgeSizes#ad0h6" pin="109f3ed9"/>
         </element>
     </section>
 </screen-outline>

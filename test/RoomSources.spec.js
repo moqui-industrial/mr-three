@@ -5,7 +5,8 @@
 // Run: ./moq test mr-three --spec RoomSources
 const {FACILITY, call, inside, join, overdueAtHome} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const VILLAGE = "component://mr-three/screen/village.xml",
-    THREE = "component://mr-three/service/ironstone/three/"
+    THREE = "component://mr-three/service/ironstone/three/",
+    NO_BILLS = "THREE_NO_BILLS"
 const {sentenceOf, worded} = ec.resource.script("component://mr-three/script/Room.js"),
     [kept, sources] = ["Kept", "RoomSources"].map(name => ec.resource.script(THREE + name + ".js"))
 const stateOf = asked => {
@@ -311,12 +312,16 @@ feature("an administrator has every reading and a manager theirs, and an agent o
                     .read("accounting.room.bills", {organizationPartyId})
                     .readings.map(({key, state, value}) => [key, state, value > 0])
             )
+        // one with no bill: other specs leave bills with the organizations of the demo data
+        call("create#mantle.party.Party", {partyId: NO_BILLS, partyTypeEnumId: "PtyOrganization"})
+        call("create#mantle.party.Organization", {partyId: NO_BILLS, organizationName: "Without bills"})
+        call("create#mantle.party.PartyRole", {partyId: NO_BILLS, roleTypeId: "OrgInternal"})
         return {
             worker,
             manager: sources.keysOf(yard).filter(key => !worker.includes(key)),
             all: sources.keysOf(counting),
             // asked for one after the other, each is that organization's own
-            organizations: ["BOSS_ACCT_ORG", "ORG_ZIZI_RETAIL"].map(bills),
+            organizations: ["BOSS_ACCT_ORG", NO_BILLS].map(bills),
             agent: withWithheld({permissions: ["INVOICE_APPROVE"]}, () => bills("BOSS_ACCT_ORG"))
         }
     },

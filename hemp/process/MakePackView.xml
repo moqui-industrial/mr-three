@@ -17,8 +17,8 @@ along with this software (see the LICENSE.md file). If not, see
     <description>The sentence, the list of steps, the picture, the terminal and the print all show this one plan
         (outline/PackingPlan). A search that finds nothing does not prove that nothing fits, so the plan says "cannot" only where a
         size, the space or the weight alone decides it.</description>
-    <link type="designs" ref="story/JudgeSizes#ad0h6"/>
-    <link type="designs" ref="story/JudgeSizes#a55gz"/>
+    <link type="designs" ref="story/JudgeSizes#ad0h6" pin="109f3ed9"/>
+    <link type="designs" ref="story/JudgeSizes#a55gz" pin="27f29088"/>
     <link type="implements" artifact="service:ironstone.three.PackServices.get#PackView"/>
     <link type="code" file="service/ironstone/three/PackView.js"/>
     <link type="code" file="service/ironstone/three/Packer.js"/>

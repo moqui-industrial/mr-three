@@ -26,13 +26,13 @@ along with this software (see the LICENSE.md file). If not, see
         <element id="ew4tc" kind="label" label="Size to scale">
             <shows>the width, depth and height, each with what is recorded of it or that nothing is, and a small drawing of which
                 side is which; for a size that cannot be used, why</shows>
-            <link type="designs" ref="story/JudgeSizes#am4tz"/>
+            <link type="designs" ref="story/JudgeSizes#am4tz" pin="b379bc60"/>
         </element>
         <element id="eh9rb" kind="button" label="Add width, Add depth, Add height">
             <interaction>one for each side that is missing, for who may edit the product</interaction>
             <response>the page's own dialog for a dimension opens, with the side filled in, and the unit of the sides that are
                 recorded</response>
-            <link type="designs" ref="story/JudgeSizes#am4tz"/>
+            <link type="designs" ref="story/JudgeSizes#am4tz" pin="b379bc60"/>
         </element>
     </section>
     <section id="s2vzx" title="Picture">
@@ -40,17 +40,17 @@ along with this software (see the LICENSE.md file). If not, see
             <shows>the product as a carton of its shipping size, or as a plain block or drum of its own, with its sides written
                 along it, beside a person, a chair, a book, a coffee cup or a coin, whichever is nearest in size; the title says
                 which size it is</shows>
-            <link type="designs" ref="story/JudgeSizes#akyhb"/>
+            <link type="designs" ref="story/JudgeSizes#akyhb" pin="9648fb82"/>
         </element>
         <element id="ed3yn" kind="button" label="Compare with">
             <interaction>one for each of the known things</interaction>
             <response>that thing stands beside the product instead; nothing recorded changes</response>
-            <link type="designs" ref="story/JudgeSizes#akyhb"/>
+            <link type="designs" ref="story/JudgeSizes#akyhb" pin="9648fb82"/>
         </element>
         <element id="ex8ls" kind="label" label="Size in words">
             <shows>the same size as it was recorded, in a metric unit too where that is none, and its volume, also in a terminal, on
                 paper and in a browser that cannot draw</shows>
-            <link type="designs" ref="story/JudgeSizes#akyhb"/>
+            <link type="designs" ref="story/JudgeSizes#akyhb" pin="9648fb82"/>
         </element>
     </section>
 </screen-outline>

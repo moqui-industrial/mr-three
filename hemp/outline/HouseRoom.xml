@@ -27,13 +27,13 @@ along with this software (see the LICENSE.md file). If not, see
         <element id="eways" kind="link" label="Open the application, Walk in, All places">
             <shows>with the names of the house, and the town only where it can be drawn</shows>
             <response>the application, the room in 3D or the directory opens</response>
-            <link type="designs" ref="story/GoToWork#a2g9p"/>
-            <link type="designs" ref="story/GoToWork#av957"/>
+            <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
+            <link type="designs" ref="story/GoToWork#av957" pin="7194651c"/>
         </element>
         <element id="escop" kind="link" label="Whose work it is">
             <shows>the facility or the organization that is read for; where none is chosen, that one has to be</shows>
             <response>where none is chosen, the page opens on which it is</response>
-            <link type="designs" ref="story/GoToWork#axwuc"/>
+            <link type="designs" ref="story/GoToWork#axwuc" pin="1ff1633c"/>
         </element>
     </section>
     <section id="sstat" title="Station">
@@ -42,31 +42,31 @@ along with this software (see the LICENSE.md file). If not, see
                 where it could not be read, where it is the last that was known, and where the user may not have it</shows>
             <response>the list with exactly what was counted opens. Where the sentence is of something the list does not show by itself,
                 the page has a link of its own beside it</response>
-            <link type="designs" ref="story/GoToWork#axwuc"/>
-            <link type="designs" ref="story/GoToWork#alb5q"/>
+            <link type="designs" ref="story/GoToWork#axwuc" pin="1ff1633c"/>
+            <link type="designs" ref="story/GoToWork#alb5q" pin="f1fe1384"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#state:get"/>
         </element>
         <element id="ebook" kind="link" label="Books">
             <shows>the sections of the application that belong to the station; at one station all of them</shows>
             <response>the section opens</response>
-            <link type="designs" ref="story/GoToWork#a2g9p"/>
+            <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#room:get"/>
         </element>
         <element id="eslip" kind="link" label="Blank slips">
             <shows>what the user may start anew there</shows>
             <response>the form for it opens; nothing is made by taking the slip</response>
-            <link type="designs" ref="story/GoToWork#a2g9p"/>
+            <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
         </element>
         <element id="eclos" kind="link" label="Go in and read the checks">
             <shows>at the place where a period is closed, only to who closes it</shows>
             <response>the checks are run and read once; they are never read by themselves</response>
-            <link type="designs" ref="story/GoToWork#axwuc"/>
+            <link type="designs" ref="story/GoToWork#axwuc" pin="1ff1633c"/>
         </element>
         <element id="esite" kind="link" label="Counter">
             <shows>at the front, a page of the public site, where the installation has one with the app for it; else that the counter
                 is closed</shows>
             <response>it opens in a tab of its own; the customer's own account is asked for there</response>
-            <link type="designs" ref="story/GoToWork#a2g9p"/>
+            <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
         </element>
     </section>
 </screen-outline>

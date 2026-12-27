@@ -15,8 +15,8 @@ along with this software (see the LICENSE.md file). If not, see
 <process-outline title="Make the view of a facility's racks" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
     <description>The table, the drawing and the 3D picture all show this one view (outline/RackViewer).</description>
-    <link type="designs" ref="story/JudgeSizes#aw3zd"/>
-    <link type="designs" ref="story/JudgeSizes#ao6e6"/>
+    <link type="designs" ref="story/JudgeSizes#aw3zd" pin="a4588b2e"/>
+    <link type="designs" ref="story/JudgeSizes#ao6e6" pin="9d49716d"/>
     <link type="implements" artifact="service:ironstone.three.RackServices.get#RackView"/>
     <link type="implements" artifact="service:ironstone.three.RackServices.get#FacilityRacks"/>
     <link type="code" file="service/ironstone/three/RackView.js"/>
