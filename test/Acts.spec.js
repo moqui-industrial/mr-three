@@ -114,6 +114,17 @@ spec({
         login("john.doe")
         ec.artifactExecution.disableAuthz()
         join(Object.fromEntries([AGENT, MANAGER, TECHNICIAN, WORKER, DEVELOPER, PLANNER].map(username => [username, []])))
+        // another component's spec in the same database may have given them to someone: they are nobody's again
+        ec.artifactExecution.disableEntityEca()
+        try {
+            for (const [entity, key] of [
+                ["mantle.request.RequestParty", {requestId: FREE_CASE}],
+                ["mantle.work.effort.WorkEffortParty", {workEffortId: FREE_ORDER}]
+            ])
+                ec.entity.find(entity).condition({...key, roleTypeId: "Assignee"}).deleteAll()
+        } finally {
+            ec.artifactExecution.enableEntityEca()
+        }
         for (const {partyRelationshipId} of Array.from(
             ec.entity
                 .find("mantle.party.PartyRelationship")
