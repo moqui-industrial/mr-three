@@ -477,6 +477,28 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             field.form.dispatchEvent(new Event("submit", {bubbles: true}))
             three.back()
             const sent = log.splice(0)
+            // a page of text is read again by what is pressed in it: the focus goes to the walk it opened, to what was done, or to what is there now
+            const written = frame.innerHTML,
+                again = async (pressed, html) => {
+                    frame.querySelector(pressed).focus()
+                    frame.querySelector(pressed).click()
+                    await new Promise(done => setTimeout(done))
+                    frame.innerHTML = html
+                    for (let wait = 0; wait < 60 && document.activeElement === document.body; wait++) await new Promise(done => setTimeout(done, 5)) // prettier-ignore
+                    return document.activeElement.textContent
+                },
+                read = '<a href="?townWalk=round">Read it</a><button>Start</button>'
+            moqui.focusBack = {place: () => "place", find: () => frame.querySelector("button")}
+            go("/qapps/village/Directory")
+            frame.innerHTML = read
+            frame.querySelector("a").addEventListener("click", event => event.preventDefault())
+            const texts = [
+                await again("a", '<h6 id="TownWalk-round">Round</h6><button>Stop</button>'),
+                await again("button", '<span id="TownDone">It runs</span><button>Stop</button>'),
+                await again("button", "<button>Start</button>")
+            ]
+            frame.innerHTML = written
+            log.length = 0
             // what a tab keeps is one user's
             three.store.write({at: [1, 2]})
             const mine = three.store.read().at
@@ -495,10 +517,29 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             console.error = () => {}
             const failed = [fail("/qapps/Sales"), fail("/qapps/village/Town")]
             console.error = error
-            return {outside, early, town, screen, focus: [focus, ...named], before, back, bar, inField, asks, left, chosen, sent, mine, theirs, failed, end: classes()} // prettier-ignore
+            return {outside, early, town, screen, focus: [focus, ...named], before, back, bar, inField, asks, left, chosen, sent, texts, mine, theirs, failed, end: classes()} // prettier-ignore
         })
     },
-    then({outside, early, town, screen, focus, before, back, bar, inField, asks, left, chosen, sent, mine, theirs, failed, end}) {
+    then({
+        outside,
+        early,
+        town,
+        screen,
+        focus,
+        before,
+        back,
+        bar,
+        inField,
+        asks,
+        left,
+        chosen,
+        sent,
+        texts,
+        mine,
+        theirs,
+        failed,
+        end
+    }) {
         assert.deepEqual(outside, [0, ""])
         assert.deepEqual(early, ["", false, false, null, 0, ""])
         town == "m-three-on m-three-town"
@@ -512,6 +553,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
         assert.deepEqual(left, back)
         assert.deepEqual(chosen, [asks[1], asks[1]])
         assert.deepEqual(sent, back)
+        assert.deepEqual(texts, ["Round", "It runs", "Start"])
         assert.deepEqual([mine, theirs], [[1, 2], undefined])
         assert.deepEqual(failed, [
             ["closed", ""],

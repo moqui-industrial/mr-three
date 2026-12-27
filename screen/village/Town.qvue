@@ -286,7 +286,8 @@ module.exports = {
                 stops: (this.stops[place.id] || []).map((stop) => ({ ...stop, look: this.parts.pathList.stopLook(stop.mark, this.dark) })),
                 ...shownMark(place.door === 'open' ? this.baskets.find((one) => one.house === place.id) : null, this.hrefOf, this.stale) }));
         },
-        near() { return new Set(this.order.slice(0, this.room ? undefined : NEAREST)); },
+        // those the Tab key comes to: the nearest, and the boards however far they are
+        near() { return new Set(this.room ? this.order : [...this.order.slice(0, NEAREST), ...this.places.filter(({ isBoard }) => isBoard).map(({ id }) => id)]); },
         line() {
             if (this.room) return this.parts.station.lineIn(this.room, this.state, { town: this.title, names: this.room.names });
             return !this.places.length ? [] : this.parts.places.placeLine(this.village.town, this.village.view, this.state, this.places);
@@ -563,14 +564,23 @@ module.exports = {
             if (inside) this.readRoom();
             else {
                 this.room = null;
-                this.places = Vue.markRaw(this.parts.places.placesOf(town, view, this.t));
+                this.readPlaces();
             }
             this.readBaskets();
         },
-        // what stands in the street, which may have been read before this page was there
+        readPlaces() {
+            const { view, town } = this.village;
+            this.places = Vue.markRaw(this.parts.places.placesOf(town, view, this.t, (thing) => this.village.says(thing)));
+        },
+        // what stands in the street, which may have been read before this page was there; a board that says something by now has its name
         readStreet() {
-            const { street } = this.village.standing;
+            const { street } = this.village.standing, isTold = (id) => !!this.village.toldAt(this.village.town.objects.find((one) => one.id === id));
             this.street = street && Vue.markRaw({ ...street });
+            const boards = this.places.filter(({ isBoard }) => isBoard);
+            if (!this.room && this.places.length && (boards.some(({ id }) => !isTold(id)) || boards.length !== this.village.town.objects.filter(({ kind, id }) => (this.parts.places.THINGS[kind] || {}).isBoard && isTold(id)).length)) {
+                this.readPlaces();
+                this.sort(true);
+            }
         },
         // what is of the person's own, by now
         readOwn() {
@@ -798,19 +808,23 @@ module.exports = {
                 return;
             }
             const { house } = this.state, place = house && this.named.find((one) => one.id === house), last = this.line[this.line.length - 1], around = this.line[1], { action } = this.village.state;
-            const closed = !place && action && action.kind === 'closed' ? action.label : '', key = house || last.texts[0] + closed;
+            // a gate that is shut, or the cart, the board or the sign they stand at, as the prompt names it
+            const at = !place && action && (action.kind === 'closed' || action.thing) ? action.label : '', key = house || last.texts[0] + at;
             if (key === this.told) return;
             this.told = key;
             // the stop of a walk was told as they set out, whenever they come to its door
             if (tour && (tour.at === house || (this.village.way.told || {}).isHere)) return;
             if (place) this.say([[place.spokenName, ...this.stopsSaid(place)].join(', '), this.doorWords(place) || (place.mark && this.parts.basket.waitsText(place.mark))].filter(Boolean).join('. ') + '.');
-            else this.say([[last.texts[0], around && around !== last ? around.texts[0] : ''].filter(Boolean).join(', '), closed].filter(Boolean).join('. ') + '.');
+            else this.say([[last.texts[0], around && around !== last ? around.texts[0] : ''].filter(Boolean).join(', '), at].filter(Boolean).join('. ') + '.');
         },
         keys() {
             const { keymap } = window.moqui;
             if (!keymap) return;
             const village = this.village, inControl = (event) => event.target && event.target.closest && event.target.closest(CONTROL);
-            this.offKeys = keymap.registerScope('village', [
+            // the list of the keys has all of the town's: one that has nothing to do just then leaves its key alone
+            const doing = (can, run) => () => (can() ? void run() : false);
+            // the scope is its title in that list, as an app's is
+            this.offKeys = keymap.registerScope('Village', [
                 { keys: 'Enter', action: 'act', label: this.t('Do what the prompt says'), run: (event) => (inControl(event) || !village.state.action ? false : void village.act()) },
                 // the village itself hears these while they are held down; here they are for the list of keys
                 { keys: 'Up', action: 'walk', label: this.t('Walk: the arrow keys or W A S D, with Shift to run'), run: () => false },
@@ -822,10 +836,11 @@ module.exports = {
                 { keys: 'g', action: 'goIn', label: this.t('Go into the house you are at, and out again'), run: () => void village.through() },
                 { keys: 'm', action: 'map', label: this.t('Map'), run: () => void village.openMap() },
                 { keys: 'p', action: 'paths', label: this.t('Paths'), when: () => this.hasPaths, run: () => void this.showPaths() },
-                { keys: 'n', action: 'nextStop', label: this.t('Guided walk: the next stop'), when: () => !!this.tour, run: () => (this.tour.isLast ? this.leaveWalk() : village.tour.next()) },
-                { keys: 'b', action: 'lastStop', label: this.t('Guided walk: the stop before'), when: () => !!this.tour && !this.tour.isFirst, run: () => village.tour.back() },
-                { keys: 't', action: 'tryStop', label: this.t('Guided walk: try it'), when: () => !!this.tour && !!this.tour.try, run: () => this.open(this.tour.try) },
-                { keys: 'z', action: 'undoAct', label: this.t('Undo what was just done'), when: () => !!this.notice && !!this.notice.undo, run: (event) => void this.act(null, '', event) },
+                { keys: 'n', action: 'nextStop', label: this.t('Guided walk: the next stop'), run: doing(() => this.tour, () => (this.tour.isLast ? this.leaveWalk() : village.tour.next())) },
+                { keys: 'b', action: 'lastStop', label: this.t('Guided walk: the stop before'), run: doing(() => this.tour && !this.tour.isFirst, () => village.tour.back()) },
+                { keys: 't', action: 'tryStop', label: this.t('Guided walk: try it'), run: doing(() => this.tour && this.tour.try, () => this.open(this.tour.try)) },
+                { keys: 'z', action: 'undoAct', label: this.t('Undo what was just done'), run: (event) => (this.notice && this.notice.undo ? void this.act(null, '', event) : false) },
+                { keys: 'Tab', action: 'names', label: this.t('The names near you, the nearest first, and the boards'), run: () => false },
                 ...[1, 2, 3, 4, 5].map((at) => ({ keys: String(at), action: 'satchel' + at, label: at === 1 ? this.t('Open a record of your satchel: 1 to 5') : undefined, when: () => !!(this.satchel && this.satchel[at - 1]), run: () => this.open(this.satchel[at - 1]) }))
             ]);
         },

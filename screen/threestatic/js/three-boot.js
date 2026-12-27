@@ -32,6 +32,8 @@
     // address says nothing: it opens the map or the town, and each of the two then says so (their pages call sync)
     const TOWN = /^\/q?apps\/village\/Town\/?$/,
         UNDECIDED = /^\/q?apps\/village\/?$/,
+        // the village as text, which is read again in place by what is pressed in it
+        TEXT = /^\/q?apps\/village\/(Directory|Room)\/?$/,
         PAGE = ".m-layout-page",
         FIELD = "input, textarea, select, [contenteditable]"
     // what the town's address names: the house whose room it is, or the guided walk to begin; or ""
@@ -388,15 +390,49 @@
                         ))
             idle = isLoading ? 0 : idle + 1
             if (heading || (frame && (idle > 8 || Date.now() - since > 8000))) {
-                const target = heading || frame
-                if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1")
-                target.focus({preventScroll: true})
+                focusOn(heading || frame)
                 if (named) named.scrollIntoView()
                 return
             }
             root.setTimeout(wait, 60)
         })()
     }
+    function focusOn(target) {
+        if (!target.matches("a[href], button, input") && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1")
+        target.focus({preventScroll: true})
+    }
+
+    // a control of a page of text is gone once the page is read again: the focus goes on at the walk that it opened, else at what was done, else
+    // at what stands in its place, unless something has taken it by then
+    let followed = null
+    function follow(control) {
+        const {path} = three,
+            {focusBack} = moqui,
+            place = focusBack && focusBack.place(control),
+            walk = askedIn(control.getAttribute("href"), "townWalk"),
+            mine = (followed = {})
+        let since = Date.now()
+        ;(function wait() {
+            if (followed !== mine || three.path !== path || Date.now() - since > 8000) return
+            // it may ask first
+            if (doc.querySelector(".q-dialog")) since = Date.now()
+            const active = doc.activeElement,
+                isLost = !active || active === doc.body,
+                opened = walk && doc.getElementById("TownWalk-" + walk)
+            let target = null
+            if (opened && (isLost || active === control)) target = opened
+            else if (!walk && isLost && !control.isConnected && !(vm() && vm().loading))
+                target = doc.getElementById("TownDone") || (place && focusBack.find(place, true))
+            if (target && target.closest(PAGE)) {
+                focusOn(target)
+                target.scrollIntoView({block: "nearest"})
+            } else if (isLost || active === control || control.contains(active)) root.setTimeout(wait, 60)
+        })()
+    }
+    doc.addEventListener("click", ({target}) => {
+        const control = TEXT.test(three.path) && target.closest && target.closest(PAGE + " :is(a[href], button)")
+        if (control) follow(control)
+    }, true) // prettier-ignore
 
     // the shell mounts once its catalog is there, which this script does not wait for
     const started = Date.now()

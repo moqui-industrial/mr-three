@@ -16,7 +16,8 @@
 import {beforeArch} from "./layout.mjs"
 import {markOf} from "./map.mjs"
 
-/** The things in the street with a name of their own, by their kind in the layout: what a card says of them. */
+/** The things in the street with a name of their own, by their kind in the layout: what a card says of them. A board has what it says itself, is there
+ *  while it has something to say, and is always among those that the Tab key comes to. */
 export const THINGS = {
     "map-table": {title: "Map table", icon: "sym_o_map"},
     swallow: {
@@ -28,7 +29,9 @@ export const THINGS = {
         title: "Hai Ikthiss",
         icon: "sym_o_nature",
         text: "The old ceiba that shades the reading desk. A good place to talk something over."
-    }
+    },
+    "job-board": {title: "Job board", icon: "sym_o_assignment", isBoard: true},
+    "notice-board": {title: "Notice board", icon: "sym_o_campaign", isBoard: true}
 }
 
 /** The names of a house as the person wants them: both, its trade's or its app's. */
@@ -36,8 +39,9 @@ export const namesOf = ({title, appTitle}, how) =>
     how === "app" && appTitle ? [appTitle] : how === "trade" ? [title] : [title, appTitle].filter(Boolean)
 
 /** Every place with a name: the houses that are there for this person, the closed works as one, and the things. Each is {id, kind
- *  ("house", "works" or "thing"), names, door, path, district, landmark, at, goal (where one stands to be there)}. t translates. */
-export function placesOf(town, view, t = text => text) {
+ *  ("house", "works" or "thing"), names, door, path, district, landmark, at, goal (where one stands to be there)}; a thing that is a
+ *  board has `isBoard`. t translates; says(object) is whether a thing has something to say. */
+export function placesOf(town, view, t = text => text, says = ({kind}) => !THINGS[kind].isBoard) {
     const wall = town.walls.find(({houses}) => houses.length),
         behind = wall ? view.houses.filter(({id, door}) => wall.houses.includes(id) && door !== "garden") : [],
         isShut = behind.length > 0 && behind.every(({door}) => door === "shuttered"),
@@ -52,8 +56,8 @@ export function placesOf(town, view, t = text => text) {
         ? [{id: "works", kind: "works", names: [t("The works")], door: "shuttered", district: "works", at: arch.at, goal: beforeArch(town, wall, arch)}] // prettier-ignore
         : []
     const things = town.objects
-        .filter(({kind}) => THINGS[kind])
-        .map(({id, kind, at}) => ({id, kind: "thing", thing: kind, names: [t(THINGS[kind].title)], door: "none", at, goal: at}))
+        .filter(object => THINGS[object.kind] && says(object))
+        .map(({id, kind, at}) => ({id, kind: "thing", thing: kind, isBoard: !!THINGS[kind].isBoard, names: [t(THINGS[kind].title)], door: "none", at, goal: at})) // prettier-ignore
     return [...houses, ...works, ...things]
 }
 

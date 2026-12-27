@@ -76,7 +76,7 @@ along with this software (see the LICENSE.md file). If not, see
         </widgets></section>
         <section name="TownUndo" condition="townUndo &amp;&amp; !isOnPaper"><widgets>
             <container style="row items-center q-gutter-sm q-mb-sm">
-                <label text="${townUndo.text}" type="span"/>
+                <label text="${townUndo.text}" type="span" id="TownDone"/>
                 <link url="undoAct" text="Undo" link-type="hidden-form" btn-type="default" icon="sym_o_undo"/>
             </container>
         </widgets></section>
@@ -210,7 +210,9 @@ along with this software (see the LICENSE.md file). If not, see
             <container style="m-paper-heading"><label type="h6" id="TownGuidedTitle" text="Guided walks"/></container>
             <section-iterate name="TownGuidedWalks" list="townRows.guided" entry="townWalkRow"><widgets>
                 <container style="q-mb-xs">
-                    <label text="${townWalkRow.title}" type="span" style="text-weight-medium"/>
+                    <!-- the one that is read has a heading, where its link leads -->
+                    <label text="${townWalkRow.title}" type="h6" id="TownWalk-${townWalkRow.id}" style="text-body1 text-weight-medium q-my-none" condition="townWalkRow.stops.length"/>
+                    <label text="${townWalkRow.title}" type="span" style="text-weight-medium" condition="!townWalkRow.stops.length"/>
                     <label text="${townWalkRow.about}" type="span" style="m-muted q-mx-xs"/>
                     <link url="../Town" text="${townWalkRow.left ? townWalkRow.left : ec.l10n.localize('Walk it')}" link-type="anchor" style="q-mr-sm" parameter-map="{walk: townWalkRow.id}"
                             condition="sri.getRenderMode() === 'qvt'"/>

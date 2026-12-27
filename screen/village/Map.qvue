@@ -266,7 +266,7 @@ module.exports = {
         window.addEventListener('resize', this.onResize);
         this.contentObserver = window.moqui.observeContent(this.$refs.frame, this.onResize);
         const keymap = window.moqui.keymap;
-        if (keymap) this.offKeys = keymap.registerScope('village', [
+        if (keymap) this.offKeys = keymap.registerScope('Village', [
             { keys: 'f', action: 'find', label: this.t('Find a building or an app'), run: () => this.$refs.search && this.$refs.search.focus() },
             { keys: '+', action: 'zoomIn', label: this.t('Zoom in'), run: () => this.zoom(1.4) },
             { keys: '-', action: 'zoomOut', label: this.t('Zoom out'), run: () => this.zoom(1 / 1.4) },

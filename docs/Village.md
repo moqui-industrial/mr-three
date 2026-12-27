@@ -37,7 +37,7 @@ house, or use the arrow keys. A long way is cut short, unless *Walk all the way*
 | 1 to 5 | Open a record of the satchel |
 | N, B, T | On a guided walk: the next stop, the stop before, and the page to try |
 | Z | Undo what was just done, while that is offered |
-| Tab | The names near you, the nearest first. The view turns to each |
+| Tab | The names near you, the nearest first, and the job board and the notice board while they say something. The view turns to each house |
 | Esc | Close what is open over the town, the last first |
 | ? | The list of the keys |
 

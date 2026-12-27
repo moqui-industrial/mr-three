@@ -21,8 +21,8 @@ spec({
             page.addScript(src)
         page.evaluate(async at => {
             const js = at + "screen/threestatic/js/pure/"
-            const [places, minimap, layout, paths] = await Promise.all(
-                ["places", "minimap", "layout", "paths"].map(name => import(js + name + ".mjs"))
+            const [places, minimap, layout, paths, words] = await Promise.all(
+                ["places", "minimap", "layout", "paths", "street-words"].map(name => import(js + name + ".mjs"))
             )
             const read = async path => (await fetch(at + path)).text()
             const plan = JSON.parse(await read("mod/millrace/world/exterior.json")),
@@ -54,7 +54,7 @@ spec({
                     mapsPath: "maps",
                     otherApps: []
                 }
-            Object.assign(window, {places, minimap, layout, paths, read, at, town, view})
+            Object.assign(window, {places, minimap, layout, paths, words, read, at, town, view})
         }, AT)
     }
 })
@@ -345,6 +345,8 @@ feature("the page names what is near as links, says where the person is, and doe
                 cover() {},
                 look: id => set({looking: id}, "look"),
                 standing: {street: null},
+                toldAt: thing => words.toldAt(village.standing.street, thing),
+                says: thing => !words.SAYS.includes(thing.kind) || !!village.toldAt(thing),
                 tracker: {hud: null, isPinned: () => false},
                 acts: {notice: null, busy: ""},
                 way: {tracked: null, told: null, line: null},
@@ -486,7 +488,7 @@ feature("the page names what is near as links, says where the person is, and doe
             village.steered = null
             await tick()
             seen.prompt.push(plain(".m-three-act"), document.activeElement === document.body)
-            seen.listed = moqui.keymap.describe().filter(({scope}) => scope === "village").length
+            seen.listed = moqui.keymap.describe().filter(({scope}) => scope === "Village").length
             // a plain click opens in the shell, one with a key is the browser's, and a closed house is gone to and says so
             const click = (element, more) =>
                 element.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true, detail: 1, ...more}))
@@ -538,6 +540,19 @@ feature("the page names what is near as links, says where the person is, and doe
             set({at: [-20, 10], yaw: 0.5})
             await tick()
             seen.held.push(order() === was)
+            // a board that has something to say is a name the Tab key comes to from anywhere, and what is stood at is said with the place
+            village.standing.street = {jobs: {lists: [], slips: [{title: "A lamp", path: "Sales/Case"}], more: 0}}
+            set({}, "street")
+            await tick()
+            seen.board = [labelOf("job-board").closest("[data-near]") !== null, one("[data-place=notices]")]
+            const {action} = village.state
+            set({action: {kind: "look", thing: "job-board", label: "Job board"}})
+            await until(() => /Job board/.test(told()))
+            seen.board.push(told())
+            village.standing.street = null
+            set({action}, "street")
+            await tick()
+            seen.board.push(one("[data-place=job-board]"))
             town.setTurns(true)
             seen.turned = town.frameOf().turn
             const shown = () => [".m-three-line", ".m-three-small", ".m-three-act", ".m-three-name[data-form=full]", "[aria-label=More]"].map(selector => (one(selector) ? 1 : 0)).join("") // prettier-ignore
@@ -670,7 +685,7 @@ feature("the page names what is near as links, says where the person is, and doe
         return {...seen, ...keys, ...phone, left: page.evaluate(async () => {
             root.shown = false
             await Vue.nextTick()
-            const left = [village.onFrame, moqui.keymap.describe().filter(({scope}) => scope === "village").length]
+            const left = [village.onFrame, moqui.keymap.describe().filter(({scope}) => scope === "Village").length]
             // back from an app, the focus is at its house
             set({house: "barn", at: town.houseOf("barn").step})
             village.left = "barn"
@@ -712,7 +727,7 @@ feature("the page names what is near as links, says where the person is, and doe
             "act"
         ])
         assert.deepEqual(seen.prompt, ["Open Warehouse 3", true, "Enter Open Warehouse 3", true])
-        seen.listed == 9
+        seen.listed == 14
         seen.closed == "Seal house, Admin: not open to you"
         assert.deepEqual(seen.visits, ["visit bargain", "goTo seal"])
         seen.pressed
@@ -721,6 +736,7 @@ feature("the page names what is near as links, says where the person is, and doe
         assert.deepEqual(seen.card, ["Brass Swallow", ["/qapps/village/Map", "/qapps/village/Directory"], true])
         assert.deepEqual(seen.back, [true, true])
         assert.deepEqual(seen.held, ["face bargain", true, false])
+        assert.deepEqual(seen.board, [true, null, "Mill Lane, Marketside. Job board.", null])
         seen.turned == 0.5
         // the line, the small map, the prompt, the names and More
         assert.deepEqual(seen.huds, ["01111", "00011", "11111"])
