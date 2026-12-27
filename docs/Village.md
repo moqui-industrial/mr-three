@@ -34,6 +34,9 @@ house, or use the arrow keys. A long way is cut short, unless *Walk all the way*
 | G | Go into the house you are at, and out again |
 | M | The map |
 | P | The paths of the business: which of them are shown |
+| 1 to 5 | Open a record of the satchel |
+| N, B, T | On a guided walk: the next stop, the stop before, and the page to try |
+| Z | Undo what was just done, while that is offered |
 | Tab | The names near you, the nearest first. The view turns to each |
 | Esc | Close what is open over the town, the last first |
 | ? | The list of the keys |
@@ -54,6 +57,49 @@ zooms, and the compass at the top opens the small map and the rest.
 
 Names stand over the houses you can see. Where there is no room for all, those of open houses come first; one without room is
 a dot, or the number of what waits.
+
+### Your day, your way and your satchel
+
+At the left of the town stands what is your own. On a phone and in a room it is one line, and the button beside it opens the rest.
+
+- **Where you work**: the organization and, for who has Warehouse, the facility. It is what the apps have as chosen. Where there is another to
+  choose, the line leads to the page where that is done, Accounting's Home for the organization and Warehouse's for the facility. Who has not
+  that app is told where they work and no more.
+- **Your day**: how much is overdue and due today, and the first three things of it, what is overdue in front. A line opens its item, and
+  *More* the *Today* of the tray, which has all of it. What is due is read again after five minutes, and as you come back from a page.
+- **The way**: the arrow beside a line leads you to the house of its app without opening it, and so does having opened it. The way is said as
+  name, direction and distance, and lies as dots on the ground up to the door and on the small map; on a phone the compass points there. In
+  the room of that house it leads on to the station that has the page.
+- **The satchel** holds five records you want at hand. Put one in with the satchel beside a page that lies over the town, where the page is of one
+  record, or from a slip of the job board. It keeps no more than which record it is: its title is read as you may see it now, and one that
+  you may not see any more is gone from it.
+
+The directory has the same as text, first on the page. There a record can be taken out of the satchel and not put in.
+
+### Guided walks
+
+A guided walk leads you from stop to stop, and says at each in a sentence what is done there. There are seven: *First visit*, *Warehouse
+round*, *Contributor's way*, *By the keyboard*, and one along each path of the business. They are under the small map, on the map under
+*Paths*, and in the directory, where a walk can be read as well as begun.
+
+At a stop stand its sentence, what waits there on the handcart, with its list, and *Try it*, the page of the app that is used there. *Go in*
+leads to the station in the room, where the house has one. *Next* and *Back* go on; the stop is also said to a screen reader. An app that is
+not open to you stays a stop, and says so. Close a walk to leave it: it is kept where you were, on every device, and goes on from there.
+
+### What you can do from here
+
+A few things are done without the page of the app, each by a button and none by walking into something:
+
+| Where | What | Undo |
+| --- | --- | --- |
+| A slip of the job board | *Take it*: the case or the work order is assigned to you | A case, until someone changes it |
+| The time desk of the Proof yard | *Start the timer* on one of your own work items, or stop the one that runs | A start, for less than a minute |
+| The coat pegs of the Guild kitchen | *Clock in* or *Clock out*, whichever your time clock says is next. It asks first | None |
+
+What was done is told in a line with *Undo* while it can be taken back. Where the app refuses, the line has its words. What you may not do is
+not offered at a station. The buttons are on the room as text, beside the map and in the directory too.
+
+### Closed houses and the works
 
 A house with closed shutters is an app that is installed and not open to you. A garden is a lot with no house on it.
 
@@ -158,10 +204,13 @@ Sales does, it reads over all of your organizations.
 | Still world | `THREE_STILL` | `Y`: nothing moves by itself, and the figure is at once where it is sent |
 | Walk all the way | `THREE_WALK` | `Y`: a long way is not cut short |
 | Small map turns with the view | `THREE_MAP_ROTATE` | `Y` |
+| Sound | `THREE_SOUND` | `Y`: steps, doors, paper, a crate and a bell can be heard |
 | Start in the village | `SHELL_START_APP` | `village` |
 
 `THREE_VIEW` (`map` or `town`) is the page the user opened last, and `THREE_PATHS` has the ids of the paths that are on, with commas
-between them; the map and the town write both. A system set to reduce motion has the still world, whatever
+between them; the map and the town write both. `THREE_SATCHEL` has the records of the satchel, by kind and id, and `THREE_TOUR` the walk that
+was left and its stop. The sounds are made in the browser, and each is of something that is on the page as well; in the still world there are no
+steps, as nobody walks. A system set to reduce motion has the still world, whatever
 is chosen. Any other world rests by itself: where you did nothing for about 20 seconds, the wheel, the river and the clouds slow down and
 stop, and the next thing you do lets them go on. What changes meanwhile is still shown, such as the time on the clock or what waits.
 
@@ -270,6 +319,34 @@ to ask again. What was kept of the app's counts is not given to the person again
 [the rules](security/Attack-Surface-Apps-THREE.md#what-can-be-done-from-the-village). The spec `Acts` compares the three lists and tries each as
 someone who may only look: add a new act there.
 
+**At a station.** A station of a layout, and of `build/rooms/<house>.json`, names what can be done there:
+
+```json
+{"id": "time", "title": "Time desk", "acts": ["projects.act.startTimer", "projects.act.stopTimer"]}
+```
+
+What is offered there just now comes from a `world-source` of the app named `<app>.acts.<what>`, made by
+`service/ironstone/three/TrackerSources.js`: for each offer the act, its parameters, a `note` that says of what it is, and `confirm`, the
+question that is asked first where it needs one. The source asks whether the person may do the act and offers nothing where not. `RoomLayouts`
+refuses a station that names an act there is none of.
+
+### A guided walk
+
+A walk is a file of `mod/millrace/walks/`, and needs no code. The format is at the top of `js/pure/guided.mjs`:
+
+```json
+{"id": "warehouse-round", "sequence": 2, "title": "Warehouse round", "about": "From the square to the sling with what is due today",
+ "stops": [
+    {"at": "barn", "station": "receiving", "say": "One sentence, or two, that says what is done here.",
+     "try": {"screen": "Warehouse/Receiving/Receipts"}}]}
+```
+
+- `at` is a house, an anchor or a thing of the plan; one that is no house has a `title`. `station` is one of the room of that house.
+- `path` in a walk makes it go along a path of the business: it has the stops of that path in their order, and takes the sentences from there.
+- `try` is a page in the menus of its app. Who has not that page is not offered it.
+
+`Rooms` checks each file (`checkWalk`), and `Hud` that every page to try is there. The sentences are translated as every text of the plan is.
+
 ### A room behind a door
 
 A room is `mod/millrace/world/<house>.json`, by the id of its house in the plan. Its format is at the top of
@@ -366,8 +443,13 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/pure/paths.mjs`, `js/path-list.mjs` | The paths of the business: which there are, what each looks like and where it runs; and their switches, for the map and the town |
 | `js/pure/ribbon.mjs` | The same paths in the paving of the streets, for `setPaths` of `js/town-stage.mjs`: finer for who walks there, broader from high up |
 | `js/basket.mjs` | The number of what waits, and its menu |
-| `js/hud.mjs` | The way back from an open app, and the stick |
-| `css/three-world.css` | The styles; the colors are those of the map, `css/three-map.css` |
+| `js/hud.mjs`, `js/satchel.mjs` | The way back from an open app, with the button that puts its record into the satchel; and the stick |
+| `js/tracker.mjs` | Where one works, the day and the satchel: what is asked, and the column that shows it |
+| `js/way.mjs`, `js/guide.mjs` | Where one is led, in words, and the dots on the ground |
+| `js/walks.mjs`, `js/pure/guided.mjs` | The guided walks: the stop one is at, the list of them, and the check of their files |
+| `js/acts.mjs` | An act and what came of it, for the map and the town; `script/PageActs.js` is the same for the pages of text |
+| `js/sounds.mjs` | The sounds, each made of noise and tones when it is played |
+| `css/three-world.css`, `css/three-hud.css` | The styles; the colors are those of the map, `css/three-map.css` |
 
 - An element that takes the pointer needs `data-three-controls`; without it a click goes through to the town.
 - An element that names should not lie under needs `data-three-cover`.

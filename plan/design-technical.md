@@ -98,7 +98,7 @@ Following a component's directories in [Practices-App-Dev](../../../../../docs/d
 | `script/` | What the screens and services share: entry, doors, the town, rooms and what is cut from them, the engine's version |
 | `service/ironstone/three/` | Readings (`SpaceServices`, and `DoorSources`, `RoomSources` and `WarehouseSources` for each app's), kept answers (`Kept.js`), the viewers' data and the packer |
 | `template/` | The viewers' widgets, shared by their host screens |
-| `mod/` | `millrace/world/` with the layouts, `cast/<name>/` with the specialists' briefs. Read by services and never served as files. `core`, the theme pack, the walks and the venues are to come ([§17.5](#175-the-built-in-mods)) |
+| `mod/` | `millrace/world/` with the layouts, `millrace/walks/` with the guided walks, `cast/<name>/` with the specialists' briefs. Read by services and never served as files. `core`, the theme pack and the venues are to come ([§17.5](#175-the-built-in-mods)) |
 | `data/` | The world grant, its user group and its row in Admin › Access. `entity/` comes with the first entity of [§8.3](#83-installation-state) |
 | `build/` | The library build, the plan's drawing (`plan.mjs`), the furnishing of the rooms (`rooms.mjs`, from `rooms/<house>.json`) and the art pipeline (`kits/`), run by hand |
 | `test/`, `hemp/`, `plan/`, `docs/` | Specs ([§19](#19-testing)), requirements, these documents, the guides |
@@ -300,8 +300,7 @@ decides its elements and layout; this section decides how it is built.
 - **It does not fork the shell.** The header keeps the palette, tray, Assist and account. The work tracker shows three
   lines and hands off to the tray's Today. The sound panel drives `moqui.call`. The scope pennant opens the app's own
   scope selector.
-- **Elements and their data.** The first five are built; the tracker, the pennant and the satchel come with P6 and the
-  sound panel with P9.
+- **Elements and their data.** All but the sound panel are built, which comes with P9.
 
   | Element | Data | From |
   | --- | --- | --- |
@@ -310,10 +309,10 @@ decides its elements and layout; this section decides how it is built.
   | Paths | A switch for each path of the business, beside the small map | The layout and the doors; `THREE_PATHS` |
   | Action prompt | What Enter does here, with "Go in" second where the house has a room | The layout and the doors |
   | Station card | A station's readings, books, blank slips | The room as the server cut it ([§9.3](#93-front-office-back-office-and-the-glass)) |
-  | Scope pennant | Active organization, facility, store | The scope the readings were made under ([§10](#10-functional-decorations)) |
-  | Work tracker, waypoint | Counts; the first items; the tracked item's place | `org.moqui.ui.ShellServices.get#ShellCounts` and its push; the apps' Today sources; the house that owns the item's route |
+  | Scope pennant | Active organization, facility | `TrackerServices.get#HudState`: the apps' own choice, and the page where each is made |
+  | Work tracker, waypoint | Counts; the first items; the tracked item's place | `get#HudState`: Commons' today view over the apps' Today sources, kept five minutes and asked anew as `get#ShellCounts` pushes another count; the house that owns the item's route |
   | Sound | Listening, microphone, the sound space's name and audience | Presence and `moqui.call` ([§14](#14-audio-and-meetings)) |
-  | Satchel | Up to five record references | `THREE_SATCHEL` (*proposed*): a JSON list of `{type, id, label, path}`. A station offers "open here" for a type it declares; the shell's `record-link` providers resolve the path. No server store beyond the preference |
+  | Satchel | Up to five record references | `THREE_SATCHEL`: a JSON list of `[entity, id]`; the title and the page are read as the person each time. No server store beyond the preference. *Proposed*: a station offers "open here" for a type it declares |
 
 - **How much is shown** is `THREE_HUD`: `full`, `minimal` or `off`, which leaves the names and the menu.
   `THREE_MAP_ROTATE` turns the small map with the camera.
@@ -432,7 +431,7 @@ the counters open ([§11](#11-screens-in-the-world)).
 A person's own state is [preferences](../docs/Village.md#settings): how houses are named, where a door leads, how much
 lies over the town, Still world, the walk, the small map, the paths of the business that are on, and the last page used.
 *Proposed* beside them: `THREE_AVATAR` (figure and colors), whether and how one is shown ([§13](#13-presence)),
-`THREE_AUDIO`, `THREE_SATCHEL`, `THREE_THEME`, and `THREE_MODS` for the optional mods a person has turned off or on. Where the figure stood is kept per tab, and the
+`THREE_AUDIO`, `THREE_THEME`, and `THREE_MODS` for the optional mods a person has turned off or on. Where the figure stood is kept per tab, and the
 level of detail in the browser, since both belong to a device.
 
 An installation's settings for a theme pack (accent color, banner image, town name) will be a document at
@@ -683,12 +682,12 @@ mr-three's own services only join what spans apps.
   (`frame-ancestors 'none'`). With P10, PASS names the origins that may frame it (N10), none by default and never for
   its sign-in, account security or payment pages, and a counter then opens its page in the window, with a new tab
   wherever a site does not allow it.
-- **Acts with a real effect** (P6) are few and explicit. One rule governs them: an act in the world may travel, open a
+- **Acts with a real effect** are few and explicit. One rule governs them: an act in the world may travel, open a
   screen, start a draft, or change the person's own reversible state. Anything that posts, pays, approves, receives or
   ships is finished in the real form. Each act is declared as a source is, on the root of the app that owns it, with its
   service and the screen that guards it (N19). It runs as a change in that app, so a user who may only view the app is
-  refused, and the service makes its own permission checks. The village screen's one `run#Action` transition
-  (*proposed*) looks it up by name and checks that the place is one the viewer may use. mr-three holds no business rule.
+  refused, and the service makes its own permission checks. The village screen's one `act` transition
+  looks it up by name and checks that it is one of the house it is done in. mr-three holds no business rule.
   The first acts are in [the atlas](design-world.md#acts-with-a-real-effect).
 - **Create.** A station with `create` shows a blank slip for each `quick-create` entry of the app's shell
   providers that `org.moqui.ui.ShellServices.offer#QuickCreate` offers the viewer. Selecting one opens that
@@ -735,7 +734,7 @@ a `station.json` beside its brief. [Cast, bindings and limitations](design-world
 - **Keys.** While the world has focus its keys are a `moqui.keymap` scope
   ([the keys](../docs/Village.md#using-the-town)); with a window open the keys are the screen's, as they are today. Esc
   closes what was opened last, and asks where something was typed ([§7.2](#72-how-it-sits-in-the-page)).
-- **The guide line** (P6). Tracking an item in the HUD draws the walk-grid path from the figure to the item's door or
+- **The guide line.** Tracking an item in the HUD draws the walk-grid path from the figure to the item's door or
   station as a dotted ribbon on the ground, redrawn when the figure leaves it. A guided walk is drawn as
   a path of the business is ([§7.5](#75-the-hud-and-the-minimap)), with a numbered plate at each stop.
 - **Doors.** Walls and doors are closed cells of the walk grid. A figure that reaches a door it may use is moved to the
@@ -919,7 +918,7 @@ since it has both a screen wall and a board wall; the other three come with P9.
   figure, 1,500 for a distant one, 500 for a prop unless its entry says why, one material, and 4 MB for all kits, which
   are committed.
 - **Serving.** `/threestatic/kits/<kit>.glb?v=<hash>` goes out as `model/gltf-binary` and is kept for a year.
-- **Sound** (P6, P9) is `.mp3` or `.webm`, since `.ogg` is not served; the sources are in the
+- **Sound**: the effects of the town are made in the browser (`js/sounds.mjs`), with no file. What P9 brings is `.mp3` or `.webm`, since `.ogg` is not served; the sources are in the
   [implementation plan](impl-initial.md#61-sources).
 - **With theme packs** ([§16](#16-theme-packs)) a kit belongs to a pack, whose `kits/<kit>.json` is the pipeline's piece
   list. Layouts never name a kit.
@@ -987,7 +986,7 @@ mod/<modId>/
   room/<app>.json     station groupings for a generated room     (§17.3)
   theme/<themeId>/    a theme pack                               (§16)
   <specialist>/       AGENT.md and station.json                  (§11.1)
-  walk/<walkId>.json  a guided walk: stops, sentences, places
+  walks/<walkId>.json a guided walk: stops, sentences, places
   static/             all that a browser may fetch: js/, kits/, audio/, img/
 ```
 
@@ -1119,10 +1118,9 @@ export default function (api) {
 | Mod | Holds |
 | --- | --- |
 | `core` | The piece vocabulary, the seven marks and six states, the decoration kinds and their default renderers, the common fittings (approvals bell, room sign, blank slip, counter flag, notice board, map table), the meeting furniture, the HUD's standard slots |
-| `millrace` | The town: its exterior, the three furnished interiors, the room groupings for the rest, the pack `millrace` |
+| `millrace` | The town: its exterior, the three furnished interiors, the room groupings for the rest, the guided walks, the pack `millrace` |
 | `cast` | The seven specialists |
 | `venues` | The four meeting worlds and their packs |
-| `walks` | The four guided walks, and one along each path of the business |
 | `lot-dev-aide`, `lot-gallery`, `lot-marble` | One building each, present with its component |
 
 ## 18. Clients
