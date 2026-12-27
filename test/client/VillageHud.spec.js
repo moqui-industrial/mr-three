@@ -197,7 +197,7 @@ feature("a way is said as the view looks, the place line leads there, and the sm
                 return {of, alphaAt: (x, y) => data[(y * 200 + x) * 4 + 3]}
             }
             // two paths of one street, that leads east: how many pixels each is to the right of its middle, and whether it is wide enough to see
-            const street = ["bale", "order"].map(mark => ({mark, legs: [{line: [[-10, 12], [20, 12]], long: 30}]})) // prettier-ignore
+            const street = ["bale", "order"].map(mark => ({mark, legs: [{parts: [{line: [[-10, 12], [20, 12]], long: 30}]}]})) // prettier-ignore
             const drawn = frames.map(frame => {
                 const {of} = painted(frame, street)
                 return [
@@ -212,7 +212,7 @@ feature("a way is said as the view looks, the place line leads there, and the sm
             })
             // a line that leaves by the round corner ends with the picture
             const away = [[100, 100], [-50, -50]].map(pixel => frames[2].toTown(pixel)).map(([x, z]) => [x - 0.67, z + 0.67]), // prettier-ignore
-                {alphaAt} = painted(frames[2], [{mark: "wheel", legs: [{line: away, long: 42}]}])
+                {alphaAt} = painted(frames[2], [{mark: "wheel", legs: [{parts: [{line: away, long: 42}]}]}])
             return {
                 drawn,
                 plates: [atHome, atDoor],
@@ -260,7 +260,7 @@ feature("a way is said as the view looks, the place line leads there, and the sm
         // as in the street where that is far enough apart, however the map lies, and kept apart where it is not
         assert.deepEqual(
             drawn.map(([one, other, isSeen]) => [one.toFixed(), other.toFixed(), isSeen].join(" ")),
-            ["1 4 true", "1 4 true", "2 7 true", "2 7 true"]
+            ["1 4 true", "1 4 true", "2 8 true", "2 8 true"]
         )
         // the number on its roof, and its shape alone before the door
         assert.deepEqual(plates, [[true, true], [false, true]]) // prettier-ignore

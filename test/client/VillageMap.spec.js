@@ -270,7 +270,7 @@ feature("a search knows either name, the district, no case and no accents; keys,
                 if (faults.length) crowded.push(`${width}x${height}, a card of ${card}: ${faults}`)
             }
             // a map too small for the street's own widths has all of a line as much wider
-            const line = {id: "one", mark: "bale", legs: [{line: [[0, 0], [9, 0]], long: 9}]} // prettier-ignore
+            const line = {id: "one", mark: "bale", legs: [{parts: [{line: [[0, 0], [9, 0]], long: 9}]}]} // prettier-ignore
             const wide = [1, 2].map(wider => /stroke-width="([\d.]+)" stroke-dash/.exec(paths.drawPaths([line], {wider}))[1])
             // the directory, on the server, has the rule of what is offered written again: with a garden, shut gates, and a chain in another order
             const source = /const shutIn[^]*?function pathRows[^]*?\n}\n/.exec(await read("script/Directory.js"))[0],

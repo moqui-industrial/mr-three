@@ -17,7 +17,7 @@
 // rules of what is offered, chosen and shown are pure/paths.mjs's.
 // hemp: mr-three:outline/TownDirectory#epway
 // hemp: mr-three:outline/TownWalk#epath
-import {EDGES, LOOKS, WIDE, chosenOf, colorOf, laid, shownOf} from "./pure/paths.mjs"
+import {EDGES, LOOKS, WIDE, chosenOf, colorOf, longOf, shownOf} from "./pure/paths.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 
@@ -25,7 +25,7 @@ const t = (text, values) => window.moqui.t(text, values)
  *  ways, which takes a moment, so a page asks for it when the switches are first shown. */
 export const lengthsOf = (paths, town) =>
     Object.fromEntries(
-        paths.map(({id}) => [id, laid(shownOf(paths, chosenOf([id], paths)), town).reduce((sum, {long}) => sum + long, 0)])
+        paths.map(({id}) => [id, shownOf(paths, chosenOf([id], paths)).reduce((sum, path) => sum + longOf(path, town), 0)])
     )
 
 /** How many stops a path has: a chain has those of all its paths. */

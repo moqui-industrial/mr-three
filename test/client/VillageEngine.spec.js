@@ -566,7 +566,9 @@ feature("the town has the person at the house of the open screen, takes what the
                 return stage.group.getObjectsByProperty("name", "paths").length
             }
             const paths = [
-                lay(() => stage.setPaths([{mark: "order", stops: [{at: "bargain", number: 1}], legs: [{line, long: 40}]}])),
+                lay(() =>
+                    stage.setPaths([{mark: "order", stops: [{at: "bargain", number: 1}], legs: [{parts: [{line, long: 40}]}]}])
+                ),
                 lay(() => (world.look({distance: 160}, true), run(1))),
                 lay(() => world.setDark(true)),
                 lay(() => stage.setPaths(null)),

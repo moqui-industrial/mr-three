@@ -66,7 +66,9 @@ which says that they are not open to you.
 | Full walk | The three in that order, with their stops counted through. It turns them all on and off, and turning one of them off turns it off |
 
 A path has its own color, its own dashes and its own side of the street, so two that share a street lie beside each other, and one
-that comes back by the way it went has a line for each way. The arrows say which way the work goes. On the map, on the small map
+that comes back by the way it went has a line for each way. Without color they are told by the dashes: Procurement is a line of dots,
+Improvement one of dashes, Distribution one of long dashes with a dot between them, and what joins them in the full walk a short dash
+now and then. The arrows say which way the work goes. On the map, on the small map
 and in the streets the lines lie under names, people and houses, and nothing on them can be clicked.
 
 Each stop has a number, in a shape of its path: a square, a circle or a tag with a corner cut. In the town it stands with the

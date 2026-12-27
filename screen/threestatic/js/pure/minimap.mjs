@@ -139,13 +139,14 @@ function linesOf(laid, scale) {
         wide = Math.max(WIDE, LINE.wide / scale)
     const paths = laid.map(({mark, legs}) => {
         const {by, dash} = LOOKS[mark],
-            aside = Math.max(by, ((sides.indexOf(by) + 0.5) * LINE.apart) / scale)
+            aside = Math.max(by, ((sides.indexOf(by) + 0.5) * LINE.apart) / scale),
+            parts = legs.flatMap(({parts}) => parts)
         return {
             mark,
             wide,
             dash: dash.map(long => (long * wide) / WIDE),
-            line: new Path2D(legs.map(leg => curve(keptRight(leg.line, aside))).join("")),
-            arrows: legs.flatMap(leg => arrowsOf(leg, aside))
+            line: new Path2D(parts.map(({line}) => curve(keptRight(line, aside))).join("")),
+            arrows: parts.flatMap(part => arrowsOf(part, aside))
         }
     })
     lines.set(laid, {scale, paths})

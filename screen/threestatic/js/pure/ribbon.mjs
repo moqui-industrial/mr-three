@@ -250,28 +250,36 @@ export function platesOf(laid, town, far = false) {
     })
 }
 
-/** The dashes and arrowheads of one leg. The arrowheads stand where the map has them, each with room between the dashes. */
-function drawLeg(layers, leg, town, {dash, by}, size, {color, edge, random}) {
-    const side = by * size.by,
-        track = trackOf(clearOf(town, smooth(keptRight(leg.line, side), 0.4))),
-        count = arrowsOf(leg, side).length,
-        arrows = Array.from({length: count}, (_, at) => (track.long * (at + 0.5)) / count),
-        [on, off] = dash.map(long => long * size.dash),
-        [behind, before] = [-0.7, 1].map(end => end * size.arrow + Math.sign(end) * size.wide * 0.9),
-        parts = [0, ...arrows].map((from, at) => [at ? from + before : 0, at < count ? arrows[at] + behind : track.long])
-    for (const [from, to] of parts) {
-        const dashes = Math.floor((to - from + off) / (on + off)),
-            // drawn out a little, so that the last dash ends where the part does
-            each = (to - from + off) / dashes
-        for (let at = 0; at < dashes; at++) {
-            const ends = [from + at * each, from + (at + 1) * each - off],
-                // no two stones are of quite one tone
-                tone = 1 + random.around(0, 0.09),
-                stone = color.map(part => part * tone)
-            inlay(layers, 0, track, ends, size.wide / 2 + size.rim, edge)
-            inlay(layers, 1, track, ends, size.wide / 2, stone)
-        }
+/** Where the dashes of so many metres are, [[from, to]], for lengths of (on, off, and so on): as many as there is room for, all of it drawn
+ *  out a little, so that the last ends where the metres do. */
+function dashesIn(metres, lengths) {
+    const dashes = []
+    for (let at = 0, from = 0; from + lengths[at] <= metres; at = (at + 2) % lengths.length) {
+        dashes.push([from, from + lengths[at]])
+        from += lengths[at] + lengths[at + 1]
     }
+    const out = metres / (dashes.at(-1)?.[1] || 1)
+    return dashes.map(ends => ends.map(end => end * out))
+}
+
+/** The dashes and arrowheads of a part of a leg. The arrowheads stand where the map has them, each with room between the dashes. */
+function drawPart(layers, part, town, {dash, by}, size, {color, edge, random}) {
+    const side = by * size.by,
+        track = trackOf(clearOf(town, smooth(keptRight(part.line, side), 0.4))),
+        count = arrowsOf(part, side).length,
+        arrows = Array.from({length: count}, (_, at) => (track.long * (at + 0.5)) / count),
+        lengths = dash.map(long => long * size.dash),
+        [behind, before] = [-0.7, 1].map(end => end * size.arrow + Math.sign(end) * size.wide * 0.9),
+        stretches = [0, ...arrows].map((from, at) => [at ? from + before : 0, at < count ? arrows[at] + behind : track.long])
+    for (const [from, to] of stretches)
+        for (const ends of dashesIn(to - from, lengths)) {
+            // no two stones are of quite one tone
+            const tone = 1 + random.around(0, 0.09),
+                stone = color.map(part => part * tone),
+                [first, last] = ends.map(end => from + end)
+            inlay(layers, 0, track, [first, last], size.wide / 2 + size.rim, edge)
+            inlay(layers, 1, track, [first, last], size.wide / 2, stone)
+        }
     for (const arrow of arrows) {
         const {at, across} = track.at(arrow),
             [x, z] = at,
@@ -293,7 +301,8 @@ export function buildRibbon(laid, town, {dark = false, far = false} = {}) {
         // the edges of the dashes, the dashes, the arrowheads and the plates, each over its edge, and the numbers
         layers = new Layers(7)
     for (const {mark, legs} of laid)
-        for (const leg of legs) drawLeg(layers, leg, town, LOOKS[mark], size, {color: colorFor(mark), edge, random})
+        for (const part of legs.flatMap(({parts}) => parts))
+            drawPart(layers, part, town, LOOKS[mark], size, {color: colorFor(mark), edge, random})
     for (const {mark, number, out, at} of platesOf(laid, town, far)) {
         // its top is toward the door, and from high up it is north, as on a map
         const [sin, cos] = far ? [0, 1] : [Math.sin(out), Math.cos(out)],

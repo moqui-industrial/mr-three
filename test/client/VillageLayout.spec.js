@@ -174,7 +174,7 @@ feature(
             return page.evaluate(async () => {
                 const rules = await import(location.origin + "/files/component/mr-three/screen/threestatic/js/pure/paths.mjs"),
                     place = layout.readLayout(town),
-                    {pathsOf, chosenOf, toggled, shownOf, stopsAt, laid, drawPaths} = rules
+                    {pathsOf, chosenOf, toggled, shownOf, stopsAt, laid, along, drawPaths} = rules
                 const all = pathsOf(place),
                     full = toggled([], "full", all),
                     numbers = shown =>
@@ -204,7 +204,19 @@ feature(
                 shut.legs = [doorsOf(), doorsOf("winding")].map(doors => (layout.setDoors(guest, doors), laid(shownOf(pathsOf(guest, doors), ["improvement"]), guest)[0].legs.length)) // prettier-ignore
                 const streets = place.streets.map(({line, width}) => ({line, width}))
                 const legs = walk.flatMap(({legs}) => legs)
+                // one that goes the same way twice is drawn there once: two lines of dashes on each other look like none
+                const spotsOf = part => Array.from({length: Math.ceil(part.long) + 1}, (_, at) => along(part.line, at / Math.ceil(part.long))) // prettier-ignore
+                const isOn = (a, b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) < 0.8 && a.way[0] * b.way[0] + a.way[1] * b.way[1] > 0.8 // prettier-ignore
+                const doubled = walk.flatMap(({id, legs}) =>
+                    legs
+                        .filter(({parts}, at) => {
+                            const earlier = legs.slice(0, at).flatMap(({parts}) => parts.flatMap(spotsOf))
+                            return parts.flatMap(spotsOf).filter(spot => earlier.some(other => isOn(spot, other))).length > 3
+                        })
+                        .map(({from, to}) => `${id} ${from} ${to}`)
+                )
                 return {
+                    doubled,
                     full,
                     less: toggled(full, "improvement", all),
                     none: toggled(full, "full", all),
@@ -238,7 +250,7 @@ feature(
                         return long < Math.hypot(a[0] - b[0], a[1] - b[1]) - 1 || on.length < points.length / 2
                     }),
                     drawn: ["", "dark"].map(dark => drawPaths(walk, {dark: !!dark}).match(/data-path/g).length),
-                    legs: legs.length
+                    parts: legs.flatMap(({parts}) => parts).length
                 }
             })
         },
@@ -258,7 +270,8 @@ feature(
             noStore,
             astray,
             drawn,
-            legs
+            doubled,
+            parts
         }) {
             assert.deepEqual(full, ["procurement", "improvement", "distribution", "full"])
             assert.deepEqual(less, ["procurement", "distribution"])
@@ -280,7 +293,8 @@ feature(
             })
             assert.deepEqual(noStore, ["printyard", "bargain", "barn", "counting", "mending"])
             assert.deepEqual(astray, [])
-            assert.deepEqual(drawn, [legs, legs])
+            assert.deepEqual(doubled, [])
+            assert.deepEqual(drawn, [parts, parts])
         }
     }
 )
