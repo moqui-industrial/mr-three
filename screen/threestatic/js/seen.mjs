@@ -11,9 +11,11 @@
  * along with this software (see the LICENSE.md file). If not, see
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
-// Who sees the person in the village and whom they see, in words: the question that the town asks once, what is chosen in its menu More, and
-// "Who is here" on the pages of text (the directory and a room). All of it is of the presence of the village behind the page (presence.mjs).
+// Who sees the person in the village and whom they see, in words: the question that the town asks once, what is chosen in its menu People, why
+// nobody can be told of there, and "Who is here" on the pages of text (the directory and a room). All of it is of the presence of the village
+// behind the page (presence.mjs).
 import {isShownIn} from "./presence.mjs"
+import {STATUSES, behindText, countText, nameOf} from "./pure/people.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 
@@ -23,14 +25,11 @@ export const choices = () => [
     {value: "town", label: t("In the streets only"), note: t("Not while you have an app open")},
     {value: "none", label: t("Nowhere")}
 ]
-const STATES = {away: "Away", busy: "Busy", call: "In a call"}
 
-/**
- * Who is in a place ("street" or the id of a house) beside the person: {people: [{id, name, state}], notes: [what else is to be said], isChosen}.
- * isChosen: false where their own choice is why there is nobody. presence is null without the town in 3D.
- */
-export function whoIn(place, presence) {
-    const none = (note, isChosen = true) => ({people: [], notes: [note], isChosen})
+/** Why nobody can be told of in a place ("street" or the id of a house): {text, isChosen}, or null where the server says who is there. isChosen:
+ *  false where the person's own choice is why. presence is null without the town in 3D. */
+export function whyNobody(place, presence) {
+    const none = (text, isChosen = true) => ({text, isChosen})
     if (!presence || !presence.client || presence.wanted !== place)
         return none(place === "street" ? t("You are not in the streets now, so nobody sees you there and you see nobody.") : t("You are not in this house now, so nobody sees you there and you see nobody.")) // prettier-ignore
     if (!isShownIn(presence.choice, place, presence.isAtWork)) return none(t("Nobody sees you here, so you see nobody."), false)
@@ -38,15 +37,22 @@ export function whoIn(place, presence) {
     if (presence.state !== "in") return none(t("Looking who is here…"))
     if (!presence.shown)
         return presence.isInvisible ? none(t("Your chat status is invisible, so nobody sees you and you see nobody.")) : none(t("Nobody sees you here, so you see nobody."), false) // prettier-ignore
-    const people = presence.people
-            .map(({id, name, status}) => ({id, name: name || t("Someone"), state: STATES[status] ? t(STATES[status]) : ""}))
+    return null
+}
+
+/** Who is in a place beside the person: {people: [{id, name, state}], notes: [what else is to be said], isChosen}, as of whyNobody. */
+export function whoIn(place, presence) {
+    const why = whyNobody(place, presence)
+    if (why) return {people: [], notes: [why.text], isChosen: why.isChosen}
+    const {more, marks} = presence,
+        people = presence.people
+            .map(({id, name, status}) => ({id, name: nameOf({name}, t), state: STATUSES[status] ? t(STATUSES[status].text) : ""}))
             .sort((a, b) => a.name.localeCompare(b.name)),
-        behind = presence.marks.length,
-        notes = []
-    if (presence.more) notes.push(t("and {count} more", {count: presence.more}))
-    if (behind) notes.push(behind === 1 ? t("Behind the glass there is one person.") : t("Behind the glass there are {count} people.", {count: behind})) // prettier-ignore
-    if (!people.length) notes.unshift(t("Nobody else is here now."))
-    return {people, notes, isChosen: true}
+        // a list says itself how many it has
+        notes = people.length
+            ? [more && t("and {count} more", {count: more}), behindText(marks.length, t)]
+            : [countText({count: 0, more, behind: marks.length}, t)]
+    return {people, notes: notes.filter(Boolean), isChosen: true}
 }
 
 /** The question whether others may see the person, asked once: it lies beside the town and is in nobody's way. */
@@ -101,7 +107,7 @@ export const WhoIsHere = {
         }
     },
     template: `
-<section class="m-three-who" aria-labelledby="TownWho">
+<section class="m-three-present" aria-labelledby="TownWho">
     <h6 id="TownWho" class="q-mt-md q-mb-xs">{{ t('Who is here') }}</h6>
     <ul v-if="who.people.length" class="q-mt-none q-mb-sm"><li v-for="one in who.people" :key="one.id">{{ one.name }}<span v-if="one.state" class="text-caption m-muted q-ml-xs">{{ one.state }}</span></li></ul>
     <p v-for="note in who.notes" :key="note" class="q-mb-xs">{{ note }}

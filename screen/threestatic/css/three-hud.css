@@ -52,6 +52,44 @@
 .m-three-lead[aria-pressed=true] { color:var(--m-town-person) !important; }
 .m-three-side .m-three-soft { margin:2px 6px 4px; font-size:.84rem; }
 
+/* the others: a name over each of the nearest, their menu under the small map, and a line of what one of them did */
+.m-three-people { inset:0; pointer-events:none; }
+.m-three-who { position:absolute; left:0; top:0; display:flex; align-items:center; gap:4px; width:max-content; max-width:11rem; min-height:24px; padding:2px 7px; border:1px solid var(--m-town-line); border-radius:11px; background:color-mix(in srgb, var(--m-town-ink) 86%, transparent); color:var(--m-town-paper); font:inherit; font-size:.8rem; font-weight:500; line-height:1.3; cursor:pointer; pointer-events:auto; user-select:none; -webkit-user-select:none; }
+.m-three-hud .m-three-who { color:var(--m-town-paper); }
+.m-three-who > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.m-three-who.is-out { visibility:hidden; }
+:is(.is-touch, .is-small) .m-three-who::after { content:""; position:absolute; inset:-2px; }
+.m-three-who:is(.is-chosen, :hover) { z-index:1; background:var(--m-town-ink); box-shadow:0 0 0 2px var(--m-town-person); }
+/* how many are here is no number of what waits */
+.m-three-folks > .m-three-count { margin-left:2px; background:none; box-shadow:0 0 0 1px var(--m-town-line); color:inherit; }
+.m-three-folk { padding:4px; color:var(--m-town-ink); font-size:.875rem; }
+.m-three-folk p { margin:2px 6px 6px; line-height:1.35; color:var(--m-town-soft); }
+.m-three-folk ul { margin:4px 0 0; padding:0; list-style:none; }
+.m-three-folk button { border:0; background:none; color:inherit; font:inherit; cursor:pointer; }
+.m-three-folk button:hover { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
+.m-three-folk li > button { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:4px 6px; border-radius:8px; line-height:1.3; text-align:start; }
+.m-three-folk li .q-icon { flex:none; color:var(--m-town-soft); }
+.m-three-folk li span { min-width:0; overflow-wrap:anywhere; }
+.m-three-folk b { font-weight:600; } .m-three-folk small { display:block; font-size:.8rem; color:var(--m-town-soft); }
+.m-three-folk li.m-three-soft { padding:4px 6px; color:var(--m-town-soft); }
+.m-three-folk fieldset { margin:6px 0 0; padding:6px 0 0; border:0; border-top:1px solid var(--m-town-line); }
+.m-three-folk legend { float:left; width:100%; padding:0 6px; font-size:.8rem; font-weight:600; }
+.m-three-folk label { display:flex; align-items:center; gap:10px; clear:left; min-height:36px; padding:3px 6px; border-radius:8px; line-height:1.3; cursor:pointer; }
+.m-three-folk label:hover { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
+.m-three-folk input { flex:none; width:18px; height:18px; margin:0; accent-color:var(--m-town-ink); }
+:is(.is-touch, .is-small) .m-three-folk label, .m-three-more .m-three-folk label { min-height:44px; }
+.m-three-gestures { display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; }
+.m-three-gestures > button { display:grid; justify-items:center; gap:2px; min-height:52px; padding:6px 2px; border:1px solid var(--m-town-line); border-radius:8px; font-size:.8rem; line-height:1.2; }
+.m-three-person li button { display:flex !important; align-items:center; }
+.m-three-hud .m-three-note { left:50%; bottom:68px; z-index:3; display:flex; align-items:center; gap:8px; width:max-content; max-width:min(26rem, calc(100% - 24px)); padding:4px 4px 4px 12px; transform:translateX(-50%); border:1px solid var(--m-town-line); border-radius:18px; background:var(--m-town-paper); line-height:1.35; box-shadow:0 2px 10px var(--m-town-shade); }
+.m-three-note > .q-icon { flex:none; color:var(--m-town-soft); }
+.m-three-hud:has(> .m-three-station) > .m-three-note { bottom:auto; top:58px; }
+.m-three-hud:has(> .m-three-told) > .m-three-note { bottom:calc(var(--m-card, 200px) + 8px); }
+/* over the prompt, where that stands higher, and on a phone under what is of the person's own, as the prompt has no room to spare there */
+@container (max-width:64em) { .m-three-hud:not(.is-small, :has(> :is(.m-three-told, .m-three-station))) > .m-three-note { bottom:122px; } .is-led.m-three-hud:not(.is-small, :has(> :is(.m-three-told, .m-three-station))) > .m-three-note { bottom:calc(var(--m-walk, 0px) + 78px); } }
+.is-small.m-three-hud > .m-three-note { bottom:auto; top:calc(114px + var(--m-said, 0px)); max-width:calc(100% - 16px); }
+.is-small.m-three-hud:has(> .m-three-stale) > .m-three-note { top:calc(170px + var(--m-said, 0px)); }
+
 /* what can be done at a station, and with a slip of the job board */
 .m-three-hud .m-three-acts { margin:8px 0; }
 .m-three-acts li { display:flex; align-items:center; gap:10px; margin-top:6px; }
@@ -88,6 +126,8 @@
     @media (max-height:860px) {
         .m-three-hud:not(.is-small):has(> .m-three-told) > .m-three-side { display:none; }
         .m-three-hud:not(.is-small) > .m-three-told { left:12px; transform:none; }
+        .m-three-hud:not(.is-small):has(> .m-three-told) > .m-three-note { left:12px; transform:none; }
+        .m-three-hud:not(.is-small):has(> .m-three-told) > .m-three-stale { left:auto; right:12px; bottom:64px; }
         .is-led:not(.is-small) > .m-three-told { bottom:calc(var(--m-walk, 0px) + 24px) !important; }
     }
 }
@@ -143,4 +183,4 @@
     .is-small:has(> .m-three-told) > .m-three-side { display:none; }
 }
 @media (forced-colors:active) { .m-three-parts, .m-three-walk, .m-three-brief { border:1px solid CanvasText; } }
-@media print { .m-three-side, .m-three-walk { display:none !important; } }
+@media print { .m-three-side, .m-three-walk, .m-three-people, .m-three-note { display:none !important; } }

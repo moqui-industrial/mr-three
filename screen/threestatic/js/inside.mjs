@@ -219,11 +219,16 @@ export class Inside {
                 label: isShut ? t("Not open to you") : to === "exterior" ? t("Go out") : t("Go to {place}", {place: zone.title}), // prettier-ignore
                 run: () => this.pass(id)
             }
+            // whoever is behind it may open
+            if (isShut && village.others.people.place)
+                action.second = {kind: "knock", label: t("Knock"), run: () => village.others.knock(portal.at)}
         } else if (station) {
             const {id, title} = station
             action = {kind: "station", station: id, label: t("Look at {place}", {place: title}), run: () => village.look(id)}
+            if (room.counters.some(counter => counter.station === id) && village.others.people.place)
+                action.second = {kind: "ring", label: t("Ring the bell"), run: () => village.others.ring(station.at)}
         }
-        const keyOf = one => one && [one.kind, one.portal, one.station, one.label].join()
+        const keyOf = one => one && [one.kind, one.portal, one.station, one.label, one.second && one.second.kind].join()
         if (keyOf(action) === keyOf(state.action)) return
         state.action = action
         village.tell("action")

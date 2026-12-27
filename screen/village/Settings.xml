@@ -53,6 +53,14 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>if (!ec.message.hasError()) ec.message.addMessage(ec.l10n.localize('Saved'), 'success')</script></actions>
         <default-response url="."/>
     </transition>
+    <!-- hemp: mr-three:outline/VillageSettings#efigu -->
+    <transition name="saveFigure" method="post">
+        <parameter name="lookHow"/><parameter name="lookBody"/><parameter name="lookCoat"/><parameter name="lookSkin"/><parameter name="lookHair"/><parameter name="lookHat"/><parameter name="lookCloak"/>
+        <service-call name="ironstone.three.PresenceServices.store#Presence"
+                in-map="{figure:lookHow === 'own' ? {body:lookBody, coat:lookCoat, skin:lookSkin, hair:lookHair, hat:lookHat, cloak:lookCloak} : {}}"/>
+        <actions><script>if (!ec.message.hasError()) ec.message.addMessage(ec.l10n.localize('Saved'), 'success')</script></actions>
+        <default-response url="."/>
+    </transition>
     <!-- SHELL_START_APP alone, where the preferences of Commons save it with the rest of the appearance. Another app that was chosen
         there is not touched by leaving the box empty here -->
     <!-- hemp: mr-three:outline/VillageSettings#e7str -->
@@ -73,6 +81,12 @@ along with this software (see the LICENSE.md file). If not, see
         settings = {townNames: view.names, townSeen: shown, townDoor: door, townHud: hud, townStill: flag(still), townWalk: flag(walk), townTurns: flag(turns), townSound: flag(sound),
             startHere: flag(ec.user.getPreference('SHELL_START_APP') === 'village')}
         isInvisible = ec.resource.script('component://mr-three/service/ironstone/three/Presence.js').isInvisible()
+        const figures = ec.resource.script('component://mr-three/script/Figures.js'), looks = figures.choices(), look = view.choices.figure,
+            fieldOf = (part) => 'look' + part[0].toUpperCase() + part.slice(1)
+        settings.lookHow = look.body ? 'own' : 'chance'
+        // the first of each where nothing is chosen yet
+        for (const part of figures.PARTS) settings[fieldOf(part)] = look[part] || looks[part][0].id
+        lookOptions = Object.fromEntries(figures.PARTS.map((part) => [part, looks[part].map(({id, title}) => ({id, title: ec.l10n.localize(title)}))]))
         // for an attribute of the browser's template
         details = JSON.stringify([['', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]
             .map(([value, label]) => ({value, label: ec.l10n.localize(label)}))).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
@@ -133,6 +147,27 @@ along with this software (see the LICENSE.md file). If not, see
                 <label type="p" text="You see others only where they can see you. In the back of a house those without its app see that somebody is there, and not who. While you have an app open you stand at its house, and others see which one; if you chose the streets only, they do not see you meanwhile. Where you are is not kept, and nobody can look it up later."
                         style="text-caption m-muted q-mb-none"/>
                 <label type="p" text="Your chat status is invisible, so nobody sees you now, and you see nobody." style="text-caption q-mt-sm q-mb-none" condition="isInvisible"/>
+            </box-body></container-box>
+            <container-box><box-header title="Your figure"/><box-body>
+                <!-- hemp: mr-three:outline/VillageSettings#efigu -->
+                <form-single name="TownFigure" transition="saveFigure" map="settings">
+                    <field name="lookHow"><default-field title="How you look"><radio>
+                        <option key="chance" text="By chance, and another way at each visit"/>
+                        <option key="own" text="As chosen here"/>
+                    </radio></default-field></field>
+                    <field name="lookBody"><default-field title="Clothes"><drop-down><list-options list="lookOptions.body" key="${id}" text="${title}"/></drop-down></default-field></field>
+                    <field name="lookCoat"><default-field title="Their color"><drop-down><list-options list="lookOptions.coat" key="${id}" text="${title}"/></drop-down></default-field></field>
+                    <field name="lookSkin"><default-field title="Skin"><drop-down><list-options list="lookOptions.skin" key="${id}" text="${title}"/></drop-down></default-field></field>
+                    <field name="lookHair"><default-field title="Hair"><drop-down><list-options list="lookOptions.hair" key="${id}" text="${title}"/></drop-down></default-field></field>
+                    <field name="lookHat"><default-field title="Hat"><drop-down><list-options list="lookOptions.hat" key="${id}" text="${title}"/></drop-down></default-field></field>
+                    <field name="lookCloak"><default-field title="Cloak"><drop-down><list-options list="lookOptions.cloak" key="${id}" text="${title}"/></drop-down></default-field></field>
+                    <!-- the picture goes with what is chosen, before it is saved; and to choose one of these is to look so (three-view.js) -->
+                    <field name="lookPicture"><default-field title=""><render-mode>
+                        <text type="qvt"><![CDATA[<m-three-figure :form="formProps" height="260px"></m-three-figure>]]></text>
+                        <text type="tui" template="false">[]</text></render-mode></default-field></field>
+                    <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
+                </form-single>
+                <label type="p" text="Whoever sees you in the village sees you so. Nothing of your account chooses it for you." style="text-caption m-muted q-mb-none"/>
             </box-body></container-box>
             <container-box><box-header title="Start"/><box-body>
                 <form-single name="TownStart" transition="saveStart" map="settings">

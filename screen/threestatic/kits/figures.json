@@ -1,0 +1,58 @@
+{
+    "about": "What a person can choose of their figure, in the order it is offered; the first of each is what someone has who chose nothing and whom nobody sees. `figure` is a body of people.glb and `takes` the roles of palette.json it is painted with, which the chosen colors stand in for; `paint` is a role with a shift of its shade. Hats and cloaks are built by js/pure/figures.mjs. An id is one plain word, as that is all of a look that goes to others. script/Figures.js reads this file too.",
+    "body": [
+        {
+            "id": "tunic",
+            "title": "Tunic and kerchief, long hair",
+            "figure": "townswoman",
+            "hair": "long",
+            "takes": {"skin": "skinLight", "hair": "hairDark", "coat": "clothBlue"}
+        },
+        {
+            "id": "coat",
+            "title": "Buttoned coat, short hair",
+            "figure": "clerk",
+            "hair": "short",
+            "takes": {"skin": "skinMid", "hair": "hairDark", "coat": "riverGreen"}
+        }
+    ],
+    "coat": [
+        {"id": "blue", "title": "Blue", "paint": ["clothBlue", 0]},
+        {"id": "green", "title": "Green", "paint": ["riverGreen", 0]},
+        {"id": "red", "title": "Red", "paint": ["clothRed", 0]},
+        {"id": "ochre", "title": "Ochre", "paint": ["ochre", 0]},
+        {"id": "moss", "title": "Moss", "paint": ["clothGreen", 0]},
+        {"id": "slate", "title": "Slate", "paint": ["roofSlate", 0]},
+        {"id": "navy", "title": "Navy", "paint": ["doorBlue", 0.6]},
+        {"id": "linen", "title": "Linen", "paint": ["straw", 0.5]}
+    ],
+    "skin": [
+        {"id": "tone1", "title": "Tone 1", "paint": ["skinLight", 0]},
+        {"id": "tone2", "title": "Tone 2", "paint": ["skinMid", 1.6]},
+        {"id": "tone3", "title": "Tone 3", "paint": ["skinMid", 0]},
+        {"id": "tone4", "title": "Tone 4", "paint": ["skinDark", 1]},
+        {"id": "tone5", "title": "Tone 5", "paint": ["skinDark", -0.7]}
+    ],
+    "hair": [
+        {"id": "dark", "title": "Dark brown", "paint": ["hairDark", 0]},
+        {"id": "black", "title": "Black", "paint": ["charcoal", 0]},
+        {"id": "brown", "title": "Brown", "paint": ["oak", -0.6]},
+        {"id": "red", "title": "Red", "paint": ["ironstone", 0]},
+        {"id": "fair", "title": "Fair", "paint": ["straw", 0]},
+        {"id": "gray", "title": "Gray", "paint": ["stone", 0.6]}
+    ],
+    "hat": [
+        {"id": "none", "title": "None"},
+        {"id": "straw", "title": "Straw hat"},
+        {"id": "cap", "title": "Flat cap"},
+        {"id": "beret", "title": "Beret"},
+        {"id": "scarf", "title": "Headscarf"}
+    ],
+    "cloak": [
+        {"id": "none", "title": "None"},
+        {"id": "red", "title": "Red", "paint": ["clothRed", -0.5]},
+        {"id": "green", "title": "Green", "paint": ["leafDark", 0]},
+        {"id": "blue", "title": "Blue", "paint": ["doorBlue", 0]},
+        {"id": "gray", "title": "Gray", "paint": ["stone", 0]}
+    ]
+}

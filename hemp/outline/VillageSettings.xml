@@ -40,6 +40,14 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#a4rbf" pin="50768959"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveNames:post"/>
         </element>
+        <element id="efigu" kind="field" label="Your figure">
+            <shows>the figure as it will look, beside its body, coat, skin, hair, hat and cloak</shows>
+            <interaction>each is chosen, which is to look so, and saved together; or none, for another look at each visit</interaction>
+            <response>the user's figure in the town has that look</response>
+            <link type="designs" ref="story/MeetInTown#ah6kv" pin="eaaebc43"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveFigure:post"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/Settings.xml#TownFigure"/>
+        </element>
         <element id="edoor" kind="field" label="A door leads">
             <shows>to the application, or into the room behind the door</shows>
             <interaction>one is chosen and saved</interaction>

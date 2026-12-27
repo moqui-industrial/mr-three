@@ -45,20 +45,22 @@ export const isShownIn = (choice, place, isAtWork = false) =>
 /**
  * client is the page's notification client, or null where there is none; spot() is where the person is, {at: [x, z] in metres, heading in radians,
  * gait: 0 stands, 1 walks, 2 runs, 3 sits}; choice is theirs, and keep(choice) has the server keep one, or asks for the one it has (choice.mjs);
- * chatStatus() is their own in the chat, where the page knows it.
+ * chatStatus() is their own in the chat, where the page knows it; figure is the look they chose, {} for by chance.
  *
  * `state` is "off" (they are in no place, or chose not to be shown), "asked", "in", "away" (the page is hidden or the connection is lost) or
  * "refused". While it is "in": `place`; `shown`, false while the server shows them to nobody, for their chat status where `isInvisible`;
  * `people`, each {id, name or null, figure, status, userId?}; `marks`, the ids of those behind a glass, of whom nothing else is known; and
  * `more`, how many are there besides. Where each is, is at(id, now).
  *
- * A listener is given {type: "joined" | "people" | "snap" | "say" | "left", ...the frame's own}, and {type: "chosen"}.
+ * A listener is given {type: "joined" | "people" | "snap" | "say" | "left", ...the frame's own}, and {type: "chosen", shown, figure} as they chose
+ * otherwise. One that comes later than somebody is told of nobody until the next `joined`.
  */
 export class Presence {
     constructor({
         client,
         spot,
         choice = "",
+        figure = {},
         keep = async () => this.choice,
         chatStatus = () => "",
         now = () => performance.now(),
@@ -68,6 +70,7 @@ export class Presence {
             client,
             spot,
             choice,
+            figure,
             chatStatus,
             now,
             doc,
@@ -146,7 +149,18 @@ export class Presence {
         // the server is asked anew, which answers by the choice
         this.leave()
         this.join()
-        this.tell({type: "chosen", shown: choice})
+        this.tell({type: "chosen", shown: choice, figure: this.figure})
+    }
+    /** They chose to look otherwise, on this page or another of theirs: those who see them are told with a new join, at once. */
+    wear(figure) {
+        const keyOf = look => JSON.stringify(Object.entries(look).sort())
+        if (keyOf(figure) === keyOf(this.figure)) return
+        this.figure = figure
+        if (this.isThere()) {
+            this.leave()
+            this.join()
+        }
+        this.tell({type: "chosen", shown: this.choice, figure})
     }
     isWanted() {
         return !!this.wanted && !this.closed && isShownIn(this.choice, this.wanted, this.isAtWork)
@@ -228,8 +242,11 @@ export class Presence {
     hear(message) {
         if (this.closed || !message) return
         const {room, topic} = message
-        if (topic === CHOSEN) this.kept.told(messageOf(message).shown || "")
-        else if (topic === "userStatus") this.hearStatus(messageOf(message))
+        if (topic === CHOSEN) {
+            const {shown, figure} = messageOf(message)
+            this.kept.told(shown || "")
+            if (figure) this.wear(figure)
+        } else if (topic === "userStatus") this.hearStatus(messageOf(message))
         else if (room === "joined") this.joined(message)
         else if (room === "left") this.left(message)
         else if (this.state === "in" && message.place === this.place) {

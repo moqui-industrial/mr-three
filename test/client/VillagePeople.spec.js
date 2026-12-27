@@ -256,7 +256,7 @@ feature(
                     {id: 6, name: "Someone", state: ""},
                     {id: 5, name: "Zoe Ray", state: "Away"}
                 ],
-                notes: ["and 3 more", "Behind the glass there is one person."],
+                notes: ["and 3 more", "Somebody is behind the glass"],
                 isChosen: true
             })
             assert.deepEqual([is.marks, is.elsewhere], [[70], ["You are not in the streets now, so nobody sees you there and you see nobody."]]) // prettier-ignore
@@ -280,7 +280,7 @@ feature(
             assert.deepEqual(is.text, [
                 ["You are not in this house now, so nobody sees you there and you see nobody."],
                 ["Someone", "Zoe RayAway"],
-                ["<b>Lea</b>In a call", "Behind the glass there are 2 people."],
+                ["<b>Lea</b>In a call", "2 are behind the glass"],
                 ["Nobody sees you here, so you see nobody. Choose who sees you"],
                 "/apps/village/Settings",
                 0
@@ -380,10 +380,20 @@ feature(
                 const gone = [!!presence.at(5), !!presence.at(6)]
                 dan.joined()
                 gone.push(!!presence.at(6), presence.marks.length)
-                return {...seen, why, work, gone}
+                // another look, chosen here or on another page: who sees them is told with a new join, but not of the same look
+                const eve = inside("all"),
+                    looks = []
+                eve.presence.on(({type, figure}) => type === "chosen" && looks.push(figure))
+                eve.presence.wear({hat: "straw", hair: "gray"})
+                const worn = [eve.kinds()]
+                eve.tell({topic: "ThreeSeen", message: {shown: "all", figure: {hair: "gray", hat: "straw"}}})
+                worn.push(eve.kinds())
+                eve.tell({topic: "ThreeSeen", message: {shown: "all", figure: {}}})
+                worn.push(eve.kinds(), looks)
+                return {...seen, why, work, gone, worn}
             })
         },
-        then({late, word, lost, missed, why, work, gone}) {
+        then({late, word, lost, missed, why, work, gone, worn}) {
             // each time what holds here, what the server has, and what it is asked: a choice, or "?" for the one it has
             assert.deepEqual(late, ["none//all,none", "none/all/?,?", "none/none/", []])
             assert.deepEqual(word, ["none/none/", [], "none/none/", "all/all/", ["join three/street 1"]])
@@ -395,9 +405,10 @@ feature(
             ])
             assert.deepEqual(work, [
                 [["leave"], "Nobody sees you here, so you see nobody.", ["join 30,30"]],
-                [["at 30,30"], "Nobody else is here now.", []]
+                [["at 30,30"], "Nobody else is here", []]
             ])
             assert.deepEqual(gone, [false, true, false, 0])
+            assert.deepEqual(worn, [["leave", "join three/street 2"], [], ["leave", "join three/street 3"], [{hat: "straw", hair: "gray"}, {}]]) // prettier-ignore
         }
     }
 )

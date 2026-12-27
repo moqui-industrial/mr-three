@@ -30,7 +30,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="shown" type="Boolean"><description>Whether they are shown there, and so see who else is: as they chose, and not while
                 their chat status is invisible.</description></parameter>
             <parameter name="sees"><description>shown: they see others only where they are shown.</description></parameter>
-            <parameter name="figure" type="Map"><description>The look they chose, a few plain words; empty for none.</description></parameter>
+            <parameter name="figure" type="Map"><description>The look they chose, ids of threestatic/kits/figures.json; empty for by chance.</description></parameter>
             <parameter name="status"><description>available, away, busy or call.</description></parameter>
             <parameter name="bounds" type="List"><description>x and z of two corners, in metres.</description></parameter>
             <parameter name="zones" type="List"><description>Maps of id, boxes, sees (full, veiled or none) and enters; the first that holds a place is
@@ -45,7 +45,7 @@ along with this software (see the LICENSE.md file). If not, see
             their pages are told, so it holds at once. An agent, and a key made for one use, can choose none for them and nothing else.</description>
         <in-parameters>
             <parameter name="shown"><description>all, with their place; town, in the streets alone; none.</description></parameter>
-            <parameter name="figure" type="Map"><description>Up to eight plain words or small numbers by name; an empty one takes the choice back.</description></parameter>
+            <parameter name="figure" type="Map"><description>The ids of a look by part, each of its list in threestatic/kits/figures.json; an empty one is by chance again.</description></parameter>
         </in-parameters>
         <out-parameters>
             <parameter name="shown"/>

@@ -162,12 +162,21 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#walks:get"/>
         </element>
         <element id="epeop" kind="label" label="Others">
-            <shows>who else is in the same street or room, where they walk, by the name the user knows them by, and whether they are away, busy or
-                in a call. Of those behind the glass of a house whose application the user has not, only that somebody is there;
-                of a room that is not there for them, nothing</shows>
-            <response>who does not want to be seen sees nobody, and is told so with the choice beside it</response>
+            <shows>who else is in the same street or room and is seen there, where they walk, with the name the user knows them by, and a sign for
+                away, busy or in a call. Of those behind the glass of a house whose application the user has not, a gray shape;
+                of a room that is not there for the user, nothing</shows>
+            <response>one is chosen by the name or in the picture. Who does not want to be seen sees nobody</response>
             <link type="designs" ref="story/MeetInTown#ah6kv" pin="eaaebc43"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#zones:get"/>
+        </element>
+        <element id="efolk" kind="button" label="People">
+            <shows>how many others are here, and each in a list with how far and which way they are, or why nobody can be told of; and where
+                others see the user</shows>
+            <interaction>one is chosen; a sign is made for all who are near: wave, nod, shrug, point; or the user chooses where they are seen</interaction>
+            <response>a card offers to wave, to walk with them, and to write or call where the user may; who walks with somebody
+                is asked before the same door or station is opened for them</response>
+            <link type="designs" ref="story/MeetInTown#ah6kv" pin="eaaebc43"/>
+            <link type="designs" ref="story/MeetInTown#a3148" pin="548a538a"/>
         </element>
         <element id="ecard" kind="label" label="Card of a thing">
             <shows>of the brass swallow and of the ceiba at the Forum steps: the name, one line, and links</shows>

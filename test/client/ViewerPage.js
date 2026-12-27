@@ -13,7 +13,7 @@
     config.textContent = JSON.stringify({three: {base: "/none/", world: true}})
     document.body.append(config)
     moqui.webrootVue = {addUrlListener() {}, currentLinkUrl: "/qapps/village/Viewers"}
-    const parts = {}
+    const parts = (window.parts = {})
     moqui.qvt = {registerLate: (name, part) => (parts[name] = part)}
     window.warned = []
     console.warn = (...words) => warned.push(words.join(" "))

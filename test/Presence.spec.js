@@ -225,35 +225,42 @@ feature(
                     return said + (shown ? "" : ", not shown")
                 }
             )
-            // a look goes to others as a few plain words and no text of the person's
-            const look = as(null, () =>
-                call(STORE, {
-                    figure: {
-                        hat: "straw",
-                        hair: 3,
-                        constructor: "straw",
-                        cloak: "toString",
-                        note: "Call me, now",
-                        Body: "tall",
-                        tone: -1
-                    }
-                })
-            )
-            const figures = [as(null, () => admit("street")).figure]
-            choose("THREE_FIGURE", "{not a look")
-            figures.push(as(null, () => admit("street")).figure)
+            // a look goes to others as the ids there are and nothing else, whichever way it was kept
+            const LOOK = {body: "coat", coat: "ochre", skin: "tone4", hair: "gray", hat: "straw", cloak: "none"},
+                figure = () => as(null, () => admit("street")).figure,
+                wear = given =>
+                    as(null, () => {
+                        try {
+                            return call(STORE, {figure: given}).figure
+                        } catch (error) {
+                            return error.message
+                        }
+                    })
+            const figures = [
+                wear({...LOOK, note: "Call me, now"}),
+                figure(),
+                wear({...LOOK, hat: "Call me, now"}),
+                figure(),
+                ...["{not a look", JSON.stringify({...LOOK, hat: "constructor"}), JSON.stringify([LOOK])].map(text => {
+                    choose("THREE_FIGURE", text)
+                    return figure()
+                }),
+                wear(LOOK),
+                wear({}),
+                figure()
+            ]
             const messages = Number(
                 ec.entity.find("moqui.security.user.NotificationMessage").condition("topic", "ThreeSeen").count()
             )
-            return {unasked, chosen, odd, states, look, figures, messages}
+            return {unasked, chosen, odd, states, LOOK, figures, messages}
         },
-        then({unasked, chosen, odd, states, look, figures, messages}) {
+        then({unasked, chosen, odd, states, LOOK, figures, messages}) {
             messages == 0
             assert.deepEqual(unasked, ["- -", "all", ""])
             assert.deepEqual(chosen, ["seen seen", "seen -", "- -", "Choose who sees you", "seen seen", "Choose who sees you"])
             odd == "- -"
             assert.deepEqual(states, ["available", "away", "busy", "call", "available, not shown"])
-            assert.deepEqual([look.shown, look.figure, ...figures], ["all", {hat: "straw", hair: 3}, {hat: "straw", hair: 3}, {}])
+            assert.deepEqual(figures, [LOOK, LOOK, "Choose how you look", LOOK, {}, {}, {}, LOOK, {}, {}])
         }
     }
 )

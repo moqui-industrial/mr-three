@@ -1,0 +1,286 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+// Who else is in the place the person is in, as the server tells it (presence.mjs): who they are, what they do, and which of them are
+// only told to be there. Then what is said of them, whose names show in the window, and who can be waved to, written to or called. No page
+// and no engine here. A name is the server's or there is none; somebody behind the glass has neither a name nor anything else.
+
+/** For so long what someone did is seen, in milliseconds: at them, and where it left something in the place. */
+export const SHOWN_FOR = {wave: 2400, nod: 1400, shrug: 1500, point: 8000, knock: 3000, bell: 12000, follow: 2400, unfollow: 0}
+/** What anybody may do with one key press, in the order it is offered. */
+export const GESTURES = [
+    {what: "wave", title: "Wave", icon: "sym_o_waving_hand"},
+    {what: "nod", title: "Nod", icon: "sym_o_thumb_up"},
+    {what: "shrug", title: "Shrug", icon: "sym_o_help"}
+]
+/** How someone is told to be busy, by an icon of its own shape and in words. */
+export const STATUSES = {
+    away: {icon: "sym_o_schedule", text: "Away"},
+    busy: {icon: "sym_o_do_not_disturb_on", text: "Busy"},
+    call: {icon: "sym_o_call", text: "In a call"}
+}
+
+export class People {
+    constructor() {
+        this.clear()
+    }
+    clear() {
+        Object.assign(this, {place: "", me: "", isShown: false, more: 0})
+        // who they are, by the id they have for this visit; the ids of those there is a place for by now; and of those only told to be there
+        this.roster = new Map()
+        this.seen = new Set()
+        this.veiled = new Set()
+        // what each of them does, {what, at, to, since}, and what is left in the place: {what, at, from, since}
+        this.acts = new Map()
+        this.signs = []
+    }
+    /** What the server said, by the page's own clock. Answers what is other by it: "place", "people", "said" or "". */
+    hear(frame, now) {
+        const {type, place} = frame
+        if (type === "joined") {
+            // the same place again, as what the person may see there changed: who is there stays
+            if (place !== this.place || frame.me !== this.me) this.clear()
+            Object.assign(this, {place, me: frame.me, isShown: !!frame.shown})
+            this.roster = new Map()
+            this.come(frame.people)
+            this.forget()
+            return "place"
+        }
+        if (!this.place || place !== this.place) return ""
+        if (type === "left") {
+            this.clear()
+            return "place"
+        }
+        if (type === "people") {
+            this.come(frame.in)
+            for (const id of frame.out || []) this.roster.delete(id)
+            this.forget()
+            return "people"
+        }
+        if (type === "snap") {
+            const was = this.count + " " + this.veiled.size + " " + this.more
+            this.seen = new Set((frame.at || []).map(([id]) => id))
+            this.veiled = new Set((frame.veiled || []).map(([id]) => id))
+            this.more = frame.more || 0
+            return was === this.count + " " + this.veiled.size + " " + this.more ? "" : "people"
+        }
+        return type === "say" ? this.heard(frame, now) : ""
+    }
+    come(people) {
+        for (const {id, name, figure, status, userId} of people || []) if (id !== this.me) this.roster.set(id, {id, name: name || "", figure: figure || {}, status: status || "available", userId: userId || ""}) // prettier-ignore
+    }
+    /** What nobody does any more who is gone. */
+    forget() {
+        for (const id of this.acts.keys()) if (id !== this.me && !this.roster.has(id)) this.acts.delete(id)
+    }
+    heard({from, what, to, at}, now) {
+        if (!(what in SHOWN_FOR) || (from && from !== this.me && !this.roster.has(from))) return ""
+        const act = {what, to: to || "", at: Array.isArray(at) && at.length === 2 && at.every(Number.isFinite) ? at : null, from: from || "", since: now} // prettier-ignore
+        if (from) this.acts.set(from, act)
+        // of whom nothing is told only what they did is known, and that only where it has a place
+        if (act.at && ["point", "knock", "bell"].includes(what)) this.signs = [...this.signs.filter(one => one.from !== act.from || one.what !== what), act] // prettier-ignore
+        return "said"
+    }
+    /** What is over by now is left out; true while something is not. */
+    pass(now) {
+        for (const [id, {what, since}] of this.acts) if (now - since >= SHOWN_FOR[what]) this.acts.delete(id)
+        if (this.signs.some(({what, since}) => now - since >= SHOWN_FOR[what]))
+            this.signs = this.signs.filter(({what, since}) => now - since < SHOWN_FOR[what])
+        return this.acts.size > 0 || this.signs.length > 0
+    }
+    /** Those who are seen as people, in no order. */
+    get all() {
+        return [...this.roster.values()].filter(({id}) => this.seen.has(id))
+    }
+    get count() {
+        let count = 0
+        for (const id of this.seen) if (this.roster.has(id)) count++
+        return count
+    }
+    /** How many are only told to be there, behind the glass. */
+    get behind() {
+        return this.veiled.size
+    }
+}
+
+/** A person as they are called: by the server's name for them, or as somebody. */
+export const nameOf = (person, t = text => text) => (person && person.name) || t("Someone")
+
+/** What can be done with a person: of `chat` and `call` only what the server allows, which it says by their `userId`. hasChat, hasCall: the
+ *  viewer's own shell has them. A person behind the glass is no person here. */
+export function offersFor(person, {hasChat = false, hasCall = false, isFollowed = false} = {}) {
+    if (!person) return []
+    const offers = [
+        {what: "wave", title: "Wave", icon: "sym_o_waving_hand"},
+        isFollowed
+            ? {what: "unfollow", title: "Stop walking with them", icon: "sym_o_do_not_step"}
+            : {what: "follow", title: "Walk with them", icon: "sym_o_directions_walk"}
+    ]
+    if (person.userId && hasChat) offers.push({what: "chat", title: "Write to them", icon: "sym_o_chat"})
+    if (person.userId && hasCall) offers.push({what: "call", title: "Call them", icon: "sym_o_call"})
+    return offers
+}
+
+/** What is said of something somebody did: a sentence, or "" where it is nothing to be told of. whereOf(at) names the place that is pointed at. */
+export function saidOf({what, from, to, at}, people, t, whereOf = () => "") {
+    if (from && from === people.me) return ""
+    const person = people.roster.get(from),
+        name = nameOf(person, t),
+        isToMe = !!to && to === people.me,
+        where = at ? whereOf(at) : ""
+    if (what === "bell") return t("The bell rings at the counter")
+    if (what === "knock") return person ? t("{name} knocks", {name}) : t("Somebody knocks")
+    if (!person) return ""
+    if (what === "point") return where ? t("{name} points at {place}", {name, place: where}) : t("{name} points at something")
+    if (what === "wave") return isToMe ? t("{name} waves to you", {name}) : t("{name} waves", {name})
+    if (what === "follow") return isToMe ? t("{name} walks with you", {name}) : ""
+    if (what === "unfollow") return isToMe ? t("{name} walks alone again", {name}) : ""
+    return ""
+}
+
+/** So many milliseconds later the same is told again: of what is meant for the person, and of what one does for all to see. */
+const AGAIN = {mine: 20000, all: 120000}
+/** Of what is for all to see one is told in so many milliseconds: a wave is only a wave, and a place that is pointed at may be of use. */
+const APART_BY = {point: 6000, other: 15000}
+/**
+ * Which of the things others do are told, and how. Whoever hears the page needs it to know where they are, so nobody can take its voice: what is
+ * meant for the person goes "first", once in a while from each; what is for all to see is said "aside", where nothing else is said, and seldom.
+ * The rest, "", is seen in the picture alone.
+ */
+export class Hearsay {
+    constructor() {
+        this.told = new Map()
+    }
+    /** A bell and a knock are for whoever is there. */
+    static isMine({what, to}, me) {
+        return (!!to && to === me) || what === "bell" || what === "knock"
+    }
+    of({from, what, to}, text, me, now) {
+        const isMine = Hearsay.isMine({what, to}, me),
+            isLately = (key, time) => now - (this.told.get(key) ?? -Infinity) < time,
+            // one who points out a new thing to the person every second is one voice as well
+            own = [from || "", what, isMine && from ? "" : text].join("|"),
+            kind = what === "point" ? "point" : "other"
+        if (isLately(own, isMine ? AGAIN.mine : AGAIN.all)) return ""
+        if (!isMine && isLately(kind, APART_BY[kind])) return ""
+        for (const [key, time] of this.told) if (now - time > AGAIN.all) this.told.delete(key)
+        this.told.set(own, now)
+        if (!isMine) this.told.set(kind, now)
+        return isMine ? "first" : "aside"
+    }
+}
+
+/** How many are there, as the page says it: "3 other people are here", with those who are only told to be there. */
+export function countText({count, more, behind}, t) {
+    const all = count + more,
+        said = !all ? t("Nobody else is here") : all === 1 ? t("1 other person is here") : t("{count} other people are here", {count: all}) // prettier-ignore
+    return [said, behindText(behind, t)].filter(Boolean).join(". ")
+}
+/** Of how many the page knows no more than that they are there, or "" for none. */
+export const behindText = (count, t) =>
+    !count ? "" : count === 1 ? t("Somebody is behind the glass") : t("{count} are behind the glass", {count})
+
+// ---- where they stand, and as what ----
+
+/** Nobody who stands is drawn nearer to another than this, in metres. */
+export const GAP = 0.6
+/** The spots about one that is taken, each [how far, in metres, the angle from the way they look]: beside each other first, as at a counter. */
+const ABOUT = [[0.75, 8], [1.4, 14], [2.05, 20], [2.7, 26]].flatMap(([far, many]) =>
+    Array.from({length: many}, (_, at) => [far, (at * 2 * Math.PI) / many])
+        .map(([far, angle]) => [far, angle, Math.abs(Math.cos(angle) + 0.1)])
+        .sort((a, b) => a[2] - b[2])
+        .map(([far, angle]) => [far, angle])
+) // prettier-ignore
+
+/**
+ * Where those are drawn who stand in a spot that another has: {id: [x, z]}, of these alone. standing: {id, at: [x, z], heading}; person: where the
+ * one who looks on stands, who is never moved. The first by their ids keeps the spot, so it is the same with each picture. isFree(spot, from):
+ * whether one who is at `from` can stand there. Who finds no room stays.
+ */
+export function apart(standing, {person = null, isFree = () => true} = {}) {
+    const isNear = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < GAP,
+        all = [...standing].sort((a, b) => (a.id < b.id ? -1 : 1)),
+        placed = person ? [person] : [],
+        out = {}
+    for (const {id, at, heading = 0} of all) {
+        const isTaken = spot => placed.some(other => isNear(other, spot))
+        let spot = at
+        if (isTaken(at)) {
+            for (const [far, angle] of ABOUT) {
+                const next = [at[0] + Math.sin(heading + angle) * far, at[1] + Math.cos(heading + angle) * far]
+                if (isTaken(next) || all.some(other => other.id !== id && isNear(other.at, next)) || !isFree(next, at)) continue
+                spot = out[id] = next
+                break
+            }
+        }
+        placed.push(spot)
+    }
+    return out
+}
+
+/** What a body takes with its hat and cloak, in triangles, and its shadow as much again. */
+const BODY = 1750
+/** Of `most` ({bodies, shadows}) as many as there is room for, by the calls and triangles that are left of a picture. */
+export function bodiesIn({calls, triangles}, most) {
+    const has = {bodies: 0, shadows: 0},
+        takes = () => {
+            if (calls < 1 || triangles < BODY) return false
+            calls--
+            triangles -= BODY
+            return true
+        }
+    while (has.bodies < most.bodies && takes()) {
+        has.bodies++
+        if (has.shadows < most.shadows && takes()) has.shadows++
+    }
+    return has
+}
+
+// ---- their names in the window ----
+
+const APART = 4,
+    EDGE = 8
+const meets = (a, b) => a.x < b.x + b.width + APART && b.x < a.x + a.width + APART && a.y < b.y + b.height + APART && b.y < a.y + a.height + APART // prettier-ignore
+/** The spots a name tries, in its own widths and heights from over the head: some of it is always over that. */
+const SPOTS = [[0, 0], [0, -1.25], [-0.34, 0], [0.34, 0], [-0.34, -1.25], [0.34, -1.25]] // prettier-ignore
+
+/**
+ * Which names of people show, and where: {id: {x, y, at} or null}, the middle of the lower edge in pixels. items: {id, x, y (the pixel over the
+ * head), width, height, far (metres), isBefore (in the view and not hidden), isAsked (chosen, or under the pointer)}. taken: what they keep off:
+ * the names of the places, their doors, the numbers of the stops and what lies over the town. heads: {id, x, y} of all who are in the picture, named or
+ * not: a name is nowhere that another's head is nearer to than its own, or it would be read as theirs. The nearest come first, and what is asked for before
+ * them, which shows wherever there is room for it. was: the last answer: a name that shows keeps its spot while it can.
+ */
+export function arrangePeople(items, size, {taken = [], heads = items, most = 8, was = {}} = {}) {
+    const out = Object.fromEntries(items.map(({id}) => [id, null])),
+        placed = []
+    const worth = ({id, far, isAsked}) => (isAsked ? -1 : far * (was[id] ? 0.8 : 1)),
+        isFree = room => room.x >= EDGE && room.y >= EDGE && room.x + room.width <= size.width - EDGE && room.y + room.height <= size.height - EDGE && ![...taken, ...placed].some(one => meets(room, one)) // prettier-ignore
+    for (const {id, x, y, width, height, isBefore, isAsked} of [...items].sort((a, b) => worth(a) - worth(b))) {
+        if (!isBefore || (placed.length >= most && !isAsked)) continue
+        const roomAt = ([aside, up]) => ({x: x + (aside - 0.5) * width, y: y + (up - 1) * height, width, height}),
+            isOwn = ([aside, up]) => {
+                const [mx, my] = [x + aside * width, y + up * height],
+                    own = Math.hypot(aside * width, up * height)
+                return heads.every(head => head.id === id || Math.hypot(head.x - mx, head.y - my) >= own)
+            },
+            at = [(was[id] || {}).at, ...SPOTS.keys()].find(
+                spot => spot !== undefined && isOwn(SPOTS[spot]) && isFree(roomAt(SPOTS[spot]))
+            )
+        if (at === undefined) continue
+        const room = roomAt(SPOTS[at])
+        placed.push(room)
+        out[id] = {x: room.x + width / 2, y: room.y + height, at}
+    }
+    return out
+}

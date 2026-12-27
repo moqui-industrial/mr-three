@@ -1,4 +1,4 @@
-// m-three-view with its box and product presets (docs/Viewers.md) in a page of its own, with Vue and Quasar and no server: what is
+// m-three-view with its box and product presets (docs/Viewers.md), and the figure of Settings, in a page of its own, with Vue and Quasar and no server: what is
 // reckoned (js/pure), what is drawn, and the text that stands when nothing can be. What the pixels of a picture are, on paper too, and what a
 // pointer and the keys do with it is acceptance/client/BoxPictures.spec's. A step into the page and a picture both take their time here, so a
 // feature does all it can on one.
@@ -359,84 +359,92 @@ feature(
     }
 )
 
-feature("what is not as agreed is left out, a view can come from an address, and a fault of a preset leaves the text", {
-    when() {
-        return inPage(
-            async ({views, answer}) => {
-                const asked = []
-                let answers = true
-                moqui.request = async url => {
-                    asked.push(url)
-                    if (!answers) throw {status: 503}
-                    return {json: {...JSON.parse(answer), title: "Boxes " + asked.length}}
+feature(
+    "what is not as agreed is left out, a view can come from an address, a fault of a preset leaves the text, and the figure of Settings is shown once it is chosen",
+    {
+        when() {
+            const all = inPage(
+                async ({views, answer}) => {
+                    const asked = []
+                    let answers = true
+                    moqui.request = async url => {
+                        asked.push(url)
+                        if (!answers) throw {status: 503}
+                        return {json: {...JSON.parse(answer), title: "Boxes " + asked.length}}
+                    }
+                    const all = await mount(...views)
+                    const textsOf = () => all.map(({el}) => el.innerText.replace(/\s+/g, " "))
+                    const [texts, phases] = [textsOf(), all.map(({view}) => view.phase)]
+                    const {view: given, el: asking} = all.at(-1)
+                    answers = false
+                    root.views = [...views.slice(0, -1), "/apps/boxes?used=Y"]
+                    await until(() => asking.querySelector(".m-three-view-plain button"))
+                    const kept = textsOf().at(-1)
+                    answers = true
+                    asking.querySelector(".m-three-view-plain button").click()
+                    await until(() => !asking.querySelector(".m-three-view-plain"))
+                    const again = textsOf().at(-1)
+                    all[3].view.panel = {
+                        read: () => ({}),
+                        panel: () => null.none,
+                        pictured: () => null.none,
+                        controls: () => null.none
+                    }
+                    await Vue.nextTick()
+                    return {
+                        asked,
+                        texts,
+                        phases,
+                        kept,
+                        again,
+                        faulty: all[3].view.phase,
+                        links: given.link("https://else.where/", "x")
+                    }
+                },
+                {
+                    answer: viewOf([box("asked", null, {note: "No length recorded"})]),
+                    views: [
+                        "{not JSON",
+                        viewOf(
+                            [
+                                null,
+                                7,
+                                box("x", [1, "2", 3]),
+                                box("far", [1e300, 1, 1]),
+                                box("y", null, {sizeText: "? × 2 × 3 in", note: "No length recorded"})
+                            ],
+                            {reference: "tall", more: 4}
+                        ),
+                        viewOf([box("<b>z</b>", [0.2, 0.2, 0.2])], {preset: "constructor"}),
+                        productOf("chair", null, {note: "Depth is not above zero"}),
+                        "/apps/boxes"
+                    ]
                 }
-                const all = await mount(...views)
-                const textsOf = () => all.map(({el}) => el.innerText.replace(/\s+/g, " "))
-                const [texts, phases] = [textsOf(), all.map(({view}) => view.phase)]
-                const {view: given, el: asking} = all.at(-1)
-                answers = false
-                root.views = [...views.slice(0, -1), "/apps/boxes?used=Y"]
-                await until(() => asking.querySelector(".m-three-view-plain button"))
-                const kept = textsOf().at(-1)
-                answers = true
-                asking.querySelector(".m-three-view-plain button").click()
-                await until(() => !asking.querySelector(".m-three-view-plain"))
-                const again = textsOf().at(-1)
-                all[3].view.panel = {
-                    read: () => ({}),
-                    panel: () => null.none,
-                    pictured: () => null.none,
-                    controls: () => null.none
-                }
-                await Vue.nextTick()
-                return {
-                    asked,
-                    texts,
-                    phases,
-                    kept,
-                    again,
-                    faulty: all[3].view.phase,
-                    links: given.link("https://else.where/", "x")
-                }
-            },
-            {
-                answer: viewOf([box("asked", null, {note: "No length recorded"})]),
-                views: [
-                    "{not JSON",
-                    viewOf(
-                        [
-                            null,
-                            7,
-                            box("x", [1, "2", 3]),
-                            box("far", [1e300, 1, 1]),
-                            box("y", null, {sizeText: "? × 2 × 3 in", note: "No length recorded"})
-                        ],
-                        {reference: "tall", more: 4}
-                    ),
-                    viewOf([box("<b>z</b>", [0.2, 0.2, 0.2])], {preset: "constructor"}),
-                    productOf("chair", null, {note: "Depth is not above zero"}),
-                    "/apps/boxes"
-                ]
-            }
-        )
-    },
-    then({asked, texts, phases, kept, again, faulty, links}) {
-        texts[0].includes("There is nothing to show here.")
-        texts[1].includes("Box x No size that can be drawn")
-        texts[1].includes("Box far No size that can be drawn")
-        texts[1].includes("? × 2 × 3 in No length recorded")
-        texts[1].includes("4 more not shown")
-        texts[2].includes("Box <b>z</b>")
-        texts[3].includes("Depth is not above zero")
-        texts[4].includes("Boxes 1 Box asked No length recorded")
-        assert.deepEqual(phases, ["text", "text", "failed", "text", "text"])
-        assert.deepEqual(asked, ["/apps/boxes", "/apps/boxes?used=Y", "/apps/boxes?used=Y"])
-        kept.includes("Boxes 1 This could not be loaded. Try again Box asked")
-        again.includes("Boxes 3 Box asked")
-        faulty == "text"
-        links == "x"
+            )
+            return {...all, figured: inPage(figures)}
+        },
+        then({asked, texts, phases, kept, again, faulty, links, figured: {states, drawn, left}}) {
+            assert.deepEqual(states, ["chance,false,true", "chance,false,true", "own,true,false", "chance,false,true"])
+            // five of six with a body, two of them with a shadow, and the crowd in two; then one body with its shadow
+            assert.deepEqual(drawn, [5, 9, 1, 4])
+            assert.deepEqual(left, [1, true, false, 1, 0])
+            texts[0].includes("There is nothing to show here.")
+            texts[1].includes("Box x No size that can be drawn")
+            texts[1].includes("Box far No size that can be drawn")
+            texts[1].includes("? × 2 × 3 in No length recorded")
+            texts[1].includes("4 more not shown")
+            texts[2].includes("Box <b>z</b>")
+            texts[3].includes("Depth is not above zero")
+            texts[4].includes("Boxes 1 Box asked No length recorded")
+            assert.deepEqual(phases, ["text", "text", "failed", "text", "text"])
+            assert.deepEqual(asked, ["/apps/boxes", "/apps/boxes?used=Y", "/apps/boxes?used=Y"])
+            kept.includes("Boxes 1 This could not be loaded. Try again Box asked")
+            again.includes("Boxes 3 Box asked")
+            faulty == "text"
+            links == "x"
+        }
     }
-})
+)
 
 feature("a lost context comes back once; the second time, and without WebGL, the text stands and is told once", {
     when() {
@@ -499,3 +507,62 @@ feature("a lost context comes back once; the second time, and without WebGL, the
         told == 1
     }
 })
+
+/** The figure in the form of Settings, and those of others as they come into view and go. */
+async function figures({at}) {
+    leave()
+    const fields = {lookHow: "chance", lookBody: "tunic", lookCoat: "blue", lookSkin: "tone1", lookHair: "dark", lookHat: "none", lookCloak: "none"}, // prettier-ignore
+        form = Vue.reactive({fields, hasFieldsChanged: false}),
+        app = Vue.createApp({render: () => Vue.h(Vue.resolveComponent("m-three-figure"), {form})})
+    app.use(Quasar)
+    for (const name in parts) app.component(name, parts[name])
+    const {$el} = app.mount("#app"),
+        host = $el.parentNode,
+        states = []
+    const state = async change => {
+        change()
+        await Vue.nextTick()
+        await Vue.nextTick()
+        states.push([form.fields.lookHow, !!host.querySelector(".m-three-view"), /another way/.test(host.innerText)].join())
+    }
+    await state(() => {})
+    // the form took what was saved, which is nothing they chose; then they choose, and choose chance again
+    await state(() => (form.fields.lookHat = "cap"))
+    await state(() => (Object.assign(form, {hasFieldsChanged: true}).fields.lookHat = "beret"))
+    await state(() => (form.fields.lookHow = "chance"))
+    app.unmount()
+
+    const js = at.replace("pure/", ""),
+                [{THREE}, {figureMaker}, {LIMITS, PeopleStage}, {People}] = await Promise.all(["kit", "figures", "people-stage", "pure/people"].map(name => import(js + name + ".mjs"))) // prettier-ignore
+    const camera = new THREE.PerspectiveCamera(36, 1.6, 0.5, 700),
+        world = {scene: new THREE.Scene(), material: new THREE.MeshLambertMaterial(), camera, spent: null},
+        make = await figureMaker(world),
+        stage = PeopleStage.make(world, make),
+        people = new People(),
+        ids = ["a", "b", "c", "d", "e", "f"],
+        presence = {at: id => ({x: ids.indexOf(id), z: 0, turn: 0, gait: 0})},
+        place = "three/street",
+        bodies = () => [...stage.stands.values()].filter(({figure}) => figure)
+    camera.position.set(2, 8, 12)
+    camera.lookAt(2, 0, 0)
+    camera.updateMatrixWorld()
+    let now = 1000
+    const update = limits => stage.update(presence, (now += 1000), "high", {people, limits})
+    people.hear({type: "joined", place, me: "ME", shown: true, people: ids.map(id => ({id, figure: {body: "coat"}}))}, 0)
+    people.hear({type: "snap", place, at: ids.map(id => [id])}, 0)
+    update(LIMITS.street)
+    const drawn = [bodies().length, world.extra.calls]
+    // the place itself takes all but four calls of what a room may
+    world.spent = {calls: 116, triangles: 40000}
+    update(LIMITS.room)
+    drawn.push(bodies().length, world.extra.calls)
+    const bones = []
+    for (const {figure} of bodies()) figure.group.traverse(({skeleton}) => skeleton && bones.push(skeleton.computeBoneTexture()))
+    const had = bones.every(({boneTexture}) => boneTexture)
+    people.hear({type: "people", place, in: [], out: ids}, 0)
+    update(LIMITS.room)
+    const left = [bones.length, had, bones.some(({boneTexture}) => boneTexture), stage.group.children.length, world.extra.calls]
+    stage.dispose()
+    make.dispose()
+    return {states, drawn, left}
+}

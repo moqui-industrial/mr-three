@@ -140,7 +140,7 @@ A number stands in the street only where the page it opens has exactly the rows 
 
 ## What a user sets
 
-`/apps/village/Settings` has four transitions, `saveNames`, `saveTown`, `savePeople` and `saveStart`. All are POST with the session token, and write preferences of the user who asks. They take no user and no name of a preference.
+`/apps/village/Settings` has five transitions, `saveNames`, `saveTown`, `savePeople`, `saveFigure` and `saveStart`. All are POST with the session token, and write preferences of the user who asks. They take no user and no name of a preference.
 
 | Transition | Preference | Values |
 | --- | --- | --- |
@@ -149,9 +149,10 @@ A number stands in the street only where the page it opens has exactly the rows 
 | `saveTown` | `THREE_DOOR` | `room`, or `app` for anything else |
 | `saveTown` | `THREE_STILL`, `THREE_WALK`, `THREE_MAP_ROTATE`, `THREE_SOUND` | `Y`, or `N` for anything else |
 | `savePeople` | `THREE_SHOWN` | One of `all`, `town` and `none`; another is refused |
+| `saveFigure` | `THREE_FIGURE` | Six ids, each of its list in `kits/figures.json`, or none at all; anything else is refused |
 | `saveStart` | `SHELL_START_APP` | Set to `village`, or cleared when it was that |
 
-The map writes `THREE_VIEW` and `THREE_PATHS`, and the town these two, `THREE_HUD`, `THREE_STILL` and `THREE_MAP_ROTATE`, through the shell's own `/apps/setPreference`, which takes any text. So `script/Town.js` reads each against its list of values, and any other is as if none were chosen. `THREE_PATHS` is a list of ids with commas between them: only those of paths of the plan are read from its first 400 characters, each once, for the map and the town of the user who chose them, and nothing is asked of an app for a path. `THREE_VIEW` chooses which of two screens `/qapps/village` opens, both under the same rules, and is compared with one word, never used as a path.
+The map writes `THREE_VIEW` and `THREE_PATHS`, and the town these two, `THREE_HUD`, `THREE_STILL` and `THREE_MAP_ROTATE`, through the shell's own `/apps/setPreference`, which takes any text. So `script/Town.js` reads each against its list of values, and any other is as if none were chosen. `THREE_PATHS` is a list of ids with commas between them: only those of paths of the plan are read from its first 400 characters, each once, for the map and the town of the user who chose them, and nothing is asked of an app for a path. `THREE_VIEW` chooses which of two screens `/qapps/village` opens, both under the same rules, and is compared with one word, never used as a path. `THREE_FIGURE` is read against its lists too (`script/Figures.js`), whoever wrote it, and anything else is no choice: others are never sent a word that a user made up. A look that was not chosen is made in the browser of the random id of the visit, never of a name, an id of the user or anything known of them.
 
 ## Who sees whom
 
@@ -166,14 +167,26 @@ People who are in the village at the same time can see each other walk there. Th
 | In a house without a front whose app they have not, a garden, a name that is no house | Refused, in the same way for each |
 
 - The rule is that of the rooms: `admit#Person` asks the village's own page (`Town/zones`) as the user (`script/Doors.js`, `asked`). It runs with authorization on, whoever called the service, and its grant hands nothing on: with a grant that did, every app would be in the user's menu.
-- Nobody is shown who has not said so. `script/Seen.js` reads the user's own `THREE_SHOWN`: `all`, `town` for the streets alone, `none`. Without one, with any other text, or with one that is a group's or the server's, they are not shown. An agent that works for the user, and an access token or a key made for one use, may choose `none` for them and is refused anything else (`store#Presence`). The shell's `/apps/setPreference` is a second way to the same preference, and does not ask who is at work: an agent that can post to it can choose for the user, as it can any other preference of theirs, and the user finds the choice in *More* and in the settings. Who is not shown where they are is sent to nobody, and is sent nobody.
+- Nobody is shown who has not said so. `script/Seen.js` reads the user's own `THREE_SHOWN`: `all`, `town` for the streets alone, `none`. Without one, with any other text, or with one that is a group's or the server's, they are not shown. An agent that works for the user, and an access token or a key made for one use, may choose `none` for them and is refused anything else (`store#Presence`). The shell's `/apps/setPreference` is a second way to the same preference, and does not ask who is at work: an agent that can post to it can choose for the user, as it can any other preference of theirs, and the user finds the choice in *People* and in the settings. Who is not shown where they are is sent to nobody, and is sent nobody.
 - Who is invisible in the chat, or whose status cannot be read, is not shown either.
 - A right, a choice or a status that is taken away holds with the next answer, within a minute, and for a choice or a status that is set on a page of the user's at once, on all their pages (the topic `ThreeSeen`, which is sent to the user alone and is not stored).
-- What others are told of the user is their name by the rules of the chat, their status there (`available`, `away`, `busy`, `call`) and their look (`THREE_FIGURE`): at most eight pairs of a name and a plain word or a small number, each of the form that `Seen.js` allows: letters, digits and dashes, 24 at most. It carries no markup and no sentence, but `Seen.js` does not compare the words with the looks there are, so a user can put words of their own into it, and a page draws only what it knows. The shell's `/apps/setPreference` takes any text for both preferences, and they are read against these rules.
+- What others are told of the user is their name by the rules of the chat, their status there (`available`, `away`, `busy`, `call`) and their look: six ids of `kits/figures.json`, or none. It carries no markup and no word of the user's own.
 - A page says where its user is, never who they are. The server takes only a position in a zone they may enter.
 - Where somebody is, is written nowhere: no row, no line of the log, no number of anyone's visits. `admit#Person` writes nothing at all. The browser keeps nothing of the others either.
-- A person with an app open over the town stands at the house of that app. Who chose `all` is seen there, by who sees them in the street, and so are the apps they go to one after the other; the question and the settings say so. The page of one who chose `town` leaves the street while an app is open, and says nothing of where they are. As the app is closed they are at its door.
+- A person with an app open over the town stands at the house of that app, in the street, or in its room where they opened it there. Who chose `all` is seen there, by who sees them in the street, and so are the apps they go to one after the other; the question and the settings say so. The page of one who chose `town` leaves the street while an app is open, and says nothing of where they are. As the app is closed they are at its door.
 - A bay behind the glass is a zone of its own to the rooms, though the user is not told of it by `Town/zones`: `admit#Person` adds it, so nobody in it is counted among those behind the glass.
+
+### What the page does with the others
+
+Who is sent what is decided by the server alone, whatever a changed page does. The page as delivered keeps to these:
+
+- A name is shown as it was sent, as text. One that was not sent is *Someone*: no name is made of an id.
+- Who is behind the glass is a place and whether they move. They are drawn in one tone, are in no list, name or dot of the small map, and cannot be chosen; the page says only that somebody is there.
+- *Write to them* and *Call* are there only with a `userId`, which is sent only where the user may see that person in the chat. They open the shell's own chat and call, which check again.
+- Whoever is walked with, only a door that is open to the user is offered, by the doors the server sent this user, and only when they agree.
+- What others do takes nobody's voice or room: it is said after what the page says itself, the same act of one person to the user no more than once in 20 seconds, one for all no more than once in two minutes and with 15 seconds between any two (6 for *Point*) (`Hearsay` in `js/pure/people.mjs`), and only the last six signs are drawn.
+- Nobody's name, place or act is stored in the browser.
+- `?measure=1&people=20` shows made-up people. The user is in no place meanwhile, and nothing is sent.
 
 ## What an administrator of the village sets
 

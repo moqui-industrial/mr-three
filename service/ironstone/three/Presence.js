@@ -18,7 +18,8 @@ along with this software (see the LICENSE.md file). If not, see
 const seen = ec.resource.script("component://mr-three/script/Seen.js"),
     town = ec.resource.script("component://mr-three/script/Town.js"),
     {mayEnter} = ec.resource.script("component://mr-three/script/Entry.js"),
-    {asked} = ec.resource.script("component://mr-three/script/Doors.js")
+    {asked} = ec.resource.script("component://mr-three/script/Doors.js"),
+    {lookOf} = ec.resource.script("component://mr-three/script/Figures.js")
 const CHAT = "org.moqui.chat.ChatServices.",
     STREET = "street"
 /** The topic by which the pages of a person are told what they chose. */
@@ -103,8 +104,11 @@ function store({shown, figure}) {
     // to be seen nowhere may be asked for them; to be seen, by nobody but themselves
     if (shown != null && shown !== "none" && !isThemselves())
         return void ec.message.addError(ec.l10n.localize("Only you yourself can choose that others see you"))
+    // every part of a look there is, or none for by chance
+    const look = figure && lookOf(figure)
+    if (look && !look.body && Object.keys(figure).length) return void ec.message.addError(ec.l10n.localize("Choose how you look"))
     if (shown != null) ec.user.setPreference("THREE_SHOWN", shown)
-    if (figure != null) ec.user.setPreference("THREE_FIGURE", JSON.stringify(seen.figureOf(figure)))
+    if (look) ec.user.setPreference("THREE_FIGURE", look.body ? JSON.stringify(look) : "")
     const now = seen.chosen()
     // to the person's own pages alone, and kept nowhere
     ec.makeNotificationMessage().topic(TOPIC).userIds([ec.user.userId]).message(now).persistOnSend(false).showAlert(false).send()

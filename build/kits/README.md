@@ -9,7 +9,7 @@ are not: they are kept in the framework's `target/three-art/<source id>/`.
 | --- | --- |
 | `street` | What stands outdoors and code does not make: two market stalls, a fence, a fountain and a well |
 | `furniture` | Tables, seats, shelves, books, rugs and lights, and goods: crates, barrels, sacks |
-| `people` | Two bodies and one for the distance, on one skeleton, with the clips they share |
+| `people` | Two bodies and one of each for the distance, on one skeleton, with the clips they share. Looks are made of them by [figures.json](../../screen/threestatic/kits/figures.json) |
 
 Houses, landmarks, trees, hedges, lanterns and carts are built in code, by `screen/threestatic/js/pure/`.
 

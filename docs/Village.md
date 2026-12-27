@@ -34,6 +34,8 @@ house, or use the arrow keys. A long way is cut short, unless *Walk all the way*
 | G | Go into the house you are at, and out again |
 | M | The map |
 | P | The paths of the business: which of them are shown |
+| O | The other people here |
+| K | Knock at a door that is shut to you, or ring the bell of a counter |
 | 1 to 5 | Open a record of the satchel |
 | N, B, T | On a guided walk: the next stop, the stop before, and the page to try |
 | Z | Undo what was just done, while that is offered |
@@ -211,21 +213,42 @@ Wheel mill reads all of your plants until you choose one in Manufacturing. Produ
 ### Others in the town
 
 Who walks in the town at the same time can see each other, in the street and in a room. The town asks you once whether others may see you: in
-the streets and in the houses, in the streets only, or nowhere. Until you choose nobody sees you. *More* has the choice too, and so has the page of
+the streets and in the houses, in the streets only, or nowhere. Until you choose nobody sees you. *People* has the choice too, and so has the page of
 the settings; it holds at once on every page you have open.
 
-- **You see others only where they see you.** Where you are not shown you see nobody, and the page says so.
-- **Who they are** you are told as the chat tells you: a name, or *Someone* where you may not know it; and whether they are away, busy or in a call.
-  Whose chat status is invisible is not shown, and sees nobody meanwhile.
-- **Behind the glass** of a house whose app you have not, you see that somebody is there and moves, and not who. In the back you are seen so
-  yourself by who stands in the front without the app.
-- **While you have an app open** over the town you stand at its house. Where you are seen in the houses too, others so see which app you are in. If you
-  chose the streets only, nobody sees you until you close it; then you are at that house's door.
+- **You see others only where they see you.** Where you are not shown you see nobody, and *People* says so.
+- **Who they are** you are told as the chat tells you: a name, or *Someone* where you may not know it, with a sign for *away*, *busy* and *in a
+  call* beside it, and none for who is free. Whose chat status is invisible is not shown, and sees nobody meanwhile.
+- **While you have an app open** over the town you stand at its house, or in its room if you opened it from there. Where you are seen in the houses too,
+  others so see which app you are in. If you chose the streets only, nobody sees you until you close it; then you are at that house's door.
+- **Behind the glass** of a room that is not open to you people are gray shapes, all alike, that are there and move. They have no name, are in no list and
+  on no map, and cannot be chosen. In the back you are seen so yourself by who stands in the front without the app.
 - **Nothing is kept** of where anybody is. You are gone from the town as you close it, and when its window was hidden for a minute.
 
-*Who is here*, in *More*, in the directory (the streets) and in a room as text, has the names as a list that changes as they come and go. Of many
-these are the fifty nearest, and how many more there are. A terminal, plain HTML and paper have it not: who reads there is not in the town. Nor are
-agents, and people from outside.
+They walk about as you do, each with their name over them, the nearest first. A name never stands over a door, a stop, another name or
+somebody else's head; who has no room for one is still in the list. Who stands in one spot with others is drawn beside them, and your own
+figure has a ring at its feet while others are near, with a point the way you look. The small map has a dot for each.
+
+*People* under the small map, or O, says how many are here and lists them with how far and which way they are, the nearest first as it
+was opened: the fifty nearest at most, and how many more there are. Where nobody can be told of it says why. Where the small map is not shown it is in *More*.
+Choose one there, by their name or in the picture: two rings are at their feet, and their card has what can be done:
+
+- **Wave**, which they are told.
+- **Walk with them**: you go where they go, until you walk yourself or choose *Stop walking with them*. Where they stand at a door that is open to you, or at a
+  station of a room, you are asked whether to open the same; nothing opens by itself, and a door that is shut to you is not offered. The
+  question goes after a while, and as you walk on or into another place.
+- **Write to them** and **Call**, where you may see them in the chat: the shell's own chat and call.
+
+*Wave*, *Nod*, *Shrug* and *Point* at the top of the list are for all who are near. After *Point*, click a thing, a house or the ground, or
+press Enter for what is ahead: an arrow stands there for some seconds. At a door that is shut to you K knocks, and at a counter it
+rings the bell, whose flag goes up on the counter for who is in the room.
+
+What others do is told in a line, and to a screen reader after what was said last: what is meant for you, but the same
+from one person no more than once in 20 seconds, and what is for all only now and then, where nothing else is said.
+
+*Who is here* in the directory (the streets) and in a room as text has the names as a list that changes as they come and go. A terminal, plain
+HTML and paper have it not: who reads there is not in the town. Nor are agents, people from outside, and an administrator who signed in as
+somebody else.
 
 ### Settings
 
@@ -241,11 +264,12 @@ agents, and people from outside.
 | Small map turns with the view | `THREE_MAP_ROTATE` | `Y` |
 | Sound | `THREE_SOUND` | `Y`: steps, doors, paper, a crate and a bell can be heard |
 | Others see you | `THREE_SHOWN` | `all`: in the streets and in the houses; `town`: in the streets only; `none`. Without it nobody does, and the town asks |
+| Your figure | `THREE_FIGURE` | Body, coat, skin, hair, hat and cloak, by the ids of `screen/threestatic/kits/figures.json`; empty: another look at each visit, made of nothing about you |
 | Start in the village | `SHELL_START_APP` | `village` |
 
 `THREE_VIEW` (`map` or `town`) is the page the user opened last, and `THREE_PATHS` has the ids of the paths that are on, with commas
 between them; the map and the town write both. `THREE_SATCHEL` has the records of the satchel, by kind and id, and `THREE_TOUR` the walk that
-was left and its stop. `THREE_FIGURE` is the look that others are sent, as JSON: up to eight plain words or small numbers by name. The sounds are made in the browser, and each is of something that is on the page as well; in the still world there are no
+was left and its stop. `THREE_FIGURE` is the look that others are sent, as JSON of these ids. The sounds are made in the browser, and each is of something that is on the page as well; in the still world there are no
 steps, as nobody walks. A system set to reduce motion has the still world, whatever
 is chosen. Any other world rests by itself: where you did nothing for about 20 seconds, the wheel, the river and the clouds slow down and
 stop, and the next thing you do lets them go on. What changes meanwhile is still shown, such as the time on the clock or what waits.
@@ -502,6 +526,11 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/tracker.mjs` | Where one works, the day and the satchel: what is asked, and the column that shows it |
 | `js/way.mjs`, `js/guide.mjs` | Where one is led, in words, and the dots on the ground |
 | `js/walks.mjs`, `js/pure/guided.mjs` | The guided walks: the stop one is at, the list of them, and the check of their files |
+| `js/together.mjs`, `js/pure/people.mjs` | `moqui.three.village.others`: who is here, by the frames of a presence (`meet`), and what is done with them; names, offers and what is said |
+| `js/people-stage.mjs`, `js/crowd.mjs`, `js/pure/crowd.mjs` | How the others are drawn: the nearest as figures, as many as the place leaves room for, the rest as one crowd in two calls, plainer far off; who is behind the glass in one tone |
+| `js/figures.mjs`, `js/pure/figures.mjs` | A figure of a look, how it moves and what it can do; looks, hats and cloaks, the rings, and the signs left in a place |
+| `js/people-page.mjs` | The names over them, the list, the card and the line of what somebody does |
+| `js/people-demo.mjs` | Made-up people, for measuring and pictures |
 | `js/acts.mjs` | An act and what came of it, for the map and the town; `script/PageActs.js` is the same for the pages of text |
 | `js/sounds.mjs` | The sounds, each made of noise and tones when it is played |
 | `css/three-world.css`, `css/three-hud.css` | The styles; the colors are those of the map, `css/three-map.css` |
@@ -521,7 +550,7 @@ over it. All paths below are under `screen/threestatic/`.
   `state.station` and `state.portal` say where in it the user is.
 - The canvas is hidden from a screen reader. Whatever the picture says has to be on the page in words too.
 
-`/qapps/village/Town?measure=1` shows how fast the town is drawn, and puts up to 50 people on the streets, to check a
-machine. The scenery does not rest there. On a phone it also offers another way to look around, to compare with the usual one: *One
+`/qapps/village/Town?measure=1` shows how fast the town is drawn, and puts up to 50 made-up people
+there, to check a machine: `&people=20` has them there at once. The scenery does not rest there. On a phone it also offers another way to look around, to compare with the usual one: *One
 finger: pans* moves the view over the ground, which stays under the finger, and two fingers zoom and turn it as on a map; the view stays
 near the person and comes back to them as they walk. *Stick: hidden* leaves walking to a tap. Neither is kept.
