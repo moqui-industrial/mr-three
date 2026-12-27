@@ -87,9 +87,10 @@ function facility() {
     return options.length ? {name: chosen?.name || null, path: options.length > 1 ? "Warehouse/Home" : null} : null
 }
 /** Accounting is where one chooses the organization that every app then works in. */
-const organization = (p, {userOrgList}) => ({
+const organization = (p, {userOrgIds}) => ({
     name: null,
-    path: Array.from(userOrgList || []).length > 1 ? "Accounting/Home" : null
+    // by their ids: once one is chosen, the list of them is that one
+    path: Array.from(userOrgIds || []).length > 1 ? "Accounting/Home" : null
 })
 
 /** Whether the person may do an act of ActServices.xml in the app that asks here, and not only look at it: as the act itself is asked (world-act). */

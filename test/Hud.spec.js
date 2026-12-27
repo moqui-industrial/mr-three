@@ -78,9 +78,17 @@ feature(
                 call("ironstone.commons.CommonsServices.get#TodayView", {itemLimit: 1})
             )
             login("john.doe")
-            return {theirs, counts: all.counts}
+            const chosen = ec.user.getPreference("ACTIVE_ORGANIZATION")
+            ec.user.setPreference("ACTIVE_ORGANIZATION", "ORG_ZIZI_RETAIL")
+            const {scope: one} = inside("component://mr-boss/screen/Accounting.xml", () =>
+                call("ironstone.three.TrackerSources.get#AccountingScope", {})
+            )
+            ec.user.setPreference("ACTIVE_ORGANIZATION", chosen)
+            return {theirs, one, counts: all.counts}
         },
-        then({theirs, counts}) {
+        then({theirs, one, counts}) {
+            // who has chosen one of theirs can choose another
+            one.path == "Accounting/Home"
             const {tracker, scope} = theirs[DEVELOPER]
             assert.equal(tracker.lines.length, 3)
             assert.deepEqual([...tracker.lines].sort((a, b) => b.late - a.late), tracker.lines) // prettier-ignore

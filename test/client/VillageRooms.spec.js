@@ -836,6 +836,10 @@ feature(
                 press("n", document.body)
                 await until(() => /stop 2 of 3/.test(told()))
                 await calm()
+                // there at once, and what is told of it is not talked over
+                root.$refs.page.announce()
+                await Vue.nextTick()
+                seen.walk.push(told())
                 all(".m-three-walk .m-town-do")
                     .find(({innerText}) => /Go in/.test(innerText))
                     .click()
@@ -848,7 +852,7 @@ feature(
                 await until(() => !village.inside)
                 await calm()
                 await until(() => state.house === "bargain")
-                seen.shut = plain(".m-three-walk")
+                seen.shut = [plain(".m-three-walk"), told()]
                 press("b", document.body)
                 await until(() => /stop 2 of 3/.test(plain(".m-three-walk")))
                 one(".m-three-walk header button").click()
@@ -905,13 +909,18 @@ feature(
             "",
             "Round, stop 1 of 3. Receiving barn, Warehouse. Goods come in here.",
             "walk-round2",
+                    "Round, stop 2 of 3. Counting house, Accounting. Bills are paid here.",
             ["counting", "payables", "Payables desk"]
         ]) // prettier-ignore
             assert.match(
                 walk[1],
                 /^Round, stop 1 of 3 Receiving barn · Warehouse Goods come in here\. .*Back Try it: Counts Next$/
             )
-            shut == "Round, stop 3 of 3 Bargain hall · Sales Offers are made here. Not open to you Back Done"
+            // out of the room by the door of its house, which is not told in between
+            assert.deepEqual(shut, [
+                "Round, stop 3 of 3 Bargain hall · Sales Offers are made here. Not open to you Back Done",
+                "Round, stop 3 of 3. Bargain hall, Sales. Not open to you. Offers are made here."
+            ])
             // it is kept as it is left, and its way is gone from the streets
             assert.deepEqual(left, [
                 "THREE_TOUR=round 1,THREE_TOUR=round 2,THREE_TOUR=round 3,THREE_TOUR=round 2",

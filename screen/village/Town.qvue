@@ -245,6 +245,8 @@ along with this software (see the LICENSE.md file). If not, see
 <script>
 // how many of the nearest places the Tab key comes to; the others are in the directory
 const NEAREST = 10;
+// for how long the sentence of a walk's stop is left alone, in milliseconds
+const READ = 4000;
 // the least width of the page, in pixels, in which the town is still looked at beside what lies over the rest of it
 const LEAST = 160;
 // what has the Enter key for itself while it has the focus
@@ -779,6 +781,8 @@ module.exports = {
             const closed = !place && action && action.kind === 'closed' ? action.label : '', key = house || last.texts[0] + closed;
             if (key === this.told) return;
             this.told = key;
+            // the stop of a walk was told as they set out: the door they leave does not talk over it, nor the one they are at a moment later
+            if (this.tour && Date.now() - this.stopSaid < READ) return;
             if (place) this.say([[place.spokenName, ...this.stopsSaid(place)].join(', '), place.door === 'shuttered' ? this.t('Not open to you') : place.mark && this.parts.basket.waitsText(place.mark), place.room && place.door === 'shuttered' && this.t('Its front is open to you')].filter(Boolean).join('. ') + '.');
             else this.say([[last.texts[0], around && around !== last ? around.texts[0] : ''].filter(Boolean).join(', '), closed].filter(Boolean).join('. ') + '.');
         },
@@ -840,6 +844,7 @@ module.exports = {
         startWalk(event, walk, index) { this.walksShown = this.opened = false; this.village.tour.start(walk.id, index); },
         leaveWalk() { this.village.tour.leave(); this.say(this.t('You left the walk')); if (this.isNowhere()) this.$refs.heading.focus({ preventScroll: true }); },
         sayStop() {
+            this.stopSaid = Date.now();
             const { title, number, count, names, isShut, say, waits } = this.tour;
             this.say([this.t('{walk}, stop {number} of {count}', { walk: title, number, count }), names.join(', '), isShut && this.t('Not open to you'), say, ...waits.map(({ text }) => text)].filter(Boolean).map((one) => (/[.!?]$/.test(one) ? one : one + '.')).join(' '));
         },
