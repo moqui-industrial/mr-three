@@ -4,11 +4,12 @@
 //   target/debug/moqui test-client mr-three --acceptance --offline --spec RoomPictures --out target/room-pictures
 // --param rooms=barn,winding takes some of them, by their houses; "all", as without it, is each there is and "plans", what the small map has of them;
 //     "looks-1", "looks-2" and so on are the looks a decoration can have, ten to a picture, each in every state, --param kind=pegs those of these kinds
+//     "people" what somebody can do, near by and from afar, a few looks and what they leave in a place
 // --param size=375x812, light=dark, level=low, gray=true: another size, one light, less detail, all of it without color: what then looks alike
 //     differs by color alone
 // --param from=receiving a near view of a station, yaw=90 from another side, moment=0.8 so many seconds into the small comedy it plays
 // --param closed=back as someone has it for whom that zone is closed, without=settings with a station they have no part in
-// --param state=failed every reading in one state, aisles=30 so many aisles on the rack table
+// --param people=50 so many made-up people in it, those behind a closed zone behind the glass, state=failed every reading in one state, aisles=30 so many aisles on the rack table
 spec({server: false, timeout: 180})
 const AT = "/files/component/mr-three/screen/threestatic/"
 /** The layouts as they are written, by house, and what the specs know of each: a reading for each of their decorations as a day's work has it (test/rooms/<house>.js). */
@@ -33,7 +34,7 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                 `<body style="margin: 0; overflow: hidden"><style>.m-three-canvas {position: fixed; inset: 0; width: 100vw; height: 100vh}${params.gray ? " html {filter: grayscale(1)}" : ""}</style></body></html>` // prettier-ignore
         )
         page.evaluate(
-            async ({at, texts, level, cutter}) => {
+            async ({at, texts, level, cutter, people}) => {
                 const layouts = JSON.parse(texts)
                 const ask = window.fetch
                 window.fetch = (what, options) =>
@@ -54,7 +55,13 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                     {figureMaker},
                     decorations,
                     {LOOKS},
-                    {THREE}
+                    {THREE},
+                    {PeopleStage},
+                    {DemoPresence},
+                    {People},
+                    {waysOf},
+                    {Crowd},
+                    figures
                 ] = await Promise.all(
                     [
                         "material",
@@ -66,17 +73,42 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                         "figures",
                         "pure/decorations",
                         "pure/looks",
-                        "kits"
+                        "kits",
+                        "people-stage",
+                        "people-demo",
+                        "pure/people",
+                        "pure/walk",
+                        "crowd",
+                        "pure/figures"
                     ].map(name => import(`${js}${name}.mjs`))
                 )
                 const {cut} = (0, eval)(cutter),
                     roles = await material.paletteRoles(),
                     world = new World({roles, level}),
                     make = await figureMaker(world),
-                    person = {at: [0, 0], figure: make(0), update: () => false}
+                    person = {at: [0, 0], figure: make(make.lookOf()), update: () => false}
                 world.still = true
                 world.scene.add(person.figure.group)
                 world.followed = person
+                /** So many made-up people in the room, those in a zone that is shut behind the glass. */
+                let crowd = null
+                const fill = (plan, closed, at) => {
+                    if (crowd) crowd.dispose()
+                    crowd = null
+                    if (!people) return
+                    const grid = room.roomGrid(plan, {closed: closed ? [closed] : []}),
+                        inside = {room: plan, zoneAt: room.zoneAt, isShut: ({id}) => id === closed},
+                        presence = new DemoPresence(
+                            {inside, world, space: {grid}, walker: {ways: waysOf(plan, grid), at}},
+                            people
+                        ),
+                        known = new People()
+                    presence.on(frame => known.hear(frame, 0))
+                    presence.stop()
+                    crowd = PeopleStage.make(world, make)
+                    // the nearest to the camera have a body, so it has to stand first
+                    world.persons = () => crowd.update(presence, performance.now(), level, {people: known})
+                }
                 const settle = async () => {
                     for (let frame = 0; frame < 3; frame++) {
                         world.shaded = 0
@@ -140,6 +172,11 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                     person.at = at
                     person.figure.show(at, heading, 0, 0)
                     world.look({distance: near ? 8.5 : fit.distance, yaw: (yaw * Math.PI) / 180}, true)
+                    fill(plan, closed, at)
+                    if (crowd) {
+                        await settle()
+                        world.persons()
+                    }
                     if (moment) {
                         // it is held there, since a frame takes longer in software than the pose lasts
                         await settle()
@@ -172,6 +209,65 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                     sheet.className = "plans"
                     document.body.append(sheet)
                     return {cost: {}, faults: [], looks: ["plans"]}
+                }
+                /** The people: in what they can do, near by in the back row and from afar before it; then their looks, and what somebody leaves in a place. */
+                window.lineUpPeople = async ({dark}) => {
+                    const DOING = [[], [1.2], [5], [0, 3], [0, 0, "wave"], [0, 0, "nod"], [0, 0, "shrug"], [0, 0, "point"], [0, 0, "knock"], [1.2, 0, "wave"]], // prettier-ignore
+                        group = new THREE.Group(),
+                        crowd = new Crowd(world),
+                        far = [],
+                        lookAt = at => make.lookOf(null, "look " + at)
+                    DOING.forEach(([speed = 0, gait = 0, act = ""], at) => {
+                        const figure = make(lookAt(at), at % 2 === 0),
+                            x = at * 1.7
+                        figure.show([x, 0], 0.4, speed, 0.25, 1, gait === 3)
+                        figure.does(act, 0.15)
+                        figure.show([x, 0], 0.4, speed, 0.25, 1, gait === 3)
+                        group.add(figure.group)
+                        far.push({
+                            x,
+                            z: 2.2,
+                            heading: 0.4,
+                            gait: speed ? (speed > 3 ? 2 : 1) : gait,
+                            phase: 0.25,
+                            act,
+                            since: 0.4,
+                            look: lookAt(at)
+                        })
+                    })
+                    for (let at = 0; at < 9; at++) {
+                        const figure = make(lookAt(20 + at)),
+                            x = at * 1.7
+                        figure.show([x, 4.4], at % 3 ? 0.3 : 2.6, 0, 0)
+                        group.add(figure.group)
+                    }
+                    far.push({x: 15.4, z: 4.4, heading: 0, isVeiled: true})
+                    Object.keys(figures.SIGNS).forEach((what, at) => {
+                        const mesh = new THREE.Mesh(material.geometryOf(figures.SIGNS[what]()), world.material)
+                        mesh.position.set(at * 1.7, 0, 6.6)
+                        group.add(mesh)
+                    })
+                    group.add(crowd.group)
+                    crowd.show(far)
+                    const floor = new THREE.Mesh(
+                        new THREE.PlaneGeometry(80, 80),
+                        new THREE.MeshLambertMaterial({color: "#B99C78"})
+                    )
+                    floor.rotation.x = -Math.PI / 2
+                    floor.receiveShadow = true
+                    group.add(floor)
+                    person.figure.show([-30, 0], 0, 0, 0)
+                    person.at = [7.6, 3]
+                    world.show({
+                        id: "people",
+                        stage: {group, targets: [], update: () => false, fade() {}, setDark: dark => lightRoom(world, {dark, level}), dispose() {}}, // prettier-ignore
+                        blocks: [],
+                        curve: camera.INDOORS,
+                        aim: ([x, z]) => [x, 0, z]
+                    })
+                    world.setDark(dark)
+                    world.look({distance: 13, yaw: 0}, true)
+                    return {cost: await settle(), faults: [], looks: ["people"]}
                 }
                 /** Ten looks in every state, side by side on a plain floor: the looks from left to right, the states from the back to the front. */
                 window.lineUp = async ({part, kind: only, dark}) => {
@@ -224,7 +320,13 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                     return {cost: await settle(), faults: [], looks: shown.map(({look}) => look)}
                 }
             },
-            {at: AT, texts: JSON.stringify(ROOMS), level: params.level || "high", cutter: files.read("script/RoomCut.js")}
+            {
+                at: AT,
+                texts: JSON.stringify(ROOMS),
+                level: params.level || "high",
+                cutter: files.read("script/RoomCut.js"),
+                people: +(params.people || 0)
+            }
         )
         const SHARES = Array.from({length: +(params.aisles || 0)}, (_, at) => (at % 9 === 2 ? 0.95 : ((at * 7) % 10) / 12))
         const answers = {},
@@ -250,20 +352,22 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                 answers[`${name} ${light}`] =
                     name === "plans"
                         ? page.evaluate(what => plans(what), {dark})
-                        : name.startsWith("looks")
-                          ? page.evaluate(what => lineUp(what), {part: +name.split("-")[1] || 1, kind: params.kind, dark})
-                          : page.evaluate(({name, how}) => enter(name, how), {
-                                name,
-                                how: {
-                                    readings,
-                                    dark,
-                                    near: params.from,
-                                    yaw: +(params.yaw || 0),
-                                    closed: params.closed,
-                                    without: (params.without || "").split(","),
-                                    moment: +(params.moment || 0)
-                                }
-                            })
+                        : name === "people"
+                          ? page.evaluate(what => lineUpPeople(what), {dark})
+                          : name.startsWith("looks")
+                            ? page.evaluate(what => lineUp(what), {part: +name.split("-")[1] || 1, kind: params.kind, dark})
+                            : page.evaluate(({name, how}) => enter(name, how), {
+                                  name,
+                                  how: {
+                                      readings,
+                                      dark,
+                                      near: params.from,
+                                      yaw: +(params.yaw || 0),
+                                      closed: params.closed,
+                                      without: (params.without || "").split(","),
+                                      moment: +(params.moment || 0)
+                                  }
+                              })
                 page.screenshot(`room-${name}-${params.from || "whole"}-${light}`)
             }
         return {answers}
@@ -278,7 +382,8 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                 `${view}: ${calls} calls, ${triangles} triangles, ${geometries} geometries${looks ? ": " + looks.join(", ") : ""}`
             )
             if (!looks)
-                assert.ok(calls > 10 && calls <= 120 && triangles <= 150000, `${view}: ${calls} calls, ${triangles} triangles`)
+                // the others in it may take as many calls more as a view of the town has
+                assert.ok(calls > 10 && calls <= (params.people ? 150 : 120) && triangles <= 150000, `${view}: ${calls} calls, ${triangles} triangles`) // prettier-ignore
         }
     }
 })

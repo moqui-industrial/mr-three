@@ -4,6 +4,7 @@
 //   target/debug/moqui test-client mr-three --acceptance --serve --spec TownPictures --out target/town-pictures
 // --param views=gate,square takes some of them, --param size=375x812 another size, --param light=dark one light, --param level=low
 // another level, --param all=true the page over the town too, --param paths=full the paths of the business (procurement,improvement for two),
+// --param people=50 as many made-up people in the streets, who then walk, and with --param gathered=true all of them about the person,
 // --param gray=true all of it without color: what then looks alike differs by color alone, and needs a shape, a line or a lightness of its own.
 // The pictures in plan/ are three of these by day, as JPEG (sips -s format jpeg -s formatOptions 80 <png> --out <jpg>), and are taken again
 // when the town has changed, each with an --out of its own, as the first two are both saved as town-gate-day.png:
@@ -12,7 +13,8 @@
 //   millrace-arrival.jpg        --param light=day --param views=gate --param size=1600x900
 //   millrace-arrival-names.jpg  --param light=day --param views=gate --param all=true
 //   millrace-from-above.jpg     --param light=day --param views=town --param paths=full --param size=1600x900
-spec({timeout: 180})
+// people who walk have every picture wait for them
+spec({timeout: params.people ? 480 : 180})
 const PLACES = {
     // [where the person stands, how far the camera is, the way it looks in degrees: 0 is north, 90 west]; the gate's is the view of whoever arrives
     gate: [[0, 38.8], 12, -5.7],
@@ -57,7 +59,7 @@ feature("the town is drawn from each place, by day and in the evening, within th
         page.evaluate(level => moqui.three.village.setLevel(level), params.level || "high")
         page.waitFor(() => moqui.three.village.isFull && moqui.three.village.paths.length && moqui.three.village.standing.isRead)
         page.evaluate(
-            ({all, gray, paths, street}) => {
+            ({all, gray, paths, street, people, isGathered}) => {
                 const {village} = moqui.three
                 if (street) {
                     const {objects} = village.town,
@@ -80,7 +82,7 @@ feature("the town is drawn from each place, by day and in the evening, within th
                     })
                     village.standing.pause()
                 }
-                village.setStill(true)
+                village.setStill(!people)
                 // kept from an earlier run or not, these are on and no other
                 for (const {id} of village.paths) if (village.chosen.includes(id)) village.togglePath(id)
                 paths.forEach(id => village.togglePath(id))
@@ -94,6 +96,7 @@ feature("the town is drawn from each place, by day and in the evening, within th
                     if (world.dark !== dark) world.setDark(dark)
                     walker.stand(at, yaw + Math.PI)
                     world.look({distance, yaw}, true)
+                    if (people) await village.people(people, {isGathered})
                     world.wake()
                     await new Promise(done => setTimeout(done, 400))
                     const {calls, triangles} = world.renderer.info.render
@@ -104,6 +107,8 @@ feature("the town is drawn from each place, by day and in the evening, within th
                 all: !!params.all,
                 gray: !!params.gray,
                 street: params.street,
+                people: +(params.people || 0),
+                isGathered: params.gathered === "true",
                 paths: (params.paths || "").split(",").filter(Boolean)
             }
         )
