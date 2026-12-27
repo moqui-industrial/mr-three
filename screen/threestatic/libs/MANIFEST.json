@@ -2,37 +2,37 @@
   "generatedBy": "build/build.mjs",
   "notices": {
     "path": "NOTICES.md",
-    "sha256": "46c742fccf4d164e37d02f608376c06dc041431217aa5e1d163a7546a180b676"
+    "sha256": "2ccd973d1d0e60e2fe8c51875f1ff531ecd19bbc7575764d59276b2b7cbb09bf"
   },
   "libraries": [
     {
       "id": "three",
       "name": "three.js",
-      "version": "0.187.0",
+      "version": "0.188.0",
       "license": "MIT",
-      "source": "https://registry.npmjs.org/three/-/three-0.187.0.tgz",
-      "npm": "three@0.187.0",
-      "tarballIntegrity": "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==",
+      "source": "https://registry.npmjs.org/three/-/three-0.188.0.tgz",
+      "npm": "three@0.188.0",
+      "tarballIntegrity": "sha512-GaivmqgAanchd5Jcw3qV2BY6HwWjkJsYDIuG7MHFNAiVFqrJJjgUtZR+wfCNNIfoWb7pFGcI5nywzfeyvCamYg==",
       "files": [
         {
-          "path": "chunks/chunk-S74UZHMZ.min.js",
-          "size": 596171,
-          "sha256": "ec5446089734fd9d32965f945ebebdcf5a80bc9d090b46874de023dd9efacbb6"
+          "path": "chunks/chunk-SQBUPGRJ.min.js",
+          "size": 606991,
+          "sha256": "1d720a82d9a896ed3a67dc9051780bcbf996d21be5e51f2bfa26c7b66910d193"
         },
         {
-          "path": "three-main-YJM2WA7Z.min.js",
+          "path": "three-main-QQX4VWF4.min.js",
           "size": 1175,
-          "sha256": "e0325b5ed87f09988431cd8a8b882c150a433e946dd136c5e4c140a79188a810"
+          "sha256": "12ab7dbaeb11e0cc7a10ec2c2885c7b71330c7c83284c5556ba61cbda6ea686e"
         },
         {
-          "path": "three-models-J5L2YWTS.min.js",
-          "size": 73125,
-          "sha256": "88964ea0cf4fe650681d20de97142331fd04bea8014c625bceb6373389654e7b"
+          "path": "three-models-2IYSIG7C.min.js",
+          "size": 73014,
+          "sha256": "2948eba937a8fbe546cf192202b4ba1318fef2f7c645c68af25d28d158423bdc"
         },
         {
           "path": "three.json",
           "size": 99,
-          "sha256": "275991c152f63509e15b08f7c9bca99a51868bdcc044a66bdcff2211ef8edc5f"
+          "sha256": "3cd0ac1c5743d77222c0d5275a7acd07feba27bc444ec03e7cc7370eb1db3a44"
         }
       ]
     }

@@ -320,7 +320,7 @@ another. The shell checks come first because they need no art.
 
 | # | Check | If no |
 | --- | --- | --- |
-| S1 | three.js 0.188.0 (0.187.0 before January 4, by the 14-day rule), built by `./moq build-js`, loads by `import()` on `/qapps` | Copy OpenLayers' loader exactly |
+| S1 | three.js, built by `./moq build-js`, loads by `import()` on `/qapps` | Copy OpenLayers' loader exactly |
 | S2 | The `qapps.xml` extension adds the boot script once for a user with the grant, and enables nothing for one without | A `shell-layer` provider (N2 as designed) |
 | S3 | A canvas at z-index -1 shows behind the page in light, dark and two other themes, and takes clicks outside the frame | A slot in the shell's root template |
 | S4 | With N14, Accounting, Chat, Mail, Files and Maps are fully usable in the frame at 1280 and 1440 px with the tray, Assist, a float and a call open | Widen the frame |
@@ -752,6 +752,7 @@ This replaces the table of technical §20. N14 to N19 are new.
 | December 26, 2026 | **Three paths of the business and a full walk**, Procurement, Improvement and Distribution in that order, in place of the two trade routes, each turned on and off by itself. |
 | December 26, 2026 | **Layout B:** Accounting moves to lot B on Mill Lane, across from the barn, and Purchasing and Maintenance trade places, so the full walk is 326 m and no longer 464 m. |
 | December 26, 2026 | **Layout E:** Projects stands at the head of the square, the works round a walled yard behind it, the clock house on the west side beside Comms, and Improvement also goes by Projects, Dev AIDE and Maintenance. It shows best how the parts of the business fit together, which counts for more than the shorter walk of the other plans: the full walk is 429 m. The street Proof Lane is Post Lane, and its district Guildside. |
+| December 26, 2026 | **three.js 0.188.0** at once, eight days before the 14-day rule for new releases allows it: an exception for mr-three alone, which is in early development. |
 | December 26, 2026 | **The art route:** houses and landmarks are built in code, people and furniture are KayKit's. The kits keep no houses, only extras for the street (A1, A2). |
 
 The answers to §2.4, December 26, 2026:
@@ -823,7 +824,7 @@ page.
 
 | Check | Result |
 | --- | --- |
-| S1 | **Yes.** three.js 0.187.0, built by `./moq update-js` and loaded by `import()`. 0.188.0 passes the 14-day rule on January 4 |
+| S1 | **Yes.** three.js 0.187.0, built by `./moq update-js` and loaded by `import()`. Since the same day it is 0.188.0, with the rooms the same to the pixel |
 | S2 | **Yes.** A user with the grant gets the script and the setting once; one without gets neither, and 403 for the village's screen. A vault page never gets it |
 | S3 | **Yes,** in light, dark, the Paper and the Green Screen theme, with real clicks beside the frame, menus, the tray and the search palette. The first try took no click: the page's root lies over the canvas and has to let the pointer through (`three-world.css`) |
 | S4 | **Yes, with one gap.** Accounting, Chat, Files and Maps fill the frame at 1280 and 1440 with no scroll of their own, Mail at 1280, also with the tray, Assist and a float. A page scrolled 5 px for nothing, also beside floats without the village; fixed in the shell's style. **Not tried:** a call open |

@@ -3,9 +3,9 @@
 The files under `libs/` are third-party browser libraries, rebuilt from the pinned version below by `build/build.mjs`.
 The license applies to these files only.
 
-## three.js 0.187.0
+## three.js 0.188.0
 
-License: MIT. Source: npm `three@0.187.0`. It holds meshoptimizer's decoder (MIT, Copyright (C) 2016-2026 Arseny
+License: MIT. Source: npm `three@0.188.0`. It holds meshoptimizer's decoder (MIT, Copyright (C) 2016-2026 Arseny
 Kapoulkine) in `examples/jsm/libs/`.
 
 ```text
