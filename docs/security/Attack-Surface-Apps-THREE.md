@@ -124,7 +124,8 @@ The map writes `THREE_VIEW` and `THREE_PATHS`, and the town these two, `THREE_HU
 | Transition | What is written | Check |
 | --- | --- | --- |
 | `SettingsSigns/storeSign`, `endSign` | `ironstone.three.WorldSign`: a place, a panel of a dashboard, a title of 60 characters, from and until | The place is one of the plan's. The panel is one that this administrator may read themselves and that has a single number. One place has one sign at a time |
-| `SettingsNormals/storeNormal`, `deleteNormal` | `ironstone.three.WorldSourceNormal`: of a reading, for a facility, an organization or all, two whole numbers | The reading is one that some source has, and the facility or the organization is among those of this administrator |
+| `SettingsNormals/storeNormal`, `deleteNormal` | `ironstone.three.WorldSourceNormal`: of a reading, for a facility, an organization or all, two whole numbers | The reading is one that some source has. It is for all, or for one facility or organization of this administrator, whichever the reading is counted in; any other is refused |
+| `SettingsNormals/scopeOptions` GET, read only | Nothing: it answers the ids and names of the facilities or organizations that one reading can be set for (`get#NormalScopes`) | Those of this administrator, as Warehouse offers them and as their organizations are |
 
 - A sign opens nothing to anyone. What it shows is worked out for each user as they may read the dashboard, so an administrator cannot give away a number by it, and a user is not told that a sign is up which they may not read. Its title goes to no one else either.
 - What is usual changes how high a pile is drawn, and no number. It goes with the reading to who has the reading.

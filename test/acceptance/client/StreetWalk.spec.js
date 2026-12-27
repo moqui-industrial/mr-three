@@ -3,6 +3,25 @@
 // is back at the door of the app that was open. Each number against its list is StreetLists'. With --param shots=true it saves a picture of each stop.
 spec({timeout: 180})
 const FACILITY = "ZIRET_WH"
+/** A dashboard of the administrator's own with one number, so that the sign has a business number whatever else is there. */
+const BOARD = {
+    ...{id: "THREE_WALK", type: "dashboard", title: "Walk board"},
+    body: {
+        panels: {
+            orders: {
+                title: "Orders",
+                visualization: "stat",
+                queries: [
+                    {
+                        datasetId: "mantle-sales-orders",
+                        aggregations: [{id: "orders", type: "cardinality", role: "metric", params: {field: "orderId"}}]
+                    }
+                ]
+            }
+        },
+        layout: {type: "autoGrid", items: [{panelId: "orders"}]}
+    }
+}
 
 function choose(page, label, option) {
     page.getByLabel(label, {exact: true}).first().click()
@@ -19,18 +38,24 @@ feature(
             page.allowProblems(/userPhoto\?userId=|GPU stall|GL Driver/)
             const shot = name => params.shots && page.screenshot(name),
                 open = path => page.goto("/qapps/village/" + path)
-            session({user: "john.doe"}).post("/apps/Warehouse/Home/selectFacility", {form: {facilityId: FACILITY}})
+            const admin = session({user: "john.doe"})
+            admin.post("/apps/Warehouse/Home/selectFacility", {form: {facilityId: FACILITY}})
+            const saved = admin.post("/apps/tools/Service/ServiceRun/runJson", {
+                json: {serviceName: "org.moqui.report.ReportServices.save#Definition", definition: BOARD}
+            })
 
             open("SettingsSigns")
             choose(page, "Place", "Market Street")
-            choose(page, "Shows", /Artifact hit totals/)
+            choose(page, "Shows", /Walk board: Orders/)
             page.getByLabel("Title", {exact: true}).first().click()
             page.keyboard.type("Spec sign")
             page.getByRole("button", {name: "Save", exact: true}).click()
             page.getByText("Spec sign").first().waitFor()
             shot("street-signs")
             open("SettingsNormals")
+            // where it can be said for depends on the pile: a pile of a warehouse has the facilities
             choose(page, "Pile", /Handcart: To put away/)
+            choose(page, "Where", /Biziwork Retail Warehouse/)
             for (const [label, value] of [
                 ["Usual from", "1"],
                 ["Usual to", "1"]
@@ -56,6 +81,7 @@ feature(
                 return said(page)
             }
             const seen = {
+                saved: saved.status,
                 sign: goes("sign-market"),
                 board: goes("notices"),
                 cart: goes("cart-putaway"),
@@ -78,7 +104,8 @@ feature(
             shot("street-map")
             return seen
         },
-        then({sign, board, cart, normal, back, map}) {
+        then({saved, sign, board, cart, normal, back, map}) {
+            saved == 200
             assert.match(sign, /Spec sign [\d.,]+/)
             assert.match(board, /Spec sign: [\d.,]+.*As of \d/)
             assert.match(cart, /To put away \d+ items? .*Open the list/)

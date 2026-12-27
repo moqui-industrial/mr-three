@@ -46,7 +46,7 @@ const ask = (path, parameters = {}, method = null) =>
 // how many of the village's screens and transitions are refused for the user's rights (a 403 in a request), and how many are not
 function answers() {
     const all = ["Map", "Directory", "Settings", "Town", "Viewers", "Map/town", "Map/baskets", "Map/street", "Town/street"]
-        .concat(["SettingsSigns", "SettingsNormals"])
+        .concat(["SettingsSigns", "SettingsNormals", "SettingsNormals/scopeOptions"])
         .map(path => ask(path))
         .concat(["Room", "Town/room", "Town/state"].map(path => ask(path, {house: "counting"})))
         .concat(
@@ -131,7 +131,7 @@ feature("a user without the grant finds no village: no tile, no script and no an
         page.includes("/threestatic/js/three-view.js")
         page.includes('"world":false')
         !page.includes("three-boot.js")
-        assert.deepEqual(answers, {refused: 21, others: 0})
+        assert.deepEqual(answers, {refused: 22, others: 0})
     }
 })
 
@@ -159,10 +159,10 @@ feature("staff with the grant enter; someone from outside or of no organization 
     then({staff, external, marked, alone, unmarked}) {
         assert.deepEqual(staff, {menu: true, town: true})
         const no = "You may not enter the village"
-        assert.deepEqual(external, {menu: false, answers: {refused: 21, others: 0}, served: [no, no, no]})
+        assert.deepEqual(external, {menu: false, answers: {refused: 22, others: 0}, served: [no, no, no]})
         assert.deepEqual(marked, [false, false])
         unmarked == true
-        assert.deepEqual(alone, {menu: false, answers: {refused: 21, others: 0}})
+        assert.deepEqual(alone, {menu: false, answers: {refused: 22, others: 0}})
     }
 })
 

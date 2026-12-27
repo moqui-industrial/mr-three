@@ -48,7 +48,8 @@ along with this software (see the LICENSE.md file). If not, see
         <element id="enorm" kind="field" label="What is usual">
             <shows>the piles of the town that go by a number, and for each what was said: where it holds, from which number on it is
                 usual and until which</shows>
-            <interaction>said for one facility, one organization or everywhere, changed, or removed</interaction>
+            <interaction>said for everywhere, or for one facility or organization where the pile is counted in one, changed, or
+                removed</interaction>
             <response>the pile is small, usual or high by it; without it, by the number alone</response>
             <link type="designs" ref="story/SetUpTown#anm3l" pin="4391ceab"/>
             <link type="implements" artifact="form:component://mr-three/screen/village/SettingsNormals.xml#NormalList"/>

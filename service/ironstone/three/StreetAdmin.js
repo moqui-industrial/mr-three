@@ -67,6 +67,8 @@ function signs() {
         signs: Array.from(find(SIGN).orderBy("placeId,-fromDate").list(), row => {
             const {worldSignId, placeId, definitionId, panelId, title, fromDate, thruDate} = row,
                 panelKey = `${definitionId}/${panelId}`,
+                // one of a dashboard that is gone, or that this administrator may not read, is called by its id
+                panelText = offered.find(panel => panel.panelKey === panelKey)?.text || panelKey,
                 state = stateOf(row)
             return {
                 worldSignId,
@@ -80,8 +82,8 @@ function signs() {
                 state,
                 stateText: words[state],
                 placeTitle: titles.get(placeId) || placeId,
-                // one of a dashboard that is gone, or that this administrator may not read, is called by its id
-                panelText: offered.find(panel => panel.panelKey === panelKey)?.text || panelKey
+                panelText,
+                signName: title || panelText
             }
         }),
         places: places(),
@@ -139,83 +141,87 @@ function endSign({worldSignId}) {
 
 // ----- What is usual -----
 
-/** What is piled up by its number, in the street and in the rooms, each by one key. */
+/** What is piled up by its number, in the street and in the rooms, each by one key; `scope` is what it is counted in, one facility or one
+ *  organization, or null for what is counted over all that the person sees. */
 function piles() {
     const {known} = ec.resource.script(THREE + "StreetSources.js"),
-        optionOf = (appName, readingKey, text) => ({appName, readingKey, readingId: `${appName}/${readingKey}`, text})
+        {kinds} = ec.resource.script(THREE + "RoomSources.js"),
+        {labelOf} = ec.resource.script("component://mr-three/script/Room.js"),
+        optionOf = (appName, readingKey, text, scope) => ({
+            appName,
+            readingKey,
+            readingId: `${appName}/${readingKey}`,
+            text,
+            scope
+        })
     const rooms = Array.from(town.layout().houses)
         .filter(({app}) => app)
         .flatMap(({id, app, title}) => {
-            const room = town.room(id)?.json,
-                stationOf = station => (room.stations || []).find(each => each.id === station)
-            return (room?.decorations || [])
-                .filter(({kind, reading}) => kind === "stack" && reading)
-                .map(({reading, station}) =>
-                    optionOf(app.toLowerCase(), reading, `${L(title)}: ${L(stationOf(station)?.title || station)} (${reading})`)
-                )
+            const read = kinds(app)
+            return (town.room(id)?.json.decorations || [])
+                .filter(({kind, reading}) => kind === "stack" && read[reading])
+                .map(({reading}) => optionOf(app.toLowerCase(), reading, `${L(title)}: ${labelOf(reading)}`, read[reading].scope))
         })
     return [
-        ...known().map(({appName, readingKey, label}) => optionOf(appName, readingKey, `${L("Handcart")}: ${label}`)),
+        ...known().map(({appName, readingKey, label, scope}) =>
+            optionOf(appName, readingKey, `${L("Handcart")}: ${label}`, scope)
+        ),
         ...rooms
     ]
 }
-const facilities = () => list("warehouse.street.facilities", "facilities")
-const organizations = () =>
-    Array.from(call("mantle.party.PartyServices.setup#UserOrganizationInfo").userOrgList || [], row => ({
-        organizationPartyId: row.partyId,
-        text: row.organizationName || row.partyId
-    }))
+/** By what a pile is counted in, those of it that are the administrator's: each its id and name. */
+const scopes = {
+    facility: () => list("warehouse.street.facilities", "facilities").map(({facilityId, text}) => ({scopeId: facilityId, text})),
+    organization: () =>
+        Array.from(call("mantle.party.PartyServices.setup#UserOrganizationInfo").userOrgList || [], row => ({
+            scopeId: row.partyId,
+            text: row.organizationName || row.partyId
+        }))
+}
+
+/** The facilities or the organizations that what is usual of a pile can be said for; none for one that is counted over all of them. */
+function scopesOf({readingId}) {
+    check("what is usual in the town")
+    return scopes[piles().find(each => each.readingId === readingId)?.scope]?.() || []
+}
 
 function normals() {
     check("what is usual in the town")
     const offered = piles(),
-        ofFacilities = facilities(),
-        ofOrganizations = organizations()
+        named = [...scopes.facility(), ...scopes.organization()]
     return {
         normals: Array.from(find(NORMAL).orderBy("appName,readingKey").list(), row => {
             const {worldSourceNormalId, appName, readingKey, facilityId, organizationPartyId, lowValue, highValue} = row,
-                readingId = `${appName}/${readingKey}`
+                readingId = `${appName}/${readingKey}`,
+                scopeId = facilityId || organizationPartyId || null
             return {
                 worldSourceNormalId,
                 readingId,
-                facilityId,
-                organizationPartyId,
+                scopeId,
                 lowValue: Number(lowValue),
                 highValue: Number(highValue),
                 readingText: offered.find(each => each.readingId === readingId)?.text || readingId,
-                scopeText: facilityId
-                    ? ofFacilities.find(each => each.facilityId === facilityId)?.text || facilityId
-                    : organizationPartyId
-                      ? ofOrganizations.find(each => each.organizationPartyId === organizationPartyId)?.text ||
-                        organizationPartyId
-                      : L("Everywhere")
+                scopeText: scopeId ? named.find(each => each.scopeId === scopeId)?.text || scopeId : L("Everywhere")
             }
         }),
-        piles: offered,
-        facilities: ofFacilities,
-        organizations: ofOrganizations
+        piles: offered
     }
 }
 
-function storeNormal({worldSourceNormalId, readingId, facilityId, organizationPartyId, lowValue, highValue}) {
+function storeNormal({worldSourceNormalId, readingId, scopeId, lowValue, highValue}) {
     check("what is usual in the town")
     const was = worldSourceNormalId ? find(NORMAL).condition({worldSourceNormalId}).one() : null
     if (worldSourceNormalId && !was) return refuse("That is not there any more")
     const pile = piles().find(each => each.readingId === readingId)
     if (!pile) return refuse("Choose what is piled up")
-    if (facilityId && organizationPartyId) return refuse("Choose a facility or an organization, not both")
-    if (facilityId && facilityId !== was?.facilityId && !facilities().some(each => each.facilityId === facilityId))
-        return refuse("Choose a facility of yours")
-    if (
-        organizationPartyId &&
-        organizationPartyId !== was?.organizationPartyId &&
-        !organizations().some(each => each.organizationPartyId === organizationPartyId)
-    )
-        return refuse("Choose an organization of yours")
+    const field = {facility: "facilityId", organization: "organizationPartyId"}[pile.scope]
+    if (scopeId && !field) return refuse("That is counted over all of it: say what is usual everywhere")
+    if (scopeId && scopeId !== was?.[field] && !scopes[pile.scope]().some(each => each.scopeId === scopeId))
+        return refuse(pile.scope === "facility" ? "Choose a facility of yours" : "Choose an organization of yours")
     const [low, high] = [lowValue, highValue].map(Number)
     if (![low, high].every(value => Number.isInteger(value) && value >= 1) || low > high)
         return refuse("Give two whole numbers from 1 on, the lower one first")
-    const scope = {facilityId: facilityId || null, organizationPartyId: organizationPartyId || null},
+    const scope = {facilityId: null, organizationPartyId: null, ...(scopeId ? {[field]: scopeId} : {})},
         {appName, readingKey} = pile,
         same = Array.from(find(NORMAL).condition({appName, readingKey}).list()).find(
             row =>
@@ -239,4 +245,4 @@ function deleteNormal({worldSourceNormalId}) {
     return worldSourceNormalId
 }
 
-;({mayAdmin, check, signs, storeSign, endSign, normals, storeNormal, deleteNormal})
+;({mayAdmin, check, signs, storeSign, endSign, normals, scopesOf, storeNormal, deleteNormal})

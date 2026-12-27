@@ -56,10 +56,10 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="placeTitle"><default-field title="Place"><link url="." text="${placeTitle}" link-type="anchor"><parameter name="worldSignId"/></link></default-field></field>
                     <field name="panelText"><default-field title="Shows"><display/></default-field></field>
                     <field name="title"><default-field title="Title"><display/></default-field></field>
-                    <field name="stateText"><default-field title="State"><display/></default-field></field>
+                    <field name="stateText"><default-field title="State"><status-chip text="${stateText}" color="${state === 'up' ? 'positive' : state === 'later' ? 'info' : 'grey-7'}"/></default-field></field>
                     <field name="fromDate"><default-field title="From"><display format="yyyy-MM-dd HH:mm"/></default-field></field>
                     <field name="thruDate"><default-field title="Until"><display format="yyyy-MM-dd HH:mm"/></default-field></field>
-                    <field name="endButton"><default-field title="Take down"><link url="endSign" text="Take down" icon="sym_o_delete" condition="state !== 'down'" confirmation="Take this sign down?"><parameter name="worldSignId"/></link></default-field></field>
+                    <field name="endButton"><default-field title="Take down"><link url="endSign" text="Take down" icon="sym_o_delete" btn-type="danger" condition="state !== 'down'" confirmation="Take down the sign ${signName} at ${placeTitle}?"><parameter name="worldSignId"/></link></default-field></field>
                     <columns type="mobile">
                         <column><field-ref name="placeTitle"/><field-ref name="panelText"/></column>
                         <column><field-ref name="stateText"/><field-ref name="endButton"/></column>

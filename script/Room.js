@@ -447,4 +447,4 @@ function text(room, {readings, scope} = {}) {
     }))
 }
 
-;({view, countersOf, sitePage, text, sentenceOf, wordsOf, scopeText, timeOf, worded})
+;({view, countersOf, sitePage, text, sentenceOf, wordsOf, labelOf, scopeText, timeOf, worded})

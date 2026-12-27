@@ -50,6 +50,11 @@ spec({
         login("john.doe")
         ec.artifactExecution.disableAuthz()
         join(PEOPLE)
+        // of the approved bills none is overdue as delivered
+        ec.entity
+            .find("mantle.account.invoice.Invoice")
+            .condition({invoiceId: "BOSS_ACCT_BILL_DUE"})
+            .updateAll({dueDate: "2020-01-01 00:00:00"})
     },
     cleanupSpec() {
         login("john.doe")
@@ -59,6 +64,7 @@ spec({
 feature("each number in the street is the rows of the list that it opens", {
     when() {
         const seen = {},
+            lates = new Set(),
             wrong = []
         const each = Object.keys(PEOPLE).flatMap(username => ORGANIZATIONS.map(organization => [username, organization]))
         for (const [username, organization] of each) {
@@ -71,7 +77,7 @@ feature("each number in the street is the rows of the list that it opens", {
                 seen[key] = seen[key] || (open ? state : value)
                 if (open) continue
                 check(key, "rows", value, rowsOf(link))
-                if (rows.length) check(key, "late", late, rowsOf(rows[0]))
+                if (rows.length) check(key, "late", late, rowsOf(rows[0])), lates.add(key)
             }
             for (const list of Array.from(jobs?.lists || [])) {
                 seen[list.title] = seen[list.title] || list.count
@@ -96,9 +102,9 @@ feature("each number in the street is the rows of the list that it opens", {
                 check("month", "page", true, pageOf(month).includes(timePeriodId))
             }
         }
-        return {seen, wrong}
+        return {seen, wrong, lates: [...lates].sort()}
     },
-    then({seen, wrong}) {
+    then({seen, wrong, lates}) {
         assert.deepEqual(wrong, [])
         // each list had a row to count for somebody, but for the page that has no list of the work orders that wait alone
         assert.deepEqual(
@@ -106,5 +112,6 @@ feature("each number in the street is the rows of the list that it opens", {
             []
         )
         assert.equal(Object.keys(seen).length, 12)
+        assert.deepEqual(lates, ["billsApproved", "invoicesUnpaid", "picklistsOpen", "receiptsDue"])
     }
 })

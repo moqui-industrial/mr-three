@@ -128,11 +128,7 @@ feature("a stop of a path has its handcart, with one sentence and the list of ju
         const total = jobs.lists.reduce((sum, {count}) => sum + count, 0)
         assert.equal(jobs.slips.length, Math.min(8, total))
         assert.equal(jobs.more, total - jobs.slips.length)
-        // one of each list in turn, each with what takes it
-        assert.deepEqual(
-            new Set(jobs.slips.slice(0, 2).map(({act}) => act.act)),
-            new Set(["customerservice.act.takeCase", "maintenance.act.takeOrder"])
-        )
+        // each with what takes it
         assert.ok(
             jobs.slips.every(
                 ({title, path, parameters, act}) => title && path && JSON.stringify(parameters) === JSON.stringify(act.parameters)
@@ -157,9 +153,7 @@ feature("a sign is up for who may read its dashboard and for nobody else, and on
         saveBoard("THREE_OWN", null, {orders: {title: "Orders", ...PANEL}})
         const sign = {placeId: "sign-market", panelKey: "THREE_OPEN/orders"},
             store = more => as("john.doe", () => run("store#Sign", {...sign, ...more}))
-        const byStaff = ["get#Signs", "store#Sign", "end#Sign", "get#Normals", "store#Normal", "delete#Normal"].map(name =>
-            as("insights.author", () => run(name, sign))
-        )
+        const byStaff = ["get#Signs", "store#Sign", "end#Sign", "get#Normals", "get#NormalScopes", "store#Normal", "delete#Normal"].map(name => as("insights.author", () => run(name, sign))) // prettier-ignore
         const wrong = [
             {placeId: "fountain"},
             {panelKey: "THREE_OPEN/table"},
@@ -221,19 +215,33 @@ feature("what is usual of a pile goes with its reading, the narrowest that fits,
         const without = normalOf(),
             all = store({}),
             wide = normalOf(),
-            own = store({organizationPartyId: ORG, lowValue: "2", highValue: "3"}),
+            own = store({scopeId: ORG, lowValue: "2", highValue: "3"}),
             narrow = normalOf()
         const wrong = [
             {},
-            {lowValue: "5", highValue: "2", facilityId: "ZIRET_WH"},
+            {lowValue: "5", highValue: "2", readingId: "warehouse/picklistsOpen"},
             {readingId: "accounting/salaries"},
-            {facilityId: "NONE"},
-            {lowValue: "0.5"}
+            {scopeId: "NONE"},
+            {lowValue: "0.5"},
+            // what can never be read: a pile is counted in facilities, in organizations or over all of it, in the street and in a room
+            {scopeId: "ZIRET_WH"},
+            {readingId: "warehouse/picklistsOpen", scopeId: ORG},
+            {readingId: "warehouse/returns", scopeId: ORG},
+            {readingId: "purchasing/ordersUnacknowledged", scopeId: ORG},
+            {readingId: "projects/overdue", scopeId: ORG}
         ].map(store)
-        const {piles} = as("john.doe", () => run("get#Normals"))
-        return {without, all, wide, own, narrow, wrong, piles: piles.map(({readingId}) => readingId)}
+        const {piles, normals} = as("john.doe", () => run("get#Normals")),
+            offered = ["accounting/invoicesUnpaid", "warehouse/returns", "projects/overdue"].map(readingId =>
+                as("john.doe", () => run("get#NormalScopes", {readingId})).scopes.map(({scopeId}) => scopeId)
+            )
+        return {
+            ...{without, all, wide, own, narrow, wrong, offered},
+            said: normals.map(({scopeId}) => scopeId),
+            texts: piles.map(({text}) => text),
+            piles: piles.map(({readingId}) => readingId)
+        }
     },
-    then({without, all, wide, own, narrow, wrong, piles}) {
+    then({without, all, wide, own, narrow, wrong, offered, said, texts, piles}) {
         without === undefined
         assert.ok(all.worldSourceNormalId && own.worldSourceNormalId, JSON.stringify([all, own]))
         assert.deepEqual(
@@ -247,6 +255,13 @@ feature("what is usual of a pile goes with its reading, the narrowest that fits,
             wrong.every(({refused}) => refused),
             JSON.stringify(wrong)
         )
+        assert.deepEqual(said.sort(), [ORG, null].sort())
+        const [organizations, facilities, none] = offered
+        assert.ok(organizations.includes(ORG) && facilities.includes("ZIRET_WH") && !facilities.includes(ORG))
+        assert.deepEqual(none, [])
+        // each by its name, and none by its key
+        assert.ok(texts.includes("Receiving barn: Returns") && texts.includes("Handcart: To put away"), texts.join())
+        assert.ok(!texts.some(text => /\(|[a-z][A-Z]/.test(text)), texts.join())
         // the carts' and the rooms', each once
         assert.ok(
             piles.includes("warehouse/receiving") &&
@@ -257,29 +272,123 @@ feature("what is usual of a pile goes with its reading, the narrowest that fits,
     }
 })
 
-feature(
-    "one source that fails is one cart without a number, and the others say theirs; a sign has the one number of its panel or none",
-    {
-        when() {
-            const {failed, figureOf} = ec.resource.script("component://mr-three/service/ironstone/three/StreetSources.js")
-            const panelOf = (values, more) => figureOf({frames: [{fields: [{type: "number", values}]}], ...more})
-            return {
-                // a sum of amounts is a decimal
-                figures: [panelOf([toDecimal("12.50")]), panelOf([3, null]), panelOf([3, 4]), panelOf([]), panelOf([3], {notices: [{complete: false}]})].map(({value}) => value), // prettier-ignore
-                refused: [figureOf(null), panelOf([3], {notices: [{level: "error"}]})],
-                cart: failed("warehouse.street.putaway"),
-                list: failed("maintenance.street.orders"),
-                checks: failed("admin.street.checks"),
-                day: failed("commons.street.day")
-            }
-        },
-        then({figures, refused, cart, list, checks, day}) {
-            assert.deepEqual(figures, [12.5, 3, null, null, null])
-            assert.deepEqual(refused, [null, null])
-            assert.deepEqual([cart.state, cart.value, cart.text], ["failed", null, "To put away: Reading unavailable"])
-            assert.deepEqual([list.title, list.state, list.count], ["Unassigned work orders", "failed", null])
-            assert.equal(checks.state, "failed")
-            day === null
+feature("bills to pay that are overdue have the red tag of their cart and a list of their own", {
+    when() {
+        const organizationPartyId = "BOSS_ACCT_ORG",
+            invoiceId = "BOSS_ACCT_BILL_DUE",
+            count = queue => call("mantle.account.InvoiceServices.find#Payables", {organizationPartyId, queue}).recordsCount
+        // the source alone, for someone who works in all their organizations
+        const cartOf = () => {
+            ec.cache.getCache("mr-three.doors").clear()
+            return call("ironstone.three.StreetSources.get#AccountingBills", {organizationPartyId}).readings[0]
         }
+        ec.user.setPreference("ACTIVE_ORGANIZATION", null)
+        const {dueDate} = ec.entity.find("mantle.account.invoice.Invoice").condition({invoiceId}).one(),
+            due = dueDate => ec.entity.find("mantle.account.invoice.Invoice").condition({invoiceId}).updateAll({dueDate})
+        due("2020-01-01 00:00:00")
+        try {
+            return {cart: cartOf(), counts: [count("approved"), count("overdue")].map(Number)}
+        } finally {
+            due(dueDate)
+            ec.user.setPreference("ACTIVE_ORGANIZATION", ORG)
+        }
+    },
+    then({cart, counts}) {
+        const [approved, overdue] = counts
+        overdue > 0 && overdue <= approved
+        assert.deepEqual([cart.value, cart.late, cart.parameters.queue], [approved, overdue, "approved"])
+        assert.deepEqual(
+            cart.rows.map(({path, parameters}) => [path, parameters.queue]),
+            [["Accounting/Payables/Bills", "overdue"]]
+        )
     }
-)
+})
+
+feature("a source that fails is a cart, a list or a check without a number, and all the others answer as before", {
+    when() {
+        const THREE = "component://mr-three/service/ironstone/three/",
+            LIB = "component://framework/service/org/moqui/ScriptLib.js",
+            failing = ["purchasing.street.orders", "customerservice.street.cases", "admin.street.checks"]
+        // the modules as they are, but for the framework's answer of these sources: it names one that threw, and tells nothing else of it
+        const load = (location, stubs) =>
+            runInContext(ec.resource.getLocationText(location, false), {
+                ec: {
+                    message: ec.message,
+                    l10n: ec.l10n,
+                    entity: ec.entity,
+                    resource: {
+                        expand: (...given) => ec.resource.expand(...given),
+                        script: location => stubs[location] || ec.resource.script(location)
+                    }
+                }
+            })
+        const lib = ec.resource.script(LIB),
+            checkedCall = (name, parameters) =>
+                name.endsWith("call#Providers") && failing.includes(parameters.sourceId)
+                    ? {failedParts: [{sourceId: parameters.sourceId}]}
+                    : lib.checkedCall(name, parameters)
+        // in all of their organizations there are cases and work orders
+        ec.user.setPreference("ACTIVE_ORGANIZATION", null)
+        const space = load(THREE + "Space.js", {[LIB]: {...lib, checkedCall}}),
+            broken = as("john.doe", () => {
+                // in the frame of the service, whose grant reads the sources
+                ec.artifactExecution.push(STREET + "get#StreetState", "AT_SERVICE", "AUTHZA_VIEW", true)
+                try {
+                    return load(THREE + "Street.js", {[THREE + "Space.js"]: space}).state()
+                } finally {
+                    ec.artifactExecution.pop()
+                }
+            })
+        const whole = street("john.doe")
+        ec.user.setPreference("ACTIVE_ORGANIZATION", ORG)
+        return {broken, whole}
+    },
+    then({broken, whole}) {
+        const isFailed = ({state}) => state === "failed",
+            told = ({asOf, ...reading}) => reading
+        assert.equal(broken.refused, undefined)
+        assert.deepEqual(
+            broken.handoffs.filter(isFailed).map(({cart, value, text}) => [cart, value, text]),
+            [["cart-orders", null, "Orders to acknowledge: Reading unavailable"]]
+        )
+        const others = ({handoffs}) => handoffs.filter(({cart}) => cart !== "cart-orders").map(told)
+        assert.deepEqual(others(broken), others(whole))
+        assert.ok(others(broken).some(({value}) => value > 0))
+        assert.deepEqual(
+            broken.jobs.lists.map(({state, count}) => [state, count]),
+            [["failed", null], whole.jobs.lists[1]].map(one => (Array.isArray(one) ? one : [one.state, one.count]))
+        )
+        // one of each list in turn, and those of one alone where the other failed
+        assert.deepEqual(
+            whole.jobs.slips.slice(0, 2).map(({act}) => act.act),
+            ["customerservice.act.takeCase", "maintenance.act.takeOrder"]
+        )
+        assert.ok(broken.jobs.slips.length && broken.jobs.slips.every(({act}) => act.act === "maintenance.act.takeOrder"))
+        assert.deepEqual([broken.terrace.checks.state, broken.terrace.checks.value], ["failed", null])
+        assert.deepEqual(broken.terrace.organization, whole.terrace.organization)
+    }
+})
+
+feature("what is said of a source that failed is its name without a number; a sign has the one number of its panel or none", {
+    when() {
+        const {failed, figureOf} = ec.resource.script("component://mr-three/service/ironstone/three/StreetSources.js")
+        const panelOf = (values, more) => figureOf({frames: [{fields: [{type: "number", values}]}], ...more})
+        return {
+            // a sum of amounts is a decimal
+            figures: [panelOf([toDecimal("12.50")]), panelOf([3, null]), panelOf([3, 4]), panelOf([]), panelOf([3], {notices: [{complete: false}]})].map(({value}) => value), // prettier-ignore
+            refused: [figureOf(null), panelOf([3], {notices: [{level: "error"}]})],
+            cart: failed("warehouse.street.putaway"),
+            list: failed("maintenance.street.orders"),
+            checks: failed("admin.street.checks"),
+            day: failed("commons.street.day")
+        }
+    },
+    then({figures, refused, cart, list, checks, day}) {
+        assert.deepEqual(figures, [12.5, 3, null, null, null])
+        assert.deepEqual(refused, [null, null])
+        assert.deepEqual([cart.state, cart.value, cart.text], ["failed", null, "To put away: Reading unavailable"])
+        assert.deepEqual([list.title, list.state, list.count], ["Unassigned work orders", "failed", null])
+        assert.equal(checks.state, "failed")
+        day === null
+    }
+})

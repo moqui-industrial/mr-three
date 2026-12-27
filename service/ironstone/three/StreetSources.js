@@ -192,16 +192,7 @@ const counts = {
             "1 approved bill waits to be paid",
             "${count} approved bills wait to be paid"
         ],
-        // an overdue bill may be of any status, so how many of the approved are late is not known
-        find: inOrganization(({id, name}) =>
-            counted(
-                "mantle.account.InvoiceServices.find#Payables",
-                "recordsCount",
-                {organizationPartyId: id, queue: "approved"},
-                null,
-                name
-            )
-        )
+        find: invoices("find#Payables", "approved")
     },
     "accounting.street.receivables": {
         seconds: DEAR,
@@ -535,10 +526,16 @@ function failed(name) {
     const source = counts[name] || (LABELS[name] && {key: name, label: LABELS[name], screen: null})
     return source ? readingOf(source, null, kept.now()) : null
 }
-/** The sources of one number, each its app, its key and its label, before any is read: what a usual amount can be set for. */
+/** The sources of one number, each its app, its key, its label and in what it is counted (one facility, one organization or null), before any
+ *  is read: what a usual amount can be set for. */
 const known = () =>
     Object.entries(counts)
         .filter(([, {open}]) => !open)
-        .map(([name, {key, label}]) => ({appName: name.split(".")[0], readingKey: key, label: L(label)}))
+        .map(([name, {key, label, ofFacility, ofOrganization}]) => ({
+            appName: name.split(".")[0],
+            readingKey: key,
+            label: L(label),
+            scope: ofFacility ? "facility" : ofOrganization ? "organization" : null
+        }))
 
 ;({read, failed, figureOf, known, readPanels, readFacilities, SLIPS})

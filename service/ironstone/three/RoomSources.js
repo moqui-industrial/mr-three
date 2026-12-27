@@ -621,12 +621,16 @@ const keysOf = names =>
         return source && (!source.isFor || source.isFor()) ? source.readings.filter(mayHave).map(({key}) => key) : []
     })
 
-/** What each reading is, by its key, of all the apps or of one: its kind and the screen that guards it, for what checks the layouts. */
+/** What each reading is, by its key, of all the apps or of one: its kind, the screen that guards it, and in what it is counted, one facility,
+ *  one organization or null, for what checks the layouts and for what is usual of it. */
 const kinds = (app = "") =>
     Object.fromEntries(
         Object.values(sources)
             .filter(({screen}) => !app || screen.startsWith(app + "/"))
-            .flatMap(({screen, readings}) => readings.map(({key, kind}) => [key, {kind, screen}]))
+            .flatMap(({screen, readings, ofFacility, ofOrganization}) => {
+                const scope = ofFacility ? "facility" : ofOrganization ? "organization" : null
+                return readings.map(({key, kind}) => [key, {kind, screen, scope}])
+            })
     )
 
 ;({read, failed, partOf, keysOf, kinds})
