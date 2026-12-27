@@ -746,7 +746,7 @@ const own = () => ({
                 {key: "a", title: "Count aisle 3", note: "Overdue since Fri", late: true, icon: "", path: "Warehouse/Counts", parameters: {countId: "1"}, house: "barn"}, // prettier-ignore
                 {key: "b", title: "Bill 1001", note: "", late: false, icon: "", path: "Accounting/Payables/Bill", parameters: {}, house: "counting"} // prettier-ignore
             ],
-            counts: {overdue: 1, today: 2, more: 4},
+            counts: {overdue: 1, today: 2, others: 3, more: 4},
             asOf: "2026-12-26T10:15:00Z"
         },
         satchel: [{entity: "Case", id: "7", title: "A case", kind: "Request", icon: "", path: "Sales/Case", parameters: {id: "7"}, house: "bargain"}], // prettier-ignore
@@ -1009,7 +1009,7 @@ feature(
                 cues
             } = seen
             assert.deepEqual(side, [
-                "Ziret & Co. North barn Your day 1 overdue, 2 due today More Count aisle 3 Overdue since Fri Bill 1001 Satchel 1 A case Request",
+                "Ziret & Co. North barn Your day Tasks: 1 overdue, 2 due today · Others: 3 More Count aisle 3 Overdue since Fri Bill 1001 Satchel 1 A case Request",
                 ["Warehouse/Home", "Warehouse/Counts?countId=1", "Accounting/Payables/Bill", "Sales/Case?id=7"],
                 "What is due is as of TIME. Try again",
                 "Satchel What is in it could not be read."

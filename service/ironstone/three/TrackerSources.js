@@ -42,7 +42,9 @@ function today({todaySources}) {
             itemLimit: LINES
         }),
         items = Array.from(found.groups || []).flatMap(({items}) => Array.from(items || [])),
-        {overdue, dueToday, total} = found.counts
+        // Commons counts the tasks, the events and what the apps add each by itself, and what has begun today is with what is due today
+        {overdue, dueToday, laterToday, eventsToday, total} = Object.fromEntries(Object.entries(found.counts).map(([name, count]) => [name, Number(count) || 0])), // prettier-ignore
+        today = dueToday - (eventsToday - laterToday)
     const recordOf = ({workEffortId, requestId}) =>
         workEffortId
             ? {entity: "mantle.work.effort.WorkEffort", id: workEffortId}
@@ -61,9 +63,10 @@ function today({todaySources}) {
             ...(wayOf(item.url) || {path: null, parameters: {}})
         })),
         counts: {
-            overdue: Number(overdue) || 0,
-            today: Number(dueToday) || 0,
-            more: Math.max(0, (Number(total) || 0) - LINES)
+            overdue,
+            today,
+            others: total - overdue - today,
+            more: Math.max(0, total - LINES)
         }
     }
 }

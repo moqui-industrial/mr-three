@@ -33,7 +33,8 @@ function eventsToday() {
         }))
     }
 }
-/** The counts of the Tasks list, which one find has for all of its chips. */
+/** The counts of the Tasks list, which one find has for all of its chips. Besides the tasks the person is on, which are those of their day, it
+ *  has those they made or follow. */
 const taskCounts = () =>
     kept.once("commons.tasks", () => {
         const {today, overdue, all} = probe("ironstone.commons.TaskServices.find#TaskRows", {pageSize: 1}).counts
@@ -63,7 +64,15 @@ const sources = {
                     return {value: today, of: all, parameters: {list: "today"}}
                 }
             },
-            {key: "tasksOverdue", kind: "stack", find: () => ({value: taskCounts().overdue, parameters: {list: "overdue"}})}
+            {
+                key: "tasksOverdue",
+                kind: "stack",
+                find: () => ({
+                    value: taskCounts().overdue,
+                    parameters: {list: "overdue"},
+                    note: L("The list has the tasks you gave to others or follow, too")
+                })
+            }
         ])
     },
     "commons.room.requests": {
@@ -99,14 +108,14 @@ const words = {
         "Tasks for today",
         ({value, of}) =>
             !of
-                ? L("You have no open task")
-                : say("Due today: ${amount} of your ${of} open tasks", {amount: number(value), of: number(of)})
+                ? L("There is no open task in your task list")
+                : say("Due today: ${amount} of the ${of} open tasks in your task list", {amount: number(value), of: number(of)})
     ],
     tasksOverdue: [
         "Overdue tasks",
-        "None of your tasks is overdue",
-        "1 of your tasks is overdue",
-        "${count} of your tasks are overdue"
+        "No task in your task list is overdue",
+        "1 task in your task list is overdue",
+        "${count} tasks in your task list are overdue"
     ],
     requestsAssigned: [
         "Requests assigned to you",

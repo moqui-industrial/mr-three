@@ -89,18 +89,18 @@ function pathRows({layout, houses, names}, waitsAt = () => []) {
 function ownRows(hud) {
     if (!hud) return []
     const {scope, tracker, satchel, isSatchelUnread} = hud,
-        {overdue, today, more} = tracker?.counts || {},
+        {overdue, today, others, more} = tracker?.counts || {},
         choose = L("Choose another"),
-        counts = [
-            overdue && ec.resource.expand(L("${count} overdue"), "", {count: number(overdue)}),
-            today && ec.resource.expand(L("${count} due today"), "", {count: number(today)})
-        ].filter(Boolean)
+        said = (text, count) => count > 0 && ec.resource.expand(L(text), "", {count: number(count)}),
+        tasks = [said("${count} overdue", overdue), said("${count} due today", today)].filter(Boolean),
+        // as dayWords of js/tracker.mjs has it
+        counts = [tasks.length && ec.resource.expand(L("Tasks: ${counts}"), "", {counts: tasks.join(", ")}), said("Others: ${count}", others)].filter(Boolean) // prettier-ignore
     const scopeLines = [scope.organization, scope.facility]
         .filter(Boolean)
         .flatMap(({text, path}) => [{...streetLine({text, path}), note: path ? choose : ""}])
     const dayLines = tracker
         ? [
-              ...(counts.length ? [streetLine({text: counts.join(", ")})] : []),
+              ...(counts.length ? [streetLine({text: counts.join(" \u00b7 ")})] : []),
               ...Array.from(tracker.lines, ({title, note, path, parameters}) =>
                   streetLine({text: title, note, path, parameters})
               ),

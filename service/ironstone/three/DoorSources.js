@@ -104,8 +104,8 @@ const sources = {
     "commons.door.tasks": {
         pushed: true,
         parcels: [
-            {key: "commons.tasks.overdue", label: "Tasks overdue", screen: "Commons/Tasks/List"},
-            {key: "commons.tasks.today", label: "Tasks due today", screen: "Commons/Tasks/List"}
+            {key: "commons.tasks.overdue", label: "Overdue in your task list", screen: "Commons/Tasks/List"},
+            {key: "commons.tasks.today", label: "Due today in your task list", screen: "Commons/Tasks/List"}
         ],
         find() {
             const {counts} = probe("ironstone.commons.TaskServices.find#TaskRows", {list: "overdue", pageSize: 1})

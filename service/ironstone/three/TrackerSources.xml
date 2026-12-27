@@ -33,7 +33,8 @@ along with this software (see the LICENSE.md file). If not, see
                 chosen, and path, the page where another is chosen, where there is one to choose.</description></parameter>
             <parameter name="lines" type="List"><description>Of Today: the first items, overdue first, maps of key, title, note, late, icon, path,
                 parameters and record (entity and id).</description></parameter>
-            <parameter name="counts" type="Map"><description>Of Today: overdue, today and more, how many items there are past the lines.</description></parameter>
+            <parameter name="counts" type="Map"><description>Of Today: overdue and today, of the tasks alone; others, what else it has; and more, how
+                many items there are past the lines.</description></parameter>
             <parameter name="records" type="List"><description>Those the user may see and open, in the order asked: maps of entity, id, title, kind,
                 icon, path and parameters.</description></parameter>
             <parameter name="offers" type="List"><description>What the user can do now: maps of act, parameters, note (what it is done to) and

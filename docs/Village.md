@@ -65,8 +65,9 @@ At the left of the town stands what is your own. On a phone and in a room it is 
 - **Where you work**: the organization and, for who has Warehouse, the facility. It is what the apps have as chosen. Where there is another to
   choose, the line leads to the page where that is done, Accounting's Home for the organization and Warehouse's for the facility. Who has not
   that app is told where they work and no more.
-- **Your day**: how much is overdue and due today, and the first three things of it, what is overdue in front. A line opens its item, and
-  *More* the *Today* of the tray, which has all of it. What is due is read again after five minutes, and as you come back from a page.
+- **Your day**: how many of your tasks are overdue and due today, how many other things the day has (events, and what waits for you in the
+  apps), and the first three of them all, what is overdue in front. The door of the Clock house counts your whole task list in Commons, which
+  also has the tasks you gave to others or follow. A line opens its item, and *More* the *Today* of the tray, which has all of it. What is due is read again after five minutes, and as you come back from a page.
 - **The way**: the arrow beside a line leads you to the house of its app without opening it, and so does having opened it. The way is said as
   name, direction and distance, and lies as dots on the ground up to the door and on the small map; on a phone the compass points there. In
   the room of that house it leads on to the station that has the page.

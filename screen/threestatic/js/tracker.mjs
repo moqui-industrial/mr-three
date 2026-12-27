@@ -91,17 +91,18 @@ export class HudData extends Reader {
     }
 }
 
-/** "2 overdue, 3 due today": the shell's own numbers, as its tray has them, or those the lines came with. */
-export function dayWords(counts) {
-    const {overdue, today} = counts,
-        {l10n} = window.moqui,
-        said = count => l10n.format(count, "#,##0")
+/** "Tasks: 2 overdue, 3 due today" and "Others: 4", the events and what waits in the apps: together all that the day has, of which the first are
+ *  the lines below. */
+export function dayWords({overdue, today, others}) {
+    const said = count => window.moqui.l10n.format(count, "#,##0"),
+        tasks = [
+            overdue ? t("{count} overdue", {count: said(overdue)}) : "",
+            today ? t("{count} due today", {count: said(today)}) : ""
+        ].filter(Boolean)
     return [
-        overdue ? t("{count} overdue", {count: said(overdue)}) : "",
-        today ? t("{count} due today", {count: said(today)}) : ""
-    ]
-        .filter(Boolean)
-        .join(", ")
+        tasks.length ? t("Tasks: {counts}", {counts: tasks.join(", ")}) : "",
+        others ? t("Others: {count}", {count: said(others)}) : ""
+    ].filter(Boolean)
 }
 
 /** The column at the left of the town: scope, work, way and satchel. On a phone it is one line, and a drawer with all of it. */
@@ -129,7 +130,7 @@ export const TownSide = {
             return (this.hud && this.hud.tracker && this.hud.tracker.lines) || []
         },
         words() {
-            return dayWords(this.day)
+            return dayWords(this.day).join(" \u00b7 ")
         },
         scopes() {
             const {organization, facility} = (this.hud && this.hud.scope) || {}
@@ -147,11 +148,19 @@ export const TownSide = {
         },
         /** What the one line of a phone says: where they are led, else the first of what is due, else that nothing is. */
         first() {
-            const {hud, way, lines} = this
+            const {hud, way, lines} = this,
+                {overdue = 0, today = 0, others = 0} = this.day,
+                all = overdue + today + others
             if (way) return {icon: "sym_o_near_me", text: way.title, note: way.words.split(", ")[0]}
             const [one] = lines
             return one
-                ? {icon: one.icon, text: one.title, note: this.words.split(", ")[0], line: one, late: one.late}
+                ? {
+                      icon: one.icon,
+                      text: one.title,
+                      note: all > 1 ? t("1 of {count}", {count: all}) : "",
+                      line: one,
+                      late: one.late
+                  }
                 : hud && hud.tracker && hud.tracker.isFailed
                   ? {icon: "sym_o_error", text: t("What is due could not be read.")}
                   : hud && hud.tracker

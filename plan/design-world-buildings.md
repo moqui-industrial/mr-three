@@ -40,7 +40,7 @@ Each building has a doorstep basket, filled for the viewer alone. It holds one o
 
 | Building | What the basket counts | The list it opens |
 | --- | --- | --- |
-| Clock house | The person's tasks overdue, and those due today | Commons › Tasks |
+| Clock house | What is overdue and what is due today in the person's task list | Commons › Tasks |
 | Post loft | Unread mail and internal messages. Unheard voicemail | Comms › Inbox, and Calls |
 | Market hall | Orders to approve in the stores this person works in | Commerce › Orders |
 | Counting house | Bills awaiting approval in the chosen organization, for someone who may approve them | Accounting › Payables › Bills |

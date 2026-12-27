@@ -107,7 +107,11 @@ feature(
 
             assert.equal(tracker.lines.length, 3)
             assert.deepEqual([...tracker.lines].sort((a, b) => b.late - a.late), tracker.lines) // prettier-ignore
-            assert.deepEqual([tracker.counts.overdue, tracker.counts.today], [counts.overdue, counts.dueToday])
+            // the tasks by themselves, and with the events and what waits in the apps all that there is
+            const {overdue, today, others, more} = tracker.counts,
+                events = counts.eventsToday - counts.laterToday
+            assert.deepEqual([overdue, today], [counts.overdue, counts.dueToday - events])
+            assert.deepEqual([overdue + today + others, others - events - counts.laterToday > 0], [more + 3, true])
             const [first] = tracker.lines
             assert.deepEqual([first.house, first.path, first.late], ["proofyard", "Projects/WorkItems/WorkItemDetail", true])
             // where they work, with a way to choose for who has more than one, and who has chosen one can choose another

@@ -313,13 +313,8 @@ module.exports = {
             return card && card.kind === 'station' ? card : null;
         },
         satchel() { return this.own && this.own.satchel; },
-        // the shell's own numbers, which its tray has too; before it has them those that came with the lines
-        day() {
-            const { shellCounts } = this.$root, { counts } = (this.own && this.own.tracker) || {};
-            const { today, overdue } = shellCounts || {};
-            // the shell's today has the overdue among them
-            return today !== undefined && today !== null ? { overdue: Number(overdue) || 0, today: Math.max(0, Number(today) - (Number(overdue) || 0)) } : counts || {};
-        },
+        // what came with the lines, which are asked for again as the shell's own numbers change: those have the tasks and events alone
+        day() { return (this.own && this.own.tracker && this.own.tracker.counts) || {}; },
         marks() { return { stale: 'sym_o_schedule', failed: 'sym_o_build', withheld: 'sym_o_lock' }; },
         scope() { const { facilityName, organizationName } = (this.room && this.room.scope) || {}; return facilityName || organizationName || ''; },
         unchosen() { return this.room && this.parts.station.unchosenIn(Object.values(this.room.readings), this.hrefOf); },
