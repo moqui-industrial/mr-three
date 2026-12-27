@@ -29,6 +29,7 @@ const first = ({rows}) => rows[0].title
         keysAttention: first,
         engineAttention: first
     },
+    uncompared: ["incidents"],
     whole: "john.doe",
     // System's Home lists what each of these stands for, and is no page of these stations
     elsewhere: ["attention", "keysAttention", "engineAttention"],

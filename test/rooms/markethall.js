@@ -11,9 +11,12 @@ const order = (orderId, statusId) => [
         ["john.doe", {}],
         ["commerce.manager", {}],
         ["commerce.merchandiser", {}],
-        ["commerce.channel", {}]
+        ["commerce.channel", {}],
+        // who sees no order
+        ["commerce.designer", {}],
+        ["commerce.read", {}]
     ],
-    // so many of each that no list is taken for another: orders to approve, two of them held for their payment, and approved ones; a checkout that was tried in vain, a cart nobody came back to, and a review
+    // so many of each that no list is taken for another: orders to approve, two of them held for their payment, and approved ones; a checkout that was tried in vain, a cart nobody came back to, a review, and a message of a sales channel that failed
     get data() {
         const now = Number(ec.user.nowTimestamp)
         return [
@@ -56,8 +59,26 @@ const order = (orderId, statusId) => [
                     productRating: 4,
                     productReview: "Holds water"
                 }
+            ],
+            [
+                "moqui.service.message.SystemMessage",
+                {
+                    systemMessageId: "THREE_SPEC_CHANNEL",
+                    systemMessageTypeId: "StoreChannelOrders",
+                    systemMessageRemoteId: "BOSS_COM_MARKETPLACE",
+                    statusId: "SmsgError",
+                    isOutgoing: "N",
+                    initDate: now
+                }
             ]
         ]
+    },
+    counts: {
+        // that something failed, and not how much
+        channelErrors(at, reading) {
+            const {card} = at(reading)
+            return ["Message errors", "Feeds failing or blocked"].some(title => Number(card(title))) ? 1 : 0
+        }
     },
     shown: {netSales: ({value}) => ec.l10n.formatCurrency(value, "USD")},
     whole: "john.doe",

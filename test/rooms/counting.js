@@ -14,6 +14,7 @@ const ORGANIZATION = {organizationPartyId: "BOSS_ACCT_ORG"},
     shown: {arDue: money, apDue: money, closeChecks: ({rows}) => Array.from(rows).find(({state}) => state === "blocked").title},
     // Home, and the room with it, takes the credits past due off what is overdue, and Collections leaves them out
     cards: {arOverdue: {path: "Accounting/Home", title: "Receivables overdue", says: money}},
+    uncompared: ["bankBalance", "batchesFailed", "periodEnd"],
     whole: "finance.admin",
     samples: {
         arOverdue: {value: 48250.5, unit: "money"},

@@ -1,5 +1,6 @@
 // What the specs know of the print yard (RoomLayouts, RoomLists and RoomPictures; test/rooms/README.md).
 const RETAIL = {organizationPartyId: "ORG_ZIZI_RETAIL"},
+    HOME = {path: "Marketing/Home"},
     APPROVAL = {notificationMessageId: "THREE_SPEC_SEND"}
 /** A request for the approval of the one who reads the room whole. */
 const approval = sentDate => [
@@ -14,9 +15,12 @@ const approval = sentDate => [
         ["john.doe", {}],
         ["marketing.author", {}],
         ["marketing.approver", {}],
-        ["marketing.events", {}]
+        ["marketing.events", {}],
+        // who may not approve, and who opens no send
+        ["marketing.admin", {}],
+        ["marketing.reader", {}]
     ],
-    // two sends that are due within the hour, one with a delivery that failed, and a request to approve
+    // two sends that are due within the hour, one with a delivery that failed, a place taken at an event, and a request to approve
     get data() {
         const now = Number(ec.user.nowTimestamp),
             send = (campaignSendId, fields) => [
@@ -35,10 +39,31 @@ const approval = sentDate => [
                     eventKey: "CampaignSend:THREE_SPEC_FAILED:1"
                 }
             ],
+            [
+                "mantle.work.registration.EventRegistration",
+                {
+                    ...RETAIL,
+                    eventRegistrationId: "THREE_SPEC",
+                    eventRegistrationOfferId: "BOSS_MKT_OFFER_WEBINAR",
+                    eventTicketTypeId: "BOSS_MKT_TT_WEBINAR",
+                    statusId: "EvrConfirmed",
+                    createdDate: now
+                }
+            ],
             ...approval(now)
         ]
     },
-    shown: {placesTaken: ({of}) => String(of)},
+    counts: {
+        upcoming: at => at(HOME).rows("Upcoming").length,
+        placesTaken(at, {of}) {
+            const [taken, places] = at(HOME)
+                .rows("MarketingCards")
+                .find(([title]) => title === "Registrations against capacity")[1]
+                .split("/")
+                .map(Number)
+            return places === of ? taken : `of ${places}`
+        }
+    },
     whole: "john.doe",
     samples: {
         upcoming: {
