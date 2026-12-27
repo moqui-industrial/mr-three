@@ -16,7 +16,7 @@ along with this software (see the LICENSE.md file). If not, see
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
     <description>The town a user walks in, and what lies over it (plan/design-world.md, The HUD and the minimap). The town is the
         picture and shows nothing that is not said in words as well: whoever does not see it, or has no pointer, does the same
-        by the names, the keys and the directory. A terminal and paper show the directory
+        by the names, the keys and the directory. A terminal and the page's own print show the directory
         (outline/TownDirectory). What waits and which houses are open is as on the map.</description>
     <link type="implements" artifact="screen:component://mr-three/screen/village/Town.xml"/>
     <section id="sway0" title="Way in">

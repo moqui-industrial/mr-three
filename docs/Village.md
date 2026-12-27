@@ -8,8 +8,12 @@ with the same names, the same doors and the same numbers of what waits.
 | `/qapps/village/Map` | The town from above. It needs no 3D |
 | `/qapps/village/Town` | The town in 3D, walked with a small figure |
 | `/qapps/village/Town?room=<house>` | The room behind a door, in 3D: `barn`, `counting` or `proofyard` |
-| `/qapps/village/Directory` | All places as a list. A terminal, plain HTML and paper show it in place of the map and the town |
+| `/qapps/village/Directory` | All places as a list. A terminal, plain HTML and the page's own print show it in place of the map and the town |
 | `/qapps/village/Room?house=<house>` | A room as text, with the same sentences. A terminal and paper show it too |
+
+A page's own print is the one with `renderMode=html-print`. What the browser prints is the page that is open: of the map the map
+itself, as it stands on the screen and as wide as the sheet, under its title, and after it, where *Paths* is open, all of its list; of the
+town and of a room in 3D the names of what is there, as a list.
 
 `/qapps/village` opens the map, or the town for a user who was there last. The village is for administrators and for the
 staff in the group `THREE_WORLD_USERS`
