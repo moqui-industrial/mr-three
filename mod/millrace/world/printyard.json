@@ -28,11 +28,11 @@
     ],
     "stations": [
         {"id": "broadsheets", "kind": "counter", "zone": "front", "title": "Broadsheet counter", "shape": "desk", "build": "window", "at": [3.4, 12.3], "size": [4, 1], "face": "south", "screens": [], "on": ["papers", "card"]},
-        {"id": "rack", "zone": "back", "title": "Drying rack", "shape": "board", "build": "wallboard", "at": [0.625, 8], "size": [1.15, 3.4], "face": "east", "screens": ["Campaigns", "Promotions", "Calendar"], "create": true},
-        {"id": "press", "zone": "back", "title": "Press", "shape": "table", "build": "bench", "at": [0.65, 4.3], "size": [1.2, 2.8], "face": "east", "screens": ["Content", "Campaigns/Approvals"], "on": ["brushes", "stamps"]},
-        {"id": "post", "zone": "back", "title": "Post table", "shape": "table", "build": "table", "at": [5, 0.75], "size": [3.4, 1.4], "face": "south", "screens": ["Sends", "Automations"], "create": true, "on": ["lamp"]},
-        {"id": "tickets", "zone": "back", "title": "Ticket desk", "shape": "desk", "build": "desk", "at": [8.5, 0.65], "size": [2.2, 1.2], "face": "south", "screens": ["Events", "Surveys"], "create": true, "on": ["lamp", "stamps"]},
-        {"id": "rolls", "zone": "back", "title": "Roll shelf", "shape": "shelf", "build": "shelf", "at": [11.5, 0.625], "size": [2.4, 1.15], "face": "south", "screens": ["Audiences", "Leads"], "create": true, "on": ["scrolls", "keys"]},
+        {"id": "rack", "zone": "back", "title": "Drying rack", "shape": "board", "build": "wallboard", "at": [0.625, 7.867], "size": [1.15, 3.4], "face": "east", "screens": ["Campaigns", "Promotions", "Calendar"], "create": true},
+        {"id": "rolls", "zone": "back", "title": "Roll shelf", "shape": "shelf", "build": "shelf", "at": [0.625, 4.233], "size": [1.15, 2.4], "face": "east", "screens": ["Audiences", "Leads"], "create": true, "on": ["scrolls", "keys"]},
+        {"id": "press", "zone": "back", "title": "Press", "shape": "table", "build": "bench", "at": [4.6, 0.65], "size": [2.8, 1.2], "face": "south", "screens": ["Content", "Campaigns/Approvals"]},
+        {"id": "post", "zone": "back", "title": "Post table", "shape": "table", "build": "table", "at": [8.3, 0.75], "size": [3.4, 1.4], "face": "south", "screens": ["Sends", "Automations"], "create": true, "on": ["lamp"]},
+        {"id": "tickets", "zone": "back", "title": "Ticket desk", "shape": "desk", "build": "desk", "at": [11.7, 0.65], "size": [2.2, 1.2], "face": "south", "screens": ["Events", "Surveys"], "create": true, "on": ["lamp", "stamps"]},
         {"id": "tally", "zone": "back", "title": "Tally shelf", "shape": "cabinet", "build": "cabinet", "at": [15.375, 4.025], "size": [1.15, 2], "face": "west", "screens": ["Reports"], "on": ["weights"]},
         {"id": "home", "kind": "home", "zone": "back", "title": "Printer's desk", "shape": "desk", "build": "desk", "at": [9, 5.83], "size": [2.4, 1.2], "face": "south", "screens": ["Home"], "on": ["lamp", "inkwell"]},
         {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 7.35], "size": [1, 2.6], "face": "west", "screens": []},
@@ -47,14 +47,14 @@
         {"zone": "front", "shape": "crate", "build": "plant", "at": [0.55, 14.45], "size": [0.8, 0.8], "face": "south"}
     ],
     "dressing": [
-        {"zone": "back", "wall": "west", "piece": "window", "at": [1.6, 1.55], "size": [1.05, 0.9]},
-        {"zone": "back", "wall": "west", "piece": "lamp", "at": [3, 2.05]},
-        {"zone": "back", "wall": "west", "piece": "drawings", "at": [4.7, 1.5]},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [1.666, 1.55], "size": [1.05, 0.9]},
         {"zone": "back", "wall": "north", "piece": "drawings", "at": [1.96, 1.5]},
         {"zone": "back", "wall": "north", "piece": "lamp", "at": [3.52, 2.05]},
         {"zone": "back", "wall": "north", "piece": "shelf", "at": [4.88, 1.7], "count": 5, "first": 4},
         {"zone": "back", "wall": "north", "piece": "drawings", "at": [6.99, 1.5]},
-        {"zone": "back", "wall": "north", "piece": "window", "at": [14.1, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [10.838, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [12.225, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "drawings", "at": [13.913, 1.5]},
         {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "broadsides", "at": [9, 2.05], "size": 0.9},
         {"zone": "back", "wall": "east", "piece": "shelf", "at": [1.95, 1.7], "count": 5, "first": 5},
         {"zone": "back", "wall": "east", "piece": "lamp", "at": [3.7, 2.05]},
@@ -79,7 +79,7 @@
         {"id": "placesTaken", "station": "tickets", "kind": "level", "look": "cask", "reading": "placesTaken", "at": [-0.31, 0.835, 0.14]}
     ],
     "characters": [],
-    "motion": {"station": "press", "build": "press", "at": [0.26, 0.865, -0.34]},
+    "motion": {"station": "press", "build": "handpress", "at": [0.92, 0.865, -0.08]},
     "counters": [
         {"id": "broadsheets", "station": "broadsheets", "app": "Marketing"}
     ]

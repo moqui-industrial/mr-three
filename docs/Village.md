@@ -294,7 +294,7 @@ yard were furnished by hand and have no such file. The whole format is at the to
 | `bay` | One station more in a secured corner |
 | `home` | The desk in the middle, with the app's Home |
 | `floor` | What is painted on the floor of the staff's part besides the trade's carpet, as in a layout |
-| `motion` | The one thing that moves by itself now and then, of `js/pure/motions.mjs`: a governor, scales, a pendulum, a gear, a kettle, a lantern, a press, a pigeon, a basket on its spring or a blank tag; or a `character` in its place, and not both |
+| `motion` | The one thing that moves by itself now and then, of `js/pure/motions.mjs`: a governor, scales, a pendulum, a gear, a kettle, a lantern, a press, a printer's hand press, a pigeon, a basket on its spring or a blank tag; or a `character` in its place, and not both |
 
 The clear ground, the index cabinet, the settings cupboard, the lamps, what hangs on the walls and the house's sign are placed by
 themselves. What there is not, and what does not fit, is an error that names the station, as a fourth small thing on it is.

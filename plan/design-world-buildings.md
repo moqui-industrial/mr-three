@@ -157,10 +157,10 @@ Hang one dated broadside per visible upcoming row from mantle.marketing.Marketin
 | Station | Sections | Readings |
 | --- | --- | --- |
 | Drying rack | `Campaigns`, `Promotions`, `Calendar` | The dated broadsides. Proofs for the `campaigns` running · *slips*, *stack* |
-| Press | `Content`, `Campaigns/Approvals` | A wax seal for the approval notices not read, as at the door · *flag* |
+| Roll shelf | `Audiences`, `Leads` | — No list shows which members `audienceChanges` counts |
+| Press | `Content`, `Campaigns/Approvals` | A wax seal for the approval notices not read, as at the door and for the same people · *flag* |
 | Post table | `Sends`, `Automations` | Bundles for `dueSends`. Returned letters for the sends with a failed or uncertain delivery, by the find of their list; Home's card counts deliveries · *stack* |
 | Ticket desk | `Events`, `Surveys` | A cask filled to the places taken, of all at the events to come (`registrations`) · *level* |
-| Roll shelf | `Audiences`, `Leads` | — No list shows which members `audienceChanges` counts |
 | Tally shelf | `Reports` | — |
 
 ### 09 · Mending porch / CustomerService
