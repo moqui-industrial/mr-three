@@ -45,7 +45,7 @@ const ask = (path, parameters = {}, method = null) =>
     screenTest("apps/village").renderMode("tui").render(path, parameters, method)
 // how many of the village's screens and transitions are refused for the user's rights (a 403 in a request), and how many are not
 function answers() {
-    const all = ["Map", "Directory", "Settings", "Town", "Viewers", "Map/town", "Map/baskets", "Map/street", "Town/street"]
+    const all = ["Map", "Directory", "Settings", "Town", "Viewers", "Map/town", "Map/baskets", "Map/street", "Town/street", "Town/hud", "Town/walks"]
         .concat(["SettingsSigns", "SettingsNormals", "SettingsNormals/scopeOptions"])
         .map(path => ask(path))
         .concat(["Room", "Town/room", "Town/state"].map(path => ask(path, {house: "counting"})))
@@ -54,6 +54,7 @@ function answers() {
             ask("Settings/saveTown", {townHud: "off"}, "post"),
             ask("Settings/saveStart", {startHere: "Y"}, "post"),
             ask("act", {act: "none", house: "mending"}, "post"),
+            ask("Town/pin", {entity: "none", id: "none"}, "post"),
             ...[
                 "SettingsSigns/storeSign",
                 "SettingsSigns/endSign",
@@ -78,12 +79,14 @@ function served() {
             "SpaceServices.get#Baskets",
             "SpaceServices.get#SpaceState",
             "SpaceServices.do#Act",
-            "StreetServices.get#StreetState"
+            "StreetServices.get#StreetState",
+            "TrackerServices.get#HudState",
+            "TrackerServices.store#Pin"
         ].map(name => {
             ec.service
                 .sync()
                 .name("ironstone.three." + name)
-                .parameters({room: "counting", act: "none", house: "mending"})
+                .parameters({room: "counting", act: "none", house: "mending", entity: "none", id: "none"})
                 .call()
             const said = ec.message.getErrorsString()
             ec.message.clearErrors()
@@ -137,7 +140,7 @@ feature("a user without the grant finds no village: no tile, no script and no an
         page.includes("/threestatic/js/three-view.js")
         page.includes('"world":false')
         !page.includes("three-boot.js")
-        assert.deepEqual(answers, {refused: 23, others: 0})
+        assert.deepEqual(answers, {refused: 26, others: 0})
     }
 })
 
@@ -165,10 +168,10 @@ feature("staff with the grant enter; someone from outside or of no organization 
     then({staff, external, marked, alone, unmarked}) {
         assert.deepEqual(staff, {menu: true, town: true})
         const no = "You may not enter the village"
-        assert.deepEqual(external, {menu: false, answers: {refused: 23, others: 0}, served: [no, no, no, no]})
+        assert.deepEqual(external, {menu: false, answers: {refused: 26, others: 0}, served: [no, no, no, no, no, no]})
         assert.deepEqual(marked, [false, false])
         unmarked == true
-        assert.deepEqual(alone, {menu: false, answers: {refused: 23, others: 0}})
+        assert.deepEqual(alone, {menu: false, answers: {refused: 26, others: 0}})
     }
 })
 
@@ -412,9 +415,10 @@ feature(
                 save("saveStart", {})
                 const back = preference("SHELL_START_APP")
                 const before = town.choices()
-                errors.push(save("saveTown", {townHud: "minimal", townStill: "Y", townTurns: "Y", townDoor: "room"}))
+                errors.push(save("saveTown", {townHud: "minimal", townStill: "Y", townTurns: "Y", townDoor: "room", townSound: "Y"}))
                 // the browser may write any text here; one that is no choice is as none
                 ec.user.setPreference("THREE_VIEW", "../Admin")
+                ec.user.setPreference("THREE_TOUR", "distribution ../Admin")
                 ec.user.setPreference("THREE_PATHS", "distribution,../Admin,procurement")
                 const chosen = [before, town.choices()]
                 // the village's own address opens the page of the two that a person was on last
@@ -435,7 +439,7 @@ feature(
             assert.deepEqual(here, ["village", "compact", "trade"])
             back == ""
             assert.deepEqual(chosen, [
-                {view: "map", hud: "full", still: false, walk: false, turns: false, door: "app", paths: []},
+                {view: "map", hud: "full", still: false, walk: false, turns: false, door: "app", sound: false, tour: "", paths: []},
                 {
                     view: "map",
                     hud: "minimal",
@@ -443,6 +447,9 @@ feature(
                     walk: false,
                     turns: true,
                     door: "room",
+                    sound: true,
+                    // a walk and the number of a stop, and nothing else
+                    tour: "",
                     paths: ["distribution", "procurement"]
                 }
             ])
@@ -461,7 +468,9 @@ feature(
                 "WALK",
                 "MAP_ROTATE",
                 "DOOR",
-                "PATHS"
+                "PATHS",
+                "SOUND",
+                "TOUR"
             ]
             as(STAFF, () => names.forEach(name => ec.user.setPreference(name.startsWith("SHELL") ? name : "THREE_" + name, null)))
         }

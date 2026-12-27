@@ -1,0 +1,30 @@
+{
+    "id": "by-keyboard",
+    "sequence": 4,
+    "title": "By the keyboard",
+    "about": "The whole town without a pointer",
+    "stops": [
+        {
+            "at": "gate",
+            "title": "Gate",
+            "say": "The Tab key goes from name to name, the nearest first, and Enter does what the prompt says. The directory has every place as text.",
+            "try": {"screen": "village/Directory"}
+        },
+        {
+            "at": "clockhouse",
+            "say": "Enter opens the app of the house you stand at. G goes in where there is a room, and out again."
+        },
+        {
+            "at": "counting",
+            "station": "home",
+            "say": "In a room Tab goes from station to station. Enter opens the card of one, with its sentences and its books, and Esc closes it.",
+            "try": {"screen": "Accounting/Home"}
+        },
+        {
+            "at": "square",
+            "title": "Square",
+            "say": "M opens the map, P the paths, and the question mark the list of all keys.",
+            "try": {"screen": "village/Map"}
+        }
+    ]
+}

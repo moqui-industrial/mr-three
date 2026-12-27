@@ -3,5 +3,7 @@
     <shell-providers>
         <world-source name="commons.door.tasks" service="ironstone.three.DoorSources.get#CommonsTasks" screen="Commons/Tasks/List" sequence="10"/>
         <world-source name="commons.street.day" service="ironstone.three.StreetSources.get#CommonsDay" screen="Commons/Calendar" sequence="40"/>
+        <world-source name="commons.hud.today" service="ironstone.three.TrackerSources.get#CommonsToday" screen="Commons/Home" sequence="310"/>
+        <world-source name="commons.hud.records" service="ironstone.three.TrackerSources.get#CommonsRecords" screen="Commons/Home" sequence="320"/>
     </shell-providers>
 </screen-extend>

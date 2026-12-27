@@ -1,0 +1,15 @@
+{
+    "id": "distribution",
+    "sequence": 13,
+    "title": "Distribution",
+    "path": "distribution",
+    "about": "From the news of a product to the customer who has it",
+    "stops": [
+        {"at": "printyard", "try": {"screen": "Marketing/Campaigns/Campaigns"}},
+        {"at": "markethall", "try": {"screen": "Commerce/Orders/Orders"}},
+        {"at": "bargain", "station": "orders", "try": {"screen": "Sales/Orders/Orders"}},
+        {"at": "barn", "station": "picking", "try": {"screen": "Warehouse/Picking/Picklists"}},
+        {"at": "counting", "station": "receivables", "try": {"screen": "Accounting/Receivables/Invoices"}},
+        {"at": "mending", "try": {"screen": "CustomerService/Cases/Cases"}}
+    ]
+}

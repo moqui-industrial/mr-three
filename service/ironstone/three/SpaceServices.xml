@@ -59,6 +59,9 @@ along with this software (see the LICENSE.md file). If not, see
                 before (of a trend, the value of the time before), unit (count, money, share, days, hours, minutes or change), currencyUomId,
                 of (what value is a part of), rows (maps of title, state, value, path and parameters), note, asOf, path (of the list, under the apps root),
                 parameters (the list's) and open, the name of that page where it is not a list of just what is counted.</description></parameter>
+            <parameter name="acts" type="List"><description>What the user can do at a station that names an act: maps of station, act, title (what
+                its button says), parameters, note (what it is done to) and confirm, a question to be answered first, or null. do#Act does
+                it.</description></parameter>
             <parameter name="refreshSeconds" type="Integer"><description>When to ask again; none for a part, which is read as someone goes
                 in.</description></parameter>
         </out-parameters>

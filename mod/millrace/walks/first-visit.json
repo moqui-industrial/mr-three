@@ -1,0 +1,22 @@
+{
+    "id": "first-visit",
+    "sequence": 1,
+    "title": "First visit",
+    "about": "From the gate to a counter where anyone is served",
+    "stops": [
+        {
+            "at": "gate",
+            "title": "Gate",
+            "say": "You come in here. Market Street leads north from the gate to the square, and every door on it has its name over it."
+        },
+        {
+            "at": "counting",
+            "say": "A number at a door is what waits there for you. This is the house of the money, and its front is open to everybody."
+        },
+        {
+            "at": "counting",
+            "station": "cashier",
+            "say": "A counter leads to the public site, where a customer finds their own invoices. What is behind the glass is not open here."
+        }
+    ]
+}

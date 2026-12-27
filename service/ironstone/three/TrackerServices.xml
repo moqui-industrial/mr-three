@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What lies over the town for the person in it (js/tracker.mjs, js/satchel.mjs), and as text in the directory. As with SpaceServices.xml these
+    are the world grant's own and read no app's data themselves: each source runs as the app that declares it. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="HudState" authz-action="view" transaction="ignore">
+        <description>The organization and the facility the user works in, the first three items of their Today, and the records in their
+            satchel. What is of an app that is not open to them is null, and so is one that failed; a record they may no longer see is
+            not there, and nothing says so.</description>
+        <in-parameters>
+            <parameter name="counts"><description>The shell's own counts as the page has them: when they changed, Today is read anew.</description></parameter>
+            <parameter name="todaySources" type="List"><description>The today-source providers of the user's apps, as the shell has
+                them; only the screen that asks can say them, and never a request.</description></parameter>
+            <parameter name="anew"><description>Y, for someone who comes back from a page: what was read more than ten seconds ago is read
+                again.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="scope" type="Map"><description>organization and facility, each a map of text and path (the page where another
+                is chosen, or null), or null for none to tell of.</description></parameter>
+            <parameter name="tracker" type="Map"><description>lines, counts and asOf, as TrackerSources define#Source has them; each line has house,
+                the one of its app.</description></parameter>
+            <parameter name="satchel" type="List"><description>Maps of entity, id, title, kind, icon, path, parameters and house; null for a user
+                who can keep none.</description></parameter>
+            <parameter name="refreshSeconds" type="Integer"/>
+        </out-parameters>
+        <actions><script><![CDATA[
+            if (!ec.resource.script('component://mr-three/script/Entry.js').mayEnter()) {
+                ec.message.addError(ec.l10n.localize('You may not enter the village')); return }
+            ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Tracker.js').state({counts, anew, todaySources}))
+        ]]></script></actions>
+    </service>
+    <service verb="store" noun="Pin" authz-action="view">
+        <description>Puts a record into the user's own satchel (the preference THREE_SATCHEL, which has the entity names and ids alone), or takes it
+            out. It holds five. One that no page of an app shows the user is refused.</description>
+        <in-parameters>
+            <parameter name="entity" required="true"><description>The record's full entity name.</description></parameter>
+            <parameter name="id" required="true"/>
+            <parameter name="isPinned" type="Boolean" default="true"/>
+        </in-parameters>
+        <out-parameters><parameter name="satchel" type="List"><description>As get#HudState has it.</description></parameter></out-parameters>
+        <actions><script><![CDATA[
+            if (!ec.resource.script('component://mr-three/script/Entry.js').mayEnter()) {
+                ec.message.addError(ec.l10n.localize('You may not enter the village')); return }
+            ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Tracker.js').pin({entity, id, isPinned}) || {})
+        ]]></script></actions>
+    </service>
+</services>

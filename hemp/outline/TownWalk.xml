@@ -19,6 +19,9 @@ along with this software (see the LICENSE.md file). If not, see
         by the names, the keys and the directory. A terminal and the page's own print show the directory
         (outline/TownDirectory). What waits and which houses are open is as on the map.</description>
     <link type="implements" artifact="screen:component://mr-three/screen/village/Town.xml"/>
+    <link type="code" file="service/ironstone/three/Tracker.js"/>
+    <link type="code" file="service/ironstone/three/TrackerSources.js"/>
+    <link type="code" file="script/Walks.js"/>
     <section id="sway0" title="Way in">
         <element id="eopen" kind="link" label="Walk">
             <shows>on the map</shows>
@@ -111,6 +114,47 @@ along with this software (see the LICENSE.md file). If not, see
                 the village</response>
             <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
             <link type="designs" ref="story/GoToWork#ahn1x" pin="cdab3392"/>
+        </element>
+        <element id="eacte" kind="button" label="What can be done at once">
+            <shows>at a station that an application offers something at, and on a slip of the job board: take it, clock in or out, start or
+                stop the timer; only what the user can do now. Clocking asks first</shows>
+            <response>it is done, one line says so, and what is counted there is read anew; Undo stands in the line for as long as it can be
+                taken back. Where it is refused the line says why. Nothing is done by walking into something</response>
+            <link type="designs" ref="story/GoToWork#amk3d" pin="1aae9e1a"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village.xml#act:post"/>
+        </element>
+        <element id="escop" kind="link" label="Where you work">
+            <shows>the organization, and for who works in a warehouse the facility, that everything here is counted in; or that none is chosen</shows>
+            <response>the page where another is chosen, for who has a choice; otherwise it only says it</response>
+            <link type="designs" ref="story/GoToWork#aw4dy" pin="a963404f"/>
+        </element>
+        <element id="etrak" kind="link" label="Your day">
+            <shows>three lines at most, what is late before what is due today, with how many there are of each; on a phone one line, and the
+                rest in a drawer</shows>
+            <response>a line opens its record, and the way to its house is shown from then on; More opens the shell's Today</response>
+            <link type="designs" ref="story/GoToWork#aw4dy" pin="a963404f"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#hud:get"/>
+        </element>
+        <element id="ewayp" kind="label" label="Your way">
+            <shows>where the user is led: its name, how far it is and which way, a line of dots on the ground to the door or, inside, to the
+                station, and the same on the small map; until they are there or say that they want it no more</shows>
+            <link type="designs" ref="story/GoToWork#aw4dy" pin="a963404f"/>
+        </element>
+        <element id="esatc" kind="link" label="Satchel">
+            <shows>up to five records the user put in, by the title each has today; one they may no longer see is not there</shows>
+            <interaction>a record is put in from its page over the town or from a slip, and opened by its number on the keyboard</interaction>
+            <response>the record's page opens</response>
+            <link type="designs" ref="story/GoToWork#as5tc" pin="3bb191ab"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#pin:post"/>
+        </element>
+        <element id="eguid" kind="button" label="Guided walks">
+            <shows>the walks there are, and where one was left; on a walk the stop: its number, what is done there, what waits there with
+                its list, and a page to try. A house that is not open to the user is told as that</shows>
+            <interaction>next and back, by a button and by a key; it is left at any time and taken up again at that stop. It begins here, on
+                the map or in the directory</interaction>
+            <response>the figure goes to the stop, whose words are read aloud, and its way lies in the streets with its numbers</response>
+            <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#walks:get"/>
         </element>
         <element id="ecard" kind="label" label="Card of a thing">
             <shows>of the brass swallow and of the ceiba at the Forum steps: the name, one line, and links</shows>

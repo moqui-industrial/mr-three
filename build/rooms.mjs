@@ -25,7 +25,7 @@
 //                 {title?, station: {id, title, on?}, counters: [{id, app, path?}]}: the counter for who comes from the street
 //   back        the title of the staff's room; "Staff room" without it
 //   stations    in the order the work goes, which is how they stand, clockwise from the left of the entrance. Each
-//                 {id, title, build, screens, create?, on?, wide?, readings?}: build one of desk, counter, table, bench, lectern, wallboard,
+//                 {id, title, build, screens, create?, acts?, on?, wide?, readings?}: build one of desk, counter, table, bench, lectern, wallboard,
 //                 cabinet, shelf, rack and hearth (pure/fittings-trades.mjs); on up to three small things of pure/props.mjs; wide its width
 //                 where that of its kind does not do; screens and create as in a layout: true has room for two forms, so three are named
 //     readings    [{reading, kind, look, id?, late?}], from left to right on it: late where it can say that some are overdue, for the
@@ -225,8 +225,8 @@ export function furnish(house, group) {
         const [shape, wide, depth] = BUILDS[one.build]
         const [along, out] = [w || one.wide || wide, d || depth],
             size = face === "south" ? [along, out] : [out, along]
-        const {id, title: name, build, screens = [], create, on} = one
-        return {...{id}, ...(one.kind ? {kind: one.kind} : {}), zone, title: name, shape, build, at, size, face, screens, ...(create ? {create} : {}), ...(on ? {on} : {})} // prettier-ignore
+        const {id, title: name, build, screens = [], create, acts, on} = one
+        return {...{id}, ...(one.kind ? {kind: one.kind} : {}), zone, title: name, shape, build, at, size, face, screens, ...(create ? {create} : {}), ...(acts ? {acts} : {}), ...(on ? {on} : {})} // prettier-ignore
     }
     const stations = [],
         given = new Map() // by station: what its file says

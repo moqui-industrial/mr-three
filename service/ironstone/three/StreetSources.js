@@ -252,13 +252,14 @@ function readingOf({key, label, screen, open, ...source}, found, asOf) {
 const SLIPS = 8
 /** By name, a list of unassigned work: its `title`, the `screen` of the list and that of one of its records, and `find`, which answers
  *  how many there are and the first of them, each its title as the app shows it, a note, and what the list and the record are opened with.
- *  `act` is the act that takes a slip and what it needs of the record. */
+ *  `act` is the act that takes a slip and what it needs of the record, and `entity` what the record is. */
 const jobs = {
     "customerservice.street.cases": {
         title: "Unassigned cases",
         screen: "CustomerService/Cases/Cases",
         record: "CustomerService/Cases/CaseDetail",
         act: "customerservice.act.takeCase",
+        entity: "mantle.request.Request",
         find() {
             const parameters = {view: "unassigned"},
                 asked = {appRoot: "CustomerService", ...parameters, pageSize: SLIPS},
@@ -280,6 +281,7 @@ const jobs = {
         screen: "Maintenance/WorkOrders/Find",
         record: "Maintenance/WorkOrders/WorkOrderDetail",
         act: "maintenance.act.takeOrder",
+        entity: "mantle.work.effort.WorkEffort",
         find() {
             const parameters = {savedFind: "unassigned"},
                 found = probe("ironstone.maintenance.WorkOrderServices.find#WorkOrderRows", {...parameters, pageSize: SLIPS})
@@ -296,7 +298,7 @@ const jobs = {
         }
     }
 }
-const listOf = ({title, screen, record, act}, {count, parameters, rows}, asOf) => ({
+const listOf = ({title, screen, record, act, entity}, {count, parameters, rows}, asOf) => ({
     readings: [],
     asOf,
     list: {title: L(title), count, path: screen, parameters},
@@ -307,6 +309,7 @@ const listOf = ({title, screen, record, act}, {count, parameters, rows}, asOf) =
         late,
         path: record,
         parameters: id,
+        record: {entity, id: Object.values(id)[0]},
         act: {act, parameters: id}
     }))
 })

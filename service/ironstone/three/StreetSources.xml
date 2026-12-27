@@ -28,8 +28,8 @@ along with this software (see the LICENSE.md file). If not, see
                 late, unit, note (whose it is), asOf, path (of the list, under the apps root), parameters (the list's) and open, the name
                 of that page where it is not a list of just what is counted.</description></parameter>
             <parameter name="list" type="Map"><description>Of a list of unassigned work: its title, count, path and parameters.</description></parameter>
-            <parameter name="slips" type="List"><description>The first records of that list: maps of id, title, note, late, path, parameters
-                and act, what takes it: the act's name and its parameters.</description></parameter>
+            <parameter name="slips" type="List"><description>The first records of that list: maps of id, title, note, late, path, parameters,
+                record (its entity and id) and act, what takes it: the act's name and its parameters.</description></parameter>
             <parameter name="day" type="Map"><description>Of the calendar: holiday, a map of title, path and parameters or null, and events, a
                 list of such maps.</description></parameter>
             <parameter name="asOf"/>

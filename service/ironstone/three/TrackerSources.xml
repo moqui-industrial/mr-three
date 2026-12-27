@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What lies over the town asks of the apps (the .hud. and .acts. sources of screen-extend/mr-boss/screen/*.xml), one service each, since
+    a source is a service that its app declares with the screen that guards it. What each finds is in TrackerSources.js. None is
+    ever a member of the world grant's artifact group: a grant of its own would stand in for the app's and drop the app's filters. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="define" noun="Source" type="interface">
+        <description>What such a source is asked and answers: the parameters that are its own, and of the answer what it has.</description>
+        <in-parameters>
+            <parameter name="counts"><description>For Today: the shell's own counts as the page has them. Another count is asked for
+                anew.</description></parameter>
+            <parameter name="todaySources" type="List"><description>For Today: the today-source providers of the user's apps, as the shell has
+                them; only the screen that asks can say them, and never a request.</description></parameter>
+            <parameter name="records" type="List"><description>For the satchel: maps of entity, the record's full entity name, and id.</description></parameter>
+            <parameter name="anew"><description>Y, for someone who comes back from a page: what was read more than ten seconds ago is read
+                again.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="readings" type="List"/>
+            <parameter name="scope" type="Map"><description>Of an app that works in one organization or facility: its name, or null where none is
+                chosen, and path, the page where another is chosen, where there is one to choose.</description></parameter>
+            <parameter name="lines" type="List"><description>Of Today: the first items, overdue first, maps of key, title, note, late, icon, path,
+                parameters and record (entity and id).</description></parameter>
+            <parameter name="counts" type="Map"><description>Of Today: overdue, today and more, how many items there are past the lines.</description></parameter>
+            <parameter name="records" type="List"><description>Those the user may see and open, in the order asked: maps of entity, id, title, kind,
+                icon, path and parameters.</description></parameter>
+            <parameter name="offers" type="List"><description>What the user can do now: maps of act, parameters, note (what it is done to) and
+                confirm, a question to be answered first.</description></parameter>
+            <parameter name="asOf"/>
+            <parameter name="refreshSeconds" type="Integer"/>
+        </out-parameters>
+    </service>
+    <service verb="get" noun="CommonsToday" allow-remote="false" authz-action="view">
+        <description>The first items of the user's Today, those overdue first, and how many there are.</description>
+        <implements service="ironstone.three.TrackerSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/TrackerSources.js').read('commons.hud.today', context))</script></actions>
+    </service>
+    <service verb="get" noun="CommonsRecords" allow-remote="false" authz-action="view">
+        <description>The records asked for that the user may see and open, each with its title.</description>
+        <implements service="ironstone.three.TrackerSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/TrackerSources.js').read('commons.hud.records', context))</script></actions>
+    </service>
+    <service verb="get" noun="WarehouseScope" allow-remote="false" authz-action="view">
+        <description>The facility the user works in.</description>
+        <implements service="ironstone.three.TrackerSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/TrackerSources.js').read('warehouse.hud.scope', context))</script></actions>
+    </service>
+    <service verb="get" noun="AccountingScope" allow-remote="false" authz-action="view">
+        <description>Where the user can choose the organization they work in.</description>
+        <implements service="ironstone.three.TrackerSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/TrackerSources.js').read('accounting.hud.scope', context))</script></actions>
+    </service>
+    <service verb="get" noun="PeopleClock" allow-remote="false" authz-action="view">
+        <description>What the user's own time clock offers.</description>
+        <implements service="ironstone.three.TrackerSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/TrackerSources.js').read('people.acts.clock', context))</script></actions>
+    </service>
+    <service verb="get" noun="ProjectsTimer" allow-remote="false" authz-action="view">
+        <description>What the user can do with their timer: stop the one that runs, or start it on one of their own items.</description>
+        <implements service="ironstone.three.TrackerSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/TrackerSources.js').read('projects.acts.timer', context))</script></actions>
+    </service>
+</services>

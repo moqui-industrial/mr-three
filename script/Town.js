@@ -49,7 +49,8 @@ function names() {
 /** What the user chose about the town in 3D: `view`, whether the village opens as the map or the town; `hud`, how much lies over the
  *  town; `still`, that nothing in it moves by itself; `walk`, that a long way is walked whole; `turns`, that the small map turns with
  *  the view; `door`, whether a door leads to the app or into the room, where there is one; `paths`, the paths of the business that are
- *  shown, as their ids. Settings, the map and the town's own page write them. */
+ *  shown, as their ids; `sound`, that what they do is heard; `tour`, the guided walk they are on or left, with its stop ("distribution 3"). Settings, the
+ *  map and the town's own page write them. */
 function choices() {
     const of = (name, all) => {
         const chosen = ec.user.getPreference("THREE_" + name)
@@ -62,6 +63,8 @@ function choices() {
         walk: of("WALK", ["N", "Y"]) === "Y",
         turns: of("MAP_ROTATE", ["N", "Y"]) === "Y",
         door: of("DOOR", ["app", "room"]),
+        sound: of("SOUND", ["N", "Y"]) === "Y",
+        tour: /^[\w-]{1,40} \d{1,2}$/.exec(ec.user.getPreference("THREE_TOUR") || "")?.[0] || "",
         paths: String(ec.user.getPreference("THREE_PATHS") || "")
             .split(",")
             .filter(id => (layout().paths || []).some(path => path.id === id))

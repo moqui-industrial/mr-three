@@ -1,0 +1,27 @@
+{
+    "id": "contributor",
+    "sequence": 3,
+    "title": "Contributor’s way",
+    "about": "From an issue to the code that settles it",
+    "stops": [
+        {"at": "gate", "title": "Gate", "say": "A contributor comes in by the same gate as everybody else."},
+        {"at": "proofyard", "say": "At the head of the square is the yard where things are proposed, tried and approved."},
+        {
+            "at": "proofyard",
+            "station": "issues",
+            "say": "Start with an issue: what is wrong or what is wanted, in the words of who found it."
+        },
+        {"at": "proofyard", "station": "proof", "say": "A proposed change is read here side by side with what it changes."},
+        {
+            "at": "proofyard",
+            "station": "checks",
+            "say": "A tag for each check that has to pass. One that never reported is told as that, and not as passed."
+        },
+        {
+            "at": "proofyard",
+            "station": "code",
+            "say": "Behind the staff door are the changes that wait for your review.",
+            "try": {"screen": "Projects/Code/MergeRequests"}
+        }
+    ]
+}

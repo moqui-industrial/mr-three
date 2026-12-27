@@ -35,7 +35,7 @@
         {"id": "work", "zone": "back", "title": "Work board", "shape": "board", "build": "workboard", "at": [0.85, 5.2], "size": [1.2, 3.2], "face": "east", "screens": ["WorkItems", "Requests"], "create": true},
         {"id": "trestle", "zone": "back", "title": "Trestle", "shape": "table", "build": "plans", "at": [3.5, 1.4], "size": [3.6, 1.7], "face": "south", "screens": ["Projects", "Resources"], "create": true},
         {"id": "reports", "zone": "back", "title": "Reports", "shape": "shelf", "build": "reports", "at": [13.4, 0.75], "size": [3, 1], "face": "south", "screens": ["Reports"]},
-        {"id": "time", "zone": "back", "title": "Time desk", "shape": "desk", "build": "timedesk", "at": [15.1, 4], "size": [1.4, 2.6], "face": "west", "screens": ["Time", "Billing"], "create": true},
+        {"id": "time", "zone": "back", "title": "Time desk", "shape": "desk", "build": "timedesk", "at": [15.1, 4], "size": [1.4, 2.6], "face": "west", "screens": ["Time", "Billing"], "create": true, "acts": ["projects.act.startTimer", "projects.act.stopTimer"]},
         {"id": "home", "kind": "home", "zone": "back", "title": "Home table", "shape": "table", "build": "worktable", "at": [9.4, 6.4], "size": [2.6, 1.3], "face": "south", "screens": ["Home"]},
         {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 6.9], "size": [1, 2.4], "face": "west", "screens": []},
         {"id": "settings", "kind": "settings", "zone": "back", "title": "Settings cupboard", "shape": "cabinet", "build": "cupboard", "at": [15.5, 9], "size": [0.8, 1.2], "face": "west", "screens": ["Settings"]}

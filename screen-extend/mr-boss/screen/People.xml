@@ -4,5 +4,6 @@
         <world-source name="people.door.decisions" service="ironstone.three.DoorSources.get#PeopleDecisions" screen="People/MyTeam" sequence="10"/>
         <world-source name="people.door.approvals" service="ironstone.three.DoorSources.get#PeopleApprovals" screen="People/Approvals/Notifications" sequence="20"/>
         <world-act name="people.act.punch" service="ironstone.three.ActServices.record#Punch" screen="People/Time/Clock" sequence="210"/>
+        <world-source name="people.acts.clock" service="ironstone.three.TrackerSources.get#PeopleClock" screen="People/Time/Clock" sequence="320"/>
     </shell-providers>
 </screen-extend>

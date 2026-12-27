@@ -4,6 +4,7 @@
 // Run: ./moq test mr-three --spec RoomLayouts
 const {sitePage} = ec.resource.script("component://mr-three/script/Room.js"),
     {layout, room} = ec.resource.script("component://mr-three/script/Town.js"),
+    {find} = ec.resource.script("component://mr-three/script/Acts.js"),
     {kinds} = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js")
 /** What the specs know of a room: test/rooms/<house>.js. */
 const known = house => ec.resource.script(`component://mr-three/test/rooms/${house}.js`)
@@ -28,7 +29,9 @@ function compared({id, app}) {
             drawn: decorations.map(({reading, kind}) => `${reading} ${kind}`).sort(),
             readings: Object.entries(read).map(([key, {kind}]) => `${key} ${kind}`).sort(), // prettier-ignore
             astray: decorations.filter(one => !elsewhere.includes(one.reading) && !isHeld(one)).map(({reading}) => reading),
+            // what is offered at a station is an act of this app that is taken there
             lost: [
+                ...stations.flatMap(({acts: names = []}) => names).filter(name => !find(name, app)),
                 ...stations.flatMap(({screens}) => screens).filter(path => !isThere(path)),
                 ...(counters || []).filter(counter => !sitePage(app, counter)).map(({id: counter}) => counter)
             ]

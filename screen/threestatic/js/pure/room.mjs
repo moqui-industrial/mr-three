@@ -26,7 +26,7 @@
 //               side as well
 //   stations    {id, kind?: "home" | "index" | "settings" | "counter", zone, title, shape, build, at, size, face, stand?: where one stands
 //               before it, screens: [the app's sections whose books it holds, or a page of one, "Receiving/Putaway"], create?: [names of
-//               quick-create entries, true for all that fit its screens], on?: [small things on it, of props.mjs]}. shape is one of SHAPES,
+//               quick-create entries, true for all that fit its screens], acts?: [what can be done at it, by the names of script/Acts.js], on?: [small things on it, of props.mjs]}. shape is one of SHAPES,
 //               build a function of fittings*.mjs
 //   furniture   {zone, shape, build, at, size, face}: what stands there and is no station
 //   dressing    {zone, piece, at: [x, y, z], turn?}: what lies in nobody's way; with a `wall` (north, east, south, west) it hangs there, `at` being
@@ -48,7 +48,7 @@
 // What a browser has of it is what script/RoomCut.js leaves for the person: of a closed zone its id, access and area, of what stands in it
 // `shapes: [{shape, at, size}]`, of a door into it where it is, and nothing else. A bay in a closed zone is not sent at all, its door neither; a bay
 // that is closed by itself is sent as such a zone. A layout cut that way is read, walked and drawn like any other. What the browser has no
-// use for is left out for everyone: kind, version, of, screens and create.
+// use for is left out for everyone: kind, version, of, screens, create and acts.
 import {CELL, TURN, reachFrom} from "./layout.mjs"
 export {roomPlan} from "./room-plan.mjs"
 
@@ -297,9 +297,10 @@ export function checkRoom(json) {
         if (!isSide(thing.face)) say(nameOf(thing), `face ${thing.face} is not a side`)
         if (!SHAPES[thing.shape]) say(nameOf(thing), `there is no shape ${thing.shape}`)
     }
-    for (const {id, stand, screens} of json.stations || []) {
+    for (const {id, stand, screens, acts} of json.stations || []) {
         if (stand && !isList(stand, 2)) say(id, "stand is not a point")
         if (!Array.isArray(screens)) say(id, "screens is not a list")
+        if (acts && !(Array.isArray(acts) && acts.every(name => /^\w+\.act\.\w+$/.test(name)))) say(id, "acts is not a list of acts, app.act.what") // prettier-ignore
     }
     for (const {id, kind, reading, at} of json.decorations || []) {
         if (!KINDS.includes(kind)) say(id, `there is no kind ${kind}`)
