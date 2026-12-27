@@ -12,8 +12,8 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // The styles of the rooms by their trade: what the floor, the walls, the partitions and the doors are of (room-shell.mjs), how the common furniture is
-// made there (fittings-trades.mjs), what hangs and stands about (build/rooms.mjs), and its floor on the small map, no slate, which
-// says there that a room is closed. A layout names one in `trade`; several
+// made there (fittings-trades.mjs), what hangs and stands about (build/rooms.mjs), and its floor on the small map: no slate, which
+// says there that a room is closed, and not the color of another trade. A layout names one in `trade`; several
 // houses may share one. A paint is [role, shade] of palette.mjs. Data alone.
 //   floor, front   [pattern, paint, second paint, pitch]: boards, flags, tiles, bricks or herringbone; front is what the public walks on
 //   wall           [pattern, paints]: panelled, masoned, timbered or tiled, with `low` (its lower part), `high`, `beam` and `rail`
@@ -78,7 +78,7 @@ export const TRADES = {
         carpet: {field: ["clothRed", 3.2], border: ["straw", 5.4], inner: ["clothRed", 4.4]},
         partition: ["oakDark", 5],
         door: ["riverGreen", 4],
-        plan: ["oak", 5.6],
+        plan: ["skinMid", 6.6],
         wood: ["oak", 5],
         dark: ["oakDark", 4.8],
         drawer: ["oak", 5.8],
@@ -158,7 +158,7 @@ export const TRADES = {
         carpet: {field: ["clothBlue", 3.4], border: ["ochre", 5], inner: ["clothBlue", 4.6]},
         partition: ["oakDark", 5],
         door: ["clothBlue", 4.4],
-        plan: ["straw", 4.8],
+        plan: ["oak", 3],
         wood: ["oak", 5],
         dark: ["oakDark", 5],
         drawer: ["straw", 5],

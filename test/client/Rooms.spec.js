@@ -254,17 +254,32 @@ feature(
                             if (!(books[0].wide > 0.4 && marks.wide > 1.2 && slips && top)) faults.push(`${trade} ${one}: no room on it`) // prettier-ignore
                         }
                         const json = {...furnish(houses[0], {trade, stations: []}), space: trade},
-                            room = readRoom(json)
-                        for (const mesh of [...SIDES.flatMap(side => [buildWall(room, side).wall, buildFoot(room, side)]), buildFloor(room)]) // prettier-ignore
+                            emblem = json.dressing.find(({piece}) => piece === "emblem")
+                        // the sign of the house is a point here, about which nothing of the wall stands out
+                        emblem.size = 0
+                        const room = readRoom(json),
+                            walls = SIDES.map(side => buildWall(room, side).wall)
+                        for (const mesh of [...walls, ...SIDES.map(side => buildFoot(room, side)), buildFloor(room)])
                             if (!(mesh.triangles > 10)) faults.push(`${trade}: a part of the room is not there`)
+                        const {positions} = walls[SIDES.indexOf(emblem.wall)]
+                        for (let at = 0; at < positions.length; at += 3) {
+                            const aside = Math.abs(positions[at] - emblem.at[0])
+                            if (aside > 0.001 && aside < 0.6 && positions[at + 2] > 0.13) {
+                                faults.push(`${trade}: a post stands through the sign of the house`)
+                                break
+                            }
+                        }
                     }
-                    // what is open is told from what is closed on the small map, by day and in the evening
+                    // on the small map a room is told from one that is closed and from that of another trade, by day and in the evening
                     for (const dark of [false, true]) {
                         const inks = rooms.inksOf(roles, {dark}),
                             partsOf = color => [1, 3, 5].map(at => parseInt(color.slice(at, at + 2), 16)),
-                            closed = partsOf(inks("roofSlate", 5))
-                        for (const [trade, {plan}] of Object.entries(TRADES))
-                            if (Math.hypot(...partsOf(inks(...plan)).map((part, at) => part - closed[at])) < 25) faults.push(`${trade}: its floor on the small map is as one that is closed`) // prettier-ignore
+                            floors = [["closed", ["roofSlate", 5]], ...Object.entries(TRADES).map(([trade, {plan}]) => [trade, plan])]
+                                .map(([trade, plan]) => [trade, partsOf(inks(...plan))]) // prettier-ignore
+                        floors.forEach(([trade, floor], at) => {
+                            for (const [other, one] of floors.slice(at + 1))
+                                if (Math.hypot(...floor.map((part, of) => part - one[of])) < (trade === "closed" ? 25 : dark ? 8 : 20)) faults.push(`${trade} and ${other}: one floor on the small map`) // prettier-ignore
+                        })
                     }
                     // a third slip lies at the left of the other two, on ground that no mark has
                     const slipsOf = create => {
