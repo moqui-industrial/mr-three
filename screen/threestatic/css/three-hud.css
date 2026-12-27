@@ -126,6 +126,12 @@
 .is-small.is-sheet .m-three-walk { display:none; }
 .is-small.is-led .m-three-stale, .is-small .m-three-side ~ .m-three-stale { left:8px; right:8px; bottom:auto; top:114px; max-width:none; }
 .is-small.m-three-hud > .m-town-notice { left:8px; right:8px; top:114px; width:auto; max-width:none; transform:none; }
+/* the question whether others may see them, which is longer than the line of what was done */
+.m-three-hud > .m-three-ask { display:block; width:min(27rem, calc(100% - 24px)); max-width:none; padding:10px 40px 10px 12px; }
+.m-three-ask h2 { margin:0; font-size:1rem; font-weight:700; line-height:1.35; letter-spacing:0; }
+.m-three-ask p { margin:2px 0 8px; font-size:.88rem; line-height:1.4; }
+.m-three-ask > div { display:flex; flex-wrap:wrap; gap:6px; }
+.m-three-ask > .q-btn { position:absolute; right:6px; top:6px; }
 /* a phone held across */
 @media (max-height:480px) {
     .is-small .m-three-side { right:auto; width:min(20rem, 46%); }

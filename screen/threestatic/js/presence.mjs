@@ -1,0 +1,245 @@
+// The others in the place the person is in: the street, or a room behind a door. It says on the page's own notification socket where the person
+// walks, and has those the server tells of (docs/tools/Comms.md of mr-moqui, Rooms). Who may be told of whom is the server's, by each
+// person's rights and choice; here nothing is even said where they chose not to be shown. Nothing of it is kept, in the browser either.
+import {Tracks} from "./pure/tracks.mjs"
+
+/** Milliseconds between two reports of a person who moves, and between two of one who stands. */
+const STEP = 200,
+    STILL = 20000
+/** So long a page may be hidden before its person is gone from the place. */
+const HIDDEN = 60000
+/** After these the page joins again by itself, so many milliseconds later. After any other it does not: another page of the person took the
+ *  place, or it is not there for them. */
+const AGAIN = {gone: 2000, full: 60000}
+/** What the person chose is told to all their pages by this topic (PresenceServices store#Presence). */
+const CHOSEN = "ThreeSeen"
+
+const messageOf = ({message}) => {
+    try {
+        return (typeof message === "string" ? JSON.parse(message) : message) || {}
+    } catch (err) {
+        return {}
+    }
+}
+const spotOf = ([id, x, z, turn, gait]) => ({id, x: x / 100, z: z / 100, turn: (turn * Math.PI) / 180, gait})
+
+/** Whether a choice (THREE_SHOWN) shows a person in a place; script/Seen.js has the same rule, which holds. */
+export const isShownIn = (choice, place) => choice === "all" || (choice === "town" && place === "street")
+
+/**
+ * client is the page's notification client, or null where there is none; spot() is where the person is, {at: [x, z] in metres, heading in radians,
+ * gait: 0 stands, 1 walks, 2 runs, 3 sits}; choice is theirs.
+ *
+ * `state` is "off" (they are in no place, or chose not to be shown), "asked", "in", "away" (the page is hidden or the connection is lost) or
+ * "refused". While it is "in": `place`; `shown`, false while the chat has them invisible; `people`, each {id, name or null, figure, status,
+ * userId?}; `marks`, the ids of those behind a glass, of whom nothing else is known; and `more`, how many are there besides. Where each is, is
+ * at(id, now).
+ *
+ * A listener is given {type: "joined" | "people" | "snap" | "say" | "left", ...the frame's own}, and {type: "chosen"}.
+ */
+export class Presence {
+    constructor({client, spot, choice = "", now = () => performance.now(), doc = document}) {
+        Object.assign(this, {client, spot, choice, now, doc, listeners: new Set(), number: 0, wanted: "", tracks: new Tracks()})
+        this.isInvisible = false
+        this.empty("off")
+        if (!client) return
+        const hear = message => this.hear(message),
+            seen = () => this.tick()
+        doc.addEventListener("visibilitychange", seen)
+        // a listener of all topics is told of none it did not ask for
+        this.offs = [
+            client.registerListener("ALL", hear),
+            client.registerListener(CHOSEN, () => {}),
+            // not where the server ended it: it is no other for a new connection
+            client.onState(state => (state !== "open" ? this.lose() : this.state !== "refused" && this.join())),
+            () => doc.removeEventListener("visibilitychange", seen)
+        ]
+        this.timer = setInterval(() => this.tick(), STEP)
+    }
+    on(listener) {
+        this.listeners.add(listener)
+        return () => this.listeners.delete(listener)
+    }
+    tell(event) {
+        for (const listener of this.listeners)
+            try {
+                listener(event, this)
+            } catch (err) {
+                console.error("Presence", err)
+            }
+    }
+    empty(state) {
+        Object.assign(this, {state, place: "", me: null, shown: false, full: [], veiled: [], more: 0, sent: null, rejoinAt: 0})
+        this.byId = new Map()
+        this.tracks.clear()
+    }
+    get people() {
+        return [...this.byId.values()]
+    }
+    get marks() {
+        return [...this.tracks.byId].filter(([, {kind}]) => kind === "veiled").map(([id]) => id)
+    }
+    at(id, now = this.now()) {
+        return this.tracks.at(id, now)
+    }
+    isMoving(now = this.now()) {
+        return this.tracks.isMoving(now)
+    }
+
+    // ---- being there ----
+
+    /** The person is in a place now, "street" or the id of a house; "" for none. */
+    enter(place) {
+        if (place === this.wanted) return
+        this.leave()
+        this.wanted = place
+        this.join()
+    }
+    /** They chose otherwise, here or on another page of theirs. */
+    choose(choice) {
+        if (choice === this.choice) return
+        this.choice = choice
+        // the server is asked anew, which answers by the choice
+        this.leave()
+        this.join()
+        this.tell({type: "chosen", shown: choice})
+    }
+    isWanted() {
+        return !!this.wanted && !this.closed && isShownIn(this.choice, this.wanted)
+    }
+    isThere() {
+        return this.state === "asked" || this.state === "in"
+    }
+    isOpen() {
+        return !!this.client && this.client.isOpen()
+    }
+    /** Nothing waits for a socket that is not open: it would be sent when it is no longer true. */
+    send(frame) {
+        if (!this.isOpen()) return false
+        // the server knows the family by its first member
+        this.client.send(frame)
+        return true
+    }
+    spotNow() {
+        const {at, heading, gait} = this.spot(),
+            turn = Math.round((heading * 180) / Math.PI) % 360
+        return {at: at.map(part => Math.round(part * 100) / 100), turn: turn < 0 ? turn + 360 : turn, gait}
+    }
+    join() {
+        if (!this.isWanted()) return
+        this.empty("away")
+        if (this.doc.hidden && this.isLongHidden()) return
+        const {gait, ...spot} = this.spotNow()
+        if (!this.send({room: "join", place: "three/" + this.wanted, ...spot, no: ++this.number})) return
+        this.state = "asked"
+        // that said where they are, as one who stands
+        this.sent = {text: JSON.stringify({...spot, gait: 0}), now: this.now()}
+    }
+    leave(state = "off") {
+        if (this.isThere()) this.send({room: "leave"})
+        this.over(state, "")
+    }
+    lose() {
+        if (this.isThere()) this.over("away", "lost")
+    }
+    over(state, why) {
+        const wasThere = this.state === "in",
+            {place} = this
+        this.empty(state)
+        if (wasThere || why) this.tell({type: "left", place, why})
+    }
+    isLongHidden() {
+        return !!this.hiddenAt && this.now() - this.hiddenAt > HIDDEN
+    }
+    tick() {
+        const now = this.now()
+        this.hiddenAt = this.doc.hidden ? this.hiddenAt || now : 0
+        if (this.state === "away" && !this.doc.hidden && this.isOpen() && (!this.rejoinAt || now >= this.rejoinAt)) this.join()
+        if (!this.isThere()) return
+        if (this.isLongHidden()) {
+            this.leave("away")
+            return
+        }
+        const spot = this.spotNow(),
+            text = JSON.stringify(spot),
+            {sent} = this
+        if (sent && now - sent.now < (text === sent.text ? STILL : STEP)) return
+        if (this.send({room: "at", ...spot})) this.sent = {text, now}
+    }
+    /** A word to those there, or to the one of an id: one of the eight every place knows (wave, nod, point ...). */
+    say(what, {to, at} = {}) {
+        return this.state === "in" && this.send({room: "say", what, ...(to ? {to} : {}), ...(at ? {at} : {})})
+    }
+
+    // ---- what is told ----
+
+    hear(message) {
+        if (this.closed || !message) return
+        const {room, topic} = message
+        if (topic === CHOSEN) this.choose(messageOf(message).shown || "")
+        else if (topic === "userStatus") this.hearStatus(messageOf(message))
+        else if (room === "joined") this.joined(message)
+        else if (room === "left") this.left(message)
+        else if (this.state === "in" && message.place === this.place) {
+            if (room === "people") this.roster(message)
+            else if (room === "snap") this.snap(message)
+            else if (room === "say") this.word(message)
+        }
+    }
+    /** The person's own chat status, set on any page of theirs: to be invisible holds at once, not with the server's next look. */
+    hearStatus({self, status}) {
+        if (!self || !status || (status === "invisible") === this.isInvisible) return
+        this.isInvisible = status === "invisible"
+        if (!this.isThere()) return
+        this.leave()
+        this.join()
+    }
+    joined(message) {
+        const {place, no, me, full, veiled, shown, people} = message
+        // an answer to a place that was left meanwhile, or to an earlier time in this one
+        if (!this.isThere() || no !== this.number || place !== "three/" + this.wanted) return
+        // of who chose to be shown here only one who is invisible is not
+        Object.assign(this, {state: "in", place, me, full: full || [], veiled: veiled || [], shown: !!shown, isInvisible: !shown})
+        this.byId = new Map((people || []).map(person => [person.id, person]))
+        if (!shown) {
+            this.tracks.clear()
+            this.more = 0
+        }
+        this.tell({...message, type: "joined"})
+    }
+    /** Who came or is another now, and who went. */
+    roster(message) {
+        for (const id of message.out || []) this.byId.delete(id)
+        for (const person of message.in || []) this.byId.set(person.id, person)
+        this.tell({...message, type: "people"})
+    }
+    snap(message) {
+        const now = this.now()
+        this.tracks.take("full", (message.at || []).map(spotOf), now)
+        this.tracks.take(
+            "veiled",
+            (message.veiled || []).map(([id, x, z, moving]) => spotOf([id, x, z, 0, moving ? 1 : 0])),
+            now
+        )
+        this.more = message.more || 0
+        this.tell({...message, type: "snap"})
+    }
+    word(message) {
+        this.tell({...message, type: "say", at: message.at && message.at.map(part => part / 100)})
+    }
+    left(message) {
+        const {place, why} = message
+        if (place !== "three/" + this.wanted || !this.isThere()) return
+        const after = AGAIN[why]
+        this.over(after ? "away" : "refused", why)
+        if (after) this.rejoinAt = this.now() + after
+    }
+    close() {
+        if (this.closed) return
+        this.leave()
+        this.closed = true
+        clearInterval(this.timer)
+        for (const off of this.offs || []) off()
+        this.listeners.clear()
+    }
+}

@@ -57,7 +57,8 @@ export class TownData extends Reader {
      *  are the houses where another number waits than before: {house, count}), "stale", "failed" or "refused". */
     constructor({shell, base = (shell.linkBasePath || "/qapps") + "/village/Map", changed = () => {}}) {
         super(shell)
-        Object.assign(this, {base, changed, town: null, baskets: []})
+        // `at` is when the town that is shown was asked for (performance.now), and 0 for one that was kept
+        Object.assign(this, {base, changed, town: null, baskets: [], at: 0})
     }
     get isThere() {
         return !!this.town
@@ -76,12 +77,14 @@ export class TownData extends Reader {
         const kept = this.kept(),
             isOther = town => JSON.stringify(this.town) !== JSON.stringify(town)
         this.failed = this.asleep = false
+        this.at = 0
         if (kept && isOther(kept.town)) this.show(kept.town, kept.baskets)
         try {
             const {json} = await asked
             if (this.stopped) return
             if (!json || !json.layout) throw new Error("no town")
             window.moqui.threeTown = {user: this.user, town: json, baskets: kept ? kept.baskets : null}
+            this.at = at
             const isChanged = answeredPaths(this.user, json.choices?.paths, at)
             if (isChanged || isOther(json)) this.show(json, kept && kept.baskets)
         } catch (err) {

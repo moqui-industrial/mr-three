@@ -51,6 +51,10 @@ export class Walker {
         this.ways = space.ways || (space.ways = waysOf(space.town, space.grid))
         this.stand(at, heading)
     }
+    /** How they go, as others are told: 0 stands, 1 walks, 2 runs. */
+    get gait() {
+        return this.speed < 0.1 ? 0 : this.speed > (WALK + RUN) / 2 ? 2 : 1
+    }
     get moving() {
         return !!(this.line || this.push || this.speed > 0.02 || this.facing !== undefined)
     }

@@ -1,0 +1,283 @@
+// The page's side of the people in a place (js/presence.mjs, pure/tracks.mjs) over a socket and a clock that are made up here: what it says of where the
+// person is and when it says nothing, what it does with each frame of the server's, where somebody is between two reports; and "Who is here"
+// (seen.mjs). That the village says so as its person goes through a door is VillageRooms', and who is told of whom the server's own tests'.
+const JS = "/files/component/mr-three/screen/threestatic/js/"
+let page
+spec({
+    server: false,
+    timeout: 30,
+    setupSpec() {
+        page = browser.newPage()
+        page.setContent("<!doctype html><html><body><div id='app'></div></body></html>")
+        page.addScript("/libs/vue/vue.global.prod.js")
+        page.evaluate(async js => {
+            window.moqui = {t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name])}
+            const [{Presence}, seen] = await Promise.all(["presence", "seen"].map(name => import(js + name + ".mjs")))
+            window.seen = seen
+            // someone at a page: `sent` is what it said since it was last asked, `pass` lets time go by as the page's timer does
+            window.someone = (choice, place = "street") => {
+                const listeners = {},
+                    states = [],
+                    it = {open: true, time: 1000, said: [], events: [], at: [1.234, -5], heading: -Math.PI / 2, gait: 0, doc: Object.assign(new EventTarget(), {hidden: false})} // prettier-ignore
+                it.client = {
+                    isOpen: () => it.open,
+                    send: frame => it.said.push(frame),
+                    registerListener: (topic, hear) => ((listeners[topic] = hear), () => delete listeners[topic]),
+                    onState: hear => (states.push(hear), () => states.splice(0))
+                }
+                it.presence = new Presence({client: it.client, choice, now: () => it.time, doc: it.doc, spot: () => ({at: it.at, heading: it.heading, gait: it.gait})}) // prettier-ignore
+                clearInterval(it.presence.timer)
+                it.presence.on(({type, why}) => it.events.push(why === undefined ? type : type + " " + why))
+                Object.assign(it, {
+                    tell: message => listeners.ALL(message),
+                    connect: open => ((it.open = open), states.forEach(hear => hear(open ? "open" : "closed"))),
+                    pass: (time, step = 200) => {
+                        for (const end = it.time + time; it.time < end; ) {
+                            it.time += step
+                            it.presence.tick()
+                        }
+                    },
+                    sent: () => it.said.splice(0),
+                    kinds: () => it.said.splice(0).map(({room, place, no}) => [room, place, no].filter(Boolean).join(" ")),
+                    joined: (more = {}) =>
+                        it.tell({room: "joined", place: "three/" + it.presence.wanted, no: it.presence.number, me: 9, full: ["street"], veiled: [], shown: true, people: [], ...more}) // prettier-ignore
+                })
+                it.presence.enter(place)
+                return it
+            }
+        }, JS)
+    },
+    cleanupSpec() {
+        page.close()
+    }
+})
+
+feature(
+    "a page says where its person is only where they chose to be seen, while it is looked at and connected, and joins again only after what passes",
+    {
+        when() {
+            return page.evaluate(() => {
+                const kindsOf = (choice, place) => someone(choice, place).kinds().length,
+                chosen = [["", "street"], ["none", "street"], ["town", "street"], ["town", "counting"], ["all", "counting"]].map(each => kindsOf(...each)) // prettier-ignore
+                // walking, standing, and the last step told
+                const ann = someone("all"),
+                    join = ann.sent()
+                ann.joined()
+                ann.pass(200)
+                const first = ann.sent()
+                ann.at = [2, 2]
+                ann.pass(100, 100)
+                ann.sent()
+                ann.at = [2, 3]
+                ann.gait = 1
+                ann.pass(100, 100)
+                const early = ann.sent().length
+                ann.pass(100, 100)
+                const walks = ann.sent()
+                ann.pass(19800)
+                const quiet = ann.sent().length
+                ann.pass(400)
+                const beat = ann.sent().length
+                // through a door, and into the same room made again
+                ann.presence.enter("counting")
+                ann.presence.enter("counting")
+                const door = ann.kinds()
+                ann.joined()
+                // the connection is lost and comes back: nothing waits for it meanwhile
+                ann.presence.byId.set(4, {id: 4})
+                ann.connect(false)
+                ann.pass(400)
+                ann.presence.enter("street")
+                ann.presence.enter("counting")
+                const lost = [ann.presence.state, ann.presence.people.length, ann.kinds()]
+                ann.connect(true)
+                const back = ann.kinds()
+                ann.joined()
+                // in a tab behind for a moment, for long, and looked at again
+                ann.doc.hidden = true
+                ann.pass(59000)
+                const behind = ann.kinds().filter(kind => kind !== "at")
+                ann.pass(4000)
+                const gone = ann.kinds().filter(kind => kind !== "at")
+                ann.connect(true)
+                const still = ann.kinds()
+                ann.doc.hidden = false
+                ann.doc.dispatchEvent(new Event("visibilitychange"))
+                const seen = ann.kinds()
+                // what the server ends: after a while again, or never by itself
+                const after = Object.fromEntries(
+                    ["gone", "full", "elsewhere", "refused", "off"].map(why => {
+                        const one = someone("all")
+                        one.joined()
+                        one.sent()
+                        one.tell({room: "left", place: "three/barn", why})
+                        const isStill = one.presence.state
+                        one.tell({room: "left", place: "three/street", why})
+                        one.pass(3000)
+                        const soon = one.kinds().length
+                        one.pass(120000)
+                        one.connect(true)
+                        return [why, [isStill, soon, one.kinds().length ? "again" : one.presence.state]]
+                    })
+                )
+                // another choice on another page of theirs, and invisible in the chat, which is not told of somebody else's
+                const bob = someone("all")
+                bob.joined()
+                bob.sent()
+                bob.tell({topic: "userStatus", message: JSON.stringify({userId: "X", status: "invisible"})})
+                const other = bob.kinds()
+                bob.tell({topic: "userStatus", message: JSON.stringify({self: true, status: "invisible"})})
+                const invisible = bob.kinds()
+                bob.joined({shown: false})
+                const words = seen_(bob)
+                bob.tell({topic: "userStatus", message: {self: true, status: "away"}})
+                const visible = bob.kinds()
+                bob.tell({topic: "ThreeSeen", message: {shown: "none", figure: {}}})
+                bob.pass(1000)
+                const none = [bob.kinds(), bob.presence.state, bob.presence.say("wave"), seen_(bob)]
+                ann.presence.close()
+                const closed = [ann.kinds(), ann.presence.offs.length]
+                ann.presence.enter("street")
+                closed.push(ann.kinds())
+                return {chosen, join, first, early, walks, quiet, beat, door, lost, back, behind, gone, still, seen, after, other, invisible, words, visible, none, closed, ownKeys: join.map(frame => Object.keys(frame)[0])} // prettier-ignore
+
+                function seen_({presence}) {
+                    return window.seen.whoIn("street", presence).notes.join()
+                }
+            })
+        },
+        then(is) {
+            assert.deepEqual(is.chosen, [0, 0, 1, 0, 1])
+            // metres to the centimetre and whole degrees, and no word of who they are; the family is the first member
+            assert.deepEqual(is.join, [{room: "join", place: "three/street", at: [1.23, -5], turn: 270, no: 1}])
+            assert.deepEqual(is.ownKeys, ["room"])
+            assert.deepEqual(is.first, [])
+            assert.deepEqual([is.early, is.walks], [0, [{room: "at", at: [2, 3], turn: 270, gait: 1}]])
+            assert.deepEqual([is.quiet, is.beat], [0, 1])
+            assert.deepEqual(is.door, ["leave", "join three/counting 2"])
+            assert.deepEqual([is.lost, is.back], [["away", 0, []], ["join three/counting 5"]])
+            assert.deepEqual([is.behind, is.gone, is.still, is.seen], [[], ["leave"], [], ["join three/counting 6"]])
+            assert.deepEqual(is.after, {
+                gone: ["in", 1, "again"],
+                full: ["in", 0, "again"],
+                elsewhere: ["in", 0, "refused"],
+                refused: ["in", 0, "refused"],
+                off: ["in", 0, "refused"]
+            })
+            assert.deepEqual([is.other, is.invisible, is.visible], [[], ["leave", "join three/street 2"], ["leave", "join three/street 3"]]) // prettier-ignore
+            is.words == "Your chat status is invisible, so nobody sees you and you see nobody."
+            assert.deepEqual(is.none, [["leave"], "off", false, "Nobody sees you here, so you see nobody."])
+            assert.deepEqual(is.closed, [["leave"], 4, []])
+        }
+    }
+)
+
+feature(
+    "whom the server tells of is there by name, goes with the next word, and walks between two reports; who is behind the glass is counted and no more",
+    {
+        when() {
+            return page.evaluate(async () => {
+                const ann = someone("all", "counting"),
+                {presence} = ann,
+                place = "three/counting",
+                snap = (at, veiled = [], more = 0) => ann.tell({room: "snap", place, at, veiled, more}),
+                at = id => { const spot = presence.at(id); return spot && [spot.x, spot.z, spot.turn, spot.gait].map(part => Math.round(part * 100) / 100) } // prettier-ignore
+                // an answer to an earlier join, and what is said of a place that was left
+                ann.joined({no: 0, people: [{id: 1, name: "Old"}]})
+                const old = [presence.state, presence.people.length]
+                ann.joined({
+                    full: ["front"],
+                    veiled: ["back"],
+                    people: [{id: 5, name: "Zoe Ray", figure: {}, status: "busy", userId: "Z"}]
+                })
+                ann.tell({room: "people", place: "three/street", in: [{id: 2, name: "Elsewhere"}], out: [5]})
+                ann.tell({room: "people", place, in: [{id: 6, name: null, status: "available"}, {id: 5, name: "Zoe Ray", status: "away"}], out: []}) // prettier-ignore
+                snap([[5, 100, 0, 350, 0], [6, 0, 0, 0, 0]], [[70, 500, 100, 1]], 3) // prettier-ignore
+                const who = seen.whoIn("counting", presence),
+                    marks = presence.marks,
+                    elsewhere = seen.whoIn("street", presence).notes
+                // Zoe stood for long, sets out, and walks a meter in 200 ms; the shorter way round
+                ann.time += 5000
+                snap([[5, 200, 0, 10, 1]], [[70, 500, 100, 0]])
+                const steps = [0, 150, 250, 450, 1500].map(later => {
+                    ann.time += later
+                    const spot = at(5)
+                    ann.time -= later
+                    return spot
+                })
+                const moving = [presence.isMoving(), presence.isMoving(ann.time + 5000)]
+                const left = [at(6), presence.people.length, presence.more]
+                // farther than anybody goes: they are set down there
+                ann.time += 200
+                snap([[5, 4000, 0, 10, 0]])
+                ann.time += 100
+                const leap = [at(5)[0]]
+                ann.time += 200
+                leap.push(at(5)[0])
+                const words = []
+                presence.on(({type, ...said}) => type === "say" && words.push(said))
+                ann.tell({room: "say", place, from: 5, what: "point", to: null, at: [150, 250]})
+                ann.sent()
+                presence.say("wave", {to: 5})
+                const said = ann.sent()
+                // the same words on a page of text, as they come and go, and what a name holds is text
+                window.moqui.three = {listeners: new Set(), village: null}
+                const app = Vue.createApp({components: {WhoIsHere: seen.WhoIsHere}, template: "<who-is-here place='counting'/>"}),
+                    read = async () => (
+                        await Vue.nextTick(), document.querySelector("#app").innerText.split("\n").filter(Boolean).slice(1)
+                    )
+                app.mount("#app")
+                const text = [await read()]
+                moqui.three.village = {presence}
+                moqui.three.listeners.forEach(listener => listener())
+                text.push(await read())
+                ann.tell({room: "people", place, in: [{id: 6, name: "<b>Lea</b>", status: "call"}], out: [5]})
+                snap([], [[70, 1, 1, 0], [71, 2, 2, 0]]) // prettier-ignore
+                text.push(await read())
+                presence.choose("town")
+                text.push(await read(), document.querySelector("#app a").getAttribute("href"))
+                app.unmount()
+                text.push(moqui.three.listeners.size)
+                return {old, who, marks, elsewhere, steps, moving, left, leap, words, said, text, events: ann.events}
+            })
+        },
+        then(is) {
+            assert.deepEqual(is.old, ["asked", 0])
+            assert.deepEqual(is.who, {
+                people: [
+                    {id: 6, name: "Someone", state: ""},
+                    {id: 5, name: "Zoe Ray", state: "Away"}
+                ],
+                notes: ["and 3 more", "Behind the glass there is one person."],
+                isChosen: true
+            })
+            assert.deepEqual([is.marks, is.elsewhere], [[70], ["You are not in the streets now, so nobody sees you there and you see nobody."]]) // prettier-ignore
+            // the quarter of a second they are drawn behind: standing, walking a half, there, and no step on the spot
+            assert.deepEqual(is.steps, [
+                [1, 0, 6.11, 0],
+                [1.5, 0, 6.28, 1],
+                [2, 0, 0.17, 1],
+                [2, 0, 0.17, 1],
+                [2, 0, 0.17, 0]
+            ])
+            assert.deepEqual(
+                [is.moving, is.left],
+                [
+                    [true, false],
+                    [null, 2, 0]
+                ]
+            )
+            assert.deepEqual(is.leap, [2, 40])
+            assert.deepEqual([is.words, is.said], [[{room: "say", place: "three/counting", from: 5, what: "point", to: null, at: [1.5, 2.5]}], [{room: "say", what: "wave", to: 5}]]) // prettier-ignore
+            assert.deepEqual(is.text, [
+                ["You are not in this house now, so nobody sees you there and you see nobody."],
+                ["Someone", "Zoe RayAway"],
+                ["<b>Lea</b>In a call", "Behind the glass there are 2 people."],
+                ["Nobody sees you here, so you see nobody. Choose who sees you"],
+                "/apps/village/Settings",
+                0
+            ])
+            assert.deepEqual(is.events, ["joined", "people", "snap", "snap", "snap", "say", "people", "snap", "left ", "chosen"])
+        }
+    }
+)

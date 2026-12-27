@@ -36,6 +36,7 @@ import {HudData} from "./tracker.mjs"
 import {Way} from "./way.mjs"
 import {Tour} from "./walks.mjs"
 import {Sounds} from "./sounds.mjs"
+import {Presence} from "./presence.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 /** A person stands at a door or a thing when it is this near, in metres. */
@@ -48,6 +49,8 @@ const BEHIND = 14,
     SLOW = 40
 /** Milliseconds a frame may take, in the middle of a second's drawing, for a level to be kept. */
 const MOST = {high: 22, medium: 34}
+/** The town's own streets, as the server names a place where others are; a room has the id of its house. */
+const STREET = "street"
 /** From so many on the browser may be asking for frames this seldom of itself. */
 const SELDOM = 400
 
@@ -181,6 +184,15 @@ class Village {
             names: view.names
         }
         this.walker.whole = !!choices.walk
+        // the others who are where the person is, and where the person is to them
+        this.presence = new Presence({
+            client: shell.notificationClient,
+            choice: choices.shown,
+            spot: () => ({at: this.walker.at, heading: this.walker.heading, gait: this.walker.gait})
+        })
+        this.presence.on(event => this.heardOthers(event))
+        // when they last chose who sees them, in this page or by word of another
+        this.shownSince = 0
         // where they are led, and the guided walk they are on
         this.way = new Way(this)
         this.tour = new Tour(this)
@@ -212,6 +224,7 @@ class Village {
         const {room} = this.three
         if (room) world.keep(space)
         if (!room || !(await this.enter(room, {...this.insideKept(room), isFirst: true}))) world.show(space)
+        this.presence.enter(this.inside ? this.inside.house : STREET)
         if (this.closed) throw new Error("The village was left")
         // where they run takes a moment to find, which nobody waits for before they can walk
         const soon = window.requestIdleCallback ? run => requestIdleCallback(run, {timeout: 1000}) : setTimeout
@@ -271,6 +284,7 @@ class Village {
             state.moving = walker.moving
             this.tell("state")
         }
+        if (this.presence.isMoving()) world.wake()
         if (this.onFrame) this.onFrame(now)
     }
     /** What the person is at, looked up when they have moved. */
@@ -357,6 +371,9 @@ class Village {
             this.state.names = this.view.names
             this.choices = {...this.view.choices}
             this.walker.whole = !!this.choices.walk
+            // an answer that was asked for before they chose says what they had chosen until then
+            if (data.at > this.shownSince) this.presence.choose(this.choices.shown || "")
+            else this.choices.shown = this.presence.choice
             this.quiet()
             // gates that opened or were shut: where one can walk is another ground
             if (setDoors(this.town, doorsOf(this.view))) {
@@ -378,6 +395,36 @@ class Village {
         if (stage) stage.setBaskets(this.baskets)
         if (!this.inside) this.world.wake()
         this.tell("baskets")
+    }
+
+    // ---- the others ----
+
+    heardOthers({type, shown}) {
+        if (this.closed) return
+        if (type === "chosen") {
+            this.choices.shown = shown
+            this.shownSince = performance.now()
+        }
+        this.world.wake()
+        // where they walk is drawn from what `presence` has at each frame
+        if (type !== "snap") this.tell("people")
+    }
+    /** Where others see the person from now on: "all", "town" or "none". Resolves to why it was not kept, or "". */
+    async setShown(shown) {
+        // to be seen nowhere holds at once and in this page to its end, whatever becomes of the answer
+        const {presence} = this
+        if (shown === "none") presence.choose(shown)
+        const before = this.shownSince
+        this.shownSince = Infinity
+        try {
+            await window.moqui.request((this.shell.basePath || "/apps") + "/village/Town/seen", {method: "POST", params: {shown}})
+            presence.choose(shown)
+            this.shownSince = performance.now()
+            return ""
+        } catch (err) {
+            if (shown !== "none") this.shownSince = before
+            return [].concat((err && err.json && err.json.errors) || t("That did not come through. Try again.")).join(" ")
+        }
     }
 
     // ---- the paths of the business ----
@@ -681,6 +728,7 @@ class Village {
     /** They went through a door. */
     cameElsewhere() {
         this.sounds.play("door")
+        this.presence.enter(this.inside ? this.inside.house : STREET)
         this.way.changedSpace()
         this.tell("space")
         this.tour.changedSpace()
@@ -916,6 +964,7 @@ class Village {
         this.tracker.stop()
         this.acts.stop()
         this.sounds.dispose()
+        this.presence.close()
         this.way.dispose()
         if (this.inside) this.inside.close()
         this.listeners.clear()

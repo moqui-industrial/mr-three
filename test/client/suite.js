@@ -10,6 +10,7 @@ suite([
     "VillageKits",
     "VillageLayout",
     "VillageMap",
+    "VillagePeople",
     "VillageRooms",
     "VillageStreet",
     "VillageWalk"

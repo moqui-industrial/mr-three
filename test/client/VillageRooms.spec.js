@@ -177,8 +177,12 @@ spec({
             new Function("module", part("script"))(module)
             // Assist as the shell has it: a drawer over the page, as the tray is
             const assist = (moqui.assist = {state: Vue.reactive({open: false}), beside: () => (assist.state.open ? "drawer" : null), drawerWidth: () => 420}) // prettier-ignore
+            // the page's socket: what was said on it, and `tell`, for what the server says
+            const heard = []
+            window.wire = {frames: [], isOpen: () => true, onState: () => () => {}, tell: message => heard.forEach(hear => hear(message)),
+                send: frame => wire.frames.push(frame), registerListener: (topic, hear) => (topic === "ALL" && heard.push(hear), () => {})} // prettier-ignore
             const app = Vue.createApp({
-                data: () => ({linkBasePath: "/qapps", currentLinkUrl: "/qapps/AppList", userId: "ANN", shellCounts: {a: 1}, loading: 0, keysHelpShow: false, listeners: [], trayOpen: false, trayDockedTabs: [{}], trayWidthShown: 400}), // prettier-ignore
+                data: () => ({notificationClient: Vue.markRaw(wire), linkBasePath: "/qapps", currentLinkUrl: "/qapps/AppList", userId: "ANN", shellCounts: {a: 1}, loading: 0, keysHelpShow: false, listeners: [], trayOpen: false, trayDockedTabs: [{}], trayWidthShown: 400}), // prettier-ignore
                 computed: {isTown() { return this.currentLinkUrl.split("?")[0] === "/qapps/village/Town" }}, // prettier-ignore
                 methods: {
                     setUrl(url) {
@@ -1146,6 +1150,79 @@ feature(
                 false
             ])
             assert.deepEqual([silent, cues], [0, []])
+        }
+    }
+)
+
+feature(
+    "nothing is said of where a person walks until they choose to be seen; then of the street, and of a room as they come into it",
+    {
+        when() {
+            return page.evaluate(async () => {
+                const said = () => wire.frames.splice(0).filter(({room}) => room !== "at").map(({room, place = ""}) => (room + " " + place).trim()), // prettier-ignore
+                    before = said()
+                if (village.inside) root.setUrl("/qapps/village/Town")
+                await until(() => !village.inside)
+                if (village.tour.walk) village.tour.leave()
+                village.acts.close()
+                await until(() => one(".m-three-ask"))
+                const question = [plain(".m-three-ask h2"), all(".m-three-ask button").map(button => button.innerText.trim() || button.getAttribute("aria-label")), document.activeElement.closest(".m-three-ask")] // prettier-ignore
+                const choose = label =>
+                    all(".m-three-ask button")
+                        .find(button => button.innerText.trim() === label)
+                        .click()
+                // refused, it is told, and the question stays
+                answers.seen = {errors: ["Not now"]}
+                choose("In the streets only")
+                await until(() => /Not now/.test(plain(".m-town-notice")))
+                const refused = said()
+                village.acts.close()
+                await until(() => one(".m-three-ask"))
+                answers.seen = {shown: "all"}
+                answers.town = town("open", {shown: "all", still: true})
+                choose("In the streets and in the houses")
+                await until(() => !one(".m-three-ask"))
+                const street = [said(), sent.at(-1)]
+                root.setUrl("/qapps/village/Town?room=counting")
+                await until(() => village.inside)
+                await calm()
+                const room = said()
+                wire.tell({room: "joined", place: "three/counting", no: village.presence.number, me: 1, full: ["front", "back"], veiled: [], shown: true, people: [{id: 7, name: "Ann Lee", status: "call"}]}) // prettier-ignore
+                await Vue.nextTick()
+                const page = root.$refs.page
+                const others = page.others.said
+                root.setUrl("/qapps/village/Town")
+                await until(() => !village.inside)
+                const out = said()
+                // seen nowhere: at once, whatever the server answers
+                answers.town = town("open", {still: true})
+                answers.seen = 500
+                const kept = page.setShown("none")
+                const none = said()
+                await kept
+                village.acts.close()
+                root.setUrl("/qapps/village/Town?room=counting")
+                await until(() => village.inside && one("[data-place=payables]"))
+                await calm()
+                return {before, question, refused, street, room, others, out, none, after: said()}
+            })
+        },
+        then(seen) {
+            assert.deepEqual(seen, {
+                before: [],
+                question: [
+                    "May others in the town see you?",
+                    ["In the streets and in the houses", "In the streets only", "Nowhere", "Ask me later"],
+                    null
+                ],
+                refused: [],
+                street: [["join three/street"], ["/apps/village/Town/seen", {shown: "all"}]],
+                room: ["leave", "join three/counting"],
+                others: "1 person",
+                out: ["leave", "join three/street"],
+                none: ["leave"],
+                after: []
+            })
         }
     }
 )
