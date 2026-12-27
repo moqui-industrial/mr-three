@@ -161,7 +161,7 @@ spec({
             moqui.request = async (url, {method, params} = {}) => {
                 if (method) sent.push([url, params])
                 const [name, query] = url.replace("/qapps/village/", "").split("?"),
-                    {house = "", part = "", anew} = Object.fromEntries(new URLSearchParams(query)),
+                    {house = "", part = "", anew} = {...params, ...Object.fromEntries(new URLSearchParams(query))},
                     key = [name.split("/").pop(), house, part].filter(Boolean).join(" "),
                     given = answers[key]
                 asked.push(anew ? key + " anew" : key)
@@ -688,7 +688,7 @@ feature(
                 over: ["Accounting/Lists/billsHeld?organizationPartyId=ORG", true, true, "payables", 0],
                 way: [-42, -42, 104],
                 titles: ["Bills", "Counting house · Accounting"],
-                back: ["village/Town?room=counting", "No bill is on hold.", false, "hud,room counting,state counting anew"],
+                back: ["village/Town?room=counting", "No bill is on hold.", false, "hud anew,room counting,state counting anew"],
                 due: 6,
                 pushed: true,
                 walked: true,
@@ -703,7 +703,7 @@ feature(
                 failed: [FAILED + " Try again", FAILED, false],
                 // a check that is clear is not named
                 read: ["6 of 10 checks passed. Bank lines: blocks the close", "state counting,state counting,state counting close,state counting close", true, false], // prettier-ignore
-                old: ["6 of 10 checks passed. As of TIME Bank lines: blocks the close", "hud,room counting,state counting anew,state counting close anew"], // prettier-ignore
+                old: ["6 of 10 checks passed. As of TIME Bank lines: blocks the close", "hud anew,room counting,state counting anew,state counting close anew"], // prettier-ignore
                 other: [FAILED + " Try again", false],
                 closed: ["not open to you", 0],
                 kept: [["No bill is on hold. As of TIME", "What is due could not be read."], true]
@@ -784,9 +784,9 @@ feature(
                 walker.stand(half, 0)
                 way.moved()
                 seen.way.push(shown() > 0)
-                village.goTo("barn", {instant: true})
-                await calm()
-                await until(() => /· here/.test(plain(".m-three-way")))
+                walker.stand(step, 0)
+                way.moved()
+                await Vue.nextTick()
                 seen.there = [plain(".m-three-way"), drawn()]
                 // a line opens its item and is tracked, and a record of the satchel is a key away
                 all(".m-three-item")[1].click()
@@ -800,7 +800,7 @@ feature(
                 way.track(null)
 
                 // the slip: taken by its button, told, read anew, and given back by a key
-                answers.act = {
+                answers["act bargain"] = {
                     done: true,
                     text: "It is yours",
                     undo: {act: "sales.act.back", parameters: {id: "8"}},
@@ -811,9 +811,10 @@ feature(
                 sent.length = asked.length = 0
                 one(".m-three-told .m-town-do").click()
                 await until(() => one(".m-town-notice"))
-                await until(() => ["baskets", "street", "hud"].every(name => asked.includes(name)))
+                // at once, before what is told is on the page
+                seen.anew = ["baskets", "street", "hud anew"].every(name => asked.includes(name))
                 seen.taken = [plain(".m-town-notice"), ...sent.splice(0)]
-                answers.act = {errors: "Someone else has it"}
+                answers["act bargain"] = {errors: "Someone else has it"}
                 press("z", document.body)
                 await until(() => /Someone/.test(plain(".m-town-notice")))
                 seen.refused = [plain(".m-town-notice"), one(".m-town-notice").getAttribute("role"), sent.splice(0)[0][1].act]
@@ -884,7 +885,7 @@ feature(
             }, JSON.stringify(own()))
         },
         then(seen) {
-            const {side, way, there, opened, taken, refused, asked, walk, shut, left, silent, cues} = seen
+            const {side, way, there, opened, anew, taken, refused, asked, walk, shut, left, silent, cues} = seen
             assert.deepEqual(side, [
                 "Ziret & Co. North barn Your day 1 overdue, 2 due today More Count aisle 3 Overdue since Fri Bill 1001 Satchel 1 A case Request",
                 ["Warehouse/Home", "Warehouse/Counts?countId=1", "Accounting/Payables/Bill", "Sales/Case?id=7"]
@@ -897,6 +898,7 @@ feature(
                 "It is yours Undo",
                 ["/apps/village/act", {act: "sales.act.take", house: "bargain", parameters: '{"id":"8"}'}]
             ])
+            anew == true
             assert.deepEqual(refused, ["Someone else has it", "alert", "sales.act.back"])
             assert.deepEqual(asked, [false, 0])
             assert.deepEqual(walk.filter((_, at) => at !== 1), [

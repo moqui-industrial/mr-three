@@ -137,16 +137,10 @@ function offers(room, app, parameters) {
             station => station.acts?.length
         )
     if (!stations.length) return []
-    const theirs = new Set(
-            Array.from(
-                call("org.moqui.ui.ShellServices.get#Providers", {hook: "world-act"}).providerList || [],
-                one => one.sourceId
-            )
-        ),
-        found = open()
-            .filter(({sourceId, app: of}) => of === app && /^\w+\.acts\./.test(sourceId))
-            .flatMap(({sourceId}) => Array.from(ask(sourceId, parameters)?.offers || []))
-            .filter(({act}) => theirs.has(act))
+    // a source offers only what the person may do in its app (TrackerSources.js)
+    const found = open()
+        .filter(({sourceId, app: of}) => of === app && /^\w+\.acts\./.test(sourceId))
+        .flatMap(({sourceId}) => Array.from(ask(sourceId, parameters)?.offers || []))
     return stations.flatMap(({id: station, acts: names}) =>
         found
             .filter(({act}) => names.includes(act))

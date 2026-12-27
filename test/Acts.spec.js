@@ -112,16 +112,25 @@ feature("who may only view an app is refused each of its acts, in words, and not
             [DEVELOPER, "projects.act.discardTimer", {timeEntryId: "1"}]
         ]
         const before = {punches: punches(WORKER), timers: timersOf(DEVELOPER).length}
-        const answers = onlyViewing([AGENT, TECHNICIAN, WORKER, DEVELOPER], () => tries.map(each => act(...each)))
+        const [answers, offered] = onlyViewing([AGENT, TECHNICIAN, WORKER, DEVELOPER], () => [
+            tries.map(each => act(...each)),
+            // nor is it offered: a clock of theirs is there, and says nothing of what it does next
+            (login(WORKER),
+            inside(
+                "component://mr-boss/screen/People.xml",
+                () => call("ironstone.three.TrackerSources.get#PeopleClock", {}).offers
+            ))
+        ])
         return {
             tried: tries.map(([, name]) => name),
             answers,
+            offered: Array.from(offered),
             before,
             after: {punches: punches(WORKER), timers: timersOf(DEVELOPER).length},
             taken: assigneeOf(FREE_CASE)
         }
     },
-    then({tried, answers, before, after, taken}) {
+    then({tried, answers, offered, before, after, taken}) {
         // every act there is
         tried == Object.keys(ec.resource.script("component://mr-three/script/Acts.js").acts)
         answers.map(({error}) => error) ==
@@ -129,6 +138,7 @@ feature("who may only view an app is refused each of its acts, in words, and not
                 title => `You may look at ${title} and change nothing there`
             )
         answers.every(({kind}) => kind == "unauthorized")
+        offered == []
         after == before
         taken == []
     }

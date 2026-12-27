@@ -92,8 +92,11 @@ const organization = (p, {userOrgList}) => ({
     path: Array.from(userOrgList || []).length > 1 ? "Accounting/Home" : null
 })
 
+/** Whether the person may do an act of ActServices.xml in the app that asks here, and not only look at it: as the act itself is asked (world-act). */
+const mayDo = service => ec.artifactExecution.isPermitted("ironstone.three.ActServices." + service, "AT_SERVICE", "AUTHZA_ALL")
 /** What each of the person's own clocks says it does next. */
-const clock = () =>
+const clock = () => (mayDo("record#Punch") ? clocks() : [])
+const clocks = () =>
     Array.from(call("mantle.humanres.AttendanceServices.get#MyClock").employments || [])
         .filter(({clockingEnabled}) => clockingEnabled)
         .map(({partyRelationshipId, directionEnumId, organizationName, stateText}, _, all) => ({
@@ -108,6 +111,7 @@ const clock = () =>
 /** On how many of their own items one can start the timer from here; the others have their own page. */
 const ITEMS = 3
 function timer() {
+    if (!mayDo("start#Timer")) return []
     call("mantle.work.ProjectServices.setup#ClientProjectInfo")
     const running = probe("mantle.work.TimesheetServices.get#Timer").timer
     if (running)
