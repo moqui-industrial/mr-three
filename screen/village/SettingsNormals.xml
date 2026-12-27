@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What is usual of the piles of the town, for an administrator of the village (THREE_WORLD_ADMIN): without it a pile stands for 1 to 4, 5 to 19
+    and 20 or more of anything. -->
+<!-- hemp: mr-three:outline/VillageSigns -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        require-authentication="true" default-menu-title="Usual amounts" default-menu-index="11" menu-image="sym_o_stacked_bar_chart" menu-image-type="icon"
+        default-menu-include="ec.user.hasPermission('THREE_WORLD_ADMIN')"
+        description="From which number on a pile in the town is small, usual or high">
+    <parameter name="worldSourceNormalId"/>
+    <!-- hemp: mr-three:outline/VillageSigns#enorm -->
+    <transition name="storeNormal" method="post">
+        <service-call name="ironstone.three.StreetServices.store#Normal" in-map="context"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/>
+        <error-response url="."><parameter name="worldSourceNormalId"/></error-response>
+    </transition>
+    <!-- hemp: mr-three:outline/VillageSigns#enorm -->
+    <transition name="deleteNormal" method="post">
+        <service-call name="ironstone.three.StreetServices.delete#Normal" in-map="{worldSourceNormalId:worldSourceNormalId}"/>
+        <default-response url="."/>
+    </transition>
+    <always-actions><script>ec.resource.script('component://mr-three/service/ironstone/three/StreetAdmin.js').check('what is usual in the town')</script></always-actions>
+    <actions>
+        <service-call name="ironstone.three.StreetServices.get#Normals" out-map="found"/>
+        <script><![CDATA[
+            normalList = found.normals
+            pileOptions = found.piles
+            facilityOptions = found.facilities
+            organizationOptions = found.organizations
+            normal = normalList.find(row => row.worldSourceNormalId === worldSourceNormalId) || {}
+        ]]></script>
+    </actions>
+    <widgets>
+        <container-row><row-col lg="8" md="10">
+            <container-box><box-header title="Usual amounts"/><box-body>
+                <label type="p" style="text-caption m-muted" text="A pile in the town is small, usual or high. Where nothing is said here it is small up to 4 and high from 20 on."/>
+                <!-- hemp: mr-three:outline/VillageSigns#enorm -->
+                <form-list name="NormalList" list="normalList" skip-form="true" paginate="false">
+                    <field name="readingText"><default-field title="Pile"><link url="." text="${readingText}" link-type="anchor"><parameter name="worldSourceNormalId"/></link></default-field></field>
+                    <field name="scopeText"><default-field title="Where"><display/></default-field></field>
+                    <field name="lowValue"><default-field title="Usual from"><display/></default-field></field>
+                    <field name="highValue"><default-field title="Usual to"><display/></default-field></field>
+                    <field name="deleteButton"><default-field title="Remove"><link url="deleteNormal" text="Remove" icon="sym_o_delete" confirmation="Go by the number alone again?"><parameter name="worldSourceNormalId"/></link></default-field></field>
+                    <columns type="mobile">
+                        <column><field-ref name="readingText"/><field-ref name="scopeText"/></column>
+                        <column><field-ref name="lowValue"/><field-ref name="highValue"/><field-ref name="deleteButton"/></column>
+                    </columns>
+                </form-list>
+            </box-body></container-box>
+            <container-box><box-header title="${normal.worldSourceNormalId ? ec.l10n.localize('Change what is usual') : ec.l10n.localize('Say what is usual')}"/><box-body>
+                <form-single name="Normal" transition="storeNormal" map="normal">
+                    <field name="worldSourceNormalId"><default-field><hidden/></default-field></field>
+                    <field name="readingId"><default-field title="Pile"><drop-down allow-empty="false"><list-options list="pileOptions" key="${readingId}" text="${text}"/></drop-down></default-field></field>
+                    <field name="facilityId"><default-field title="Facility" tooltip="For a pile of Warehouse; everywhere when empty"><drop-down allow-empty="true"><list-options list="facilityOptions" key="${facilityId}" text="${text}"/></drop-down></default-field></field>
+                    <field name="organizationPartyId"><default-field title="Organization" tooltip="For a pile of Accounting; everywhere when empty"><drop-down allow-empty="true"><list-options list="organizationOptions" key="${organizationPartyId}" text="${text}"/></drop-down></default-field></field>
+                    <field name="lowValue"><default-field title="Usual from"><text-line size="8" input-type="number"/></default-field></field>
+                    <field name="highValue"><default-field title="Usual to"><text-line size="8" input-type="number"/></default-field></field>
+                    <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
+                    <field name="otherButton"><conditional-field condition="normal.worldSourceNormalId" title="Another"><link url="." text="Another pile"/></conditional-field></field>
+                </form-single>
+            </box-body></container-box>
+        </row-col></container-row>
+    </widgets>
+</screen>

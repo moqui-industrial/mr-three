@@ -119,6 +119,12 @@ along with this software (see the LICENSE.md file). If not, see
                 </form-single>
                 <label type="p" text="Without it the list of apps opens first, or the app chosen in your preferences." style="text-caption m-muted q-mb-none"/>
             </box-body></container-box>
+            <section name="ForEverybody" condition="ec.user.hasPermission('THREE_WORLD_ADMIN')"><widgets>
+                <container-box><box-header title="For everybody"/><box-body>
+                    <link url="../SettingsSigns" text="Signs in the town" icon="sym_o_signpost"/>
+                    <link url="../SettingsNormals" text="Usual amounts" icon="sym_o_stacked_bar_chart"/>
+                </box-body></container-box>
+            </widgets></section>
         </row-col></container-row>
     </widgets>
 </screen>
