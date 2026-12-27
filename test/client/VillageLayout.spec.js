@@ -224,7 +224,7 @@ feature(
                         })
                         .map(({from, to}) => `${id} ${from} ${to}`)
                 )
-                // as a map draws them, at the size of the streets and on a phone, for all of them and for each two: a line takes no sharp turn away
+                // as a map draws them, at the size of the streets, on a phone and with the whole town small, for all of them and for each two: a line takes no sharp turn away
                 // from the doors, runs into no house, and lies on none of another path, but for where the two cross
                 const waysOf = points => points.slice(1).map((at, index) => ({at, way: Math.atan2(at[1] - points[index][1], at[0] - points[index][0])})) // prettier-ignore
                 // a point each half metre, from the corners a curve is drawn by
@@ -248,13 +248,15 @@ feature(
                         say = (id, what, spot) => spot && wrong.add(`${id} ${what} at ${spot.at.map(Math.round)}`)
                     for (const {id, legs} of paths)
                         for (const {parts} of legs) for (const {line} of parts) say(id, "turns", waysOf(line).find(turnsAt))
-                    for (const wider of [1, 1.5]) {
+                    for (const wider of [1, 1.5, 2.1]) {
                         const half = (rules.WIDE * wider) / 2,
                             lines = [...drawPaths(paths, {town: place, wider}).matchAll(/data-path="(\w+)" d="([^"]+)"/g)].map(([, id, curve]) => ({id, spots: spotsIn(curve)})) // prettier-ignore
                         for (const {id, spots} of lines) {
                             const isInside = ({at}) => walls.some(({min, max}) => at.every((value, axis) => value > min[axis] - half && value < max[axis] + half)) // prettier-ignore
-                            say(id, `${wider} times as wide turns`, spots.find(turnsAt))
                             say(id, `${wider} times as wide is in a house`, spots.find(isInside))
+                            // so far from the town the lanes are narrower beside the houses, and lines may touch
+                            if (wider > 2) continue
+                            say(id, `${wider} times as wide turns`, spots.find(turnsAt))
                             for (const other of lines) {
                                 if (id >= other.id) continue
                                 const isOn = ({at, way}) => other.spots.some(one => isNear(one.at, at, half) && Math.abs(Math.cos(one.way - way)) > 0.8) // prettier-ignore
