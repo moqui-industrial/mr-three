@@ -78,7 +78,8 @@ feature(
                     walls: [{id: "wall", line: [[-12, -20], [-12, 20]], arches: [{id: "arch", at: [-12, 0], width: 4}], houses: ["c"]}], // prettier-ignore
                     objects: [
                         {id: "well", at: [-4, -8], size: [1, 1]},
-                        {id: "cart", kind: "handcart", mark: "bale", at: [3, -6.5], size: [1.2, 2.2]}
+                        {id: "cart", kind: "handcart", mark: "bale", at: [3, -6.5], size: [1.2, 2.2]},
+                        {id: "sign", kind: "sign", at: [3.4, 3.4], size: [0.5, 0.5]}
                     ],
                     anchors: [{id: "gate", at: [0, 14]}],
                     paths: [
@@ -144,6 +145,8 @@ feature(
                     ["cart", "stands in a house", t => (t.objects[1].at = [6, -6])],
                     ["cart", "to the door of a", t => (t.objects[1].at = [8, -2.2])],
                     ["cart", "stands in long", t => (t.objects[1].at = [3, -2])],
+                    // its foot is beside the street, and its board over it
+                    ["sign", "stands in long", t => (t.objects[2].at = [3.4, 2.8])],
                     ["cart", "no stop has anything", t => delete t.paths[0].stops[0].waits],
                     ["bunting", "no fountain or lantern well", t => (t.bunting = [["well", "well"]])],
                     ["anchors", "no gate", t => (t.anchors[0].id = "door")],

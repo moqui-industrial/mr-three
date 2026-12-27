@@ -89,7 +89,7 @@
         {"id": "sign-square-east", "kind": "sign", "title": "Square, east side", "at": [13.4, -6.6], "size": [0.5, 0.5], "turn": -0.5},
         {"id": "sign-square-west", "kind": "sign", "title": "Square, west side", "at": [-11.2, -4.4], "size": [0.5, 0.5], "turn": 0.5},
         {"id": "sign-market", "kind": "sign", "title": "Market Street", "at": [-3.9, 23.6], "size": [0.5, 0.5], "turn": 0.3},
-        {"id": "sign-landing", "kind": "sign", "title": "The Landing", "at": [43.2, 3.4], "size": [0.5, 0.5]},
+        {"id": "sign-landing", "kind": "sign", "title": "The Landing", "at": [43.2, 4.8], "size": [0.5, 0.5]},
         {"id": "ridge-banner", "kind": "banner", "at": [3, -55], "size": [3, 3], "y": 6.2},
         {"id": "ridge-hourglass", "kind": "hourglass", "at": [7, -55], "size": [3, 3], "y": 6.2},
         {"id": "ridge-beacon", "kind": "beacon", "at": [11, -55], "size": [3, 3], "y": 6.2},

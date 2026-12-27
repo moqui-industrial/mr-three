@@ -102,7 +102,8 @@ installed.
 | The **notice board** on the square | The day, the terrace and the signs in words, each sign with where its number is from and of what time |
 
 Click one of them, or walk to it and press Enter: its card has the sentence and the list with just what was counted. What stands on the ridge is
-read from where you are. The barn's hoist carries what the cart at the landing has. The carts stand there whether their path is shown or
+read from where you are. Where something could not be read a folded trestle stands on the cart, or beside the job board, the hourglass or the
+beacon, and the card says so. The barn's hoist carries what the cart at the landing has. The carts stand there whether their path is shown or
 not, and of an app that is not open to you the cart is always empty.
 
 The same is text beside the map, under *Street*, and in the directory: what is on a cart at the stop of its path, and the rest below the
@@ -244,7 +245,8 @@ A stop of a path in `mod/millrace/world/exterior.json` names what waits there, a
 - The browser is not sent the names of the sources.
 
 A list of the job board is an entry of `jobs` there; `act` names what takes a slip. A place for a sign is an object of the kind `sign` with a
-`title`, which the page of the signs offers. `bunting` of the plan has the lines it hangs along, from a fountain or a lantern to another.
+`title`, which the page of the signs offers; `VillageLayout` refuses one whose board is over a street, as it does the job board and the notice
+board. `bunting` of the plan has the lines it hangs along, from a fountain or a lantern to another.
 
 What is drawn of it is one mesh for the whole town, made again with each answer (`buildStanding` in `js/pure/scenery.mjs`): the loads in
 `js/pure/carts.mjs`, slips, signs and bunting in `js/pure/signs.mjs`, the terrace in `js/pure/terrace.mjs`. The words of the cards and of the

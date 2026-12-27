@@ -326,6 +326,9 @@ export function checkLayout(layout) {
     }
 
     checkCarts(town, say)
+    for (const {id, kind, at} of town.objects || [])
+        for (const {id: street, line, width} of BOARDS[kind] ? town.streets : [])
+            if (distanceTo(at, line) < width / 2 + BOARDS[kind]) say(id, `it stands in ${street}`)
     for (const line of town.bunting || [])
         for (const id of line)
             if (!(town.objects || []).some(object => object.id === id && ["fountain", "lantern"].includes(object.kind)))
@@ -423,6 +426,9 @@ function checkCarts(town, say) {
             }
     for (const {id} of carts) if (!taken.has(id)) say(id, "no stop has anything for it")
 }
+
+/** By kind of what has a board wider than its foot, how far the board reaches from its middle, whichever way it is turned. */
+const BOARDS = {sign: 0.93, "job-board": 1.5, "notice-board": 1.4}
 
 const turnOf = ([ax, az], [bx, bz], [x, z]) => (bx - ax) * (z - az) - (bz - az) * (x - ax)
 

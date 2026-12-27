@@ -631,10 +631,18 @@ feature(
                 const looks = {flag: standing({value: null}), failed: standing({state: "failed"}), fair: standing(undefined, {events: [{}]}), holiday: standing(undefined, {holiday: {}})} // prettier-ignore
                 for (const [name, mesh] of Object.entries(looks)) sound(mesh, `the street, ${name}`, 1200)
                 check(new Set(Object.values(looks).map(({triangles}) => triangles)).size === 4, "two looks are one")
+                // where a reading failed the trestle stands, which nothing else has there
+                const unread = {state: "failed", value: null}
+                const without = {month: {terrace: {month: unread}}, checks: {terrace: {checks: unread}}, jobs: {jobs: {lists: [unread, {state: "zero"}]}}} // prettier-ignore
+                for (const [name, street] of Object.entries(without)) {
+                    const {mesh} = buildStanding(town, street) || {}
+                    check(mesh, `the ${name} could not be read, and nothing shows it`)
+                    if (mesh) sound(mesh, `the ${name} that could not be read`, 500)
+                }
                 const heaps = {state: "ok", value: 50, late: 9}
                 const all = buildStanding(town, {
                     handoffs: town.objects.filter(({kind}) => kind === "handcart").map(({id}) => ({cart: id, ...heaps})),
-                    jobs: {slips: Array(9).fill({late: true}), more: 5},
+                    jobs: {lists: [unread], slips: Array(9).fill({late: true}), more: 5},
                     terrace: {organization: {name: "Mill"}, month: heaps, checks: heaps},
                     signs: town.objects.filter(({kind}) => kind === "sign").map(({id}) => ({place: id, value: -8888888}))
                 })

@@ -16,7 +16,7 @@
 // work in, a month that is over and not closed, and the checks that are not ready.
 import {LAMP} from "./palette.mjs"
 import {stepsOf} from "./carts.mjs"
-import {plate} from "./marks.mjs"
+import {plate, trestle} from "./marks.mjs"
 import {meshOf, randomOf} from "./mesh.mjs"
 
 /** The wall under one of the three, down to the slope of the ridge: they stand side by side, so that the three make one terrace. */
@@ -125,11 +125,18 @@ export function drawBanner(mesh, {name} = {}) {
     mesh.at((left + right) / 2, top - long * 0.45, 0.09, 0, () => figure(mesh))
 }
 
+/** The folded trestle of a reading that failed, beside the thing that would show it and large enough to be seen from the square. */
+const failedAt = (mesh, side) =>
+    mesh.at(side, 0, 0.8, 0, () => {
+        mesh.scale(2.3)
+        trestle(mesh, [1, 1])
+    })
+
 /** The sand of the month to close: all of it has run down, as a month is named once it is over, and a red ribbon hangs from the head. */
 export function drawSand(mesh, month) {
     if (!month) return
     const {foot, high} = GLASS
-    if (month.state === "failed") return
+    if (month.state === "failed") return failedAt(mesh, 2)
     mesh.at(
         0,
         foot,
@@ -146,7 +153,8 @@ export function drawSand(mesh, month) {
 /** The brands in the beacon: one, some or many by how many checks are not ready, and cold logs where all pass; nothing for who may not read
  *  them. */
 export function drawFire(mesh, checks) {
-    if (!checks || checks.state === "failed") return
+    if (!checks) return
+    if (checks.state === "failed") return failedAt(mesh, 1.7)
     const {foot, high} = BASKET,
         steps = stepsOf(checks),
         logs = [0, 1.1, 2.2]

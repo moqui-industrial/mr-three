@@ -15,7 +15,7 @@
 // there for everybody; the slips, the numbers and the bunting are the person's own. Letters are strokes, since the town has no texture to
 // write on: a number is read from across the square, and what it is of is in its name and on its card.
 import {LAMP} from "./palette.mjs"
-import {plate, sheet} from "./marks.mjs"
+import {plate, sheet, trestle} from "./marks.mjs"
 import {meshOf, randomOf} from "./mesh.mjs"
 
 // ---- figures ----
@@ -161,8 +161,9 @@ const PEGS = Array.from({length: 8}, (_, at) => ({
     y: BOARD.low + BOARD.high - 0.16 - (at >> 2) * 0.68
 }))
 
-/** The slips on the job board, one for each record: what is late has a red seal, and with more than there is room for a sheaf hangs beside. */
-export function drawSlips(mesh, {slips = [], more = 0} = {}) {
+/** The slips on the job board, one for each record: what is late has a red seal, and with more than there is room for a sheaf hangs beside.
+ *  Where one of its lists could not be read the folded trestle stands beside them. */
+export function drawSlips(mesh, {lists = [], slips = [], more = 0} = {}) {
     slips.slice(0, PEGS.length).forEach(({late}, at) =>
         mesh.group(() => {
             const {x, y} = PEGS[at]
@@ -180,6 +181,7 @@ export function drawSlips(mesh, {slips = [], more = 0} = {}) {
         mesh.at(BOARD.wide / 2 + 0.05, 0.95, 0.16, 0.2, () => {
             for (let page = 0; page < 3; page++) mesh.at(0, page * 0.02, page * 0.03, page * 0.08, () => sheet(mesh, 0.36, 0.5))
         })
+    if (lists.some(({state}) => state === "failed")) mesh.at(BOARD.wide / 2 + 0.75, 0, 0.2, -0.25, () => trestle(mesh, [1, 1]))
 }
 
 // ---- the bunting ----
