@@ -22,6 +22,9 @@ The owner decided on December 26 and 27, 2026:
 - Layout E, the landmarks and all names are approved.
 - Free CC0 figures only.
 - A person sees others only where they are shown themself (P7).
+- Entering a meeting room or a venue opens a join view, with microphone and camera off; "Join" takes the person into the meeting, rings
+  nobody and puts nobody live (P8).
+- Nobody in a meeting is hidden: who has no figure there, by choice or as they joined elsewhere, has a plaque and stands in the roster (P8).
 - The test budgets stay at 12 s (server) and 10 s (browser). They are raised only with the owner's agreement and measured numbers.
 
 **What reading the code changed** against the phases as written in `impl-initial.md`
