@@ -143,7 +143,7 @@ export const TownSide = {
         /** What the one line of a phone says: where they are led, else the first of what is due, else that nothing is. */
         first() {
             const {hud, way, lines} = this
-            if (way) return {icon: "sym_o_near_me", text: [way.title, way.words].filter(Boolean).join(" \u00b7 ")}
+            if (way) return {icon: "sym_o_near_me", text: way.title, note: way.words.split(", ")[0]}
             const [one] = lines
             return one
                 ? {icon: one.icon, text: one.title, note: this.words.split(", ")[0], line: one, late: one.late}
@@ -183,7 +183,7 @@ export const TownSide = {
     <div v-if="isBrief" class="m-three-brief" data-three-controls>
         <component :is="!way && first.line && first.line.path ? 'a' : 'button'" :type="way || !first.line || !first.line.path ? 'button' : undefined" class="m-three-first" :href="!way && first.line ? address(first.line) : undefined"
                 @click="!way && first.line && first.line.path ? go($event, first.line, first.line) : (isOpen = !isOpen)">
-            <q-icon :name="first.icon" size="1.25rem"></q-icon><span>{{ first.text }}</span><small v-if="first.note" :class="{ 'is-late': day.overdue }">{{ first.note }}</small></component>
+            <q-icon :name="first.icon" size="1.25rem"></q-icon><span>{{ first.text }}</span><small v-if="first.note" :class="{ 'is-late': first.late }">{{ first.note }}</small></component>
         <button type="button" class="m-three-open-side" :aria-expanded="isOpen ? 'true' : 'false'" aria-controls="TownSide" :aria-label="t('Your work and your satchel')" @click="isOpen = !isOpen">
             <q-icon :name="isOpen ? 'sym_o_close' : 'sym_o_backpack'" size="1.4rem"></q-icon><span v-if="pins.length && !isOpen" class="m-three-few" aria-hidden="true">{{ pins.length }}</span></button>
     </div>
