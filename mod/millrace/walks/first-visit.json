@@ -16,7 +16,7 @@
         {
             "at": "counting",
             "station": "cashier",
-            "say": "A counter leads to the public site, where a customer finds their own invoices. What is behind the glass is not open here."
+            "say": "A counter leads to the public site, where a customer finds their own invoices. What is behind the glass is for those who have Accounting."
         }
     ]
 }

@@ -766,10 +766,11 @@ const own = () => ({
                 title: "Round",
                 about: "Three doors",
                 path: null,
+                count: 2,
                 stops: [
-                    {at: "barn", index: 0, title: "Receiving barn", appTitle: "Warehouse", door: "open", path: "Warehouse", room: null, station: null, say: "Goods come in here.", try: {title: "Counts", path: "Warehouse/Counts", parameters: {}}}, // prettier-ignore
-                    {at: "counting", index: 1, title: "Counting house", appTitle: "Accounting", door: "open", path: "Accounting", room: "whole", station: "payables", say: "Bills are paid here.", try: null}, // prettier-ignore
-                    {at: "bargain", index: 2, title: "Bargain hall", appTitle: "Sales", door: "shuttered", path: null, room: null, station: null, say: "Offers are made here.", try: null} // prettier-ignore
+                    {at: "barn", index: 0, number: 1, title: "Receiving barn", appTitle: "Warehouse", door: "open", path: "Warehouse", room: null, station: null, say: "Goods come in here.", try: {title: "Counts", path: "Warehouse/Counts", parameters: {}}}, // prettier-ignore
+                    {at: "counting", index: 1, number: 2, title: "Counting house", appTitle: "Accounting", door: "open", path: "Accounting", room: "whole", station: "payables", say: "Bills are paid here.", try: null}, // prettier-ignore
+                    {at: "bargain", index: 2, number: null, title: "Bargain hall", appTitle: "Sales", door: "shuttered", path: null, room: null, station: null, say: "Offers are made here.", try: null} // prettier-ignore
                 ]
             }
         ]
@@ -876,7 +877,7 @@ feature(
                 kept.length = 0
                 root.setUrl("/qapps/village/Town?walk=round")
                 await until(() => one(".m-three-walk"))
-                await until(() => /stop 1 of 3/.test(told()))
+                await until(() => /stop 1 of 2/.test(told()))
                 seen.walk = [location.search, plain(".m-three-walk"), told(), (village.stage.laid || []).map(({id, legs}) => id + legs.length).join()] // prettier-ignore
                 /** What is said once they stand there, while the stop's sentence is still heard or, isLate, when it has been. */
                 const saidNow = async isLate => {
@@ -889,7 +890,7 @@ feature(
                 // who gets there late is not told the place of the stop once more
                 seen.held = [await saidNow(true)]
                 press("n", document.body)
-                await until(() => /stop 2 of 3/.test(told()))
+                await until(() => /stop 2 of 2/.test(told()))
                 await calm()
                 // there at once, and what is told of it is not talked over
                 seen.walk.push(await saidNow())
@@ -924,7 +925,7 @@ feature(
                 await until(() => state.house === "bargain")
                 seen.shut = [plain(".m-three-walk"), told()]
                 press("b", document.body)
-                await until(() => /stop 2 of 3/.test(plain(".m-three-walk")))
+                await until(() => /stop 2 of 2/.test(plain(".m-three-walk")))
                 one(".m-three-walk header button").click()
                 await until(() => !one(".m-three-walk"))
                 seen.left = [kept.join(), village.tour.left, !!village.stage.laid]
@@ -935,7 +936,7 @@ feature(
                 back().focus()
                 for (const time of [1, 2]) {
                     back().click()
-                    await until(() => /stop 1 of 3/.test(plain(".m-three-walk")))
+                    await until(() => /stop 1 of 2/.test(plain(".m-three-walk")))
                 }
                 seen.end = [document.activeElement === back(), back().getAttribute("aria-disabled")]
                 for (const time of [1, 2, 3]) {
@@ -1029,7 +1030,7 @@ feature(
             assert.deepEqual(asked, [false, false, 0, ""])
             const [, , first, , second] = walk
             assert.deepEqual(held, [first, second, "Payables desk. 6 bills wait for approval. 2 bills are on hold. What is due could not be read.", held[2],
-                "Round, stop 2 of 3. Counting house, Accounting, Cashier's slope. Bills are paid here.", "Cashier's slope."]) // prettier-ignore
+                "Round, stop 2 of 2. Counting house, Accounting, Cashier's slope. Bills are paid here.", "Cashier's slope."]) // prettier-ignore
             assert.deepEqual(end, [true, "true", "You finished the walk", null])
             assert.deepEqual(shuts, [
                 "Not open to you",
@@ -1040,19 +1041,19 @@ feature(
             ])
             assert.deepEqual(walk.filter((_, at) => at !== 1), [
             "",
-            "Round, stop 1 of 3. Receiving barn, Warehouse. Goods come in here.",
+            "Round, stop 1 of 2. Receiving barn, Warehouse. Goods come in here.",
             "walk-round2",
-                    "Round, stop 2 of 3. Counting house, Accounting. Bills are paid here.",
+                    "Round, stop 2 of 2. Counting house, Accounting. Bills are paid here.",
             ["counting", "payables", "Payables desk"]
         ]) // prettier-ignore
             assert.match(
                 walk[1],
-                /^Round, stop 1 of 3 Receiving barn · Warehouse Goods come in here\. .*Back Try it: Counts Next$/
+                /^Round, stop 1 of 2 Receiving barn · Warehouse Goods come in here\. .*Back Try it: Counts Next$/
             )
             // out of the room by the door of its house, which is not told in between
             assert.deepEqual(shut, [
-                "Round, stop 3 of 3 Bargain hall · Sales Offers are made here. Not open to you Back Done",
-                "Round, stop 3 of 3. Bargain hall, Sales. Not open to you. Offers are made here."
+                "Round, between its stops Bargain hall · Sales Offers are made here. Not open to you Back Done",
+                "Round, between its stops. Bargain hall, Sales. Not open to you. Offers are made here."
             ])
             // it is kept as it is left, and its way is gone from the streets
             assert.deepEqual(left, [

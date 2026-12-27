@@ -36,6 +36,10 @@ export function leftAt(kept) {
     return id ? {id, index: Number(stop) - 1} : null
 }
 
+/** Where in its walk a stop is, by the numbers that lie in the streets: one that is behind shut gates has none there. */
+const placeIn = ({title: walk, count}, {number}) =>
+    number ? t("{walk}, stop {number} of {count}", {walk, number, count}) : t("{walk}, between its stops", {walk})
+
 export class Tour {
     constructor(village) {
         Object.assign(this, {village, walks: null, walk: null, index: 0})
@@ -178,8 +182,8 @@ export class Tour {
         return {
             id: walk.id,
             title: walk.title,
-            number: index + 1,
-            count: walk.stops.length,
+            index,
+            place: placeIn(walk, stop),
             at: stop.at,
             names: [stop.title, stop.appTitle].filter(Boolean),
             station: station ? station.title : "",
@@ -223,7 +227,7 @@ export const WalkStop = {
     },
     template: `
 <section class="m-three-walk" data-three-controls data-three-cover aria-labelledby="TownWalkStop">
-    <header><p>{{ t('{walk}, stop {number} of {count}', { walk: stop.title, number: stop.number, count: stop.count }) }}</p>
+    <header><p>{{ stop.place }}</p>
         <h2 id="TownWalkStop">{{ stop.names.join(' · ') }}<small v-if="stop.station"> · {{ stop.station }}</small></h2>
         <q-btn flat round dense size="sm" icon="sym_o_close" :aria-label="t('Leave the walk')" @click="$emit('leave')"></q-btn></header>
     <p v-if="stop.say">{{ stop.say }}</p>
@@ -259,9 +263,13 @@ export const WalkList = {
             return !!this.left && this.left.id === id
         },
         words(walk) {
-            return this.isLeft(walk)
-                ? t("Go on at stop {number} of {count}", {number: this.left.index + 1, count: walk.stops.length})
-                : t("{count} stops", {count: walk.stops.length})
+            const {count, stops} = walk,
+                {number} = (this.isLeft(walk) && stops[this.left.index]) || {}
+            return !this.isLeft(walk)
+                ? t("{count} stops", {count})
+                : number
+                  ? t("Go on at stop {number} of {count}", {number, count})
+                  : t("Go on where you left it")
         }
     },
     template: `

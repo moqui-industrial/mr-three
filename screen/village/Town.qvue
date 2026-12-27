@@ -397,7 +397,7 @@ module.exports = {
         station(station, before) { if (station && before) this.holdFocus(); },
         tour(tour, before) {
             // each stop is said as it is come to by the buttons and the keys
-            if (tour && (!before || before.id !== tour.id || before.number !== tour.number)) this.sayStop();
+            if (tour && (!before || before.id !== tour.id || before.index !== tour.index)) this.sayStop();
             this.$nextTick(() => this.measure());
         },
         // through a door by its name, which is gone on the other side: the focus goes to that of the same door there
@@ -881,10 +881,10 @@ module.exports = {
         startWalk(event, walk, index) { this.walksShown = this.opened = false; this.village.tour.start(walk.id, index); },
         leaveWalk() { this.sayFirst(this.village.tour.leave() ? this.t('You finished the walk') : this.t('You left the walk')); if (this.isNowhere()) this.$refs.heading.focus({ preventScroll: true }); },
         sayStop() {
-            const { title, number, count, names, station, stationId, shut, say, waits } = this.tour;
+            const { place, names, station, stationId, shut, say, waits } = this.tour;
             // from the street the station is not known yet, and is said as they come to it
             this.stationSaid = stationId;
-            this.sayFirst([this.t('{walk}, stop {number} of {count}', { walk: title, number, count }), [...names, station].filter(Boolean).join(', '), shut, say, ...waits.map(({ text }) => text)].filter(Boolean).map((one) => (/[.!?]$/.test(one) ? one : one + '.')).join(' '));
+            this.sayFirst([place, [...names, station].filter(Boolean).join(', '), shut, say, ...waits.map(({ text }) => text)].filter(Boolean).map((one) => (/[.!?]$/.test(one) ? one : one + '.')).join(' '));
         },
         // Esc closes what is open over the town, the last first
         layer(name, isOpen, close) {

@@ -218,8 +218,8 @@ along with this software (see the LICENSE.md file). If not, see
                 </container>
                 <section-iterate name="TownGuidedStops" list="townWalkRow.stops" entry="townStop"><widgets>
                     <container style="q-pl-md q-mb-xs">
-                        <label text="${townStop.number}. ${townStop.title}" type="span" condition="!townStop.path"/>
-                        <link url="//${townStop.path}" text="${townStop.number}. ${townStop.title}" link-type="anchor" condition="townStop.path"/>
+                        <label text="${townStop.mark}${townStop.title}" type="span" condition="!townStop.path"/>
+                        <link url="//${townStop.path}" text="${townStop.mark}${townStop.title}" link-type="anchor" condition="townStop.path"/>
                         <label text="${townStop.doorText}" type="span" style="text-caption m-muted q-ml-xs" condition="townStop.doorText"/>
                         <label text="${townStop.say}" type="span" style="q-ml-xs"/>
                         <link url="//${townStop.tryPath}" text="${townStop.tryText}" link-type="anchor" style="q-ml-xs" parameter-map="townStop.tryParameters" condition="townStop.tryPath"/>

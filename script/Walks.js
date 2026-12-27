@@ -54,11 +54,26 @@ function pageOf(menuOf, {screen, parameters}) {
     return {title, path, parameters: parameters || {}}
 }
 
-/** Every walk there is for the person, {id, title, about, path, stops}; the stops are {at, title, appTitle, door, room, station, front, isStationShut, say, try,
- *  index}: `station` where it is there for them; else `front`, what the front of the room is called, for who has no more of it than that, or
+/** The stops with their numbers, which along a path of the business are those that the path has in the streets for the person (pathsOf of
+ *  js/pure/paths.mjs): one behind shut gates is none of its stops and has no number, and a house twice in a row is one. */
+function numbersOf(stops, isAlong, behind) {
+    let number = 0,
+        last = null
+    return stops.map(stop => {
+        if (isAlong && behind.has(stop.at)) return {...stop, number: null}
+        if (!isAlong || stop.at !== last) number++
+        last = stop.at
+        return {...stop, number}
+    })
+}
+
+/** Every walk there is for the person, {id, title, about, path, count, stops}; the stops are {at, title, appTitle, door, room, station, front, isStationShut, say, try,
+ *  index, number}: `number` as numbersOf has it, and `count` the last of them; `station` where it is there for them; else `front`, what the front of the room is called, for who has no more of it than that, or
  *  `isStationShut` in a house that is open to them; `index` the place of the stop in the plan of its path. */
 function view(sri) {
-    const {houses, layout} = town.view(sri),
+    const seen = town.view(sri),
+        {houses, layout} = seen,
+        behind = new Set(town.shutIn(seen).flatMap(shut => shut.map(({id}) => id))),
         // the walks go through the same apps
         menuOf = once(path => Array.from(sri.getMenuItems("/apps/" + path) || [])),
         houseOf = id => houses.find(house => house.id === id)
@@ -94,13 +109,16 @@ function view(sri) {
         }
     }
     return written().map(({id, title, about, path, stops}) => {
-        const along = path && layout.paths.find(one => one.id === path)
+        const along = path && layout.paths.find(one => one.id === path),
+            there = stops.map((stop, index) => stopOf(stop, index, along)).filter(({door}) => door !== "garden"),
+            numbered = numbersOf(there, !!along, behind)
         return {
             id,
             title: L(title),
             about: L(about),
             path: path || null,
-            stops: stops.map((stop, index) => stopOf(stop, index, along)).filter(({door}) => door !== "garden")
+            count: Math.max(0, ...numbered.map(({number}) => number)),
+            stops: numbered
         }
     })
 }

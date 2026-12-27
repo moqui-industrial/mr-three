@@ -89,7 +89,7 @@ At a stop stand its sentence, what waits there on the handcart, with its list, a
 leads to the station in the room, where the house has one that is yours; who has no more of the house than its front is told so, and the
 button names that: *Go in: Front office*. *Next* and *Back* go on; the stop is also said to a screen reader, and nothing is
 said of the place before its sentence has been heard. An app that is not open to you stays a stop, and says so, or that its front is open to
-you. Close a walk to leave it: it is kept where you were, on every device, and goes on from there.
+you. The numbers of the stops are those in the paving: a house behind the shut gates of the works is told between two of them, without one. Close a walk to leave it: it is kept where you were, on every device, and goes on from there.
 
 ### What you can do from here
 

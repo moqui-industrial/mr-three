@@ -78,6 +78,12 @@ function choices() {
     }
 }
 
+/** What is behind a wall whose gates are shut for the user, as they may enter no house there: [[house]], a list for each such wall. */
+const shutIn = ({layout, houses}) =>
+    Array.from(layout.walls || [])
+        .map(wall => houses.filter(({id, door}) => door !== "garden" && wall.houses?.includes(id)))
+        .filter(behind => behind.length && behind.every(({door}) => door === "shuttered"))
+
 /** A house's name as one text; one with no app has only its own. */
 const nameOf = ({title, appTitle}, how = "both") =>
     !appTitle || how === "trade" ? title : how === "app" ? appTitle : `${title} · ${appTitle}`
@@ -130,4 +136,4 @@ function view(sri) {
     }
 }
 
-;({layout, room, view, names, choices, nameOf})
+;({layout, room, view, names, choices, nameOf, shutIn})

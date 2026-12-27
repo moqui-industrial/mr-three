@@ -32,18 +32,12 @@ function parcelRows(parcels) {
         : lines
 }
 
-/** What is behind a wall whose gates are shut for the user, as they may enter no house there: [[house]], a list for each such wall. */
-const shutIn = ({layout, houses}) =>
-    Array.from(layout.walls || [])
-        .map(wall => houses.filter(({id, door}) => door !== "garden" && wall.houses?.includes(id)))
-        .filter(behind => behind.length && behind.every(({door}) => door === "shuttered"))
-
 /** The paths of the business there are for the user, as rows: `stops`, each stop of each path in order, and `walks`, what each chain of
  *  paths joins. As pathsOf of js/pure/paths.mjs has it, which a script of the server cannot load: a garden is no stop, nor is a house behind
  *  shut gates, a house that comes twice in a row is one, and a path of less than two stops, or a chain of less than two paths, is not there.
  *  waitsAt(path, stop) answers what waits at a stop, by its place in the plan, to go on, as it is on its handcart in the town. */
 function pathRows({layout, houses, names}, waitsAt = () => []) {
-    const shut = new Set(shutIn({layout, houses}).flatMap(behind => behind.map(({id}) => id))),
+    const shut = new Set(town.shutIn({layout, houses}).flatMap(behind => behind.map(({id}) => id))),
         houseOf = id => houses.find(house => house.id === id && house.door !== "garden" && !shut.has(id)),
         all = Array.from(layout.paths || [])
     const paths = all
@@ -129,19 +123,25 @@ function guidedRows(sri, open, names) {
     return ec.resource
         .script("component://mr-three/script/Walks.js")
         .view(sri)
-        .map(({id, title, about, stops}) => ({
+        .map(({id, title, about, count, stops}) => ({
             id,
             title,
             about,
             left:
                 id === left
-                    ? ec.resource.expand(L("Go on at stop ${number} of ${count}"), "", {number: stop, count: stops.length})
+                    ? stops[stop - 1]?.number
+                        ? ec.resource.expand(L("Go on at stop ${number} of ${count}"), "", {
+                              number: stops[stop - 1].number,
+                              count
+                          })
+                        : L("Go on where you left it")
                     : null,
             stops:
                 id !== open
                     ? []
-                    : stops.map((one, index) => ({
-                          number: index + 1,
+                    : stops.map(one => ({
+                          // one behind shut gates is told between the others
+                          mark: one.number ? one.number + ". " : "",
                           title: one.appTitle ? town.nameOf(one, names) : one.title,
                           path: one.path,
                           doorText:
@@ -240,7 +240,7 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
     // behind a wall where no house is open there is one closed gate, not a list of what is behind it
     const gates = new Map(),
         hidden = new Set()
-    for (const behind of shutIn(view)) {
+    for (const behind of town.shutIn(view)) {
         gates.set(behind[0].id, behind)
         behind.forEach(({id}) => hidden.add(id))
     }

@@ -184,6 +184,10 @@ feature(
                 const along = plan.paths.find(one => one.id === path)
                 if (along) assert.deepEqual(stops.map(({say}) => say), along.stops.map(({what}) => what)) // prettier-ignore
             }
+            // the numbers are those in the paving: a house behind the shut gates of the works has none, and is told all the same
+            const {count, stops} = walks.find(({id}) => id === "improvement"),
+                numbers = isBehind => stops.filter(({at}) => (at === "drawing") === isBehind).map(({number}) => number)
+            assert.deepEqual([count, numbers(false), numbers(true).filter(Boolean)], [5, [1, 2, 3, 4, 5], []])
             const barn = walks.find(({id}) => id === "distribution").stops[3]
             assert.deepEqual([barn.at, barn.door, barn.path, barn.try], ["barn", "shuttered", null, null])
             // a station is there where it is theirs; else it is said what there is: the front of the house, or that the place is shut
