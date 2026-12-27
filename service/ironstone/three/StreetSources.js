@@ -407,7 +407,8 @@ const numberPanels = definition =>
     Object.entries(definition?.body?.panels || {}).filter(([, {visualization}]) => ["stat", "gauge"].includes(visualization))
 
 /** What each sign says for the person: its panel run as them, in the organizations and the range that Insights opens the dashboard with. A sign
- *  whose dashboard or panel they may not read is not there, and nothing tells that it is for others. */
+ *  whose dashboard or panel they may not read is not there, and nothing tells that it is for others. That is asked each time, as a dashboard is
+ *  shared and no longer shared without anything of the person being another; only the figure is kept (DEAR), for this panel as it is defined. */
 function readSigns(signs) {
     const insights = ec.resource.script(INSIGHTS),
         context = insights.context({appRoot: "Insights"}),
@@ -421,8 +422,11 @@ function readSigns(signs) {
             panel = numberPanels(definition).find(([id]) => id === panelId)?.[1]
         if (!panel || !isMine(panel)) return []
         const variables = insights.scopeVariables(context, definition),
-            {dashboard} = probe(REPORTS + "render#Dashboard", {definitionId, panelId, variables, from, thru}),
-            found = figureOf(dashboard?.panels?.[panelId])
+            name = `insights.sign ${definitionId} ${panelId} ${ec.resource.digestText(JSON.stringify([panel, variables, from, thru]))}`,
+            {asOf, found} = kept.keep(kept.keyOf(name), DEAR, () => ({
+                asOf: kept.now(),
+                found: figureOf(probe(REPORTS + "render#Dashboard", {definitionId, panelId, variables, from, thru}).dashboard?.panels?.[panelId]) // prettier-ignore
+            }))
         if (!found) return []
         return [
             {
@@ -434,6 +438,7 @@ function readSigns(signs) {
                 value: found.value,
                 figure: found.value == null ? null : number(found.value),
                 note: found.value == null ? L("There is no single number to show now") : null,
+                asOf,
                 path: "Insights/Dashboard",
                 parameters: {definitionId, from, thru}
             }
@@ -486,16 +491,17 @@ const askedOf = {
     }),
     "insights.street.signs": ({signs}) => ({
         seconds: DEAR,
-        // the answer is kept for these signs, so one that is put up or changed is read at once
-        by: JSON.stringify(signs),
+        isFresh: true,
         find: () => readSigns(Array.from(signs || [])),
-        make: (found, asOf) => ({readings: [], signs: Array.from(found || [], sign => ({...sign, asOf}))})
+        make: found => ({readings: [], signs: Array.from(found || [])})
     })
 }
 for (const [name, source] of Object.entries(counts))
     askedOf[name] = () => ({...source, make: (found, asOf) => ({readings: found ? [readingOf(source, found, asOf)] : []})})
 for (const [name, source] of Object.entries(jobs))
     askedOf[name] = () => ({
+        // they have the titles of records, and whose they are to see is the record's and its queue's to say
+        isFresh: true,
         find: source.find,
         make: (found, asOf) => (found ? listOf(source, found, asOf) : {readings: []})
     })
@@ -503,8 +509,8 @@ for (const [name, source] of Object.entries(jobs))
 /** What a source answers for the user, found or as it was kept, and after how many seconds to ask again. */
 function read(name, p) {
     if (name === "admin.street.checks") return checks(p)
-    const {make, by, ...source} = askedOf[name](p)
-    return kept.read(by ? `${name} ${by}` : name, source, p, make)
+    const {make, ...source} = askedOf[name](p)
+    return kept.read(name, source, p, make)
 }
 /** The checks that are not ready: what waits at the Seal house's door, counted once for both. */
 function checks(p) {

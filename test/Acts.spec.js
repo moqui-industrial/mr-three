@@ -4,6 +4,7 @@
 // Run: ./moq test mr-three --spec Acts
 const {call, inside, store, accountOf, join, signIn} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const VILLAGE = "component://mr-three/screen/village.xml"
+const doors = ec.resource.script("component://mr-three/service/ironstone/three/DoorSources.js")
 /** Who does what, and the house it is done in. */
 const AGENT = "customerservice.agent",
     MANAGER = "customerservice.manager",
@@ -170,10 +171,15 @@ feature("a case nobody has is taken by who works on cases, told of when someone 
     when() {
         const take = username => act(username, "customerservice.act.takeCase", {requestId: FREE_CASE}),
             back = (username, {parameters}) => act(username, "customerservice.act.giveBackCase", parameters)
+        const keptBy = () => doors.keyOf("customerservice.door.cases")
         const taken = take(AGENT),
-            held = assigneeOf(FREE_CASE),
+            held = assigneeOf(FREE_CASE)
+        signIn(MANAGER)
+        const before = keptBy(),
             // who may overwrite it on its page does not from here
             late = take(MANAGER),
+            // and is shown nothing that was read before
+            isAnew = keptBy() !== before,
             forged = back(MANAGER, taken.undo)
         // someone else was first between the reading of the case and the taking of it
         const raced = (() => {
@@ -188,14 +194,15 @@ feature("a case nobody has is taken by who works on cases, told of when someone 
             }
         })()
         const given = back(AGENT, taken.undo)
-        return {taken, held, late, forged, raced, given, end: assigneeOf(FREE_CASE)}
+        return {taken, held, late, isAnew, forged, raced, given, end: assigneeOf(FREE_CASE)}
     },
-    then({taken, held, late, forged, raced, given, end}) {
+    then({taken, held, late, isAnew, forged, raced, given, end}) {
         taken.done && taken.text.startsWith("Case BOSS_CS_CASE_FILTERS is yours: ")
         taken.stale == ["mending"]
         taken.said == 0
         held == [partyOf(AGENT)]
         late.error == "Someone else has taken case BOSS_CS_CASE_FILTERS"
+        isAnew
         forged.error.includes("has changed meanwhile")
         raced.startsWith("CASE_CHANGED: ")
         given.text == "Case BOSS_CS_CASE_FILTERS waits for someone again"

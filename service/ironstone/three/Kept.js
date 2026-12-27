@@ -26,9 +26,28 @@ const {
 
 const now = () => new Date(nowMillis()).toISOString()
 
+/** What gives a person work and with it a right to its titles: what they are on, the cases that are theirs, and the teams they are in. */
+const HELD = [
+    ["mantle.work.effort.WorkEffortParty", "partyId"],
+    ["mantle.request.RequestParty", "partyId"],
+    ["mantle.party.PartyRelationship", "fromPartyId"]
+]
+/** How much of each a person has by now and when the last of it was written, which is another as soon as one is given to them, taken or ended. */
+function heldBy(partyId) {
+    if (!partyId) return []
+    return once(`held ${partyId}`, () =>
+        HELD.flatMap(([entity, field]) => {
+            const held = () => find(entity).condition(field, partyId).conditionDate("fromDate", "thruDate", null).disableAuthz(),
+                last = held().selectField("lastUpdatedStamp").orderBy("-lastUpdatedStamp").limit(1).list()
+            return [Number(held().count()), Array.from(last, row => String(row.lastUpdatedStamp))[0] || null]
+        })
+    )
+}
+
 /** What an answer is kept by: the person, what they see (their organizations, the facility, the language, the zone a day begins in)
- *  and what they may do (their groups and the permissions these have), so an answer ends with a right it was counted by. What else
- *  changes a list, as a row of it does, shows when the answer's seconds are over, or at once after what the person did from here (forget).
+ *  and what they may do (their groups and the permissions these have, the work, the cases and the teams that are theirs), so an answer ends with
+ *  a right it was counted by. What else changes a list, as a row of it does, shows when the answer's seconds are over, or at once after what
+ *  the person did from here (forget).
  *  A name begins with its app's. Null for an answer that is not kept: one the shell
  *  tells of, and any in a session that may do less than the person (an agent's, an access token's). */
 function keyOf(name, {pushed, ofFacility, ofOrganization} = {}, {facilityId, organizationPartyId} = {}) {
@@ -48,6 +67,7 @@ function keyOf(name, {pushed, ofFacility, ofOrganization} = {}, {facilityId, org
             String(timeZone),
             groupIds,
             Array.from(granted.filterByDate("fromDate", "thruDate", null), row => row.userPermissionId).sort(),
+            heldBy(ec.user.userAccount?.partyId),
             ...(ofOrganization ? [organizationPartyId || null] : []),
             ...(cache().get(doneBy(userId, name.split(".")[0]))?.at ?? [])
         ])

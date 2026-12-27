@@ -153,10 +153,12 @@ feature("a sign is up for who may read its dashboard and for nobody else, and on
         enter(readerId)
         enter(staffId)
 
-        saveBoard("THREE_OPEN", "BOSS_INSIGHTS", {
-            orders: {title: "Orders", ...PANEL},
-            table: {title: "Table", ...PANEL, visualization: "table"}
-        })
+        const share = userGroupId =>
+            saveBoard("THREE_OPEN", userGroupId, {
+                orders: {title: "Orders", ...PANEL},
+                table: {title: "Table", ...PANEL, visualization: "table"}
+            })
+        share("BOSS_INSIGHTS")
         saveBoard("THREE_OWN", null, {orders: {title: "Orders", ...PANEL}})
         const sign = {placeId: "sign-market", panelKey: "THREE_OPEN/orders"},
             store = more => as("john.doe", () => run("store#Sign", {...sign, ...more})),
@@ -185,10 +187,14 @@ feature("a sign is up for who may read its dashboard and for nobody else, and on
         // another sign is read at once, whatever is kept
         const second = store({placeId: "sign-landing", panelKey: "THREE_OWN/orders", title: "Mine"})
         const seen = ["john.doe", "insights.author", "warehouse.receive"].map(signsOf)
+        // nothing of the reader changes with that, and their figure was kept
+        share(null)
+        const unshared = signsOf("insights.author")
+        share("BOSS_INSIGHTS")
         as("john.doe", () => run("end#Sign", {worldSignId: first.worldSignId}))
-        return {byStaff, wrong, first, second, taken, noOrders, seen, after: signsOf("insights.author")}
+        return {byStaff, wrong, first, second, taken, noOrders, seen, unshared, after: signsOf("insights.author")}
     },
-    then({byStaff, wrong, first, second, taken, noOrders, seen, after}) {
+    then({byStaff, wrong, first, second, taken, noOrders, seen, unshared, after}) {
         assert.ok(
             byStaff.every(({refused}) => /THREE_WORLD_ADMIN/.test(refused)),
             JSON.stringify(byStaff)
@@ -208,7 +214,7 @@ feature("a sign is up for who may read its dashboard and for nobody else, and on
         // the number is each one's own, of the organizations they see
         assert.equal(reader[0].state, "ok")
         assert.equal(reader[0].figure, ec.l10n.format(reader[0].value, "#,##0.##"))
-        assert.deepEqual([staff, noOrders], [[], []])
+        assert.deepEqual([staff, noOrders, unshared], [[], [], []])
         assert.deepEqual(after, [])
     }
 })

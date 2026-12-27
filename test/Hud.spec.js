@@ -117,7 +117,7 @@ feature(
     }
 )
 
-feature("a record that is shut to the person since, or has another title, is so in their satchel at once", {
+feature("a record that is shut to the person since, or has another title, is so in their satchel and on the job board at once", {
     when() {
         const [entity, id] = CASE,
             agent = accountOf("customerservice.agent"),
@@ -126,14 +126,20 @@ feature("a record that is shut to the person since, or has another title, is so 
             before = Array.from(teams().list(), ({partyRelationshipId, thruDate}) => ({partyRelationshipId, thruDate})),
             {requestName} = the().one()
         signIn("customerservice.agent")
-        // the source alone, asked for the same records each time
-        const titles = () =>
-            inside("component://mr-boss/screen/Commons.xml", () =>
+        // the sources alone, asked for the same each time: the record in the satchel, and whether its slip hangs on the board
+        const titles = () => [
+            ...inside("component://mr-boss/screen/Commons.xml", () =>
                 Array.from(
                     call("ironstone.three.TrackerSources.get#CommonsRecords", {records: [{entity, id}]}).records,
                     one => one.title
                 )
+            ),
+            ...inside("component://mr-boss/screen/CustomerService.xml", () =>
+                Array.from(call("ironstone.three.StreetSources.get#CustomerServiceCases", {}).slips || [])
             )
+                .filter(slip => slip.id === id)
+                .map(({title}) => title)
+        ]
         try {
             const seen = [titles()]
             the().updateAll({requestName: "Another title"})
@@ -147,7 +153,7 @@ feature("a record that is shut to the person since, or has another title, is so 
         }
     },
     then({seen}) {
-        assert.deepEqual(seen, [["When do the replacement filters ship?"], ["Another title"], []])
+        assert.deepEqual(seen, [Array(2).fill("When do the replacement filters ship?"), Array(2).fill("Another title"), []])
     }
 })
 

@@ -46,6 +46,9 @@ function run({act, house: houseId, parameters}) {
     if (!known) return refuse(L("That cannot be done here"))
     const asked = rules.given(known, parameters)
     if (known.needs?.some(name => !(name in asked))) return refuse(L("Nothing was chosen to do this with"))
+    const {forget} = ec.resource.script("component://mr-three/service/ironstone/three/Kept.js")
+    // and the day over the town, which has the work of every app
+    const forgetAll = () => [house.app, "Commons"].forEach(app => forget(app))
     const said = Array.from(ec.message.messageInfos || [])
     let answer = null
     try {
@@ -56,6 +59,8 @@ function run({act, house: houseId, parameters}) {
             parameters: asked
         })
     } catch (error) {
+        // what was offered may be someone else's by now, and the page asks again at once
+        forgetAll()
         // the log has it with the services it came through
         const errorClass = ec.message.errorClass(error)
         if (errorClass === "unauthorized")
@@ -71,9 +76,7 @@ function run({act, house: houseId, parameters}) {
     const done = Array.from(answer.results || [])[0]
     // no such app for the user, or not the screen that has the button
     if (!done) return refuse(L("That is not open to you"))
-    const {forget} = ec.resource.script("component://mr-three/service/ironstone/three/Kept.js")
-    // and the day over the town, which has the work of every app
-    for (const app of [house.app, "Commons"]) forget(app)
+    forgetAll()
     return {done: true, text: done.text, undo: done.undo || null, stale: [house.id]}
 }
 

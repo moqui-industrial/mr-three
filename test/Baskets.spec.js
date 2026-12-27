@@ -7,6 +7,7 @@ const {FACILITY, call, inside, readBaskets, parcelsOf, store, accountOf, notify,
     ec.resource.script("component://mr-three/test/BasketsLib.js")
 /** A group that may do nothing yet. */
 const CLERKS = "THREE_SPEC_CLERKS"
+const WORK = "mantle.work.effort.WorkEffortParty"
 const doors = ec.resource.script("component://mr-three/service/ironstone/three/DoorSources.js")
 /** Each in the demo's groups and these: a picker of Retail who buys for it too, an approver of bills who is HR and picks too, a
  *  clerk of bills, who approves none and may ask for a purchase, and one who works in one of the stores only. */
@@ -134,7 +135,10 @@ feature("an answer is kept for one person, for what they see and what they may d
                     fromDate: ec.user.nowTimestamp
                 }),
             () => grant(CLERKS, "SALES_APPROVE"),
-            () => employ(second.partyId, "ORG_ZIZI_SERVICES")
+            () => employ(second.partyId, "ORG_ZIZI_SERVICES"),
+            // a piece of work, which gives its title; once it is over they are who they were before it
+            () => store(WORK, {workEffortId: "IRON-3", partyId: second.partyId, roleTypeId: "Assignee", fromDate: "2026-01-01 00:00:00"}), // prettier-ignore
+            () => ec.entity.find(WORK).condition({partyId: second.partyId}).updateAll({thruDate: ec.user.nowTimestamp})
         ].map(change => {
             change()
             return doors.keyOf(picks)
@@ -159,7 +163,7 @@ feature("an answer is kept for one person, for what they see and what they may d
     },
     then({keys, same, none, signedIn}) {
         keys.every(key => /^[0-9a-f]{64}$/.test(key))
-        new Set(keys).size == 11
+        new Set(keys).size == 12
         same.filter(([key, other]) => key !== other) == []
         signedIn
         none == [null, null, null]
