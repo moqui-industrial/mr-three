@@ -34,15 +34,15 @@
         UNDECIDED = /^\/q?apps\/village\/?$/,
         PAGE = ".m-layout-page",
         FIELD = "input, textarea, select, [contenteditable]"
-    // the house whose room the town's address names, or ""
-    const roomIn = url => {
-        const room =
+    // what the town's address names: the house whose room it is, or the guided walk to begin; or ""
+    const askedIn = (url, name) => {
+        const asked =
             new URLSearchParams(
                 String(url || "")
                     .split("#")[0]
                     .split("?")[1] || ""
-            ).get("room") || ""
-        return /^[a-z][\w-]*$/.test(room) ? room : ""
+            ).get(name) || ""
+        return /^[a-z][\w-]*$/.test(asked) ? asked : ""
     }
     const keyOf = name => (typeof moqui.scopedKey === "function" ? moqui.scopedKey(name) : name)
     const KEY = keyOf("three.village"),
@@ -156,6 +156,8 @@
         path: "",
         // the house whose room the person is in, by the town's address: a screen that opens over the room leaves them there
         room: "",
+        // a guided walk that the address asks for, until it has begun
+        walk: "",
         store,
         listeners: new Set(),
         changed() {
@@ -258,7 +260,8 @@
                 wasTown = three.isTown(three.path)
             three.path = path
             if (isTown) {
-                three.room = roomIn(url)
+                three.room = askedIn(url, "room")
+                three.walk = askedIn(url, "walk")
                 store.write({room: three.room})
             }
             if (isOther) typed = new Set()
@@ -288,6 +291,13 @@
         },
         goIn(house) {
             if (vm()) vm().setUrl(three.roomUrl(house))
+        },
+        /** The walk has begun: the address asks for it no more. */
+        begun() {
+            three.walk = ""
+            const url = three.roomUrl(three.room)
+            root.history.replaceState(root.history.state, "", url)
+            if (vm()) vm().setUrl(url, null, null, false)
         },
         /** Out of the room. replace: the address of the room is not one to come back to. */
         goOut({replace = false} = {}) {

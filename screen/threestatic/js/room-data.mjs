@@ -31,7 +31,18 @@ export class RoomData extends Reader {
      *  "refused" (the village itself is not open to them any more). `part` is the bay the person is in, or "". */
     constructor({shell, house, base = (shell.linkBasePath || "/qapps") + "/village/Town", changed = () => {}}) {
         super(shell)
-        Object.assign(this, {base, house, changed, view: null, scope: null, main: [], parts: {}, part: "", refreshSeconds: 60})
+        Object.assign(this, {
+            base,
+            house,
+            changed,
+            view: null,
+            scope: null,
+            acts: [],
+            main: [],
+            parts: {},
+            part: "",
+            refreshSeconds: 60
+        })
     }
     get isThere() {
         return !!this.view
@@ -86,10 +97,11 @@ export class RoomData extends Reader {
         return super.read(byPerson)
     }
     take(json) {
-        const {readings, scope, refreshSeconds} = json || {},
+        const {readings, scope, acts, refreshSeconds} = json || {},
             before = this.isRead && keysOf(this.main)
         this.main = readings || []
         this.scope = scope || null
+        this.acts = acts || []
         this.refreshSeconds = refreshSeconds
         // the page asks as it is told
         this.isRead = true

@@ -1,11 +1,12 @@
 // The rooms behind the doors, each that a house of the plan has (mod/millrace/world/<house>.json): their format and its check, the ground one
 // walks on, what a closed zone keeps, the decorations in every state, the rooms that build/rooms.mjs makes, and one room of each trade built once by js/room-stage.mjs with all
-// that is asked of it. No server and no drawing: that what a layout names of the apps is there is RoomLayouts' (test/), how they look RoomPictures' (the
+// that is asked of it; and the guided walks, whose stations are of these rooms. No server and no drawing: that what a layout names of the apps is there is RoomLayouts' (test/), how they look RoomPictures' (the
 // acceptance suite), and who is in them the village's (VillageRooms).
 const WORLD = "mod/millrace/world/",
     houses = JSON.parse(files.read(WORLD + "exterior.json")).houses.filter(({app}) => app),
     written = files.list(WORLD, "\\.json$").map(path => path.slice(WORLD.length, -5)),
     names = houses.map(({id}) => id).filter(id => written.includes(id)),
+    walks = files.list("mod/millrace/walks", "\\.json$").map(path => JSON.parse(files.read(path))),
     groups = files.list("build/rooms", "\\.json$").map(path => [path.split("/").pop().slice(0, -5), JSON.parse(files.read(path))])
 let page
 spec({
@@ -34,12 +35,14 @@ spec({
                         "pure/motions",
                         "pure/room-shell",
                         "pure/plan",
+                        "pure/layout",
+                        "pure/guided",
                         "room-stage",
                         "kit"
                     ]
                 const ask = window.fetch
                 window.fetch = (what, options) => ask(String(what.url || what).replace(location.origin, "").replace(/^\/threestatic\//, at + "screen/threestatic/"), options) // prettier-ignore
-                const [room, camera, fittings, decorations, dressing, {CAST}, {LOOKS}, {standing}, {cardOf}, {TRADES}, {isProp}, {MOTIONS}, shell, {inksOf}, {RoomStage}, {THREE}] = await Promise.all(names.map(name => import(`${js}${name}.mjs`))), // prettier-ignore
+                const [room, camera, fittings, decorations, dressing, {CAST}, {LOOKS}, {standing}, {cardOf}, {TRADES}, {isProp}, {MOTIONS}, shell, {inksOf}, {readLayout}, guided, {RoomStage}, {THREE}] = await Promise.all(names.map(name => import(`${js}${name}.mjs`))), // prettier-ignore
                     layouts = await Promise.all(houses.map(async id => (await ask(`${at}mod/millrace/world/${id}.json`)).json())),
                     generator = await import(`${at}build/rooms.mjs`),
                     // the server's own, which needs nothing of it
@@ -51,7 +54,7 @@ spec({
                     camera.position.set(8, 20, 30)
                     return {material: new MeshLambertMaterial(), hemisphere: new HemisphereLight(), sun: Object.assign(new Object3D(), {color: new Color()}), scene: new Scene(), camera, dark: false, still: true, wakes: 0, wake() { this.wakes++ }} // prettier-ignore
                 }
-                window.rooms = {...room, ...camera, ...fittings, ...decorations, ...dressing, CAST, LOOKS, standing, cardOf, TRADES, isProp, MOTIONS, ...shell, inksOf, ...generator, RoomStage, THREE, world, layouts, cut, copy: value => JSON.parse(JSON.stringify(value))} // prettier-ignore
+                window.rooms = {...room, ...camera, ...fittings, ...decorations, ...dressing, CAST, LOOKS, standing, cardOf, TRADES, isProp, MOTIONS, ...shell, inksOf, readLayout, ...guided, ...generator, RoomStage, THREE, world, layouts, cut, copy: value => JSON.parse(JSON.stringify(value))} // prettier-ignore
             },
             {at: "/files/component/mr-three/", houses: names}
         )
@@ -62,139 +65,181 @@ feature(
     "each room is sound: all in it has a builder and every station can be walked to and is seen from the door; the check names what is wrong; and a closed zone keeps shapes alone",
     {
         when() {
-            return page.evaluate(() => {
-                const {
-                    layouts,
-                    checkRoom,
-                    cut,
-                    readRoom,
-                    roomGrid,
-                    whereInRoom,
-                    blocksOfRoom,
-                    fitOf,
-                    aimOf,
-                    cameraOf,
-                    INDOORS,
-                    isFitting,
-                    LOOKS,
-                    canHang,
-                    canLie,
-                    CAST,
-                    TRADES,
-                    MOTIONS,
-                    isProp,
-                    copy
-                } = rooms
-                /** The stations that something hides in the view one has first, in a wide window and on a phone held upright. */
-                const hidden = room =>
-                    [16 / 9, 375 / 812].flatMap(aspect => {
-                        const fit = fitOf(room.extent, {fov: 40, aspect}),
+            return page.evaluate(
+                told => {
+                    const {
+                        layouts,
+                        checkRoom,
+                        cut,
+                        readRoom,
+                        roomGrid,
+                        whereInRoom,
+                        blocksOfRoom,
+                        fitOf,
+                        aimOf,
+                        cameraOf,
+                        INDOORS,
+                        isFitting,
+                        LOOKS,
+                        canHang,
+                        canLie,
+                        CAST,
+                        TRADES,
+                        MOTIONS,
+                        isProp,
+                        readLayout,
+                        checkWalk,
+                        copy
+                    } = rooms
+                    /** The stations that something hides in the view one has first, in a wide window and on a phone held upright. */
+                    const hidden = room =>
+                        [16 / 9, 375 / 812].flatMap(aspect => {
+                            const fit = fitOf(room.extent, {fov: 40, aspect}),
                             view = {distance: fit.distance, yaw: 0, curve: INDOORS},
                             {position} = cameraOf({...view, target: aimOf(room.extent, room.anchors[0].at, view, fit)}),
                             // a hoist is an arm in the air, and is seen past
                             blocks = blocksOfRoom(room).filter(({id}) => !room.stations.some(({id: station, shape}) => shape === "crane" && id === `station ${station}`)) // prettier-ignore
-                        return room.stations.filter(({id, at, high}) => {
-                            const way = [at[0], high, at[1]].map((to, axis) => to - position[axis])
-                            return blocks.some(({id: other, min, max}) => {
-                                // the part of the way from the eye to the station's top that lies in the block
-                                const ends = way.map((by, axis) => [min[axis], max[axis]].map(side => (side - position[axis]) / by).sort((a, b) => a - b)) // prettier-ignore
-                                const [into, out] = [
-                                    Math.max(...ends.map(([from]) => from)),
-                                    Math.min(...ends.map(([, to]) => to))
-                                ]
-                                return other !== `station ${id}` && into < out && into < 1 && out > 0
+                            return room.stations.filter(({id, at, high}) => {
+                                const way = [at[0], high, at[1]].map((to, axis) => to - position[axis])
+                                return blocks.some(({id: other, min, max}) => {
+                                    // the part of the way from the eye to the station's top that lies in the block
+                                    const ends = way.map((by, axis) => [min[axis], max[axis]].map(side => (side - position[axis]) / by).sort((a, b) => a - b)) // prettier-ignore
+                                    const [into, out] = [
+                                        Math.max(...ends.map(([from]) => from)),
+                                        Math.min(...ends.map(([, to]) => to))
+                                    ]
+                                    return other !== `station ${id}` && into < out && into < 1 && out > 0
+                                })
                             })
                         })
+                    const sound = layouts.map(json => {
+                        const room = readRoom(json),
+                            grid = roomGrid(room)
+                        return [
+                            ...checkRoom(json),
+                            ...hidden(room).map(({id}) => `${id}: it is hidden`),
+                            ...[...json.stations, ...json.furniture]
+                                .filter(({build}) => !isFitting(build))
+                                .map(({build}) => `no builder ${build}`),
+                            ...json.decorations.filter(({kind, look}) => !LOOKS[kind][look]).map(({look}) => `no look ${look}`),
+                            ...json.dressing
+                                .filter(({wall, piece}) => !(wall ? canHang : canLie)(piece))
+                                .map(({piece}) => `no piece ${piece}`),
+                            ...json.characters.filter(({build}) => !CAST[build]).map(({build}) => `no character ${build}`),
+                            ...(json.motion && !MOTIONS[json.motion.build] ? [`no motion ${json.motion.build}`] : []),
+                            ...(TRADES[json.trade] ? [] : [`no trade ${json.trade}`]),
+                            ...json.stations.flatMap(({on = []}) => on.filter(name => !isProp(name))).map(name => `nothing small ${name}`), // prettier-ignore
+                            ...room.stations.filter(({id, stand}) => !grid.isFree(...grid.cellOf(stand)) || whereInRoom(room, stand).station !== id).map(({id}) => `${id}: one is not at it before it`), // prettier-ignore
+                            ...room.portals
+                                .filter(({id, stand}) => whereInRoom(room, stand).portal !== id)
+                                .map(({id}) => `${id}: one is not at it before it`)
+                        ]
                     })
-                const sound = layouts.map(json => {
-                    const room = readRoom(json),
-                        grid = roomGrid(room)
-                    return [
-                        ...checkRoom(json),
-                        ...hidden(room).map(({id}) => `${id}: it is hidden`),
-                        ...[...json.stations, ...json.furniture]
-                            .filter(({build}) => !isFitting(build))
-                            .map(({build}) => `no builder ${build}`),
-                        ...json.decorations.filter(({kind, look}) => !LOOKS[kind][look]).map(({look}) => `no look ${look}`),
-                        ...json.dressing
-                            .filter(({wall, piece}) => !(wall ? canHang : canLie)(piece))
-                            .map(({piece}) => `no piece ${piece}`),
-                        ...json.characters.filter(({build}) => !CAST[build]).map(({build}) => `no character ${build}`),
-                        ...(json.motion && !MOTIONS[json.motion.build] ? [`no motion ${json.motion.build}`] : []),
-                        ...(TRADES[json.trade] ? [] : [`no trade ${json.trade}`]),
-                        ...json.stations.flatMap(({on = []}) => on.filter(name => !isProp(name))).map(name => `nothing small ${name}`), // prettier-ignore
-                        ...room.stations.filter(({id, stand}) => !grid.isFree(...grid.cellOf(stand)) || whereInRoom(room, stand).station !== id).map(({id}) => `${id}: one is not at it before it`), // prettier-ignore
-                        ...room.portals
-                            .filter(({id, stand}) => whereInRoom(room, stand).portal !== id)
-                            .map(({id}) => `${id}: one is not at it before it`)
+                    /** What is wrong with the counting house with one thing changed. */
+                    const counting = layouts.find(({space}) => space === "counting")
+                    const broken = change => {
+                        const json = copy(counting)
+                        change((list, id) => json[list].find(one => one.id === id), json)
+                        return checkRoom(json).join("; ")
+                    }
+                    const faults = [
+                        broken(of => (of("stations", "payables").at = [0.3, 6.9])),
+                        broken(of => (of("stations", "home").at = [9.5, 2.4])),
+                        broken(of => (of("stations", "home").at = [5, 6])),
+                        broken(of => (of("stations", "home").shape = "throne")),
+                        broken(of => (of("decorations", "arDue").kind = "pie")),
+                        broken(of => (of("decorations", "arDue").station = "attic")),
+                        broken(of => (of("decorations", "arDue").at = [4, 1, 0])),
+                        broken(of => delete of("decorations", "arDue").reading),
+                        broken(of => (of("portals", "staff").at = [7.6, 9])),
+                        broken(of => delete of("zones", "back").title),
+                        broken(of => (of("zones", "front").area = [0, 9, 16, 6])),
+                        broken(of => (of("zones", "close").area = [0, 11.5, 4.6, 3])),
+                        broken(of => (of("stations", "home").stand = [-3, 2])),
+                        broken((_, json) => json.portals.shift()),
+                        broken(of => (of("anchors", "entry").face = "up")),
+                        broken(of => delete of("characters", "counterfoil").at),
+                        broken(of => (of("characters", "counterfoil").station = "attic")),
+                        broken((_, json) => delete json.lights[0].at),
+                        broken((_, json) => (json.lights[0].at = [50, 3, 5])),
+                        broken(of => delete of("counters", "invoices").app),
+                        broken(of => (of("stations", "ledger").acts = ["post the ledger"])),
+                        broken((_, json) => (json.motion = {station: "ledger", build: "gear", at: [4, 1, 0]})),
+                        broken((of, json) => {
+                            // sacks on all three sides of the ledger's stand
+                            json.clear = []
+                            of("stations", "home").at = [9.5, 5.6]
+                            json.furniture = [[6.6, 1.9, 1, 3], [12.4, 1.9, 1, 3], [9.5, 3.7, 6.8, 0.5]].map(([x, z, w, d]) => ({zone: "back", shape: "crate", build: "sacks", at: [x, z], size: [w, d], face: "south"})) // prettier-ignore
+                        })
                     ]
-                })
-                /** What is wrong with the counting house with one thing changed. */
-                const counting = layouts.find(({space}) => space === "counting")
-                const broken = change => {
-                    const json = copy(counting)
-                    change((list, id) => json[list].find(one => one.id === id), json)
-                    return checkRoom(json).join("; ")
-                }
-                const faults = [
-                    broken(of => (of("stations", "payables").at = [0.3, 6.9])),
-                    broken(of => (of("stations", "home").at = [9.5, 2.4])),
-                    broken(of => (of("stations", "home").at = [5, 6])),
-                    broken(of => (of("stations", "home").shape = "throne")),
-                    broken(of => (of("decorations", "arDue").kind = "pie")),
-                    broken(of => (of("decorations", "arDue").station = "attic")),
-                    broken(of => (of("decorations", "arDue").at = [4, 1, 0])),
-                    broken(of => delete of("decorations", "arDue").reading),
-                    broken(of => (of("portals", "staff").at = [7.6, 9])),
-                    broken(of => delete of("zones", "back").title),
-                    broken(of => (of("zones", "front").area = [0, 9, 16, 6])),
-                    broken(of => (of("zones", "close").area = [0, 11.5, 4.6, 3])),
-                    broken(of => (of("stations", "home").stand = [-3, 2])),
-                    broken((_, json) => json.portals.shift()),
-                    broken(of => (of("anchors", "entry").face = "up")),
-                    broken(of => delete of("characters", "counterfoil").at),
-                    broken(of => (of("characters", "counterfoil").station = "attic")),
-                    broken((_, json) => delete json.lights[0].at),
-                    broken((_, json) => (json.lights[0].at = [50, 3, 5])),
-                    broken(of => delete of("counters", "invoices").app),
-                    broken((_, json) => (json.motion = {station: "ledger", build: "gear", at: [4, 1, 0]})),
-                    broken((of, json) => {
-                        // sacks on all three sides of the ledger's stand
-                        json.clear = []
-                        of("stations", "home").at = [9.5, 5.6]
-                        json.furniture = [[6.6, 1.9, 1, 3], [12.4, 1.9, 1, 3], [9.5, 3.7, 6.8, 0.5]].map(([x, z, w, d]) => ({zone: "back", shape: "crate", build: "sacks", at: [x, z], size: [w, d], face: "south"})) // prettier-ignore
-                    })
-                ]
-                const json = counting,
-                    [closed, bay] = ["back", "close"].map(id => cut(json, {closed: [id]})),
-                    grid = roomGrid(readRoom(closed), {closed: ["back"]}),
-                    isBehind = ({zone}) => zone !== "front"
-                // what moves by itself is with its station: not in a zone that is closed, nor where the station is none to them
-                const bargain = layouts.find(({space}) => space === "bargain"),
-                    motions = [{}, {closed: ["back"]}, {plain: [bargain.motion.station]}].map(how => !!cut(bargain, how).motion)
-                return {
-                    sound,
-                    faults,
-                    motions,
-                    closed: {
-                        titles: [...closed.zones, ...closed.portals].map(({id, title}) => `${id} ${title}`),
-                        keys: [...new Set(closed.shapes.flatMap(shape => Object.keys(shape)))].sort(),
-                        shapes: closed.shapes.length - [...json.stations, ...json.furniture].filter(isBehind).length,
-                        rest: ["stations", "furniture", "dressing", "lights", "characters", "clear"].flatMap(list =>
-                            closed[list].filter(isBehind)
-                        ),
-                        decorations: closed.decorations.length,
-                        free: grid.isFree(...grid.cellOf([9.5, 8]))
-                    },
-                    bay: [
-                        bay.zones.filter(({title}) => title).length,
-                        bay.shapes.length,
-                        bay.stations.length - json.stations.length
-                    ]
-                }
-            })
+                    const json = counting,
+                        [closed, bay] = ["back", "close"].map(id => cut(json, {closed: [id]})),
+                        grid = roomGrid(readRoom(closed), {closed: ["back"]}),
+                        isBehind = ({zone}) => zone !== "front"
+                    // what moves by itself is with its station: not in a zone that is closed, nor where the station is none to them
+                    const bargain = layouts.find(({space}) => space === "bargain"),
+                        motions = [{}, {closed: ["back"]}, {plain: [bargain.motion.station]}].map(
+                            how => !!cut(bargain, how).motion
+                        )
+                    // the guided walks, whose stations are of these rooms; and one with something wrong
+                    const {plan, walks} = JSON.parse(told),
+                        town = readLayout(plan),
+                        roomOf = house => layouts.find(({space}) => space === house) || null,
+                        walked = walks.map(walk => checkWalk(walk, {town, roomOf})),
+                        [first] = walks,
+                        wrong = [
+                            {...first, sequence: "1", about: ""},
+                            {
+                                ...first,
+                                stops: [
+                                    {at: "gate", say: "Here."},
+                                    {at: "nowhere", title: "No", say: "No."}
+                                ]
+                            },
+                            {...first, stops: [{at: "barn", station: "attic", say: "One. Two. Three."}, {at: "square", title: "Square", station: "attic", try: {screen: "Commons"}}]}, // prettier-ignore
+                            {...first, path: "distribution"},
+                            {...first, path: "none", stops: []}
+                        ].map(walk => checkWalk(walk, {town, roomOf}).map(fault => fault.slice(first.id.length + 2)))
+                    return {
+                        walks: {walked, wrong},
+                        sound,
+                        faults,
+                        motions,
+                        closed: {
+                            titles: [...closed.zones, ...closed.portals].map(({id, title}) => `${id} ${title}`),
+                            keys: [...new Set(closed.shapes.flatMap(shape => Object.keys(shape)))].sort(),
+                            shapes: closed.shapes.length - [...json.stations, ...json.furniture].filter(isBehind).length,
+                            rest: ["stations", "furniture", "dressing", "lights", "characters", "clear"].flatMap(list =>
+                                closed[list].filter(isBehind)
+                            ),
+                            decorations: closed.decorations.length,
+                            free: grid.isFree(...grid.cellOf([9.5, 8]))
+                        },
+                        bay: [
+                            bay.zones.filter(({title}) => title).length,
+                            bay.shapes.length,
+                            bay.stations.length - json.stations.length
+                        ]
+                    }
+                },
+                JSON.stringify({plan: JSON.parse(files.read(WORLD + "exterior.json")), walks})
+            )
         },
-        then({sound, faults, motions, closed, bay}) {
+        then({walks: {walked, wrong}, sound, faults, motions, closed, bay}) {
+            assert.deepEqual(walked, walks.map(() => [])) // prettier-ignore
+            assert.deepEqual(wrong, [
+                ["about: there is none", "sequence: it is no number"],
+                ["stop 1: it is no house and has no title", "stop 2: there is no nowhere in the town"],
+                [
+                    "stop 1: it is one sentence, or two",
+                    "stop 1: there is no station attic in barn",
+                    "stop 2: nothing is said there",
+                    "stop 2: what to try is no page of an app",
+                    "stop 2: only a house has a station"
+                ],
+                ["path: its stops are not those of distribution"],
+                ["stops: a walk has two at least", "path: there is no path none"]
+            ])
             // and no layout lies there that no house has
             assert.deepEqual(names.concat("exterior").sort(), written.sort())
             assert.deepEqual(sound, names.map(() => [])) // prettier-ignore
@@ -219,6 +264,7 @@ feature(
                 /lights: at is not a place/,
                 /lights: it is outside back/,
                 /invoices: it names no app/,
+                /ledger: acts is not a list of acts/,
                 /motion: it is not at ledger/,
                 /ledger: no way leads there from/
             ]

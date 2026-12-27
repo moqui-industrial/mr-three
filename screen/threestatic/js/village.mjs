@@ -31,6 +31,11 @@ import {Inside} from "./inside.mjs"
 import {addressOf, countText} from "./basket.mjs"
 import {SAYS, toldAt} from "./pure/street-words.mjs"
 import {StreetData} from "./street-data.mjs"
+import {Acts} from "./acts.mjs"
+import {HudData} from "./tracker.mjs"
+import {Way} from "./way.mjs"
+import {Tour} from "./walks.mjs"
+import {Sounds} from "./sounds.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 /** A person stands at a door or a thing when it is this near, in metres. */
@@ -93,6 +98,10 @@ class Village {
         Object.assign(this, {three, shell, data, view, town, choices})
         this.baskets = {}
         this.standing = new StreetData({shell, base: three.townUrl(), changed: () => this.heardStreet()})
+        // what is of the person's own: what is due, and what they do from here
+        this.tracker = new HudData({shell, base: three.townUrl(), changed: () => !this.closed && this.tell("hud")})
+        this.acts = new Acts({shell, changed: () => !this.closed && this.tell("acts"), stale: houses => this.readAnew(houses)})
+        this.sounds = new Sounds(() => !!this.choices.sound)
         // the paths of the business there are for the person and the ids of those that are on; what is drawn of these, and at each house
         Object.assign(this, {paths: [], chosen: [], laid: null, stops: {}, isChained: false})
         this.listeners = new Set()
@@ -171,6 +180,9 @@ class Village {
             names: view.names
         }
         this.walker.whole = !!choices.walk
+        // where they are led, and the guided walk they are on
+        this.way = new Way(this)
+        this.tour = new Tour(this)
         const isUpright = window.innerHeight > window.innerWidth
         this.world.actors.add(this.walker)
         this.world.followed = this.walker
@@ -252,6 +264,8 @@ class Village {
         // the view turns to the front of the door they come to, unless it was turned by hand on the way
         if (this.coming && walker.line && walker.left < AHEAD) this.front()
         this.where()
+        this.way.moved()
+        this.sounds.walked(walker.at, {isInside: !!this.inside, speed: walker.speed, isCut: walker.still})
         if (walker.moving !== state.moving) {
             state.moving = walker.moving
             this.tell("state")
@@ -356,6 +370,7 @@ class Village {
             }
             this.where(true)
             if (stage) this.readPaths()
+            this.way.look()
             this.tell("view")
         }
         this.baskets = Object.fromEntries((data.baskets || []).map(basket => [basket.house, basket]))
@@ -385,7 +400,7 @@ class Village {
     /** Puts the chosen paths in the streets, and tells the page. */
     layPaths(chosen) {
         const {paths, town, stage} = this,
-            shown = shownOf(paths, chosen)
+            shown = [...shownOf(paths, chosen), ...this.tour.shown(paths, chosen)]
         this.chosen = chosen
         this.laid = shown.length ? laid(shown, town) : null
         this.stops = stopsAt(shown)
@@ -416,6 +431,14 @@ class Village {
         if (looked && !this.says(looked)) this.look(null)
         this.where(true)
         this.tell("street")
+    }
+    /** What waits is asked for again, as it changed: by what was done from here, in the houses named. */
+    readAnew(houses) {
+        if (this.closed) return
+        this.data.hurry()
+        this.standing.hurry()
+        this.tracker.load(true)
+        if (this.inside && houses.includes(this.inside.house)) this.inside.data.load()
     }
     /** What a thing says to this person, for its card (toldAt of pure/street-words.mjs), or null. */
     toldAt(thing) {
@@ -505,8 +528,10 @@ class Village {
     }
     /** The card of a thing, or none. */
     look(id) {
+        this.acts.leave()
         if (this.state.looking === id) return
         this.state.looking = id
+        if (id) this.sounds.play("paper")
         this.tell("look")
     }
     /** Walk by hand: [x, z] in the camera's directions, x to the right and z toward the viewer, 1 long at most; null stops. */
@@ -623,7 +648,7 @@ class Village {
         if (state.screenOpen) inside.data.pause()
         inside.where(true)
         this.keep()
-        this.tell("space")
+        this.cameElsewhere()
         return true
     }
     /** Out of the room: the street is there as it was, with the person before the door, their back to it. */
@@ -647,10 +672,17 @@ class Village {
                 this.before(inside.house, outside)
                 if (!state.screenOpen) this.data.load()
                 this.readStreet()
-                this.tell("space")
+                this.cameElsewhere()
                 done(true)
             })
         )
+    }
+    /** They went through a door. */
+    cameElsewhere() {
+        this.sounds.play("door")
+        this.way.changedSpace()
+        this.tell("space")
+        this.tour.changedSpace()
     }
     /** The person stands at the door of a house, their back to it, and sees it from its front. */
     before(id, {distance, yaw} = this.world.goal) {
@@ -685,6 +717,15 @@ class Village {
     center() {
         const [left, right] = this.beside
         this.world.setInset({left, right})
+    }
+
+    // ---- what is done from here ----
+
+    /** One act of an app, of those a station or a slip offers, in the house of the app. */
+    async run(offer, house) {
+        const isDone = await this.acts.run(offer, house)
+        if (isDone) this.sounds.play(/\.take/.test(offer.act) ? "crate" : "bell")
+        return isDone
     }
 
     // ---- as the person wants it ----
@@ -785,12 +826,21 @@ class Village {
             else this.leaveRoom()
         } else if (wasOpen) reading.load()
         if (!isTown || wasOpen) this.readStreet()
+        if (!isTown) this.tracker.pause()
+        else if (isFirst || wasOpen) this.tracker.load(wasOpen)
         if (isTown && wasOpen && this.stage) this.readPaths()
         this.where(true)
         this.keep()
         world.wake()
         this.tell("state")
         if (isTown) this.judge()
+        if (isTown && this.three.walk) this.startWalk(this.three.walk)
+    }
+    /** The guided walk that the address asks for, from where it was left. */
+    startWalk(id) {
+        const {tour, three} = this
+        three.begun()
+        if (!tour.walk || tour.walk.id !== id) tour.start(id, tour.left && tour.left.id === id ? tour.left.index : 0)
     }
     /** The place, for this tab: a page that is loaded again has the person where they were, in a room as in the street. */
     keep() {
@@ -811,7 +861,10 @@ class Village {
         })
         const dress = () => {
             const dark = document.body.classList.contains("body--dark")
-            if (dark !== this.world.dark) this.world.setDark(dark)
+            if (dark !== this.world.dark) {
+                this.world.setDark(dark)
+                this.way.look()
+            }
             this.quiet()
         }
         const theme = new MutationObserver(dress),
@@ -858,6 +911,10 @@ class Village {
         this.offs.forEach(off => off())
         this.data.stop()
         this.standing.stop()
+        this.tracker.stop()
+        this.acts.stop()
+        this.sounds.dispose()
+        this.way.dispose()
         if (this.inside) this.inside.close()
         this.listeners.clear()
         this.world.dispose()

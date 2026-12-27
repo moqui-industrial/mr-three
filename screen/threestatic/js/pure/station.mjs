@@ -116,10 +116,11 @@ function notStanding({kind, rows}, t) {
 /**
  * The card of a station or of a character, or null. hrefOf(path, parameters) makes an address of the apps, and t translates.
  * {id, kind ("station" or "character"), title, text, readings: [{key, text, href, open, state, note, since, rows: [{title, href}]}], unread ("asked" or
- * "failed" where nothing of what it reads is known, else ""), unchosen, books: [{title, href}], slips: [{title, href}], links: [{title, href, isOut}], characters:
+ * "failed" where nothing of what it reads is known, else ""), unchosen, acts: [{key, act, parameters, title, note, confirm}],
+ * books: [{title, href}], slips: [{title, href}], links: [{title, href, isOut}], characters:
  * [{id, title}], isEmpty}; what isOut leads out of the apps, in a tab of its own. `since` is when it was read, where its text does not say that it is old.
  */
-export function cardOf(id, {room, view, readings = {}, stateOf}, hrefOf, t = text => text) {
+export function cardOf(id, {room, view, readings = {}, stateOf, acts = []}, hrefOf, t = text => text) {
     const linked = ({path, parameters}) => (path ? hrefOf(path, parameters) : ""),
         linkOf = ({label, title, path, parameters, url}) => ({
             title: label || title,
@@ -127,7 +128,7 @@ export function cardOf(id, {room, view, readings = {}, stateOf}, hrefOf, t = tex
             isOut: !!url
         }),
         who = (view.characters || []).find(one => one.id === id),
-        none = {readings: [], unread: "", unchosen: null, books: [], slips: [], characters: [], isEmpty: false}
+        none = {readings: [], unread: "", unchosen: null, acts: [], books: [], slips: [], characters: [], isEmpty: false}
     if (who) return {...none, id, kind: "character", title: who.title, text: who.text || "", links: (who.links || []).map(linkOf)}
     const own = (view.stations || []).find(one => one.id === id)
     if (!own) return null
@@ -158,12 +159,17 @@ export function cardOf(id, {room, view, readings = {}, stateOf}, hrefOf, t = tex
                       .map(({text, ...row}) => linkOf({...row, label: text}))
                 : []
         })),
+        // what they can do here, as the app offers it to them by now (get#SpaceState)
+        acts: acts
+            .filter(({station}) => station === id)
+            .map(offer => ({...offer, key: offer.act + JSON.stringify(offer.parameters)})),
         books: booksAt(id, {room, view}).map(linkOf),
         slips: (own.slips || []).map(linkOf),
         links: (view.counters || []).filter(({station}) => station === id).map(linkOf),
         characters: (view.characters || []).filter(({station}) => station === id).map(({id: one, title}) => ({id: one, title}))
     }
-    card.isEmpty = !(own.readings || []).length && !card.text && ["books", "slips", "links"].every(name => !card[name].length)
+    card.isEmpty =
+        !(own.readings || []).length && !card.text && ["acts", "books", "slips", "links"].every(name => !card[name].length)
     return card
 }
 

@@ -32,8 +32,13 @@ const listLine = (list, t, format) =>
                 ? t("{list}: Reading unavailable", {list: list.title})
                 : `${list.title}: ${format(list.count)}`
     })
-const slipLine = ({title, note, late, path, parameters, act}, t) =>
-    line({text: title, note: [note, late && t("late")].filter(Boolean).join(" · "), path, parameters}, {act: act || null})
+const slipLine = ({title, note, late, path, parameters, act, record}, t) =>
+    line(
+        {text: title, note: [note, late && t("late")].filter(Boolean).join(" · "), path, parameters},
+        {act: act ? {title: t("Take it"), ...act} : null, record: record || null}
+    )
+/** The house whose act a line has: that of the app its page is of. */
+export const houseOf = ({path}, houses) => (houses.find(({app}) => app === path.split("/")[0]) || {}).id
 const signLine = sign =>
     line(sign, {text: sign.figure == null ? sign.title : `${sign.title}: ${sign.figure}`, note: sign.source, isTimed: true})
 

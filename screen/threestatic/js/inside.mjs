@@ -167,6 +167,7 @@ export class Inside {
             village.tell("view")
         } else {
             this.read()
+            village.way.look()
             village.tell("readings")
         }
     }

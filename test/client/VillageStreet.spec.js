@@ -69,7 +69,7 @@ feature("each thing says its sentence with the list of just these, and one with 
         assert.deepEqual(board, [
             ["Cases: #12 Cases", "{list}: Reading unavailable Orders", "No water Case 1"],
             11,
-            {act: "take", parameters: {id: "1"}}
+            {title: "Take it", act: "take", parameters: {id: "1"}}
         ])
         assert.deepEqual(notices, [
             "Your holiday: {name} /  / false",

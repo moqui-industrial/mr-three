@@ -13,12 +13,14 @@
  */
 // The parts of what lies over the town that are not the page's own (screen/village/Town.qvue): the way back from a screen that is open over
 // the town, which must be there when the town's page is not, and the stick for a finger. Styles: css/three-world.css.
+import {satchelButton} from "./satchel.mjs"
+
 const t = (text, values) => window.moqui.t(text, values)
 
 /** The button that closes the screen over the town: beside the frame's left corner, or a bar under the page where it fills a phone. What the
  *  shell opens beside or over a page (a call, the tray, Assist, a window) comes from the right, so it is never under that.
  *  three-boot.js makes it once, with the first screen that is framed. */
-export function returnBar(three) {
+export function returnBar(three, shell = window.moqui.webrootVue) {
     const button = document.createElement("button"),
         icon = document.createElement("span"),
         text = document.createElement("span")
@@ -29,15 +31,19 @@ export function returnBar(three) {
     button.append(icon, text)
     button.hidden = true
     button.addEventListener("click", () => three.closeScreen())
+    const satchel = shell ? satchelButton(three, shell) : null
     document.body.append(button)
+    if (satchel) document.body.append(satchel.element)
     // it stands beside the frame, whose edges move with the drawers and the windows: that of the page, or of an Assist canvas in its place
     const frames = () => [...document.querySelectorAll(".m-layout-page, .m-assist-canvas")]
     const place = () => {
         const frame = !button.hidden && frames().find(one => one.getClientRects().length),
             rect = frame && frame.getBoundingClientRect()
         if (!rect) return
-        button.style.setProperty("--m-three-x", Math.round(rect.left) + "px")
-        button.style.setProperty("--m-three-y", Math.round(rect.top) + "px")
+        for (const {style} of satchel ? [button, satchel.element] : [button]) {
+            style.setProperty("--m-three-x", Math.round(rect.left) + "px")
+            style.setProperty("--m-three-y", Math.round(rect.top) + "px")
+        }
     }
     const watch = new ResizeObserver(place)
     const update = () => {
@@ -48,6 +54,7 @@ export function returnBar(three) {
         watch.disconnect()
         // the room of both too, as a canvas comes and goes
         if (isOpen) for (const one of document.querySelectorAll("#m-canvas, .m-layout-page")) watch.observe(one)
+        if (satchel) satchel.update()
         place()
     }
     window.addEventListener("resize", place)
@@ -60,6 +67,10 @@ export function returnBar(three) {
             watch.disconnect()
             document.body.classList.remove("m-three-returns")
             button.remove()
+            if (satchel) {
+                satchel.dispose()
+                satchel.element.remove()
+            }
         }
     }
 }

@@ -19,7 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
     out without a page is in js/pure/places.mjs, station.mjs and minimap.mjs; the styles are css/three-world.css, and three-map.css for
     what the map has too. -->
 <!-- hemp: mr-three:outline/TownWalk#sover -->
-<template><div class="m-page-fill"><div ref="frame" class="m-three-hud" :class="{ 'is-small': isSmall, 'is-touch': isTouch, 'is-ready': ready, 'is-inside': room, 'is-sheet': isSheet }" :style="{ height: height + 'px' }" @click="onPointed">
+<template><div class="m-page-fill"><div ref="frame" class="m-three-hud" :class="{ 'is-small': isSmall, 'is-touch': isTouch, 'is-ready': ready, 'is-inside': room, 'is-sheet': isSheet, 'is-led': tour }" :style="{ height: height + 'px', '--m-walk': walkHeight + 'px' }" @click="onPointed">
     <h1 ref="heading" class="m-visually-hidden" tabindex="-1">{{ room ? room.names.join(' · ') : title }}</h1>
     <div v-if="!ready" class="m-three-wait" data-three-controls>
         <template v-if="missing"><p role="alert">{{ refused ? t('The village is not open to you.') : t('The town did not open.') }}</p></template>
@@ -57,9 +57,11 @@ along with this software (see the LICENSE.md file). If not, see
             </div>
         </nav>
 
-        <button v-if="isSmall" type="button" class="m-three-compass" data-three-controls data-three-cover :aria-expanded="opened ? 'true' : 'false'" aria-controls="TownTools" :aria-label="t('Small map and ways')" @click="opened = !opened">
+        <button v-if="isSmall" type="button" class="m-three-compass" data-three-controls data-three-cover :aria-expanded="opened ? 'true' : 'false'" aria-controls="TownTools" :aria-label="[t('Small map and ways'), way && way.title + ', ' + way.words].filter(Boolean).join('. ')" @click="opened = !opened">
             <svg v-if="!opened" ref="compass" viewBox="-12 -12 24 24" aria-hidden="true"><path class="is-north" d="M0-9L3.4 0H-3.4Z"></path><path d="M0 9L-3.4 0H3.4Z"></path></svg>
             <q-icon v-else name="sym_o_close" size="24px"></q-icon>
+            <!-- which way they are led, at the rim of the compass -->
+            <svg v-if="!opened && way && !way.isHere" class="m-three-lead-on" viewBox="-12 -12 24 24" aria-hidden="true" :style="{ transform: 'rotate(' + way.turn + 'rad)' }"><path d="M0-12L4-6.6H-4Z"></path></svg>
         </button>
 
         <div v-show="!isSmall || opened" id="TownTools" ref="tools" class="m-three-tools">
@@ -97,6 +99,13 @@ along with this software (see the LICENSE.md file). If not, see
                     <q-menu v-model="pathsShown" anchor="bottom right" self="top right" :offset="[0, 8]" class="m-three-switches" role="dialog" :aria-label="t('Paths')" @before-show="readLengths">
                         <component :is="parts.pathList.PathList" compact :paths="paths" :chosen="chosen" :lengths="lengths" :dark="dark" @toggle="togglePath"></component>
                         <a class="m-three-as-text" :href="stopsHref" v-close-popup @click="follow($event, stopsHref)">{{ t('The stops as text') }}</a>
+                    </q-menu>
+                </button>
+                <!-- hemp: mr-three:outline/TownWalk#eguid -->
+                <button v-if="!tour" type="button" class="m-three-tours" aria-haspopup="dialog" :aria-expanded="walksShown ? 'true' : 'false'">
+                    <q-icon name="sym_o_tour" size="1.15rem"></q-icon><span>{{ t('Guided walks') }}</span><q-icon class="m-three-go" name="sym_o_expand_more" size="1.2rem"></q-icon>
+                    <q-menu v-model="walksShown" anchor="bottom right" self="top right" :offset="[0, 8]" class="m-three-switches" role="dialog" :aria-label="t('Guided walks')" @before-show="readWalks">
+                        <component :is="parts.walks.WalkList" :walks="walks" :left="village.tour.left" @start="startWalk"></component>
                     </q-menu>
                 </button>
             </section>
@@ -137,6 +146,14 @@ along with this software (see the LICENSE.md file). If not, see
             </div>
         </div>
 
+        <!-- what is of the person's own: where they work, their day, their way and their satchel. A card takes its place -->
+        <component v-if="hud === 'full' && !station" :is="parts.tracker.TownSide" :hud="own" :day="day" :way="tour ? null : way" :tracked="tracked" :href-of="hrefOf" :is-brief="isSmall || !!room" @go="goOwn" @track="track" @more="openDay" @unpin="pin" @open="(open) => { layer('side', open, () => { $refs.side && $refs.side.close(); }); }" ref="side"></component>
+
+        <!-- hemp: mr-three:outline/TownWalk#eguid -->
+        <component v-if="tour" :is="parts.walks.WalkStop" ref="tour" :stop="tour" :way="way" :href-of="hrefOf" :is-touch="isTouch" @next="village.tour.next()" @back="village.tour.back()" @leave="leaveWalk" @there="village.tour.go()" @in="village.tour.goIn()" @go="(event, href) => follow(event, href)"></component>
+
+        <component v-if="notice" :is="parts.acts.ActNotice" :notice="notice" data-three-controls data-three-cover @undo="village.acts.undo()" @close="village.acts.close()"></component>
+
         <!-- hemp: mr-three:outline/TownWalk#estat -->
         <section v-if="station" ref="card" class="m-three-station" data-three-controls data-three-cover tabindex="-1" aria-labelledby="TownStation">
             <header>
@@ -159,6 +176,8 @@ along with this software (see the LICENSE.md file). If not, see
                             <a v-if="row.href" :href="row.href" @click="follow($event, row.href)">{{ row.title }}</a><span v-else>{{ row.title }}</span></li></ul>
                     </li>
                 </ul>
+                <!-- hemp: mr-three:outline/TownWalk#eacte -->
+                <ul v-if="station.acts.length" class="m-three-acts"><li v-for="one in station.acts" :key="one.key"><button type="button" class="m-town-do" :disabled="!!busy" :aria-label="[one.title, one.note].filter(Boolean).join(': ')" @click="act(one, room.house)">{{ one.title }}</button><small v-if="one.note" aria-hidden="true">{{ one.note }}</small></li></ul>
                 <ul v-if="station.links.length" class="m-three-books"><li v-for="one in station.links" :key="one.href"><a :href="one.href" target="_blank" rel="noopener">{{ one.title }}<q-icon name="sym_o_open_in_new" size="1rem" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a></li></ul>
                 <template v-if="station.books.length"><h3>{{ t('Books') }}</h3>
                     <ul class="m-three-books"><li v-for="one in station.books" :key="one.href"><a :href="one.href" @click="follow($event, one.href)">{{ one.title }}</a></li></ul></template>
@@ -177,8 +196,10 @@ along with this software (see the LICENSE.md file). If not, see
             <p v-if="card.text">{{ card.text }}</p>
             <ul :class="{ 'is-long': card.isLong }"><li v-for="(link, at) in card.links" :key="at"><a v-if="link.isOut" :href="link.href" target="_blank" rel="noopener">{{ link.text }}<q-icon name="sym_o_open_in_new" size="1rem" class="q-ml-xs" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a>
                 <a v-else-if="link.href" :href="link.href" @click="follow($event, link.href, link.house)">{{ link.text }}<small v-if="saidOf(link)">{{ saidOf(link) }}</small></a>
-                <span v-else-if="link.isPlain">{{ link.text }}<small v-if="saidOf(link)">{{ saidOf(link) }}</small></span>
-                <button v-else type="button" @click="$root.openPalette()">{{ link.text }}</button></li>
+                <template v-if="link.act || (link.record && satchel)"><button v-if="link.act" type="button" class="m-town-do" :disabled="!!busy" :aria-label="link.act.title + ': ' + link.text" @click="act(link.act, link.actHouse)">{{ link.act.title }}</button>
+                    <button v-if="link.record && satchel" type="button" class="m-three-lead" :aria-pressed="isPinned(link.record) ? 'true' : 'false'" :aria-label="(isPinned(link.record) ? t('Take out: {title}', { title: link.text }) : t('Put into the satchel: {title}', { title: link.text }))" :title="isPinned(link.record) ? t('Take out of the satchel') : t('Put into the satchel')" @click="pin(link.record)"><q-icon name="sym_o_backpack" size="1.2rem"></q-icon></button></template>
+                <span v-if="!link.isOut && !link.href && link.isPlain">{{ link.text }}<small v-if="saidOf(link)">{{ saidOf(link) }}</small></span>
+                <button v-if="!link.isOut && !link.href && !link.isPlain" type="button" @click="$root.openPalette()">{{ link.text }}</button></li>
                 <li v-if="card.more" class="m-three-soft">{{ t('and {count} more', { count: parts.basket.countText(card.more) }) }}</li></ul>
         </section>
 
@@ -243,6 +264,10 @@ module.exports = {
             still: false, reduced: false, looking: null,
             // what stands in the street, for the card of a thing there
             street: null,
+            // what is of the person's own: get#HudState's answer, where they are led, the key of the line of their day that is tracked, the guided walk they are on and those there are
+            own: null, way: null, tracked: '', tour: null, walks: null, walksShown: false, walkHeight: 0,
+            // what came of the last act, and which one is under way
+            notice: null, busy: '',
             hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null,
             // what is tried beside the numbers: whether one finger pans in place of turning, and whether there is a stick
             pans: false, hasStick: true };
@@ -285,6 +310,14 @@ module.exports = {
             const card = this.room && this.looking && this.parts.station.cardOf(this.looking, this.room, this.hrefOf, this.t);
             return card && card.kind === 'station' ? card : null;
         },
+        satchel() { return this.own && this.own.satchel; },
+        // the shell's own numbers, which its tray has too; before it has them those that came with the lines
+        day() {
+            const { shellCounts } = this.$root, { counts } = (this.own && this.own.tracker) || {};
+            const { today, overdue } = shellCounts || {};
+            // the shell's today has the overdue among them
+            return today !== undefined && today !== null ? { overdue: Number(overdue) || 0, today: Math.max(0, Number(today) - (Number(overdue) || 0)) } : counts || {};
+        },
         marks() { return { stale: 'sym_o_schedule', failed: 'sym_o_build', withheld: 'sym_o_lock' }; },
         scope() { const { facilityName, organizationName } = (this.room && this.room.scope) || {}; return facilityName || organizationName || ''; },
         unchosen() { return this.room && this.parts.station.unchosenIn(Object.values(this.room.readings), this.hrefOf); },
@@ -307,7 +340,8 @@ module.exports = {
                 return card && card.kind === 'character' ? { ...card, names: [card.title], icon: 'sym_o_person_raised_hand', links: card.links.map(({ title, ...link }) => ({ ...link, text: title })) } : null;
             }
             const thing = this.looking && this.street && this.village.town.objects.find((one) => one.id === this.looking), told = thing && this.village.toldAt(thing);
-            if (told) return { ...told, names: [told.title], links: told.links.map(({ path, parameters, ...link }) => ({ ...link, isPlain: !path, href: path ? this.hrefOf(path, parameters) : '' })) };
+            if (told) return { ...told, names: [told.title], links: told.links.map(({ path, parameters, ...link }) => ({ ...link, isPlain: !path, href: path ? this.hrefOf(path, parameters) : '',
+                actHouse: link.act && this.parts.words.houseOf({ path }, this.village.town.houses) })) };
             const place = this.looking && this.places.find((one) => one.id === this.looking);
             if (!place) return null;
             const { icon, text } = this.parts.places.THINGS[place.thing], links = place.thing === 'swallow'
@@ -353,6 +387,13 @@ module.exports = {
         isSmall() { this.opened = false; this.$nextTick(() => this.measure()); },
         named() { this.$nextTick(() => this.setNames()); },
         hasPaths(has) { if (!has) this.pathsShown = false; },
+        own() { this.$nextTick(() => this.measure()); },
+        notice() { this.$nextTick(() => this.measure()); },
+        tour(tour, before) {
+            // each stop is said as it is come to by the buttons and the keys
+            if (tour && (!before || before.id !== tour.id || before.number !== tour.number)) this.sayStop();
+            this.$nextTick(() => this.measure());
+        },
         // through a door by its name, which is gone on the other side: the focus goes to that of the same door there
         'state.zone'() {
             const { names, heading } = this.$refs, { room } = this, on = document.activeElement;
@@ -383,7 +424,7 @@ module.exports = {
         for (const name of ['focusin', 'focusout']) document.addEventListener(name, this.onFocus);
         this.onTouch();
         this.resize();
-        window.moqui.loadStylesheet('/threestatic/css/three-map.css');
+        for (const name of ['map', 'hud']) window.moqui.loadStylesheet('/threestatic/css/three-' + name + '.css');
         const three = window.moqui.three;
         if (!three) { this.missing = true; return; }
         this.offTitle = this.$root.$watch(() => (this.$root.navHistoryList || [])[0], () => this.entitle());
@@ -410,8 +451,8 @@ module.exports = {
         say(text) { this.said = this.said === text ? text + '\u00a0' : text; },
         loadParts() {
             const base = window.moqui.three.base() + 'js/';
-            return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map', 'pure/station', 'path-list'].map((name) => import(base + name + '.mjs')))
-                .then(([labels, hud, basket, { keepView }, places, minimap, { nextPlace }, station, pathList]) => { this.parts = Vue.markRaw({ labels, hud, basket, keepView, places, minimap, nextPlace, station, pathList }); });
+            return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map', 'pure/station', 'path-list', 'tracker', 'walks', 'acts', 'pure/street-words'].map((name) => import(base + name + '.mjs')))
+                .then(([labels, hud, basket, { keepView }, places, minimap, { nextPlace }, station, pathList, tracker, walks, acts, words]) => { this.parts = Vue.markRaw({ labels, hud, basket, keepView, places, minimap, nextPlace, station, pathList, tracker, walks, acts, words }); });
         },
 
         // ---- the town behind the page ----
@@ -437,6 +478,8 @@ module.exports = {
             this.title = village.view.title;
             this.readView();
             this.readPaths();
+            this.readStreet();
+            this.readOwn();
             this.readState();
             this.sort(true);
             this.entitle();
@@ -480,15 +523,20 @@ module.exports = {
         },
         changed(what) {
             if (this.village.steered) this.letGo(true);
-            if (what === 'space') { this.cameInto(); return; }
+            if (what === 'space') { this.cameInto(); this.readOwn(); return; }
             if (what === 'shut') this.say(this.t('There is no room to go into there.'));
             if (what === 'closed' && this.room) this.say(this.t('Not open to you'));
             if (what === 'pointed') { this.readState(); return; }
             if (what === 'view') { this.readView(); this.draw(); }
             if (what === 'paths') this.readPaths();
-            if (what === 'street') this.street = Vue.markRaw({ ...this.village.standing.street });
+            if (what === 'street') this.readStreet();
             if (what === 'readings') this.readRoom();
             if (what === 'baskets') this.readBaskets();
+            if (['hud', 'way', 'tour', 'acts', 'street', 'readings'].includes(what)) {
+                this.readOwn();
+                if (what !== 'way') this.readState();
+                if (what !== 'street' && what !== 'readings') { this.paint(); return; }
+            }
             this.readState();
             if (what === 'place') { this.readAge(); this.sort(); }
             this.place();
@@ -507,6 +555,26 @@ module.exports = {
                 this.places = Vue.markRaw(this.parts.places.placesOf(town, view, this.t));
             }
             this.readBaskets();
+        },
+        // what stands in the street, which may have been read before this page was there
+        readStreet() {
+            const { street } = this.village.standing;
+            this.street = street && Vue.markRaw({ ...street });
+        },
+        // what is of the person's own, by now
+        readOwn() {
+            const { tracker, way, tour, acts } = this.village;
+            this.own = tracker.hud && Vue.markRaw(tracker.hud);
+            this.notice = acts.notice && Vue.markRaw(acts.notice);
+            this.busy = acts.busy;
+            this.tracked = (way.tracked && way.tracked.key) || '';
+            const told = tour.told;
+            if (JSON.stringify(told) !== JSON.stringify(this.tour)) this.tour = told && Vue.markRaw(told);
+            this.readWay();
+        },
+        readWay() {
+            const { told } = this.village.way;
+            if (JSON.stringify(told) !== JSON.stringify(this.way)) this.way = told && Vue.markRaw(told);
         },
         readPaths() {
             const { paths, chosen, stops, isChained } = this.village;
@@ -532,7 +600,7 @@ module.exports = {
             const { inside, view } = this.village;
             if (!inside) return;
             const { house, room, view: shown, readings, data } = inside, own = view.houses.find((one) => one.id === house) || { title: shown.title, appTitle: shown.appTitle };
-            this.room = Vue.markRaw({ house, room, view: shown, readings, stateOf: (part) => data.stateOf(part), scope: data.scope, names: this.parts.places.namesOf(own, view.names) });
+            this.room = Vue.markRaw({ house, room, view: shown, readings, stateOf: (part) => data.stateOf(part), scope: data.scope, acts: data.acts, names: this.parts.places.namesOf(own, view.names) });
             this.places = Vue.markRaw(this.parts.station.placesIn({ room, view: shown, readings, isShut: (zone) => inside.isShut(zone) }, this.t));
             this.readBaskets();
         },
@@ -584,10 +652,10 @@ module.exports = {
             this.place();
             const now = performance.now();
             if (now - (this.paintedAt || 0) > 100) this.paint();
-            if (now - (this.sortedAt || 0) > 500) this.sort();
+            if (now - (this.sortedAt || 0) > 500) { this.sort(); this.readWay(); }
             // the last of it, when nothing is drawn any more
             clearTimeout(this.settling);
-            this.settling = setTimeout(() => { this.paint(); this.sort(); }, 150);
+            this.settling = setTimeout(() => { this.paint(); this.sort(); this.readWay(); }, 150);
         },
 
         // ---- the names ----
@@ -729,8 +797,51 @@ module.exports = {
                 { keys: '-', action: 'zoomOut', label: this.t('Zoom out'), run: () => void village.zoom(1.4) },
                 { keys: 'g', action: 'goIn', label: this.t('Go into the house you are at, and out again'), run: () => void village.through() },
                 { keys: 'm', action: 'map', label: this.t('Map'), run: () => void village.openMap() },
-                { keys: 'p', action: 'paths', label: this.t('Paths'), when: () => this.hasPaths, run: () => void this.showPaths() }
+                { keys: 'p', action: 'paths', label: this.t('Paths'), when: () => this.hasPaths, run: () => void this.showPaths() },
+                { keys: 'n', action: 'nextStop', label: this.t('Guided walk: the next stop'), when: () => !!this.tour, run: () => (this.tour.isLast ? this.leaveWalk() : village.tour.next()) },
+                { keys: 'b', action: 'lastStop', label: this.t('Guided walk: the stop before'), when: () => !!this.tour && !this.tour.isFirst, run: () => village.tour.back() },
+                { keys: 't', action: 'tryStop', label: this.t('Guided walk: try it'), when: () => !!this.tour && !!this.tour.try, run: () => this.open(this.tour.try) },
+                { keys: 'z', action: 'undoAct', label: this.t('Undo what was just done'), when: () => !!this.notice && !!this.notice.undo, run: () => void village.acts.undo() },
+                ...[1, 2, 3, 4, 5].map((at) => ({ keys: String(at), action: 'satchel' + at, label: at === 1 ? this.t('Open a record of your satchel: 1 to 5') : undefined, when: () => !!(this.satchel && this.satchel[at - 1]), run: () => this.open(this.satchel[at - 1]) }))
             ]);
+        },
+        open({ path, parameters }) { this.$root.setUrl(this.hrefOf(path, parameters)); },
+
+        // ---- what is of the person's own ----
+
+        // a line of their day is opened and tracked; the way itself is gone when no address is given
+        goOwn(event, href, line) {
+            if (!href) { this.village.way.go(); return; }
+            if (line && line.house && !(event && (event.ctrlKey || event.metaKey || event.shiftKey))) this.village.way.track(line);
+            if (event) this.follow(event, href);
+        },
+        track(line) {
+            this.village.way.track(line);
+            const { way } = this;
+            this.say(line && way ? [way.title, way.place, way.words].filter(Boolean).join(', ') : this.t('You are led nowhere'));
+        },
+        // the whole day is the tray's, or where the shell has none Commons'
+        openDay() {
+            const { trayTabs = [] } = this.$root;
+            if (trayTabs.some(({ key }) => key === 'today')) this.$root.openTray('today');
+            else this.$root.setUrl(this.hrefOf('Commons/Home'));
+        },
+        isPinned(record) { return !!this.own && this.village.tracker.isPinned(record); },
+        async pin(record) {
+            const { text, isRefused } = await this.village.tracker.pin(record);
+            if (isRefused) this.village.acts.tell({ text, isRefused });
+            else this.say(text);
+        },
+        act(offer, house) { this.village.run(offer, house); },
+
+        // ---- the guided walks ----
+
+        async readWalks() { const { tour } = this.village; if (!tour.walks) await tour.load(); this.walks = Vue.markRaw(tour.walks || []); },
+        startWalk(event, walk, index) { this.walksShown = this.opened = false; this.village.tour.start(walk.id, index); },
+        leaveWalk() { this.village.tour.leave(); this.say(this.t('You left the walk')); if (this.isNowhere()) this.$refs.heading.focus({ preventScroll: true }); },
+        sayStop() {
+            const { title, number, count, names, isShut, say, waits } = this.tour;
+            this.say([this.t('{walk}, stop {number} of {count}', { walk: title, number, count }), names.join(', '), isShut && this.t('Not open to you'), say, ...waits.map(({ text }) => text)].filter(Boolean).map((one) => (/[.!?]$/.test(one) ? one : one + '.')).join(' '));
         },
         // Esc closes what is open over the town, the last first
         layer(name, isOpen, close) {
@@ -813,7 +924,7 @@ module.exports = {
             if (!small || !this.picture || !small.clientWidth) return;
             const size = small.clientWidth, ratio = Math.min(2, window.devicePixelRatio || 1), style = getComputedStyle(this.$refs.frame), color = (name) => style.getPropertyValue('--m-town-' + name).trim();
             if (small.width !== size * ratio) small.width = small.height = size * ratio;
-            this.parts.minimap.paint(small.getContext('2d'), this.picture, { town: this.room ? this.room.room : town, places: this.charted, marks: Object.fromEntries(this.named.map((place) => [place.id, place.mark || place.count])), person: state.at, heading: state.heading, trail: this.room || !this.village.laid ? null : { laid: this.village.laid, stops: this.village.stops, dark: this.dark },
+            this.parts.minimap.paint(small.getContext('2d'), this.picture, { town: this.room ? this.room.room : town, places: this.charted, marks: Object.fromEntries(this.named.map((place) => [place.id, place.mark || place.count])), person: state.at, heading: state.heading, trail: this.room || !this.village.laid ? null : { laid: this.village.laid, stops: this.village.stops, dark: this.dark }, led: this.village.way.line && this.way && !this.way.isHere ? { line: this.village.way.line, at: this.way.at } : null,
                 picked: this.picked || this.over, frame: this.frameOf(), size, ratio, colors: { paper: color('paper'), ink: color('ink'), straw: color('straw'), person: color('person'), dark: '#22302c', light: '#fffdf4', font: style.fontFamily } });
         },
         spotIn(event) {
@@ -869,6 +980,8 @@ module.exports = {
             for (const cover of this.covered) if (!covers.has(cover)) this.covers.unobserve(cover);
             this.covered = covers;
             this.labels.measure([...covers]);
+            const walk = this.$refs.tour && this.$refs.tour.$el;
+            this.walkHeight = walk ? walk.offsetHeight : 0;
             this.clear();
             this.place();
         },

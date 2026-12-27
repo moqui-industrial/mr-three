@@ -1,0 +1,119 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+/* What lies over the town of the person's own (js/tracker.mjs, js/walks.mjs): where they work, their day, their way and their satchel at the left,
+   and the stop of a guided walk under it. The rest of what lies over the town is in three-world.css, and what the map has too in
+   three-map.css. */
+.m-three-hud .m-three-side { left:12px; top:58px; display:flex; flex-direction:column; width:min(20rem, calc(100% - 270px)); max-height:calc(100% - 120px - var(--m-walk, 0px)); pointer-events:none; }
+.m-three-parts { display:flex; flex-direction:column; min-height:0; overflow:auto; overscroll-behavior:contain; border:1px solid var(--m-town-line); border-radius:12px; background:var(--m-town-paper); box-shadow:0 2px 10px var(--m-town-shade); }
+.m-three-parts > * + * { border-top:1px solid var(--m-town-line) !important; }
+.m-three-side :is(button:not(.q-btn), a) { border:0; background:none; font:inherit; text-align:start; text-decoration:none; cursor:pointer; }
+.m-three-side :is(a, button:not(.q-btn)):hover { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
+.m-three-side .q-icon { flex:none; }
+.m-three-side small { display:block; font-size:.8rem; font-weight:400; line-height:1.3; color:var(--m-town-soft); }
+.m-three-side .is-late { color:var(--m-town-person); font-weight:600; }
+
+.m-three-hud .m-three-scopes { flex:none; padding:4px; }
+.m-three-scopes :is(a, span:not(a span, span span)) { display:flex; align-items:center; gap:7px; min-height:30px; padding:4px 6px; border-radius:8px; font-size:.84rem; line-height:1.3; }
+.m-three-scopes li > * > .q-icon:first-child { color:var(--m-town-soft); }
+.m-three-scopes .m-three-go { margin-left:auto; color:var(--m-town-soft); }
+
+.m-three-way { flex:none; display:flex; align-items:center; gap:8px; padding:7px 6px 7px 10px; }
+.m-three-way > .q-icon { color:var(--m-town-person); transition:transform .15s; }
+.m-three-way p { flex:1 1 auto; min-width:0; margin:0; }
+.m-three-way b { display:-webkit-box; overflow:hidden; font-weight:600; line-height:1.3; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.m-three-way > .m-three-open { flex:none; margin:0; font-size:.84rem; text-decoration:underline; text-underline-offset:2px; white-space:nowrap; }
+
+.m-three-side section { flex:none; padding:6px 4px; }
+.m-three-side header { display:flex; align-items:baseline; gap:8px; padding:2px 6px 3px; }
+.m-three-side h2 { margin:0; font-size:.95rem; font-weight:700; line-height:1.35; letter-spacing:0; }
+.m-three-side header p { flex:1 1 auto; margin:0; font-size:.84rem; color:var(--m-town-soft); }
+.m-three-side .m-three-all { margin-left:auto; min-height:26px; padding:3px 7px; border-radius:7px; font-size:.84rem; text-decoration:underline; text-underline-offset:2px; }
+.m-three-side li { display:flex; align-items:stretch; }
+.m-three-side li.is-tracked { border-radius:8px; background:color-mix(in srgb, var(--m-town-person) 12%, transparent); }
+.m-three-item { flex:1 1 auto; display:flex; align-items:center; gap:8px; min-width:0; min-height:36px; padding:5px 6px; border-radius:8px; line-height:1.3; }
+.m-three-item > .q-icon { color:var(--m-town-soft); }
+.m-three-item > span:not(.m-kbd) { min-width:0; overflow-wrap:anywhere; font-weight:500; }
+.m-three-item small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.m-three-side .m-three-lead, .m-three-told .m-three-lead { flex:none; display:grid; place-items:center; width:32px; padding:0; border-radius:8px; color:var(--m-town-soft); }
+.m-three-lead[aria-pressed=true] { color:var(--m-town-person) !important; }
+.m-three-side .m-three-soft { margin:2px 6px 4px; font-size:.84rem; }
+
+/* what can be done at a station, and with a slip of the job board */
+.m-three-hud .m-three-acts { margin:8px 0; }
+.m-three-acts li { display:flex; align-items:center; gap:10px; margin-top:6px; }
+.m-three-acts small { min-width:0; font-size:.84rem; line-height:1.3; color:var(--m-town-soft); }
+.m-three-hud .m-three-told ul.is-long { overflow-x:hidden; }
+.m-three-told .is-long li { display:flex; align-items:center; gap:4px; padding-right:6px; }
+.m-three-told .is-long li > .m-three-lead { border:0 !important; }
+.m-three-told .is-long li > :is(a, span) { flex:1 1 auto; min-width:0; }
+.m-three-hud .m-three-told .m-town-do { flex:none; min-height:32px; padding:4px 10px; border-color:var(--m-town-ink) !important; }
+
+/* the stop of a guided walk */
+.m-three-hud .m-three-walk { left:12px; bottom:12px; z-index:2; width:min(21.5rem, calc(100% - 24px)); padding:10px 12px; border:1px solid var(--m-town-line); border-radius:12px; background:var(--m-town-paper); box-shadow:0 2px 10px var(--m-town-shade); }
+.m-three-walk header { position:relative; padding-right:34px; }
+.m-three-walk header p { margin:0; font-size:.8rem; line-height:1.35; color:var(--m-town-soft); }
+.m-three-walk h2 { margin:0; font-size:1.05rem; font-weight:700; line-height:1.3; letter-spacing:0; }
+.m-three-walk h2 small { font-size:inherit; font-weight:500; }
+.m-three-walk header > .q-btn { position:absolute; right:-6px; top:-4px; }
+.m-three-walk > p { margin:5px 0; line-height:1.4; }
+.m-three-walk .m-three-waits { padding-left:8px; border-left:3px solid var(--m-town-straw); font-weight:600; }
+.m-three-walk .m-three-waits a { text-decoration:underline; text-decoration-color:var(--m-town-line); text-underline-offset:3px; }
+.m-three-waits small { font-size:.84rem; font-weight:400; color:var(--m-town-soft); }
+.m-three-whither { display:flex; align-items:center; gap:6px; }
+.m-three-whither > .q-icon { color:var(--m-town-person); }
+.m-three-whither .m-three-open { margin:0 0 0 auto; border:0; background:none; font:inherit; cursor:pointer; }
+.m-three-walk footer { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.m-three-walk footer > :last-child { margin-left:auto; }
+.is-led .m-three-station { max-height:calc(100% - 134px - var(--m-walk, 0px)); }
+.is-led .m-three-stale { left:auto; right:12px; bottom:64px; }
+.m-three-hud > .m-town-notice { left:50%; top:12px; z-index:4; transform:translateX(-50%); }
+/* a window too narrow for the prompt beside it has the prompt over it */
+@container (max-width:64em) { .is-led:not(.is-small) > :is(.m-three-act, .m-three-told) { bottom:calc(var(--m-walk, 0px) + 24px) !important; } .m-three-hud:not(.is-small) > .m-town-notice { top:58px; } }
+
+/* ---- for a finger; on a phone and in a room one line, and the rest in a drawer ---- */
+:is(.is-touch, .is-small) .m-three-side :is(.m-three-item, .m-three-scopes a, .m-three-all) { min-height:44px; }
+:is(.is-touch, .is-small) :is(.m-three-side, .m-three-told) .m-three-lead { width:44px; }
+:is(.is-touch, .is-small) .m-town-do { min-height:44px; }
+.is-small .m-three-side { inset:62px 8px auto; width:auto; }
+.m-three-side.is-brief { max-height:none; }
+.m-three-brief { display:flex; border:1px solid var(--m-town-line); border-radius:12px; background:var(--m-town-paper); box-shadow:0 2px 10px var(--m-town-shade); }
+.m-three-first { flex:1 1 auto; display:flex; align-items:center; gap:8px; min-width:0; min-height:44px; padding:4px 10px; border-radius:11px; }
+.m-three-first > span { flex:1 1 auto; overflow:hidden; font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
+.m-three-first > small { flex:none; max-width:45%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.m-three-first > .q-icon { color:var(--m-town-soft); }
+.m-three-side .m-three-open-side { position:relative; flex:none; display:grid; place-items:center; width:46px; border-left:1px solid var(--m-town-line); border-radius:0 11px 11px 0; }
+.m-three-few { position:absolute; right:4px; top:3px; display:grid; place-items:center; min-width:1.1rem; height:1.1rem; padding:0 3px; border-radius:.55rem; background:var(--m-town-straw); color:#22302c; font-size:.72rem; font-weight:700; line-height:1; }
+.is-brief .m-three-parts { margin-top:6px; max-height:min(66vh, calc(100vh - 230px)); }
+.m-three-hud .m-three-side.is-drawer { z-index:4; }
+.is-small .m-three-compass { overflow:visible; }
+.m-three-hud .m-three-compass .m-three-lead-on { position:absolute; inset:-5px; width:auto; height:auto; fill:var(--m-town-person); stroke:var(--m-town-paper); stroke-width:.8; }
+.is-small .m-three-walk { left:8px; right:8px; bottom:8px; width:auto; padding:8px 10px; }
+.is-small .m-three-walk header > .q-btn { width:44px; height:44px; right:-8px; top:-8px; }
+.is-small .m-three-walk > p { margin:3px 0; }
+.is-small .m-three-walk footer { margin-top:6px; }
+.is-small.is-led > :is(.m-three-act, .m-three-told) { bottom:calc(var(--m-walk, 0px) + 18px); }
+.is-small.is-led > .m-three-stick { bottom:calc(var(--m-walk, 0px) + 18px); }
+.is-small.is-sheet .m-three-walk { display:none; }
+.is-small.is-led .m-three-stale, .is-small .m-three-side ~ .m-three-stale { left:8px; right:8px; bottom:auto; top:114px; max-width:none; }
+.is-small.m-three-hud > .m-town-notice { left:8px; right:8px; top:114px; width:auto; max-width:none; transform:none; }
+/* a phone held across */
+@media (max-height:480px) {
+    .is-small .m-three-side { right:auto; width:min(20rem, 46%); }
+    .is-small .m-three-parts { max-height:calc(100vh - 190px); }
+    .is-small .m-three-walk { right:auto; width:min(21.5rem, 48%); }
+    .is-small.is-led > .m-three-act { bottom:20px; }
+    .is-small.is-led > .m-three-stick { display:none; }
+}
+@media (forced-colors:active) { .m-three-parts, .m-three-walk, .m-three-brief { border:1px solid CanvasText; } }
+@media print { .m-three-side, .m-three-walk { display:none !important; } }

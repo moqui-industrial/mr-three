@@ -261,12 +261,51 @@ function paintPaths(context, {laid, stops, dark}, {town, marks, frame, size, fon
     context.restore()
 }
 
+/** The way they are led as dots of one distance, and a pin at its end, which stays at the edge of the map where it is further. */
+function paintLed(context, {line, at}, {toPixel}, size, colors) {
+    const points = line.map(toPixel),
+        dots = new Path2D(),
+        held = toPixel(at).map(value => Math.min(size - 10, Math.max(10, value)))
+    points.forEach((point, index) => dots[index ? "lineTo" : "moveTo"](...point))
+    context.save()
+    context.beginPath()
+    context.roundRect(0, 0, size, size, 8)
+    context.clip()
+    context.lineCap = "round"
+    for (const [width, color] of [
+        [5.5, colors.light],
+        [3.2, colors.person]
+    ]) {
+        context.lineWidth = width
+        context.strokeStyle = color
+        context.setLineDash([0.01, 7])
+        context.stroke(dots)
+    }
+    context.restore()
+    context.save()
+    context.translate(...held)
+    context.beginPath()
+    context.moveTo(0, 1)
+    context.bezierCurveTo(-7, -7, -6, -14, 0, -14)
+    context.bezierCurveTo(6, -14, 7, -7, 0, 1)
+    context.lineWidth = 3
+    context.strokeStyle = colors.light
+    context.stroke()
+    context.fillStyle = colors.person
+    context.fill()
+    context.beginPath()
+    context.arc(0, -8.5, 2.2, 0, Math.PI * 2)
+    context.fillStyle = colors.light
+    context.fill()
+    context.restore()
+}
+
 // ---- all of it ----
 
 /** Paints the small map: the picture of the town, the chosen paths and the markers over it. `colors` are {paper, ink, straw, person}; `marks` say
  *  what waits at a house (places.mjs, marksOf); `picked` is the id of a place with a ring; `trail` is what is chosen of the paths, {laid, stops
- *  (stopsAt), dark}, or null. */
-export function paint(context, picture, {town, places, marks, person, heading, picked, trail, frame, size, ratio, colors}) {
+ *  (stopsAt), dark}, or null; `led` the way they are led, {line, at}, or null. */
+export function paint(context, picture, {town, places, marks, person, heading, picked, trail, led, frame, size, ratio, colors}) {
     const {scale, middle, turn} = frame,
         dot = (x, y, r, fill, line = 1.5) => {
             context.beginPath()
@@ -299,6 +338,7 @@ export function paint(context, picture, {town, places, marks, person, heading, p
         paintPaths(context, trail, {town, marks, frame, size, font: colors.font})
         context.restore()
     }
+    if (led) paintLed(context, led, frame, size, colors)
     const isSeen = ([x, y], by = 0) => x > -by && y > -by && x < size + by && y < size + by
     // the landmarks by their signs where the drawing is too small to tell them
     if (scale < SMALL)

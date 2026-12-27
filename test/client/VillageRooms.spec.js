@@ -157,8 +157,9 @@ spec({
                 ]
             })
             // what it answers now, by the last part of the address: a status, the answer itself, or a promise of either
-            Object.assign(window, {asked: [], answers: {}, went: [], kept: []})
-            moqui.request = async url => {
+            Object.assign(window, {files, asked: [], sent: [], answers: {}, went: [], kept: []})
+            moqui.request = async (url, {method, params} = {}) => {
+                if (method) sent.push([url, params])
                 const [name, query] = url.replace("/qapps/village/", "").split("?"),
                     {house = "", part = "", anew} = Object.fromEntries(new URLSearchParams(query)),
                     key = [name.split("/").pop(), house, part].filter(Boolean).join(" "),
@@ -167,6 +168,8 @@ spec({
                 const answer = await given
                 if (typeof answer === "number" || answer === undefined)
                     throw Object.assign(new Error("No " + key), {status: answer || 404})
+                // refused by an app, in its words
+                if (answer.errors) throw Object.assign(new Error("Refused"), {status: 400, json: answer})
                 return {json: structuredClone(answer)}
             }
             const part = tag => text.slice(text.indexOf(`<${tag}>`) + tag.length + 2, text.lastIndexOf(`</${tag}>`)),
@@ -685,7 +688,7 @@ feature(
                 over: ["Accounting/Lists/billsHeld?organizationPartyId=ORG", true, true, "payables", 0],
                 way: [-42, -42, 104],
                 titles: ["Bills", "Counting house · Accounting"],
-                back: ["village/Town?room=counting", "No bill is on hold.", false, "room counting,state counting anew"],
+                back: ["village/Town?room=counting", "No bill is on hold.", false, "hud,room counting,state counting anew"],
                 due: 6,
                 pushed: true,
                 walked: true,
@@ -700,11 +703,220 @@ feature(
                 failed: [FAILED + " Try again", FAILED, false],
                 // a check that is clear is not named
                 read: ["6 of 10 checks passed. Bank lines: blocks the close", "state counting,state counting,state counting close,state counting close", true, false], // prettier-ignore
-                old: ["6 of 10 checks passed. As of TIME Bank lines: blocks the close", "room counting,state counting anew,state counting close anew"], // prettier-ignore
+                old: ["6 of 10 checks passed. As of TIME Bank lines: blocks the close", "hud,room counting,state counting anew,state counting close anew"], // prettier-ignore
                 other: [FAILED + " Try again", false],
                 closed: ["not open to you", 0],
                 kept: [["No bill is on hold. As of TIME", "What is due could not be read."], true]
             })
+        }
+    }
+)
+
+// a person's own day, records and walk in the town of three houses
+const own = () => ({
+    hud: {
+        scope: {organization: {text: "Ziret & Co.", path: null}, facility: {text: "North barn", path: "Warehouse/Home"}},
+        tracker: {
+            lines: [
+                {key: "a", title: "Count aisle 3", note: "Overdue since Fri", late: true, icon: "", path: "Warehouse/Counts", parameters: {countId: "1"}, house: "barn"}, // prettier-ignore
+                {key: "b", title: "Bill 1001", note: "", late: false, icon: "", path: "Accounting/Payables/Bill", parameters: {}, house: "counting"} // prettier-ignore
+            ],
+            counts: {overdue: 1, today: 2, more: 4}
+        },
+        satchel: [{entity: "Case", id: "7", title: "A case", kind: "Request", icon: "", path: "Sales/Case", parameters: {id: "7"}, house: "bargain"}], // prettier-ignore
+        refreshSeconds: 300
+    },
+    street: {
+        handoffs: [],
+        jobs: {lists: [], slips: [{id: "8", title: "Broken lamp", path: "Sales/Case", parameters: {id: "8"}, record: {entity: "Case", id: "8"}, act: {act: "sales.act.take", parameters: {id: "8"}}}], more: 0}, // prettier-ignore
+        day: {holiday: null, events: []},
+        terrace: {organization: null, month: null, checks: null},
+        signs: []
+    },
+    walks: {
+        walks: [
+            {
+                id: "round",
+                title: "Round",
+                about: "Three doors",
+                path: null,
+                stops: [
+                    {at: "barn", index: 0, title: "Receiving barn", appTitle: "Warehouse", door: "open", path: "Warehouse", room: null, station: null, say: "Goods come in here.", try: {title: "Counts", path: "Warehouse/Counts", parameters: {}}}, // prettier-ignore
+                    {at: "counting", index: 1, title: "Counting house", appTitle: "Accounting", door: "open", path: "Accounting", room: "whole", station: "payables", say: "Bills are paid here.", try: null}, // prettier-ignore
+                    {at: "bargain", index: 2, title: "Bargain hall", appTitle: "Sales", door: "shuttered", path: null, room: null, station: null, say: "Offers are made here.", try: null} // prettier-ignore
+                ]
+            }
+        ]
+    }
+})
+
+feature(
+    "a person's day leads them to a door, a slip is taken and given back, and a guided walk goes from stop to stop and is left and taken up again",
+    {
+        when() {
+            // as text, since what is given to a page is cut below a depth
+            return page.evaluate(async own => {
+                const {street, ...others} = JSON.parse(own),
+                    seen = {},
+                    hrefs = selector => all(selector).map(link => link.getAttribute("href").replace("/qapps/", ""))
+                root.setUrl("/qapps/village/Map")
+                Object.assign(answers, {...others, street, "room counting": inside(), "state counting": readings(2)})
+                root.setUrl("/qapps/village/Town")
+                await until(() => !village.inside && plain(".m-three-satchel"))
+                here()
+                village.standing.hurry()
+                await until(() => (village.standing.street || {}).jobs)
+                seen.side = [plain(".m-three-side"), hrefs(".m-three-side a")]
+                // the way: said, drawn on the ground up to the door, and gone as they stand there
+                village.goTo("counting", {instant: true})
+                await calm()
+                one(".m-three-lead").click()
+                await until(() => one(".m-three-way"))
+                const {way} = village,
+                    {step} = village.town.houseOf("barn"),
+                    [end] = way.line.slice(-1),
+                    drawn = () => !!world.scene.getObjectByName("guide"),
+                    shown = () => world.scene.getObjectByName("guide").geometry.drawRange.start
+                seen.way = [plain(".m-three-way"), Math.hypot(end[0] - step[0], end[1] - step[1]) < 0.5, drawn(), shown() === 0]
+                // the dots they have passed are gone, and beside the way there is another
+                const {dots} = way.guide,
+                    [half] = dots.slice(Math.floor(dots.length / 2))
+                walker.stand(half, 0)
+                way.moved()
+                seen.way.push(shown() > 0)
+                village.goTo("barn", {instant: true})
+                await calm()
+                await until(() => /· here/.test(plain(".m-three-way")))
+                seen.there = [plain(".m-three-way"), drawn()]
+                // a line opens its item and is tracked, and a record of the satchel is a key away
+                all(".m-three-item")[1].click()
+                seen.opened = [went.at(-1), way.tracked.key]
+                three.closeScreen()
+                await until(() => one(".m-three-side"))
+                press("1", document.body)
+                seen.opened.push(went.at(-1))
+                three.closeScreen()
+                await until(() => one(".m-three-side"))
+                way.track(null)
+
+                // the slip: taken by its button, told, read anew, and given back by a key
+                answers.act = {
+                    done: true,
+                    text: "It is yours",
+                    undo: {act: "sales.act.back", parameters: {id: "8"}},
+                    stale: ["bargain"]
+                }
+                village.look("job-board")
+                await until(() => one(".m-three-told .m-town-do"))
+                sent.length = asked.length = 0
+                one(".m-three-told .m-town-do").click()
+                await until(() => one(".m-town-notice"))
+                await until(() => ["baskets", "street", "hud"].every(name => asked.includes(name)))
+                seen.taken = [plain(".m-town-notice"), ...sent.splice(0)]
+                answers.act = {errors: "Someone else has it"}
+                press("z", document.body)
+                await until(() => /Someone/.test(plain(".m-town-notice")))
+                seen.refused = [plain(".m-town-notice"), one(".m-town-notice").getAttribute("role"), sent.splice(0)[0][1].act]
+                // that act is done with by a question where it asks one, and nothing is sent where the answer is no
+                const asking = village.acts.run({act: "x", parameters: {}, title: "Clock in", confirm: "Now?"}, "barn")
+                await until(() => /Now\?/.test(plain(".q-dialog")))
+                all(".q-dialog button")
+                    .find(({innerText}) => /Cancel/.test(innerText))
+                    .click()
+                seen.asked = [await asking, sent.length]
+                village.look(null)
+
+                // the walk that the address asks for, from its first stop
+                kept.length = 0
+                root.setUrl("/qapps/village/Town?walk=round")
+                await until(() => one(".m-three-walk"))
+                await until(() => /stop 1 of 3/.test(told()))
+                seen.walk = [location.search, plain(".m-three-walk"), told(), (village.stage.laid || []).map(({id, legs}) => id + legs.length).join()] // prettier-ignore
+                press("n", document.body)
+                await until(() => /stop 2 of 3/.test(told()))
+                await calm()
+                all(".m-three-walk .m-town-do")
+                    .find(({innerText}) => /Go in/.test(innerText))
+                    .click()
+                await until(() => village.inside)
+                await calm()
+                await until(() => state.station === "payables")
+                seen.walk.push([state.space, state.station, one(".m-three-walk h2").innerText.split(" · ").pop()])
+                // out of the room and on, to a house that is not theirs
+                press("n", document.body)
+                await until(() => !village.inside)
+                await calm()
+                await until(() => state.house === "bargain")
+                seen.shut = plain(".m-three-walk")
+                press("b", document.body)
+                await until(() => /stop 2 of 3/.test(plain(".m-three-walk")))
+                one(".m-three-walk header button").click()
+                await until(() => !one(".m-three-walk"))
+                seen.left = [kept.join(), village.tour.left, !!village.stage.laid]
+
+                // the sounds: each is heard, none is before they are asked for
+                const {CUES, Sounds, play} = await import(files + "js/sounds.mjs"),
+                    made = []
+                const {AudioContext: Real} = window
+                window.AudioContext = class {
+                    constructor() {
+                        made.push(this)
+                        throw new Error("heard")
+                    }
+                }
+                new Sounds(() => false).play("door")
+                seen.silent = made.length
+                window.AudioContext = Real
+                seen.cues = []
+                for (const name of Object.keys(CUES)) {
+                    const context = new OfflineAudioContext(1, 26400, 22050)
+                    play(context, name)
+                    const data = (await context.startRendering()).getChannelData(0),
+                        peak = data.reduce((most, value) => Math.max(most, Math.abs(value)), 0)
+                    if (peak < 0.02 || peak > 1 || Math.abs(data.at(-1)) > 0.001) seen.cues.push(`${name} ${peak}`)
+                }
+                // back in the room, for what comes after this
+                Object.assign(answers, {hud: undefined, walks: undefined, street: {handoffs: []}})
+                root.setUrl("/qapps/village/Town?room=counting")
+                await until(() => village.inside && one("[data-place=payables]"))
+                await calm()
+                return seen
+            }, JSON.stringify(own()))
+        },
+        then(seen) {
+            const {side, way, there, opened, taken, refused, asked, walk, shut, left, silent, cues} = seen
+            assert.deepEqual(side, [
+                "Ziret & Co. North barn Your day 1 overdue, 2 due today More Count aisle 3 Overdue since Fri Bill 1001 Satchel 1 A case Request",
+                ["Warehouse/Home", "Warehouse/Counts?countId=1", "Accounting/Payables/Bill", "Sales/Case?id=7"]
+            ])
+            assert.deepEqual(way, ["Count aisle 3 Receiving barn · 25 metres, to the right Go there", true, true, true, true])
+            assert.deepEqual(there, ["Count aisle 3 Receiving barn · here", false])
+            assert.deepEqual(opened, ["Accounting/Payables/Bill", "b", "Sales/Case?id=7"])
+            // the parameters are one text, as a form sends no map
+            assert.deepEqual(taken, [
+                "It is yours Undo",
+                ["/apps/village/act", {act: "sales.act.take", house: "bargain", parameters: '{"id":"8"}'}]
+            ])
+            assert.deepEqual(refused, ["Someone else has it", "alert", "sales.act.back"])
+            assert.deepEqual(asked, [false, 0])
+            assert.deepEqual(walk.filter((_, at) => at !== 1), [
+            "",
+            "Round, stop 1 of 3. Receiving barn, Warehouse. Goods come in here.",
+            "walk-round2",
+            ["counting", "payables", "Payables desk"]
+        ]) // prettier-ignore
+            assert.match(
+                walk[1],
+                /^Round, stop 1 of 3 Receiving barn · Warehouse Goods come in here\. .*Back Try it: Counts Next$/
+            )
+            shut == "Round, stop 3 of 3 Bargain hall · Sales Offers are made here. Not open to you Back Done"
+            // it is kept as it is left, and its way is gone from the streets
+            assert.deepEqual(left, [
+                "THREE_TOUR=round 1,THREE_TOUR=round 2,THREE_TOUR=round 3,THREE_TOUR=round 2",
+                {id: "round", index: 1},
+                false
+            ])
+            assert.deepEqual([silent, cues], [0, []])
         }
     }
 )
