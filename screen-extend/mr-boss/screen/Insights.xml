@@ -3,5 +3,9 @@
     <shell-providers>
         <world-source name="insights.street.signs" service="ironstone.three.StreetSources.get#InsightsSigns" screen="Insights/Dashboards" sequence="40"/>
         <world-source name="insights.street.panels" service="ironstone.three.StreetSources.get#InsightsPanels" screen="Insights/Dashboards" sequence="50"/>
+        <world-source name="insights.room.attention" service="ironstone.three.rooms.insights.get#Attention" screen="Insights/Home" sequence="110"/>
+        <world-source name="insights.room.alerts" service="ironstone.three.rooms.insights.get#Alerts" screen="Insights/Alerts/Rules" sequence="120"/>
+        <world-source name="insights.room.dashboards" service="ironstone.three.rooms.insights.get#Dashboards" screen="Insights/Dashboards" sequence="130"/>
+        <world-source name="insights.room.schedules" service="ironstone.three.rooms.insights.get#Schedules" screen="Insights/ScheduledReports" sequence="140"/>
     </shell-providers>
 </screen-extend>

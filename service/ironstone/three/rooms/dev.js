@@ -14,19 +14,35 @@ along with this software (see the LICENSE.md file). If not, see
 // The drawing office, where Dev AIDE is installed: what it reads of the work on this installation, and what that says. How such a file is
 // made is in RoomSources.js.
 
-const {probe, shared, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
+const {probe, L, shared, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
 
-/** Dev AIDE's own Overview, which asks git about each repository. */
+/** Dev AIDE's own Overview, which asks git about each repository. The changes are those of the installation's own components, its site: without
+ *  one there is nothing to publish, and they are not known where the root of one has no state of git's. */
 const overview = isAnew =>
     shared(
         "dev.overview",
         60,
         () => {
-            const {unpublished, restartNeeded} = probe("org.moqui.devaide.WorkspaceServices.get#Overview")
-            return {unpublished, restartNeeded: !!restartNeeded}
+            const {unpublished, restartNeeded, siteComponents, roots} = probe("org.moqui.devaide.WorkspaceServices.get#Overview"),
+                site = Array.from(siteComponents || []),
+                counts = Array.from(roots || [])
+                    .filter(({components}) => components.split(", ").some(name => site.includes(name)))
+                    .map(({siteChanges}) => siteChanges)
+            return {
+                unpublished,
+                restartNeeded: !!restartNeeded,
+                hasSite: site.length > 0,
+                isKnown: counts.length > 0 && counts.every(count => count != null)
+            }
         },
         {isAnew}
     )
+
+function unpublished(asked, isAnew) {
+    const {asOf, unpublished: value, hasSite, isKnown} = overview(isAnew)
+    if (!hasSite) return {asOf, value: null, note: L("There is no site component yet")}
+    return isKnown ? {asOf, value} : null
+}
 
 const OPEN = "Open the Overview"
 const sources = {
@@ -37,7 +53,7 @@ const sources = {
                 key: "unpublished",
                 kind: "stack",
                 open: OPEN,
-                find: (asked, isAnew) => ({asOf: overview(isAnew).asOf, value: overview(isAnew).unpublished})
+                find: unpublished
             },
             {
                 key: "restart",

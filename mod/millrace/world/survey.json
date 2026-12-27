@@ -1,0 +1,77 @@
+{
+    "space": "survey",
+    "kind": "interior",
+    "version": 1,
+    "of": "Insights",
+    "title": "Survey loft",
+    "trade": "study",
+    "size": [16, 12],
+    "zones": [
+        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 12], "floor": {"carpet": [9, 6.46, 5.4, 4.2]}}
+    ],
+    "clear": [
+        {"zone": "back", "area": [3.2, 3.2, 3.4, 8.2]},
+        {"zone": "back", "area": [3.2, 9.1, 10.6, 2.3]}
+    ],
+    "partitions": [],
+    "portals": [
+        {"id": "street", "from": "back", "to": "exterior", "at": [9, 12]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [9, 10.8], "face": "north"}
+    ],
+    "stations": [
+        {"id": "signals", "zone": "back", "title": "Signal mast", "shape": "table", "build": "bench", "at": [0.65, 8.933], "size": [1.2, 2.6], "face": "east", "screens": ["Alerts"], "on": ["horn"]},
+        {"id": "charts", "zone": "back", "title": "Chart table", "shape": "table", "build": "table", "at": [0.75, 4.967], "size": [1.4, 3.2], "face": "east", "screens": ["Dashboards", "Panels", "Playlists"], "on": ["compass", "scrolls"]},
+        {"id": "routes", "zone": "back", "title": "Route table", "shape": "table", "build": "table", "at": [5.6, 0.75], "size": [2.8, 1.4], "face": "south", "screens": ["Flows"], "on": ["globe", "glass"]},
+        {"id": "press", "zone": "back", "title": "Report press", "shape": "desk", "build": "counter", "at": [10.2, 0.65], "size": [3.2, 1.2], "face": "south", "screens": ["Reports", "ReportBuilder", "SavedReports", "ScheduledReports", "ManagementDigest"], "on": ["stamps", "papers"]},
+        {"id": "reckoning", "zone": "back", "title": "Reckoning grid", "shape": "lectern", "build": "lectern", "at": [15.35, 4.525], "size": [1.2, 2], "face": "west", "screens": ["CalcGrid"], "on": ["weights"]},
+        {"id": "home", "kind": "home", "zone": "back", "title": "Attention rack", "shape": "lectern", "build": "lectern", "at": [9, 6.36], "size": [3, 1.2], "face": "south", "screens": ["Home"]},
+        {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 8.35], "size": [1, 2.6], "face": "west", "screens": []},
+        {"id": "settings", "kind": "settings", "zone": "back", "title": "Settings cupboard", "shape": "cabinet", "build": "cupboard", "at": [15.5, 10.6], "size": [0.8, 1.2], "face": "west", "screens": ["Settings"]}
+    ],
+    "furniture": [
+        {"zone": "back", "shape": "seat", "build": "chair", "at": [9, 5.31], "size": [0.7, 0.7], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "plant", "at": [0.55, 0.55], "size": [0.8, 0.8], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "globe", "at": [15.375, 0.625], "size": [0.95, 0.95], "face": "south"}
+    ],
+    "dressing": [
+        {"zone": "back", "wall": "west", "piece": "window", "at": [1.512, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [2.825, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "drawings", "at": [4.437, 1.5]},
+        {"zone": "back", "wall": "west", "piece": "shelf", "at": [6.6, 1.7], "count": 5, "first": 5},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [8.012, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "picture", "at": [9.075, 1.55], "look": 2},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [10.587, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "drawings", "at": [2.008, 1.5]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [3.617, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "shelf", "at": [5.025, 1.7], "count": 5, "first": 4},
+        {"zone": "back", "wall": "north", "piece": "picture", "at": [6.633, 1.55], "look": 1},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [7.692, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [10.838, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [12.225, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "drawings", "at": [13.913, 1.5]},
+        {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "frame", "at": [9, 2.05], "size": 0.9},
+        {"zone": "back", "wall": "east", "piece": "shelf", "at": [1.864, 1.7], "count": 5, "first": 6},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [3.529, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "picture", "at": [4.843, 1.55], "look": 1},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [6.607, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [8.171, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "drawings", "at": [10.036, 1.5]}
+    ],
+    "lights": [
+        {"zone": "back", "at": [3, 3.2, 7.44], "reach": 6.5},
+        {"zone": "back", "at": [9, 3.4, 3.3], "reach": 7},
+        {"zone": "back", "at": [13, 3.2, 7.2], "reach": 6.5, "strength": 0.8}
+    ],
+    "decorations": [
+        {"id": "firing", "station": "signals", "kind": "flag", "look": "flag", "reading": "firing", "at": [0, 0.865, 0.37]},
+        {"id": "starred", "station": "charts", "kind": "slips", "look": "slips", "reading": "starred", "at": [0, 0.825, 0.43]},
+        {"id": "reportsFailed", "station": "press", "kind": "stack", "look": "blotted", "reading": "reportsFailed", "at": [0, 1.03, 0.23]},
+        {"id": "attention", "station": "home", "kind": "slips", "look": "slips", "reading": "attention", "at": [0, 1.025, 0.39]}
+    ],
+    "characters": [
+        {"id": "surveyglass", "title": "Survey Glass", "build": "surveyglass", "station": "home", "zone": "back", "at": [10.15, 1.025, 6], "turn": 0}
+    ],
+    "counters": []
+}

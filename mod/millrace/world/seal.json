@@ -1,0 +1,80 @@
+{
+    "space": "seal",
+    "kind": "interior",
+    "version": 1,
+    "of": "Admin",
+    "title": "Seal house",
+    "trade": "seals",
+    "size": [16, 12],
+    "zones": [
+        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 12], "floor": {"carpet": [9, 6.46, 5.4, 4.2]}}
+    ],
+    "clear": [
+        {"zone": "back", "area": [3.2, 3.2, 3.4, 8.2]},
+        {"zone": "back", "area": [3.2, 9.1, 10.6, 2.3]}
+    ],
+    "partitions": [],
+    "portals": [
+        {"id": "street", "from": "back", "to": "exterior", "at": [9, 12]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [9, 10.8], "face": "north"}
+    ],
+    "stations": [
+        {"id": "dies", "zone": "back", "title": "Die tray", "shape": "table", "build": "table", "at": [0.75, 8.7], "size": [1.4, 3.2], "face": "east", "screens": ["Operations"], "on": ["dies"]},
+        {"id": "keys", "zone": "back", "title": "Key board", "shape": "cabinet", "build": "cabinet", "at": [0.625, 4.7], "size": [1.15, 2.8], "face": "east", "screens": ["Users", "Access", "Security"], "create": true, "on": ["lamp"]},
+        {"id": "records", "zone": "back", "title": "Record chest", "shape": "shelf", "build": "shelf", "at": [4.9, 0.625], "size": [2.6, 1.15], "face": "south", "screens": ["Audit", "Data"]},
+        {"id": "couriers", "zone": "back", "title": "Courier desk", "shape": "desk", "build": "desk", "at": [8.3, 0.65], "size": [2.2, 1.2], "face": "south", "screens": ["Integrations", "Protocols"], "on": ["stamps"]},
+        {"id": "perch", "zone": "back", "title": "Perch", "shape": "lectern", "build": "lectern", "at": [11.4, 0.65], "size": [2, 1.2], "face": "south", "screens": ["Agents"], "on": ["horn"]},
+        {"id": "works", "zone": "back", "title": "Works door", "shape": "cabinet", "build": "cabinet", "at": [15.375, 4.525], "size": [1.15, 2], "face": "west", "screens": ["System"], "on": ["gauge"]},
+        {"id": "home", "kind": "home", "zone": "back", "title": "Keeper's desk", "shape": "desk", "build": "desk", "at": [9, 6.36], "size": [2.4, 1.2], "face": "south", "screens": ["Home"], "on": ["lamp", "inkwell"]},
+        {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 8.35], "size": [1, 2.6], "face": "west", "screens": []},
+        {"id": "settings", "kind": "settings", "zone": "back", "title": "Settings cupboard", "shape": "cabinet", "build": "cupboard", "at": [15.5, 10.6], "size": [0.8, 1.2], "face": "west", "screens": ["Settings"]}
+    ],
+    "furniture": [
+        {"zone": "back", "shape": "seat", "build": "chair", "at": [9, 5.31], "size": [0.7, 0.7], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "plant", "at": [0.55, 0.55], "size": [0.8, 0.8], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "plant", "at": [15.45, 0.55], "size": [0.8, 0.8], "face": "south"}
+    ],
+    "dressing": [
+        {"zone": "back", "wall": "west", "piece": "window", "at": [1.528, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [2.856, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "keyboard", "at": [4.133, 1.45]},
+        {"zone": "back", "wall": "west", "piece": "picture", "at": [5.611, 1.55], "look": 0},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [6.689, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [8.017, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "keyboard", "at": [9.744, 1.45]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [11.022, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "keyboard", "at": [1.633, 1.45]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [2.867, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "picture", "at": [7.325, 1.55], "look": 0},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [10.71, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [11.97, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "keyboard", "at": [13.18, 1.45]},
+        {"zone": "back", "wall": "north", "piece": "picture", "at": [14.59, 1.55], "look": 1},
+        {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "key", "at": [9, 2.05], "size": 0.9},
+        {"zone": "back", "wall": "east", "piece": "picture", "at": [1.322, 1.55], "look": 2},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [2.444, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [3.817, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "east", "piece": "keyboard", "at": [5.589, 1.45]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [6.911, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "picture", "at": [8.033, 1.55], "look": 1},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [9.606, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [10.978, 2.05]}
+    ],
+    "lights": [
+        {"zone": "back", "at": [3, 3.2, 7.44], "reach": 6.5},
+        {"zone": "back", "at": [9, 3.4, 3.3], "reach": 7},
+        {"zone": "back", "at": [13, 3.2, 7.2], "reach": 6.5, "strength": 0.8}
+    ],
+    "decorations": [
+        {"id": "jobsFailed", "station": "dies", "kind": "stack", "look": "dies", "reading": "jobsFailed", "at": [-0.48, 0.825, 0.28]},
+        {"id": "notReady", "station": "dies", "kind": "flag", "look": "seal", "reading": "notReady", "at": [0.7, 0.825, 0.31]},
+        {"id": "invitations", "station": "keys", "kind": "tray", "look": "letters", "reading": "invitations", "at": [-0.31, 1.02, 0.215]},
+        {"id": "importsPartial", "station": "records", "kind": "stack", "look": "blotted", "reading": "importsPartial", "at": [0, 0.84, 0.205]},
+        {"id": "messagesFailed", "station": "couriers", "kind": "stack", "look": "bundles", "reading": "messagesFailed", "at": [0, 0.835, 0.23]}
+    ],
+    "characters": [],
+    "motion": {"station": "couriers", "build": "key", "at": [0.38, 0.835, -0.36]},
+    "counters": []
+}

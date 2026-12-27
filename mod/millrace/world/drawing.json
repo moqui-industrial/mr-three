@@ -1,0 +1,65 @@
+{
+    "space": "drawing",
+    "kind": "interior",
+    "version": 1,
+    "of": "dev",
+    "title": "Drawing office",
+    "trade": "draughts",
+    "size": [16, 12],
+    "zones": [
+        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 12], "floor": {"carpet": [9, 6.46, 5.4, 4.2]}}
+    ],
+    "clear": [
+        {"zone": "back", "area": [3.2, 3.2, 3.4, 8.2]},
+        {"zone": "back", "area": [3.2, 9.1, 10.6, 2.3]}
+    ],
+    "partitions": [],
+    "portals": [
+        {"id": "street", "from": "back", "to": "exterior", "at": [9, 12]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [9, 10.8], "face": "north"}
+    ],
+    "stations": [
+        {"id": "stories", "zone": "back", "title": "Story shelf", "shape": "shelf", "build": "shelf", "at": [0.625, 8.767], "size": [1.15, 2.4], "face": "east", "screens": ["Requirements", "ExistingSystem"]},
+        {"id": "plans", "zone": "back", "title": "Plan chest", "shape": "cabinet", "build": "cabinet", "at": [0.625, 4.933], "size": [1.15, 2.6], "face": "east", "screens": ["UiDesign", "TechnicalDesign"], "on": ["scrolls", "square"]},
+        {"id": "tracing", "zone": "back", "title": "Tracing board", "shape": "board", "build": "wallboard", "at": [4.85, 0.625], "size": [3, 1.15], "face": "south", "screens": ["Implementation", "Workspace", "Artifacts"], "on": ["compass"]},
+        {"id": "proving", "zone": "back", "title": "Proving easel", "shape": "lectern", "build": "lectern", "at": [8.1, 0.65], "size": [2, 1.2], "face": "south", "screens": ["Review"], "on": ["glass"]},
+        {"id": "rolls", "zone": "back", "title": "Roll rack", "shape": "rack", "build": "rack", "at": [11.25, 0.725], "size": [2.8, 1.35], "face": "south", "screens": ["Repositories", "Book"], "on": ["scrolls"]},
+        {"id": "tickets", "zone": "back", "title": "Ticket spike", "shape": "desk", "build": "desk", "at": [15.35, 4.525], "size": [1.2, 2], "face": "west", "screens": ["Boards", "Tasks"], "on": ["spike"]},
+        {"id": "home", "kind": "home", "zone": "back", "title": "Overview table", "shape": "table", "build": "table", "at": [9, 6.36], "size": [3, 1.2], "face": "south", "screens": ["Overview"], "on": ["lamp"]},
+        {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 8.35], "size": [1, 2.6], "face": "west", "screens": []},
+        {"id": "settings", "kind": "settings", "zone": "back", "title": "Settings cupboard", "shape": "cabinet", "build": "cupboard", "at": [15.5, 10.6], "size": [0.8, 1.2], "face": "west", "screens": ["Settings"]}
+    ],
+    "furniture": [
+        {"zone": "back", "shape": "seat", "build": "chair", "at": [9, 5.31], "size": [0.7, 0.7], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "plant", "at": [0.55, 0.55], "size": [0.8, 0.8], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "crates", "at": [15.275, 0.725], "size": [1.15, 1.15], "face": "south"}
+    ],
+    "dressing": [
+        {"zone": "back", "wall": "west", "piece": "window", "at": [1.917, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [3.633, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "drawings", "at": [5.65, 1.5]},
+        {"zone": "back", "wall": "north", "piece": "drawings", "at": [1.925, 1.5]},
+        {"zone": "back", "wall": "north", "piece": "rules", "at": [14.075, 1.5]},
+        {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "plumb", "at": [9, 2.05], "size": 0.9},
+        {"zone": "back", "wall": "east", "piece": "rules", "at": [1.786, 1.5]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [3.371, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [4.807, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "east", "piece": "drawings", "at": [6.993, 1.5]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [8.729, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "rules", "at": [10.314, 1.5]}
+    ],
+    "lights": [
+        {"zone": "back", "at": [3, 3.2, 7.44], "reach": 6.5},
+        {"zone": "back", "at": [9, 3.4, 3.3], "reach": 7},
+        {"zone": "back", "at": [13, 3.2, 7.2], "reach": 6.5, "strength": 0.8}
+    ],
+    "decorations": [
+        {"id": "unpublished", "station": "home", "kind": "stack", "look": "tubes", "reading": "unpublished", "at": [-0.46, 0.825, 0.18]},
+        {"id": "restart", "station": "home", "kind": "bell", "look": "desk", "reading": "restart", "at": [0.675, 0.825, 0.2]}
+    ],
+    "characters": [],
+    "motion": {"station": "proving", "build": "plumb", "at": [0.28, 1.025, -0.36]},
+    "counters": []
+}

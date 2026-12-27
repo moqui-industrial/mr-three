@@ -1,0 +1,74 @@
+{
+    "space": "guild",
+    "kind": "interior",
+    "version": 1,
+    "of": "People",
+    "title": "Guild kitchen",
+    "trade": "kitchen",
+    "size": [16, 12],
+    "zones": [
+        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 12], "floor": {"carpet": [9, 6.46, 5.4, 4.2]}},
+        {"id": "purse", "title": "Purse cupboard", "access": "bay", "area": [11.4, 0, 4.6, 3.4]}
+    ],
+    "clear": [
+        {"zone": "back", "area": [3.2, 3.2, 3.4, 8.2]},
+        {"zone": "back", "area": [3.2, 9.1, 10.6, 2.3]}
+    ],
+    "partitions": [
+        {"kind": "solid", "line": [[11.4, 3.4], [16, 3.4]]},
+        {"kind": "grille", "line": [[11.4, 0], [11.4, 3.4]]}
+    ],
+    "portals": [
+        {"id": "street", "from": "back", "to": "exterior", "at": [9, 12]},
+        {"id": "purse", "title": "Purse cupboard", "from": "back", "to": "purse", "at": [11.4, 2.3]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [9, 10.8], "face": "north"}
+    ],
+    "stations": [
+        {"id": "pegs", "zone": "back", "title": "Coat pegs", "shape": "table", "build": "bench", "at": [0.65, 9.167], "size": [1.2, 4], "face": "east", "screens": ["Time"], "create": true, "on": ["clock"]},
+        {"id": "people", "zone": "back", "title": "Long table", "shape": "table", "build": "table", "at": [0.75, 4.733], "size": [1.4, 4.6], "face": "east", "screens": ["Employees", "Staffing"], "create": true, "on": ["loaf", "mugs"]},
+        {"id": "decisions", "zone": "back", "title": "Decisions folio", "shape": "desk", "build": "desk", "at": [4.95, 0.65], "size": [2.2, 1.2], "face": "south", "screens": ["MyTeam", "Approvals"], "on": ["inkwell"]},
+        {"id": "growth", "zone": "back", "title": "Growth shelf", "shape": "shelf", "build": "shelf", "at": [8.5, 0.625], "size": [2.4, 1.15], "face": "south", "screens": ["Development", "Performance"], "on": ["bottles"]},
+        {"id": "tally", "zone": "back", "title": "Tally hearth", "shape": "hearth", "build": "hearth", "at": [15.325, 5.3], "size": [1.25, 2.4], "face": "west", "screens": ["Reports"]},
+        {"id": "home", "kind": "home", "zone": "back", "title": "Kitchen desk", "shape": "desk", "build": "desk", "at": [9, 6.36], "size": [2.4, 1.2], "face": "south", "screens": ["Home"], "on": ["mugs"]},
+        {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 8.35], "size": [1, 2.6], "face": "west", "screens": []},
+        {"id": "settings", "kind": "settings", "zone": "back", "title": "Settings cupboard", "shape": "cabinet", "build": "cupboard", "at": [15.5, 10.6], "size": [0.8, 1.2], "face": "west", "screens": ["Settings"]},
+        {"id": "purse", "zone": "purse", "title": "Purse cupboard", "shape": "cabinet", "build": "cabinet", "at": [13.7, 0.625], "size": [2.8, 1.15], "face": "south", "screens": ["Payroll", "Expenses"], "on": ["keys"]}
+    ],
+    "furniture": [
+        {"zone": "back", "shape": "seat", "build": "chair", "at": [9, 5.31], "size": [0.7, 0.7], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "sacks", "at": [1.25, 0.65], "size": [2.2, 1], "face": "south"}
+    ],
+    "dressing": [
+        {"zone": "back", "wall": "west", "piece": "window", "at": [1.736, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [3.271, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "pots", "at": [4.957, 1.6]},
+        {"zone": "back", "wall": "west", "piece": "shelf", "at": [7.193, 1.7], "count": 5, "first": 4},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [8.829, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [10.364, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "pots", "at": [2.175, 1.6]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [3.95, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "shelf", "at": [5.675, 1.7], "count": 5, "first": 3},
+        {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "table", "at": [10.45, 2.05], "size": 0.9},
+        {"zone": "back", "wall": "east", "piece": "shelf", "at": [7.825, 1.7], "count": 5, "first": 4},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [9.25, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [10.575, 1.55], "size": [1.05, 0.9]}
+    ],
+    "lights": [
+        {"zone": "back", "at": [3, 3.2, 7.44], "reach": 6.5},
+        {"zone": "back", "at": [9, 3.4, 3.3], "reach": 7},
+        {"zone": "back", "at": [13, 3.2, 7.2], "reach": 6.5, "strength": 0.8}
+    ],
+    "decorations": [
+        {"id": "clockedIn", "station": "pegs", "kind": "pegs", "look": "coats", "reading": "clockedIn", "at": [-0.957, 0.865, 0.37]},
+        {"id": "weeksMissing", "station": "pegs", "kind": "stack", "look": "slates", "reading": "weeksMissing", "at": [0.537, 0.865, 0.29]},
+        {"id": "employed", "station": "people", "kind": "stack", "look": "mugs", "reading": "employed", "at": [-1.54, 0.825, 0.28]},
+        {"id": "vacancies", "station": "people", "kind": "pegs", "look": "chairs", "reading": "vacancies", "at": [-0.21, 0.825, 0.33]},
+        {"id": "joined", "station": "people", "kind": "stack", "look": "cards", "reading": "joined", "at": [1.02, 0.825, 0.3]},
+        {"id": "decisions", "station": "decisions", "kind": "flag", "look": "seal", "reading": "decisions", "at": [0, 0.835, 0.27]}
+    ],
+    "characters": [],
+    "motion": {"station": "home", "build": "kettle", "at": [0.48, 0.835, -0.36]},
+    "counters": []
+}

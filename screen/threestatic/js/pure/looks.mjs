@@ -348,6 +348,32 @@ const level = {
             mesh.box(0, 0.14, 0.38, 0.14, 0.58, 0.05, ["foam", 4])
             mesh.box(0, 0.16, 0.4, 0.1, Math.max(0.02, 0.54 * (share ?? 0)), 0.04, ["ochre", 5])
         }
+    },
+    // a dial with one hand, and the way it has come marked behind it
+    dial: {
+        size: [0.8, 0.92, 0.44],
+        sealAt: [0, 0.06, 0.2],
+        draw(mesh, {share}) {
+            const [from, whole] = [(7 * Math.PI) / 6, (4 * Math.PI) / 3],
+                turn = from - whole * (share ?? 0)
+            mesh.box(0, 0, 0, 0.5, 0.07, 0.36, ["oakDark", 5], low)
+            mesh.box(0, 0.07, -0.08, 0.12, 0.2, 0.1, ["iron", 4.6], low)
+            leaning(
+                mesh,
+                [0, 0.12, -0.02],
+                () => {
+                    mesh.translate(0, 0.38, 0)
+                    plate(mesh, 0.39, 0.07, ["brass", 5.4], {side: ["brass", 3.4], sides: 20})
+                    mesh.translate(0, 0, 0.07)
+                    plate(mesh, 0.34, 0.012, ["paper", 6.4], {sides: 20})
+                    if (share > 0.02) mesh.group(() => mesh.translate(0, 0, 0.012).ring(0.2, 0.29, 0.008, Math.max(2, Math.ceil(share * 14)), ["clothRed", 5], {from: turn, to: from, skip: "back"})) // prettier-ignore
+                    for (let at = 0; at <= 8; at++) mesh.group(() => mesh.rotateZ(from - (whole * at) / 8).box(at % 4 ? 0.3 : 0.285, -0.008, 0.016, at % 4 ? 0.04 : 0.07, 0.016, 0.012, ["ink", 3])) // prettier-ignore
+                    mesh.beam([0, 0, 0.03], [Math.cos(turn) * 0.27, Math.sin(turn) * 0.27, 0.03], 0.034, 0.014, ["ink", 2], flat)
+                    plate(mesh, 0.045, 0.045, ["brass", 6.4], {sides: 9})
+                },
+                0.3
+            )
+        }
     }
 }
 

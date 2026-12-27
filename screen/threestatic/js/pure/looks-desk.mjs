@@ -12,7 +12,7 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // The piles of the trades that handle no goods, by the names a layout gives them, as looks-stack.mjs has those of the others: calling cards,
-// sealed tubes, tied bundles, forms, keys, jigs and jars. Each has three steps.
+// sealed tubes, tied bundles, forms, keys, jigs, jars, mugs and the dies of a seal. Each has three steps.
 import {leaning, sheet} from "./marks.mjs"
 import {pile, sheaf, traced, weight} from "./looks-stack.mjs"
 
@@ -149,6 +149,39 @@ export const deskPiles = {
             if (!level) return
             sheaf(mesh.translate(0, 0.04, 0), 0.44, 0.52, level * 0.08, random)
             weight(mesh, 0.09, Math.max(1, Math.round((level * 0.08) / 0.05)) * 0.05, -0.08, 0.1)
+        }
+    },
+    // mugs on a tray, one for each who comes: of a few, of a table and of a house
+    mugs: {
+        size: [1.1, 0.34, 0.6],
+        draw(mesh, {level}) {
+            mesh.box(0, 0, 0, 1.1, 0.035, 0.6, ["oak", 5], {skip: "bottom", faces: {top: ["oak", 6]}})
+            for (const side of [-1, 1]) mesh.box(side * 0.53, 0.035, 0, 0.04, 0.05, 0.6, ["oakDark", 5], low)
+            const all = [[-0.13, 0.12], [0.16, 0.14], [-0.38, 0.1], [0.4, 0.08], [0.02, -0.1], [-0.26, -0.14], [0.28, -0.14], [-0.44, -0.18], [0.46, -0.2]] // prettier-ignore
+            for (const [at, [x, z]] of all.slice(0, [0, 2, 5, 9][level]).entries()) {
+                const role = ["clothRed", "doorBlue", "ochre", "riverGreen"][at % 4]
+                mesh.cylinder(x, 0.035, z, 0.085, 0.2 + (at % 3) * 0.02, 10, [role, 5], {topRadius: 0.09, topPaint: ["oakDark", 2.6]}) // prettier-ignore
+                mesh.group(() => mesh.translate(x + 0.095, 0.14, z - 0.012).ring(0.035, 0.065, 0.024, 8, [role, 5.8]))
+            }
+        }
+    },
+    // the dies of a seal in their bed: one that failed stands out of it, and is cracked
+    dies: {
+        size: [1.1, 0.36, 0.6],
+        draw(mesh, {level}) {
+            mesh.box(0, 0, 0, 1.1, 0.1, 0.6, ["oakDark", 4.6], {skip: "bottom", faces: {top: ["clothRed", 3]}})
+            for (let at = 0; at < 6; at++) {
+                const [x, z] = [(at % 3) * 0.34 - 0.34, at < 3 ? 0.13 : -0.13],
+                    isOut = [4, 0, 5, 2, 3, 1].indexOf(at) < [0, 1, 3, 6][level]
+                if (!isOut) {
+                    mesh.cylinder(x, 0.1, z, 0.1, 0.05, 10, ["iron", 5], {topPaint: ["brass", 5.6]})
+                    mesh.box(x, 0.15, z, at % 2 ? 0.11 : 0.03, 0.01, at % 3 ? 0.11 : 0.03, ["oakDark", 3], low)
+                    continue
+                }
+                mesh.cylinder(x, 0.1, z, 0.1, 0.17, 10, ["iron", 4], {topPaint: ["brass", 6.4]})
+                // the crack goes over its face and down its side
+                for (const [a, b] of [[[-0.07, 0.274, -0.05], [0.01, 0.274, 0.02]], [[0.01, 0.274, 0.02], [0.02, 0.274, 0.09]], [[0.02, 0.27, 0.098], [-0.01, 0.13, 0.1]]]) mesh.beam([x + a[0], a[1], z + a[2]], [x + b[0], b[1], z + b[2]], 0.03, 0.012, ["ink", 1]) // prettier-ignore
+            }
         }
     }
 }

@@ -9,7 +9,8 @@ const {call, inside, store, join, rowsOf: rowsOfList} = ec.resource.script("comp
 const VILLAGE = "component://mr-three/screen/village.xml"
 const TOWN = ec.resource.script("component://mr-three/script/Town.js"),
     ROOMS = TOWN.layout()
-        .houses.filter(({id}) => TOWN.room(id))
+        // the works' houses are gardens where the components for development are not loaded
+        .houses.filter(({id, app}) => TOWN.room(id) && ec.screen.pathTarget("", "apps/" + app) === "screen")
         .map(({id, app}) => ({house: id, app, ...ec.resource.script(`component://mr-three/test/rooms/${id}.js`)}))
 const sources = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js"),
     room = ec.resource.script("component://mr-three/script/Room.js"),
@@ -130,7 +131,7 @@ function compared({
             const check = (what, says, shows) => says === shows || wrong.push({username, key, what, says, shows})
             if (shown[key]) {
                 const text = shown[key](reading)
-                if (value && !pageOf(reading).includes(text)) wrong.push({username, key, text})
+                if (value != null && !pageOf(reading).includes(text)) wrong.push({username, key, text})
             }
             if (counts[key]) check("page", value, counts[key](shownAt, reading))
             if (open && ![shown, counts, cards].some(known => known[key]) && !uncompared.includes(key))

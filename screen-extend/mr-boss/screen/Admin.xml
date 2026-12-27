@@ -3,5 +3,10 @@
     <shell-providers>
         <world-source name="admin.door.checks" service="ironstone.three.DoorSources.get#AdminChecks" screen="Admin/Operations/Health" sequence="10"/>
         <world-source name="admin.street.checks" service="ironstone.three.StreetSources.get#AdminChecks" screen="Admin/Operations/Health" sequence="40"/>
+        <world-source name="admin.room.jobs" service="ironstone.three.rooms.admin.get#Jobs" screen="Admin/Operations/JobRuns" sequence="110"/>
+        <world-source name="admin.room.checks" service="ironstone.three.rooms.admin.get#Checks" screen="Admin/Operations/Health" sequence="120"/>
+        <world-source name="admin.room.invitations" service="ironstone.three.rooms.admin.get#Invitations" screen="Admin/Users/Invitations" sequence="130"/>
+        <world-source name="admin.room.imports" service="ironstone.three.rooms.admin.get#Imports" screen="Admin/Data/Imports" sequence="140"/>
+        <world-source name="admin.room.messages" service="ironstone.three.rooms.admin.get#Messages" screen="Admin/Integrations/SystemMessages" sequence="150"/>
     </shell-providers>
 </screen-extend>

@@ -8,6 +8,9 @@ const {sitePage} = ec.resource.script("component://mr-three/script/Room.js"),
 /** What the specs know of a room: test/rooms/<house>.js. */
 const known = house => ec.resource.script(`component://mr-three/test/rooms/${house}.js`)
 
+const isFile = path =>
+    ["mr-boss", "tools"].some(from => ec.resource.getLocationReference(`component://${from}/screen/${path}.xml`).exists)
+
 /** What a layout and its app say of each other, by house. */
 function compared({id, app}) {
     const found = room(id)
@@ -16,7 +19,10 @@ function compared({id, app}) {
         read = kinds(app),
         // these stand at another page than the one that guards them: who has the one has the other too
         {elsewhere = []} = known(id),
-        isThere = path => ec.screen.pathTarget("", `apps/${app}/${path}`) === "screen",
+        // a file among the app's screens is one of them, and is not read for it; what has none there is looked up as an address is
+        isThere = path =>
+            isFile(`${app[0].toUpperCase()}${app.slice(1)}/${path}`) ||
+            ec.screen.pathTarget("", `apps/${app}/${path}`) === "screen",
         isHeld = ({station, reading}) =>
             stations
                 .find(one => one.id === station)
@@ -44,10 +50,20 @@ spec({
 
 feature("what a layout names of its app is there, and each reading of the app has its place where it is found", {
     when() {
-        return {rooms: layout().houses.flatMap(compared)}
+        const houses = layout().houses.filter(({id}) => room(id)),
+            isInstalled = ({app}) => ec.screen.pathTarget("", "apps/" + app) === "screen"
+        return {
+            rooms: houses.filter(isInstalled).flatMap(compared),
+            gardens: houses.filter(house => !isInstalled(house)).map(({app}) => app)
+        }
     },
-    then({rooms}) {
+    then({rooms, gardens}) {
         rooms.length > 0
+        // of the components for development, which an installation may be without; any other app has to be there
+        assert.deepEqual(
+            gardens.filter(app => !["dev", "gallery"].includes(app)),
+            []
+        )
         for (const {named, house, drawn, readings, astray, lost} of rooms)
             assert.deepEqual([named, drawn, astray, lost], [house, readings, [], []])
     }

@@ -3,6 +3,11 @@
     <shell-providers>
         <world-source name="people.door.decisions" service="ironstone.three.DoorSources.get#PeopleDecisions" screen="People/MyTeam" sequence="10"/>
         <world-source name="people.door.approvals" service="ironstone.three.DoorSources.get#PeopleApprovals" screen="People/Approvals/Notifications" sequence="20"/>
+        <world-source name="people.room.clock" service="ironstone.three.rooms.people.get#Clock" screen="People/Time/Clock" sequence="110"/>
+        <world-source name="people.room.timesheets" service="ironstone.three.rooms.people.get#Timesheets" screen="People/Time/Timesheets" sequence="120"/>
+        <world-source name="people.room.employees" service="ironstone.three.rooms.people.get#Employees" screen="People/Employees/List" sequence="130"/>
+        <world-source name="people.room.positions" service="ironstone.three.rooms.people.get#Positions" screen="People/Staffing/Positions" sequence="140"/>
+        <world-source name="people.room.decisions" service="ironstone.three.rooms.people.get#Decisions" screen="People/MyTeam" sequence="150"/>
         <world-act name="people.act.punch" service="ironstone.three.ActServices.record#Punch" screen="People/Time/Clock" sequence="210"/>
     </shell-providers>
 </screen-extend>

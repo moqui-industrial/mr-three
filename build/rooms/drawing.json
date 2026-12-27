@@ -1,0 +1,44 @@
+{
+    "trade": "draughts",
+    "stations": [
+        {"id": "stories", "title": "Story shelf", "build": "shelf", "screens": ["Requirements", "ExistingSystem"]},
+        {
+            "id": "plans",
+            "title": "Plan chest",
+            "build": "cabinet",
+            "screens": ["UiDesign", "TechnicalDesign"],
+            "wide": 2.6,
+            "on": ["scrolls", "square"]
+        },
+        {
+            "id": "tracing",
+            "title": "Tracing board",
+            "build": "wallboard",
+            "screens": ["Implementation", "Workspace", "Artifacts"],
+            "wide": 3,
+            "on": ["compass"]
+        },
+        {"id": "proving", "title": "Proving easel", "build": "lectern", "screens": ["Review"], "on": ["glass"]},
+        {"id": "rolls", "title": "Roll rack", "build": "rack", "screens": ["Repositories", "Book"], "on": ["scrolls"]},
+        {
+            "id": "tickets",
+            "title": "Ticket spike",
+            "build": "desk",
+            "screens": ["Boards", "Tasks"],
+            "wide": 2,
+            "on": ["spike"]
+        }
+    ],
+    "home": {
+        "title": "Overview table",
+        "build": "table",
+        "wide": 3,
+        "screens": ["Overview"],
+        "on": ["lamp"],
+        "readings": [
+            {"reading": "unpublished", "kind": "stack", "look": "tubes"},
+            {"reading": "restart", "kind": "bell", "look": "desk"}
+        ]
+    },
+    "motion": {"station": "proving", "build": "plumb"}
+}

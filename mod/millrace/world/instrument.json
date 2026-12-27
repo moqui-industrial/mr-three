@@ -1,0 +1,68 @@
+{
+    "space": "instrument",
+    "kind": "interior",
+    "version": 1,
+    "of": "tools",
+    "title": "Instrument shop",
+    "trade": "laboratory",
+    "size": [16, 12],
+    "zones": [
+        {"id": "back", "title": "Staff room", "access": "back", "area": [0, 0, 16, 12], "floor": {"carpet": [9, 6.46, 5.4, 4.2]}}
+    ],
+    "clear": [
+        {"zone": "back", "area": [3.2, 3.2, 3.4, 8.2]},
+        {"zone": "back", "area": [3.2, 9.1, 10.6, 2.3]}
+    ],
+    "partitions": [],
+    "portals": [
+        {"id": "street", "from": "back", "to": "exterior", "at": [9, 12]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [9, 10.8], "face": "north"}
+    ],
+    "stations": [
+        {"id": "drafting", "zone": "back", "title": "Drafting table", "shape": "table", "build": "table", "at": [0.75, 6.8], "size": [1.4, 2.8], "face": "east", "screens": ["Database", "Schema", "Sql"], "on": ["square", "compass"]},
+        {"id": "samples", "zone": "back", "title": "Sample drawers", "shape": "cabinet", "build": "cabinet", "at": [5.767, 0.625], "size": [2.6, 1.15], "face": "south", "screens": ["Data", "Etl"], "on": ["bottles", "glass"]},
+        {"id": "tests", "zone": "back", "title": "Test bench", "shape": "table", "build": "bench", "at": [10.233, 0.65], "size": [2.6, 1.2], "face": "south", "screens": ["Service", "RestApi", "Load"], "on": ["vice", "gauge"]},
+        {"id": "gauges", "zone": "back", "title": "Gauge wall", "shape": "board", "build": "wallboard", "at": [15.375, 4.525], "size": [1.15, 2.4], "face": "west", "screens": ["ArtifactStats", "StatusFlows"], "on": ["weights"]},
+        {"id": "home", "kind": "home", "zone": "back", "title": "Instrument desk", "shape": "desk", "build": "desk", "at": [9, 6.36], "size": [2.4, 1.2], "face": "south", "screens": ["Home"], "on": ["lamp"]},
+        {"id": "index", "kind": "index", "zone": "back", "title": "Index cabinet", "shape": "cabinet", "build": "index", "at": [15.35, 9.4], "size": [1, 2.6], "face": "west", "screens": []}
+    ],
+    "furniture": [
+        {"zone": "back", "shape": "seat", "build": "chair", "at": [9, 5.31], "size": [0.7, 0.7], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "globe", "at": [0.625, 0.625], "size": [0.95, 0.95], "face": "south"},
+        {"zone": "back", "shape": "crate", "build": "plant", "at": [15.45, 0.55], "size": [0.8, 0.8], "face": "south"}
+    ],
+    "dressing": [
+        {"zone": "back", "wall": "west", "piece": "window", "at": [1.575, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [2.95, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "rules", "at": [4.475, 1.5]},
+        {"zone": "back", "wall": "west", "piece": "gauges", "at": [6.6, 1.55]},
+        {"zone": "back", "wall": "west", "piece": "lamp", "at": [8.125, 2.05]},
+        {"zone": "back", "wall": "west", "piece": "clock", "at": [9.1, 1.75]},
+        {"zone": "back", "wall": "west", "piece": "window", "at": [10.525, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "rules", "at": [1.942, 1.5]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [3.483, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "gauges", "at": [5.025, 1.55]},
+        {"zone": "back", "wall": "north", "piece": "clock", "at": [6.617, 1.75]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [7.608, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "window", "at": [10.913, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "north", "piece": "lamp", "at": [12.375, 2.05]},
+        {"zone": "back", "wall": "north", "piece": "rules", "at": [13.988, 1.5]},
+        {"zone": "back", "wall": "north", "piece": "emblem", "emblem": "square", "at": [9, 2.05], "size": 0.9},
+        {"zone": "back", "wall": "east", "piece": "gauges", "at": [1.813, 1.55]},
+        {"zone": "back", "wall": "east", "piece": "clock", "at": [6.49, 1.75]},
+        {"zone": "back", "wall": "east", "piece": "lamp", "at": [7.355, 2.05]},
+        {"zone": "back", "wall": "east", "piece": "window", "at": [8.62, 1.55], "size": [1.05, 0.9]},
+        {"zone": "back", "wall": "east", "piece": "rules", "at": [10.485, 1.5]}
+    ],
+    "lights": [
+        {"zone": "back", "at": [3, 3.2, 7.44], "reach": 6.5},
+        {"zone": "back", "at": [9, 3.4, 3.3], "reach": 7},
+        {"zone": "back", "at": [13, 3.2, 7.2], "reach": 6.5, "strength": 0.8}
+    ],
+    "decorations": [],
+    "characters": [],
+    "motion": {"station": "home", "build": "metronome", "at": [0.48, 0.835, -0.36]},
+    "counters": []
+}

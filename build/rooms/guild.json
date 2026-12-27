@@ -1,0 +1,51 @@
+{
+    "trade": "kitchen",
+    "stations": [
+        {
+            "id": "pegs",
+            "title": "Coat pegs",
+            "build": "bench",
+            "screens": ["Time"],
+            "wide": 4,
+            "on": ["clock"],
+            "create": true,
+            "readings": [
+                {"reading": "clockedIn", "kind": "pegs", "look": "coats"},
+                {"reading": "weeksMissing", "kind": "stack", "look": "slates"}
+            ]
+        },
+        {
+            "id": "people",
+            "title": "Long table",
+            "build": "table",
+            "screens": ["Employees", "Staffing"],
+            "wide": 4.6,
+            "on": ["loaf", "mugs"],
+            "create": true,
+            "readings": [
+                {"reading": "employed", "kind": "stack", "look": "mugs"},
+                {"reading": "vacancies", "kind": "pegs", "look": "chairs"},
+                {"reading": "joined", "kind": "stack", "look": "cards"}
+            ]
+        },
+        {
+            "id": "decisions",
+            "title": "Decisions folio",
+            "build": "desk",
+            "screens": ["MyTeam", "Approvals"],
+            "on": ["inkwell"],
+            "readings": [{"reading": "decisions", "kind": "flag", "look": "seal"}]
+        },
+        {
+            "id": "growth",
+            "title": "Growth shelf",
+            "build": "shelf",
+            "screens": ["Development", "Performance"],
+            "on": ["bottles"]
+        },
+        {"id": "tally", "title": "Tally hearth", "build": "hearth", "screens": ["Reports"]}
+    ],
+    "bay": {"id": "purse", "title": "Purse cupboard", "build": "cabinet", "screens": ["Payroll", "Expenses"], "on": ["keys"]},
+    "home": {"title": "Kitchen desk", "on": ["mugs"]},
+    "motion": {"station": "home", "build": "kettle"}
+}

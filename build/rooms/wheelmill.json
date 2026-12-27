@@ -1,0 +1,75 @@
+{
+    "trade": "mill",
+    "stations": [
+        {
+            "id": "planning",
+            "title": "Planning table",
+            "build": "table",
+            "screens": ["Planning", "Approvals"],
+            "on": ["lamp", "papers"]
+        },
+        {
+            "id": "patterns",
+            "title": "Pattern wall",
+            "build": "wallboard",
+            "screens": ["BillsOfMaterials", "Routings"],
+            "on": ["scrolls"]
+        },
+        {
+            "id": "jigs",
+            "title": "Jig bench",
+            "build": "bench",
+            "screens": ["WorkOrders", "ShopFloor"],
+            "wide": 4.6,
+            "on": ["vice", "jig"],
+            "create": true,
+            "readings": [
+                {"reading": "inProgress", "kind": "stack", "look": "jigs"},
+                {"reading": "lateOrders", "kind": "flag", "look": "sandglass"},
+                {"reading": "shortOrders", "kind": "pegs", "look": "shadows"}
+            ]
+        },
+        {
+            "id": "shaft",
+            "title": "Line shaft",
+            "build": "bench",
+            "screens": ["WorkCenters"],
+            "wide": 2.8,
+            "on": ["oilcan"],
+            "create": true,
+            "readings": [
+                {"reading": "utilization", "kind": "level", "look": "dial"},
+                {"reading": "oee", "kind": "level", "look": "dial"}
+            ]
+        },
+        {
+            "id": "proving",
+            "title": "Proving bench",
+            "build": "bench",
+            "screens": ["Quality"],
+            "on": ["weights"],
+            "readings": [
+                {"reading": "inspections", "kind": "stack", "look": "samples"},
+                {"reading": "scrapRate", "kind": "level", "look": "cask"}
+            ]
+        },
+        {
+            "id": "finished",
+            "title": "Finished shelf",
+            "build": "shelf",
+            "screens": ["Reports"],
+            "wide": 2.2,
+            "readings": [{"reading": "completed", "kind": "stack", "look": "cartons"}]
+        },
+        {
+            "id": "outwork",
+            "title": "Out-work door",
+            "build": "counter",
+            "screens": ["Subcontracting"],
+            "wide": 1.8,
+            "on": ["spike"]
+        }
+    ],
+    "home": {"title": "Master's desk", "on": ["lamp", "clock"]},
+    "motion": {"station": "shaft", "build": "gear"}
+}

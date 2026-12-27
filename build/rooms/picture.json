@@ -1,0 +1,32 @@
+{
+    "trade": "gallery",
+    "stations": [
+        {"id": "easel", "title": "Catalog easel", "build": "lectern", "screens": ["Playlists"], "on": ["brushes"]},
+        {
+            "id": "framing",
+            "title": "Framing bench",
+            "build": "bench",
+            "screens": ["Panels", "Annotations", "CalcGrid"],
+            "on": ["frame", "mallet"]
+        },
+        {
+            "id": "pigments",
+            "title": "Pigment shelf",
+            "build": "shelf",
+            "screens": ["Datasets", "Explore", "Analysis"],
+            "on": ["bottles", "brushes"]
+        },
+        {
+            "id": "hanging",
+            "title": "Hanging schedule",
+            "build": "wallboard",
+            "screens": ["Alerts", "Schedules", "Reports"],
+            "on": ["clock"],
+            "readings": [{"reading": "firing", "kind": "bell", "look": "hung"}]
+        },
+        {"id": "store", "title": "Store room", "build": "rack", "screens": ["GitSync"]}
+    ],
+    "home": {"title": "Curator's desk", "on": ["lamp", "frame"]},
+    "motion": {"station": "easel", "build": "crooked"},
+    "settings": false
+}

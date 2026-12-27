@@ -170,12 +170,128 @@ const HANGS = {
         mesh.beam([-0.42, 1.2, 0.1], [0.42, 1.2, 0.1], 0.05, 0.05, ["brass", 5], flat)
         mesh.group(() => mesh.translate(0, 0, 0.07).extrude([[-0.34, 0.16], [0, 0], [0.34, 0.16], [0.34, 1.2], [-0.34, 1.2]], 0.04, [role, 4.4], {side: [role, 3], skip: "back"})) // prettier-ignore
         mesh.group(() => mesh.translate(0, 0.68, 0.112).ring(0.12, 0.18, 0.012, 14, ["brass", 5.6], {skip: "back"}))
+    },
+    /** A shaft along the wall with its wheels, and the belts that go down from them. */
+    shaft(mesh) {
+        for (const x of [-0.82, 0.82]) {
+            mesh.box(x, 0.32, 0.03, 0.2, 0.5, 0.06, ["iron", 3.8], {skip: "back"})
+            mesh.box(x, 0.46, 0.13, 0.11, 0.15, 0.24, ["iron", 4.6], {skip: "back"})
+        }
+        mesh.beam([-0.95, 0.54, 0.2], [0.95, 0.54, 0.2], 0.07, 0.07, ["iron", 6], flat)
+        // a wheel is a drum across the shaft, and its belt lies round it
+        for (const [x, radius, wide] of [
+            [-0.42, 0.24, 0.13],
+            [0.1, 0.16, 0.15],
+            [0.5, 0.21, 0.11]
+        ]) {
+            mesh.group(() => mesh.translate(x - wide / 2, 0.54, 0.24).rotateZ(-Math.PI / 2).cylinder(0, 0, 0, radius, wide, 14, ["oak", 5.4], {bottom: true, topPaint: ["oak", 6.2]})) // prettier-ignore
+            for (const side of [-1, 1]) mesh.box(x, -0.62, 0.24 + side * (radius - 0.01), wide * 0.6, 1.16, 0.018, ["bark", 3.6])
+        }
+    },
+    /** A ladder on two pegs. */
+    ladder(mesh) {
+        for (const x of [-0.7, 0.7]) mesh.beam([x, 0.1, 0], [x, 0.14, 0.2], 0.06, 0.06, ["oakDark", 5])
+        for (const y of [0.16, 0.5]) mesh.beam([-1.05, y, 0.12], [1.05, y + 0.02, 0.12], 0.075, 0.06, ["straw", 4.4], flat)
+        for (let at = 0; at < 7; at++) mesh.box(-0.9 + at * 0.3, 0.17, 0.12, 0.045, 0.36, 0.045, ["straw", 5.6])
+        // one rung is newer than the others
+        mesh.box(0.3, 0.17, 0.12, 0.055, 0.37, 0.055, ["clothRed", 5.4])
+    },
+    /** Pans of copper on a rail, from the widest to the least. */
+    pots(mesh) {
+        mesh.box(0, 0.5, 0.04, 1.6, 0.09, 0.08, ["oakDark", 5], {skip: "back"})
+        mesh.beam([-0.78, 0.44, 0.13], [0.78, 0.44, 0.13], 0.03, 0.03, ["iron", 5.4], flat)
+        for (const [x, radius, role] of [
+            [-0.58, 0.19, "roofOchre"],
+            [-0.16, 0.16, "roofOchre"],
+            [0.2, 0.13, "iron"],
+            [0.5, 0.11, "roofOchre"]
+        ]) {
+            // prettier-ignore
+            mesh.beam([x, 0.46, 0.14], [x, 0.18, 0.12], 0.04, 0.02, ["iron", 5], flat)
+            mesh.group(() => {
+                mesh.translate(x, 0.2 - radius, 0.05)
+                plate(mesh, radius, 0.09, [role, 5.6], {side: [role, 4]})
+                mesh.translate(0, 0, 0.09)
+                plate(mesh, radius * 0.78, 0.006, [role, 6.6])
+            })
+        }
+        // a ladle
+        mesh.box(0.7, 0.06, 0.13, 0.025, 0.4, 0.02, ["iron", 6])
+        mesh.group(() => plate(mesh.translate(0.7, 0.03, 0.11), 0.055, 0.05, ["iron", 6]))
+    },
+    /** Keys on their hooks, in rows, and a hook that has none. */
+    keyboard(mesh) {
+        mesh.box(0, 0, 0.03, 1.2, 0.86, 0.06, ["oakDark", 5], {skip: "back", chamfer: 0.02})
+        mesh.box(0, 0.05, 0.062, 1.08, 0.76, 0.01, ["clothRed", 4.6], {skip: "back"})
+        for (let at = 0; at < 10; at++) {
+            const [x, y] = [-0.44 + (at % 5) * 0.22, at < 5 ? 0.7 : 0.33]
+            mesh.box(x, y, 0.09, 0.03, 0.03, 0.05, ["brass", 5], {skip: "back"})
+            if (at === 7) continue
+            const long = 0.17 - (at % 3) * 0.025
+            mesh.group(() => mesh.translate(x, y - 0.015, 0.09).ring(0.022, 0.046, 0.018, 8, ["brass", 6], {skip: "back"}))
+            mesh.box(x, y - 0.06 - long, 0.1, 0.022, long, 0.018, ["brass", 5.6], {skip: "back"})
+            mesh.box(x + 0.032, y - 0.055 - long, 0.1, 0.05, 0.035, 0.018, ["brass", 5.6], {skip: "back"})
+        }
+    },
+    /** Gilt frames of three sizes: a shore, a face and one that holds nothing yet. */
+    frames(mesh) {
+        for (const [at, [x, y, wide, high]] of [
+            [-0.56, 0, 0.78, 0.86],
+            [0.17, 0.3, 0.5, 0.6],
+            [0.72, 0.02, 0.4, 0.5]
+        ].entries())
+            mesh.at(x, y, 0, 0, () => {
+                mesh.box(0, 0, 0.05, wide, high, 0.1, ["brass", 5], {skip: "back", chamfer: 0.03})
+                const [w, h] = [wide / 2 - 0.08, high - 0.08]
+                if (at === 0) {
+                    mesh.panel(-w, w, 0.08, h, 0.105, ["foam", 5])
+                    mesh.panel(-w, w, 0.08, h * 0.42, 0.11, ["water", 4])
+                    mesh.face([[-w, 0.08, 0.115], [w * 0.7, 0.08, 0.115], [-w * 0.1, h * 0.3, 0.115], [-w, h * 0.34, 0.115]], ["straw", 5]) // prettier-ignore
+                    mesh.face([[0.05, h * 0.42, 0.115], [0.21, h * 0.42, 0.115], [0.05, h * 0.78, 0.115]], ["paper", 6.4]) // prettier-ignore
+                } else if (at === 1) {
+                    mesh.panel(-w, w, 0.08, h, 0.105, ["oakDark", 3])
+                    mesh.panel(-w * 0.75, w * 0.75, 0.08, h * 0.42, 0.11, ["clothRed", 4])
+                    mesh.panel(-w * 0.4, w * 0.4, h * 0.42, h * 0.8, 0.112, ["skinMid", 5])
+                    mesh.panel(-w * 0.5, w * 0.5, h * 0.7, h * 0.92, 0.116, ["hairDark", 4])
+                } else mesh.panel(-w, w, 0.08, h, 0.105, ["paper", 4])
+            })
+    },
+    /** A rule, a set square and a pair of dividers on their pegs. */
+    rules(mesh) {
+        mesh.box(-0.05, 0.62, 0.05, 1.5, 0.08, 0.05, ["straw", 5.6], {skip: "back"})
+        for (let at = 0; at < 14; at++)
+            mesh.panel(-0.74 + at * 0.1, -0.73 + at * 0.1, 0.62, at % 5 ? 0.65 : 0.68, 0.077, ["ink", 3])
+        for (const x of [-0.7, 0.6]) mesh.box(x, 0.64, 0.05, 0.035, 0.035, 0.1, ["brass", 6], {skip: "back"})
+        const wood = ["oak", 5.6]
+        mesh.box(-0.62, 0, 0.05, 0.06, 0.5, 0.035, wood, {skip: "back"})
+        mesh.box(-0.4, 0, 0.05, 0.42, 0.06, 0.035, wood, {skip: "back"})
+        mesh.beam([-0.61, 0.49, 0.05], [-0.18, 0.04, 0.05], 0.06, 0.035, wood, flat)
+        for (const side of [-1, 1]) mesh.beam([0.3, 0.5, 0.06], [0.3 + side * 0.17, 0.02, 0.06], 0.035, 0.03, ["brass", 5.6], flat) // prettier-ignore
+        mesh.group(() => plate(mesh.translate(0.3, 0.5, 0.05), 0.045, 0.04, ["brass", 6.4]))
+    },
+    /** A street of small fronts on a board, each of another paint. */
+    houses(mesh) {
+        mesh.box(0, 0, 0.14, 1.6, 0.05, 0.28, ["oakDark", 5], {skip: "back"})
+        for (const [at, [role, high, roof]] of [
+            ["ochre", 0.4, "clothRed"],
+            ["foam", 0.54, "doorBlue"],
+            ["clothRed", 0.34, "riverGreen"],
+            ["limewash", 0.48, "roofOchre"],
+            ["grass", 0.42, "clothRed"]
+        ].entries()) {
+            // prettier-ignore
+            const x = -0.62 + at * 0.31
+            mesh.box(x, 0.05, 0.12, 0.26, high, 0.18, [role, 5], {skip: "back bottom"})
+            mesh.at(x, 0.05 + high, 0.12, at % 2 ? 0 : Math.PI / 2, () => at % 2 ? mesh.gable(0, 0, 0, 0.29, 0.14, 0.2, [roof, 5]) : mesh.gable(0, 0, 0, 0.2, 0.19, 0.29, [roof, 5], {ends: [role, 5]})) // prettier-ignore
+            mesh.panel(x - 0.03, x + 0.03, 0.05, 0.17, 0.214, ["oakDark", 4])
+            for (const side of [-0.065, 0.065]) mesh.panel(x + side - 0.028, x + side + 0.028, high * 0.72, high * 0.72 + 0.075, 0.214, ["glass", 0]) // prettier-ignore
+        }
     }
 }
 export const canHang = name => name === "lamp" || Object.hasOwn(HANGS, name)
 
 /** How wide each piece is that hangs on a wall, with its frame. */
-const WIDTHS = {picture: 0.8, shelf: 1.5, banner: 0.8, hooks: 1.3, coil: 0.6, tools: 1.7, drawings: 1.9, gauges: 1.6, pipes: 1.8, clock: 0.5, lamp: 0.4, emblem: 1.3} // prettier-ignore
+const WIDTHS = {picture: 0.8, shelf: 1.5, banner: 0.8, hooks: 1.3, coil: 0.6, tools: 1.7, drawings: 1.9, gauges: 1.6, pipes: 1.8, clock: 0.5, lamp: 0.4, emblem: 1.3, shaft: 1.95, ladder: 2.1, pots: 1.6, keyboard: 1.2, frames: 1.9, rules: 1.6, houses: 1.6} // prettier-ignore
 export const wideOf = ({piece, size}) => (piece === "window" ? (size ? size[0] : 1) + 0.25 : WIDTHS[piece] || 1)
 
 /** Draws what hangs on a wall. part: "wall", or "sky" for the panes alone. */

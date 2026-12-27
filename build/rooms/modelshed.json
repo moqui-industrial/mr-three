@@ -1,0 +1,32 @@
+{
+    "trade": "models",
+    "stations": [
+        {
+            "id": "pages",
+            "title": "Page drawers",
+            "build": "cabinet",
+            "screens": ["List", "Detail", "Record360", "Report", "Board", "Lanes", "Calendar"],
+            "wide": 3,
+            "on": ["dollhouse", "cloth"]
+        },
+        {
+            "id": "works",
+            "title": "Work drawers",
+            "build": "bench",
+            "screens": ["Task", "Wizard", "Editor", "Handheld", "Split"],
+            "wide": 3,
+            "on": ["jig", "vice"],
+            "create": true
+        },
+        {
+            "id": "parts",
+            "title": "Part drawers",
+            "build": "shelf",
+            "screens": ["Dialog", "Panel", "Message", "NavCards", "Views", "Widgets"],
+            "wide": 3,
+            "on": ["dollhouse"]
+        }
+    ],
+    "home": {"title": "Model table", "build": "table", "screens": ["Landing"], "on": ["brushes"]},
+    "motion": {"station": "home", "build": "windmill"}
+}

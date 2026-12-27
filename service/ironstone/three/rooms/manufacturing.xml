@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The sources of the wheel mill: what each reads is in manufacturing.js beside this, and why each is a service in RoomSources.xml. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="Orders" allow-remote="false" authz-action="view">
+        <description>The work orders in progress, those that are late and those that wait for materials.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('manufacturing.room.orders', context))</script></actions>
+    </service>
+    <service verb="get" noun="Hours" allow-remote="false" authz-action="view">
+        <description>How much of this month's hours of the work centers is booked.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('manufacturing.room.hours', context))</script></actions>
+    </service>
+    <service verb="get" noun="Machines" allow-remote="false" authz-action="view">
+        <description>How effective the equipment was this month.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('manufacturing.room.machines', context))</script></actions>
+    </service>
+    <service verb="get" noun="Losses" allow-remote="false" authz-action="view">
+        <description>What share of this month's output was lost.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('manufacturing.room.losses', context))</script></actions>
+    </service>
+    <service verb="get" noun="Finished" allow-remote="false" authz-action="view">
+        <description>The work orders completed this month.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('manufacturing.room.finished', context))</script></actions>
+    </service>
+    <service verb="get" noun="Inspections" allow-remote="false" authz-action="view">
+        <description>The open inspections of what is made.</description>
+        <implements service="ironstone.three.RoomSources.define#Source"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('manufacturing.room.inspections', context))</script></actions>
+    </service>
+</services>

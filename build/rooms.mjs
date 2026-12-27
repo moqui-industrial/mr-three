@@ -32,7 +32,7 @@
 //     readings    [{reading, kind, look, id?, late?}], from left to right on it: late where it can say that some are overdue, for the
 //                 room of its tag
 //   bay         a secured corner for one station more: {id, title, build, screens, ...}
-//   home        {title?, build?, on?}: the desk in the middle, with the app's Home
+//   home        {title?, build?, on?, screens?, readings?}: the desk in the middle, with the app's Home, or what else it opens with
 //   motion      {station, build, at?}: what moves by itself (pure/motions.mjs), at the back of that station, or where `at` has it, as a
 //               layout says: for a large one, which needs an end of the station to itself
 //   character   {id, title, build, station}: in its place, one of pure/cast.mjs
@@ -76,7 +76,8 @@ const HANGS = {
         coil: [1.75],
         tools: [1.45]
     },
-    ...{drawings: [1.5], gauges: [1.55], pipes: [1.55], clock: [1.75], lamp: [2.05]}
+    ...{drawings: [1.5], gauges: [1.55], pipes: [1.55], clock: [1.75], lamp: [2.05]},
+    ...{shaft: [1.75], ladder: [1.75], pots: [1.6], keyboard: [1.45], frames: [1.45], rules: [1.5], houses: [1.7]}
 }
 const wideFor = piece => wideOf({piece, ...HANGS[piece][1]})
 const WIDE = 16,
@@ -256,7 +257,7 @@ export function furnish(house, group) {
         })
         first += count
     })
-    add(placed({build: "desk", title: "Home desk", ...home, id: "home", kind: "home", screens: ["Home"]}, middle, "south", "back", [home.wide || 2.4, 1.2])) // prettier-ignore
+    add(placed({build: "desk", title: "Home desk", screens: ["Home"], ...home, id: "home", kind: "home"}, middle, "south", "back", [home.wide || 2.4, 1.2]), home) // prettier-ignore
     const aside = [WIDE - 0.65, round(deep - (settings ? 3.65 : 2.6))]
     add({id: "index", kind: "index", zone: "back", title: "Index cabinet", shape: "cabinet", build: "index", at: aside, size: [1, 2.6], face: "west", screens: []}) // prettier-ignore
     if (settings) add({id: "settings", kind: "settings", zone: "back", title: "Settings cupboard", shape: "cabinet", build: "cupboard", at: [WIDE - 0.5, round(deep - 1.4)], size: [0.8, 1.2], face: "west", screens: ["Settings"]}) // prettier-ignore

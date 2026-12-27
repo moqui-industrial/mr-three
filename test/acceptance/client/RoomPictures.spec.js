@@ -163,11 +163,12 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                                 (await roomPicture({room: room.readRoom(layout), view: {}}, roles, dark)).svg
                             )
                         }
-                    // as large as all of them have room for
-                    const across = Math.ceil(Math.sqrt(sheet.children.length)),
+                    // all of them in the window, however many there are
+                    const across = Math.ceil(Math.sqrt(sheet.children.length * 1.4)),
                         down = Math.ceil(sheet.children.length / across)
                     for (const svg of sheet.children)
-                        svg.style = `width: calc((100vw - 16px) / ${across} - 16px); height: calc((100vh - 16px) / ${down} - 16px)`
+                        svg.style = `width: calc(${100 / across}vw - 24px); height: calc(${100 / down}vh - 24px)`
+                    document.querySelectorAll(".plans").forEach(old => old.remove())
                     sheet.className = "plans"
                     document.body.append(sheet)
                     return {cost: {}, faults: [], looks: ["plans"]}

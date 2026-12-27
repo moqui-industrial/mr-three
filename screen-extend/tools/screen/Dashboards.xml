@@ -1,0 +1,6 @@
+<!-- What the village reads of Dashboards, which is the framework's own app, as mr-boss/screen/Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="dashboards.room.alerts" service="ironstone.three.rooms.dashboards.get#Alerts" screen="dashboards/Alerts" sequence="110"/>
+    </shell-providers>
+</screen-extend>
