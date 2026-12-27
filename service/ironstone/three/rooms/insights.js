@@ -36,17 +36,23 @@ function pageOf(url) {
         )
     }
 }
-/** The cards of Home on which something waits, each of the app that counts it; they are never added up, as one order can wait on several. One
- *  whose app did not answer is said to be missing. */
+/** The cards of Home that say how much there is of something, and not what is left to do. */
+const TOTALS = ["Accounting.PostedEntries", "Products.ActiveSkus", "Products.Variants"]
+/** The cards of Home with open work on them, each of the app that counts it; they are never added up, as one order can wait on several. Those
+ *  whose app did not answer are said to be missing, and that there is none is said only where each did. */
 function attention(asked) {
-    const cards = Array.from(probe("ironstone.insights.RegistryServices.get#Attention", asked).groups || []).flatMap(
-            ({ownerName, cards}) => Array.from(cards || [], card => ({ownerName, ...card}))
-        ),
-        waiting = cards.filter(({count}) => Number(count) > 0)
+    const cards = Array.from(probe("ironstone.insights.RegistryServices.get#Attention", asked).groups || [])
+            .flatMap(({ownerName, cards}) => Array.from(cards || [], card => ({ownerName, ...card})))
+            .filter(({providerKey}) => !TOTALS.includes(providerKey)),
+        waiting = cards.filter(({count}) => Number(count) > 0),
+        unread = cards.filter(({state}) => state === "failed").length
     if (!cards.length) return {value: null, note: L("No app counts work for you there")}
+    if (unread === cards.length) return null
+    if (unread && !waiting.length)
+        return {value: null, note: say("No card that could be read has open work on it; ${unread} could not be read", {unread})}
     return {
         value: waiting.length,
-        about: {unread: cards.filter(({state}) => state === "failed").length},
+        about: {unread},
         rows: waiting
             .slice(0, 5)
             .map(({ownerName, title, countText, url}) => ({title: `${ownerName}, ${title}: ${countText}`, ...pageOf(url)}))
@@ -76,8 +82,14 @@ function starred() {
         }))
     }
 }
-/** The person's own scheduled reports whose last run failed, or that wait to be resumed. */
+/** The schedules of reports are asked for with a grant of their own, which not everybody has who may receive reports. */
+const SCHEDULES = "org.moqui.report.ReportServices.list#Schedules"
+const maySchedule = () => ec.artifactExecution.isPermittedOwn(SCHEDULES, "AT_SERVICE", "view") === true
+/** The person's own scheduled reports whose last run failed, and those that wait for them to be resumed after they were handed over; one they
+ *  paused themselves is neither. */
 function reportsFailed() {
+    // what the app says of them is silent also where they could not be read: asked for here, that is a source that failed
+    if (!Array.from(probe(SCHEDULES).schedules || []).length) return {value: null, note: L("You have scheduled no report")}
     const {items} = probe("ironstone.insights.DeliveryServices.get#TodayItems"),
         rows = Array.from(items || [], ({title, url}) => ({title, ...pageOf(url)}))
     return {value: rows.length, rows: rows.slice(0, 5)}
@@ -115,6 +127,7 @@ const sources = {
     },
     "insights.room.schedules": {
         screen: "Insights/ScheduledReports",
+        isFor: maySchedule,
         ...inApp([{key: "reportsFailed", kind: "stack", open: "Open Scheduled reports", find: reportsFailed}], {seconds: 300})
     }
 }
@@ -123,7 +136,7 @@ const words = {
     attention: [
         "Needs attention",
         ({value, about: {unread}}) => {
-            const said = !value ? L("Nothing waits on the cards of the Insights home") : value === 1 ? L("Something waits on 1 card of the Insights home") : say("Something waits on ${count} cards of the Insights home", {count: value}) // prettier-ignore
+            const said = !value ? L("No card of the Insights home has open work on it") : value === 1 ? L("1 card of the Insights home has open work on it") : say("${count} cards of the Insights home have open work on them", {count: value}) // prettier-ignore
             return unread ? say("${said}; ${unread} could not be read", {said, unread}) : said
         }
     ],
@@ -141,9 +154,9 @@ const words = {
     ],
     reportsFailed: [
         "Your scheduled reports",
-        "None of your scheduled reports failed or is paused",
-        "1 of your scheduled reports failed or is paused",
-        "${count} of your scheduled reports failed or are paused"
+        "None of your scheduled reports failed on its last run or waits for you to resume it",
+        "1 of your scheduled reports failed on its last run or waits for you to resume it",
+        "${count} of your scheduled reports failed on their last run or wait for you to resume them"
     ]
 }
 

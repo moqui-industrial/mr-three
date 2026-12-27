@@ -97,7 +97,7 @@ function compared({house, readers, parts = {}, shown = {}, cards = {}, byRows}) 
             const check = (what, says, shows) => says === shows || wrong.push({username, key, what, says, shows})
             if (shown[key]) {
                 const text = shown[key](reading)
-                if (value && !pageOf(reading).includes(text)) wrong.push({username, key, text})
+                if (value != null && !pageOf(reading).includes(text)) wrong.push({username, key, text})
             }
             if (cards[key]) {
                 const {path: at, title: called, says} = cards[key],

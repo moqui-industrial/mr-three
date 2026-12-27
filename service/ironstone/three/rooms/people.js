@@ -29,6 +29,12 @@ const inPeople = readings =>
         everywhere: () => L(call(CONTEXT).allOrganizations ? "Every organization" : "Your organizations"),
         seconds: SECONDS
     })
+/** The rows of a list over all the organizations of the person, as its page has them and whichever organization is asked for; of a list that
+ *  stopped reading (`cap`) no number is known. */
+const everywhere = (service, field, parameters, cap) => () => {
+    const answer = probe(service, {...parameters, pageSize: 1})
+    return answer[cap] ? {value: null, note: L("There are more than are counted here")} : {value: answer[field], parameters}
+}
 /** Whether the person is clocked in, by each of the employments they clock for; there is no peg for one who clocks for none. */
 function clockedIn() {
     const own = Array.from(probe(PEOPLE + "AttendanceServices.get#MyClock").employments || []).filter(
@@ -58,10 +64,12 @@ const sources = {
                     key: "weeksMissing",
                     kind: "stack",
                     needs: [["PEOPLE_TEAM_VIEW", "TIMESHEET_APPROVE"]],
-                    find: counting("mantle.work.TimesheetServices.find#Timesheets", "rowListCount", {
-                        list: "missing",
-                        withCounts: false
-                    })
+                    find: everywhere(
+                        "mantle.work.TimesheetServices.find#Timesheets",
+                        "rowListCount",
+                        {list: "missing", withCounts: false},
+                        "capped"
+                    )
                 }
             ],
             {seconds: SECONDS}
@@ -99,7 +107,12 @@ const sources = {
                     kind: "flag",
                     needs: [["PEOPLE_REQUEST_APPROVE"]],
                     open: "Open My team",
-                    find: counting(PEOPLE + "PeopleServices.find#DueWork", "dueWorkCount", {kinds: "decision"})
+                    find: everywhere(
+                        PEOPLE + "PeopleServices.find#DueWork",
+                        "dueWorkCount",
+                        {kinds: "decision"},
+                        "decisionsTruncated"
+                    )
                 }
             ],
             {seconds: SECONDS}
@@ -114,9 +127,9 @@ const words = {
     ],
     weeksMissing: [
         "Timesheets missing",
-        "Last week's timesheet of everybody whose time you follow is in",
-        "1 timesheet of last week is missing",
-        "${count} timesheets of last week are missing"
+        "Last week's timesheet of everybody whose time you follow in your organizations is in",
+        "1 timesheet of last week is missing across your organizations",
+        "${count} timesheets of last week are missing across your organizations"
     ],
     employed: [
         "Employees",
@@ -133,9 +146,9 @@ const words = {
     vacancies: ["Vacant positions", "No position is vacant", "1 position is vacant", "${count} positions are vacant"],
     decisions: [
         "Decisions",
-        "No decision about people waits for you",
-        "1 decision about people waits for you",
-        "${count} decisions about people wait for you"
+        "No decision about people waits for you in any of your organizations",
+        "1 decision about people waits for you across your organizations",
+        "${count} decisions about people wait for you across your organizations"
     ]
 }
 

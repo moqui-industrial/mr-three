@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The wheel mill: what its stations read of the making in the plant the person has chosen, or in all of theirs while none is chosen, as
 // Manufacturing's own Home reads it; and what each of them says. How such a file is made is in RoomSources.js.
 
-const {call, probe, L, shared, listed} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
+const {call, probe, L, say, shared, listed} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
 
 const ACCESS = "ironstone.manufacturing.AccessServices.",
     APP = {appRoot: "Manufacturing"},
@@ -80,12 +80,34 @@ const counted = (name, parameters) => (plant, isAnew) => {
     const {asOf, summary} = homeOf(plant, isAnew)
     return summary[name] != null && {asOf, value: summary[name], parameters}
 }
-/** A share of this month's, with the report that works it out. One that its report could read only in part has failed; one there is nothing to
- *  work out from says so. */
+/** Of how many open work orders, those due first, Mantle looks whether they are short of materials (get#ProductionShortages): its list and Home
+ *  know nothing of the others. */
+const LOOKED = 100
+/** The open work orders that wait for materials. Where there are more than are looked at, the sentence says so, and that none waits is not known. */
+function short(plant, isAnew) {
+    const {
+        asOf,
+        summary: {openCount, shortCount: value}
+    } = homeOf(plant, isAnew)
+    if (value == null || openCount == null) return null
+    const looked = openCount > LOOKED ? LOOKED : null
+    if (looked && !value)
+        return {asOf, value: null, note: say("None of the ${looked} open work orders due first waits for materials, and the others are not looked at", {looked})} // prettier-ignore
+    return {asOf, value, parameters: {short: "Y"}, about: {looked}}
+}
+/** A share of this month's, with the report on it. One that could be worked out only in part has failed; one there is nothing to work out from
+ *  says so. */
 const share = name => (plant, isAnew) => {
     const {asOf, figures} = homeOf(plant, isAnew),
         {value = null, valueText, complete, parameters} = figures[name] || {}
     return complete && {asOf, value, of: 1, note: value == null ? L(valueText) : null, parameters}
+}
+/** The hours that are booked of those there are, with the page of Planning that has them by work center for the same days: the report that Home
+ *  opens has neither. */
+function utilization(plant, isAnew) {
+    const found = share("utilization")(plant, isAnew),
+        {eventDate_from: from, eventDate_thru: thru} = (found && found.parameters) || {}
+    return found && {...found, parameters: {...(plant.id ? {plantId: plant.id} : {}), loadDate_from: from, loadDate_thru: thru}}
 }
 function completed(plant, isAnew) {
     const {asOf, summary, figures} = homeOf(plant, isAnew)
@@ -94,22 +116,22 @@ function completed(plant, isAnew) {
 const inspections = plant =>
     listed("ironstone.manufacturing.QualityServices.get#InspectionList", "inspectionsCount")({id: plant.id})
 
-const OPEN = "Open the Performance report"
 const sources = {
     "manufacturing.room.orders": {
         screen: "Manufacturing/WorkOrders/Find",
         ...inPlant([
             {key: "inProgress", kind: "stack", find: counted("inProgressCount", {statusId: "WeInProgress"})},
             {key: "lateOrders", kind: "flag", find: counted("lateCount", {late: "Y"})},
-            {key: "shortOrders", kind: "pegs", find: counted("shortCount", {short: "Y"})}
+            {key: "shortOrders", kind: "pegs", find: short}
         ])
+    },
+    "manufacturing.room.hours": {
+        screen: "Manufacturing/Planning/Capacity",
+        ...inPlant([{key: "utilization", kind: "level", unit: "share", open: "Open Capacity", find: utilization}])
     },
     "manufacturing.room.machines": {
         screen: "Manufacturing/Reports/OperationPerformanceReport",
-        ...inPlant([
-            {key: "utilization", kind: "level", unit: "share", open: OPEN, find: share("utilization")},
-            {key: "oee", kind: "level", unit: "share", open: OPEN, find: share("oee")}
-        ])
+        ...inPlant([{key: "oee", kind: "level", unit: "share", open: "Open the Performance report", find: share("oee")}])
     },
     "manufacturing.room.losses": {
         screen: "Manufacturing/Reports/LossReport",
@@ -140,9 +162,11 @@ const words = {
     ],
     shortOrders: [
         "Short of materials",
-        "No work order waits for materials",
-        "1 work order waits for materials",
-        "${count} work orders wait for materials"
+        ({value, about: {looked}}) => {
+            const values = {count: value, looked}
+            if (looked) return say(value === 1 ? "1 of the ${looked} open work orders due first waits for materials" : "${count} of the ${looked} open work orders due first wait for materials", values) // prettier-ignore
+            return !value ? L("No work order waits for materials") : value === 1 ? L("1 work order waits for materials") : say("${count} work orders wait for materials", values) // prettier-ignore
+        }
     ],
     utilization: [
         "Hours booked",

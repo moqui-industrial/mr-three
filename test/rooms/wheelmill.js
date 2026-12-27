@@ -32,8 +32,10 @@
             ["mantle.work.production.ProductionRun", {workEffortId, revision: "1", releaseDate: now}]
         ]
     },
-    // each opens the report that works it out, which stands with the others on the finished shelf
+    // Capacity is on the planning table, and the reports are on the finished shelf
     elsewhere: ["utilization", "oee", "scrapRate"],
+    // the page has it by work center
+    shown: {utilization: () => "Utilization"},
     whole: "john.doe",
     samples: {
         inProgress: {value: 7},

@@ -4,6 +4,7 @@
         <world-source name="manufacturing.door.orders" service="ironstone.three.DoorSources.get#ManufacturingOrders" screen="Manufacturing/WorkOrders/Find" sequence="10"/>
         <world-source name="manufacturing.street.shortages" service="ironstone.three.StreetSources.get#ManufacturingShortages" screen="Manufacturing/WorkOrders/Find" sequence="40"/>
         <world-source name="manufacturing.room.orders" service="ironstone.three.rooms.manufacturing.get#Orders" screen="Manufacturing/WorkOrders/Find" sequence="110"/>
+        <world-source name="manufacturing.room.hours" service="ironstone.three.rooms.manufacturing.get#Hours" screen="Manufacturing/Planning/Capacity" sequence="115"/>
         <world-source name="manufacturing.room.machines" service="ironstone.three.rooms.manufacturing.get#Machines" screen="Manufacturing/Reports/OperationPerformanceReport" sequence="120"/>
         <world-source name="manufacturing.room.losses" service="ironstone.three.rooms.manufacturing.get#Losses" screen="Manufacturing/Reports/LossReport" sequence="130"/>
         <world-source name="manufacturing.room.finished" service="ironstone.three.rooms.manufacturing.get#Finished" screen="Manufacturing/Reports/WorkOrderStatusReport" sequence="140"/>

@@ -65,6 +65,7 @@ const inMaintenance = readings =>
         everywhere: () => L(call(CONTEXT).allOrganizations ? "Every organization" : "Your organizations"),
         seconds: SECONDS
     })
+// the pages of the outages and of the bookings are over all organizations of the person, whichever is asked for, and their sentences say so
 const BOOKINGS = {status: "requested"}
 
 const sources = {
@@ -152,9 +153,9 @@ const words = {
         "It is not known of ${count} preventive plans when they are due"
     ],
     drafts: ["Procedures in draft", "You see no procedure in draft", "1 procedure is a draft", "${count} procedures are drafts"],
-    outOfService: ["Out of service", "Nothing you look after is out of service", "1 outage is open", "${count} outages are open"],
+    outOfService: ["Out of service", "Nothing you look after is out of service in any of your organizations", "1 outage is open across your organizations", "${count} outages are open across your organizations"], // prettier-ignore
     requests: ["Requests", "No maintenance request waits to be looked at", "1 maintenance request waits to be looked at", "${count} maintenance requests wait to be looked at"], // prettier-ignore
-    bookings: ["Booking requests", "You see no booking that waits for a decision", "1 booking waits for a decision", "${count} bookings wait for a decision"] // prettier-ignore
+    bookings: ["Booking requests", "You see no booking that waits for a decision in any of your organizations", "1 booking waits for a decision across your organizations", "${count} bookings wait for a decision across your organizations"] // prettier-ignore
 }
 
 ;({sources, words})

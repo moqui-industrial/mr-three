@@ -54,7 +54,7 @@ Each building has a doorstep basket, filled for the viewer alone. It holds one o
 | Repair shed | Work orders assigned to this person | Maintenance › Work orders |
 | Guild kitchen | Decisions waiting for this person. For someone who decides without a team, unread approval notices | People › My team, or Approvals |
 | Proof yard | Work items assigned to this person, reviews waiting for them, and weeks to approve | Projects › Work items, Merge requests and Timesheets |
-| Survey loft | Nothing. No list shows which alerts are firing | — |
+| Survey loft | Nothing. The business alerts that fire are on the signal mast inside, and open Insights › Business alerts, view Firing | — |
 | Seal house | Checks not ready, for someone who may see them | Admin › Operations › Health |
 | Works houses | Nothing. Their steps stay empty | — |
 
@@ -230,7 +230,7 @@ The working sling shows the purchase receipts expected at the selected facility,
 
 Wheel rim in profile above a little spillway. Inside, gray stone stands between oak posts, belts hang from the shaft on the wall, and the centre is a bench with jig blocks. The gear on the line shaft turns now and then.
 
-Jigs on the bench stand for work in progress in the plant that is chosen in Manufacturing, or in all of the person's plants while none is. ironstone.manufacturing.HomeServices.get#Home, summary.inProgressCount, opens [WorkOrders/Find](../../mr-boss/screen/Manufacturing/WorkOrders/Find.xml) with statusId=WeInProgress. A figure of its kpis opens the report that works it out, with the same filters, and is a failed reading where the report could be read only in part. The outside wheel turns at the same pace on a holiday. [Home source](../../mr-boss/screen/Manufacturing/Home.xml)
+Jigs on the bench stand for work in progress in the plant that is chosen in Manufacturing, or in all of the person's plants while none is. ironstone.manufacturing.HomeServices.get#Home, summary.inProgressCount, opens [WorkOrders/Find](../../mr-boss/screen/Manufacturing/WorkOrders/Find.xml) with statusId=WeInProgress. Of the orders that wait for materials, Mantle looks at the 100 open ones due first; where there are more, the sentence says so, and that none waits is said without a zero. A figure of its kpis opens its report with the same filters, but for the hours booked, which Planning › Capacity has by work center for the same days; one that could be worked out only in part is a failed reading. The outside wheel turns at the same pace on a holiday. [Home source](../../mr-boss/screen/Manufacturing/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
@@ -246,7 +246,7 @@ Jigs on the bench stand for work in progress in the plant that is chosen in Manu
 
 A ladder leans on a patched roof on Mill Lane, across from the counting house, with an outsized mallet over the door. Inside, ladders and coils hang over a floor of old brick, and the grindstone on the round board turns now and then.
 
-Waiting hooks show unassigned work orders, over all of the person's organizations as Home has them, or of the one asked for. mantle.work.MaintenanceReportServices.get#MaintenanceHome, counters.unassignedCount, uses the unassigned link from Home into [WorkOrders/Find](../../mr-boss/screen/Maintenance/WorkOrders/Find.xml). Where it stopped counting (`capped`, `pmCapped`) no number is known. Who sees only the work assigned to them has the numbers of just that. [Home source](../../mr-boss/screen/Maintenance/Home.xml)
+Waiting hooks show unassigned work orders, over all of the person's organizations as Home has them, or of the one asked for. mantle.work.MaintenanceReportServices.get#MaintenanceHome, counters.unassignedCount, uses the unassigned link from Home into [WorkOrders/Find](../../mr-boss/screen/Maintenance/WorkOrders/Find.xml). Where it stopped counting (`capped`, `pmCapped`) no number is known. The outages and the bookings are over all of the person's organizations also where one is asked for, as their pages are, and say so. Who sees only the work assigned to them has the numbers of just that. [Home source](../../mr-boss/screen/Maintenance/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
@@ -261,7 +261,7 @@ Waiting hooks show unassigned work orders, over all of the person's organization
 
 A low chimney and a long table with a place left clear near the door. Inside, copper pots hang over red and cream tiles, a tiled hearth keeps the reports warm, and the kettle on the desk steams now and then. The purse cupboard has a corner of its own behind a screen.
 
-The decisions folio opens [MyTeam](../../mr-boss/screen/People/MyTeam.xml), whose lists show what mantle.humanres.PeopleServices.find#DueWork counts with kinds=decision. Nothing here tells of pay, of health or of anybody's absence, and nobody is named. Private payslips stay on their owning screens. [Home source](../../mr-boss/screen/People/Home.xml)
+The decisions folio opens [MyTeam](../../mr-boss/screen/People/MyTeam.xml), whose lists show what mantle.humanres.PeopleServices.find#DueWork counts with kinds=decision. The missing timesheets and the decisions are over all of the viewer's organizations also where one is asked for, as their pages are, and say so. Nothing here tells of pay, of health or of anybody's absence, and nobody is named. Private payslips stay on their owning screens. [Home source](../../mr-boss/screen/People/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
@@ -290,7 +290,7 @@ The folded proofs on the code rack are the reviews that wait for this person, wh
 
 A sighting frame cuts a notch in the roof. Inside, drawings hang on walls the color of parchment, and the attention rack stands in the middle with Survey Glass, the mirror, beside it.
 
-The attention rack has the cards of ironstone.insights.RegistryServices.get#Attention on which something waits, each with its owner, its text and its own page. They are never added up: what is said is on how many cards something waits, and how many could not be read. [Home source](../../mr-boss/screen/Insights/Home.xml)
+The attention rack has the cards of ironstone.insights.RegistryServices.get#Attention with open work on them, each with its owner, its text and its own page; those that are only totals (posted entries, active SKUs, variants) are left out. They are never added up: what is said is how many cards have open work on them, and how many could not be read. [Home source](../../mr-boss/screen/Insights/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
@@ -298,7 +298,7 @@ The attention rack has the cards of ironstone.insights.RegistryServices.get#Atte
 | Signal mast | `Alerts` | A flag that is up while a business alert fires whose state the viewer may know, from org.moqui.report.ReportServices.find#FiringAlerts · *flag* |
 | Chart table | `Dashboards`, `Panels`, `Playlists` | A slip for each dashboard the viewer has starred · *slips* |
 | Route table | `Flows` | — |
-| Report press | `Reports`, `ReportBuilder`, `SavedReports`, `ScheduledReports`, `ManagementDigest` | Blotted sheets for the viewer's own scheduled reports that failed or are paused · *stack* |
+| Report press | `Reports`, `ReportBuilder`, `SavedReports`, `ScheduledReports`, `ManagementDigest` | Blotted sheets for the viewer's own scheduled reports that failed on their last run or wait to be resumed after they were handed over, for who may schedule one · *stack* |
 | Reckoning grid | `CalcGrid` | — |
 
 ### 18 · Seal house / Admin
@@ -363,7 +363,7 @@ The desk opens [Home](../../../base/tools/screen/Dashboards/Home.xml) for DASHBO
 
 A plumb line hangs from an unfinished gable, and another on the proving easel inside, where it swings now and then. The walls are as blue as a blueprint, the boards long and pale, and a tracing board leans at the window.
 
-Overview has the centre table, with rolled plans for the changes of the site that are not published and a bell that has rung while a restart is waited for (*stack*, *bell*), both from org.moqui.devaide.WorkspaceServices.get#Overview. The tracing frame opens [Artifacts/Search](../../../dev/dev-aide/screen/DevAide/Artifacts/Search.xml). Keep the dev component and Dev AIDE screen grants on the entrance. Without the dev-aide component its place is a garden. [Overview source](../../../dev/dev-aide/screen/DevAide/Overview.xml)
+Overview has the centre table, with rolled plans for the changes of the site that are not published, where there is a site component whose repository git can read, and a bell that has rung while a restart is waited for (*stack*, *bell*), both from org.moqui.devaide.WorkspaceServices.get#Overview. The tracing frame opens [Artifacts/Search](../../../dev/dev-aide/screen/DevAide/Artifacts/Search.xml). Keep the dev component and Dev AIDE screen grants on the entrance. Without the dev-aide component its place is a garden. [Overview source](../../../dev/dev-aide/screen/DevAide/Overview.xml)
 
 | Station | Sections |
 | --- | --- |
