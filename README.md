@@ -107,8 +107,12 @@ The acceptance specs run when asked, one at a time with `./moq accept mr-three -
 | `TownPictures`, `RoomPictures`, `PagePictures` | Pictures of the town, of the rooms, and of the village's pages and the viewers, by day and in the evening or the dark theme, to look at after a change to how they are drawn |
 | `LongTexts` | Every text of mr-three made longer, in German, for the pictures |
 
+Parameters are those of `moqui test-client`, which `./moq accept` does not take:
+`target/debug/moqui test-client mr-three --acceptance --serve --spec PagePictures --param gray=true --out target/page-pictures`.
+
 - `--param gray=true` takes any of the pictures without color: what differs by color alone looks alike in them.
-- `--param paper=true` has `PagePictures` print each page to a PDF, and `--param paper=browser` as the browser prints it.
+- `--param paper=true` has `PagePictures` print each page that has a print of its own to a PDF, and `--param paper=browser` every page as
+  the browser prints it.
 - `--param locale=de` shows its pages in German, with texts as long as a translation's where the server has the database of
   `LongTexts`, whose first lines say how to start it.
 - `RoomPictures` needs no server: `target/debug/moqui test-client mr-three --acceptance --offline --spec RoomPictures`.

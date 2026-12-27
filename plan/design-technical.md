@@ -322,16 +322,17 @@ decides its elements and layout; this section decides how it is built.
   into 2D shapes and draws the map, the small map and the [plan](millrace-plan.svg) of the atlas, so none can drift from
   the world. The small map paints them once onto a 2D canvas and draws its marks over that. It makes no second 3D render
   and costs no WebGL context.
-- **The paths of the business** ([the atlas](design-world.md#1-town-plan)) are data of the layout and are worked out in the
-  browser. `js/pure/paths.mjs` says which there are for someone, what is drawn for a choice, where each runs (over the walk grid, on
-  the streets) and what it looks like, and the big map, the small one, the town in 3D and the atlas's plan all have them from it. The
-  switches are one component, `js/path-list.mjs`, and the choice is one preference, `THREE_PATHS`, so the map and the town show the
-  same. Nothing is asked of the server for a path. The ways are found once, when the first path is shown or the switches are opened,
-  and again if gates open or are shut. The directory works out the same stops on the server (`script/Directory.js`).
-- **In the streets** they are one flat mesh of about 4,000 triangles, made in about 10 ms (`js/pure/ribbon.mjs`), one draw call in all.
-  Its pieces are painted in the order of its triangles, over the paving and before anything see-through, and are drawn a little nearer
-  than they are, so nothing in it flickers from any distance. By day shadows fall on it; in the evening it is drawn unlit, to be read
-  as well. From above about 40 m it has broader lines and larger plates.
+- **The paths of the business** ([the atlas](design-world.md#1-town-plan)) are data of the layout and are worked out in the browser.
+  `js/pure/paths.mjs` says which there are for someone, what is drawn for a choice, where each runs (from door to door over the walk grid,
+  and drawn in a lane of its own at the right of the street's middle, narrower where a house stands near) and what it looks like, and the
+  big map, the small one, the town in 3D and the atlas's plan all have them from it. The switches are one component, `js/path-list.mjs`,
+  and the choice is one preference, `THREE_PATHS`, so the map and the town show the same. Nothing is asked of the server for a path. The
+  ways are found once, when the first path is shown or the switches are opened, and again if gates open or are shut. The directory works
+  out the same stops on the server (`script/Directory.js`).
+- **In the streets** they are one flat mesh, of about 5,400 triangles with the full walk on and 3,800 seen from above, made in 10 to 20 ms
+  (`js/pure/ribbon.mjs`), one draw call in all. Its pieces are painted in the order of its triangles, over the paving and before anything
+  see-through, and are drawn a little nearer than they are, so nothing in it flickers from any distance. By day shadows fall on it; in the
+  evening it is drawn unlit, to be read as well. From above about 40 m it has broader lines and larger plates.
 - **What a marker may be.** The small map draws only what this browser already holds: the doors, what waits, the tracked
   item, and presence records. Of a back zone's people a front-office viewer gets only veiled records
   ([§13](#13-presence)); the small map draws no veiled record at all, and leaves a back zone blank for a viewer whom the

@@ -31,15 +31,15 @@ Sections: [1 summary](#1-summary) · [2 for approval](#2-for-your-approval) · [
 - Layouts, theme packs and mods as separate kinds of data, and a text directory as the twin of the world.
 - The world grant, the privacy glass enforced by the server, and meeting rooms as the existing calls.
 
-**Four things had to change before anything was built on them,** and all four are done:
+**Four things had to change before anything was built on them,** and they are done; only acts get their guard with P6 (N19):
 
-1. **The camera cannot see what the atlas relies on.** At the designed 50° pitch, with an ordinary 50° lens, the clock
-   and the skyline come into the frame only from so far back that the figure is a speck
+1. **The camera could not see what the atlas relies on.** At the designed 50° pitch, with an ordinary 50° lens, the clock
+   and the skyline came into the frame only from so far back that the figure was a speck
    ([B1](#22-improvements-to-the-concept-and-the-world)).
-2. **The town plan hides its own doors.** 8 of the 23 doors face away from the arriving visitor, the gatehouse hides
-   the figure at the arrival point, and the streets are drawn 2.3 m wide where the atlas asks for 3 to 4 (B2).
-3. **The world grant would weaken the apps' authorization.** A reading called under it can pass the framework's check
-   for a user who has no right to the app, and it loses the app's row filters even for a user who has. Acts name no
+2. **The town plan hid its own doors.** 8 of the 23 doors faced away from the arriving visitor, the gatehouse hid
+   the figure at the arrival point, and the streets were drawn 2.3 m wide where the atlas asks for 3 to 4 (B2).
+3. **The world grant would have weakened the apps' authorization.** A reading called under it could pass the framework's
+   check for a user who has no right to the app, and it lost the app's row filters even for a user who has. Acts named no
    guarding screen at all (C1).
 4. **Model files were refused.** From December 23 the server answered 404 for `.glb`. It serves them since N3 was
    built ([§8](#8-what-other-repositories-must-gain)).
@@ -72,7 +72,7 @@ for C1: no reading or act can ship without it.
 | A4 | **Presence as a small general "room" family on `/notws` in the framework**, with admission decided by a service the component names | A Rust crate in mr-three on a socket of its own (N1, open in technical §23) | No add-on has a crate today, and one would make THREE need a custom-built server. A new socket path also fails in installed desktop and Android apps until they are updated. The stated reason for a separate socket was that a full queue drops a call. Positions cannot fill the queue, because only the newest snapshot is kept (F9, P7). | The crate, the hook for it, and an app release |
 | A5 | **PASS pages open inside the window only from the visitors phase.** Until then a counter opens its PASS page in a new tab, which takes the person out of the village. | From T3, so that the first front office keeps its visitor in the world | A PASS site on its own host has its own sign-in, so a framed page shows a signed-in staff member as signed out. | P5 also needs N10 and the PASS deployment choice (Q3) |
 | A6 | **A doorstep count calls the owning app's own count service.** Where there is none, one is added to that app. mr-three's own services only join what spans apps, such as the handcarts. Still nothing from Insights. | mr-three writes its own counts over the database (your direction of November 17) | 7 of the 16 doorsteps already have a count and a matching list. The two stay equal without a second copy of the rule, and the app's own access rules and filters apply. | mr-three queries the database, each count with a test against its list |
-| A7 | **Ship one look first:** palette colors only, no textures, with sky and ornament dropped on the Low tier. Keep the rule that nothing differs by color alone, checked on the pictures in grayscale. | Two packs from T1 | With palette-only scenery the "plain" pack would differ only in sky, sound and ornament. A second pack is better spent on a look someone wants. | Both packs from P3 |
+| A7 | **Ship one look first:** palette colors only, no textures, with sky and ornament dropped on the Low tier. Keep the rule that nothing differs by color alone, checked on the pictures in grayscale: `TownPictures`, `RoomPictures` and `PagePictures` take them with `--param gray=true`. | Two packs from T1 | With palette-only scenery the "plain" pack would differ only in sky, sound and ornament. A second pack is better spent on a look someone wants. | Both packs from P3 |
 | A8 | **Board walls come with the first venue**, not later. | Later, waiting for a canvas document | Whiteboards were built on November 21. | The first venue has a screen wall only |
 
 C2, C4 and C8 below also replace rows of the design's "Decided" table. So does drawing the atlas's plan from the layout
@@ -123,7 +123,7 @@ file ([§5.3](#53-three-contracts-to-settle-first)); a no to that keeps the hand
 | Q6 | May the spike download its art? | Yes: single files from KayKit's GitHub at pinned commits, and `kenney_fantasy-town-kit_2.0.zip` from OpenGameArt. Two CC0 packs are only on itch.io, so you would download those: KayKit's Character Animations 1.1, and Quaternius's Universal Animation Library 2 for the carry clip. |
 | Q11 | Who tests, and on which installation? | The names test: anyone who knows the business, before P2 fixes the layout. The four-week test needs an installation in daily use, and today the suites run on development machines with no real data. Until there is one, you decide after P5 from your own use. |
 
-Q3, Q4 and Q7 to Q10 can wait for later phases ([§9](#9-decisions-and-open-questions)).
+Q7 and Q8 are answered too; Q3, Q4, Q9 and Q10 can wait for later phases ([§9](#9-decisions-and-open-questions)).
 
 ## 3. Scope and order
 
@@ -193,15 +193,15 @@ Q3, Q4 and Q7 to Q10 can wait for later phases ([§9](#9-decisions-and-open-ques
 
 ```text
 z-index 1000 and up   tray, drawers, header, calls, floats       the shell, unchanged
-z-index 0             the page, drawn as a framed window         .m-layout-page, with N14
-z-index -1            HUD and place labels                       ordinary DOM
+z-index 0             the page, drawn as a framed window         .m-layout-page, with N14; on the town's own page it
+                                                                 holds the HUD and the place labels, and has no frame
 z-index -1            the world's canvas                         fixed, full window
 ```
 
 - The frame goes on `.m-layout-page`, not `#m-canvas`, which also holds the tray and the call dock. It is nearly full
   width, about 48 px in from the window's edges, because the shell lays screens out by the window's width.
-- The open window is one layer of `moqui.back`, so Esc and Android's Back close it after any dialog. It does not close
-  while a field has focus or a form has changed; `setUrl` has no guard of its own for unsaved edits.
+- The open window is one layer of `moqui.back`, so Esc and Android's Back close it after any dialog. In a field that
+  was typed in they do nothing, and where something else was typed they ask first; `setUrl` has no guard of its own for unsaved edits.
 - A vault screen, a theme change or a new sign-in reloads the page. The world, place and return route are kept per tab
   and the world is rebuilt behind the page.
 
@@ -214,7 +214,7 @@ z-index -1            the world's canvas                         fixed, full win
 | `screen-extend/` | `qapps.xml` (adds the boot script), the injected viewers, each app's sources on its root, the App List entry |
 | `screen/threestatic/` | Mounted without sign-in, so nothing private: `libs/`, `js/`, `css/`, `kits/` |
 | `screen/village.xml`, `screen/village/` | The town and the map with their `.qvue`; the directory and a room as text, which are what the terminal gets; settings. `screen/venue.xml` comes in P8 |
-| `service/ironstone/three/` | Space state, doors, the services that shape an app's answer into a reading, layout checks; `state/` for the street |
+| `service/ironstone/three/` | What waits at the doors and what a room reads (`DoorSources.js`, `RoomSources.js`, `Space.js`, `Kept.js`), the views of the viewers, and the packer. The layouts are checked by `checkLayout` and `checkRoom` of `screen/threestatic/js/pure/`, in the specs |
 | `mod/millrace`, `mod/cast` | Layouts and characters, read by services and never served as files. The palette is public, `screen/threestatic/kits/palette.json` |
 | `script/` | What the screens' actions work out: doors, the town, a room, the directory |
 | `data/`, `entity/` | The grant and its capability rows; an entity only in the phase that uses it |
@@ -348,7 +348,7 @@ fading wait for P3. The pass values are fixed before measuring:
 | --- | --- |
 | Frame rate over a one-minute walk, on the Mac at High, and on Android at Medium when it is picked up | 30 a second at the median; 95 of 100 frames under 50 ms |
 | The same with 20 figures, then 50 | Recorded; decides how many are shown |
-| Drawing while nothing moves, and while a screen is open | A few frames a second at most, and none |
+| Drawing once nobody does anything, and while a screen is open | A few frames a second at most, and none |
 | Click on a distant building to its screen usable | No slower than from the app list |
 | Transfer to the first usable town | 2 MB |
 | Labels of 23 buildings on a phone | Readable, none over another; a merging rule if not |
@@ -480,14 +480,27 @@ trial walk and its screen are gone.
 - **A door opens its app at once** (B3); the figure goes there behind the page, and a long way is cut short. From the town an app
   opened as fast as from the App List: 209 to 260 ms against 216 to 270 ms for most, and about a second for the two slow ones
   either way.
-- **Drawing:** at most 94 calls and 286,333 triangles in 30,900 views of the whole town at High. On the Mac's M1 Pro it holds 60
-  frames a second while walking, 16.8 ms at worst. The first picture comes 1.7 s after the engine in a browser that draws
-  in software; it was not timed on a graphics card.
+- **Drawing**, measured with layout E on December 26, 2026, with three.js 0.188.0, at High and with all paths on (the limits are 150 calls
+  and 300,000 triangles):
+  - at most 113 calls and 273,672 triangles in 30,720 views of the whole town by day, and 110 and 276,044 in 13,260 in the evening;
+  - on the Mac's M1 Pro, in Chrome at 1440 x 900 with two pixels to a point: 60 frames a second over a walk of a minute, 95 of 100 within
+    16.8 ms and one of 3,589 over 50 ms. Without the display's limit a frame takes 2.8 ms, and 5 with 50 people;
+  - with 20 people and with 50 it is still 60 a second, though the picture then has 134 calls and 425,000 triangles, and 178 and 630,000:
+    the limits hold for the town itself and not for a crowd, which P7 has to bring under them for slower devices;
+  - the first picture is there 0.9 s after the engine, 1.2 s after the page was asked for, from a server on the same machine. For it
+    0.45 MB of the town's own files are loaded and 0.63 MB until all of it stands, where 2 MB were allowed;
+  - at rest two frames in ten seconds, and none behind a page, once the person has walked the last 14 m to its door.
+- **How fast the device is** was judged too low where other windows covered the town as it opened, since macOS gives such a window a frame
+  a second; the town then stayed at Low. It is judged when the window gets the focus now.
 - **What changed from the plan:** what stands in the streets is merged into three strips from west to east, not by district, and each house
   is drawn alone so that it can fade. While the town loads one sees the land with plain houses, and the map is a link and no stage of
   its own.
+- **At rest:** about 20 seconds after the last input the scenery slows down over two seconds, and then nothing is drawn; until then, and
+  after each input, it is drawn at about 30 frames a second. What changes meanwhile, as the minute, what waits or the evening, is one
+  frame. The small comedies of a room play only while somebody does something.
 - **The camera** keeps out of houses, comes nearer or rises where it must, and whatever hides the person fades: houses, trees, the
-  fountain, the wall. In 648 views on the graphics card the person was hidden in none; roofs and signs cover part of them in three.
+  fountain, the wall. In 1,236 views on the graphics card the person was hidden in three: twice among the trees at the edge of the
+  town, and once from near, behind the eaves of Customer Service. More than half of them was covered in three others.
 - **The arrival** is 3 m further in than the plan had it, so the gate's towers no longer stand before the street. From there one looks
   up the street to the proof yard and sees the clock on the left, the awning, the coin over the roofs, the wheel between two roofs and
   the roof of the barn. The hoist's tip lies under the small map in a wide window. An upright window is turned to the clock.
@@ -538,7 +551,9 @@ for a demo shipment or is told none was found.
   three.js) and a view (the picture). The box viewer moved onto it.
 - **Racks** answer in words first: "Full: Area 01 · Aisle 03 (92%)", then a table by aisle, then the picture. An aisle is full from
   90 % of its recorded capacity, and the sentence says of how many locations that is known. States differ in shape as well as color.
-  The 2D plan loads no three.js. mr-boss's new `get#LocationMap` reads up to 3,000 locations at once, in about 0.3 s with a product in each.
+  The 2D plan loads no three.js. One click chooses a location; a double click, or Enter on the one that is chosen, opens its stock. The
+  terminal, plain HTML and paper list the locations on hold or with open work one by one, at most 30. mr-boss's new `get#LocationMap`
+  reads up to 3,000 locations at once, in about 0.3 s with a product in each.
 - **Packing**: the packer in `Packer.js` lets each piece down onto what is under it, so its order can be followed by hand. It says
   "cannot" only when a side, the volume or the weight proves it, and else "none found". The plan holds while it is carried out,
   since it counts what is packed together with what is left. mr-boss's new `get#PackSizes` reads the sizes.
@@ -549,7 +564,9 @@ for a demo shipment or is told none was found.
 - **Known limits:** the packer knows nothing of what must stay upright (the page says so) or of what a carton bears; above about 70 %
   fill with 25 or more mixed pieces it rarely finds an arrangement that may exist; the picture of the racks is of standard racks, not
   to scale, since no size of a rack is recorded.
-- **Not tried:** a real phone, another browser than Chromium, a screen reader that speaks, paper print, a translated language.
+- **Not tried:** a real phone, another browser than Chromium, a screen reader that speaks, a sheet from a real printer, a real
+  translation. Print was looked at as PDF, the server's and the browser's, in both themes, and longer texts with made-up German ones at
+  1280 and 375 px.
 
 ### P5 — Three rooms
 
@@ -595,16 +612,25 @@ walks are `RoomWalks`, `RoomLists` and `RoomPictures` in `test/acceptance/`.
 - **What a person may not see is not in the answer**: the back of the counting house is an area and plain shapes to someone without
   Accounting. `test/Rooms.spec.js` searches the whole answer for it.
 - **The Period Close bay** is read as one goes in, and as one comes back to it from a page.
+- **A receipt entered in Warehouse** is in the sling within its interval of 60 seconds, without loading the page again: 44 s after it was
+  entered and 54 s after it was received, in the walk `SlingWalk`. A kept answer says how many seconds are left of it, so no window is
+  two intervals behind.
+- **The barn's rack table** has a small rack for each aisle up to twelve, and of more the twelve fullest, as its card says.
 - **What changed from the plan:** quarantine and stock on hold stand in a roped cage of their own, since their page is Inventory and not
   Inspection. The hourglass of the bay is always run out, because Accounting names a month only once it is over. The bank
   balance is what the last statements come to, and says so. The hooks for check tags hang empty and lead to the site's merge requests,
   each of which lists its checks.
 - **Drawn at High:** 113 calls and 43,000 triangles at most in software (the limits are 120 and 150,000); 60 frames a second on the M1 Pro.
   Going in takes 0.4 to 0.5 s the first time and about 0.25 s after.
-- **Known limits:** a door and the station behind it can differ in a number for up to a minute, and in the weeks to approve for up to ten; the sources of a room are asked one
-  after the other, so a slow one holds up the first answer; on a phone the whole room is in view but small.
-- **Not tried:** a real phone, another browser than Chromium, a screen reader that speaks, and the pages of the public site behind the
-  counters.
+- **Known limits:** a door and the station behind it can differ in a number for up to a minute, and in the weeks to approve for up to
+  ten; the sources of a room are asked one after the other, so a slow one holds up the first answer; on a phone the whole room is in
+  view but small.
+- **How long the sources take** with the demo data, release build, on the M1 Pro, in the middle of three rounds: all 23 of the doors
+  together 0.35 s, half of it Admin's checks; all of the barn's 0.12 s, of the proof yard's 0.16 s and of the counting house's 0.48 s,
+  a third of it the aging of what is owed.
+- **The pages behind the counters** were opened in the demo shop as a visitor and as a customer: each link leads to the right one
+  (`CounterPages`).
+- **Not tried:** a real phone, another browser than Chromium, a screen reader that speaks.
 
 **Then the use test** of [§13](#13-verification), and your decision.
 
@@ -640,6 +666,8 @@ view an app is refused its act, and a new hire can follow Distribution from end 
 - **Two audiences from the start:** back-room figures go to a front-room member only as veiled shapes.
 - Figures of others, the distant figure, people on the minimap, cosmetics, identity rules, and the three visibility
   choices of B12 as an explicit first choice.
+- **Many people in view** go over the limits of a picture as the figures are today: 7,000 to 8,000 triangles for each, with its
+  shadow (P3). The distant figure and figures without a shadow have to bring that down.
 - Selecting a person offers talk and follow without walking to them. Point, emotes and the counter flag.
 
 **Usable when:** two browsers see each other move, a front-room browser never receives a name or status from the back
@@ -724,7 +752,8 @@ out, and a mod's source without a guarding screen is refused.
 - The acceptance suite run whole, with your permission: walks, both access audiences, two browsers, one meeting.
 - 50 users in town at once, with the time of the street call and of each source.
 - A review by someone who did not build it; the designs corrected to what was built; guides under `docs/`; Spanish and
-  Chinese texts (Q9); `plans/README.md` and the release notes.
+  Chinese texts (Q9); `plans/README.md` and the release notes. Before the texts are translated, `LongTexts` with `PagePictures --param
+  locale=de` shows where a longer one does not fit.
 
 ## 8. What other repositories must gain
 
@@ -760,7 +789,7 @@ This replaces the table of technical §20. N14 to N19 are new.
 | December 26, 2026 | **Three paths of the business and a full walk**, Procurement, Improvement and Distribution in that order, in place of the two trade routes, each turned on and off by itself. |
 | December 26, 2026 | **Layout B:** Accounting moves to lot B on Mill Lane, across from the barn, and Purchasing and Maintenance trade places, so the full walk is 326 m and no longer 464 m. |
 | December 26, 2026 | **Layout E:** Projects stands at the head of the square, the works round a walled yard behind it, the clock house on the west side beside Comms, and Improvement also goes by Projects, Dev AIDE and Maintenance. It shows best how the parts of the business fit together, which counts for more than the shorter walk of the other plans: the full walk is 429 m. The street Proof Lane is Post Lane, and its district Guildside. |
-| December 26, 2026 | **three.js 0.188.0** at once, eight days before the 14-day rule for new releases allows it: an exception for mr-three alone, which is in early development. |
+| December 26, 2026 | **three.js 0.188.0** at once, nine days before the 14-day rule for new releases allows it: an exception for mr-three alone, which is in early development. |
 | December 26, 2026 | **The art route:** houses and landmarks are built in code, people and furniture are KayKit's. The kits keep no houses, only extras for the street (A1, A2). |
 
 The questions answered so far, December 26, 2026:
@@ -771,7 +800,7 @@ The questions answered so far, December 26, 2026:
 | Q2 | Yes: converted kits are committed to mr-three, 4 MB in all. |
 | Q5 | The first device is the Mac desktop, an M1 Pro. Linux and Android are planned here and picked up on another machine ([§13](#13-verification)). iPhone, Windows and integrated-GPU laptops rely on community feedback and GitHub issues for now. |
 | Q6 | Yes: from KayKit's GitHub and OpenGameArt. The two itch.io packs are downloaded by hand. |
-| Q7 | Yes: server 12 s and client 10 s. The review after P5 is still to come. |
+| Q7 | Yes: server 12 s and client 10 s. For the review after P5: on the M1 Pro, with the release build, the server specs take 5.4 to 6.1 s and the client specs 9.1 s, once 2 s of waste were out of them. The proposal is to leave both as they are for P6, whose rooms are mostly data that the same specs check. |
 | Q8 | Yes: a small HEMP set, from P1 on (`hemp/`). |
 | Q11 | You for now, with community feedback. After P5 you decide from your own use, unless a team works in IronStone by then. |
 
@@ -835,7 +864,7 @@ page.
 | S1 | **Yes.** three.js 0.187.0, built by `./moq update-js` and loaded by `import()`. Since the same day it is 0.188.0, with the rooms the same to the pixel |
 | S2 | **Yes.** A user with the grant gets the script and the setting once; one without gets neither, and 403 for the village's screen. A vault page never gets it |
 | S3 | **Yes,** in light, dark, the Paper and the Green Screen theme, with real clicks beside the frame, menus, the tray and the search palette. The first try took no click: the page's root lies over the canvas and has to let the pointer through (`three-world.css`) |
-| S4 | **Yes, with one gap.** Accounting, Chat, Files and Maps fill the frame at 1280 and 1440 with no scroll of their own, Mail at 1280, also with the tray, Assist and a float. A page scrolled 5 px for nothing, also beside floats without the village; fixed in the shell's style. **Not tried:** a call open |
+| S4 | **Yes.** Accounting, Chat, Mail, Files and Maps are usable in the frame at 1280 and 1440, also with the tray, Assist and a float, and with a real video call open: docked, in its window and on its own page (`FramedCall`). Two things were fixed for it: the way back lay under the call and is at the left now, and the town and a room are fitted to the part of the window beside the call. A page scrolled 5 px for nothing, also beside floats without the village; fixed in the shell's style |
 | S5 | **Yes.** Route to building, building to route, the palette, Back, Esc and a pasted link |
 | S6 | **Yes in the browser:** 27 files, none loaded twice, a new `~v=` after an edit. **Not tried:** the desktop app |
 | S7 | **No, so N16 was needed.** The test client's browser had no WebGL. One switch, `--enable-unsafe-swiftshader`, gives WebGL 2 in software; it is in the test client only, not in the PDF browser |
@@ -918,7 +947,16 @@ WorldSources`, `moqui test-client mr-three --offline --spec VillageEngine,Villag
 | --- | --- |
 | Mac desktop app | S6 and WebGL2, once a desktop build has the framework changes |
 | Linux desktop, browser and desktop app | S3 and S4 in both; S6; S7, since the test client starts Chromium with the GPU off there too; P0c's frame rate on its GPU, and once with software rendering |
-| Android, browser and app | S6; the frame rate of P0c at Medium, with 20 figures and with 50; WebGL2 in the WebView; labels on an upright phone; the touch comparison; heat and battery after ten minutes |
+| Android, browser and app | S6; the frame rate of P0c at Medium, with 20 figures and with 50; WebGL2 in the WebView; labels on an upright phone; the touch comparison (below); heat and battery after ten minutes of walking, and after ten in which the phone only lies there with the town open, without `?measure=1`, with which it never rests |
+
+**The touch comparison.** Open `/qapps/village/Town?measure=1` on the phone, held upright. The panel offers *One finger: turns | pans* and
+*Stick: shown | hidden*; nothing is kept: a reload puts both back to the first, and after an app was opened, or a reload in a room, the
+panel is gone until the address with `?measure=1` is opened again. Try the four pairs with the same three tasks: from the gate find the
+receiving barn and stand at its door; look at what is behind the market hall without walking there; go into the counting house and to the
+banking desk. Do them once near, as the town opens, and once from higher up. With *pans* two fingers zoom and turn, and the view comes
+back as one walks; without the stick one walks by a tap. Note which tasks took a second try, whether the view was lost, and which pair the
+person would keep. Then keep that one and take the other out. A finger that pans slips a little on the ground where the camera rises over
+a roof.
 
 **Tests with people** (B14). The values are judgement, not published standards. They inform your decision; they do not
 make it.
