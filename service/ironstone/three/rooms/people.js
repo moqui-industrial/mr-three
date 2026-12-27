@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The guild kitchen: what its stations read of the people the person works with, and of the person's own clock, and what each of them says.
 // Nothing here tells of pay or of anybody's absence, and nobody is named. How such a file is made is in RoomSources.js.
 
-const {call, probe, L, say, inOrganization, counting, inApp} = ec.resource.script(
+const {probe, L, say, inOrganization, counting, allOf, inApp, overActive, ofActive} = ec.resource.script(
     "component://mr-three/service/ironstone/three/RoomMakers.js"
 )
 
@@ -22,19 +22,14 @@ const CONTEXT = "ironstone.people.ContextServices.get#SharedContext",
     PEOPLE = "mantle.humanres.",
     SECONDS = 300
 /** What People's lists answer over all the employers of the person, or for the one asked for. */
-const inPeople = readings =>
-    inOrganization(readings, {
-        context: CONTEXT,
-        home: "People/Home",
-        everywhere: () => L(call(CONTEXT).allOrganizations ? "Every organization" : "Your organizations"),
-        seconds: SECONDS
+const everywhere = allOf(CONTEXT)
+const inPeople = readings => inOrganization(readings, {context: CONTEXT, home: "People/Home", everywhere, seconds: SECONDS})
+/** The rows of a list whose page takes no organization; of one that stopped reading (`cap`) no number is known. */
+const capped = (service, field, parameters, cap) =>
+    overActive(() => {
+        const answer = probe(service, {...parameters, pageSize: 1})
+        return answer[cap] ? {value: null, note: L("There are more than are counted here")} : {value: answer[field], parameters}
     })
-/** The rows of a list over all the organizations of the person, as its page has them and whichever organization is asked for; of a list that
- *  stopped reading (`cap`) no number is known. */
-const everywhere = (service, field, parameters, cap) => () => {
-    const answer = probe(service, {...parameters, pageSize: 1})
-    return answer[cap] ? {value: null, note: L("There are more than are counted here")} : {value: answer[field], parameters}
-}
 /** Whether the person is clocked in, by each of the employments they clock for; there is no peg for one who clocks for none. */
 function clockedIn() {
     const own = Array.from(probe(PEOPLE + "AttendanceServices.get#MyClock").employments || []).filter(
@@ -64,7 +59,7 @@ const sources = {
                     key: "weeksMissing",
                     kind: "stack",
                     needs: [["PEOPLE_TEAM_VIEW", "TIMESHEET_APPROVE"]],
-                    find: everywhere(
+                    find: capped(
                         "mantle.work.TimesheetServices.find#Timesheets",
                         "rowListCount",
                         {list: "missing", withCounts: false},
@@ -72,7 +67,7 @@ const sources = {
                     )
                 }
             ],
-            {seconds: SECONDS}
+            {everywhere, seconds: SECONDS}
         )
     },
     "people.room.employees": {
@@ -107,7 +102,7 @@ const sources = {
                     kind: "flag",
                     needs: [["PEOPLE_REQUEST_APPROVE"]],
                     open: "Open My team",
-                    find: everywhere(
+                    find: capped(
                         PEOPLE + "PeopleServices.find#DueWork",
                         "dueWorkCount",
                         {kinds: "decision"},
@@ -115,7 +110,7 @@ const sources = {
                     )
                 }
             ],
-            {seconds: SECONDS}
+            {everywhere, seconds: SECONDS}
         )
     }
 }
@@ -125,12 +120,19 @@ const words = {
         "Your clock",
         ({value, about: {since}}) => (value ? say("You are clocked in since ${since}", {since}) : L("You are clocked out"))
     ],
-    weeksMissing: [
+    weeksMissing: ofActive(
         "Timesheets missing",
-        "Last week's timesheet of everybody whose time you follow in your organizations is in",
-        "1 timesheet of last week is missing across your organizations",
-        "${count} timesheets of last week are missing across your organizations"
-    ],
+        [
+            "Last week's timesheet of everybody whose time you follow in ${organization} is in",
+            "1 timesheet of last week is missing in ${organization}",
+            "${count} timesheets of last week are missing in ${organization}"
+        ],
+        [
+            "Last week's timesheet of everybody whose time you follow in your organizations is in",
+            "1 timesheet of last week is missing across your organizations",
+            "${count} timesheets of last week are missing across your organizations"
+        ]
+    ),
     employed: [
         "Employees",
         "No employee is in your directory",
@@ -144,12 +146,19 @@ const words = {
         "${count} people joined in the last 30 days"
     ],
     vacancies: ["Vacant positions", "No position is vacant", "1 position is vacant", "${count} positions are vacant"],
-    decisions: [
+    decisions: ofActive(
         "Decisions",
-        "No decision about people waits for you in any of your organizations",
-        "1 decision about people waits for you across your organizations",
-        "${count} decisions about people wait for you across your organizations"
-    ]
+        [
+            "No decision about people of ${organization} waits for you",
+            "1 decision about people of ${organization} waits for you",
+            "${count} decisions about people of ${organization} wait for you"
+        ],
+        [
+            "No decision about people waits for you in any of your organizations",
+            "1 decision about people waits for you across your organizations",
+            "${count} decisions about people wait for you across your organizations"
+        ]
+    )
 }
 
 ;({sources, words})

@@ -34,7 +34,7 @@ function importsPartial() {
         )
     return !unansweredTargetList?.length && {value: transferCount, parameters, about: {days: Number(defaultDays)}}
 }
-/** The checks of readiness that are not met. Every app is asked for its own. */
+/** The checks of readiness that are not ready, those of the server and of each app: the beacon of the ridge says the same. */
 const notReady = () => {
     const parameters = {state: "notReady"}
     return {
@@ -112,10 +112,10 @@ const words = {
         )
     ],
     notReady: [
-        "Checks",
-        "Every check of this installation that you see is met",
-        "1 check of this installation is not met",
-        "${count} checks of this installation are not met"
+        "Checks not ready",
+        "Every readiness check you see is ready",
+        "1 readiness check of the server or an app is not ready",
+        "${count} readiness checks of the server and the apps are not ready"
     ],
     invitations: ["Invitations", "No invitation you see waits to be accepted", "1 invitation waits to be accepted", "${count} invitations wait to be accepted"], // prettier-ignore
     importsPartial: [

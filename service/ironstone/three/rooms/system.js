@@ -24,10 +24,17 @@ const attention = isAnew =>
         300,
         () => {
             const {items} = probe("moqui.tools.SystemHomeServices.get#SystemAttention")
-            return {items: Array.from(items, ({key, text, link, parameters}) => ({key, text, link, parameters}))}
+            return {items: Array.from(items, item => ({key: item.key, text: textOf(item), link: item.link, parameters: item.parameters}))} // prettier-ignore
         },
         {isAnew}
     )
+/** The checks that Home has no line for are those of the server alone, and not of the apps, which the Seal house counts too. */
+const textOf = ({key, text, count}) =>
+    key !== "readiness" || !count
+        ? text
+        : say(count === 1 ? "1 more check of the server is not ready" : "${count} more checks of the server are not ready", {
+              count
+          })
 const APPS = "/apps/"
 // an item as a row, with its link where that is a page of this app
 const rowOf = ({text, link, parameters}) => ({

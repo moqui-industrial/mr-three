@@ -558,19 +558,22 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             seen
         }
         ec.user.setPreference("REPORT_STARRED", null)
-        // what is counted over all organizations of the person, whichever the room is asked for, says so; the one clock is their own
-        const ofAll = ["maintenance", "people"].flatMap(app =>
-            Object.entries(sources.kinds(app))
-                .filter(([key, {scope}]) => !scope && key !== "clockedIn")
-                .flatMap(([key]) =>
-                    [0, 1, 2].map(value => sentenceOf(app, {key, state: value ? "ok" : "zero", value, late: null, about: {}}))
-                )
+        // what takes no organization says of which it is: the active one alone, or all of the person's; the one clock is their own
+        const [ofAll, ofOne] = [null, "Org"].map(organization =>
+            ["maintenance", "people"].flatMap(app =>
+                Object.entries(sources.kinds(app))
+                    .filter(([key, {scope}]) => !scope && key !== "clockedIn")
+                    .flatMap(
+                        ([key]) =>
+                        [0, 1, 2].map(value => sentenceOf(app, {key, state: value ? "ok" : "zero", value, late: null, about: {organization}})) // prettier-ignore
+                    )
+            )
         )
         // how far Mantle looks for orders that are short, which the sentence says
         const looks = /shortageRunLimit = (\d+)/.exec(
             ec.resource.getLocationText("component://mr-mantle/service/mantle/work/ProductionMaterials.js", false)
         )[1]
-        return {...answered, ofAll, looks}
+        return {...answered, ofAll, ofOne, looks}
     },
     then({
         orders,
@@ -590,6 +593,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
         imports,
         seen,
         ofAll,
+        ofOne,
         looks
     }) {
         looks == "100"
@@ -604,7 +608,10 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
         assert.deepEqual(booked[0], {state: "ok", value: 0.5, path: "Manufacturing/Planning/Capacity", plantId: "MINE", isPage: true}) // prettier-ignore
         ofAll.length == 12
         assert.deepEqual(
-            ofAll.filter(text => !text.includes("your organizations")),
+            [
+                ...ofAll.filter(text => !text.includes("your organizations")),
+                ...ofOne.filter(text => !/\bOrg\b/.test(text) || text.includes("your organizations"))
+            ],
             []
         )
         const more = "There are more than Home counts"
@@ -668,11 +675,30 @@ feature("an administrator has every reading and a manager theirs, and an agent o
                     .read("accounting.room.bills", {organizationPartyId})
                     .readings.map(({key, state, value}) => [key, state, value > 0])
             )
+        // the same with one organization active, which has no outage: whose each is, is what was read
+        const ofWhom = activeId => {
+            const before = ec.user.getPreference("ACTIVE_ORGANIZATION")
+            ec.user.setPreference("ACTIVE_ORGANIZATION", activeId)
+            try {
+                const [outage] = inside("component://mr-boss/screen/Maintenance.xml", () => sources.read("maintenance.room.downtime", {})).readings // prettier-ignore
+                return [
+                    outage.value > 0,
+                    sentenceOf("maintenance", outage),
+                    ...["StreetSources.get#PurchasingUnbilled", "DoorSources.get#PurchasingRequests"].map(
+                        name =>
+                        inside("component://mr-boss/screen/Purchasing.xml", () => call("ironstone.three." + name, {})).readings.pop().note // prettier-ignore
+                    )
+                ]
+            } finally {
+                ec.user.setPreference("ACTIVE_ORGANIZATION", before)
+            }
+        }
         // one with no bill: other specs leave bills with the organizations of the demo data
         call("create#mantle.party.Party", {partyId: NO_BILLS, partyTypeEnumId: "PtyOrganization"})
         call("create#mantle.party.Organization", {partyId: NO_BILLS, organizationName: "Without bills"})
         call("create#mantle.party.PartyRole", {partyId: NO_BILLS, roleTypeId: "OrgInternal"})
         return {
+            scopes: [null, "ORG_ZIZI_RETAIL"].map(ofWhom),
             worker,
             manager: sources.keysOf(yard).filter(key => !worker.includes(key)),
             all: sources.keysOf(counting),
@@ -691,7 +717,12 @@ feature("an administrator has every reading and a manager theirs, and an agent o
             })
         }
     },
-    then({worker, manager, all, organizations, agent, schedulers}) {
+    then({scopes, worker, manager, all, organizations, agent, schedulers}) {
+        const [[isOut, out, ...yours], [isOutThere, none, ...theirs]] = scopes
+        assert.deepEqual([isOut, isOutThere], [true, false])
+        assert.match(out, / open across your organizations$/)
+        none == "Nothing you look after in Biziwork Retail & Wholesale is out of service"
+        assert.deepEqual([yours, theirs], [Array(2).fill("In your organizations"), Array(2).fill("Biziwork Retail & Wholesale")]) // prettier-ignore
         assert.deepEqual(schedulers, [["reportsFailed"], []])
         assert.deepEqual(worker, ["myOpen", "overdue", "dueWeek", "reviewsWaiting", "hoursWeek", "timer"])
         assert.deepEqual(manager, ["timesheetsToApprove", "projectsAtRisk", "milestonesSoon"])

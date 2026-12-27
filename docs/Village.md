@@ -202,9 +202,9 @@ Wheel mill, the Repair shed and the rest of the Market hall two; how full the ra
 rack of the Survey loft and the checks of the Seal house ten. Coming back, nothing is older than ten seconds. An answer that fails leaves what
 was known, with its time. Where a facility or an organization has to be chosen in the app first, the room says so, with the way there. Elsewhere
 nothing is to be chosen: as their apps do, the rooms read your active organization, or all of your organizations and stores while none is
-active, and say which on the card of each station. The Wheel mill reads all of your plants until you choose one in Manufacturing. Outages,
-bookings, missing timesheets and decisions are always over all of your organizations, and their sentences say so. Products is the whole
-catalog, and Commons and Comms are your own. Who works in no store reads so in the Market hall, and no number.
+active, and say which on the card of each station. The sentences of outages, bookings, missing timesheets and decisions, whose pages take no
+organization, name the active one themselves or say that they are over all of yours, and so do the notes of the handcarts and the doors. The
+Wheel mill reads all of your plants until you choose one in Manufacturing. Products is the whole catalog, and Commons and Comms are your own. Who works in no store reads so in the Market hall, and no number.
 
 ### Settings
 

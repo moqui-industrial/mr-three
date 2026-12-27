@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The repair shed: what its stations read of the maintenance of the person's organizations, all of them as Maintenance's own Home and lists
 // do, or of the one asked for; and what each of them says. How such a file is made is in RoomSources.js.
 
-const {call, probe, L, shared, inOrganization, counting, inApp} = ec.resource.script(
+const {probe, L, shared, inOrganization, counting, allOf, inApp, overActive, ofActive} = ec.resource.script(
     "component://mr-three/service/ironstone/three/RoomMakers.js"
 )
 
@@ -58,15 +58,11 @@ function myOrders(asked) {
         }))
     }
 }
+const everywhere = allOf(CONTEXT)
 const inMaintenance = readings =>
-    inOrganization(readings, {
-        context: CONTEXT,
-        home: "Maintenance/Home",
-        everywhere: () => L(call(CONTEXT).allOrganizations ? "Every organization" : "Your organizations"),
-        seconds: SECONDS
-    })
-// the pages of the outages and of the bookings are over all organizations of the person, whichever is asked for, and their sentences say so
-const BOOKINGS = {status: "requested"}
+    inOrganization(readings, {context: CONTEXT, home: "Maintenance/Home", everywhere, seconds: SECONDS})
+// the pages of the outages and of the bookings take no organization: whose they have, their sentences say
+const BOOKED = "mantle.work.ResourceBookingServices."
 
 const sources = {
     "maintenance.room.orders": {
@@ -98,16 +94,17 @@ const sources = {
     },
     "maintenance.room.downtime": {
         screen: "Maintenance/Equipment/Downtime",
-        ...inApp([
-            {
-                key: "outOfService",
-                kind: "pegs",
-                needs: [["MAINTENANCE_VIEW", "MAINTENANCE_ASSIGNED_VIEW", "MAINTENANCE_RESOURCE_VIEW"]],
-                find: counting("mantle.work.ResourceBookingServices.find#ResourceUnavailability", "outageListCount", {
-                    open: "true"
-                })
-            }
-        ])
+        ...inApp(
+            [
+                {
+                    key: "outOfService",
+                    kind: "pegs",
+                    needs: [["MAINTENANCE_VIEW", "MAINTENANCE_ASSIGNED_VIEW", "MAINTENANCE_RESOURCE_VIEW"]],
+                    find: overActive(counting(BOOKED + "find#ResourceUnavailability", "outageListCount", {open: "true"}))
+                }
+            ],
+            {everywhere}
+        )
     },
     "maintenance.room.requests": {
         screen: "Maintenance/Requests/Find",
@@ -124,14 +121,17 @@ const sources = {
     },
     "maintenance.room.bookings": {
         screen: "Maintenance/Scheduling/BookingRequests",
-        ...inApp([
-            {
-                key: "bookings",
-                kind: "stack",
-                needs: [["RESOURCE_BOOKING_APPROVE", "RESOURCE_BOOKING_VIEW_ASSIGNED", "RESOURCE_POLICY_VIEW", "RESOURCE_POLICY_EDIT", "MAINTENANCE_SUPERVISE"]], // prettier-ignore
-                find: counting("mantle.work.ResourceBookingServices.find#ResourceBookingRequests", "requestListCount", BOOKINGS)
-            }
-        ])
+        ...inApp(
+            [
+                {
+                    key: "bookings",
+                    kind: "stack",
+                    needs: [["RESOURCE_BOOKING_APPROVE", "RESOURCE_BOOKING_VIEW_ASSIGNED", "RESOURCE_POLICY_VIEW", "RESOURCE_POLICY_EDIT", "MAINTENANCE_SUPERVISE"]], // prettier-ignore
+                    find: overActive(counting(BOOKED + "find#ResourceBookingRequests", "requestListCount", {status: "requested"}))
+                }
+            ],
+            {everywhere}
+        )
     }
 }
 
@@ -148,14 +148,38 @@ const words = {
     overdueRounds: ["Preventive work overdue", "No preventive plan is overdue", "1 preventive plan is overdue", "${count} preventive plans are overdue"], // prettier-ignore
     unknownMeters: [
         "Due unknown",
-        "It is known of every preventive plan when it is due",
-        "It is not known of 1 preventive plan when it is due",
-        "It is not known of ${count} preventive plans when they are due"
+        "Every preventive plan has a known due date",
+        "1 preventive plan has no known due date",
+        "${count} preventive plans have no known due date"
     ],
     drafts: ["Procedures in draft", "You see no procedure in draft", "1 procedure is a draft", "${count} procedures are drafts"],
-    outOfService: ["Out of service", "Nothing you look after is out of service in any of your organizations", "1 outage is open across your organizations", "${count} outages are open across your organizations"], // prettier-ignore
+    outOfService: ofActive(
+        "Out of service",
+        [
+            "Nothing you look after in ${organization} is out of service",
+            "1 outage is open in ${organization}",
+            "${count} outages are open in ${organization}"
+        ],
+        [
+            "Nothing you look after is out of service in any of your organizations",
+            "1 outage is open across your organizations",
+            "${count} outages are open across your organizations"
+        ]
+    ),
     requests: ["Requests", "No maintenance request waits to be looked at", "1 maintenance request waits to be looked at", "${count} maintenance requests wait to be looked at"], // prettier-ignore
-    bookings: ["Booking requests", "You see no booking that waits for a decision in any of your organizations", "1 booking waits for a decision across your organizations", "${count} bookings wait for a decision across your organizations"] // prettier-ignore
+    bookings: ofActive(
+        "Booking requests",
+        [
+            "You see no booking of ${organization} that waits for a decision",
+            "1 booking of ${organization} waits for a decision",
+            "${count} bookings of ${organization} wait for a decision"
+        ],
+        [
+            "You see no booking that waits for a decision in any of your organizations",
+            "1 booking waits for a decision across your organizations",
+            "${count} bookings wait for a decision across your organizations"
+        ]
+    )
 }
 
 ;({sources, words})

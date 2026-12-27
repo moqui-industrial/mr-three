@@ -127,4 +127,16 @@ const inApp = (readings, {first, everywhere, ...more} = {}) => ({
     }
 })
 
-;({call, probe, entity, kept, L, say, number, numberOf, shared, inFacility, listed, inOrganization, counting, allOf, inApp})
+/** What a list has that takes no organization: it is of the active one alone, or of all of the person's while none is active. With
+ *  `everywhere` in its source and the words of ofActive its sentence says of which. */
+const overActive = find => (asked, isAnew, active) => {
+    const found = find(asked, isAnew)
+    return found && {...found, about: {...found.about, organization: active}}
+}
+/** The words of such a reading: its label, and the sentences for none, one and many, of one ${organization} and over all of them. */
+const ofActive = (label, one, all) => [
+    label,
+    ({value, about: {organization}}) => say((organization ? one : all)[!value ? 0 : value === 1 ? 1 : 2], {organization, count: number(value)}) // prettier-ignore
+]
+
+;({call, probe, entity, kept, L, say, number, numberOf, shared, inFacility, listed, inOrganization, counting, allOf, inApp, overActive, ofActive}) // prettier-ignore

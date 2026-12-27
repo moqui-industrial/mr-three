@@ -89,6 +89,9 @@ function organizationOf(
     return id ? {id, name: row?.organizationName} : null
 }
 
+/** Whose the rows are of a list that takes no organization: those of the active one alone, or of all of the person's while none is active. */
+const yours = ({activeOrg} = {}) => activeOrg?.organizationName || L("In your organizations")
+
 /** By name, what a source has:
  *  - `parcels`, each its key, its label, the list it opens and, where the work is not the person's own, a note that says whose it is;
  *  - `find`, which answers for each parcel its value, the parameters its list is opened with and a note that only it can know. No
@@ -139,16 +142,17 @@ const sources = {
             {
                 key: "commerce.orders.toApprove",
                 label: "Orders to approve",
-                note: "In your stores",
                 screen: "Commerce/Orders/Orders"
             }
         ],
-        find() {
+        find(p, {activeOrg} = {}) {
             // the stores of someone who works in some of them only, which the app's filters read
             call("ironstone.commerce.ContextServices.setup#StoreScope")
             const asked = {statusId: "OrderPlaced"}
             const found = probe("mantle.order.StoreOperationsServices.find#StoreOrders", {...asked, pageSize: 1})
-            return [{value: found.ordersCount, parameters: asked}]
+            const organization = activeOrg?.organizationName,
+                note = organization ? ec.resource.expand("In your stores of ${organization}", "", {organization}) : L("In your stores") // prettier-ignore
+            return [{value: found.ordersCount, parameters: asked, note}]
         }
     },
     "accounting.door.bills": {
@@ -236,19 +240,20 @@ const sources = {
             {
                 key: "purchasing.requests.sourcing",
                 label: "Requests awaiting sourcing",
-                note: "In your organizations",
                 screen: "Purchasing/Requests/PurchaseRequests"
             }
         ],
         // to source them is a buyer's work
-        find: () =>
+        find: (p, organizations) =>
             ["mineOpen", ...(may("PURCHASE_ORDER_EDIT") ? ["sourcing"] : [])].map(view => ({
                 value: probe("ironstone.purchasing.RequestServices.find#PurchaseRequests", {
                     appRoot: "Purchasing",
                     view,
                     pageSize: 1
                 }).requestRowsCount,
-                parameters: {view}
+                parameters: {view},
+                // the others are the person's own
+                note: view === "sourcing" ? yours(organizations) : null
             }))
     },
     "warehouse.door.picks": inFacility(
@@ -414,4 +419,4 @@ const foundBy = name => sources[name].find({})
 /** Whether a list of approvals is the user's at all, for a room of the house. */
 const isMine = name => sources[name].mine()
 
-;({read, failed, keyOf, facilityOf, organizationOf, foundBy, isMine})
+;({read, failed, keyOf, facilityOf, organizationOf, yours, foundBy, isMine})

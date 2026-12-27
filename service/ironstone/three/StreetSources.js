@@ -36,7 +36,6 @@ const myPartyId = () => ec.user.userAccount?.partyId || null
 
 /** How many seconds a dear answer is kept; another is kept for a minute. */
 const DEAR = 300
-const IN_YOURS = "In your organizations"
 
 // ----- The handcarts -----
 
@@ -85,13 +84,13 @@ const counts = {
             "1 order is sent and not acknowledged",
             "${count} orders are sent and not acknowledged"
         ],
-        find: () =>
+        find: (p, organizations) =>
             counted(
                 "ironstone.purchasing.OrderServices.find#Acknowledgements",
                 "ackRowsCount",
                 {view: "unacknowledged"},
                 null,
-                L(IN_YOURS)
+                doors.yours(organizations)
             )
     },
     "purchasing.street.unbilled": {
@@ -104,13 +103,13 @@ const counts = {
             "1 order line was received and waits for its bill",
             "${count} order lines were received and wait for their bill"
         ],
-        find: () =>
+        find: (p, organizations) =>
             counted(
                 "ironstone.purchasing.BillServices.find#MatchExceptions",
                 "lineRowsCount",
                 {view: "receivedNotBilled"},
                 null,
-                L(IN_YOURS)
+                doors.yours(organizations)
             )
     },
     // the barn's hoist carries the same
@@ -179,12 +178,12 @@ const counts = {
             "${count} work orders wait for materials"
         ],
         // of many open work orders only those due first are looked at (Mantle's shortageRunLimit), by its list as by this
-        find() {
+        find(p, organizations) {
             const {shortRunCount, checkedRunCount, truncated} = probe("mantle.work.ProductionServices.get#ProductionShortages"),
                 value = Number(shortRunCount),
                 note = truncated
                     ? say("Of the ${looked} open work orders due first", {looked: number(checkedRunCount)})
-                    : L(IN_YOURS)
+                    : doors.yours(organizations)
             return {value: truncated && !value ? null : value, parameters: {short: "Y"}, note}
         }
     },
@@ -521,10 +520,10 @@ function checks(p) {
             key: "checksNotReady",
             label: L("Checks not ready"),
             text: !value
-                ? L("Every readiness check passes")
+                ? L("Every readiness check you see is ready")
                 : value === 1
-                  ? L("1 readiness check is not ready")
-                  : say("${count} readiness checks are not ready", {count: number(value)}),
+                  ? L("1 readiness check of the server or an app is not ready")
+                  : say("${count} readiness checks of the server and the apps are not ready", {count: number(value)}),
             state,
             value,
             unit: "count",
