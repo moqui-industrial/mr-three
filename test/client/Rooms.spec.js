@@ -26,12 +26,14 @@ spec({
                         "pure/dressing",
                         "pure/cast",
                         "pure/looks",
+                        "pure/aisles",
+                        "pure/station",
                         "room-stage",
                         "kit"
                     ]
                 const ask = window.fetch
                 window.fetch = (what, options) => ask(String(what.url || what).replace(location.origin, "").replace(/^\/threestatic\//, at + "screen/threestatic/"), options) // prettier-ignore
-                const [room, camera, fittings, decorations, dressing, {CAST}, {LOOKS}, {RoomStage}, {THREE}] = await Promise.all(names.map(name => import(`${js}${name}.mjs`))), // prettier-ignore
+                const [room, camera, fittings, decorations, dressing, {CAST}, {LOOKS}, {standing}, {cardOf}, {RoomStage}, {THREE}] = await Promise.all(names.map(name => import(`${js}${name}.mjs`))), // prettier-ignore
                     layouts = await Promise.all(houses.map(async id => (await ask(`${at}mod/millrace/world/${id}.json`)).json())),
                     // the server's own, which needs nothing of it
                     {cut} = (0, eval)(await (await ask(at + "script/RoomCut.js")).text())
@@ -42,7 +44,7 @@ spec({
                     camera.position.set(8, 20, 30)
                     return {material: new MeshLambertMaterial(), hemisphere: new HemisphereLight(), sun: Object.assign(new Object3D(), {color: new Color()}), scene: new Scene(), camera, dark: false, still: true, wakes: 0, wake() { this.wakes++ }} // prettier-ignore
                 }
-                window.rooms = {...room, ...camera, ...fittings, ...decorations, ...dressing, CAST, LOOKS, RoomStage, THREE, world, layouts, cut, copy: value => JSON.parse(JSON.stringify(value))} // prettier-ignore
+                window.rooms = {...room, ...camera, ...fittings, ...decorations, ...dressing, CAST, LOOKS, standing, cardOf, RoomStage, THREE, world, layouts, cut, copy: value => JSON.parse(JSON.stringify(value))} // prettier-ignore
             },
             {at: "/files/component/mr-three/", houses: names}
         )
@@ -234,13 +236,27 @@ feature(
                             `${look}: it goes ${built.map(one => one && one.bounds.min[1].toFixed(3)).join()} into what it stands on`
                         )
                 }
-                return {faults, kinds: [...kinds].sort(), unknown: buildDecoration({kind: "pie", state: "ok", value: 1})}
+                // a facility with more aisles than small racks stand on the table: the full ones are among them, and the card says how many there are
+                const shares = Array.from({length: 30}, (_, at) => (at === 9 || at > 27 ? 0.95 : at / 50)),
+                    of = list => ({kind: "model", look: "racks", state: "ok", value: 0.95, rows: list.map(value => ({title: "a", value}))}), // prettier-ignore
+                    trianglesOf = list => buildDecoration(of(list)).triangles,
+                    [shown] = rooms.cardOf("racks", {room: rooms.readRoom(layouts.find(({space}) => space === "barn")), view: {stations: [{id: "racks", readings: ["racks"]}]}, readings: {racks: of(shares)}}, String, (text, {count, all}) => `${count} of ${all}`).readings // prettier-ignore
+                return {
+                    faults,
+                    kinds: [...kinds].sort(),
+                    unknown: buildDecoration({kind: "pie", state: "ok", value: 1}),
+                    aisles: rooms.standing(of(shares).rows).map(({value}) => shares.indexOf(value)),
+                    isDrawn: trianglesOf(shares) === trianglesOf([0.95, ...shares.slice(-11)]),
+                    note: shown.note
+                }
             })
         },
-        then({faults, kinds, unknown}) {
+        then({faults, kinds, unknown, aisles, isDrawn, note}) {
             assert.deepEqual(faults, [])
             assert.deepEqual(kinds, ["amount", "flag", "level", "model", "progress", "slips", "stack", "timeleft"])
             assert.equal(unknown, null)
+            // the first 0.95 is that of the three
+            assert.deepEqual([aisles, isDrawn, note], [[9, 19, 20, 21, 22, 23, 24, 25, 26, 27, 9, 9], true, "12 of 30"]) // prettier-ignore
         }
     }
 )

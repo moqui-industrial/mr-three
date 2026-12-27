@@ -275,7 +275,7 @@ module.exports = {
         huds() { return [{ value: 'full', label: this.t('Everything') }, { value: 'minimal', label: this.t('Small map and prompt') }, { value: 'off', label: this.t('Only the names') }]; },
         // the card of the station that is looked at
         station() {
-            const card = this.room && this.looking && this.parts.station.cardOf(this.looking, this.room, this.hrefOf);
+            const card = this.room && this.looking && this.parts.station.cardOf(this.looking, this.room, this.hrefOf, this.t);
             return card && card.kind === 'station' ? card : null;
         },
         marks() { return { stale: 'sym_o_schedule', failed: 'sym_o_build', withheld: 'sym_o_lock' }; },
@@ -291,7 +291,7 @@ module.exports = {
         },
         card() {
             if (this.room) {
-                const card = this.looking && this.parts.station.cardOf(this.looking, this.room, this.hrefOf);
+                const card = this.looking && this.parts.station.cardOf(this.looking, this.room, this.hrefOf, this.t);
                 return card && card.kind === 'character' ? { ...card, names: [card.title], icon: 'sym_o_person_raised_hand', links: card.links.map(({ title, ...link }) => ({ ...link, text: title })) } : null;
             }
             const place = this.looking && this.places.find((one) => one.id === this.looking);

@@ -15,6 +15,7 @@
 // coins in a tray. A look is {size: [wide, high, deep] of what it stands on and carries, draw(mesh, told), tagAt?: where its late tag hangs,
 // sealAt?: where the seal of a zero stands, hang?: the height of the hook it swings from}. told is {level: 0 to 3, value, share: 0 to 1 or null,
 // of, rows, random}. A level of 0 is the tidy empty place. The first look of a kind is the one it has without a name.
+import {standing} from "./aisles.mjs"
 import {LAMP} from "./palette.mjs"
 import {LEAN, leaning, plate, sheet} from "./marks.mjs"
 import {sheaf, stack} from "./looks-stack.mjs"
@@ -356,9 +357,11 @@ const model = {
         sealAt: null,
         draw(mesh, {rows}) {
             mesh.box(0, 0, 0, 2.5, 0.06, 0.9, ["oakDark", 5], {skip: "bottom", faces: {top: ["stone", 5.6]}})
-            const aisles = rows.slice(0, 7),
+            const aisles = standing(rows),
                 step = 2.36 / Math.max(4, aisles.length),
-                wide = Math.min(0.44, step * 0.82)
+                wide = Math.min(0.44, step * 0.82),
+                post = Math.min(0.04, wide * 0.14),
+                cloth = Math.min(0.18, step * 0.8)
             aisles.forEach((row, at) => {
                 const share = row.share ?? row.value ?? 0,
                     fill = !(share > 0) ? 0 : share < 0.5 ? 1 : share < 0.9 ? 2 : 3,
@@ -367,7 +370,7 @@ const model = {
                     mesh,
                     [(at - (aisles.length - 1) / 2) * step, 0.06, 0.26],
                     () => {
-                        for (const side of [-1, 1]) mesh.box((side * wide) / 2, 0, 0, 0.04, 0.74, 0.2, ["doorBlue", 5.4])
+                        for (const side of [-1, 1]) mesh.box((side * wide) / 2, 0, 0, post, 0.74, 0.2, ["doorBlue", 5.4])
                         mesh.box(0, 0, -0.09, wide, 0.74, 0.02, ["doorBlue", 3])
                         for (let shelf = 0; shelf < 3; shelf++) {
                             mesh.box(0, shelf * 0.24, 0, wide, 0.035, 0.2, ["iron", 6.4])
@@ -377,7 +380,7 @@ const model = {
                         }
                         if (!isFull) return
                         mesh.box(wide / 2, 0.74, 0, 0.03, 0.26, 0.03, ["oakDark", 5])
-                        mesh.box(wide / 2 - 0.1, 0.86, 0, 0.18, 0.13, 0.025, ["clothRed", 5.4])
+                        mesh.box(wide / 2 - cloth / 2 - 0.01, 0.86, 0, cloth, 0.13, 0.025, ["clothRed", 5.4])
                     },
                     0.5
                 )

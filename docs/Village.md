@@ -98,6 +98,8 @@ name comes as you point at it or come to it by the Tab key.
 - **With a mouse** a book or a mark on a station can be picked itself. What it is stands beside the pointer.
 - **And back.** A list or a book lies over the room. Closing it leads back to the card, to the link you used; closing the card,
   with Esc or a click beside it, leads back to the station. On a phone the card comes from below and leaves you in view.
+- **The rack table** has a small rack for each aisle, filled as the aisle is, and a full one has a pennant. Of more than 12 aisles it has the
+  fullest, and the card says of how many.
 - **Doors inside** lead from the front to the staff's side and to the Period Close bay. The checks of the bay take long, so they
   are read only as you go in, and as you come back from a page to it. Its card names those that are not clear.
 - **A counter** at the front has a link to the public site, which opens in a tab of its own. Without such a site it is closed.

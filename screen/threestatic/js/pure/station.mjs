@@ -15,6 +15,8 @@
 // said as they come somewhere. The sentence of a reading is the server's, the same here, on a label and in the text twin. No page and
 // no engine here.
 
+import {standing} from "./aisles.mjs"
+
 /** The kinds whose value is how many there are, which a label shows as a number. */
 const COUNTS = ["stack", "slips", "flag"]
 /** A reading that has something to say; one that is missing is not there, as its decoration is not. */
@@ -98,13 +100,22 @@ export function booksAt(id, {room, view}) {
     return (station && station.kind === "index" ? view.index : own && own.books) || []
 }
 
+/** That a facility has more aisles than small racks stand on the table, where that is so. Its card names all of them. */
+function notStanding({kind, rows}, t) {
+    const all = (kind === "model" && rows) || [],
+        {length} = standing(all)
+    return length < all.length
+        ? t("The small racks are the {count} fullest of {all} aisles.", {count: length, all: all.length})
+        : ""
+}
+
 /**
- * The card of a station or of a character, or null. hrefOf(path, parameters) makes an address of the apps.
+ * The card of a station or of a character, or null. hrefOf(path, parameters) makes an address of the apps, and t translates.
  * {id, kind ("station" or "character"), title, text, readings: [{key, text, href, open, state, note, since, rows: [{title, href}]}], unread ("asked" or
  * "failed" where nothing of what it reads is known, else ""), unchosen, books: [{title, href}], slips: [{title, href}], links: [{title, href, isOut}], characters:
  * [{id, title}], isEmpty}; what isOut leads out of the apps, in a tab of its own. `since` is when it was read, where its text does not say that it is old.
  */
-export function cardOf(id, {room, view, readings = {}, stateOf}, hrefOf) {
+export function cardOf(id, {room, view, readings = {}, stateOf}, hrefOf, t = text => text) {
     const linked = ({path, parameters}) => (path ? hrefOf(path, parameters) : ""),
         linkOf = ({label, title, path, parameters, url}) => ({
             title: label || title,
@@ -134,7 +145,7 @@ export function cardOf(id, {room, view, readings = {}, stateOf}, hrefOf) {
             // a page that is not the list of just this is named beside the sentence
             open: isKnown(reading) && reading.open ? {title: reading.open, href: linked(reading)} : null,
             state: reading.state,
-            note: reading.note || "",
+            note: reading.note || notStanding(reading, t),
             since: (reading.isKept && reading.asOf) || "",
             // a check that is clear is in the sentence; the others are named, also where they have no page of their own
             rows: isKnown(reading)

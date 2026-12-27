@@ -4,7 +4,7 @@
 //   target/debug/moqui test-client mr-three --acceptance --offline --spec RoomPictures --out target/room-pictures
 // --param rooms=barn,states-1 takes some of them, --param size=375x812 another size, --param light=dark one light, --param level=low another
 // level of detail, --param state=failed
-// every reading in one state, --param from=receiving a near view of a station, --param yaw=90 another side, --param closed=back a room as
+// every reading in one state, --param aisles=30 so many aisles on the rack table, --param from=receiving a near view of a station, --param yaw=90 another side, --param closed=back a room as
 // someone has it for whom that zone is closed, --param without=settings with a station they have no part in, --param moment=0.8 the room so many
 // seconds into the small comedy it plays.
 spec({server: false, timeout: 180})
@@ -14,6 +14,10 @@ const [width, height] = (params.size || "1280x720").split("x").map(Number),
     names = (params.rooms || "barn,counting,proofyard,states-1,states-2,states-3,plans").split(","),
     lights = params.light ? [params.light] : ["day", "dark"]
 
+/** How full the aisles are: five of a small facility, or as many as are asked for, of which every ninth is full. */
+const SHARES = params.aisles
+    ? Array.from({length: +params.aisles}, (_, at) => (at % 9 === 2 ? 0.95 : ((at * 7) % 10) / 12))
+    : [0.92, 0.55, 0.31, 0.74, 0]
 /** A reading for each decoration, as a day's work has them. */
 const READINGS = {
     receiving: {value: 24, late: 3},
@@ -24,7 +28,7 @@ const READINGS = {
     racks: {
         value: 1,
         of: 5,
-        rows: [0.92, 0.55, 0.31, 0.74, 0].map((share, at) => ({title: `Aisle ${at + 1}`, state: "ok", share}))
+        rows: SHARES.map((share, at) => ({title: `Aisle ${at + 1}`, state: "ok", share}))
     },
     transfers: {value: 3},
     counts: {value: 2},
