@@ -28,20 +28,20 @@ along with this software (see the LICENSE.md file). If not, see
         <element id="ewid0" kind="link" label="House">
             <shows>every house at its fixed place, with the name of its trade and of its application</shows>
             <response>the application opens, in one step</response>
-            <link type="designs" ref="story/GoToWork#a4rbf"/>
-            <link type="designs" ref="story/GoToWork#a2g9p"/>
+            <link type="designs" ref="story/GoToWork#a4rbf" pin="50768959"/>
+            <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
         </element>
         <element id="eqhbn" kind="link" label="What waits">
             <shows>at a house that is open to the user, how much waits, each kind by itself; and that it is the work of
                 the whole store or organization, where it is not the user's own</shows>
             <response>the list with exactly what was counted opens</response>
-            <link type="designs" ref="story/GoToWork#a8w2g"/>
-            <link type="designs" ref="story/GoToWork#alb5q"/>
+            <link type="designs" ref="story/GoToWork#a8w2g" pin="bfb83077"/>
+            <link type="designs" ref="story/GoToWork#alb5q" pin="f1fe1384"/>
             <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownHouses"/>
         </element>
         <element id="ei53a" kind="label" label="Closed house">
             <shows>that the house is not open to the user, and nothing else of it; told by more than its color</shows>
-            <link type="designs" ref="story/GoToWork#a2z8m"/>
+            <link type="designs" ref="story/GoToWork#a2z8m" pin="a46679b2"/>
             <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownHouses"/>
         </element>
         <element id="epway" kind="button" label="Paths">
@@ -52,28 +52,28 @@ along with this software (see the LICENSE.md file). If not, see
                 chosen</interaction>
             <response>the path is drawn, or gone; the choice is kept and is the town's too. A stop that is chosen is shown
                 on the map, and nothing opens</response>
-            <link type="designs" ref="story/GoToWork#azqy2"/>
-            <link type="designs" ref="story/GoToWork#a4rbf"/>
+            <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
+            <link type="designs" ref="story/GoToWork#a4rbf" pin="50768959"/>
         </element>
         <element id="eplin" kind="label" label="Lines of the paths">
             <shows>for each path that is on, the way from stop to stop in the order of the work, in its color, its dashes
                 and on its side of the street, with arrows; under the names and what waits, and nothing can be chosen on
                 them</shows>
-            <link type="designs" ref="story/GoToWork#azqy2"/>
+            <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
         </element>
         <element id="epnum" kind="label" label="Numbers of the stops">
             <shows>at a house that is a stop, which stop of which path it is, in the shape of the path; one number for
                 each time the path comes there. Where there is no room for the number its shape stands alone. To a screen
                 reader in words, with the name of the house</shows>
-            <link type="designs" ref="story/GoToWork#azqy2"/>
-            <link type="designs" ref="story/GoToWork#av957"/>
+            <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
+            <link type="designs" ref="story/GoToWork#av957" pin="7194651c"/>
         </element>
     </section>
     <section id="skb53" title="Directory">
         <element id="enq8u" kind="field" label="Search">
             <interaction>part of either name of a house is given</interaction>
             <response>the houses that have it are left</response>
-            <link type="designs" ref="story/GoToWork#a4rbf"/>
+            <link type="designs" ref="story/GoToWork#a4rbf" pin="50768959"/>
             <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownFind"/>
         </element>
         <element id="exvvv" kind="table" label="Houses">
@@ -81,8 +81,8 @@ along with this software (see the LICENSE.md file). If not, see
                 there is. A house whose application is not installed is not in it</shows>
             <interaction>a house, or what waits at it, is chosen; or, where the house has a room for the user, to go in</interaction>
             <response>as on the map; the room is told as text (outline/HouseRoom)</response>
-            <link type="designs" ref="story/GoToWork#av957"/>
-            <link type="designs" ref="story/GoToWork#a2g9p"/>
+            <link type="designs" ref="story/GoToWork#av957" pin="7194651c"/>
+            <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
             <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownHouses"/>
         </element>
         <element id="eptab" kind="table" label="Paths">
@@ -90,8 +90,8 @@ along with this software (see the LICENSE.md file). If not, see
                 and that it is not open where it is not, and what is done there; of the full walk, what it chains. It says the
                 same whether a path is on or not, and the search leaves it alone</shows>
             <response>the application of the house opens</response>
-            <link type="designs" ref="story/GoToWork#azqy2"/>
-            <link type="designs" ref="story/GoToWork#av957"/>
+            <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
+            <link type="designs" ref="story/GoToWork#av957" pin="7194651c"/>
             <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownPathStops"/>
         </element>
     </section>

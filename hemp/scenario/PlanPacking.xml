@@ -22,19 +22,19 @@ along with this software (see the LICENSE.md file). If not, see
     <step id="c3rnd">
         <text>Arrange many boxfuls of random pieces: none is outside, none overlaps another, each stands on enough, and each can be let
             down when its step comes.</text>
-        <link type="tests" ref="story/JudgeSizes#ad0h6"/>
+        <link type="tests" ref="story/JudgeSizes#ad0h6" pin="109f3ed9"/>
     </step>
     <step id="c5wlk">
         <text>Go through the steps of a shipment of four products, and pack the first: the plan and its step stay.</text>
-        <link type="tests" ref="story/JudgeSizes#ad0h6"/>
+        <link type="tests" ref="story/JudgeSizes#ad0h6" pin="109f3ed9"/>
     </step>
     <step id="c7sml">
         <text>Choose a box that is too small, one that is full before all is in, and a load that is too heavy: each says what is so, and
             never that something cannot fit when only no way was found.</text>
-        <link type="tests" ref="story/JudgeSizes#a55gz"/>
+        <link type="tests" ref="story/JudgeSizes#a55gz" pin="27f29088"/>
     </step>
     <step id="c9mis">
         <text>Pack a product without a size: it is named with what is missing, and nothing is arranged.</text>
-        <link type="tests" ref="story/JudgeSizes#a55gz"/>
+        <link type="tests" ref="story/JudgeSizes#a55gz" pin="27f29088"/>
     </step>
 </test-scenario>

@@ -26,9 +26,9 @@ along with this software (see the LICENSE.md file). If not, see
             <shows>in the list of applications, in the account menu and in the search of commands, only to who may enter;
                 the search also knows each application that is open to the user by the name of its house</shows>
             <response>the map opens, or the town in 3D for who was there last; from the name of a house, its application</response>
-            <link type="designs" ref="story/LetPeopleIn#aed6u"/>
-            <link type="designs" ref="story/LetPeopleIn#al536"/>
-            <link type="designs" ref="story/GoToWork#a2g9p"/>
+            <link type="designs" ref="story/LetPeopleIn#aed6u" pin="25d38bc4"/>
+            <link type="designs" ref="story/LetPeopleIn#al536" pin="f7988db6"/>
+            <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
         </element>
     </section>
     <section id="s8set" title="Settings">
@@ -36,15 +36,15 @@ along with this software (see the LICENSE.md file). If not, see
             <shows>both names, its trade or its application, each with an example</shows>
             <interaction>one is chosen and saved</interaction>
             <response>the map, the town and the directory name the houses so; the search finds both names all the same</response>
-            <link type="designs" ref="story/GoToWork#a4rbf"/>
+            <link type="designs" ref="story/GoToWork#a4rbf" pin="50768959"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveNames:post"/>
         </element>
         <element id="edoor" kind="field" label="A door leads">
             <shows>to the application, or into the room behind the door</shows>
             <interaction>one is chosen and saved</interaction>
             <response>a door chosen in the town leads there first, where the house has a room; the other way stays beside it</response>
-            <link type="designs" ref="story/GoToWork#a2g9p"/>
-            <link type="designs" ref="story/GoToWork#axwuc"/>
+            <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
+            <link type="designs" ref="story/GoToWork#axwuc" pin="1ff1633c"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveTown:post"/>
         </element>
         <element id="e5twn" kind="field" label="The town in 3D">
@@ -52,20 +52,20 @@ along with this software (see the LICENSE.md file). If not, see
                 whether the small map turns with the view</shows>
             <interaction>chosen and saved</interaction>
             <response>the town is so the next time it is seen, on every device</response>
-            <link type="designs" ref="story/GoToWork#a7kqn"/>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveTown:post"/>
         </element>
         <element id="e9dtl" kind="field" label="Detail on this device">
             <interaction>high, medium, low, or automatic</interaction>
             <response>the town is drawn so in this browser alone; automatic measures it as the town opens</response>
-            <link type="designs" ref="story/GoToWork#a7kqn"/>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
         </element>
         <element id="e7str" kind="field" label="Start in the village">
             <interaction>switched on or off, and saved</interaction>
             <response>the applications open in the village, or again as they did for everyone; another start the user chose
                 elsewhere stays</response>
-            <link type="designs" ref="story/GoToWork#a2g9p"/>
-            <link type="designs" ref="story/GoToWork#ahn1x"/>
+            <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
+            <link type="designs" ref="story/GoToWork#ahn1x" pin="cdab3392"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveStart:post"/>
         </element>
     </section>

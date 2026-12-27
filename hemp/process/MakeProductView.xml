@@ -15,8 +15,8 @@ along with this software (see the LICENSE.md file). If not, see
 <process-outline title="Make the view of a product's size" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
     <description>The picture, the terminal and the print all show this one view (outline/ProductSizeViewer).</description>
-    <link type="designs" ref="story/JudgeSizes#akyhb"/>
-    <link type="designs" ref="story/JudgeSizes#am4tz"/>
+    <link type="designs" ref="story/JudgeSizes#akyhb" pin="9648fb82"/>
+    <link type="designs" ref="story/JudgeSizes#am4tz" pin="b379bc60"/>
     <link type="implements" artifact="service:ironstone.three.ViewerServices.get#ProductView"/>
     <link type="code" file="service/ironstone/three/ProductView.js"/>
     <link type="code" file="service/ironstone/three/Sizes.js"/>

@@ -24,7 +24,7 @@ along with this software (see the LICENSE.md file). If not, see
             <shows>on the map</shows>
             <response>the town opens, with the user where they last were or at the gate; where it cannot be drawn the map stays,
                 with a sentence that says so. The village opens the next time as the user left it, map or town</response>
-            <link type="designs" ref="story/GoToWork#a7kqn"/>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
         </element>
     </section>
     <section id="sroom" title="Into a house and out">
@@ -33,7 +33,7 @@ along with this software (see the LICENSE.md file). If not, see
                 user has only the front of the house; which of the two is first the user chooses</shows>
             <response>the user stands inside at the door, and the address is the room's; Back, the door or the same key leads out, to
                 the door of that house. The rest of the house lies behind a door that says it is not open to them</response>
-            <link type="designs" ref="story/GoToWork#a7kqn"/>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
         </element>
         <element id="estat" kind="link" label="Card of a station">
             <shows>what outline/HouseRoom has of the station the user comes to, beside the room, or under it on a phone</shows>
@@ -41,8 +41,8 @@ along with this software (see the LICENSE.md file). If not, see
                 itself with a mouse</interaction>
             <response>a list or a book opens over the room; closing it leads back to the card, to what was chosen. Closing the
                 card leads back to the station</response>
-            <link type="designs" ref="story/GoToWork#a7kqn"/>
-            <link type="designs" ref="story/GoToWork#axwuc"/>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
+            <link type="designs" ref="story/GoToWork#axwuc" pin="1ff1633c"/>
         </element>
     </section>
     <section id="sover" title="Over the town">
@@ -52,30 +52,30 @@ along with this software (see the LICENSE.md file). If not, see
             <interaction>chosen with the pointer or by the keyboard, which comes to the nearest first and turns the view to it</interaction>
             <response>the application opens at once, and the figure goes there behind it; to a house with none, or that is
                 closed, only the figure goes</response>
-            <link type="designs" ref="story/GoToWork#a8w2g"/>
-            <link type="designs" ref="story/GoToWork#a2g9p"/>
-            <link type="designs" ref="story/GoToWork#a2z8m"/>
+            <link type="designs" ref="story/GoToWork#a8w2g" pin="bfb83077"/>
+            <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
+            <link type="designs" ref="story/GoToWork#a2z8m" pin="a46679b2"/>
         </element>
         <element id="eline" kind="link" label="Where you are">
             <shows>the town, the district, and the house or the street the figure is at; said once it stands, with what waits
                 there</shows>
             <response>the figure goes to the part that is chosen</response>
-            <link type="designs" ref="story/GoToWork#a7kqn"/>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
         </element>
         <element id="eacts" kind="button" label="What can be done here">
             <shows>what the Enter key does where the figure stands: open the application of the house, look at a thing, open the
                 map; or that the house is not open to the user</shows>
             <response>that is done</response>
-            <link type="designs" ref="story/GoToWork#a7kqn"/>
-            <link type="designs" ref="story/GoToWork#alb5q"/>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
+            <link type="designs" ref="story/GoToWork#alb5q" pin="f1fe1384"/>
         </element>
         <element id="emini" kind="label" label="Small map">
             <shows>the town from above about the figure, with where it looks, the open doors, what waits and the landmarks;
                 nearer or the whole town, with north up or as the view looks</shows>
             <interaction>a place on it is chosen, with the pointer or by the arrow keys</interaction>
             <response>the figure goes there</response>
-            <link type="designs" ref="story/GoToWork#a2g9p"/>
-            <link type="designs" ref="story/GoToWork#a8w2g"/>
+            <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
+            <link type="designs" ref="story/GoToWork#a8w2g" pin="bfb83077"/>
         </element>
         <element id="epath" kind="button" label="Paths">
             <shows>the paths of the business the town has, a switch for each: its name, how many stops and how long, and
@@ -84,37 +84,37 @@ along with this software (see the LICENSE.md file). If not, see
             <interaction>each is turned on or off by itself; the full walk goes with all of the others</interaction>
             <response>the path is there, or gone, in the streets, on the small map and at the names; the choice is kept
                 and is the map's too. The stops as text are a link away, in the directory (outline/TownDirectory)</response>
-            <link type="designs" ref="story/GoToWork#azqy2"/>
-            <link type="designs" ref="story/GoToWork#a4rbf"/>
+            <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
+            <link type="designs" ref="story/GoToWork#a4rbf" pin="50768959"/>
         </element>
         <element id="eplay" kind="label" label="Lines of the paths">
             <shows>for each path that is on, the way from stop to stop in the order of the work: in the paving of the
                 streets and on the small map, in its color, its dashes and on its side of the street, with arrows. They lie
                 under people, carts and houses, and nothing can be chosen on them</shows>
-            <link type="designs" ref="story/GoToWork#azqy2"/>
+            <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
         </element>
         <element id="epsto" kind="label" label="Numbers of the stops">
             <shows>with the name of a house that is a stop, on the small map, and on a plate in the ground before its
                 door: which stop of which path it is, in the shape of the path; one number for each time the path comes there.
                 On the small map its shape stands alone where there is no room for the number. To a screen reader in words</shows>
-            <link type="designs" ref="story/GoToWork#azqy2"/>
+            <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
         </element>
         <element id="eways" kind="link" label="Square, Gate, Map, All places">
             <response>the figure goes to the square or the gate; the map or the directory opens</response>
-            <link type="designs" ref="story/GoToWork#a7kqn"/>
-            <link type="designs" ref="story/GoToWork#av957"/>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
+            <link type="designs" ref="story/GoToWork#av957" pin="7194651c"/>
         </element>
         <element id="eview" kind="button" label="Turn, Zoom, Still world, More">
             <interaction>a button for each; a drag, a pinch, the wheel and the keys do the same</interaction>
             <response>the town is seen from there; or nothing in it moves by itself, as also where the user did nothing for a while,
                 until they do something. More has how much lies over the town, the list of the keys, the settings and the way out of
                 the village</response>
-            <link type="designs" ref="story/GoToWork#a7kqn"/>
-            <link type="designs" ref="story/GoToWork#ahn1x"/>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
+            <link type="designs" ref="story/GoToWork#ahn1x" pin="cdab3392"/>
         </element>
         <element id="ecard" kind="label" label="Card of a thing">
             <shows>of the brass swallow and of the ceiba at the Forum steps: the name, one line, and links</shows>
-            <link type="designs" ref="story/GoToWork#a7kqn"/>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
         </element>
     </section>
     <section id="sback" title="Over an open application">
@@ -122,7 +122,7 @@ along with this software (see the LICENSE.md file). If not, see
             <shows>beside the page, and under it on a phone</shows>
             <response>the page closes, and the user stands at the house it belongs to; what was typed and not saved is asked about
                 first</response>
-            <link type="designs" ref="story/GoToWork#a7kqn"/>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
         </element>
     </section>
 </screen-outline>

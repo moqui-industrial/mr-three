@@ -16,9 +16,9 @@ along with this software (see the LICENSE.md file). If not, see
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
     <description>The picture, the list under it, the terminal and the print all show this one view, so they cannot
         differ (outline/BoxTypeViewer).</description>
-    <link type="designs" ref="story/JudgeSizes#a3dmr"/>
-    <link type="designs" ref="story/JudgeSizes#aeaw7"/>
-    <link type="designs" ref="story/JudgeSizes#aj9u7"/>
+    <link type="designs" ref="story/JudgeSizes#a3dmr" pin="be73549c"/>
+    <link type="designs" ref="story/JudgeSizes#aeaw7" pin="5e3fb887"/>
+    <link type="designs" ref="story/JudgeSizes#aj9u7" pin="19a7c8c2"/>
     <link type="implements" artifact="service:ironstone.three.ViewerServices.get#BoxView"/>
     <link type="code" file="service/ironstone/three/BoxView.js"/>
     <link type="code" file="service/ironstone/three/Sizes.js"/>

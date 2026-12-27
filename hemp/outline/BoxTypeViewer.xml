@@ -27,27 +27,27 @@ along with this software (see the LICENSE.md file). If not, see
         <element id="eu3er" kind="label" label="Boxes to scale">
             <shows>each box that has a size, in its true proportions next to the others and to a person 1.7 m tall, with
                 its name</shows>
-            <link type="designs" ref="story/JudgeSizes#a3dmr"/>
-            <link type="designs" ref="story/JudgeSizes#ab1vw"/>
+            <link type="designs" ref="story/JudgeSizes#a3dmr" pin="be73549c"/>
+            <link type="designs" ref="story/JudgeSizes#ab1vw" pin="50058a28"/>
         </element>
         <element id="e97r9" kind="button" label="Turn, Look from higher or lower, Zoom, Whole view, Full screen">
             <interaction>a button for each; a drag, a pinch, the wheel and the keys do the same</interaction>
             <response>the picture is seen from there; nothing recorded changes</response>
-            <link type="designs" ref="story/JudgeSizes#a3dmr"/>
+            <link type="designs" ref="story/JudgeSizes#a3dmr" pin="be73549c"/>
         </element>
         <element id="e5f9h" kind="link" label="A box">
             <interaction>chosen in the picture or in the list, and chosen again to let go of it</interaction>
             <response>it is marked in both, the other boxes go faint, and its length, width and height stand at its
                 sides</response>
-            <link type="designs" ref="story/JudgeSizes#aeaw7"/>
+            <link type="designs" ref="story/JudgeSizes#aeaw7" pin="5e3fb887"/>
         </element>
     </section>
     <section id="s1dvh" title="List under the picture">
         <element id="e36pf" kind="table" label="Sizes">
             <shows>every box with its name, its length, width and height in the unit they were recorded in, and in a metric
                 one where that is none, and its volume</shows>
-            <link type="designs" ref="story/JudgeSizes#a3dmr"/>
-            <link type="designs" ref="story/JudgeSizes#aeaw7"/>
+            <link type="designs" ref="story/JudgeSizes#a3dmr" pin="be73549c"/>
+            <link type="designs" ref="story/JudgeSizes#aeaw7" pin="5e3fb887"/>
             <field id="f8fyv" label="Box type">
                 <link type="maps" artifact="field:mantle.shipment.ShipmentBoxType.description"/>
             </field>
@@ -61,19 +61,19 @@ along with this software (see the LICENSE.md file). If not, see
         <element id="e6qi5" kind="label" label="Missing size">
             <shows>for a box that cannot be drawn, every reason: the measure that is missing or not above zero, the unit that
                 is missing or does not lead to metres; the box is not in the picture</shows>
-            <link type="designs" ref="story/JudgeSizes#aj9u7"/>
+            <link type="designs" ref="story/JudgeSizes#aj9u7" pin="19a7c8c2"/>
         </element>
         <element id="eur06" kind="label" label="More">
             <shows>how many boxes are left out, when there are more than the view holds</shows>
-            <link type="designs" ref="story/JudgeSizes#a3dmr"/>
+            <link type="designs" ref="story/JudgeSizes#a3dmr" pin="be73549c"/>
         </element>
     </section>
     <section id="sqp1h" title="Without a picture">
         <element id="elup5" kind="table" label="Sizes in words">
             <shows>the same list, with the same missing sizes, in a terminal, on paper and in a browser that cannot
                 draw</shows>
-            <link type="designs" ref="story/JudgeSizes#aeaw7"/>
-            <link type="designs" ref="story/JudgeSizes#aj9u7"/>
+            <link type="designs" ref="story/JudgeSizes#aeaw7" pin="5e3fb887"/>
+            <link type="designs" ref="story/JudgeSizes#aj9u7" pin="19a7c8c2"/>
         </element>
     </section>
 </screen-outline>
