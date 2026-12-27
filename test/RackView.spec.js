@@ -103,7 +103,7 @@ feature(
     "aisles are in the order of their numbers, what has no whole address is on the floor by type, and the view points to them",
     {
         when() {
-            const {view, groups} = racksOf([
+            const {view, groups, marked, markedMore} = racksOf([
                 place("A", "2/1/1/1"),
                 place("B", "1/10/1/1"),
                 place("C", "1/2/1/1", holds(3, 4, "OTH_ea", {held: toDecimal(2), picks: 2, counts: 1})),
@@ -113,9 +113,15 @@ feature(
                 place("G", "1/#3/1/1", {products: 2, onHand: toDecimal(9), held: toDecimal(2)})
             ])
             const none = racksOf([place("A", "1/1/1/1", {picks: null, counts: null})], {canPick: false, canCount: false})
-            return {view, groups, none: none.groups[0]}
+            // the locations with something to see to, where a page has no picture: more than are listed, and what is closed
+            const held = holds(1, 4, "OTH_ea", {held: toDecimal(1)})
+            const many = racksOf(Array.from({length: 33}, (_, at) => place("L" + at, "1/1/1/" + at, {...held, closed: !at})))
+            return {
+                ...{view, groups, none: {...none.groups[0], marked: none.marked}, marked, markedMore},
+                many: [many.marked.length, many.markedMore]
+            }
         },
-        then({view, groups, none}) {
+        then({view, groups, none, marked, markedMore, many}) {
             assert.deepEqual(
                 groups.map(({placeText}) => placeText),
                 [
@@ -155,6 +161,26 @@ feature(
             view.units[0] == "ea"
             // a user who may not know of picks and counts is told of none, not that there are none
             assert.deepEqual([none.pickCount, none.countingCount], [null, null])
+            assert.deepEqual(
+                plain(marked).map(row => Object.values(row).join(" | ")),
+                [
+                    "C | Area 1 · Aisle 2 · Section 1, level 1 | Pick | 1 product, 3 on hand, 2 of it on hold | 75% in use, 3 of 4 ea | Open picks: 2, Open counts: 1",
+                    "G | Area 1 · Aisle #3 · Section 1, level 1 | Pick | 2 products, some of it on hold | No capacity recorded | No open work",
+                    "F | On the floor | Staging | 2 products, all of it on hold | No capacity recorded | No open work"
+                ]
+            )
+            assert.deepEqual([markedMore, none.marked.length, many], ["", 0, [30, "and 2 more"]])
+            // each text of a location is one that the browser has for it (js/panels/racks.mjs)
+            const [server, browser] = ["service/ironstone/three/RackView.js", "screen/threestatic/js/panels/racks.mjs"].map(
+                path => ec.resource.getLocationText("component://mr-three/" + path, false)
+            )
+            const [, words] = server.match(/What is known of one location([\s\S]*?)\n\/\*\*/)
+            const texts = Array.from(words.matchAll(/(?:say|L)\(\s*"([^"]+)"/g), ([, text]) => text.replaceAll("${", "{"))
+            assert.ok(texts.length > 12)
+            assert.deepEqual(
+                texts.filter(text => !browser.includes(`L("${text}"`)),
+                []
+            )
         }
     }
 )

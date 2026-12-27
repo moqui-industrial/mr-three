@@ -28,4 +28,6 @@ along with this software (see the LICENSE.md file). If not, see
     <step id="tv2rx"><text>Reckon the share in use of each aisle from the locations with a capacity whose stock can be measured in its
         unit, and say how many those are if they are not all.</text></step>
     <step id="tg6jc"><text>Say which aisles are full, or which is the fullest, and of how many it cannot be told.</text></step>
+    <step id="tm3yh"><text>List the locations with stock on hold, open picks or an open count, with their facts in words, for the outputs
+        that have no picture.</text></step>
 </process-outline>

@@ -22,6 +22,8 @@ const FULL = 0.9
 const NAMED = 3
 // the locations of a view that a page carries itself
 const CARRIED = 300
+// the locations with something to see to that are listed where there is no picture, before the rest are counted
+const LISTED = 30
 const PERSON_HEIGHT = 1.7
 
 const {blank, enumText} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
@@ -155,6 +157,50 @@ function sentences(aisles, all, {more, unplacedProducts}) {
     return said.join(" ")
 }
 
+// ----- What is known of one location -----
+// The words are those of the browser's line of facts (factsOf in js/panels/racks.mjs), for the outputs that have no picture to ask.
+
+const quantity = value => ec.l10n.format(value, "#,##0.###")
+function addressText({sectionId, levelId, positionId}, aisleText) {
+    const [section, level, position] = [sectionId, levelId, positionId]
+    return (
+        aisleText +
+        " · " +
+        (blank(position)
+            ? say("Section ${section}, level ${level}", {section, level})
+            : say("Section ${section}, level ${level}, position ${position}", {section, level, position}))
+    )
+}
+function stockText({products, onHand, held}) {
+    if (!products) return L("No stock recorded")
+    const stock =
+        products === 1
+            ? say("1 product, ${count} on hand", {count: quantity(onHand)})
+            : say("${count} products", {count: quantity(products)})
+    if (!(held > 0)) return stock
+    if (held >= onHand) return stock + ", " + L("all of it on hold")
+    return stock + ", " + (products === 1 ? say("${count} of it on hold", {count: quantity(held)}) : L("some of it on hold"))
+}
+function roomText({capacity, used}, unit) {
+    if (!(capacity > 0)) return L("No capacity recorded")
+    const values = {capacity: quantity(capacity), unit}
+    return used == null
+        ? say("Room for ${capacity} ${unit}, the stock has no measure in it", values)
+        : say("${share} in use, ${used} of ${capacity} ${unit}", {
+              ...values,
+              share: shareText(used / capacity),
+              used: quantity(used)
+          })
+}
+// who may not know of picks or of counts is not told that there are none
+const workText = ({picks, counts}, {canPick, canCount}) =>
+    [
+        canPick && picks > 0 ? say("Open picks: ${count}", {count: quantity(picks)}) : "",
+        canCount && counts > 0 ? say("Open counts: ${count}", {count: quantity(counts)}) : ""
+    ]
+        .filter(Boolean)
+        .join(", ") || (canPick && canCount ? L("No open work") : "")
+
 /**
  * The view, the table's rows and its sentence, of what get#LocationMap answers. links are addresses of this server with ~id~ in
  * place of a location's id: stock, what lies there; edit, the list of the locations that have it in their text; and form, the same
@@ -236,6 +282,23 @@ function rackView({map, title, links}) {
     const locations = aisles
         .flatMap(({rows}, at) => rows.map(row => rowOf(row, at)))
         .concat(floor.flatMap(({rows}) => rows.map(row => rowOf(row, -1))))
+    // what has something on hold or open work, in the same order
+    const isMarked = ({closed, held, picks, counts}) =>
+        !closed && (held > 0 || (canPick && picks > 0) || (canCount && counts > 0))
+    const marked = [...aisles, ...floor].flatMap(({rows, facts}) =>
+        rows.filter(isMarked).map(row => ({row, aisleText: racked(row) ? facts.placeText : ""}))
+    )
+    const markedRow = ({row, aisleText}) => {
+        const unit = unitOf(row.capacityUomId)
+        return {
+            locationSeqId: row.locationSeqId,
+            whereText: aisleText ? addressText(row, aisleText) : L("On the floor"),
+            typeText: [typeOf(row.locationTypeEnumId).text, row.description].filter(Boolean).join(": "),
+            stockText: stockText(row),
+            roomText: roomText(row, [...units.values()][unit]?.text || ""),
+            workText: workText(row, map)
+        }
+    }
     return {
         view: {
             preset: "racks",
@@ -260,7 +323,10 @@ function rackView({map, title, links}) {
                   all,
                   map
               )
-            : ""
+            : "",
+        marked: marked.slice(0, LISTED).map(markedRow),
+        markedTitle: L(canPick || canCount ? "Locations on hold or with open work" : "Locations with stock on hold"),
+        markedMore: marked.length > LISTED ? say("and ${count} more", {count: numberText(marked.length - LISTED)}) : ""
     }
 }
 

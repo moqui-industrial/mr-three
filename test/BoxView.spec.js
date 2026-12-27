@@ -240,6 +240,10 @@ feature("the example screen opens to a holder of the village's grant, with its v
         assert.ok(cells.includes("Flat mailer | 14 × 10 × ? in | No height recorded"), cells)
         assert.ok(cells.includes("4 × 3 × 2 hand | No conversion from Hand (horse's height) to metres"), cells)
         assert.ok(cells.includes("22 in wide × 18 in deep × 16 in high | 55.9 × 45.7 × 40.6 cm"), cells)
+        // where there is no picture of the racks to ask, a location with stock on hold is listed
+        const [table] = holder.output.match(/RackMarkedList_table[\s\S]*?<\/table>/)
+        const marked = Array.from(table.matchAll(/<span[^>]*>([^<]*)<\/span>/g), cell => decoded(cell[1])).join(" | ")
+        marked == "A2-1-1 | Aisle 2 · Section 1, level 1 | Pick | 1 product, 60 on hand | 60% in use, 60 of 100 ea | Open picks: 3 | A2-1-2 | Aisle 2 · Section 1, level 2 | Pick | 1 product, 20 on hand, all of it on hold | 20% in use, 20 of 100 ea | No open work | A2-2-1 | Aisle 2 · Section 2, level 1 | Pick | 1 product, 45 on hand | 45% in use, 45 of 100 ea | Open counts: 1" // prettier-ignore
         for (const text of ["Full: Aisle 1 (95%).", "Arrangement found: Large box holds everything left to pack."])
             assert.ok(holder.output.includes(text), "it lacks: " + text)
         assert.match(other.errors.join("\n"), /not authorized/)

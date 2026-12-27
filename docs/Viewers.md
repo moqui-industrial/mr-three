@@ -85,6 +85,9 @@ with a `screen-extend` (a screen of its own does the same in its `actions` and `
 - An aisle's share is of the locations with a capacity whose stock can be measured in its unit, and the table says how many those are
   when they are not all. Capacities in one unit are added up; with several units each unit's share counts by its number of
   locations.
+- In a terminal, in plain HTML and on paper there is no location to choose, so a second list has those with stock on hold, open picks or an
+  open count: where each is, and its facts in the browser's words. It has at most 30, then says how many more there are, and is left out
+  where there is none.
 - A location with an aisle, a section and a level stands in a rack. Any other is a place on the floor. No sizes are recorded, so all
   racks are standard ones, which the picture says.
 - Up to 300 locations the page carries the view. Above that it has the address `threeRacksUrl`, a read-only transition that answers
@@ -153,7 +156,8 @@ one by one (`type`, `name`, `text`, whether it is `missing`), the `references` (
 `get#RackView` takes the `map` that `get#LocationMap` answers, a `title` and `links`, addresses with `~id~` in place of a location's
 id. A facility may have thousands of locations, so in its view `aisles` and `locations` are lists of lists, in the order that
 `service/ironstone/three/RackView.js` writes and `js/panels/racks.mjs` reads. Beside the view it answers the table's rows (`groups`)
-and its sentence (`summary`).
+and its sentence (`summary`), and the rows of the second list (`marked`, `markedTitle` and `markedMore`). The words for a location stand in
+both of these files, and a change to one is made in the other.
 
 The box and the product view use `service/ironstone/three/Sizes.js`, for any viewer that needs recorded lengths: `unitReader()` looks
 up the units of a call, and `measure(sides, unitOf)` gives sides in metres and as texts, each side in a unit of its own, or says what is wrong with them.

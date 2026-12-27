@@ -37,10 +37,16 @@ along with this software (see the LICENSE.md file). If not, see
                 factsText, the counts and the share in words.</description></parameter>
             <parameter name="summary"><description>The table in a sentence or two: which aisle is full, how many locations have
                 stock, and what is left out. Empty for no locations.</description></parameter>
+            <parameter name="marked" type="List"><description>For the outputs that have no picture to ask: a row for each open location
+                with stock on hold, open picks or an open count, as far as the user may know of these, in the order of the table and at
+                most 30: locationSeqId, whereText, typeText, stockText, roomText and workText, in the words that the browser has for
+                the location that is chosen.</description></parameter>
+            <parameter name="markedTitle"><description>The heading of these rows.</description></parameter>
+            <parameter name="markedMore"><description>How many there are besides, in words. Empty where these are all.</description></parameter>
         </out-parameters>
         <actions><script>
             const made = ec.resource.script('component://mr-three/service/ironstone/three/RackView.js').rackView({map, title, links})
-            view = made.view; groups = made.groups; summary = made.summary
+            ec.context.putAll(made)
         </script></actions>
     </service>
     <!-- hemp: mr-three:process/MakeRackView -->
@@ -57,11 +63,14 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="view" type="Map"/>
             <parameter name="groups" type="List"/>
             <parameter name="summary"/>
+            <parameter name="marked" type="List"/>
+            <parameter name="markedTitle"/>
+            <parameter name="markedMore"/>
         </out-parameters>
         <actions><script>
             const made = ec.resource.script('component://mr-three/service/ironstone/three/RackView.js')
                 .facilityRacks({facilityId, includeClosed, webBase})
-            view = made.view; groups = made.groups; summary = made.summary
+            ec.context.putAll(made)
         </script></actions>
     </service>
 </services>

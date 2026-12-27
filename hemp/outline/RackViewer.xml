@@ -31,6 +31,11 @@ along with this software (see the LICENSE.md file). If not, see
                 stock and with stock on hold, and the open picks and counts for who may see them; also in a terminal and on paper</shows>
             <link type="designs" ref="story/JudgeSizes#ao6e6"/>
         </element>
+        <element id="ev8mk" kind="table" label="Locations on hold or with open work">
+            <shows>in a terminal, in plain HTML and on paper, where no location can be chosen: each with stock on hold, open picks or an
+                open count, where it is and what the browser says of it; the first 30, and how many more there are</shows>
+            <link type="designs" ref="story/JudgeSizes#aw3zd"/>
+        </element>
     </section>
     <section id="s9hbd" title="Where each location is">
         <element id="ef5vj" kind="field" label="Find a location">

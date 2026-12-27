@@ -37,6 +37,9 @@ along with this software (see the LICENSE.md file). If not, see
                 <set field="threeRackGroups" from="threeRackAnswer?.groups || []"/>
                 <set field="threeRackSummary" from="threeRackAnswer?.summary || ''"/>
                 <set field="threeRackShows" from="threeRackAnswer?.view?.shows || {}"/>
+                <!-- the browser says this of a location that is chosen there, and has them all marked -->
+                <set field="threeRackMarked" from="['tui', 'html', 'html-print'].includes(sri.getRenderMode())
+                        ? threeRackAnswer?.marked || [] : []"/>
                 <set field="threeRackModule" value="component://mr-three/service/ironstone/three/RackView.js"/>
                 <set field="threeRackView" from="threeRackAnswer?.view
                         ? ec.resource.script(threeRackModule).carried(threeRackAnswer.view, threeRacksUrl) : null"/>
@@ -112,8 +115,50 @@ along with this software (see the LICENSE.md file). If not, see
                                         </columns>
                                     </form-list>
                                 </container>
+                                <section name="RackMarked" condition="threeRackMarked.length">
+                                    <widgets>
+                                        <container style="q-pa-md">
+                                            <label type="h6" text="${threeRackAnswer.markedTitle}"/>
+                                        </container>
+                                        <form-list name="RackMarkedList" list="threeRackMarked" paginate="false">
+                                            <field name="locationSeqId">
+                                                <default-field title="Location">
+                                                    <display/>
+                                                </default-field>
+                                            </field>
+                                            <field name="whereText">
+                                                <default-field title="Where">
+                                                    <display/>
+                                                </default-field>
+                                            </field>
+                                            <field name="typeText">
+                                                <default-field title="Type">
+                                                    <display/>
+                                                </default-field>
+                                            </field>
+                                            <field name="stockText">
+                                                <default-field title="Stock">
+                                                    <display/>
+                                                </default-field>
+                                            </field>
+                                            <field name="roomText">
+                                                <default-field title="Capacity in use">
+                                                    <display/>
+                                                </default-field>
+                                            </field>
+                                            <field name="workText" hide="!threeRackShows.picks &amp;&amp; !threeRackShows.counts">
+                                                <default-field title="Open work">
+                                                    <display/>
+                                                </default-field>
+                                            </field>
+                                        </form-list>
+                                        <container style="q-pa-md">
+                                            <label type="p" text="${threeRackAnswer.markedMore}" condition="threeRackAnswer.markedMore"/>
+                                        </container>
+                                    </widgets>
+                                </section>
                                 <container style="q-pa-md">
-                                    <!-- the list above is all of it in the outputs with no picture. The view is a plain attribute, never a
+                                    <!-- the lists above are all of it in the outputs with no picture. The view is a plain attribute, never a
                                         bound one, so no text of a record is compiled as code -->
                                     <render-mode>
                                         <text type="qvt"><![CDATA[<m-three-view ${threeRackView.name}="${WebUtilities.encodeHtml(threeRackView.value)}" height="440px"></m-three-view>]]></text>
