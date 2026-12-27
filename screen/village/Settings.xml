@@ -130,7 +130,7 @@ along with this software (see the LICENSE.md file). If not, see
                     </radio></default-field></field>
                     <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                 </form-single>
-                <label type="p" text="You see others only where they can see you. In the back of a house those without its app see that somebody is there, and not who. While an app is open you stand at its house. Where you are is not kept, and nobody can look it up later."
+                <label type="p" text="You see others only where they can see you. In the back of a house those without its app see that somebody is there, and not who. While you have an app open you stand at its house, and others see which one; if you chose the streets only, they do not see you meanwhile. Where you are is not kept, and nobody can look it up later."
                         style="text-caption m-muted q-mb-none"/>
                 <label type="p" text="Your chat status is invisible, so nobody sees you now, and you see nobody." style="text-caption q-mt-sm q-mb-none" condition="isInvisible"/>
             </box-body></container-box>

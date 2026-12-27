@@ -17,10 +17,10 @@ import {isShownIn} from "./presence.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 
-/** Where others see the person, as it is offered here; the settings of the village have the same words. */
+/** Where others see the person, as it is offered here, and what comes of it while they work; the settings of the village have the same words. */
 export const choices = () => [
-    {value: "all", label: t("In the streets and in the houses")},
-    {value: "town", label: t("In the streets only")},
+    {value: "all", label: t("In the streets and in the houses"), note: t("And at the house of the app you have open")},
+    {value: "town", label: t("In the streets only"), note: t("Not while you have an app open")},
     {value: "none", label: t("Nowhere")}
 ]
 const STATES = {away: "Away", busy: "Busy", call: "In a call"}
@@ -33,10 +33,11 @@ export function whoIn(place, presence) {
     const none = (note, isChosen = true) => ({people: [], notes: [note], isChosen})
     if (!presence || !presence.client || presence.wanted !== place)
         return none(place === "street" ? t("You are not in the streets now, so nobody sees you there and you see nobody.") : t("You are not in this house now, so nobody sees you there and you see nobody.")) // prettier-ignore
-    if (!isShownIn(presence.choice, place)) return none(t("Nobody sees you here, so you see nobody."), false)
+    if (!isShownIn(presence.choice, place, presence.isAtWork)) return none(t("Nobody sees you here, so you see nobody."), false)
     if (presence.state === "refused") return none(t("Who is here cannot be told now."))
     if (presence.state !== "in") return none(t("Looking who is here…"))
-    if (!presence.shown) return none(t("Your chat status is invisible, so nobody sees you and you see nobody."))
+    if (!presence.shown)
+        return presence.isInvisible ? none(t("Your chat status is invisible, so nobody sees you and you see nobody.")) : none(t("Nobody sees you here, so you see nobody."), false) // prettier-ignore
     const people = presence.people
             .map(({id, name, status}) => ({id, name: name || t("Someone"), state: STATES[status] ? t(STATES[status]) : ""}))
             .sort((a, b) => a.name.localeCompare(b.name)),
@@ -56,7 +57,7 @@ export const SeenAsk = {
     template: `
 <section class="m-town-notice m-three-ask" aria-labelledby="TownSeenAsk">
     <h2 id="TownSeenAsk">{{ t('May others in the town see you?') }}</h2>
-    <p>{{ t('Others see your name and where you walk, and you see theirs. Where you are is not kept. Until you choose, nobody sees you and you see nobody.') }}</p>
+    <p>{{ t('Others see your name and where you walk, and you see theirs. While you have an app open you stand at its house, so they see which one, unless you choose the streets only. Where you are is not kept. Until you choose, nobody sees you and you see nobody.') }}</p>
     <div><button v-for="one in choices()" :key="one.value" type="button" class="m-town-do" @click="$emit('choose', one.value)">{{ one.label }}</button></div>
     <q-btn flat round dense size="sm" icon="sym_o_close" :aria-label="t('Ask me later')" @click="$emit('later')"></q-btn>
 </section>`

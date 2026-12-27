@@ -27,6 +27,10 @@ along with this software (see the LICENSE.md file). If not, see
         <a v-if="!refused" :href="hrefOf('village/Map')" @click="follow($event, hrefOf('village/Map'))">{{ t('Show the map') }}</a>
     </div>
     <template v-else>
+        <!-- hemp: mr-three:outline/VillageSettings#eseen -->
+        <!-- before all else of the town, for who comes to it by the keyboard -->
+        <component v-if="asksSeen && !notice" :is="parts.seen.SeenAsk" ref="ask" data-three-controls data-three-cover @choose="setShown" @later="askLater"></component>
+
         <!-- hemp: mr-three:outline/TownWalk#eline -->
         <nav v-if="hud === 'full'" class="m-three-line" data-three-controls data-three-cover :aria-label="t('Where you are')">
             <ol><li v-for="(part, at) in line" :key="part.id" :class="'is-' + part.id" :aria-current="at === line.length - 1 ? 'location' : undefined">
@@ -142,7 +146,7 @@ along with this software (see the LICENSE.md file). If not, see
                             <template v-if="others">
                                 <q-item-label header>{{ t('Others see you') }}</q-item-label>
                                 <q-item v-for="one in parts.seen.choices()" :key="one.value" clickable role="menuitemradio" :aria-checked="others.choice === one.value ? 'true' : 'false'" @click="setShown(one.value)">
-                                    <q-item-section>{{ one.label }}</q-item-section><q-item-section v-if="others.choice === one.value" side><q-icon name="sym_o_check"></q-icon></q-item-section></q-item>
+                                    <q-item-section>{{ one.label }}<q-item-label v-if="one.note" caption>{{ one.note }}</q-item-label></q-item-section><q-item-section v-if="others.choice === one.value" side><q-icon name="sym_o_check"></q-icon></q-item-section></q-item>
                                 <q-item clickable v-close-popup tag="a" :href="whoHref" @click="follow($event, whoHref)"><q-item-section>{{ t('Who is here') }}<q-item-label caption>{{ others.said }}</q-item-label></q-item-section></q-item>
                                 <q-separator></q-separator>
                             </template>
@@ -166,9 +170,6 @@ along with this software (see the LICENSE.md file). If not, see
         <component v-if="tour" :is="parts.walks.WalkStop" ref="tour" :stop="tour" :way="way" :href-of="hrefOf" :is-touch="isTouch" @next="village.tour.next()" @back="village.tour.back()" @leave="leaveWalk" @there="village.tour.go()" @in="village.tour.goIn()" @go="(event, href) => follow(event, href)"></component>
 
         <component v-if="notice" :is="parts.acts.ActNotice" ref="notice" :notice="notice" has-key data-three-controls data-three-cover @undo="(event) => act(null, '', event)" @close="village.acts.close()"></component>
-
-        <!-- hemp: mr-three:outline/VillageSettings#eseen -->
-        <component v-else-if="asksSeen" :is="parts.seen.SeenAsk" ref="ask" data-three-controls data-three-cover @choose="setShown" @later="askLater"></component>
 
         <!-- hemp: mr-three:outline/TownWalk#estat -->
         <section v-if="station" ref="card" class="m-three-station" data-three-controls data-three-cover tabindex="-1" aria-labelledby="TownStation">
@@ -407,7 +408,19 @@ module.exports = {
         named() { this.$nextTick(() => this.setNames()); },
         hasPaths(has) { if (!has) this.pathsShown = false; },
         own() { this.$nextTick(() => this.measure()); },
-        asksSeen(asks) { if (!asks) this.holdFocus(); this.$nextTick(() => this.measure()); },
+        asksSeen(asks) {
+            if (!asks) {
+                this.holdFocus();
+                // where they went meanwhile is said at once
+                if (this.heldUntil === this.askedUntil) this.heldUntil = 0;
+            } else if (!this.village.wasAsked) {
+                // once in a visit of the village, as nothing moves the focus to it
+                this.village.wasAsked = true;
+                this.sayFirst(this.t('May others in the town see you? You can answer at the start of the town, or in the menu More.'));
+                this.askedUntil = this.heldUntil;
+            }
+            this.$nextTick(() => this.measure());
+        },
         // what was done is said here, and what was refused is an alert itself
         notice(notice) {
             const { acts } = this.village || {};

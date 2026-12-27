@@ -219,7 +219,8 @@ the settings; it holds at once on every page you have open.
   Whose chat status is invisible is not shown, and sees nobody meanwhile.
 - **Behind the glass** of a house whose app you have not, you see that somebody is there and moves, and not who. In the back you are seen so
   yourself by who stands in the front without the app.
-- **Where you stand** is the house of the app you have open over the town.
+- **While you have an app open** over the town you stand at its house. Where you are seen in the houses too, others so see which app you are in. If you
+  chose the streets only, nobody sees you until you close it; then you are at that house's door.
 - **Nothing is kept** of where anybody is. You are gone from the town as you close it, and when its window was hidden for a minute.
 
 *Who is here*, in *More*, in the directory (the streets) and in a room as text, has the names as a list that changes as they come and go. Of many
@@ -350,6 +351,8 @@ The framework's rooms of people (Rooms in mr-moqui's `docs/tools/Comms.md`) carr
 - `js/presence.mjs` is the page's side: `Village.presence`. It has the `people` who are there, the `marks` behind the glass, and where each is at a
   time, `at(id, now)`: `x` and `z` in metres, `turn` in radians as the walker's `heading`, and `gait` (0 stands, 1 walks, 2 runs, 3 sits), a quarter of a
   second behind so that it is smooth (`js/pure/tracks.mjs`). `on(listener)` tells of each frame, and `say(what, {to, at})` says a word.
+- `js/choice.mjs` has what the person chose, as the page and the server have it: the last choice holds, in whatever order two of them come through, and
+  *Nowhere* at once. The page asks `Town/seen` again after its connection was lost.
 - `js/seen.mjs` has the words for all of it.
 
 Nothing may write where a person is, a line of the log included (`test/Presence.spec.js`; two people in two browsers are the acceptance spec

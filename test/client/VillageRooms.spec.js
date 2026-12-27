@@ -1160,12 +1160,16 @@ feature(
         when() {
             return page.evaluate(async () => {
                 const said = () => wire.frames.splice(0).filter(({room}) => room !== "at").map(({room, place = ""}) => (room + " " + place).trim()), // prettier-ignore
-                    before = said()
+                    before = said(),
+                    spoken = () => plain(".m-three-hud > [role=status]")
+                village.wasAsked = false
                 if (village.inside) root.setUrl("/qapps/village/Town")
                 await until(() => !village.inside)
                 if (village.tour.walk) village.tour.leave()
                 village.acts.close()
                 await until(() => one(".m-three-ask"))
+                // before the places and the controls of the town, and said, as nothing leads there
+                const first = [one(".m-three-hud a, .m-three-hud button").closest(".m-three-ask") !== null, spoken()]
                 const question = [plain(".m-three-ask h2"), all(".m-three-ask button").map(button => button.innerText.trim() || button.getAttribute("aria-label")), document.activeElement.closest(".m-three-ask")] // prettier-ignore
                 const choose = label =>
                     all(".m-three-ask button")
@@ -1194,22 +1198,37 @@ feature(
                 root.setUrl("/qapps/village/Town")
                 await until(() => !village.inside)
                 const out = said()
+                // in the streets alone: while an app is open, nobody is told at whose house they are
+                answers.town = town("open", {shown: "town", still: true})
+                answers.seen = {shown: "town"}
+                await page.setShown("town")
+                said()
+                root.setUrl("/qapps/Accounting")
+                await until(() => village.inApp)
+                await calm()
+                village.presence.tick()
+                const app = wire.frames.splice(0).map(({room}) => room)
+                root.setUrl("/qapps/village/Town")
+                await until(() => !village.inApp && root.$refs.page)
+                const closed = said()
                 // seen nowhere: at once, whatever the server answers
                 answers.town = town("open", {still: true})
                 answers.seen = 500
-                const kept = page.setShown("none")
+                await until(() => root.$refs.page.village)
+                const kept = root.$refs.page.setShown("none")
                 const none = said()
                 await kept
                 village.acts.close()
                 root.setUrl("/qapps/village/Town?room=counting")
                 await until(() => village.inside && one("[data-place=payables]"))
                 await calm()
-                return {before, question, refused, street, room, others, out, none, after: said()}
+                return {before, first, question, refused, street, room, others, out, app, closed, none, after: said()}
             })
         },
         then(seen) {
             assert.deepEqual(seen, {
                 before: [],
+                first: [true, "May others in the town see you? You can answer at the start of the town, or in the menu More."],
                 question: [
                     "May others in the town see you?",
                     ["In the streets and in the houses", "In the streets only", "Nowhere", "Ask me later"],
@@ -1220,6 +1239,8 @@ feature(
                 room: ["leave", "join three/counting"],
                 others: "1 person",
                 out: ["leave", "join three/street"],
+                app: ["leave"],
+                closed: ["join three/street"],
                 none: ["leave"],
                 after: []
             })

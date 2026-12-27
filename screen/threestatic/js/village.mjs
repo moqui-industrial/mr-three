@@ -188,11 +188,11 @@ class Village {
         this.presence = new Presence({
             client: shell.notificationClient,
             choice: choices.shown,
+            keep: shown => this.askShown(shown),
+            chatStatus: () => window.moqui.chat?.state?.me?.status,
             spot: () => ({at: this.walker.at, heading: this.walker.heading, gait: this.walker.gait})
         })
         this.presence.on(event => this.heardOthers(event))
-        // when they last chose who sees them, in this page or by word of another
-        this.shownSince = 0
         // where they are led, and the guided walk they are on
         this.way = new Way(this)
         this.tour = new Tour(this)
@@ -371,9 +371,9 @@ class Village {
             this.state.names = this.view.names
             this.choices = {...this.view.choices}
             this.walker.whole = !!this.choices.walk
-            // an answer that was asked for before they chose says what they had chosen until then
-            if (data.at > this.shownSince) this.presence.choose(this.choices.shown || "")
-            else this.choices.shown = this.presence.choice
+            // one that was kept in the page says what they had chosen once
+            if (data.at) this.presence.kept.take(this.choices.shown || "", data.at)
+            this.choices.shown = this.presence.choice
             this.quiet()
             // gates that opened or were shut: where one can walk is another ground
             if (setDoors(this.town, doorsOf(this.view))) {
@@ -401,30 +401,26 @@ class Village {
 
     heardOthers({type, shown}) {
         if (this.closed) return
-        if (type === "chosen") {
-            this.choices.shown = shown
-            this.shownSince = performance.now()
-        }
+        if (type === "chosen") this.choices.shown = shown
         this.world.wake()
         // where they walk is drawn from what `presence` has at each frame
         if (type !== "snap") this.tell("people")
     }
     /** Where others see the person from now on: "all", "town" or "none". Resolves to why it was not kept, or "". */
     async setShown(shown) {
-        // to be seen nowhere holds at once and in this page to its end, whatever becomes of the answer
-        const {presence} = this
-        if (shown === "none") presence.choose(shown)
-        const before = this.shownSince
-        this.shownSince = Infinity
         try {
-            await window.moqui.request((this.shell.basePath || "/apps") + "/village/Town/seen", {method: "POST", params: {shown}})
-            presence.choose(shown)
-            this.shownSince = performance.now()
+            await this.presence.kept.set(shown)
             return ""
         } catch (err) {
-            if (shown !== "none") this.shownSince = before
             return [].concat((err && err.json && err.json.errors) || t("That did not come through. Try again.")).join(" ")
         }
+    }
+
+    /** Has the server keep a choice, or asks for the one it has. */
+    async askShown(shown) {
+        const url = (this.shell.basePath || "/apps") + "/village/Town/seen",
+            {json} = await window.moqui.request(url, shown ? {method: "POST", params: {shown}} : {})
+        return json.shown || ""
     }
 
     // ---- the paths of the business ----
@@ -861,6 +857,8 @@ class Village {
         }
         if (!isTown) state.pointed = null
         this.inApp = house ? house.id : null
+        // before they are at that house
+        this.presence.work(!!house)
         if (house) {
             if (isFirst) {
                 const {at, heading, out} = this.placeOf(house.id)

@@ -14,6 +14,7 @@
 // The others in the place the person is in: the street, or a room behind a door. It says on the page's own notification socket where the person
 // walks, and has those the server tells of (docs/tools/Comms.md of mr-moqui, Rooms). Who may be told of whom is the server's, by each
 // person's rights and choice; here nothing is even said where they chose not to be shown. Nothing of it is kept, in the browser either.
+import {Choice} from "./choice.mjs"
 import {Tracks} from "./pure/tracks.mjs"
 
 /** Milliseconds between two reports of a person who moves, and between two of one who stands. */
@@ -36,24 +37,47 @@ const messageOf = ({message}) => {
 }
 const spotOf = ([id, x, z, turn, gait]) => ({id, x: x / 100, z: z / 100, turn: (turn * Math.PI) / 180, gait})
 
-/** Whether a choice (THREE_SHOWN) shows a person in a place; script/Seen.js has the same rule, which holds. */
-export const isShownIn = (choice, place) => choice === "all" || (choice === "town" && place === "street")
+/** Whether a choice (THREE_SHOWN) shows a person in a place; script/Seen.js has the same rule, which holds. isAtWork: they stand in the street only
+ *  because an app is open, at its house. That says what they work in, so who is shown in the streets alone is not there meanwhile. */
+export const isShownIn = (choice, place, isAtWork = false) =>
+    choice === "all" || (choice === "town" && place === "street" && !isAtWork)
 
 /**
  * client is the page's notification client, or null where there is none; spot() is where the person is, {at: [x, z] in metres, heading in radians,
- * gait: 0 stands, 1 walks, 2 runs, 3 sits}; choice is theirs.
+ * gait: 0 stands, 1 walks, 2 runs, 3 sits}; choice is theirs, and keep(choice) has the server keep one, or asks for the one it has (choice.mjs);
+ * chatStatus() is their own in the chat, where the page knows it.
  *
  * `state` is "off" (they are in no place, or chose not to be shown), "asked", "in", "away" (the page is hidden or the connection is lost) or
- * "refused". While it is "in": `place`; `shown`, false while the chat has them invisible; `people`, each {id, name or null, figure, status,
- * userId?}; `marks`, the ids of those behind a glass, of whom nothing else is known; and `more`, how many are there besides. Where each is, is
- * at(id, now).
+ * "refused". While it is "in": `place`; `shown`, false while the server shows them to nobody, for their chat status where `isInvisible`;
+ * `people`, each {id, name or null, figure, status, userId?}; `marks`, the ids of those behind a glass, of whom nothing else is known; and
+ * `more`, how many are there besides. Where each is, is at(id, now).
  *
  * A listener is given {type: "joined" | "people" | "snap" | "say" | "left", ...the frame's own}, and {type: "chosen"}.
  */
 export class Presence {
-    constructor({client, spot, choice = "", now = () => performance.now(), doc = document}) {
-        Object.assign(this, {client, spot, choice, now, doc, listeners: new Set(), number: 0, wanted: "", tracks: new Tracks()})
-        this.isInvisible = false
+    constructor({
+        client,
+        spot,
+        choice = "",
+        keep = async () => this.choice,
+        chatStatus = () => "",
+        now = () => performance.now(),
+        doc = document
+    }) {
+        Object.assign(this, {
+            client,
+            spot,
+            choice,
+            chatStatus,
+            now,
+            doc,
+            listeners: new Set(),
+            number: 0,
+            wanted: "",
+            tracks: new Tracks()
+        })
+        this.isInvisible = this.isAtWork = false
+        this.kept = new Choice({ask: keep, hold: value => this.choose(value), now})
         this.empty("off")
         if (!client) return
         const hear = message => this.hear(message),
@@ -63,8 +87,7 @@ export class Presence {
         this.offs = [
             client.registerListener("ALL", hear),
             client.registerListener(CHOSEN, () => {}),
-            // not where the server ended it: it is no other for a new connection
-            client.onState(state => (state !== "open" ? this.lose() : this.state !== "refused" && this.join())),
+            client.onState(state => (state === "open" ? this.back() : this.lose())),
             () => doc.removeEventListener("visibilitychange", seen)
         ]
         this.timer = setInterval(() => this.tick(), STEP)
@@ -108,7 +131,15 @@ export class Presence {
         this.wanted = place
         this.join()
     }
-    /** They chose otherwise, here or on another page of theirs. */
+    /** An app is open over the town, or none any more: the person stands at its house, and did not walk there. */
+    work(isAtWork) {
+        const was = this.isWanted()
+        this.isAtWork = isAtWork
+        if (was === this.isWanted()) return
+        this.leave()
+        this.join()
+    }
+    /** They chose otherwise, here or on another page of theirs (`kept` says what of it holds). */
     choose(choice) {
         if (choice === this.choice) return
         this.choice = choice
@@ -118,7 +149,7 @@ export class Presence {
         this.tell({type: "chosen", shown: choice})
     }
     isWanted() {
-        return !!this.wanted && !this.closed && isShownIn(this.choice, this.wanted)
+        return !!this.wanted && !this.closed && isShownIn(this.choice, this.wanted, this.isAtWork)
     }
     isThere() {
         return this.state === "asked" || this.state === "in"
@@ -153,7 +184,15 @@ export class Presence {
         this.over(state, "")
     }
     lose() {
+        this.isLost = true
         if (this.isThere()) this.over("away", "lost")
+    }
+    back() {
+        // what was chosen on another page meanwhile was not heard here
+        if (this.isLost) this.kept.read()
+        this.isLost = false
+        // not where the server ended it: it is no other for a new connection
+        if (this.state !== "refused") this.join()
     }
     over(state, why) {
         const wasThere = this.state === "in",
@@ -189,7 +228,7 @@ export class Presence {
     hear(message) {
         if (this.closed || !message) return
         const {room, topic} = message
-        if (topic === CHOSEN) this.choose(messageOf(message).shown || "")
+        if (topic === CHOSEN) this.kept.told(messageOf(message).shown || "")
         else if (topic === "userStatus") this.hearStatus(messageOf(message))
         else if (room === "joined") this.joined(message)
         else if (room === "left") this.left(message)
@@ -201,9 +240,11 @@ export class Presence {
     }
     /** The person's own chat status, set on any page of theirs: to be invisible holds at once, not with the server's next look. */
     hearStatus({self, status}) {
-        if (!self || !status || (status === "invisible") === this.isInvisible) return
-        this.isInvisible = status === "invisible"
-        if (!this.isThere()) return
+        if (!self || !status) return
+        const isInvisible = status === "invisible",
+            isKnown = this.state === "in" ? this.shown !== isInvisible : this.isInvisible === isInvisible
+        this.isInvisible = isInvisible
+        if (isKnown || !this.isThere()) return
         this.leave()
         this.join()
     }
@@ -211,18 +252,19 @@ export class Presence {
         const {place, no, me, full, veiled, shown, people} = message
         // an answer to a place that was left meanwhile, or to an earlier time in this one
         if (!this.isThere() || no !== this.number || place !== "three/" + this.wanted) return
-        // of who chose to be shown here only one who is invisible is not
-        Object.assign(this, {state: "in", place, me, full: full || [], veiled: veiled || [], shown: !!shown, isInvisible: !shown})
+        // where each is comes with the next word, for whom there is one
+        this.tracks.clear()
+        Object.assign(this, {state: "in", place, me, full: full || [], veiled: veiled || [], shown: !!shown, more: 0})
+        this.isInvisible = !shown && (this.isInvisible || this.chatStatus() === "invisible")
         this.byId = new Map((people || []).map(person => [person.id, person]))
-        if (!shown) {
-            this.tracks.clear()
-            this.more = 0
-        }
         this.tell({...message, type: "joined"})
     }
     /** Who came or is another now, and who went. */
     roster(message) {
-        for (const id of message.out || []) this.byId.delete(id)
+        for (const id of message.out || []) {
+            this.byId.delete(id)
+            this.tracks.drop(id)
+        }
         for (const person of message.in || []) this.byId.set(person.id, person)
         this.tell({...message, type: "people"})
     }

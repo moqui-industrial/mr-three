@@ -86,6 +86,9 @@ export class Tracks {
             ({kind, spots}) => spots.length > 1 && spots.at(-1).now > now - BEHIND[kind] - TURN[kind]
         )
     }
+    drop(id) {
+        this.byId.delete(id)
+    }
     clear() {
         this.byId.clear()
     }

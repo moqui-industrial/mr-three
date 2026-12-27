@@ -1,4 +1,4 @@
-// The page's side of the people in a place (js/presence.mjs, pure/tracks.mjs) over a socket and a clock that are made up here: what it says of where the
+// The page's side of the people in a place (js/presence.mjs, choice.mjs, pure/tracks.mjs) over a socket and a clock that are made up here: what it says of where the
 // person is and when it says nothing, what it does with each frame of the server's, where somebody is between two reports; and "Who is here"
 // (seen.mjs). That the village says so as its person goes through a door is VillageRooms', and who is told of whom the server's own tests'.
 const JS = "/files/component/mr-three/screen/threestatic/js/"
@@ -14,21 +14,29 @@ spec({
             window.moqui = {t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name])}
             const [{Presence}, seen] = await Promise.all(["presence", "seen"].map(name => import(js + name + ".mjs")))
             window.seen = seen
-            // someone at a page: `sent` is what it said since it was last asked, `pass` lets time go by as the page's timer does
+            // someone at a page: `sent` is what it said since it was last asked, `pass` lets time go by as the page's timer does. `kept` is what
+            // the server has of their choice, and `asks` what it was asked about that: it comes to one, and answers it, with `answer`
             window.someone = (choice, place = "street") => {
                 const listeners = {},
                     states = [],
-                    it = {open: true, time: 1000, said: [], events: [], at: [1.234, -5], heading: -Math.PI / 2, gait: 0, doc: Object.assign(new EventTarget(), {hidden: false})} // prettier-ignore
+                    it = {open: true, time: 1000, said: [], events: [], at: [1.234, -5], heading: -Math.PI / 2, gait: 0, kept: choice, asks: [], chat: undefined, doc: Object.assign(new EventTarget(), {hidden: false})} // prettier-ignore
                 it.client = {
                     isOpen: () => it.open,
                     send: frame => it.said.push(frame),
                     registerListener: (topic, hear) => ((listeners[topic] = hear), () => delete listeners[topic]),
                     onState: hear => (states.push(hear), () => states.splice(0))
                 }
-                it.presence = new Presence({client: it.client, choice, now: () => it.time, doc: it.doc, spot: () => ({at: it.at, heading: it.heading, gait: it.gait})}) // prettier-ignore
+                const keep = value => new Promise((done, fail) => it.asks.push({value, done, fail}))
+                it.presence = new Presence({client: it.client, choice, keep, chatStatus: () => it.chat, now: () => it.time, doc: it.doc, spot: () => ({at: it.at, heading: it.heading, gait: it.gait})}) // prettier-ignore
                 clearInterval(it.presence.timer)
                 it.presence.on(({type, why}) => it.events.push(why === undefined ? type : type + " " + why))
                 Object.assign(it, {
+                    answer: async (index = 0, isLost = false) => {
+                        const [{value, done, fail}] = it.asks.splice(index, 1)
+                        if (isLost) fail(new Error("Lost"))
+                        else done((it.kept = value || it.kept))
+                        await new Promise(next => setTimeout(next))
+                    },
                     tell: message => listeners.ALL(message),
                     connect: open => ((it.open = open), states.forEach(hear => hear(open ? "open" : "closed"))),
                     pass: (time, step = 200) => {
@@ -278,6 +286,118 @@ feature(
                 0
             ])
             assert.deepEqual(is.events, ["joined", "people", "snap", "snap", "snap", "say", "people", "snap", "left ", "chosen"])
+        }
+    }
+)
+
+feature(
+    "the last choice holds, in whatever order the server gets two and tells of them; nowhere holds at once, and only a later choice leads away from it",
+    {
+        when() {
+            return page.evaluate(async () => {
+                const told = (one, shown) => one.tell({topic: "ThreeSeen", message: {shown}}),
+                    is = one => [one.presence.choice, one.kept, one.asks.map(({value}) => value || "?").join()].join("/"),
+                    inside = choice => {
+                        const one = someone(choice)
+                        one.joined()
+                        one.sent()
+                        return one
+                    },
+                    seen = {}
+                // the first of two comes to the server last
+                const ann = someone("")
+                const both = [ann.presence.kept.set("all"), ann.presence.kept.set("none")]
+                seen.late = [is(ann)]
+                await ann.answer(1)
+                told(ann, "none")
+                await ann.answer()
+                told(ann, "all")
+                await Promise.all(both)
+                seen.late.push(is(ann))
+                while (ann.asks.length) await ann.answer()
+                seen.late.push(is(ann), ann.kinds())
+                // word of an earlier choice comes after the last one was kept, and one of a later choice from another page
+                ann.kept = "none"
+                told(ann, "all")
+                await ann.answer()
+                seen.word = [is(ann), ann.kinds()]
+                // and what was asked for before that choice, as the town itself
+                ann.presence.kept.take("all", ann.time - 1)
+                seen.word.push(is(ann))
+                ann.kept = "all"
+                told(ann, "all")
+                await ann.answer()
+                seen.word.push(is(ann), ann.kinds())
+                // nowhere did not come through: it holds here, and is sent again with the next connection
+                const bob = inside("all"),
+                    lost = bob.presence.kept.set("none").catch(() => "lost")
+                await bob.answer(0, true)
+                seen.lost = [await lost, is(bob), bob.kinds()]
+                bob.connect(false)
+                bob.connect(true)
+                await bob.answer()
+                seen.lost.push(is(bob))
+                await bob.answer()
+                seen.lost.push(is(bob), bob.kinds())
+                // more than nowhere is not: what held before holds
+                const more = bob.presence.kept.set("all").catch(() => "lost")
+                await bob.answer(0, true)
+                seen.lost.push(await more, is(bob))
+                // chosen on another page while this one was not connected
+                const cam = inside("all")
+                cam.connect(false)
+                cam.kept = "none"
+                cam.connect(true)
+                seen.missed = [cam.kinds()]
+                await cam.answer()
+                seen.missed.push(cam.kinds(), is(cam))
+                // not shown, and why, as far as the page knows
+                const why = [undefined, "invisible"].map(chat => {
+                    const one = someone("all")
+                    one.chat = chat
+                    one.joined({shown: false})
+                    const {notes, isChosen} = window.seen.whoIn("street", one.presence)
+                    return [notes.join(), isChosen]
+                })
+                // at the house of an app that is open: in the streets alone they are not there meanwhile
+                const work = ["town", "all"].map(choice => {
+                    const one = inside(choice)
+                    one.presence.work(true)
+                    one.at = [30, 30]
+                    one.pass(1000)
+                    const open = one.sent().map(({room, at}) => room + (at ? " " + at : "")),
+                        words = window.seen.whoIn("street", one.presence).notes.join()
+                    one.presence.work(false)
+                    return [open, words, one.sent().map(({room, at}) => room + " " + at)]
+                })
+                // who was there before the server's answer was another, or went, is nowhere any more
+                const dan = inside("all"),
+                    {presence} = dan,
+                    place = "three/street"
+                dan.tell({room: "people", place, in: [{id: 5, name: "Zoe"}, {id: 6, name: "Lea"}]}) // prettier-ignore
+                dan.tell({room: "snap", place, at: [[5, 0, 0, 0, 0], [6, 0, 0, 0, 0]], veiled: [[70, 1, 1, 0]]}) // prettier-ignore
+                dan.tell({room: "people", place, in: [], out: [5]})
+                const gone = [!!presence.at(5), !!presence.at(6)]
+                dan.joined()
+                gone.push(!!presence.at(6), presence.marks.length)
+                return {...seen, why, work, gone}
+            })
+        },
+        then({late, word, lost, missed, why, work, gone}) {
+            // each time what holds here, what the server has, and what it is asked: a choice, or "?" for the one it has
+            assert.deepEqual(late, ["none//all,none", "none/all/?,?", "none/none/", []])
+            assert.deepEqual(word, ["none/none/", [], "none/none/", "all/all/", ["join three/street 1"]])
+            assert.deepEqual(lost, ["lost", "none/all/", ["leave"], "none/all/none", "none/none/", [], "lost", "none/none/"])
+            assert.deepEqual(missed, [["join three/street 2"], ["leave"], "none/none/"])
+            assert.deepEqual(why, [
+                ["Nobody sees you here, so you see nobody.", false],
+                ["Your chat status is invisible, so nobody sees you and you see nobody.", true]
+            ])
+            assert.deepEqual(work, [
+                [["leave"], "Nobody sees you here, so you see nobody.", ["join 30,30"]],
+                [["at 30,30"], "Nobody else is here now.", []]
+            ])
+            assert.deepEqual(gone, [false, true, false, 0])
         }
     }
 )
