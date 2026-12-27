@@ -3,7 +3,8 @@
 // hand, from the repository's root:
 //   target/debug/moqui test-client mr-three --acceptance --serve --spec TownPictures --out target/town-pictures
 // --param views=gate,square takes some of them, --param size=375x812 another size, --param light=dark one light, --param level=low
-// another level, --param all=true the page over the town too, --param paths=full the paths of the business (procurement,improvement for two).
+// another level, --param all=true the page over the town too, --param paths=full the paths of the business (procurement,improvement for two),
+// --param gray=true all of it without color: what then looks alike differs by color alone, and needs a shape, a line or a lightness of its own.
 // The pictures in plan/ are three of these by day, as JPEG (sips -s format jpeg -s formatOptions 80 <png> --out <jpg>), and are taken again
 // when the town has changed, each with an --out of its own, as the first two are both saved as town-gate-day.png:
 //   millrace-arrival.jpg        --param light=day --param views=gate --param size=1600x900
@@ -47,7 +48,7 @@ feature("the town is drawn from each place, by day and in the evening, within th
         page.evaluate(level => moqui.three.village.setLevel(level), params.level || "high")
         page.waitFor(() => moqui.three.village.isFull && moqui.three.village.paths.length)
         page.evaluate(
-            ({all, paths}) => {
+            ({all, gray, paths}) => {
                 const {village} = moqui.three
                 village.setStill(true)
                 // kept from an earlier run or not, these are on and no other
@@ -55,6 +56,7 @@ feature("the town is drawn from each place, by day and in the evening, within th
                 paths.forEach(id => village.togglePath(id))
                 const style = document.createElement("style")
                 if (!all) style.textContent = "body > :not(.m-three-canvas) {visibility: hidden !important}"
+                if (gray) style.textContent += "html {filter: grayscale(1)}"
                 document.head.append(style)
                 window.standAt = async ([at, distance, degrees], dark) => {
                     const {walker, world} = village,
@@ -68,7 +70,7 @@ feature("the town is drawn from each place, by day and in the evening, within th
                     return {calls, triangles}
                 }
             },
-            {all: !!params.all, paths: (params.paths || "").split(",").filter(Boolean)}
+            {all: !!params.all, gray: !!params.gray, paths: (params.paths || "").split(",").filter(Boolean)}
         )
         const costs = {}
         for (const light of lights)

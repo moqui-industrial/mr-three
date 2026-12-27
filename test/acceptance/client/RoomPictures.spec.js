@@ -6,7 +6,7 @@
 // level of detail, --param state=failed
 // every reading in one state, --param aisles=30 so many aisles on the rack table, --param from=receiving a near view of a station, --param yaw=90 another side, --param closed=back a room as
 // someone has it for whom that zone is closed, --param without=settings with a station they have no part in, --param moment=0.8 the room so many
-// seconds into the small comedy it plays.
+// seconds into the small comedy it plays, --param gray=true all of it without color: states that then look alike differ by color alone.
 spec({server: false, timeout: 180})
 const AT = "/files/component/mr-three/screen/threestatic/",
     LAYOUTS = "/files/component/mr-three/mod/millrace/world/"
@@ -72,7 +72,7 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
         page.allowProblems(/GPU stall|GL Driver/)
         page.setContent(
             `<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "${AT}"}}</script></head>` +
-                `<body style="margin: 0; overflow: hidden"><style>.m-three-canvas {position: fixed; inset: 0; width: 100vw; height: 100vh}</style></body></html>` // prettier-ignore
+                `<body style="margin: 0; overflow: hidden"><style>.m-three-canvas {position: fixed; inset: 0; width: 100vw; height: 100vh}${params.gray ? " html {filter: grayscale(1)}" : ""}</style></body></html>` // prettier-ignore
         )
         page.evaluate(
             async ({at, layouts, level, cutter}) => {

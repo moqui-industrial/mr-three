@@ -1,0 +1,129 @@
+// Pictures of the pages of the village and of the viewers in the business screens they are on: what they are judged by when their colors,
+// their texts or their layout change. It checks only that each is there; whether it looks right is for whoever opens them. By hand,
+// from the repository's root:
+//   target/debug/moqui test-client mr-three --acceptance --serve --spec PagePictures --out target/page-pictures
+// --param pages=map,racks takes some of them, --param size=375x812 another size, --param light=dark the dark theme, --param gray=true all of it
+// without color: what then looks alike differs by color alone, and needs a shape, a line or a lightness of its own.
+spec({timeout: 180})
+const [width, height] = (params.size || "1280x900").split("x").map(Number),
+    light = params.light || "day",
+    // everything in the town is open to the first; to the second only Warehouse is, and what is everybody's
+    MANAGER = "john.doe",
+    WORKER = "warehouse.admin",
+    WORKER_ID = "BOSS_WH_ADMIN"
+
+const press = (page, name) => page.getByRole("button", {name, exact: true}).click(),
+    /** Turns the paths of the business on, and no other than these. */
+    walk = (page, ...paths) => page.evaluate(paths => moqui.webrootVue.setPreference("THREE_PATHS", paths), paths.join()),
+    /** The first viewer of the page with its picture drawn, at the top of what is seen. */
+    view = page => {
+        page.waitFor(() => !!document.querySelector(".m-three-view-controls, .m-three-view canvas") && !document.querySelector(".m-three-view-wait")) // prettier-ignore
+        page.evaluate(() => document.querySelector(".m-three-view").scrollIntoView({block: "start"}))
+        return rest(page)
+    },
+    rest = page => page.evaluate(() => new Promise(done => setTimeout(done, 900)))
+
+/** Each page: its address, whose it is, when it stands, and what is done on it for each picture more, [[name, what]]. */
+const PAGES = {
+    map: {
+        path: "village/Map",
+        before: page => walk(page, "procurement", "improvement", "distribution", "full"),
+        ready: page => page.waitFor(() => document.querySelector(".m-town-names.is-placed") && document.querySelector(".m-town-basket")), // prettier-ignore
+        more: [["paths", page => page.locator("button.m-town-tool").click()]]
+    },
+    "map-shut": {
+        path: "village/Map",
+        user: WORKER,
+        ready: page => page.waitFor(() => document.querySelector(".m-town-names.is-placed") && document.querySelector(".m-town-basket")) // prettier-ignore
+    },
+    town: {
+        path: "village/Town",
+        before: page => walk(page, "procurement", "improvement", "distribution", "full"),
+        ready: page => {
+            page.waitFor(() => !!moqui.three?.village?.isFull && !!document.querySelector(".m-three-name[data-form=full]"))
+            page.evaluate(() => moqui.three.village.setStill(true))
+            rest(page)
+        }
+    },
+    "town-shut": {
+        path: "village/Town",
+        user: WORKER,
+        ready: page => {
+            page.waitFor(() => !!moqui.three?.village?.isFull && !!document.querySelector(".m-three-name[data-form=full]"))
+            page.evaluate(() => moqui.three.village.setStill(true))
+            rest(page)
+        }
+    },
+    directory: {path: "village/Directory", whole: true},
+    "directory-shut": {path: "village/Directory", user: WORKER, whole: true},
+    barn: {path: "village/Room?house=barn", whole: true},
+    counting: {path: "village/Room?house=counting", whole: true},
+    proofyard: {path: "village/Room?house=proofyard", whole: true},
+    settings: {path: "village/Settings", whole: true},
+    samples: {path: "village/Viewers", ready: view, whole: true},
+    boxes: {path: "Warehouse/Locations/BoxTypes", user: WORKER, ready: view},
+    racks: {
+        path: "Warehouse/Locations/FacilityDetail/Locations?facilityId=ZIRET_WH",
+        user: WORKER,
+        ready: view,
+        more: [
+            ["holds", page => press(page, "Holds")],
+            ["work", page => press(page, "Open work")],
+            ["work-3d", page => (press(page, "3D"), view(page))],
+            ["holds-3d", page => (press(page, "Holds"), view(page))],
+            ["stock-3d", page => (press(page, "Stock"), view(page))],
+            ["stock-again", page => press(page, "2D")]
+        ]
+    },
+    packing: {
+        path: "Warehouse/Shipping/Pack?shipmentId=BOSS_WH_SHIP_BOXES",
+        user: WORKER,
+        ready: view,
+        more: [
+            ["start", page => (press(page, "Start"), view(page))],
+            ["third", page => (press(page, "Next"), press(page, "Next"), view(page))]
+        ]
+    },
+    product: {path: "Products/Products/Product360/Dimensions?productId=ZIZI_MC03", ready: view},
+    "product-sides": {path: "Products/Products/Product360/Dimensions?productId=BOSS_PRD_OWN"}
+}
+const names = (params.pages || Object.keys(PAGES).join()).split(",")
+
+feature("the page #name stands", {
+    where: names.map(name => ({name})),
+    when({name}) {
+        const {path, user = MANAGER, before, ready, more = [], whole} = PAGES[name],
+            page = browser.newPage({user, viewport: {width, height}, timeout: 60}),
+            shot = more => {
+                rest(page)
+                page.screenshot([name, more, light].filter(Boolean).join("-"), {fullPage: !!whole})
+            }
+        page.allowProblems(/userPhoto\?userId=|GPU stall|GL Driver/)
+        if (user === WORKER) letIn()
+        page.goto("/qapps/village/Settings")
+        page.evaluate(dark => moqui.webrootVue.setPreference("QUASAR_DARK", dark), String(light === "dark"))
+        if (before) before(page)
+        const {status} = page.goto("/qapps/" + path)
+        if (params.gray) page.addStyle({content: "html {filter: grayscale(1)}"})
+        if (ready) ready(page)
+        shot()
+        for (const [what, act] of more) {
+            act(page)
+            shot(what)
+        }
+        return {status, dark: page.evaluate(() => document.body.classList.contains("body--dark"))}
+    },
+    then({status, dark}) {
+        status == 200
+        dark == (light === "dark")
+    }
+})
+
+/** The worker may enter the village, given by the administrator as in TownWalks; the same again changes nothing. */
+function letIn() {
+    const admin = session({user: MANAGER})
+    admin.get("/apps/system/dashboard", {follow: true})
+    admin.post("/apps/system/Security/UserAccount/UserAccountDetail/createUserGroupMember", {
+        form: {userGroupId: "THREE_WORLD_USERS", userId: WORKER_ID, fromDate: "2025-01-01 00:00:00"}
+    })
+}

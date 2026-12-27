@@ -97,8 +97,10 @@ node --test runtime/components/addon/mr-three/build/kits/kits.test.mjs   # what 
 The acceptance specs run when asked, one at a time with `./moq accept mr-three --spec <name>`: `BoxTypeViewer`,
 `WarehouseRacks`, `PackingPlan`, `ProductSizeViewer`, `VillageVisit`, `TownWalks` and `RoomWalks` are walks in the browser, `SlingWalk`
 waits about two minutes to see a receipt that is entered and received in Warehouse in the sling of the barn,
-`BasketLists` and `RoomLists` compare what each house and each station of a room says with the page it opens, and `TownPictures`
-and `RoomPictures` take pictures of the town and of the rooms, by day and in the evening, to look at after a change to how they are drawn.
+`BasketLists` and `RoomLists` compare what each house and each station of a room says with the page it opens, and `TownPictures`,
+`RoomPictures` and `PagePictures` take pictures of the town, of the rooms, and of the village's pages and the viewers, by day and in the
+dark theme, to look at after a change to how they are drawn. With `--param gray=true` each takes them without color, where what differs by
+color alone looks alike.
 `RoomPictures` needs no server: `target/debug/moqui test-client mr-three --acceptance --offline --spec RoomPictures`.
 
 The last command above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in

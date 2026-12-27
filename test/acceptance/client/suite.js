@@ -4,6 +4,7 @@ suite(
     [
         "BoxTypeViewer",
         "PackingPlan",
+        "PagePictures",
         "ProductSizeViewer",
         "RoomPictures",
         "RoomWalks",
