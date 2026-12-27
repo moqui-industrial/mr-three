@@ -147,6 +147,22 @@ function giveRetailWork(partyId) {
 }
 
 ;({
-    ...{FACILITY, LISTS, call, inside, overdueAtHome, readBaskets, parcelsOf, count, store, accountOf, notify, write, party, join},
+    ...{
+        FACILITY,
+        LISTS,
+        call,
+        inside,
+        overdueAtHome,
+        readBaskets,
+        parcelsOf,
+        rowsOf,
+        count,
+        store,
+        accountOf,
+        notify,
+        write,
+        party,
+        join
+    },
     giveRetailWork
 })

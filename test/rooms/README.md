@@ -13,6 +13,8 @@ here and changes no spec. Its value is one object; all but `readers`, `whole` an
 | `shown` | For a figure with its page beside it (`open`): what that page shows of it, as text, from the reading |
 | `cards` | For a figure that its page counts otherwise: the page with a card that says the same, `path`, its `title`, and `says`, the figure from the reading |
 | `byRows` | The lists that have no paging in the terminal: their rows are counted |
+| `lists` | For a page that is no list in the terminal, and that a parcel at the door opens as well: the parcel's key in `test/BasketsLib.js`, whose service gives the rows |
+| `without` | By user, the readings that say why they have no number for them, as of one who has no voicemail box |
 | `empty` | The readings that nothing in the demo data gives a value, with why in a comment |
 | `whole` | Who has all of the app's sections. The forms for something new that the shell offers them are each at a station |
 | `samples` | For the pictures: a reading of each key as a day's work has it |

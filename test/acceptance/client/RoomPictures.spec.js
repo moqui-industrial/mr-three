@@ -163,8 +163,11 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                                 (await roomPicture({room: room.readRoom(layout), view: {}}, roles, dark)).svg
                             )
                         }
-                    for (const svg of sheet.children) svg.style = "width: 23vw; height: 30vh"
-                    document.querySelectorAll(".plans").forEach(old => old.remove())
+                    // as large as all of them have room for
+                    const across = Math.ceil(Math.sqrt(sheet.children.length)),
+                        down = Math.ceil(sheet.children.length / across)
+                    for (const svg of sheet.children)
+                        svg.style = `width: calc((100vw - 16px) / ${across} - 16px); height: calc((100vh - 16px) / ${down} - 16px)`
                     sheet.className = "plans"
                     document.body.append(sheet)
                     return {cost: {}, faults: [], looks: ["plans"]}
@@ -241,6 +244,8 @@ feature("the rooms are drawn whole, by day and in the evening, within the calls 
                         {state: params.state || "ok", ...reading, ...(params.state === "zero" ? {value: 0, late: 0} : {})}
                     ])
                 )
+                // the plans lie over the engine's view
+                page.evaluate(() => document.querySelector(".plans")?.remove())
                 answers[`${name} ${light}`] =
                     name === "plans"
                         ? page.evaluate(what => plans(what), {dark})

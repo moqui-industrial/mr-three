@@ -4,7 +4,7 @@
 // holds the whole of its app for who has it all. What is known of each room is in test/rooms/. The rules of a reading are
 // RoomSources.spec's, and those of a room Rooms.spec's.
 // Run: ./moq accept mr-three --spec RoomLists
-const {call, inside, store, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
+const {call, inside, store, join, rowsOf: rowsOfList} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const VILLAGE = "component://mr-three/screen/village.xml"
 const TOWN = ec.resource.script("component://mr-three/script/Town.js"),
     ROOMS = TOWN.layout()
@@ -79,7 +79,7 @@ spec({
 })
 
 /** What the readings of a room say against their pages: which of them had something to compare, and what does not agree. */
-function compared({house, readers, parts = {}, shown = {}, cards = {}, byRows}) {
+function compared({house, readers, parts = {}, shown = {}, cards = {}, byRows, lists = {}, without = {}}) {
     const seen = {},
         wrong = [],
         bayOf = key => Object.keys(parts).find(part => parts[part].includes(key))
@@ -106,8 +106,10 @@ function compared({house, readers, parts = {}, shown = {}, cards = {}, byRows}) 
                 check("card's page", "/apps/" + path, card?.url.split("?")[0])
                 check("page has rows", true, rowsOf(reading, byRows) > 0)
             }
-            if (open) continue
-            check("rows", value, rowsOf(reading, byRows))
+            // one that has nothing to count for says why
+            check("without", (without[username] || []).includes(key), value == null)
+            if (open || value == null) continue
+            check("rows", value, lists[key] ? rowsOfList({...reading, key: lists[key]}) : rowsOf(reading, byRows))
             if (late != null && rows.length) check("late", late, rowsOf(Array.from(rows).find(row => row.path === path), byRows)) // prettier-ignore
         }
     }
@@ -127,7 +129,7 @@ feature("each reading of a room is what the page it opens shows", {
             // none is left out, each list had a row to count, and each reading has its words
             const keys = Object.keys(sources.kinds(app)).sort()
             assert.deepEqual(Object.keys(seen).sort(), keys)
-            assert.deepEqual(Object.keys(seen).filter(key => !seen[key]), empty) // prettier-ignore
+            assert.deepEqual([app, Object.keys(seen).filter(key => !seen[key])], [app, empty]) // prettier-ignore
             assert.deepEqual(room.worded(app).sort(), keys)
         }
     }
