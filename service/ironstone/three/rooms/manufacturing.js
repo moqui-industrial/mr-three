@@ -138,7 +138,7 @@ const sources = {
     },
     "manufacturing.room.hours": {
         screen: "Manufacturing/Planning/Capacity",
-        ...inPlant([{key: "utilization", kind: "level", unit: "share", open: "Open Capacity", find: share("utilization")}])
+        ...inPlant([{key: "utilization", kind: "level", unit: "share", open: "Open Capacity", find: utilization}])
     },
     "manufacturing.room.machines": {
         screen: "Manufacturing/Reports/OperationPerformanceReport",
