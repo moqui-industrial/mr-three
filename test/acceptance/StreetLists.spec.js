@@ -1,6 +1,6 @@
 // Every number that stands in the street (StreetSources.js) against the page it opens, as that page is sent to the person: the load of each
 // handcart and those of it that are late, the lists of the job board with their slips, the checks of the beacon and the month of the
-// hourglass. The rules of the street are Street.spec's.
+// hourglass; the pages that the guided walks have to try; and what is done on the pages of text. The rules of the street are Street.spec's.
 // Run: ./moq accept mr-three --spec StreetLists
 const {FACILITY, call, inside, store, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const VILLAGE = "component://mr-three/screen/village.xml",
@@ -14,6 +14,9 @@ const PEOPLE = {
     "customerservice.agent": [],
     "purchasing.buyer": []
 }
+
+/** Whose timer is started and taken back. */
+const WORKER = "joe.developer"
 
 /** The page as the person is sent it for the terminal. */
 function pageOf({path, parameters}) {
@@ -49,7 +52,7 @@ spec({
     setupSpec() {
         login("john.doe")
         ec.artifactExecution.disableAuthz()
-        join(PEOPLE)
+        join({...PEOPLE, [WORKER]: []})
         // of the approved bills none is overdue as delivered
         ec.entity
             .find("mantle.account.invoice.Invoice")
@@ -124,5 +127,47 @@ feature("each number in the street is the rows of the list that it opens", {
         )
         assert.equal(Object.keys(seen).length, 12)
         assert.deepEqual(lates, ["billsApproved", "invoicesUnpaid", "picklistsOpen", "receiptsDue"])
+    }
+})
+
+feature("every page that a guided walk has to try is in the menus of who may open all of it, or the walk would leave it out", {
+    when() {
+        login("john.doe")
+        const {written} = ec.resource.script("component://mr-three/script/Walks.js"),
+            {walks} = screenTest("apps/village").renderMode("tui").render("Town/walks", {}, null).jsonObject
+        const lost = written().flatMap(({id, stops}, at) =>
+            stops.filter((stop, index) => !!stop.try !== !!walks[at].stops[index].try).map(stop => `${id}: ${stop.try.screen}`)
+        )
+        return {lost, count: walks.length}
+    },
+    then({lost, count}) {
+        assert.ok(count > 4)
+        assert.deepEqual(lost, [])
+    }
+})
+
+feature("on the pages of text what is done at a station is told with its Undo, and the station offers what comes next", {
+    when() {
+        login(WORKER)
+        const page = (path, parameters = {}, method = null) =>
+            screenTest("apps/village").renderMode("html").render(path, parameters, method).output
+        const texts = ["Start the timer", "Stop the timer", "Undo"],
+            seen = path => {
+                const html = page(...path)
+                return texts.filter(text => html.includes(text))
+            },
+            ROOM = ["Room", {house: "proofyard"}]
+        const [offer] = Array.from(
+            screenTest("apps/village").renderMode("tui").render("Town/state", {house: "proofyard"}, null).jsonObject.acts
+        )
+        page("Room/act", {act: offer.act, house: "proofyard", parameters: JSON.stringify(offer.parameters)}, "post")
+        const done = [seen(ROOM), seen(["Directory", {}])]
+        page("Room/undoAct", {house: "proofyard"}, "post")
+        return {act: offer.act, done, back: seen(ROOM)}
+    },
+    then({act, done, back}) {
+        act == "projects.act.startTimer"
+        assert.deepEqual(done, [["Stop the timer", "Undo"], ["Undo"]])
+        assert.deepEqual(back, ["Start the timer"])
     }
 })

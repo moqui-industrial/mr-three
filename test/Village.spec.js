@@ -380,7 +380,7 @@ feature("the directory lists the houses with what waits, and finds them by eithe
 feature("in the terminal each line of what waits is a link or a text of the cell itself, all that it draws of one", {
     when() {
         const picker = membership(STAFF_ID, "BOSS_WAREHOUSE_PICK"),
-            {jsonObject} = as(STAFF, () => ask("Directory"))
+            {jsonObject} = as(STAFF, () => ask("Directory", {townWalk: "distribution"}))
         picker.delete()
         const {rows} = jsonObject.c.find(({id}) => id === "TownHouses"),
             [barn] = rows.map(({cells}) => cells).filter(([number]) => number === "12"),
@@ -411,6 +411,17 @@ feature("in the terminal each line of what waits is a link or a text of the cell
         said.includes("Full walk: Procurement, Improvement, Distribution, one after the other.")
         // where the town's own link to them leads (Town.qvue, stopsHref)
         said.includes('"TownPathsTitle"')
+        // their own day above it, where they work with the way to choose, and a walk that is read here with the stops that are not theirs
+        for (const text of [
+            "Your day",
+            "All your organizations (2)",
+            "No facility is chosen",
+            "/apps/Warehouse/Home",
+            "Guided walks",
+            "Tell customers what is new",
+            "/apps/Warehouse/Picking/Picklists"
+        ])
+            assert.ok(said.includes(text), text)
     }
 })
 

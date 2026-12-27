@@ -29,13 +29,15 @@ const written = () =>
         .map(file => JSON.parse(file.getText()))
         .sort((a, b) => a.sequence - b.sequence)
 
-/** A page as the menus of the apps have it for the person, {title, path, parameters}, or null where it is not among them. */
-function pageOf(sri, {screen, parameters}) {
+/** A page as the menus of the apps have it for the person, {title, path, parameters}, or null where it is not among them. `menus` keeps each
+ *  menu that was asked for, as the walks go through the same apps. */
+function pageOf(sri, menus, {screen, parameters}) {
     const [app, ...names] = screen.split("/")
     let path = app,
         title = null
     for (const name of names) {
-        const item = Array.from(sri.getMenuItems("/apps/" + path) || []).find(each => String(each.name) === name)
+        if (!menus.has(path)) menus.set(path, Array.from(sri.getMenuItems("/apps/" + path) || []))
+        const item = menus.get(path).find(each => String(each.name) === name)
         if (!item || item.disabled || item.hasRequiredParameters) return null
         path += "/" + name
         title = doors.titleOf(item)
@@ -47,6 +49,7 @@ function pageOf(sri, {screen, parameters}) {
  *  place of the stop in the plan of its path. */
 function view(sri) {
     const {houses, layout} = town.view(sri),
+        menus = new Map(),
         houseOf = id => houses.find(house => house.id === id)
     const stopOf = (stop, index, path) => {
         const {at, station, title, say} = stop,
@@ -63,7 +66,7 @@ function view(sri) {
             room: house?.room || null,
             station: station || null,
             say: L(say) || planned?.what || "",
-            try: isOpen && stop.try ? pageOf(sri, stop.try) : null
+            try: isOpen && stop.try ? pageOf(sri, menus, stop.try) : null
         }
     }
     return written().map(({id, title, about, path, stops}) => {

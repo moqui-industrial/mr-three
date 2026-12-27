@@ -345,7 +345,7 @@ A walk is a file of `mod/millrace/walks/`, and needs no code. The format is at t
 - `path` in a walk makes it go along a path of the business: it has the stops of that path in their order, and takes the sentences from there.
 - `try` is a page in the menus of its app. Who has not that page is not offered it.
 
-`Rooms` checks each file (`checkWalk`), and `Hud` that every page to try is there. The sentences are translated as every text of the plan is.
+`Rooms` checks each file (`checkWalk`), `RoomLayouts` that every page to try is there, and the acceptance spec `StreetLists` that it is in the menus. The sentences are translated as every text of the plan is.
 
 ### A room behind a door
 
