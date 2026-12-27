@@ -51,7 +51,8 @@ function answers() {
         .concat(
             ask("Settings/saveNames", {townNames: "app"}, "post"),
             ask("Settings/saveTown", {townHud: "off"}, "post"),
-            ask("Settings/saveStart", {startHere: "Y"}, "post")
+            ask("Settings/saveStart", {startHere: "Y"}, "post"),
+            ask("act", {act: "none", house: "mending"}, "post")
         )
     const refused = all.filter(({errorMessages}) => /is not authorized for/.test(errorMessages.join()))
     return {refused: refused.length, others: all.length - refused.length}
@@ -66,11 +67,11 @@ function served() {
     const artifacts = ec.artifactExecution
     artifacts.push(VILLAGE, "AT_XML_SCREEN", "AUTHZA_VIEW", true)
     try {
-        return ["get#Readings", "get#Baskets", "get#SpaceState"].map(name => {
+        return ["get#Readings", "get#Baskets", "get#SpaceState", "do#Act"].map(name => {
             ec.service
                 .sync()
                 .name("ironstone.three.SpaceServices." + name)
-                .parameters({room: "counting"})
+                .parameters({room: "counting", act: "none", house: "mending"})
                 .call()
             const said = ec.message.getErrorsString()
             ec.message.clearErrors()
@@ -124,7 +125,7 @@ feature("a user without the grant finds no village: no tile, no script and no an
         page.includes("/threestatic/js/three-view.js")
         page.includes('"world":false')
         !page.includes("three-boot.js")
-        assert.deepEqual(answers, {refused: 14, others: 0})
+        assert.deepEqual(answers, {refused: 15, others: 0})
     }
 })
 
@@ -152,10 +153,10 @@ feature("staff with the grant enter; someone from outside or of no organization 
     then({staff, external, marked, alone, unmarked}) {
         assert.deepEqual(staff, {menu: true, town: true})
         const no = "You may not enter the village"
-        assert.deepEqual(external, {menu: false, answers: {refused: 14, others: 0}, served: [no, no, no]})
+        assert.deepEqual(external, {menu: false, answers: {refused: 15, others: 0}, served: [no, no, no, no]})
         assert.deepEqual(marked, [false, false])
         unmarked == true
-        assert.deepEqual(alone, {menu: false, answers: {refused: 14, others: 0}})
+        assert.deepEqual(alone, {menu: false, answers: {refused: 15, others: 0}})
     }
 })
 
@@ -443,8 +444,13 @@ feature("the palette finds each app of BOSS by the name of its house, as the lay
 
 feature("v5.0.0-3.5.3 and v5.0.0-4.1.4: each transition declares its method and a GET writes nothing", {
     when() {
-        // the user's organizations, put in the request's user context
-        return review(["mr-three/screen", "mr-three/screen-extend", "mr-three/template"], {}, ["setup#UserOrganizationInfo"])
+        // the user's organizations, put in the request's user context; and the acts an app declares, which no transition of its own
+        // calls: world-act runs one only as a change (Acts.spec), and the village's own transition for them is a POST
+        const acts = ["take#Case", "giveBack#Case", "take#WorkOrder", "record#Punch", "start#Timer", "stop#Timer"]
+        return review(["mr-three/screen", "mr-three/screen-extend", "mr-three/template"], {}, [
+            "setup#UserOrganizationInfo",
+            ...acts
+        ])
     },
     then({count, undeclared, unreviewed}) {
         count > 5

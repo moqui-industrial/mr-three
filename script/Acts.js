@@ -1,0 +1,48 @@
+/*
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+*/
+// What can be done from the village: each act's app, what its button says and what it takes. What it does is its app's (world-act:
+// service/ironstone/three/ActServices.xml), and who may do it the app says as it is done.
+const L = text => ec.l10n.localize(text)
+
+/** By name, `app.act.what`: `app`, whose house it is done in; `title`, what its button says, none for one that only takes another
+ *  back; and `takes`, the names of its parameters, of which nothing else reaches the app. */
+const acts = {
+    "customerservice.act.takeCase": {app: "CustomerService", title: () => L("Take this case"), takes: ["requestId"]},
+    "customerservice.act.giveBackCase": {app: "CustomerService", takes: ["requestId", "caseRevision"]},
+    "maintenance.act.takeOrder": {
+        app: "Maintenance",
+        title: () => L("Take this work order"),
+        takes: ["workEffortId", "expectedRevision"]
+    },
+    "people.act.punch": {
+        app: "People",
+        title: ({directionEnumId} = {}) => (directionEnumId === "AtdOut" ? L("Clock out") : L("Clock in")),
+        takes: ["directionEnumId", "partyRelationshipId", "operationKey"]
+    },
+    "projects.act.startTimer": {app: "Projects", title: () => L("Start the timer"), takes: ["workEffortId"]},
+    "projects.act.stopTimer": {app: "Projects", title: () => L("Stop the timer"), takes: ["timeEntryId"]}
+}
+
+/** The act of that name in the house of its app, or null. */
+const find = (name, app) => (Object.hasOwn(acts, name) && app && acts[name].app === app ? acts[name] : null)
+
+/** The parameters of an act as text, those it takes and no other. */
+const given = ({takes}, parameters) =>
+    Object.fromEntries(
+        takes
+            .filter(name => ["string", "number"].includes(typeof parameters?.[name]) && String(parameters[name]) !== "")
+            .map(name => [name, String(parameters[name])])
+    )
+
+;({acts, find, given})

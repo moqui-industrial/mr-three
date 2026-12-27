@@ -13,7 +13,7 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- What the village asks for the person in it. These services are the world grant's own (THREE_WORLD) and read no app's data
-    themselves: each source runs as the app that declares it (the world-source hook, plan/impl-initial.md §5.3), so its rows are
+    themselves: each source and each act runs as the app that declares it (the hooks world-source and world-act, plan/impl-initial.md §5.3), so its rows are
     what that app shows the same user, and a source of an app the user may not open is not there at all. -->
 <services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
     <service verb="get" noun="Readings" authz-action="view" transaction="ignore">
@@ -82,6 +82,29 @@ along with this software (see the LICENSE.md file). If not, see
                 ec.message.addError(ec.l10n.localize('You may not enter the village')); return }
             ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Space.js')
                 .state({room, part, facilityId, organizationPartyId, anew}))
+        ]]></script></actions>
+    </service>
+    <service verb="do" noun="Act" transaction="ignore">
+        <description>One thing done from the village, in the house of its app: the only way it changes anything of an app. It runs as
+            the button of the app's own page would (the hook world-act), in a transaction of its own, and is refused there to who may
+            not press that button. What was kept of the house's readings for the user is not given again.</description>
+        <in-parameters>
+            <parameter name="act" required="true"><description>Its name, app.act.what (script/Acts.js).</description></parameter>
+            <parameter name="house" required="true"><description>The house's id in the layout.</description></parameter>
+            <parameter name="parameters" type="Map"><description>Those the act takes; any other is left out.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="done" type="Boolean"/>
+            <parameter name="text"><description>What was done, in the user's language.</description></parameter>
+            <parameter name="undo" type="Map"><description>The act that takes it back and its parameters, while nothing else has changed;
+                none where it cannot be.</description></parameter>
+            <parameter name="stale" type="List"><description>The houses whose baskets and readings are to be asked for
+                again.</description></parameter>
+        </out-parameters>
+        <actions><script><![CDATA[
+            if (!ec.resource.script('component://mr-three/script/Entry.js').mayEnter()) {
+                ec.message.addError(ec.l10n.localize('You may not enter the village')); return }
+            ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Acts.js').run({act, house, parameters}))
         ]]></script></actions>
     </service>
 </services>

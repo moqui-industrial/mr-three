@@ -24,6 +24,13 @@ along with this software (see the LICENSE.md file). If not, see
         <!-- the organizations the grant's filters go by; its own right, since the village hands none on -->
         <service-call name="mantle.party.PartyServices.setup#UserOrganizationInfo" disable-authz="true"/>
     </always-actions>
+    <!-- what is done from any page of the village (SpaceServices do#Act), in a transaction of its own that ends before the answer -->
+    <transition name="act" method="post" begin-transaction="false">
+        <parameter name="act"/><parameter name="house"/><parameter name="parameters"/>
+        <service-call name="ironstone.three.SpaceServices.do#Act" in-map="{act:act, house:house, parameters:parameters}"
+                web-send-json-response="true"/>
+        <default-response type="none"/>
+    </transition>
     <!-- the map, or the town in 3D for who was there last (THREE_VIEW, script/Town.js) -->
     <subscreens default-item="Map">
         <conditional-default condition="ec.user.getPreference('THREE_VIEW') === 'town'" item="Town"/>

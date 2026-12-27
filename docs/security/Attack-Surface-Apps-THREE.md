@@ -43,8 +43,8 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 | `/apps/village/Room` | The two above as text; the parameters `house` and `houseBay` choose the room and the bay | The same |
 | `screen-extend/mr-boss/screen/<App>.xml`, the sources of an app | `ironstone.three.DoorSources`, `RoomSources` and `WarehouseSources` (`allow-remote="false"`): counts and sums made by the services of the app's own pages, and in the proof yard the names of the user's first five work items and of what their running timer is on | Each runs as its app, in the frame of a screen of the app, with that app's grant and entity filters. A user who may not view that screen does not get the source at all |
 
-- The grant hands nothing on: the village's screens and transitions are granted by name with `inheritAuthz` N, so an app's service called from one is refused by the framework (`test/WorldSources.spec.js`). The village's own services have it Y: `get#Readings`, `get#Baskets` and `get#SpaceState`, which read nothing but the sources, and the views of the sample viewers ([below](#what-the-viewers-show)).
-- A service that reads an app's data is never a member of `THREE_WORLD`. A grant of its own would stand in for the app's and drop the app's filters.
+- The grant hands nothing on: the village's screens and transitions are granted by name with `inheritAuthz` N, so an app's service called from one is refused by the framework (`test/WorldSources.spec.js`). The village's own services have it Y: `get#Readings`, `get#Baskets` and `get#SpaceState`, which read nothing but the sources, `do#Act`, which does nothing but [an act of an app](#what-can-be-done-from-the-village), and the views of the sample viewers ([below](#what-the-viewers-show)).
+- A service that reads or changes an app's data is never a member of `THREE_WORLD`. A grant of its own would stand in for the app's and drop the app's filters.
 - `facilityId` is the caller's word. Only the sources of Warehouse take it, and they look for it among the facilities Warehouse lets this user choose. One that is not theirs is answered as one that does not exist: as if no facility were chosen, without a number or a name. Without the parameter they count in the facility the user chose in Warehouse.
 - `organizationPartyId` is the same for the sources of Accounting: it is looked for among the organizations that Accounting's own context gives this user, and one that is not among them is answered as if none were chosen.
 - What the browser is sent is what the user may read: there is no "hidden" building or reading in the page. The drawing code and the art are public files.
@@ -55,6 +55,7 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 
 - The framework decides who may ask before the cache is looked at: a user who may no longer open the source's screen gets nothing that was kept.
 - An answer is kept for one user, and by what it was counted with: the user's organizations and the active one, the facility or the organization asked for or chosen, the language, the time zone, the user's groups and the permissions these have. When one of them changes, the list is counted again.
+- After [an act](#what-can-be-done-from-the-village) nothing that was kept of its app is given to that user again.
 - What it does not notice is a change of the rows, of the facilities an organization has, or of the grants and filters inside a group. The number can be as old as the time above; the list it opens is always read anew.
 - `anew=Y` asks a room's sources again for someone who comes back from a page. It changes no rule of who may ask, and what is less than ten seconds old is given as it was kept, so repeating it asks an app that often and no more. The room as text always asks so.
 - While a source of a room fails, its last answer is given, marked as the last known and with its own time, for an hour at most. It is found by the same key, so nobody gets one that was not theirs, nor one from before a right of theirs changed.
@@ -90,6 +91,26 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 - What the Period Close bay reads runs every check of the close. It is read only when it is asked for by name, `part=close`, and by who may open the section and close a period.
 - The layouts (`mod/millrace/world/<house>.json`) are not served as files.
 - Counters open pages of a public site of mr-pass: Billing and Smithy. Which site is the installation's setting, `<three pass-site="">` (`moqui_conf__three__pass_site`), empty as delivered. The address is made on the server from the site's own host and mount (`PublicApps.js`), only for a published site, and never from anything the browser sent. It opens in a tab of its own, where the site asks for its own sign-in.
+
+## What can be done from the village
+
+`/apps/village/act`, a POST with the session token, is the one way the village changes anything of an app. It takes `act`, `house` and `parameters`, and calls `ironstone.three.SpaceServices.do#Act`, which changes nothing itself: it runs one provider of the framework's hook `world-act`, named by an app in `screen-extend/mr-boss/screen/<App>.xml`. `script/Acts.js` has them all; `test/Acts.spec.js` tries each.
+
+| Act | What it calls in the app | Only |
+| --- | --- | --- |
+| `customerservice.act.takeCase` | Customer Service's check of a case that is edited, then `mantle.request.SupportCaseServices.update#Case` with the revision that was read | A case nobody has, for oneself. One that someone took meanwhile is told of and stays theirs, also for a service manager, who could move it on its page |
+| `customerservice.act.giveBackCase` | The same | A case of one's own that is still as it was when it was taken |
+| `maintenance.act.takeOrder` | `ironstone.maintenance.WorkOrderServices.take#WorkOrder` | A work order without a technician or team, for oneself |
+| `people.act.punch` | `mantle.humanres.AttendanceServices.record#Punch` | What one's own clock offers at that moment, by the server's time, in an employment of one's own |
+| `projects.act.startTimer` | `ironstone.projects.TimeServices.start#Timer` | A work item one may log time on |
+| `projects.act.stopTimer` | `mantle.work.TimesheetServices.stop#Timer` | One's own running timer. That of someone else is refused, also to who may stop it on its page |
+
+- An act runs as the app that declares it, in the frame of the screen that has its button, with that app's grant and filters. Who may not view that screen is answered as if there were no such act, and who may only view it is refused (403): the framework runs no act whose service is authorized as a view.
+- It is refused by the same checks and the same service as on the app's own page. The village's grant gives no right to it, and none of the services in `ActServices.xml` may be called from outside (`allow-remote="false"`).
+- An act is done in the house of its app and by its whole name. One that is not in `script/Acts.js` is refused before any app is asked.
+- `parameters` are cut to the names the act takes, each as text. The person is always the one who is signed in: no act takes a user or a party.
+- A refusal is the app's own sentence, which is about the record asked for and names nobody. Of a failure the page is told only that there was one, and the log has the rest.
+- What takes an act back is an act too, with every one of these rules.
 
 ## What a user sets
 

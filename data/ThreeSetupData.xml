@@ -18,7 +18,7 @@ along with this software (see the LICENSE.md file). If not, see
     is ever named in it: such a service runs as the app that owns the data (world-source, plan/impl-initial.md §5.3). The
     screens and their transitions are granted by name and hand nothing on (inheritAuthz N), so an app's service called from one is
     refused by the framework, whatever that service checks itself. So a service one of these screens calls has a row of its own
-    here: get#Readings, get#Baskets and get#SpaceState, which hand each source to its app, and the views of the example viewers, get#BoxView,
+    here: get#Readings, get#Baskets and get#SpaceState, which hand each source to its app, do#Act, which does so with an act, and the views of the example viewers, get#BoxView,
     get#ProductView, get#RackView and get#PackView, which read the units and are given all else. -->
 <entity-facade-xml type="seed">
     <moqui.security.UserGroup userGroupId="THREE_WORLD_USERS" description="Village: may enter (staff only)"/>
@@ -30,9 +30,11 @@ along with this software (see the LICENSE.md file). If not, see
         <artifacts artifactName="component://mr-three/screen/village.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="N"/>
         <artifacts artifactName="component://mr-three/screen/village/.*" artifactTypeEnumId="AT_XML_SCREEN" nameIsPattern="Y" inheritAuthz="N"/>
         <artifacts artifactName="component://mr-three/screen/village/.*" artifactTypeEnumId="AT_XML_SCREEN_TRANS" nameIsPattern="Y" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village.xml/act" artifactTypeEnumId="AT_XML_SCREEN_TRANS" inheritAuthz="N"/>
         <artifacts artifactName="ironstone.three.SpaceServices.get#Readings" artifactTypeEnumId="AT_SERVICE" inheritAuthz="Y"/>
         <artifacts artifactName="ironstone.three.SpaceServices.get#Baskets" artifactTypeEnumId="AT_SERVICE" inheritAuthz="Y"/>
         <artifacts artifactName="ironstone.three.SpaceServices.get#SpaceState" artifactTypeEnumId="AT_SERVICE" inheritAuthz="Y"/>
+        <artifacts artifactName="ironstone.three.SpaceServices.do#Act" artifactTypeEnumId="AT_SERVICE" inheritAuthz="Y"/>
         <artifacts artifactName="ironstone.three.ViewerServices.get#BoxView" artifactTypeEnumId="AT_SERVICE" inheritAuthz="Y"/>
         <artifacts artifactName="ironstone.three.ViewerServices.get#ProductView" artifactTypeEnumId="AT_SERVICE" inheritAuthz="Y"/>
         <artifacts artifactName="ironstone.three.RackServices.get#RackView" artifactTypeEnumId="AT_SERVICE" inheritAuthz="Y"/>

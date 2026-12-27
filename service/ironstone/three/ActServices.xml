@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What can be done from the village, each an act of the app that has the button for it (Acts.js). An app declares its own
+    (world-act in screen-extend/mr-boss/screen/<App>.xml) with the screen of that button, and it runs as that screen, with the app's
+    grants and filters. None is in the village's grant or may be called from outside, and none is authorized as a view, so who may
+    only view the app is refused. script/Acts.js names each and what it takes. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="define" noun="Act" type="interface">
+        <out-parameters>
+            <parameter name="text"><description>What was done, in the user's language.</description></parameter>
+            <parameter name="undo" type="Map"><description>The act that takes it back, and its parameters; none where nothing
+                does.</description></parameter>
+        </out-parameters>
+    </service>
+    <service verb="take" noun="Case" allow-remote="false">
+        <description>The user takes a case that nobody has and that Customer Service shows them, by the rules of its page: refused
+            to who may not work on cases, and told of a case that someone has taken meanwhile, which stays theirs. It is taken
+            back with giveBack#Case.</description>
+        <implements service="ironstone.three.ActServices.define#Act"/>
+        <in-parameters><parameter name="requestId"/></in-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Acts.js').takeCase(context))</script></actions>
+    </service>
+    <service verb="giveBack" noun="Case" allow-remote="false">
+        <description>Takes back take#Case: the case is nobody's again, while it is the user's and as it was when they took it
+            (caseRevision).</description>
+        <implements service="ironstone.three.ActServices.define#Act"/>
+        <in-parameters><parameter name="requestId"/><parameter name="caseRevision"/></in-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Acts.js').giveBackCase(context))</script></actions>
+    </service>
+    <service verb="take" noun="WorkOrder" allow-remote="false">
+        <description>The user takes a maintenance work order that nobody has, as the button of Maintenance's list does. Only a
+            supervisor gives one back.</description>
+        <implements service="ironstone.three.ActServices.define#Act"/>
+        <in-parameters><parameter name="workEffortId"/><parameter name="expectedRevision"/></in-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Acts.js').takeOrder(context))</script></actions>
+    </service>
+    <service verb="record" noun="Punch" allow-remote="false">
+        <description>The user clocks in or out now (directionEnumId, AtdIn or AtdOut), where their own clock offers just that: in
+            one employment, the one named or their only one with a clock. It is not taken back; a correction is asked for on
+            People's pages.</description>
+        <implements service="ironstone.three.ActServices.define#Act"/>
+        <in-parameters><parameter name="directionEnumId"/><parameter name="partyRelationshipId"/><parameter name="operationKey"/></in-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Acts.js').punch(context))</script></actions>
+    </service>
+    <service verb="start" noun="Timer" allow-remote="false">
+        <description>The user's timer runs on a work item they may log time on, as the button of the item does; one that ran on
+            another item ends first. Where none ran, it is taken back with stop#Timer.</description>
+        <implements service="ironstone.three.ActServices.define#Act"/>
+        <in-parameters><parameter name="workEffortId"/></in-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Acts.js').startTimer(context))</script></actions>
+    </service>
+    <service verb="stop" noun="Timer" allow-remote="false">
+        <description>The user's own running timer ends, and its time is recorded; one stopped within a minute leaves nothing. A
+            timeEntryId that is not of the timer now running is refused.</description>
+        <implements service="ironstone.three.ActServices.define#Act"/>
+        <in-parameters><parameter name="timeEntryId"/></in-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Acts.js').stopTimer(context))</script></actions>
+    </service>
+</services>

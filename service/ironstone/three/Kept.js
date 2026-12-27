@@ -28,7 +28,8 @@ const now = () => new Date(nowMillis()).toISOString()
 
 /** What an answer is kept by: the person, what they see (their organizations, the facility, the language, the zone a day begins in)
  *  and what they may do (their groups and the permissions these have), so an answer ends with a right it was counted by. What else
- *  changes a list, as a row of it does, shows when the answer's seconds are over. Null for an answer that is not kept: one the shell
+ *  changes a list, as a row of it does, shows when the answer's seconds are over, or at once after what the person did from here (forget).
+ *  A name begins with its app's. Null for an answer that is not kept: one the shell
  *  tells of, and any in a session that may do less than the person (an agent's, an access token's). */
 function keyOf(name, {pushed, ofFacility, ofOrganization} = {}, {facilityId, organizationPartyId} = {}) {
     const {userId, agentAtWork, loginKeyKind, locale, timeZone} = ec.user
@@ -47,12 +48,23 @@ function keyOf(name, {pushed, ofFacility, ofOrganization} = {}, {facilityId, org
             String(timeZone),
             groupIds,
             Array.from(granted.filterByDate("fromDate", "thruDate", null), row => row.userPermissionId).sort(),
-            ...(ofOrganization ? [organizationPartyId || null] : [])
+            ...(ofOrganization ? [organizationPartyId || null] : []),
+            ...(cache().get(doneBy(userId, name.split(".")[0]))?.at ?? [])
         ])
     )
 }
 
 const cache = () => ec.cache.getCache("mr-three.doors")
+
+// where it is kept that a person has done something in an app, which outlives every answer that was kept before
+const doneBy = (userId, app) => `done ${userId} ${app}`
+/** Nothing kept of an app is given to the user again: they have changed what it counts, and each of its sources is asked anew. To be
+ *  called once the change is there for others to read. */
+function forget(app) {
+    const name = doneBy(ec.user.userId, app.toLowerCase()),
+        [, times] = cache().get(name)?.at || []
+    cache().put(name, {at: [nowMillis(), (times || 0) + 1]})
+}
 
 /** How many seconds an answer is good for to someone who comes back from a page, where they may have changed what it counts. */
 const ANEW = 10
@@ -133,4 +145,4 @@ function read(name, source, p, make) {
     }
 }
 
-;({now, keyOf, keep, together, once, read})
+;({now, keyOf, forget, keep, together, once, read})

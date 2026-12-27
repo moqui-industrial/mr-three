@@ -202,6 +202,21 @@ are in `screen-extend/mr-boss/`, made by `service/ironstone/three/DoorSources.js
 [the rules](security/Attack-Surface-Apps-THREE.md#what-the-village-reads) say what one may answer. The number is then on the
 map, over the town, on the small map and in the directory. The acceptance spec `BasketLists` compares each with its list.
 
+### What can be done from here
+
+An act does what a button of an app does, without its page. It takes three things:
+
+1. a service in `service/ironstone/three/ActServices.xml` that makes the checks and calls the service of that button, and answers `text`,
+   what was done in words, and `undo` where it can be taken back. It refuses what someone else has changed meanwhile;
+2. a `world-act` in the app's file in `screen-extend/mr-boss/screen/`, named `<app>.act.<what>`, with the screen that has the button. It runs
+   as that screen, and who may only view the app is refused;
+3. an entry in `script/Acts.js`: the app, what its button says and the parameters it takes.
+
+The page sends it to `/apps/village/act` (POST) as `act`, `house` and `parameters`. The answer is `done`, `text`, `undo` and `stale`, the houses
+to ask again. What was kept of the app's counts is not given to the person again. The acts there are, and what each does no more than, are in
+[the rules](security/Attack-Surface-Apps-THREE.md#what-can-be-done-from-the-village). The spec `Acts` compares the three lists and tries each as
+someone who may only look: add a new act there.
+
 ### A room behind a door
 
 A room is `mod/millrace/world/<house>.json`, by the id of its house in the plan. Its format is at the top of
