@@ -38,7 +38,8 @@ const houseOf = path => {
 }
 const housed = one => ({...one, house: houseOf(one.path)})
 
-/** The records that were put into the satchel, as they are kept: [{entity, id}]. */
+/** The records that were put into the satchel, as they are kept: [{entity, id}], and no more than it holds. A preference is written by the shell
+ *  too, with whatever text it is sent. */
 function pins() {
     let found = []
     try {
@@ -48,6 +49,7 @@ function pins() {
     }
     return (Array.isArray(found) ? found : [])
         .filter(one => Array.isArray(one) && one.length === 2 && one.every(part => typeof part === "string" && part))
+        .slice(0, HOLDS)
         .map(([entity, id]) => ({entity, id}))
 }
 const keep = list => ec.user.setPreference(PINS, JSON.stringify(list.map(({entity, id}) => [entity, id])))

@@ -75,7 +75,11 @@ feature(
                     kept = JSON.parse(ec.user.getPreference(PINS))
                 // one of an app that is not theirs, and one that is no more, were put in when they could see them
                 keep([CASE, [WORK, "GONE"], [WORK, ITEM]])
-                return {filled, sixth, hidden, out, kept, hud: ask("Town/hud", {counts: "0.0"}).jsonObject}
+                const hud = ask("Town/hud", {counts: "0.0"}).jsonObject
+                // the shell keeps whatever it is sent under any name: no more of it is read than there can be
+                keep(Array(50).fill(ITEMS.map(id => [WORK, id])).flat()) // prettier-ignore
+                const many = ask("Town/hud", {counts: "0.0"}).jsonObject.satchel.map(({id}) => id)
+                return {filled, sixth, hidden, out, kept, hud, many}
             })
             signIn(DEVELOPER)
             const {counts} = inside("component://mr-boss/screen/Commons.xml", () =>
@@ -90,7 +94,8 @@ feature(
             ec.user.setPreference("ACTIVE_ORGANIZATION", chosen)
             return {...seen, counts, one}
         },
-        then({filled, sixth, hidden, out, kept, hud, counts, one}) {
+        then({filled, sixth, hidden, out, kept, hud, many, counts, one}) {
+            assert.deepEqual(many, ITEMS)
             assert.deepEqual(filled, ITEMS)
             sixth == "The satchel holds five records: take one out first"
             hidden == "No page of an app shows you this, so it cannot go into the satchel"

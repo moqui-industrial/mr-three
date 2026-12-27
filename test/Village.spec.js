@@ -444,7 +444,7 @@ feature(
                 // the browser may write any text here; one that is no choice is as none
                 ec.user.setPreference("THREE_VIEW", "../Admin")
                 ec.user.setPreference("THREE_TOUR", "distribution ../Admin")
-                ec.user.setPreference("THREE_PATHS", "distribution,../Admin,procurement")
+                ec.user.setPreference("THREE_PATHS", "distribution,../Admin,procurement" + ",distribution".repeat(9))
                 const chosen = [before, town.choices()]
                 // the village's own address opens the page of the two that a person was on last
                 const opens = view => {
@@ -485,7 +485,7 @@ feature(
                     sound: true,
                     // a walk and the number of a stop, and nothing else
                     tour: "",
-                    paths: ["distribution", "procurement"]
+                    paths: ["procurement", "distribution"]
                 }
             ])
             assert.deepEqual(opened, ["Map", "Town"])

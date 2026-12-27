@@ -6,6 +6,8 @@ const WORLD = "millrace"
 const LAYOUT = "component://mr-three/mod/millrace/world/exterior.json"
 const PALETTE = "component://mr-three/screen/threestatic/kits/palette.json"
 const VILLAGE = "component://mr-three/screen/village.xml"
+/** How much of a preference that is a list is read. */
+const LONG = 400
 /** The app at the map table by the gate; it has no house. */
 const MAPS = "maps"
 
@@ -52,6 +54,13 @@ function names() {
  *  shown, as their ids; `sound`, that what they do is heard; `tour`, the guided walk they are on or left, with its stop ("distribution 3"). Settings, the
  *  map and the town's own page write them. */
 function choices() {
+    const paths = Array.from(layout().paths || [], ({id}) => id),
+        // written by the shell too, with whatever text it is sent
+        chosen = new Set(
+            String(ec.user.getPreference("THREE_PATHS") || "")
+                .slice(0, LONG)
+                .split(",")
+        )
     const of = (name, all) => {
         const chosen = ec.user.getPreference("THREE_" + name)
         return all.includes(chosen) ? chosen : all[0]
@@ -65,9 +74,7 @@ function choices() {
         door: of("DOOR", ["app", "room"]),
         sound: of("SOUND", ["N", "Y"]) === "Y",
         tour: /^[\w-]{1,40} \d{1,2}$/.exec(ec.user.getPreference("THREE_TOUR") || "")?.[0] || "",
-        paths: String(ec.user.getPreference("THREE_PATHS") || "")
-            .split(",")
-            .filter(id => (layout().paths || []).some(path => path.id === id))
+        paths: paths.filter(id => chosen.has(id))
     }
 }
 

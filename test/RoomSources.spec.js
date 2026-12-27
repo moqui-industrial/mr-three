@@ -553,7 +553,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
                 published({roots: [{components: "mine"}]})
             ],
             decisions: [false, true].map(decisions),
-            starred: ['["a", "gone", "of tools"]', "no list"].map(starred),
+            starred: ['["a", "gone", "a", "of tools"]', "no list"].map(starred),
             imports: [imports([]), imports([{targetId: "a"}])],
             seen
         }

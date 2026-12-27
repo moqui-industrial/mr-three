@@ -66,12 +66,13 @@ function starred() {
     } catch (_) {
         // what is no list is none, as on the page
     }
-    const known = Array.from(
-            probe("org.moqui.report.ReportServices.list#Definitions", {definitionType: "dashboard"}).definitions || []
+    const known = new Map(
+            Array.from(probe("org.moqui.report.ReportServices.list#Definitions", {definitionType: "dashboard"}).definitions || [])
+                .filter(({component}) => component !== "tools")
+                .map(one => [one.id, one])
         ),
-        found = (Array.isArray(ids) ? ids : [])
-            .map(id => known.find(one => one.id === id && one.component !== "tools"))
-            .filter(Boolean)
+        // each once, whatever was kept
+        found = Array.from(new Set(Array.isArray(ids) ? ids : []), id => known.get(id)).filter(Boolean)
     return {
         value: found.length,
         parameters: {starredOnly: "Y"},
