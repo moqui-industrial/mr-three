@@ -96,8 +96,8 @@ along with this software (see the LICENSE.md file). If not, see
         <out-parameters>
             <parameter name="done" type="Boolean"/>
             <parameter name="text"><description>What was done, in the user's language.</description></parameter>
-            <parameter name="undo" type="Map"><description>The act that takes it back and its parameters, while nothing else has changed;
-                none where it cannot be.</description></parameter>
+            <parameter name="undo" type="Map"><description>The act that takes it back and its parameters; none where it cannot be. It is refused
+                in words once it no longer can: something else has changed, or a timer has run for a minute.</description></parameter>
             <parameter name="stale" type="List"><description>The houses whose baskets and readings are to be asked for
                 again.</description></parameter>
         </out-parameters>

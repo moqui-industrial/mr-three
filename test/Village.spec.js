@@ -446,7 +446,15 @@ feature("v5.0.0-3.5.3 and v5.0.0-4.1.4: each transition declares its method and 
     when() {
         // the user's organizations, put in the request's user context; and the acts an app declares, which no transition of its own
         // calls: world-act runs one only as a change (Acts.spec), and the village's own transition for them is a POST
-        const acts = ["take#Case", "giveBack#Case", "take#WorkOrder", "record#Punch", "start#Timer", "stop#Timer"]
+        const acts = [
+            "take#Case",
+            "giveBack#Case",
+            "take#WorkOrder",
+            "record#Punch",
+            "start#Timer",
+            "stop#Timer",
+            "discard#Timer"
+        ]
         return review(["mr-three/screen", "mr-three/screen-extend", "mr-three/template"], {}, [
             "setup#UserOrganizationInfo",
             ...acts

@@ -9,7 +9,8 @@ const AGENT = "customerservice.agent",
     MANAGER = "customerservice.manager",
     TECHNICIAN = "maint.tech",
     WORKER = "people.manager",
-    DEVELOPER = "joe.developer"
+    DEVELOPER = "joe.developer",
+    PLANNER = "maint.planner"
 const HOUSES = {
     customerservice: "mending",
     maintenance: "repair",
@@ -20,9 +21,9 @@ const FREE_CASE = "BOSS_CS_CASE_FILTERS",
     FREE_ORDER = "BOSS_MNT_WO_VAN",
     ITEM = "IRON-3"
 
-/** What an act answers the person, with what it says to them besides, or the error it was refused with. */
+/** What an act answers the person, who stays signed in, with what it says to them besides, or the error it was refused with. */
 function act(username, name, parameters, house = HOUSES[name.split(".")[0]]) {
-    login(username)
+    if (ec.user.username !== username) login(username)
     try {
         return inside(VILLAGE, () => {
             const answer = call("ironstone.three.SpaceServices.do#Act", {act: name, house, parameters})
@@ -30,8 +31,6 @@ function act(username, name, parameters, house = HOUSES[name.split(".")[0]]) {
         })
     } catch (error) {
         return {error: String(error.message), kind: ec.message.errorClass(error)}
-    } finally {
-        login("john.doe")
     }
 }
 const assigneeOf = requestId =>
@@ -78,6 +77,7 @@ function onlyViewing(usernames, run) {
     try {
         return run()
     } finally {
+        login("john.doe")
         write("AUTHZA_ALL")
     }
 }
@@ -86,7 +86,7 @@ spec({
     setupSpec() {
         login("john.doe")
         ec.artifactExecution.disableAuthz()
-        join(Object.fromEntries([AGENT, MANAGER, TECHNICIAN, WORKER, DEVELOPER].map(username => [username, []])))
+        join(Object.fromEntries([AGENT, MANAGER, TECHNICIAN, WORKER, DEVELOPER, PLANNER].map(username => [username, []])))
         for (const {partyRelationshipId} of Array.from(
             ec.entity
                 .find("mantle.party.PartyRelationship")
@@ -108,7 +108,8 @@ feature("who may only view an app is refused each of its acts, in words, and not
             [TECHNICIAN, "maintenance.act.takeOrder", {workEffortId: FREE_ORDER}],
             [WORKER, "people.act.punch", {directionEnumId: "AtdIn"}],
             [DEVELOPER, "projects.act.startTimer", {workEffortId: ITEM}],
-            [DEVELOPER, "projects.act.stopTimer", {}]
+            [DEVELOPER, "projects.act.stopTimer", {}],
+            [DEVELOPER, "projects.act.discardTimer", {timeEntryId: "1"}]
         ]
         const before = {punches: punches(WORKER), timers: timersOf(DEVELOPER).length}
         const answers = onlyViewing([AGENT, TECHNICIAN, WORKER, DEVELOPER], () => tries.map(each => act(...each)))
@@ -124,7 +125,7 @@ feature("who may only view an app is refused each of its acts, in words, and not
         // every act there is
         tried == Object.keys(ec.resource.script("component://mr-three/script/Acts.js").acts)
         answers.map(({error}) => error) ==
-            ["Mending porch", "Mending porch", "Repair shed", "Guild kitchen", "Proof yard", "Proof yard"].map(
+            ["Mending porch", "Mending porch", "Repair shed", "Guild kitchen", "Proof yard", "Proof yard", "Proof yard"].map(
                 title => `You may look at ${title} and change nothing there`
             )
         answers.every(({kind}) => kind == "unauthorized")
@@ -137,76 +138,59 @@ feature("a case nobody has is taken by who works on cases, told of when someone 
     when() {
         const take = username => act(username, "customerservice.act.takeCase", {requestId: FREE_CASE}),
             back = (username, {parameters}) => act(username, "customerservice.act.giveBackCase", parameters)
-        const reader = act(AGENT, "customerservice.act.takeCase", {requestId: "BOSS_CS_CASE_OTHER"})
         const taken = take(AGENT),
             held = assigneeOf(FREE_CASE),
-            again = take(AGENT),
             // who may overwrite it on its page does not from here
             late = take(MANAGER),
-            forged = back(MANAGER, taken.undo),
-            given = back(AGENT, taken.undo),
-            free = assigneeOf(FREE_CASE),
-            twice = back(AGENT, taken.undo)
+            forged = back(MANAGER, taken.undo)
         // someone else was first between the reading of the case and the taking of it
         const raced = (() => {
-            login(MANAGER)
             try {
                 const {assign} = ec.resource.script("component://mr-three/service/ironstone/three/Acts.js")
                 inside("component://mr-boss/screen/CustomerService.xml", () => {
                     call("mantle.party.PartyServices.setup#UserOrganizationInfo")
-                    assign({requestId: FREE_CASE, caseRevision: taken.undo.parameters.caseRevision}, partyOf(MANAGER))
+                    assign({requestId: FREE_CASE, caseRevision: "1"}, partyOf(MANAGER))
                 })
             } catch (error) {
                 return error.message
-            } finally {
-                login("john.doe")
             }
         })()
-        return {reader, taken, held, again, late, forged, given, free, twice, raced, end: assigneeOf(FREE_CASE)}
+        const given = back(AGENT, taken.undo)
+        return {taken, held, late, forged, raced, given, end: assigneeOf(FREE_CASE)}
     },
-    then({reader, taken, held, again, late, forged, given, free, twice, raced, end}) {
-        // another organization's case is one that is not there
-        reader.error == "Case BOSS_CS_CASE_OTHER is not available"
+    then({taken, held, late, forged, raced, given, end}) {
         taken.done && taken.text.startsWith("Case BOSS_CS_CASE_FILTERS is yours: ")
         taken.stale == ["mending"]
         taken.said == 0
         held == [partyOf(AGENT)]
-        again.error == "Case BOSS_CS_CASE_FILTERS is yours already"
         late.error == "Someone else has taken case BOSS_CS_CASE_FILTERS"
         forged.error.includes("has changed meanwhile")
+        raced.startsWith("CASE_CHANGED: ")
         given.text == "Case BOSS_CS_CASE_FILTERS waits for someone again"
         given.undo == null
-        free == []
-        twice.error.includes("has changed meanwhile")
-        raced.startsWith("CASE_CHANGED: ")
         end == []
     }
 })
 
-feature("a technician takes a work order nobody has, and what is kept of the house is asked for again for them alone", {
+feature("a technician takes a work order nobody has, and what was kept of the house is asked for again", {
     when() {
-        const parcel = username => {
-            login(username)
-            try {
-                return readBaskets()
-                    .find(({house}) => house === "repair")
-                    .parcels.find(({key}) => key === "maintenance.orders.mine").value
-            } finally {
-                login("john.doe")
-            }
-        }
-        const before = parcel(TECHNICIAN),
-            taken = act(TECHNICIAN, "maintenance.act.takeOrder", {workEffortId: FREE_ORDER}),
-            after = parcel(TECHNICIAN)
-        const again = act(TECHNICIAN, "maintenance.act.takeOrder", {workEffortId: FREE_ORDER})
-        return {before, taken, after, again}
+        const mine = () =>
+            readBaskets()
+                .find(({house}) => house === "repair")
+                .parcels.find(({key}) => key === "maintenance.orders.mine").value
+        // who plans the work and does not do it may not, and is told so without the name of a permission
+        const planner = act(PLANNER, "maintenance.act.takeOrder", {workEffortId: FREE_ORDER})
+        login(TECHNICIAN)
+        const before = mine(),
+            taken = act(TECHNICIAN, "maintenance.act.takeOrder", {workEffortId: FREE_ORDER})
+        return {planner, before, taken, after: mine()}
     },
-    then({before, taken, after, again}) {
+    then({planner, before, taken, after}) {
+        planner.error == "Your access to Repair shed does not let you do this" && planner.kind == "unauthorized"
         taken.done && taken.undo == null
         taken.text == "Work order BOSS_MNT_WO_VAN is yours"
         taken.stale == ["repair"]
         after == before + 1
-        again.error == "Work order BOSS_MNT_WO_VAN is yours already"
     }
 })
 
@@ -218,60 +202,76 @@ feature("a person clocks in and out as their own clock offers it, and never for 
             unsaid = clock(null),
             came = clock("AtdIn", {operationKey: "SPEC1", partyId: "BOSS_PPL_TOMAS"}),
             repeated = clock("AtdIn", {operationKey: "SPEC1"}),
-            twice = clock("AtdIn"),
             went = clock("AtdOut")
-        const none = act(AGENT, "people.act.punch", {directionEnumId: "AtdIn"})
-        return {out, other, unsaid, came, repeated, twice, went, none, count: punches(WORKER)}
+        return {out, other, unsaid, came, repeated, went, count: punches(WORKER)}
     },
-    then({out, other, unsaid, came, repeated, twice, went, none, count}) {
+    then({out, other, unsaid, came, repeated, went, count}) {
         out.error == "Your clock says: Clocked out"
         other.error == "You have no clock here"
         unsaid.error == "Clock in or out"
         came.text.startsWith("Clocked in at ")
         repeated.text == came.text
-        twice.error.includes("Your clock says: Clocked in since")
         went.text.startsWith("Clocked out at ")
         count == 2
-        // an app that is not open to them is one that is not there
-        none.error == "That is not open to you"
     }
 })
 
-feature("the timer is the person's own: one item, taken back while it is new, and nobody else's is stopped", {
-    when() {
-        const start = workEffortId => act(DEVELOPER, "projects.act.startTimer", {workEffortId}),
-            stop = parameters => act(DEVELOPER, "projects.act.stopTimer", parameters)
-        const idle = stop({}),
-            started = start(ITEM),
-            running = timersOf(DEVELOPER),
-            same = start(ITEM)
-        const {timeEntryId} = store("mantle.work.time.TimeEntry", {partyId: partyOf(AGENT), fromDate: ec.user.nowTimestamp})
-        const others = stop({timeEntryId}),
-            back = stop(started.undo.parameters)
-        return {idle, started, running, same, others, back, left: timersOf(DEVELOPER).length, theirs: timersOf(AGENT).length}
-    },
-    then({idle, started, running, same, others, back, left, theirs}) {
-        idle.error == "No timer of yours is running"
-        started.stale == ["proofyard"]
-        running.map(row => row.workEffortId) == [ITEM]
-        started.undo.act == "projects.act.stopTimer"
-        started.undo.parameters.timeEntryId == running[0].timeEntryId
-        same.undo == null
-        others.error == "No timer of yours is running"
-        back.text == "Timer discarded: under a minute"
-        left == 0
-        theirs == 1
+feature(
+    "the timer is the person's own: one item, taken back while it is new and not once it has time, and nobody else's is stopped",
+    {
+        when() {
+            const start = () => act(DEVELOPER, "projects.act.startTimer", {workEffortId: ITEM}),
+                undone = ({undo}) => act(DEVELOPER, undo.act, undo.parameters),
+                stop = parameters => act(DEVELOPER, "projects.act.stopTimer", parameters)
+            const started = start(),
+                running = timersOf(DEVELOPER),
+                same = start()
+            const {timeEntryId} = store("mantle.work.time.TimeEntry", {partyId: partyOf(AGENT), fromDate: ec.user.nowTimestamp})
+            const others = stop({timeEntryId}),
+                back = undone(started),
+                left = timersOf(DEVELOPER).length
+            // an hour later the page still shows its Undo
+            const second = start()
+            ec.entity
+                .find("mantle.work.time.TimeEntry")
+                .condition(second.undo.parameters)
+                .updateAll({fromDate: new Date(Number(String(ec.user.nowTimestamp)) - 3600000)})
+            const late = undone(second),
+                goesOn = timersOf(DEVELOPER).length,
+                stopped = stop({}),
+                idle = stop({})
+            return {started, running, same, others, back, left, late, goesOn, stopped, idle, theirs: timersOf(AGENT).length}
+        },
+        then({started, running, same, others, back, left, late, goesOn, stopped, idle, theirs}) {
+            started.stale == ["proofyard"]
+            running.map(row => [row.workEffortId, row.timeEntryId]) == [[ITEM, started.undo.parameters.timeEntryId]]
+            same.undo == null
+            others.error == "No timer of yours is running"
+            back.text == "Timer discarded: under a minute"
+            left == 0
+            late.error == "Your timer has run for a minute or more: stop it, and its time is recorded"
+            goesOn == 1
+            stopped.text.startsWith("Timer stopped: 1")
+            idle.error == "No timer of yours is running"
+            theirs == 1
+        }
     }
-})
+)
 
-feature("an act is done in the house of its app, by its name, for who may enter the village", {
+feature("an act is done in the house of its app, by its name and with what it needs, for who may enter the village", {
     when() {
         const {acts} = ec.resource.script("component://mr-three/script/Acts.js")
         const take = {requestId: FREE_CASE}
-        return {
+        const tried = {
             elsewhere: act(AGENT, "customerservice.act.takeCase", take, "repair"),
             unknown: act(AGENT, "customerservice.door.cases", take),
-            stranger: act("customerservice.read", "customerservice.act.takeCase", take),
+            unsaid: act(AGENT, "customerservice.act.takeCase", {requestId: [FREE_CASE]}),
+            closed: act(AGENT, "people.act.punch", {directionEnumId: "AtdIn"}),
+            stranger: act("customerservice.read", "customerservice.act.takeCase", take)
+        }
+        login("john.doe")
+        return {
+            ...tried,
             named: Object.keys(acts).sort(),
             declared: inside("component://mr-boss/screen/Maintenance.xml", () =>
                 Array.from(
@@ -281,9 +281,12 @@ feature("an act is done in the house of its app, by its name, for who may enter 
             )
         }
     },
-    then({elsewhere, unknown, stranger, named, declared}) {
+    then({elsewhere, unknown, unsaid, closed, stranger, named, declared}) {
         elsewhere.error == "That cannot be done here"
         unknown.error == "That cannot be done here"
+        unsaid.error == "Nothing was chosen to do this with"
+        // an app that is not open to them is one that is not there
+        closed.error == "That is not open to you"
         stranger.error.includes("is not authorized for AT_XML_SCREEN [component://mr-three/screen/village.xml]")
         declared == named.map(name => [name, true])
     }

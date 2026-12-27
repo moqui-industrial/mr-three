@@ -210,7 +210,7 @@ An act does what a button of an app does, without its page. It takes three thing
    what was done in words, and `undo` where it can be taken back. It refuses what someone else has changed meanwhile;
 2. a `world-act` in the app's file in `screen-extend/mr-boss/screen/`, named `<app>.act.<what>`, with the screen that has the button. It runs
    as that screen, and who may only view the app is refused;
-3. an entry in `script/Acts.js`: the app, what its button says and the parameters it takes.
+3. an entry in `script/Acts.js`: the app, what its button says, the parameters it takes and those it needs.
 
 The page sends it to `/apps/village/act` (POST) as `act`, `house` and `parameters`. The answer is `done`, `text`, `undo` and `stale`, the houses
 to ask again. What was kept of the app's counts is not given to the person again. The acts there are, and what each does no more than, are in

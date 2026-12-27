@@ -12,5 +12,6 @@
         <world-source name="projects.room.milestones" service="ironstone.three.RoomSources.get#ProjectsMilestones" screen="Projects/Projects/Roadmap" sequence="160"/>
         <world-act name="projects.act.startTimer" service="ironstone.three.ActServices.start#Timer" screen="Projects/Time/MyTime" sequence="210"/>
         <world-act name="projects.act.stopTimer" service="ironstone.three.ActServices.stop#Timer" screen="Projects/Time/MyTime" sequence="220"/>
+        <world-act name="projects.act.discardTimer" service="ironstone.three.ActServices.discard#Timer" screen="Projects/Time/MyTime" sequence="230"/>
     </shell-providers>
 </screen-extend>

@@ -33,8 +33,9 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Acts.js').takeCase(context))</script></actions>
     </service>
     <service verb="giveBack" noun="Case" allow-remote="false">
-        <description>Takes back take#Case: the case is nobody's again, while it is the user's and as it was when they took it
-            (caseRevision).</description>
+        <description>The case is nobody's again, while it is the user's and as it was at caseRevision: with the one of take#Case, that is
+            taken back. As on the page of a case, any case of the user's own may be given back, also one that somebody gave
+            them.</description>
         <implements service="ironstone.three.ActServices.define#Act"/>
         <in-parameters><parameter name="requestId"/><parameter name="caseRevision"/></in-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Acts.js').giveBackCase(context))</script></actions>
@@ -56,7 +57,7 @@ along with this software (see the LICENSE.md file). If not, see
     </service>
     <service verb="start" noun="Timer" allow-remote="false">
         <description>The user's timer runs on a work item they may log time on, as the button of the item does; one that ran on
-            another item ends first. Where none ran, it is taken back with stop#Timer.</description>
+            another item ends first. Where none ran, it is taken back with discard#Timer.</description>
         <implements service="ironstone.three.ActServices.define#Act"/>
         <in-parameters><parameter name="workEffortId"/></in-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Acts.js').startTimer(context))</script></actions>
@@ -67,5 +68,12 @@ along with this software (see the LICENSE.md file). If not, see
         <implements service="ironstone.three.ActServices.define#Act"/>
         <in-parameters><parameter name="timeEntryId"/></in-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Acts.js').stopTimer(context))</script></actions>
+    </service>
+    <service verb="discard" noun="Timer" allow-remote="false">
+        <description>Takes back start#Timer within a minute of it: the user's own timer named ends and leaves nothing. One that has run
+            longer is refused and goes on, for its time is to be recorded: that is what stop#Timer does.</description>
+        <implements service="ironstone.three.ActServices.define#Act"/>
+        <in-parameters><parameter name="timeEntryId"/></in-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Acts.js').discardTimer(context))</script></actions>
     </service>
 </services>

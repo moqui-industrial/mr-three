@@ -99,16 +99,17 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 | Act | What it calls in the app | Only |
 | --- | --- | --- |
 | `customerservice.act.takeCase` | Customer Service's check of a case that is edited, then `mantle.request.SupportCaseServices.update#Case` with the revision that was read | A case nobody has, for oneself. One that someone took meanwhile is told of and stays theirs, also for a service manager, who could move it on its page |
-| `customerservice.act.giveBackCase` | The same | A case of one's own that is still as it was when it was taken |
-| `maintenance.act.takeOrder` | `ironstone.maintenance.WorkOrderServices.take#WorkOrder` | A work order without a technician or team, for oneself |
+| `customerservice.act.giveBackCase` | The same | A case of one's own, by whoever it was given, that is still at the revision named: as an agent may clear their own case on its page |
+| `maintenance.act.takeOrder` | `ironstone.maintenance.WorkOrderServices.take#WorkOrder` | A work order without a technician, and one of a team only as its member, for oneself |
 | `people.act.punch` | `mantle.humanres.AttendanceServices.record#Punch` | What one's own clock offers at that moment, by the server's time, in an employment of one's own |
 | `projects.act.startTimer` | `ironstone.projects.TimeServices.start#Timer` | A work item one may log time on |
 | `projects.act.stopTimer` | `mantle.work.TimesheetServices.stop#Timer` | One's own running timer. That of someone else is refused, also to who may stop it on its page |
+| `projects.act.discardTimer` | The same | One's own running timer, named, within a minute of its start: it leaves nothing. A later one is refused and goes on |
 
-- An act runs as the app that declares it, in the frame of the screen that has its button, with that app's grant and filters. Who may not view that screen is answered as if there were no such act, and who may only view it is refused (403): the framework runs no act whose service is authorized as a view.
+- An act runs as the app that declares it, in the frame of the screen that has its button, with that app's grant and filters. Who may not view that screen is answered as if there were no such act, and who may only view it is refused (403): the framework runs no act whose service is authorized as a view. So is who may change other things in the app and has not the permission this act asks for, in words that do not name it.
 - It is refused by the same checks and the same service as on the app's own page. The village's grant gives no right to it, and none of the services in `ActServices.xml` may be called from outside (`allow-remote="false"`).
 - An act is done in the house of its app and by its whole name. One that is not in `script/Acts.js` is refused before any app is asked.
-- `parameters` are cut to the names the act takes, each as text. The person is always the one who is signed in: no act takes a user or a party.
+- `parameters` are cut to the names the act takes, each as text. An act without one it needs is refused before the app is asked. The person is always the one who is signed in: no act takes a user or a party.
 - A refusal is the app's own sentence, which is about the record asked for and names nobody. Of a failure the page is told only that there was one, and the log has the rest.
 - What takes an act back is an act too, with every one of these rules.
 

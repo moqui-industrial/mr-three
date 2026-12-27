@@ -16,22 +16,38 @@ along with this software (see the LICENSE.md file). If not, see
 const L = text => ec.l10n.localize(text)
 
 /** By name, `app.act.what`: `app`, whose house it is done in; `title`, what its button says, none for one that only takes another
- *  back; and `takes`, the names of its parameters, of which nothing else reaches the app. */
+ *  back; `takes`, the names of its parameters, of which nothing else reaches the app; and `needs`, those without which it is refused. */
 const acts = {
-    "customerservice.act.takeCase": {app: "CustomerService", title: () => L("Take this case"), takes: ["requestId"]},
-    "customerservice.act.giveBackCase": {app: "CustomerService", takes: ["requestId", "caseRevision"]},
+    "customerservice.act.takeCase": {
+        app: "CustomerService",
+        title: () => L("Take this case"),
+        takes: ["requestId"],
+        needs: ["requestId"]
+    },
+    "customerservice.act.giveBackCase": {
+        app: "CustomerService",
+        takes: ["requestId", "caseRevision"],
+        needs: ["requestId", "caseRevision"]
+    },
     "maintenance.act.takeOrder": {
         app: "Maintenance",
         title: () => L("Take this work order"),
-        takes: ["workEffortId", "expectedRevision"]
+        takes: ["workEffortId", "expectedRevision"],
+        needs: ["workEffortId"]
     },
     "people.act.punch": {
         app: "People",
         title: ({directionEnumId} = {}) => (directionEnumId === "AtdOut" ? L("Clock out") : L("Clock in")),
         takes: ["directionEnumId", "partyRelationshipId", "operationKey"]
     },
-    "projects.act.startTimer": {app: "Projects", title: () => L("Start the timer"), takes: ["workEffortId"]},
-    "projects.act.stopTimer": {app: "Projects", title: () => L("Stop the timer"), takes: ["timeEntryId"]}
+    "projects.act.startTimer": {
+        app: "Projects",
+        title: () => L("Start the timer"),
+        takes: ["workEffortId"],
+        needs: ["workEffortId"]
+    },
+    "projects.act.stopTimer": {app: "Projects", title: () => L("Stop the timer"), takes: ["timeEntryId"]},
+    "projects.act.discardTimer": {app: "Projects", takes: ["timeEntryId"], needs: ["timeEntryId"]}
 }
 
 /** The act of that name in the house of its app, or null. */
