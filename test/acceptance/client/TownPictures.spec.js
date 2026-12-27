@@ -1,13 +1,18 @@
-// Pictures of the town in the live client, from fixed places: what it is judged by when its scenery, its light or its layout changes
-// (plan/millrace-arrival*.jpg show what it should come near). It checks only that each is drawn and what a view costs with everything in
-// it; whether it looks right is for whoever opens them. By hand, from the repository's root:
+// Pictures of the town in the live client, from fixed places: what it is judged by when its scenery, its light or its layout changes.
+// It checks only that each is drawn and what a view costs with everything in it; whether it looks right is for whoever opens them. By
+// hand, from the repository's root:
 //   target/debug/moqui test-client mr-three --acceptance --serve --spec TownPictures --out target/town-pictures
 // --param views=gate,square takes some of them, --param size=375x812 another size, --param light=dark one light, --param level=low
 // another level, --param all=true the page over the town too, --param paths=full the paths of the business (procurement,improvement for two).
+// The pictures in plan/ are three of these by day, as JPEG (sips -s format jpeg -s formatOptions 80 <png> --out <jpg>), and are taken again
+// when the town has changed, each with an --out of its own, as the first two are both saved as town-gate-day.png:
+//   millrace-arrival.jpg        --param light=day --param views=gate --param size=1600x900
+//   millrace-arrival-names.jpg  --param light=day --param views=gate --param all=true
+//   millrace-from-above.jpg     --param light=day --param views=town --param paths=full --param size=1600x900
 spec({timeout: 180})
 const PLACES = {
     // [where the person stands, how far the camera is, the way it looks in degrees: 0 is north, 90 west]; the gate's is the view of whoever arrives
-    gate: [[0, 38.8], 12, -11.5],
+    gate: [[0, 38.8], 12, -5.7],
     square: [[0, 3], 14, 0],
     "square-from-above": [[0, 6], 45, 0],
     market: [[0.5, 20], 12, -45],
@@ -17,12 +22,15 @@ const PLACES = {
     landing: [[45.8, 1.5], 12, 0],
     "landing-to-town": [[46, -6], 14, 45],
     mill: [[30.8, -22], 12, -45],
-    "proof-lane": [[-18, 0], 13, 90],
-    "works-wall": [[-34, 1.6], 12, 90],
-    works: [[-52, 4], 18, 45],
+    "post-lane": [[-14, 2.4], 13, 90],
+    // the arch beside the proof yard, the yard of the works behind it, and the other arch toward the mill
+    "works-wall": [[5.5, -19], 13, 0],
+    works: [[-5, -33.5], 18, 0],
+    "works-to-mill": [[12, -36], 12, -90],
     forum: [[-3, 35], 12, 45],
     door: [[20, -2.6], 8, 0],
-    town: [[0, 0], 85, 0],
+    // all of it, from the gate to the ridge
+    town: [[5, 6], 100, 0],
     map: [[-2, 0], 160, 0]
 }
 const [width, height] = (params.size || "1280x720").split("x").map(Number),

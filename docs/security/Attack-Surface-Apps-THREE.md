@@ -74,6 +74,7 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 - So a shuttered house tells staff that an app is installed which they may not open. `<three locked-doors="hide"/>` in the conf (`moqui_conf__three__locked_doors=hide` in the environment) makes each of them a garden.
 - `hide` is what any value but `show` does, so a misspelled one shows no more than was meant.
 - The plan as written (`mod/millrace/world/exterior.json`) is not served: the browser gets it from `Map/town` alone, with the gardens' names, apps, emblems and buildings taken out. A garden's id stays, there and in the plan's walls, views and paths of the business, where each stop also says in a few words what is done at the house. The id is the trade name of the house (`counting`), and both are the same in every installation, so they do not say whether the app is there. The drawing code under `/threestatic` is public and names houses of the town, in every installation alike; it says nothing of what is installed.
+- The gates of the works wall are no access rule. They are worked out in the browser from the doors it was sent, shut where none behind them is open, and decide where the figure can walk. What is behind them was sent as every shuttered house is.
 
 ### What a room says
 

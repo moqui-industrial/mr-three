@@ -86,15 +86,15 @@ function ribs(points) {
 }
 const beside = ({at, across}, reach) => [at[0] + across[0] * reach, at[1] + across[1] * reach]
 
-/** A flat face with its corners in either order: it always looks up. */
-function lay(mesh, points, y, paint) {
+/** A flat face with its corners in either order: it always looks up, and is a fan from the first of them. */
+export function lay(mesh, points, y, paint) {
     let area = 0
     points.forEach(([x, z], at) => {
         const [nx, nz] = points[(at + 1) % points.length]
         area += x * nz - nx * z
     })
-    const face = points.map(([x, z]) => [x, y, z])
-    mesh.face(area > 0 ? face.reverse() : face, paint)
+    const [first, ...others] = points.map(([x, z]) => [x, y, z])
+    mesh.face([first, ...(area > 0 ? others.reverse() : others)], paint)
 }
 
 /** What a river and a street outside the town follow: a line that ends at the town's edge goes on as its last piece leads. */
@@ -335,7 +335,7 @@ const isOver = (a, b) =>
         })
     )
 
-/** The streets that carts use are paved, the side lanes are earth with a flag here and there, and the works' yard is dark. */
+/** The streets that carts use are paved, and the side lanes are earth with a flag here and there. */
 const isPaved = ({width}) => width >= 4
 
 export function buildStreets(town, {plain = false, doors = null} = {}) {
@@ -440,7 +440,7 @@ export function buildStreets(town, {plain = false, doors = null} = {}) {
         }
     }
     for (const street of streets.filter(isPaved)) {
-        pave(street, street.id === "works-yard" ? {part: 0.8} : {})
+        pave(street)
         taken.push(street)
     }
     for (const path of paths) {

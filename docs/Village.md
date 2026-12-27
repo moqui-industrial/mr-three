@@ -49,6 +49,11 @@ a dot, or the number of what waits.
 
 A house with closed shutters is an app that is installed and not open to you. A garden is a lot with no house on it.
 
+The tools of the framework (System, Tools, Dashboards, Dev AIDE, Gallery) stand together in **The Works**, a walled yard behind the
+square with two gates. If one of them is open to you, so are the gates. If none is, the gates are shut and nobody walks through: one
+name, *The works*, stands for all of them, in the town, on the map and in the directory, and the way to a house there ends at the gate,
+which says that they are not open to you.
+
 ### The paths of the business
 
 *Paths*, under the small map and on the map, shows how the work goes from house to house. Each path is turned on and off by itself:
@@ -56,7 +61,7 @@ A house with closed shutters is an app that is installed and not open to you. A 
 | Path | From house to house |
 | --- | --- |
 | Procurement | A product and who supplies it, the order to the supplier, its receipt, the bill |
-| Improvement | Materials out of stock, the product made of them, and back in stock |
+| Improvement | A plan and its tasks, the design and what is built from it, materials out of stock, the product made of them, back in stock, and the equipment kept running |
 | Distribution | A campaign, the store, the order, its shipment, the invoice, help and returns |
 | Full walk | The three in that order, with their stops counted through. It turns them all on and off, and turning one of them off turns it off |
 
@@ -71,8 +76,9 @@ lists and the spoken names have all numbers. On the map the panel lists the stop
 click on one shows its house and opens nothing. The directory lists the stops of every path, whether it is on or not.
 
 What is on is kept for you, and is the same on the map and in the town. No path is on until you turn one on. A house where the app
-is not open to you is a stop like any other, and says so. An app that is not installed is no stop, and a path with fewer than two
-stops left is not offered.
+is not open to you is a stop like any other, and says so; only one behind the shut gates of the works is left out. An app that is not
+installed is no stop, and a path with fewer than two stops left is not offered. So Improvement goes by Dev AIDE only where that is
+installed.
 
 ### Going into a house
 
@@ -135,15 +141,22 @@ The town's plan is `mod/millrace/world/exterior.json`. A house there names its `
 map and the search read the plan, and `script/Doors.js` works out from the user's own menu whether its door is open. After a
 change run `node build/plan.mjs` and the spec `VillageLayout`.
 
+A wall of the plan (`walls`) runs from corner to corner along the plan's sides, has an arch wherever a street goes through it, and names
+the `houses` behind it. Its gates are shut for a user who may enter none of these. `ridge` is where the ground ends in the north: nobody
+walks beyond it, so a wall that reaches it at both ends closes a yard.
+
 ### A path of the business
 
 `paths` of `mod/millrace/world/exterior.json` has them, in the order they are offered:
 
 ```json
 {"id": "improvement", "title": "Improvement", "mark": "wheel", "stops": [
+    {"at": "proofyard", "what": "Plan the improvement and its tasks"},
+    {"at": "drawing", "what": "Design it, build it and review it"},
     {"at": "barn", "what": "Take the materials from stock"},
     {"at": "wheelmill", "what": "Make the product and inspect it"},
-    {"at": "barn", "what": "Put what was made in stock"}]},
+    {"at": "barn", "what": "Put what was made in stock"},
+    {"at": "repair", "what": "Keep the equipment running"}]},
 {"id": "full", "title": "Full walk", "of": ["procurement", "improvement", "distribution"]}
 ```
 

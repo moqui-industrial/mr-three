@@ -220,7 +220,7 @@ feature("a way is said as the view looks, the place line leads there, and the sm
                 // a yaw of 0 looks north, a quarter turn west
                 ways: [wayTo([0, 0], 0, [0, -10]), wayTo([0, 0], 0, [10, -10]), wayTo([0, 0], Math.PI / 2, [-10, 0]), wayTo([0, 0], 0, [-10, 1]), wayTo([0, 0], 0, [0, 9])].map(({way}) => way), // prettier-ignore
                 metres: [1, 7, 38, 58].map(saidMetres),
-                works: all.filter(({district}) => district === "works").map(({id, names, door}) => [id, names, door]),
+                works: all.filter(({district}) => district === "works").map(({id, names, door, goal}) => [id, names, door, goal]),
                 gone: all.some(({id}) => id === "survey"),
                 lines: [line({house: "bargain", street: "quay-street", district: "market"}), line({street: "market-street", district: "square"}), line({street: "square", district: "square"})], // prettier-ignore
                 walked: view.districts.filter(({id}) => !grid.isFree(...grid.cellOf(spotOf(town, id)))),
@@ -244,7 +244,7 @@ feature("a way is said as the view looks, the place line leads there, and the sm
     then({ways, metres, works, gone, lines, walked, marks, nearest, back, ahead, roofs, picks, drawn, plates, corner}) {
         assert.deepEqual(ways, ["ahead", "ahead to the right", "ahead", "to the left", "behind"])
         assert.deepEqual(metres, [0, 5, 40, 60])
-        assert.deepEqual(works, [["works", ["The works"], "shuttered"]])
+        assert.deepEqual(works, [["works", ["The works"], "shuttered", [5.5, -24.5]]])
         !gone
         assert.deepEqual(lines, [
             ["Millrace", "Marketside", "Bargain hall/Sales."],
@@ -641,8 +641,8 @@ feature("the page names what is near as links, says where the person is, and doe
         seen.names == "Places near you"
         assert.deepEqual(seen.first, [
             "Market hall, Commerce, 5 metres, behind to the right",
-            "Guild kitchen, People, 20 metres, behind to the left",
-            "Post loft, Comms, 25 metres, ahead to the left"
+            "Clock house, Commons, 10 metres, to the left",
+            "Guild kitchen, People, 20 metres, behind to the left"
         ])
         seen.reached == 10
         seen.line == "Millrace The Square Market Street"
@@ -669,31 +669,36 @@ feature("the page names what is near as links, says where the person is, and doe
         seen.closed == "Seal house, Admin: not open to you"
         assert.deepEqual(seen.visits, ["visit bargain", "goTo seal"])
         seen.pressed
-        seen.picked == "Pattern store"
-        assert.deepEqual(seen.travel, ["goTo proofyard", "goTo pattern", "act"])
+        seen.picked == "Market hall"
+        assert.deepEqual(seen.travel, ["goTo proofyard", "goTo markethall", "act"])
         assert.deepEqual(seen.card, ["Brass Swallow", ["/qapps/village/Map", "/qapps/village/Directory"], true])
         assert.deepEqual(seen.back, [true, true])
         assert.deepEqual(seen.held, ["face bargain", true, false])
         seen.turned == 0.5
         // the line, the small map, the prompt, the names and More
         assert.deepEqual(seen.huds, ["01111", "00011", "11111"])
-        const every = "3square 5round 7round 11tag",
-            chained = ["3 of the full walk, Procurement", "5 of the full walk, Improvement", "7 of the full walk, Improvement", "11 of the full walk, Distribution"] // prettier-ignore
+        const every = "3square 7round 9round 14tag",
+            chained = ["3 of the full walk, Procurement", "7 of the full walk, Improvement", "9 of the full walk, Improvement", "14 of the full walk, Distribution"] // prettier-ignore
         assert.deepEqual(seen.paths, [
             ["", "", false],
             [
-                "Procurement: 4 stops, 52 m",
-                "Improvement: 3 stops, 55 m",
+                "Procurement: 4 stops, 54 m",
+                "Improvement: 6 stops, 157 m",
                 "Distribution: 6 stops, 122 m",
-                "Full walk: 13 stops, 326 m"
+                "Full walk: 16 stops, 429 m"
             ],
             "/qapps/village/Directory#TownPathsTitle",
             ["3square", "stop 3 of Procurement", true],
-            "Procurement is shown: 4 stops, 52 m",
+            "Procurement is shown: 4 stops, 54 m",
             [every, chained.map(text => "stop " + text).join(", "), true],
-            "Full walk is shown: 13 stops, 326 m",
+            "Full walk is shown: 16 stops, 429 m",
             "Paths, Procurement, Improvement, Distribution, Full walk",
-            ["Procurement: 4 stops, 52 m", "Distribution: 6 stops, 122 m", "Full walk: 10 stops, 221 m"],
+            [
+                "Procurement: 4 stops, 54 m",
+                "Improvement: 4 stops, 101 m",
+                "Distribution: 6 stops, 122 m",
+                "Full walk: 14 stops, 373 m"
+            ],
             `Receiving barn, Warehouse, ${chained.map(text => "stop " + text).join(", ")}. 3 waiting.`
         ])
         assert.deepEqual(seen.edge, [true, true])

@@ -33,6 +33,9 @@ export const NEAR = CURVE[0][0]
 export const NEAREST = 4
 export const FAR = CURVE[CURVE.length - 1][0]
 export const FIELD_OF_VIEW = 50
+/** The view of whoever arrives at the gate: up the street, with the clock on its left and the wheel and the coin over the roofs on its right.
+ *  A window that is higher than wide has no room for all of these and is turned to the clock. */
+export const START = {distance: 12, yaw: -0.1, upright: 0.13}
 
 const RAD = Math.PI / 180
 
@@ -117,6 +120,19 @@ export function between(position, [x, y, z], blocks, margin = 0) {
         [x - side[0], y + 1.2, z - side[1]],
         [x, y + 1.8, z]
     ]
+    return blocks.filter(block => points.some(point => crosses(point, position, block, margin)))
+}
+
+/** So far before the person the ground is to be seen, in metres. */
+const GROUND = 5
+/** What of the blocks hides the ground before the person, up to that far or to the camera. */
+export function before(position, [x, y, z], blocks, margin = 0) {
+    const [dx, dz] = [position[0] - x, position[2] - z],
+        long = Math.hypot(dx, dz) || 1,
+        points = [0.5, 1].map(part => {
+            const far = Math.min(GROUND, long) * part
+            return [x + (dx / long) * far, y + 0.1, z + (dz / long) * far]
+        })
     return blocks.filter(block => points.some(point => crosses(point, position, block, margin)))
 }
 
@@ -382,9 +398,13 @@ export class Rig {
     fades(blocks) {
         const target = this.person || this.now.target,
             named = blocks.filter(({id}) => id),
-            ids = new Set(between(this.position, target, named).map(({id}) => id))
+            hiding = (some, margin = 0) => [
+                ...between(this.position, target, some, margin),
+                ...before(this.position, target, some.filter(({isLow}) => isLow), margin) // prettier-ignore
+            ],
+            ids = new Set(hiding(named).map(({id}) => id))
         const held = named.filter(({id}) => !ids.has(id) && this.faded.includes(id))
-        for (const {id} of between(this.position, target, held, 0.4)) ids.add(id)
+        for (const {id} of hiding(held, 0.4)) ids.add(id)
         return [...ids].sort()
     }
 }

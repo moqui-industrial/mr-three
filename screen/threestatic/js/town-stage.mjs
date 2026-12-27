@@ -210,11 +210,11 @@ export class TownStage {
         let made = null
         this.raised.set(id, door)
         if (door !== "garden") {
-            const {mesh, moving, top, casts} = buildBuilding(house, {door, plain, report: this.report}),
+            const {mesh, moving, top, nameHigh, casts} = buildBuilding(house, {door, plain, report: this.report}),
                 group = new THREE.Group()
             group.position.set(at[0], 0, at[1])
             group.rotation.y = turn
-            made = {group, top, meshes: [], moving: new Map()}
+            made = {group, top, nameHigh, meshes: [], moving: new Map()}
             if (plain) {
                 this.outlines.set(id, mesh)
                 made.meshes.push(this.add(mesh, {to: group, name: id}))
@@ -405,7 +405,7 @@ export class TownStage {
                 step,
                 out,
                 top,
-                nameAt: [at[0], top + 0.7, at[1]]
+                nameAt: [at[0], made ? made.nameHigh : top + 0.7, at[1]]
             }
         })
         this.targets = this.houses.filter(({garden}) => !garden).flatMap(({id, box}) => {

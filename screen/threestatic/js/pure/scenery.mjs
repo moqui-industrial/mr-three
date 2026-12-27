@@ -17,7 +17,7 @@
 import {buildCeiba, buildForum} from "./forum.mjs"
 import {buildHouse} from "./house.mjs"
 import {EMBLEMS, buildBarn, buildClockHouse, buildEmblem, buildGatehouse, buildMill} from "./landmarks.mjs"
-import {TURN} from "./layout.mjs"
+import {TURN, isShutFor, stretchesOf} from "./layout.mjs"
 import {buildMarketHall} from "./market.mjs"
 import {mergeParts, meshOf, randomOf} from "./mesh.mjs"
 import {buildBench, buildCart, buildFlowerbed, buildHedge, buildLantern, drawBed} from "./nature.mjs"
@@ -71,7 +71,7 @@ export function structureOf(house, more = {}) {
 }
 
 /**
- * A building of the layout about its own middle, its front to +z: {mesh, moving, top, door, casts}. door: open, shuttered or none; plain: the
+ * A building of the layout about its own middle, its front to +z: {mesh, moving, top, nameHigh, door, casts}. door: open, shuttered or none; plain: the
  * cheap one that stands until the whole one is built. moving: [{name, mesh, at}], in the building's own frame. casts: from which of the
  * mesh's triangles on it throws a shadow; what comes before is too fine or too low to be seen in one, and the plain building's stands for it.
  */
@@ -104,7 +104,8 @@ export function buildBuilding(house, {door = "open", plain = false, report = () 
         } catch (err) {
             report(`${house.id} ${house.emblem}`, err)
         }
-    return {mesh, moving, top: mesh.bounds.max[1], door: built.door, casts}
+    const top = mesh.bounds.max[1]
+    return {mesh, moving, top, nameHigh: built.nameHigh ?? top + 0.7, door: built.door, casts}
 }
 
 /** Beds of flowers along a front, beside the door, where the trade has set nothing out. */
@@ -135,10 +136,10 @@ const turnOf = ({face = "south"}) => TURN[face] ?? 0
 /** A size on the ground is given from west to east and from north to south; what faces east or west has its length along z. */
 const longOf = ({size, face = "south"}) => (face === "east" || face === "west" ? size[1] : size[0])
 
-/** What an object of the layout is, by its kind: its arrays, its front to +z. */
+/** What an object of the layout is, by its kind, in its town: its arrays, its front to +z. */
 const OBJECTS = {
     fountain: ({seed}) => buildFountain({seed}),
-    "map-table": ({seed}) => buildMapTable({seed}),
+    "map-table": ({seed}, town) => buildMapTable({seed, town}),
     swallow: () => buildSwallow(),
     "notice-board": ({seed}) => buildNoticeBoard({seed}),
     cart: ({seed, load}) => buildCart({seed, ...(load ? {load} : {})}),
@@ -175,7 +176,7 @@ export function streetParts(town, doors) {
             kind,
             x: at[0],
             build: () => ({
-                mesh: OBJECTS[kind]({...object, seed: `${id} ${index}`}),
+                mesh: OBJECTS[kind]({...object, seed: `${id} ${index}`}, town),
                 at: [at[0], object.y ?? 0, at[1]],
                 turn: object.turn ?? turnOf(object)
             })
@@ -194,29 +195,30 @@ export function streetParts(town, doors) {
             }
         })
     )
-    for (const {id, line, height, arches = [], houses = []} of town.walls || []) {
-        const [[x0, z0], [x1, z1]] = [line[0], line.at(-1)]
-        const upright = Math.abs(x1 - x0) < Math.abs(z1 - z0)
-        const [from, to] = upright ? [z0, z1] : [x0, x1]
-        parts.push({
-            id,
-            kind: "wall",
-            x: x0,
-            build: () => ({
-                mesh: buildWorksWall({
-                    // seen from the east, which is the town's side, the south is on the left
-                    from: upright ? -to : from,
-                    to: upright ? -from : to,
-                    height,
-                    arches: arches.map(({at, width}) => ({x: upright ? -at[1] : at[0], width})).sort((a, b) => a.x - b.x),
-                    shut: houses.length > 0 && !houses.some(isOpen),
-                    seed: id
-                }),
-                at: [upright ? x0 : 0, 0, upright ? 0 : z0],
-                turn: upright ? Math.PI / 2 : 0
+    for (const wall of town.walls)
+        for (const {id, line, isUpright, arches} of stretchesOf(wall)) {
+            const [[x, z], end] = line
+            // as it lies before its builder, who has the south of an upright one on the left: from the town's side, the east
+            const along = at => (isUpright ? -at[1] : at[0]),
+                sides = [along(line[0]), along(end)]
+            parts.push({
+                id,
+                kind: "wall",
+                x: Math.min(x, end[0]),
+                build: () => ({
+                    mesh: buildWorksWall({
+                        from: Math.min(...sides),
+                        to: Math.max(...sides),
+                        height: wall.height,
+                        arches: arches.map(({at, width}) => ({x: along(at), width})).sort((a, b) => a.x - b.x),
+                        shut: isShutFor(wall, id => doors.get(id)),
+                        seed: id
+                    }),
+                    at: [isUpright ? x : 0, 0, isUpright ? 0 : z],
+                    turn: isUpright ? Math.PI / 2 : 0
+                })
             })
-        })
-    }
+        }
     return parts
 }
 
@@ -270,9 +272,8 @@ export function lightsOf(town, doors) {
                 reach: 3,
                 solid: 0.5
             })
-    for (const {arches = [], houses = []} of town.walls || [])
-        if (!houses.length || houses.some(id => doors.get(id) === "open"))
-            for (const {at} of arches) lights.push({at, reach: 4, solid: 0.45})
+    for (const wall of town.walls)
+        if (!isShutFor(wall, id => doors.get(id))) for (const {at} of wall.arches) lights.push({at, reach: 4, solid: 0.45})
     return lights
 }
 

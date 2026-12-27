@@ -17,11 +17,11 @@
 // with `on` and call the methods here.
 import {World} from "./world.mjs"
 import {blocksOf} from "./pure/blocks.mjs"
-import {facing} from "./pure/camera.mjs"
-import {TURN, readLayout, walkGrid} from "./pure/layout.mjs"
+import {START, facing} from "./pure/camera.mjs"
+import {TURN, readLayout, setDoors, shutGate, walkGrid} from "./pure/layout.mjs"
 import {chosenOf, isChained, laid, pathsOf, shownOf, stopsAt, toggled} from "./pure/paths.mjs"
 import {placeTrees} from "./pure/planting.mjs"
-import {whereIs} from "./pure/walk.mjs"
+import {nearestFree, whereIs} from "./pure/walk.mjs"
 import {TownStage} from "./town-stage.mjs"
 import {TownData, keepPaths, keptPaths} from "./town-data.mjs"
 import {Walker} from "./walker.mjs"
@@ -39,13 +39,12 @@ const AHEAD = 5
  *  would wait for each. */
 const BEHIND = 14,
     SLOW = 40
-/** The view of whoever arrives at the gate, turned a little to the right, so that the wheel, the coin over the roofs and the hoist are in it with the clock. */
-const START = {distance: 12, yaw: -0.2}
 /** What hangs on the barn's hoist: the source of the number, and the house it is asked for. */
 const SLING = {house: "barn", source: "warehouse.street.sling"}
 /** Milliseconds a frame may take, in the middle of a second's drawing, for a level to be kept. */
 const MOST = {high: 22, medium: 34}
 
+const doorsOf = ({houses}) => Object.fromEntries(houses.map(({id, door}) => [id, door]))
 const refusal = () => Object.assign(new Error("The village is not open to this user"), {code: "refused"})
 
 /** Opens the village: resolves when there is a town to see and to walk in. The rest of it, and the person's body, come after.
@@ -87,7 +86,7 @@ class Village {
     constructor(three, shell, data) {
         const kept = three.store.read(),
             view = data.town,
-            town = readLayout(view.layout),
+            town = readLayout(view.layout, doorsOf(view)),
             {choices = {}} = view
         Object.assign(this, {three, shell, data, view, town, choices})
         this.baskets = {}
@@ -128,7 +127,11 @@ class Village {
             onLost: isLost => this.lost(isLost)
         })
         this.person = this.walker = new Walker(this.space)
-        if (isPoint) this.walker.stand(kept.at, Number.isFinite(kept.heading) ? kept.heading : entry.heading)
+        if (isPoint)
+            this.walker.stand(
+                shutGate(town, kept.at)?.at || kept.at,
+                Number.isFinite(kept.heading) ? kept.heading : entry.heading
+            )
         // a change of place at once: the view goes with it, and turns to the door while nobody sees it turn
         this.walker.cut = change =>
             this.world.change(() => {
@@ -163,9 +166,13 @@ class Village {
             names: view.names
         }
         this.walker.whole = !!choices.walk
+        const isUpright = window.innerHeight > window.innerWidth
         this.world.actors.add(this.walker)
         this.world.followed = this.walker
-        this.world.look({distance: kept.distance || START.distance, yaw: (kept.yaw ?? START.yaw) % (2 * Math.PI)}, true)
+        this.world.look(
+            {distance: kept.distance || START.distance, yaw: (kept.yaw ?? START[isUpright ? "upright" : "yaw"]) % (2 * Math.PI)},
+            true
+        )
         this.quiet()
         this.watch()
         this.where(true)
@@ -293,7 +300,10 @@ class Village {
         else if (thing) {
             const {kind, label, run} = THINGS[thing.kind]
             action = {kind, thing: thing.id, label: t(label), run: () => run(this, thing)}
-        }
+        } else if (
+            this.town.walls.some(({isShut, arches}) => isShut && arches.some(({at}) => Math.hypot(at[0] - x, at[1] - z) < REACH))
+        )
+            action = {kind: "closed", label: t("The works: not open to you"), run: () => this.tell("closed")}
         const keyOf = one => one && [one.kind, one.house, one.thing, one.label, one.second && one.second.label].join()
         if (keyOf(action) === keyOf(state.action)) return
         state.action = action
@@ -328,6 +338,12 @@ class Village {
             this.choices = {...this.view.choices}
             this.walker.whole = !!this.choices.walk
             this.quiet()
+            // gates that opened or were shut: where one can walk is another ground
+            if (setDoors(this.town, doorsOf(this.view))) {
+                Object.assign(this.street, {grid: walkGrid(this.town, {trees: this.trees}), ways: null})
+                const {walker} = this
+                if (!this.inside) walker.enter(this.street, shutGate(this.town, walker.at)?.at || walker.at, walker.heading)
+            }
             if (stage) {
                 stage.setView(this.view)
                 this.block()
@@ -349,7 +365,7 @@ class Village {
     /** Which paths there are for the person and which of them are on. The map changes them too, so they are read again as its page is closed. */
     readPaths() {
         const {view, town, shell, choices} = this,
-            paths = pathsOf(town, Object.fromEntries(view.houses.map(({id, door}) => [id, door]))),
+            paths = pathsOf(town, doorsOf(view)),
             chosen = chosenOf(keptPaths(shell, choices.paths), paths)
         if (JSON.stringify([paths, chosen]) === JSON.stringify([this.paths, this.chosen])) return
         this.paths = paths
@@ -394,15 +410,21 @@ class Village {
 
     // ---- going about ----
 
-    /** The place of an id: a house's step, an anchor, or beside a thing. */
+    /** The place of an id: a house's step, an anchor, or beside a thing. What is behind shut gates is gone to as far as these. */
     placeOf(id) {
         const {town} = this,
-            house = town.houseOf(id)
+            house = town.houseOf(id),
+            gate = house && this.gateTo(house.at)
+        if (gate) return gate
         if (house) return {at: house.step, heading: house.out + Math.PI, out: house.out}
         const anchor = town.anchors.find(one => one.id === id)
         if (anchor) return {at: anchor.at, heading: TURN[anchor.face]}
         const thing = (town.objects || []).find(one => one.id === id)
         return thing && {at: [thing.at[0], thing.at[1] + thing.size[1] / 2 + 0.9], heading: Math.PI, out: 0}
+    }
+    gateTo(at) {
+        const gate = shutGate(this.town, at)
+        return gate && {...gate, heading: gate.out + Math.PI}
     }
     /** Send the person to a house, an anchor, a thing or a point; the page stays as it is. Whoever goes on foot is not waited for. */
     goTo(where, {instant = false, far} = {}) {
@@ -411,7 +433,9 @@ class Village {
             this.inside.goTo(where, {instant})
             return
         }
-        const place = Array.isArray(where) ? {at: where} : this.placeOf(where)
+        // a point of the ridge is gone to at its foot, and that may be behind the gates
+        const ground = Array.isArray(where) && (nearestFree(this.street.grid, where, 20) || where),
+            place = ground ? this.gateTo(ground) || {at: where} : this.placeOf(where)
         if (!place) return
         this.look(null)
         this.coming = place.out === undefined ? null : {out: place.out, turns: this.world.turns}

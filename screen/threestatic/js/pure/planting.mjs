@@ -15,11 +15,14 @@
 import {randomOf} from "./mesh.mjs"
 import {distanceTo, inArea} from "./layout.mjs"
 
+/** So much ground has one tree, in square metres. */
+const SPREAD = 102
 /** Trees scattered with a fixed seed: off streets, squares, water, houses, lots and walls, out of the way out of each door, and out of
  *  the views the layout keeps open, from behind who stands there on. */
-export function placeTrees(town, {count = 150, seed = 11} = {}) {
+export function placeTrees(town, {seed = 11} = {}) {
     const random = randomOf(seed),
         {min, max} = town.extent,
+        count = Math.round(((max[0] - min[0]) * (max[1] - min[1])) / SPREAD),
         trees = []
     const doors = town.houses.flatMap(({doorAt, out}) =>
         [1.5, 5, 9].map(far => [doorAt[0] + Math.sin(out) * far, doorAt[1] + Math.cos(out) * far])

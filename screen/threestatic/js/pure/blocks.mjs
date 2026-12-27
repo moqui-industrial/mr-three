@@ -13,7 +13,7 @@
  */
 // What of the town can stand between a view and a person, as boxes from the layout alone: {id, min, max, isOpen?}. The camera keeps out of
 // them, goes only past what is open, and what is in the way fades by its id (camera.mjs, town-stage.mjs). The houses are the stage's own.
-import {along} from "./walk.mjs"
+import {stretchesOf} from "./layout.mjs"
 
 /** What a tree is called there. */
 export const treeId = ({at}) => "tree " + at.map(value => value.toFixed(1)).join(" ")
@@ -55,23 +55,27 @@ export function blocksOf(town, {trees = [], woods = []} = {}) {
     ]
 }
 
-function wallBlocks({id, line, height = 3, arches = []}) {
-    const {heading} = along(line, 0),
-        way = [Math.sin(heading), Math.cos(heading)]
-    const box = (a, b, top, out = WALL) => {
-        // the leaves stand across the wall
-        const less = way.map(part => (Math.abs(part) > 0.7 ? WALL : out))
-        return {
-            id,
-            min: [Math.min(a[0], b[0]) - less[0], 0, Math.min(a[1], b[1]) - less[1]],
-            max: [Math.max(a[0], b[0]) + WALL, top, Math.max(a[1], b[1]) + WALL]
+/** What stands low and long before what is behind it: it fades where it hides the ground before the person too, not only them. */
+function wallBlocks(wall) {
+    const {height = 3} = wall
+    return stretchesOf(wall).flatMap(({id, line, isUpright, arches}) => {
+        const box = (a, b, top, out = WALL) => {
+            // the leaves stand across the wall
+            const less = isUpright ? [out, WALL] : [WALL, out]
+            return {
+                id,
+                isLow: true,
+                min: [Math.min(a[0], b[0]) - less[0], 0, Math.min(a[1], b[1]) - less[1]],
+                max: [Math.max(a[0], b[0]) + WALL, top, Math.max(a[1], b[1]) + WALL]
+            }
         }
-    }
-    return [
-        ...line.slice(1).map((to, at) => box(line[at], to, height)),
-        ...arches.flatMap(({at, width}) => {
-            const ends = [-1, 1].map(side => at.map((value, axis) => value + side * way[axis] * (width / 2 + 0.7)))
-            return [box(...ends, ARCH), {...box(...ends, LEAVES.high, LEAVES.out), isOpen: true}]
-        })
-    ]
+        return [
+            box(...line, height),
+            ...arches.flatMap(({at: [x, z], width}) => {
+                const half = width / 2 + 0.7,
+                    ends = isUpright ? [[x, z - half], [x, z + half]] : [[x - half, z], [x + half, z]] // prettier-ignore
+                return [box(...ends, ARCH), {...box(...ends, LEAVES.high, LEAVES.out), isOpen: true}]
+            })
+        ]
+    })
 }

@@ -516,8 +516,8 @@ feature(
     "every building of the town with what its trade sets on it, every tree and every thing of the streets is sound and looks outward",
     {
         expect() {
-            holds(({check, each, near, sound, looksRight, town, EMBLEMS, buildBuilding, buildTree, ...builders}) => {
-                const {buildBaskets, buildLoad, lightsOf, placed, streetParts, yardsOf} = builders
+            holds(({check, each, near, sound, looksRight, town, roleOf, EMBLEMS, buildBuilding, buildTree, ...builders}) => {
+                const {buildBaskets, buildLoad, lightsOf, mergeParts, placed, streetParts, yardsOf} = builders
                 const report = (id, err) => check(false, `${id}: ${err.message}`)
                 each(
                     town.houses.map(house => [house.id, house]),
@@ -562,6 +562,21 @@ feature(
                     sound(mesh, name, 3000)
                     looksRight(mesh, name, name === "wall" ? [210] : [30], [35])
                 })
+                // the wall of the works stands along its line in the plan, and one can walk through where its arches are
+                const [works] = town.walls,
+                    stone = mergeParts(streetParts(town, doors("open")).filter(({kind}) => kind === "wall").map(({build}) => build())), // prettier-ignore
+                    ends = [0, 1].map(axis => [Math.min, Math.max].map(pick => pick(...works.line.map(at => at[axis]))))
+                check(
+                    ends.flat().every((end, at) => Math.abs(end - stone.bounds[at % 2 ? "max" : "min"][at < 2 ? 0 : 2]) < 1),
+                    `the wall reaches from ${stone.bounds.min} to ${stone.bounds.max}`
+                )
+                for (const {id, at: [x, z]} of works.arches)
+                    for (let at = 0; at < stone.positions.length; at += 3)
+                        if (stone.positions[at + 1] > 0.3 && stone.positions[at + 1] < 2 && Math.hypot(stone.positions[at] - x, stone.positions[at + 2] - z) < 1.2) { check(false, `stone in ${id}`); break } // prettier-ignore
+                // the table by the gate has the river in the east of its map, and the slate roofs of the works in the north
+                const pointsOf = (mesh, role) => Array.from({length: mesh.positions.length / 3}, (_, at) => at).filter(at => roleOf(mesh, at) === role).map(at => [mesh.positions[at * 3], mesh.positions[at * 3 + 2]]), // prettier-ignore
+                    [river, slate] = ["water", "roofSlate"].map(role => pointsOf(built["map-table"].mesh, role))
+                check(river.length > 0 && river.every(([x]) => x > 0) && slate.length > 0 && slate.every(([, z]) => z < 0), "the map on the table is turned round") // prettier-ignore
                 const [open, shut] = [built.wall, built["wall, shut"]].map(({mesh}) => mesh.positions)
                 check(open.some((value, at) => value !== shut[at]), "the arches of the works stand open while every house there is shut") // prettier-ignore
                 const lights = ["open", "shuttered"].map(state => lightsOf(town, doors(state)).length),

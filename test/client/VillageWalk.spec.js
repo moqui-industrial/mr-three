@@ -97,17 +97,16 @@ feature("a way leads from the gate to every door and from door to door, clear of
             const [low, high] = [town.houseOf("counting").box, town.houseOf("barn").box],
                 out = ways.find([low.min[0] + 0.3, low.max[1] - 1], [high.min[0] + 0.3, high.max[1] - 1]),
                 inside = out.line.filter(stands).length + (free(out.line[0]) && free(out.line.at(-1)) ? 0 : 1)
-            // the wall of the works closed all along: nobody gets through
-            const shut = layout.walkGrid(town)
-            for (const [cell] of shut.blocked.entries())
-                if (Math.abs(shut.middle(cell % shut.columns, 0)[0] + 38.5) < 0.6) shut.blocked[cell] = 1
+            // the gates of the works shut: nobody gets through, nor round the wall by the ridge
+            const guest = layout.readLayout(town, {}),
+                shut = layout.walkGrid(guest)
             return {
                 faults: [...new Set(faults)],
                 long: longest.length,
                 time: Math.min(...times),
                 off: cells.filter(at => !paved(at)).length / cells.length,
                 inside: [inside, out.line.length > 2],
-                none: walk.waysOf(town, shut).find(step("barn"), step("winding"))
+                none: walk.waysOf(guest, shut).find(step("barn"), step("winding"))
             }
         })
     },
@@ -195,11 +194,20 @@ feature("on a round of all doors nobody is in a wall, and the camera is in none,
                 if (Math.hypot(person.at[0] - step[0], person.at[1] - step[1]) > 0.01) faults.add(id + ": not there")
                 if (Math.abs(walk.turnTo(person.heading, out + Math.PI)) > 0.01) faults.add(id + ": not faced")
             }
-            return {faults: [...faults], most}
+            // in the yard of the works the wall before the person fades, which hides the ground there and not them, and no other wall does
+            const wallsAt = (x, z, yaw) => {
+                Object.assign(rig, {isCut: true, faded: []})
+                Object.assign(rig.goal, {target: [x, 0, z], distance: 14, yaw})
+                rig.step(0)
+                return rig.faded.filter(id => !id.startsWith("tree")).join()
+            }
+            const walls = [wallsAt(-4, -34, 0), wallsAt(-8, -34, Math.PI), wallsAt(0, 3, 0), wallsAt(4, -26, Math.PI)]
+            return {faults: [...faults], most, walls}
         })
     },
-    then({faults, most}) {
+    then({faults, most, walls}) {
         assert.deepEqual(faults, [])
+        assert.deepEqual(walls, ["proofyard,works 2", "winding", "", "works 2"])
         // metres a second: round the person by a right angle in half a second or more
         most.speed < 45
     }

@@ -343,6 +343,8 @@ function drawClockHouse(spec, detail) {
         footprint: [width, depth],
         ahead: ahead + 0.08,
         eaves,
-        top: tip
+        top: tip,
+        // over its door and under its dials, which a name would hide
+        nameHigh: faces[0].at[1] - radius - 2.5
     }
 }
