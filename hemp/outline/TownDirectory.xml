@@ -47,7 +47,8 @@ along with this software (see the LICENSE.md file). If not, see
         <element id="epway" kind="button" label="Paths">
             <shows>the paths of the business the town has, a switch for each: its name, how many stops and how long, and
                 whether it is on. The full walk chains the others. Under a path that is on, its stops in order: the number,
-                the house and what is done there. Without a path there is nothing of this</shows>
+                the house and what is done there. Where the browser prints the map, all of an open list stands after it.
+                Without a path there is nothing of this</shows>
             <interaction>each is turned on or off by itself; the full walk goes with all of the others. A stop is
                 chosen</interaction>
             <response>the path is drawn, or gone; the choice is kept and is the town's too. A stop that is chosen is shown

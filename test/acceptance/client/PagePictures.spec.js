@@ -4,9 +4,10 @@
 //   target/debug/moqui test-client mr-three --acceptance --serve --spec PagePictures --out target/page-pictures
 // --param pages=map,racks takes some of them, --param size=375x812 another size, --param light=dark the dark theme, --param gray=true all of it
 // without color: what then looks alike differs by color alone, and needs a shape, a line or a lightness of its own. --param paper=true
-// prints each as a PDF instead, the page's own print (renderMode=html-print), and --param paper=browser what the browser prints of it:
-// what it shows on screen has to be on the paper, and nothing that can only be pressed. --param locale=de is for longer texts and other
-// numbers and dates, on the server that LongTexts.spec.js says how to start.
+// prints each as a PDF instead, the page's own print (renderMode=html-print), and --param paper=browser what the browser prints of it,
+// after each step as well: what it shows on screen has to be on the paper, and nothing that can only be pressed; in a low window too
+// (--param size=1280x720), as the map is no higher than that. --param locale=de is for longer texts and other numbers and dates, on the
+// server that LongTexts.spec.js says how to start.
 spec({timeout: 180})
 const [width, height] = (params.size || "1280x900").split("x").map(Number),
     light = params.light || "day",
@@ -149,12 +150,15 @@ feature("the page #name stands", {
         if (before && !ownPrint) before(page)
         if (ownPrint) {
             const {status} = page.goto(`/apps/${path}${path.includes("?") ? "&" : "?"}renderMode=html-print`)
-            return {status, printed: page.pdf(name).magic}
+            return {status, printed: [page.pdf(name).magic]}
         }
         const {status} = page.goto("/qapps/" + path)
         if (params.gray) page.addStyle({content: "html {filter: grayscale(1)}"})
         if (ready) ready(page)
-        if (params.paper) return {status, printed: (rest(page), page.pdf(name + "-browser").magic)}
+        if (params.paper) {
+            const print = more => (rest(page), page.pdf([name, more, "browser"].filter(Boolean).join("-")).magic)
+            return {status, printed: [print(), ...more.map(([what, act]) => (act(page), print(what)))]}
+        }
         shot()
         for (const [what, act] of more) {
             act(page)
@@ -164,7 +168,7 @@ feature("the page #name stands", {
     },
     then({status, dark, printed}) {
         status == 200
-        if (params.paper) return assert.equal(printed, "%PDF")
+        if (params.paper) return assert.deepEqual([...new Set(printed)], ["%PDF"])
         dark == (light === "dark")
     }
 })

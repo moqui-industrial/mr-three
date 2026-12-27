@@ -645,6 +645,18 @@ feature(
                     return [clear.length, (root.$refs.map.scale / bare).toFixed(1)].join(" at ")
                 }
                 seen.paths.beside = [seenBeside()]
+                // as the browser prints it: the title, the map, and after it every stop
+                const forPaper = [...document.styleSheets]
+                    .filter(({href}) => /three-map\.css/.test(href))
+                    .flatMap(({cssRules}) => [...cssRules])
+                    .filter(({media}) => media?.mediaText === "print")
+                forPaper.forEach(({media}) => (media.mediaText = "all"))
+                const [title, drawn, whole, ...stops] = [one("h1"), one(".m-town-pane"), one(".m-town-map"), ...all("#TownPaths li")].map(part => part.getBoundingClientRect()) // prettier-ignore
+                seen.paths.paper = [
+                    title.bottom <= drawn.top && drawn.width <= 700.5,
+                    stops.filter(({top, bottom}) => top >= drawn.bottom && bottom <= whole.bottom).length
+                ]
+                forPaper.forEach(({media}) => (media.mediaText = "print"))
                 document.documentElement.style.fontSize = "24px"
                 await turn("improvement")
                 seen.paths.beside.push(seenBeside())
@@ -758,6 +770,7 @@ feature(
             const {paths} = seen
             assert.deepEqual(paths.none, ["false", null, "", null, "Full walk is not shown, nor any of its paths"])
             assert.deepEqual(paths.beside, ["15 at 1.0", "10 at 0.7"])
+            assert.deepEqual(paths.paper, [true, 15])
             assert.deepEqual([...new Set(paths.rows)].sort(), ["full true", "small true"])
             assert.deepEqual(paths.offered, [
                 "false Procurement 4 stops, 54 m",
