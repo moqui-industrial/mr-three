@@ -167,12 +167,11 @@ function piles() {
                     optionOf(app.toLowerCase(), reading, `${L(title)}: ${labelOf(app, reading)}`, read[reading].scope)
                 )
         })
-    return [
-        ...known().map(({appName, readingKey, label, scope}) =>
-            optionOf(appName, readingKey, `${L("Handcart")}: ${label}`, scope)
-        ),
-        ...rooms
-    ]
+    const carts = known().map(({appName, readingKey, label, scope}) =>
+        optionOf(appName, readingKey, `${L("Handcart")}: ${label}`, scope)
+    )
+    // a count that a room has as well is the cart's: what is usual of it goes for both
+    return [...carts, ...rooms.filter(({readingId}) => !carts.some(cart => cart.readingId === readingId))]
 }
 /** By what a pile is counted in, those of it that are the administrator's: each its id and name. */
 const scopes = {
