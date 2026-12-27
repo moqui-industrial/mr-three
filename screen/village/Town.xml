@@ -21,10 +21,10 @@ along with this software (see the LICENSE.md file). If not, see
         require-authentication="true" default-menu-title="Town" default-menu-index="2" menu-image="sym_o_holiday_village" menu-image-type="icon"
         description="The village in 3D: walk to a house and open its app"
         render-modes="vue,qvue,tui,html,html-print" server-static="vue,qvue">
-    <!-- what the apps say of the things in the street, for this user: the barn's sling -->
-    <transition name="readings" method="get" read-only="true" begin-transaction="false">
-        <parameter name="sourceId"/>
-        <service-call name="ironstone.three.SpaceServices.get#Readings" in-map="{sourceId:sourceId}" web-send-json-response="true"/>
+    <!-- what stands in the street for this user, as the map has it too: the handcarts, the job board, the day, the ridge and the signs -->
+    <!-- hemp: mr-three:outline/TownStreet#ecart -->
+    <transition name="street" method="get" read-only="true">
+        <service-call name="ironstone.three.StreetServices.get#StreetState" web-send-json-response="true"/>
         <default-response type="none"/>
     </transition>
     <!-- the room behind a door as it is for the user (script/Room.js), and what its stations read, or those of one bay of it -->

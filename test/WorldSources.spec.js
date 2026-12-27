@@ -3,7 +3,7 @@
 // doors is Baskets.spec's.
 const VILLAGE = "component://mr-three/screen/village.xml",
     WAREHOUSE = "component://mr-boss/screen/Warehouse.xml"
-const READ = "ironstone.three.SpaceServices.get#Readings"
+const READ = "ironstone.three.StreetServices.get#StreetState"
 
 // run as a user inside a screen, as a request to it would
 function inside(user, location, run) {
@@ -35,7 +35,7 @@ const inWarehouse = (user, run) =>
         ec.service.sync().name("mantle.party.PartyServices.setup#UserOrganizationInfo").call()
         return run()
     })
-const readings = () => ec.service.sync().name(READ).call()?.sources || []
+const street = () => ec.service.sync().name(READ).call()
 const baskets = () => ec.service.sync().name("ironstone.three.SpaceServices.get#Baskets").call()?.baskets || []
 // put a demo user in the group that may enter the village
 function enter(userId) {
@@ -59,7 +59,7 @@ spec({
 
 feature("a Warehouse user without the world grant gets no reading and no basket", {
     when() {
-        return {answers: [readings, baskets].map(read => inside("warehouse.receive", VILLAGE, read))}
+        return {answers: [street, baskets].map(read => inside("warehouse.receive", VILLAGE, read))}
     },
     then({answers}) {
         for (const {out, errors} of answers) {
@@ -69,55 +69,56 @@ feature("a Warehouse user without the world grant gets no reading and no basket"
     }
 })
 
-feature("a user with only the world grant gets no Warehouse reading, and cannot call its service", {
+feature("a user with only the world grant gets nothing of an app in the street, and cannot call its service", {
     when() {
         enter("BOSS_PRD_READER")
-        const village = inside("catalog.reader", VILLAGE, readings)
+        const village = inside("catalog.reader", VILLAGE, street)
         const service = inside("catalog.reader", VILLAGE, () =>
-            ec.service.sync().name("ironstone.three.WarehouseSources.get#Sling").call()
+            ec.service.sync().name("ironstone.three.StreetSources.get#WarehouseReceipts").call()
         )
         return {village, service}
     },
     then({village, service}) {
-        assert.deepEqual(village, {out: [], errors: ""})
+        const {handoffs, jobs, terrace, signs} = village.out
+        assert.equal(village.errors, "")
+        assert.deepEqual([handoffs.length, jobs, signs.length, terrace.month, terrace.checks], [0, null, 0, null, null])
         assert.match(service.errors, /not authorized/, "the world grant opened an app's source")
     }
 })
 
-feature("the hoist carries the receipts of the facility its user chose, and each number is the rows of the list it opens", {
-    when() {
-        enter("BOSS_WH_RECEIVE")
-        // a facility of theirs, chosen as in the app: the find is filtered to their scope there
-        const chosen = inWarehouse("warehouse.receive", () =>
-            ec.service
-                .sync()
-                .name("ironstone.warehouse.AccessServices.select#Facility")
-                .parameters({facilityId: "ZIRET_WH"})
-                .call()
-        )
-        const village = inside("warehouse.receive", VILLAGE, readings)
-        const lists = Array.from(village.out[0]?.readings || []).map(({parameters}) =>
-            inWarehouse("warehouse.receive", () =>
+feature(
+    "the cart at the landing has the receipts of the facility its user chose, and each number is the rows of the list it opens",
+    {
+        when() {
+            enter("BOSS_WH_RECEIVE")
+            // a facility of theirs, chosen as in the app: the find is filtered to their scope there
+            const chosen = inWarehouse("warehouse.receive", () =>
                 ec.service
                     .sync()
-                    .name("ironstone.warehouse.ReceiptServices.get#Receipts")
-                    .parameters({...parameters, pageSize: 200})
+                    .name("ironstone.warehouse.AccessServices.select#Facility")
+                    .parameters({facilityId: "ZIRET_WH"})
                     .call()
             )
-        )
-        return {chosen, village, rows: lists.map(({out}) => out?.receiptRows?.length)}
-    },
-    then({chosen, village, rows}) {
-        assert.equal(chosen.errors, "")
-        assert.equal(village.errors, "")
-        assert.deepEqual(
-            village.out.map(source => [source.sourceId, source.state]),
-            [["warehouse.street.sling", "ok"]]
-        )
-        const [waiting, late] = village.out[0].readings
-        assert.equal(waiting.scope.facilityId, "ZIRET_WH")
-        assert.deepEqual([waiting.value, late.value], rows)
-        assert.ok(waiting.value > 0, "a receipt is expected at the demo facility")
-        assert.equal(waiting.state, "ok")
+            const village = inside("warehouse.receive", VILLAGE, street)
+            const cart = village.out?.handoffs.find(({cart}) => cart === "cart-landing")
+            const lists = [{}, {overdue: "Y"}].map(late =>
+                inWarehouse("warehouse.receive", () =>
+                    ec.service
+                        .sync()
+                        .name("ironstone.warehouse.ReceiptServices.get#Receipts")
+                        .parameters({...cart?.parameters, ...late, pageSize: 200})
+                        .call()
+                )
+            )
+            return {chosen, village, cart, rows: lists.map(({out}) => out?.receiptRows?.length)}
+        },
+        then({chosen, village, cart, rows}) {
+            assert.equal(chosen.errors, "")
+            assert.equal(village.errors, "")
+            assert.equal(cart.parameters.facilityId, "ZIRET_WH")
+            assert.deepEqual([cart.value, cart.late || 0], rows)
+            assert.ok(cart.value > 0, "a receipt is expected at the demo facility")
+            assert.equal(cart.state, "ok")
+        }
     }
-})
+)

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What an installation says of the town: which numbers its signs show, and what is usual of a pile. An administrator of the village keeps both
+    in its settings (StreetServices.xml). -->
+<entities xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-entity-definition.xsd">
+    <entity entity-name="WorldSign" package="ironstone.three" use="configuration" cache="true">
+        <description>A sign in the town: the number of one panel of a dashboard, at a place of the layout. Each person who walks there reads it as
+            they read the dashboard, and one who may not read that sees no sign.</description>
+        <field name="worldSignId" type="id" is-pk="true"/>
+        <field name="placeId" type="id"><description>The sign's id among the objects of the layout (mod/millrace/world/exterior.json)</description></field>
+        <field name="definitionId" type="id-long"><description>The dashboard, a definition of the report engine</description></field>
+        <field name="panelId" type="text-short"><description>The panel of it that shows one number</description></field>
+        <field name="title" type="text-medium"><description>What the sign is called; the panel's own title when empty</description></field>
+        <field name="fromDate" type="date-time"/>
+        <field name="thruDate" type="date-time"/>
+    </entity>
+    <entity entity-name="WorldSourceNormal" package="ironstone.three" use="configuration" cache="true">
+        <description>What is usual of a reading, in one facility, in one organization or anywhere: a pile below it is small, one above it is
+            high. Without one a pile goes by the number alone.</description>
+        <field name="worldSourceNormalId" type="id" is-pk="true"/>
+        <field name="appName" type="text-short"><description>The app that is read, as the names of its sources begin (warehouse)</description></field>
+        <field name="readingKey" type="text-short"><description>The reading's key, which is its own in that app</description></field>
+        <field name="facilityId" type="id"/>
+        <field name="organizationPartyId" type="id"/>
+        <field name="lowValue" type="number-integer"><description>Fewer than this is little</description></field>
+        <field name="highValue" type="number-integer"><description>More than this is much</description></field>
+        <relationship type="one-nofk" related="mantle.facility.Facility" short-alias="facility"/>
+        <relationship type="one-nofk" title="Organization" related="mantle.party.Party" short-alias="organization"><key-map field-name="organizationPartyId"/></relationship>
+        <index name="WORLD_NORMAL_READING"><index-field name="appName"/><index-field name="readingKey"/></index>
+    </entity>
+</entities>

@@ -7,6 +7,8 @@
 // --param gray=true all of it without color: what then looks alike differs by color alone, and needs a shape, a line or a lightness of its own.
 // The pictures in plan/ are three of these by day, as JPEG (sips -s format jpeg -s formatOptions 80 <png> --out <jpg>), and are taken again
 // when the town has changed, each with an --out of its own, as the first two are both saved as town-gate-day.png:
+// --param street=holiday (or event) as much on the handcarts, the boards, the signs and the ridge as there can be, with the bunting of such a day,
+// --param street=failed as much, but what the job board, the hourglass and the beacon say could not be read.
 //   millrace-arrival.jpg        --param light=day --param views=gate --param size=1600x900
 //   millrace-arrival-names.jpg  --param light=day --param views=gate --param all=true
 //   millrace-from-above.jpg     --param light=day --param views=town --param paths=full --param size=1600x900
@@ -30,6 +32,13 @@ const PLACES = {
     "works-to-mill": [[12, -36], 12, -90],
     forum: [[-3, 35], 12, 45],
     door: [[20, -2.6], 8, 0],
+    // the boards of the square, a cart from near by, and the terrace over the roofs of the works
+    boards: [[-8.6, -5.4], 9, 0],
+    cart: [[34.6, -14.2], 7, 60],
+    ridge: [[5, -40], 24, 0],
+    // the dearest of the town: the most triangles, and the most calls
+    "post-to-market": [[-24, 0], 40, 270],
+    "west-corner": [[-25, 25], 12, 315],
     // all of it, from the gate to the ridge
     town: [[5, 6], 100, 0],
     map: [[-2, 0], 160, 0]
@@ -46,10 +55,31 @@ feature("the town is drawn from each place, by day and in the evening, within th
         page.waitFor(() => !!(window.moqui && moqui.three && moqui.three.village))
         // a chosen level is not judged by how slow this browser draws
         page.evaluate(level => moqui.three.village.setLevel(level), params.level || "high")
-        page.waitFor(() => moqui.three.village.isFull && moqui.three.village.paths.length)
+        page.waitFor(() => moqui.three.village.isFull && moqui.three.village.paths.length && moqui.three.village.standing.isRead)
         page.evaluate(
-            ({all, gray, paths}) => {
+            ({all, gray, paths, street}) => {
                 const {village} = moqui.three
+                if (street) {
+                    const {objects} = village.town,
+                        idsOf = wanted => objects.filter(({kind}) => kind === wanted).map(({id}) => id),
+                        heap = value => ({state: "ok", value, late: value > 9 ? value / 4 : 0}),
+                        orFailed = reading => (street === "failed" ? {state: "failed", value: null} : reading)
+                    village.standing.show({
+                        handoffs: idsOf("handcart").map((cart, at) => ({
+                            cart,
+                            ...(at === 6 ? {state: "failed"} : heap([3, 12, 40, null][at % 4]))
+                        })),
+                        jobs: {
+                            lists: [orFailed({})],
+                            slips: Array.from({length: 8}, (_, at) => ({title: "", late: at % 3 === 1})),
+                            more: 4
+                        },
+                        day: {holiday: street === "holiday" ? {title: "A holiday"} : null, events: [{title: "An event"}]},
+                        terrace: {organization: {name: "Ziziwork Retail"}, month: orFailed(heap(1)), checks: orFailed(heap(8))},
+                        signs: idsOf("sign").map((place, at) => ({place, title: "", value: [1284, 73.5, 12650000, null][at]}))
+                    })
+                    village.standing.pause()
+                }
                 village.setStill(true)
                 // kept from an earlier run or not, these are on and no other
                 for (const {id} of village.paths) if (village.chosen.includes(id)) village.togglePath(id)
@@ -70,7 +100,12 @@ feature("the town is drawn from each place, by day and in the evening, within th
                     return {calls, triangles}
                 }
             },
-            {all: !!params.all, gray: !!params.gray, paths: (params.paths || "").split(",").filter(Boolean)}
+            {
+                all: !!params.all,
+                gray: !!params.gray,
+                street: params.street,
+                paths: (params.paths || "").split(",").filter(Boolean)
+            }
         )
         const costs = {}
         for (const light of lights)

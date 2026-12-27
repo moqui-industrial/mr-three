@@ -39,7 +39,10 @@ const PAGES = {
         noPaper: true,
         before: page => walk(page, "procurement", "improvement", "distribution", "full"),
         ready: page => page.waitFor(() => document.querySelector(".m-town-names.is-placed") && document.querySelector(".m-town-basket")), // prettier-ignore
-        more: [["paths", page => page.locator("button.m-town-tool").click()]]
+        more: [
+            ["street", page => page.locator("button.m-town-tool").nth(1).click()],
+            ["paths", page => page.locator("button.m-town-tool").first().click()]
+        ]
     },
     "map-shut": {
         path: "village/Map",
@@ -59,6 +62,13 @@ const PAGES = {
         more: [
             ["prompt", page => page.evaluate(() => moqui.three.village.goTo("barn", {instant: true}))],
             ["card", page => page.evaluate(() => moqui.three.village.look("swallow"))],
+            [
+                "jobs",
+                page => {
+                    page.waitFor(() => moqui.three.village.standing.isRead)
+                    page.evaluate(() => (moqui.three.village.goTo("job-board", {instant: true}), moqui.three.village.look("job-board"))) // prettier-ignore
+                }
+            ],
             ["tools", tools],
             ["paths", page => page.locator(".m-three-paths").click()],
             [
@@ -100,6 +110,8 @@ const PAGES = {
     counting: {path: "village/Room?house=counting", whole: true},
     proofyard: {path: "village/Room?house=proofyard", whole: true},
     settings: {path: "village/Settings", whole: true},
+    signs: {path: "village/SettingsSigns", whole: true},
+    usual: {path: "village/SettingsNormals", whole: true},
     samples: {path: "village/Viewers", ready: view, isTall: true},
     boxes: {path: "Warehouse/Locations/BoxTypes", user: WORKER, ready: view},
     racks: {

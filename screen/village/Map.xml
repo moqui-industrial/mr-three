@@ -12,8 +12,8 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The town's map (Map.qvue), drawn in the browser from what its two transitions answer: `town`, the layout with the names and the
-    doors as they are for the user (script/Town.js), and `baskets`, what waits for the user at each house. The terminal, the html
+<!-- The town's map (Map.qvue), drawn in the browser from what its three transitions answer: `town`, the layout with the names and the
+    doors as they are for the user (script/Town.js), `baskets`, what waits for the user at each house, and `street`, what stands before them. The terminal, the html
     client and paper show the directory, which is the town as text. -->
 <!-- hemp: mr-three:outline/TownDirectory -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -27,6 +27,12 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <transition name="baskets" method="get" read-only="true">
         <service-call name="ironstone.three.SpaceServices.get#Baskets" web-send-json-response="true"/>
+        <default-response type="none"/>
+    </transition>
+    <!-- what stands in the street, as text beside the map: the handcarts at the stops, the job board, the day, the ridge and the signs -->
+    <!-- hemp: mr-three:outline/TownStreet#ecart -->
+    <transition name="street" method="get" read-only="true">
+        <service-call name="ironstone.three.StreetServices.get#StreetState" web-send-json-response="true"/>
         <default-response type="none"/>
     </transition>
     <widgets>

@@ -101,10 +101,11 @@ The acceptance specs run when asked, one at a time with `./moq accept mr-three -
 | --- | --- |
 | `BoxTypeViewer`, `WarehouseRacks`, `PackingPlan`, `ProductSizeViewer` | Walks with the viewers, on the business screens they are on |
 | `VillageVisit`, `TownWalks`, `RoomWalks` | Walks on the map, in the town and in the rooms, by pointer and by keys |
+| `StreetWalk` | A sign and a usual amount from their pages into the town, and a handcart from its card to its list and back |
 | `SlingWalk` | A receipt entered and received in Warehouse shows in the sling of the barn; about two minutes of waiting |
 | `FramedCall` | The apps over the town, a room and the street with a call open |
 | `CounterPages` | The pages of the public site behind the counters of the rooms, for a visitor and for a customer |
-| `BasketLists`, `RoomLists` | What each house and each station of a room says, against the page it opens |
+| `BasketLists`, `RoomLists`, `StreetLists` | What each house, each station of a room and each thing in the street says, against the page it opens |
 | `TownPictures`, `RoomPictures`, `PagePictures` | Pictures of the town, of the rooms, and of the village's pages and the viewers, by day and in the evening or the dark theme, to look at after a change to how they are drawn |
 | `LongTexts` | Every text of mr-three made longer, in German, for the pictures |
 

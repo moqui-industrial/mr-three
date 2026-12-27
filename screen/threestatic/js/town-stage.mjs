@@ -30,6 +30,7 @@ import {
     buildBaskets,
     buildBuilding,
     buildLoad,
+    buildStanding,
     greatTree,
     lightsOf,
     mergeStreets,
@@ -44,6 +45,8 @@ const LIGHT = {
     dark: {sky: "#7384CC", ground: "#5A4252", all: 1.5, sun: "#FF9C66", strength: 0.8, haze: "#5C5878", glow: 1.15}
 }
 const ADDITIVE = 2
+/** The handcart whose reading the barn's hoist carries too. */
+const LANDING = "cart-landing"
 /** How much of a faded house is left to see. */
 const GHOST = 0.16
 /** Radians and metres a second. */
@@ -86,7 +89,7 @@ export class TownStage {
         this.time = 0
         this.isHigh = false // whether the camera is far above the town
         this.dark = !!world.dark
-        this.waiting = null
+        this.street = null // what stands in the street and is the person's own to read
         this.glow = this.own(glowTexture())
         world.material.emissiveMap = this.glow
         world.material.emissive = new THREE.Color("#FFFFFF")
@@ -198,7 +201,7 @@ export class TownStage {
         if (town.houses.some(({id}) => this.doors.get(id) !== this.raised.get(id))) this.refresh()
         this.describe()
         this.showBaskets()
-        this.showLoad()
+        this.showStreet()
         this.world.wake()
         return this
     }
@@ -420,9 +423,23 @@ export class TownStage {
             }
             return boxes.map(one => ({kind: "house", id, box: box3(one)}))
         }) // prettier-ignore
-        const TALL = {"map-table": 1.2, swallow: 2, ceiba: 5, "notice-board": 2.6, fountain: 3.6}
-        for (const {id, kind, at: [x, z], size: [w, d]} of town.objects || []) // prettier-ignore
-            if (TALL[kind]) this.targets.push({kind: "thing", id, box: box3({min: [x - w / 2, 0, z - d / 2], max: [x + w / 2, TALL[kind], z + d / 2]})}) // prettier-ignore
+        const TALL = {
+            ...{"map-table": 1.2, swallow: 2, ceiba: 5, "notice-board": 2.6, fountain: 3.6},
+            ...{handcart: 1.7, "job-board": 3, sign: 2.5, banner: 6.5, hourglass: 4, beacon: 4.6}
+        }
+        // a sign is wider than its foot
+        const WIDER = {sign: 1}
+        for (const {
+            id,
+            kind,
+            at: [x, z],
+            size: [w, d],
+            y = 0
+        } of town.objects || []) {
+            // prettier-ignore
+            const more = (WIDER[kind] || 0) / 2
+            if (TALL[kind]) this.targets.push({kind: "thing", id, box: box3({min: [x - w / 2 - more, y, z - d / 2], max: [x + w / 2 + more, y + TALL[kind], z + d / 2]})}) // prettier-ignore
+        }
     }
     /** The two towers of the gate, each up to the edge of its cap and narrower above, so that what is seen over the slope of a cap can be
      *  clicked. */
@@ -452,7 +469,7 @@ export class TownStage {
         this.lamps()
         this.describe()
         this.showBaskets()
-        this.showLoad()
+        this.showStreet()
         this.world.wake()
     }
     /** What waits at each door: get#Baskets' answer by house, as a Map or an object. */
@@ -481,17 +498,24 @@ export class TownStage {
         if (this.ribbon) this.ribbon.renderOrder = -1
         this.world.wake()
     }
-    /** What waits at receiving, on the barn's sling; null when there is no reading. */
-    setSling(waiting) {
-        this.waiting = waiting
-        if (this.loaded === "full") this.showLoad()
+    /** What stands in the street, as get#StreetState says it: on the handcarts, the boards, the signs and the ridge, and on the barn's sling. */
+    setStreet(street) {
+        this.street = street
+        if (this.loaded === "full") this.showStreet()
     }
-    showLoad() {
+    showStreet() {
+        const {street} = this,
+            built = buildStanding(this.town, street || {}),
+            old = this.standing,
+            shaded = built && TownStage.shaded(built.mesh, built.caster)
+        this.standing = built && this.cast(this.add(shaded.arrays, {name: "standing", casts: !!built.caster}), shaded)
+        this.drop(old)
+        const due = (street?.handoffs || []).find(({cart}) => cart === LANDING)
         for (const {moving} of this.built.values()) {
             const sling = moving.get("sling")
             if (!sling) continue
             this.drop(sling.load)
-            const load = buildLoad(this.waiting)
+            const load = buildLoad(due)
             sling.load = load && this.add(load, {to: sling.pan, name: "load"})
             if (load) sling.load.position.y = sling.foot
         }

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<screen-outline title="Signs and usual amounts" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>What an administrator of the village settles for everybody. Nobody else has these pages or sees that they are
+        there.</description>
+    <link type="implements" artifact="screen:component://mr-three/screen/village/SettingsSigns.xml"/>
+    <link type="implements" artifact="screen:component://mr-three/screen/village/SettingsNormals.xml"/>
+    <link type="code" file="service/ironstone/three/StreetAdmin.js"/>
+    <section id="sways" title="Way in">
+        <element id="eways" kind="link" label="For everybody">
+            <shows>in the settings and in the menu of the village, only to its administrators</shows>
+            <link type="designs" ref="story/SetUpTown#asg8n" pin="19811bb5"/>
+        </element>
+    </section>
+    <section id="ssign" title="Signs in the town">
+        <element id="elist" kind="label" label="Signs">
+            <shows>each sign: its place, the panel it shows, its title, from when until when, and whether it is up</shows>
+            <link type="designs" ref="story/SetUpTown#asg8n" pin="19811bb5"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/SettingsSigns.xml#SignList"/>
+        </element>
+        <element id="esign" kind="field" label="Put up a sign">
+            <shows>the places of the town, and the panels with a number of the dashboards the administrator may read</shows>
+            <interaction>both are chosen, a title and the time where they are wanted, and saved</interaction>
+            <response>the sign is up for whoever may read that dashboard; a place that has one already is refused</response>
+            <link type="designs" ref="story/SetUpTown#asg8n" pin="19811bb5"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/SettingsSigns.xml#storeSign:post"/>
+        </element>
+        <element id="edown" kind="button" label="Take down">
+            <response>the sign is down at once, and stays in the list</response>
+            <link type="designs" ref="story/SetUpTown#asg8n" pin="19811bb5"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/SettingsSigns.xml#endSign:post"/>
+        </element>
+    </section>
+    <section id="snorm" title="Usual amounts">
+        <element id="enorm" kind="field" label="What is usual">
+            <shows>the piles of the town that go by a number, and for each what was said: where it holds, from which number on it is
+                usual and until which</shows>
+            <interaction>said for everywhere, or for one facility or organization where the pile is counted in one, changed, or
+                removed</interaction>
+            <response>the pile is small, usual or high by it; without it, by the number alone</response>
+            <link type="designs" ref="story/SetUpTown#anm3l" pin="4391ceab"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/SettingsNormals.xml#NormalList"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/SettingsNormals.xml#storeNormal:post"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/SettingsNormals.xml#deleteNormal:post"/>
+        </element>
+    </section>
+</screen-outline>

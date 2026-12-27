@@ -26,9 +26,10 @@ along with this software (see the LICENSE.md file). If not, see
 
     <actions>
         <service-call name="ironstone.three.SpaceServices.get#Baskets" out-map="townWaits" optional="true" failure-field="townWaitsFailure"/>
+        <service-call name="ironstone.three.StreetServices.get#StreetState" out-map="townStreet" optional="true" failure-field="townStreetFailure"/>
         <script><![CDATA[
             townRows = ec.resource.script('component://mr-three/script/Directory.js')
-                .rows(sri, townWaits?.baskets, {text: townText, waiting: townWaiting === 'Y'})
+                .rows(sri, townWaits?.baskets, {text: townText, waiting: townWaiting === 'Y', street: townStreet})
             isOnPaper = sri.getRenderMode() === 'html-print'
             // a sheet with some of the houses says so
             townSought = [townText && ec.l10n.localize('Name') + ': ' + townText,
@@ -120,8 +121,26 @@ along with this software (see the LICENSE.md file). If not, see
                     </default-field>
                 </field>
                 <field name="stopWhat" print-width="38"><default-field title="What is done there"><display/></default-field></field>
+                <field name="stopWaits" print-width="34">
+                    <conditional-field condition="sri.getRenderMode() === 'tui'" title="What waits there">
+                        <section-iterate name="TownStopLines" list="stopWaits" entry="townLine"><widgets>
+                            <link url="//${townLine.path}" text="${townLine.text}" link-type="anchor" parameter-map="townLine.parameters" condition="townLine.path"/>
+                            <label text="${townLine.text}" type="span" condition="!townLine.path"/>
+                            <label text="${townLine.note}" type="span" style="text-caption m-muted q-ml-xs" condition="townLine.note"/>
+                        </widgets></section-iterate>
+                    </conditional-field>
+                    <default-field title="What waits there">
+                        <section-iterate name="TownStops" list="stopWaits" entry="townLine"><widgets>
+                            <container>
+                                <link url="//${townLine.path}" text="${townLine.text}" link-type="anchor" parameter-map="townLine.parameters" condition="townLine.path"/>
+                                <label text="${townLine.text}" type="span" condition="!townLine.path"/>
+                                <label text="${townLine.note}" type="span" style="text-caption m-muted q-ml-xs" condition="townLine.note"/>
+                            </container>
+                        </widgets></section-iterate>
+                    </default-field>
+                </field>
                 <columns type="mobile">
-                    <column><field-ref name="stopHouse"/><field-ref name="stopWhat"/></column>
+                    <column><field-ref name="stopHouse"/><field-ref name="stopWhat"/><field-ref name="stopWaits"/></column>
                     <column><field-ref name="pathTitle"/><field-ref name="stopNumber"/></column>
                 </columns>
             </form-list>
@@ -129,6 +148,18 @@ along with this software (see the LICENSE.md file). If not, see
                 <label type="p" text="${townWalk.title}: ${townWalk.joins}, one after the other."/>
             </widgets></section-iterate>
         </widgets></section>
+        <!-- what else stands in the street, a line for each -->
+        <label type="p" id="TownStreetFailed" text="What stands in the street could not be read. Open the directory again to try." condition="townStreetFailure"/>
+        <section-iterate name="TownStreet" list="townRows.street" entry="townPart"><widgets>
+            <container style="m-paper-heading"><label type="h6" text="${townPart.title}"/></container>
+            <section-iterate name="TownStreetLines" list="townPart.lines" entry="townLine"><widgets>
+                <container>
+                    <link url="//${townLine.path}" text="${townLine.text}" link-type="anchor" parameter-map="townLine.parameters" condition="townLine.path"/>
+                    <label text="${townLine.text}" type="span" condition="!townLine.path"/>
+                    <label text="${townLine.note}" type="span" style="text-caption m-muted q-ml-xs" condition="townLine.note"/>
+                </container>
+            </widgets></section-iterate>
+        </widgets></section-iterate>
         <section name="TownOtherApps" condition="townRows.others.length"><widgets>
             <container style="m-paper-heading"><label type="h6" text="Other apps"/></container>
             <label type="p" text="${townRows.others.map(other =&gt; other.title).join(', ')}" condition="isOnPaper"/>

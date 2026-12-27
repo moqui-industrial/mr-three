@@ -40,6 +40,10 @@ along with this software (see the LICENSE.md file). If not, see
                     <q-icon name="sym_o_conversion_path" size="1.35em"><span v-if="shownCount && !pathsShown" class="m-town-on" aria-hidden="true">{{ shownCount }}</span></q-icon><span>{{ t('Paths') }}</span>
                     <span v-if="shownCount && !pathsShown" class="m-visually-hidden">{{ t('{count} shown', { count: shownCount }) }}</span>
                     <q-tooltip>{{ t('Paths of the business through the town') }}</q-tooltip></button>
+                <!-- hemp: mr-three:outline/TownStreet#ecart -->
+                <button v-if="sections.length" ref="streetButton" type="button" class="m-town-tool" :aria-expanded="streetShown ? 'true' : 'false'" :aria-controls="streetShown ? 'TownStreet' : undefined" @click="openStreet(!streetShown)">
+                    <q-icon name="sym_o_trolley" size="1.35em"></q-icon><span>{{ t('Street') }}</span>
+                    <q-tooltip>{{ t('What stands in the street: handcarts, the job board, the day and the signs') }}</q-tooltip></button>
             </div>
             <q-input ref="search" v-model="query" dense outlined clearable clear-icon="sym_o_close" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" for="TownSearch"
                     :placeholder="t('Find a building or an app')" :aria-label="t('Find a building or an app')" role="combobox" aria-autocomplete="list" aria-controls="TownMatches"
@@ -57,6 +61,9 @@ along with this software (see the LICENSE.md file). If not, see
             </div>
             <div v-if="offered.length && pathsOpen" v-show="pathsShown" id="TownPaths" ref="paths" class="m-town-panel" @keydown.esc.stop.prevent="openPaths(false, true)">
                 <component :is="pathParts.PathList" :paths="offered" :chosen="chosen" :laid="laidPaths" :lengths="lengths" :name-of="pathStopName" :dark="dark" @toggle="togglePath" @stop="toStop"></component>
+            </div>
+            <div v-if="streetShown" id="TownStreet" ref="street" class="m-town-panel" @keydown.esc.stop.prevent="openStreet(false, true)">
+                <component :is="streetList" :sections="sections" :href-of="hrefOf" :as-of="street.asOf" :stale="streetStale" @go="(event, href) => go(event, href)"></component>
             </div>
         </section>
 
@@ -143,6 +150,8 @@ module.exports = {
             query: '', picked: 0, listShown: false, said: '', notice: '',
             // the paths of the business: what the person has on, whether the switches are open, and whether it is time to say how long each is
             keptIds: [], pathsOpen: false, isMeasured: false, rowPlaces: {}, step: 0,
+            // what stands in the street, as text beside the map
+            street: null, streetStale: false, streetOpen: false,
             // in pixels: the size of a stop's number, and the room round a house's middle for the number of what waits
             numberSize: 22, middle: 16 };
     },
@@ -196,6 +205,9 @@ module.exports = {
         listed() { return this.searching && this.listShown; },
         // the list of what a search finds takes the place of the switches, and they take its place as they are asked for
         pathsShown() { return this.pathsOpen && !this.listed; },
+        // what stands in the street, as lists
+        sections() { return this.street && this.plan ? this.words.sectionsOf(this.street, this.town.layout.paths, this.t, this.basketOf.countText) : []; },
+        streetShown() { return this.streetOpen && !this.listed && this.sections.length > 0; },
         found() { return new Set(this.matches.map((match) => this.markedBy(match.id))); },
         asked() { return this.under || this.focused || this.pointed; },
 
@@ -270,6 +282,7 @@ module.exports = {
         if (this.contentObserver) this.contentObserver.disconnect();
         if (this.sizeObserver) this.sizeObserver.disconnect();
         if (this.answers) this.answers.stop();
+        if (this.streetReader) this.streetReader.stop();
         if (this.offKeys) this.offKeys();
         clearTimeout(this.keepTimer);
         this.keep();
@@ -290,15 +303,18 @@ module.exports = {
         parts() {
             const moqui = window.moqui, base = ((moqui.config && moqui.config.three && moqui.config.three.base) || '/threestatic/') + 'js/';
             return Promise.all([
-                Promise.all(['pure/layout', 'pure/plan', 'pure/map', 'pure/places', 'pure/paths', 'town-data', 'basket', 'path-list'].map((name) => import(base + name + '.mjs'))),
+                Promise.all(['pure/layout', 'pure/plan', 'pure/map', 'pure/places', 'pure/paths', 'town-data', 'basket', 'path-list', 'pure/street-words', 'street-data', 'street-list'].map((name) => import(base + name + '.mjs'))),
                 moqui.loadScript('/js/WebrootCode.js', null, () => !!(moqui.codeEditor && moqui.codeEditor.components)),
                 this.styled
-            ]).then(([[layout, plan, map, places, paths, { TownData, keepView, keepPaths, keptPaths }, basketOf, pathParts]]) => {
+            ]).then(([[layout, plan, map, places, paths, { TownData, keepView, keepPaths, keptPaths }, basketOf, pathParts, words, { StreetData }, { StreetList }]]) => {
                 Object.assign(this, { keepView, keepPaths, keptPaths });
                 this.pure = Vue.markRaw({ layout, plan, map, places, paths });
                 this.basketOf = Vue.markRaw(basketOf);
                 this.pathParts = Vue.markRaw(pathParts);
+                this.words = Vue.markRaw(words);
+                this.streetList = Vue.markRaw(StreetList);
                 if (!this.answers && this.shown) this.answers = new TownData({ shell: this.$root, base: this.base, changed: (what, news) => this.answered(what, news) });
+                if (!this.streetReader && this.shown) { this.streetReader = new StreetData({ shell: this.$root, base: this.base, changed: () => this.showStreet() }); this.showStreet(); }
             });
         },
         // the town is asked for at once, beside what draws it; how it is kept, asked for again and marked as old is TownData's
@@ -308,7 +324,10 @@ module.exports = {
             asked.catch(() => {});
             try {
                 await this.parts();
-                if (this.shown) await this.answers.load(asked, at);
+                if (!this.shown) return;
+                await this.answers.load(asked, at);
+                // nothing waits for it, and it for the rest
+                if (this.shown && this.town) this.streetReader.load();
             } catch (err) {
                 if (!this.shown) return;
                 console.error('The village map did not load', err);
@@ -318,11 +337,16 @@ module.exports = {
         answered(what, news) {
             const { town, baskets, stale } = this.answers;
             if (what === 'town') { this.show(town, baskets); return; }
-            if (!town) this.town = null;
+            if (!town) { this.town = this.street = null; this.streetReader.stop(); }
             this.failed = !town;
             this.baskets = baskets;
             this.stale = stale;
             if (what === 'baskets') this.sayChanges(news);
+        },
+        showStreet() {
+            const { street, stale } = this.streetReader;
+            Object.assign(this, { street: street && Vue.markRaw(street), streetStale: stale });
+            if (this.streetOpen) this.$nextTick(() => this.settle());
         },
         show(town, baskets) {
             const first = !this.town;
@@ -332,6 +356,7 @@ module.exports = {
             this.town = Vue.markRaw(town);
             this.keptIds = this.keptPaths(this.$root, (town.choices || {}).paths);
             if (first && this.stored().paths) this.openPaths(true);
+            else if (first && this.stored().street) this.openStreet(true);
             this.ready = true;
             // who comes to the map finds it the next time they open the village, not who has it in place of a town that did not open
             if (!this.notice) this.keepView(this.$root, 'map', (town.choices || {}).view);
@@ -466,13 +491,13 @@ module.exports = {
             });
         },
         limit() {
-            const { builtOf, viewsOf, NEAREST } = this.pure.map, { card, paths } = this.$refs, high = card.offsetHeight;
+            const { builtOf, viewsOf, NEAREST } = this.pure.map, { card, paths, street } = this.$refs, high = card.offsetHeight, panel = street || paths;
             this.built = builtOf(this.plan);
             // the stops of the paths that are on
             const boxes = Object.keys(this.stopsBy).map((id) => this.plan.houseOf(id).box),
                 edge = (side, most) => [0, 1].map((axis) => most(...boxes.map((box) => box[side][axis]))),
                 about = boxes.length ? { min: edge('min', Math.min), max: edge('max', Math.max) } : this.built;
-            Object.assign(this, viewsOf(this.built, this.layerSize(), { width: card.offsetWidth, height: high, shut: high - (paths ? paths.offsetHeight : 0) }, about));
+            Object.assign(this, viewsOf(this.built, this.layerSize(), { width: card.offsetWidth, height: high, shut: high - (panel ? panel.offsetHeight : 0) }, about));
             this.least = this.whole.k * 0.8;
             this.most = Math.max(NEAREST, this.whole.k);
         },
@@ -549,13 +574,25 @@ module.exports = {
         // open or shut as the person leaves it in this tab. By the key the focus goes along, there and back
         openPaths(isOpen, goes) {
             this.pathsOpen = isOpen;
-            if (isOpen) this.listShown = false;
-            this.store({ paths: isOpen });
+            if (isOpen) this.listShown = this.streetOpen = false;
+            this.store({ paths: isOpen, street: false });
             if (!isOpen) this.pointed = '';
             // the switches come first, and how long each path is a moment after
             else if (!this.isMeasured) setTimeout(() => { this.isMeasured = true; }, 50);
             this.$nextTick(() => this.settle());
             if (goes) this.$nextTick(() => { const to = isOpen ? this.$refs.paths && this.$refs.paths.querySelector('button') : this.$refs.pathsButton; if (to) to.focus({ preventScroll: true }); });
+        },
+        // one panel at a time: the lists of the street take the place of the switches
+        openStreet(isOpen, goes) {
+            this.streetOpen = isOpen;
+            if (isOpen) this.pathsOpen = this.listShown = false;
+            this.store({ street: isOpen, paths: false });
+            this.pointed = '';
+            this.$nextTick(() => {
+                this.settle();
+                const to = goes && (isOpen ? this.$refs.street && this.$refs.street.querySelector('a') : this.$refs.streetButton);
+                if (to) to.focus({ preventScroll: true });
+            });
         },
         togglePath(id) {
             const before = this.chosen;

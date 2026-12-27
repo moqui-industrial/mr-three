@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<screen-outline title="Street of the town" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>What stands in the streets and says something, in the town in 3D, and as text beside the map and in the
+        directory. Of what is not open to the user there is nothing, and nothing says so.</description>
+    <link type="code" file="service/ironstone/three/Street.js"/>
+    <link type="code" file="service/ironstone/three/StreetSources.js"/>
+    <link type="code" file="service/ironstone/three/Normals.js"/>
+    <section id="scart" title="Between the houses">
+        <element id="ecart" kind="link" label="Handcart">
+            <shows>at a stop of a path, what waits there to go on: a small, a usual or a high load, and near by one sentence with
+                the number, how much of it is late, and whose it is. A number is there only where a list has just these; else
+                it says that there is something, and names the page. A cart where nothing waits stands empty</shows>
+            <response>the list with exactly what was counted opens</response>
+            <link type="designs" ref="story/GoToWork#ast7w" pin="4b720346"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#street:get"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Map.xml#street:get"/>
+        </element>
+    </section>
+    <section id="squar" title="On the square">
+        <element id="ejobs" kind="link" label="Job board">
+            <shows>a slip for each case and work order of the user's queues that nobody has yet, eight at most, each with its
+                title as its application shows it, and how many more there are</shows>
+            <response>the record opens, or the list</response>
+            <link type="designs" ref="story/GoToWork#ajb4n" pin="f97d00c4"/>
+        </element>
+        <element id="edays" kind="label" label="The day">
+            <shows>bunting on a holiday of the user's own, and bunting of another shape for an event that is for everybody; its
+                name in words</shows>
+            <response>the calendar opens, or the event</response>
+            <link type="designs" ref="story/GoToWork#adn5s" pin="4c8a77c6"/>
+        </element>
+        <element id="esign" kind="link" label="Sign and notice board">
+            <shows>a sign has one number and what it is of, for who may read it; the notice board has all of them, each with its
+                source and its time</shows>
+            <response>the dashboard opens</response>
+            <link type="designs" ref="story/GoToWork#adn5s" pin="4c8a77c6"/>
+        </element>
+    </section>
+    <section id="sridg" title="On the ridge">
+        <element id="eridg" kind="link" label="Terrace">
+            <shows>the banner of the organization the user works in; an hourglass that has run out where a month is over and not
+                closed, for who may close it; for an administrator a beacon with a brand for the checks that are not ready</shows>
+            <response>the close of that month opens, or the checks</response>
+            <link type="designs" ref="story/GoToWork#adn5s" pin="4c8a77c6"/>
+        </element>
+    </section>
+</screen-outline>

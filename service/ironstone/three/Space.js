@@ -11,8 +11,8 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 */
-// What the village asks the apps for: the readings of its scene, the baskets at the doors by house, and what the stations of a room
-// read. Each source runs as the app that declares it (world-source), and one whose screen is not open to the user is not there:
+// What the village asks the apps for: the baskets at the doors by house, what the stations of a room read, and for Street.js what
+// stands in the street. Each source runs as the app that declares it (world-source), and one whose screen is not open to the user is not there:
 // nothing is said of it, nor of its house.
 
 // hemp: mr-three:outline/TownDirectory
@@ -21,10 +21,10 @@ const L = text => ec.l10n.localize(text)
 const HOOK = "world-source",
     PROVIDERS = "org.moqui.ui.ShellServices.get#Providers"
 /** A source is named app.place.what: at the door is what waits for the person (DoorSources.js), in the room what its stations read
- *  (RoomSources.js), and on the street what the scene shows. */
+ *  (RoomSources.js), and on the street what the scene shows (Street.js). */
 const AT_DOOR = /^\w+\.door\./,
-    IN_ROOM = /^\w+\.room\./,
-    ON_STREET = /^\w+\.street\./
+    IN_ROOM = /^\w+\.room\./
+const {withNormals} = ec.resource.script("component://mr-three/service/ironstone/three/Normals.js")
 const roomSources = () => ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js")
 
 /** The sources open to the user, each its sourceId and app, in their order. */
@@ -40,27 +40,6 @@ function ask(sourceId, parameters = {}) {
         for (const {message, typeString} of said) ec.message.addMessage(message, typeString)
     }
     return Array.from(out.results || [])[0] || (Array.from(out.failedParts || []).length ? {failed: true} : null)
-}
-
-/** The scene's sources with their readings, or the one source named. */
-function readings(sourceId) {
-    const names = sourceId
-        ? [sourceId]
-        : open()
-              .map(source => source.sourceId)
-              .filter(name => ON_STREET.test(name))
-    return names.flatMap(name => {
-        const answer = ask(name)
-        if (!answer) return []
-        return [
-            {
-                sourceId: name,
-                state: answer.failed ? "failed" : "ok",
-                milliseconds: answer.milliseconds ?? null,
-                readings: Array.from(answer.readings || [])
-            }
-        ]
-    })
 }
 
 /** A reading as a parcel: how much waits, and the way to the list of exactly that. */
@@ -144,7 +123,7 @@ function state({room, part, facilityId, organizationPartyId, anew}) {
         if (answer.failed) return sources.failed(name)
         scope = Object.keys(scope).length ? scope : {...answer.scope}
         refreshSeconds = Math.min(refreshSeconds, answer.refreshSeconds || 60)
-        return Array.from(answer.readings || [])
+        return withNormals(name, answer.readings, answer.scope)
     }
     const {together} = ec.resource.script("component://mr-three/service/ironstone/three/Kept.js"),
         readings = together(() => names.flatMap(answerOf))
@@ -167,4 +146,4 @@ const keysOf = app =>
             .map(({sourceId}) => sourceId)
     )
 
-;({readings, baskets, state, keysOf})
+;({open, ask, baskets, state, keysOf})

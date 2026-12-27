@@ -403,6 +403,24 @@ feature(
                     parameters: {mine: "Y"}
                 })
                 const basket = (house, state, parcels, more = {}) => ({house, state, parcels, asOf: "2026-12-26T10:00:00Z", refreshSeconds: 60, ...more}) // prettier-ignore
+                const street = {
+                    handoffs: [{cart: "cart-landing", way: "procurement", house: "barn", state: "ok", value: 3, text: "3 purchases are due", note: "East", path: "Warehouse/Receipts", parameters: {facilityId: "E"}}], // prettier-ignore
+                    jobs: {lists: [{title: "Cases", state: "ok", count: 1204, path: "Cases"}], slips: [{title: "No water", late: true, path: "Case"}], more: 1203}, // prettier-ignore
+                    day: {holiday: null, events: [{title: "Fair", path: "Event"}]},
+                    terrace: {organization: {name: "Mill", text: "You work in Mill"}, month: null, checks: null},
+                    signs: [
+                        {
+                            place: "sign-market",
+                            title: "Orders",
+                            source: "Sales",
+                            figure: "12",
+                            asOf: "2026-12-26T09:41:00Z",
+                            path: "Board"
+                        }
+                    ],
+                    asOf: "2026-12-26T09:41:00Z",
+                    refreshSeconds: 60
+                }
                 const {roles} = JSON.parse(await read("screen/threestatic/kits/palette.json"))
                 const townWith = (open, names, gardens = ["modelshed"]) => ({
                     title: "Millrace",
@@ -446,8 +464,14 @@ feature(
                 let answered
                 const waits = new Promise(done => (answered = done))
                 // what is to run in a second or more runs when the spec says so
-                const soon = window.setTimeout
-                window.setTimeout = (run, ms, ...rest) => (ms >= 1000 ? later.push({run, ms}) : soon(run, 0, ...rest))
+                const [soon, noMore] = [window.setTimeout, window.clearTimeout]
+                window.setTimeout = (run, ms, ...rest) => (ms >= 1000 ? later.push({run, ms, id: {}}) && later.at(-1).id : soon(run, 0, ...rest)) // prettier-ignore
+                window.clearTimeout = id => {
+                    const at = later.findIndex(item => item.id === id)
+                    at < 0 ? noMore(id) : later.splice(at, 1)
+                }
+                // what waits and what stands in the street are asked for by readers of their own, each with its time
+                const runAfter = ms => later.filter(item => Math.abs(item.ms - ms) < 100).forEach(({run}) => run())
                 const text = await read("screen/village/Map.qvue"),
                     part = tag => text.slice(text.indexOf(`<${tag}>`) + tag.length + 2, text.lastIndexOf(`</${tag}>`)),
                     module = {}
@@ -458,6 +482,7 @@ feature(
                 moqui.l10n.setTimeZone("Asia/Tokyo")
                 moqui.request = async url => {
                     const name = url.split("/").pop()
+                    if (name === "street") return {json: street}
                     asked.push(name)
                     if (name === "baskets") await waits
                     const answer = answers[name]
@@ -578,7 +603,7 @@ feature(
                 // asked again after the shortest time a basket gives, and a moment after a push of the shell's counts; what changed is said
                 const again = async ms => {
                     const count = asked.length
-                    later.findLast(item => Math.abs(item.ms - ms) < 100)?.run()
+                    runAfter(ms)
                     await until(() => asked.length > count && !page.stale)
                     return asked.slice(count)
                 }
@@ -599,7 +624,7 @@ feature(
                 const push = async () => {
                     root.shellCounts = {alerts: Math.random()}
                     await Vue.nextTick()
-                    later.findLast(item => item.ms === 1000).run()
+                    runAfter(1000)
                 }
                 seen.unseen = []
                 for (const [leave, back] of [
@@ -652,8 +677,15 @@ feature(
                 }
                 root.$refs.map.fit()
                 const bare = root.$refs.map.scale
+                // what stands in the street is beside the map as text, each line with its list, in place of the switches
+                all("button.m-town-tool")[1].click()
+                await until(() => one("#TownStreet"))
+                const [cart] = all("#TownStreet a")
+                click(cart)
+                seen.street = [one("#TownStreet").innerText.replace(/\s+/g, " ").trim(), cart.getAttribute("href"), gone.pop()]
                 button().click()
                 await until(() => one("#TownPaths")?.innerText.includes(" m"))
+                seen.street.push(one("#TownStreet"))
                 seen.paths.offered = all(".m-town-switch").map(item => [item.getAttribute("aria-pressed"), item.querySelector(".m-town-lines").innerText.replace(/\s+/g, " ").trim()].join(" ")) // prettier-ignore
                 await turn("distribution")
                 seen.paths.one = [
@@ -841,6 +873,12 @@ feature(
             ])
             assert.deepEqual(paths.without, ["procurement false", "distribution true", "full false"])
             assert.deepEqual(paths.beneath, ["false false", "true true"])
+            assert.deepEqual(seen.street, [
+                "Handcarts 3 purchases are due Procurement · East Job board Cases: 1,204 No water late and 1,203 more Today Fair Ridge terrace You work in Mill Signs Orders: 12 Sales · As of 6:41 PM",
+                "/qapps/Warehouse/Receipts?facilityId=E",
+                "/qapps/Warehouse/Receipts?facilityId=E",
+                null
+            ])
             assert.deepEqual(paths.shut, [null, "Paths 1 shown"])
             assert.deepEqual(seen.refused, [true, 0, null])
         }

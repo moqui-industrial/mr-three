@@ -174,10 +174,12 @@ along with this software (see the LICENSE.md file). If not, see
         <section v-else-if="card" ref="card" class="m-three-told" data-three-controls data-three-cover tabindex="-1" :aria-label="card.names[0]">
             <q-btn flat round dense icon="sym_o_close" :aria-label="t('Close')" @click="village.look(null)"></q-btn>
             <h2><q-icon :name="card.icon" size="1.3em"></q-icon>{{ card.names[0] }}</h2>
-            <p>{{ card.text }}</p>
-            <ul><li v-for="link in card.links" :key="link.href || link.text"><a v-if="link.isOut" :href="link.href" target="_blank" rel="noopener">{{ link.text }}<q-icon name="sym_o_open_in_new" size="1rem" class="q-ml-xs" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a>
-                <a v-else-if="link.href" :href="link.href" @click="follow($event, link.href, link.house)">{{ link.text }}</a>
-                <button v-else type="button" @click="$root.openPalette()">{{ link.text }}</button></li></ul>
+            <p v-if="card.text">{{ card.text }}</p>
+            <ul :class="{ 'is-long': card.isLong }"><li v-for="(link, at) in card.links" :key="at"><a v-if="link.isOut" :href="link.href" target="_blank" rel="noopener">{{ link.text }}<q-icon name="sym_o_open_in_new" size="1rem" class="q-ml-xs" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a>
+                <a v-else-if="link.href" :href="link.href" @click="follow($event, link.href, link.house)">{{ link.text }}<small v-if="saidOf(link)">{{ saidOf(link) }}</small></a>
+                <span v-else-if="link.isPlain">{{ link.text }}<small v-if="saidOf(link)">{{ saidOf(link) }}</small></span>
+                <button v-else type="button" @click="$root.openPalette()">{{ link.text }}</button></li>
+                <li v-if="card.more" class="m-three-soft">{{ t('and {count} more', { count: parts.basket.countText(card.more) }) }}</li></ul>
         </section>
 
         <!-- hemp: mr-three:outline/TownWalk#eacts -->
@@ -239,6 +241,8 @@ module.exports = {
             // the paths of the business: those there are, the ids of those that are on, how long each is, and what stands at each house
             paths: [], chosen: [], lengths: {}, stops: {}, isChained: false, pathsShown: false, moreShown: false, dark: false,
             still: false, reduced: false, looking: null,
+            // what stands in the street, for the card of a thing there
+            street: null,
             hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null,
             // what is tried beside the numbers: whether one finger pans in place of turning, and whether there is a stick
             pans: false, hasStick: true };
@@ -302,6 +306,8 @@ module.exports = {
                 const card = this.looking && this.parts.station.cardOf(this.looking, this.room, this.hrefOf, this.t);
                 return card && card.kind === 'character' ? { ...card, names: [card.title], icon: 'sym_o_person_raised_hand', links: card.links.map(({ title, ...link }) => ({ ...link, text: title })) } : null;
             }
+            const thing = this.looking && this.street && this.village.town.objects.find((one) => one.id === this.looking), told = thing && this.village.toldAt(thing);
+            if (told) return { ...told, names: [told.title], links: told.links.map(({ path, parameters, ...link }) => ({ ...link, isPlain: !path, href: path ? this.hrefOf(path, parameters) : '' })) };
             const place = this.looking && this.places.find((one) => one.id === this.looking);
             if (!place) return null;
             const { icon, text } = this.parts.places.THINGS[place.thing], links = place.thing === 'swallow'
@@ -480,6 +486,7 @@ module.exports = {
             if (what === 'pointed') { this.readState(); return; }
             if (what === 'view') { this.readView(); this.draw(); }
             if (what === 'paths') this.readPaths();
+            if (what === 'street') this.street = Vue.markRaw({ ...this.village.standing.street });
             if (what === 'readings') this.readRoom();
             if (what === 'baskets') this.readBaskets();
             this.readState();
@@ -763,6 +770,8 @@ module.exports = {
         key() { return window.moqui.scopedKey ? window.moqui.scopedKey('three.hud') : 'three.hud'; },
         stored() { try { return JSON.parse(sessionStorage.getItem(this.key())) || {}; } catch (err) { return {}; } },
         store(values) { try { sessionStorage.setItem(this.key(), JSON.stringify({ ...this.stored(), ...values })); } catch (err) { /* a full or refused store: it is not kept */ } },
+        // what stands under a line of a card: whose it is, and when a figure of a sign was read
+        saidOf({ note, isTimed, asOf }) { return [note, isTimed && asOf && this.t('As of {time}', { time: this.timeText(asOf) })].filter(Boolean).join(' · '); },
         timeText(time) { return window.moqui.l10n.formatZoned(time, { hour: 'numeric', minute: '2-digit' }); },
 
         // ---- the small map ----

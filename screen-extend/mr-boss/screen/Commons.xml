@@ -2,5 +2,6 @@
 <screen-extend>
     <shell-providers>
         <world-source name="commons.door.tasks" service="ironstone.three.DoorSources.get#CommonsTasks" screen="Commons/Tasks/List" sequence="10"/>
+        <world-source name="commons.street.day" service="ironstone.three.StreetSources.get#CommonsDay" screen="Commons/Calendar" sequence="40"/>
     </shell-providers>
 </screen-extend>

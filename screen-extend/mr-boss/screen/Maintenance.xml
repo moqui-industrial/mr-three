@@ -2,6 +2,7 @@
 <screen-extend>
     <shell-providers>
         <world-source name="maintenance.door.orders" service="ironstone.three.DoorSources.get#MaintenanceOrders" screen="Maintenance/WorkOrders/Find" sequence="10"/>
+        <world-source name="maintenance.street.orders" service="ironstone.three.StreetSources.get#MaintenanceOrders" screen="Maintenance/WorkOrders/Find" sequence="40"/>
         <world-act name="maintenance.act.takeOrder" service="ironstone.three.ActServices.take#WorkOrder" screen="Maintenance/WorkOrders/Find" sequence="210"/>
     </shell-providers>
 </screen-extend>

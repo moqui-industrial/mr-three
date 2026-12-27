@@ -14,6 +14,7 @@
 // The town as arrays, from its layout (layout.mjs) and the state of each door: what each building is built from, what stands in the
 // streets and gardens, and what of it moves. A thing that cannot be built is reported by its id and the rest go on; a building
 // that cannot stands as a plain block.
+import {buildHandcart, drawCartLoad, shadeCart, stepsOf} from "./carts.mjs"
 import {buildCeiba, buildForum} from "./forum.mjs"
 import {buildHouse} from "./house.mjs"
 import {EMBLEMS, buildBarn, buildClockHouse, buildEmblem, buildGatehouse, buildMill} from "./landmarks.mjs"
@@ -21,6 +22,7 @@ import {TURN, isShutFor, stretchesOf} from "./layout.mjs"
 import {buildMarketHall} from "./market.mjs"
 import {mergeParts, meshOf, randomOf} from "./mesh.mjs"
 import {buildBench, buildCart, buildFlowerbed, buildHedge, buildLantern, drawBed} from "./nature.mjs"
+import {buildJobBoard, buildSignFoot, drawBunting, drawSign, drawSlips, shadeSign} from "./signs.mjs"
 import {
     bollardAt,
     buildBoat,
@@ -35,6 +37,7 @@ import {
     buildWorksWall,
     drawBasket
 } from "./street.mjs"
+import {buildBannerStaff, buildBeacon, buildHourglass, drawBanner, drawFire, drawSand} from "./terrace.mjs"
 import {YARDS, drawTrade, hasTrade} from "./trades.mjs"
 
 /** How wide a tower of the gate is, which the camera and a person keep out of. */
@@ -143,6 +146,12 @@ const OBJECTS = {
     swallow: () => buildSwallow(),
     "notice-board": ({seed}) => buildNoticeBoard({seed}),
     cart: ({seed, load}) => buildCart({seed, ...(load ? {load} : {})}),
+    handcart: ({seed, mark}) => buildHandcart({seed, mark}),
+    "job-board": ({seed}) => buildJobBoard({seed}),
+    sign: ({seed}) => buildSignFoot({seed}),
+    banner: buildBannerStaff,
+    hourglass: buildHourglass,
+    beacon: buildBeacon,
     bench: object => buildBench({seed: object.seed, width: longOf(object), stone: object.stone}),
     lantern: () => buildLantern(),
     crates: ({seed}) => buildGoods({kind: "crates", seed}),
@@ -156,6 +165,10 @@ const OBJECTS = {
     bollard: () => meshOf(mesh => bollardAt(mesh, 0, 0, 0)),
     fingerpost: () => buildFingerpost()
 }
+
+/** What throws the shadow of a kind that is finer than its shadow shows. That of the terrace falls on the ridge behind it, where nobody sees it. */
+const unseen = mesh => mesh.box(0, 0, 0, 0.1, 0.1, 0.1, ["ink", 0])
+const CASTERS = {handcart: mesh => shadeCart(mesh), banner: unseen, hourglass: unseen, beacon: unseen}
 
 /** The great tree over the forum, which is no part of the streets' arrays, as its leaves have a tree's colors: {mesh, places}, or null. */
 export function greatTree(town) {
@@ -177,6 +190,7 @@ export function streetParts(town, doors) {
             x: at[0],
             build: () => ({
                 mesh: OBJECTS[kind]({...object, seed: `${id} ${index}`}, town),
+                ...(CASTERS[kind] ? {caster: meshOf(mesh => CASTERS[kind](mesh))} : {}),
                 at: [at[0], object.y ?? 0, at[1]],
                 turn: object.turn ?? turnOf(object)
             })
@@ -297,9 +311,53 @@ export function buildBaskets(town, marks) {
     return mesh.triangles ? mesh : null
 }
 
-/** The load of the barn's sling: nothing at zero or without a reading, a crate to 4, two to 19, then three; its foot is the pan. */
-export function buildLoad(waiting) {
-    const crates = !(waiting > 0) ? 0 : waiting < 5 ? 1 : waiting < 20 ? 2 : 3
+/** How high a string of bunting is tied to what holds it, by its kind. */
+const TIED = {fountain: 3.92, lantern: 2.72}
+/** All that stands in the street and is the person's own to read (get#StreetState), one set of arrays: the loads of the handcarts, the slips
+ *  of the job board, the signs that are up, the bunting of the day, and what is on the terrace; with a simpler mesh that throws its
+ *  shadows, {mesh, caster}, or null for none of it. */
+export function buildStanding(town, {handoffs = [], jobs, day = {}, terrace = {}, signs = []} = {}) {
+    const loads = new Map(handoffs.map(handoff => [handoff.cart, handoff])),
+        up = new Map(signs.map(sign => [sign.place, sign])),
+        {organization, month, checks} = terrace
+    const draws = {
+        handcart: (mesh, {id, mark}) => loads.has(id) && drawCartLoad(mesh, {mark, ...loads.get(id)}),
+        "job-board": mesh => jobs && drawSlips(mesh, jobs),
+        sign: (mesh, {id}) => up.has(id) && drawSign(mesh, up.get(id)),
+        banner: mesh => organization && drawBanner(mesh, organization),
+        hourglass: mesh => drawSand(mesh, month),
+        beacon: mesh => drawFire(mesh, checks)
+    }
+    const shades = {
+        handcart: (mesh, {id}) => loads.has(id) && shadeCart(mesh, loads.get(id)),
+        sign: (mesh, {id}) => up.has(id) && shadeSign(mesh)
+    }
+    const each = (whole, by) => {
+        for (const object of town.objects || []) {
+            const {kind, at, y = 0} = object
+            if (by[kind]) whole.at(at[0], y, at[1], object.turn ?? turnOf(object), () => by[kind](whole, object))
+        }
+    }
+    const caster = meshOf(whole => each(whole, shades))
+    const mesh = meshOf(whole => {
+        each(whole, draws)
+        if (!day.holiday && !(day.events || []).length) return
+        const ends = id => {
+            const {kind, at} = town.objects.find(object => object.id === id)
+            return [at[0], TIED[kind], at[1]]
+        }
+        drawBunting(
+            whole,
+            (town.bunting || []).map(line => line.map(ends)),
+            !!day.holiday
+        )
+    })
+    return mesh.triangles ? {mesh, caster: caster.triangles ? caster : null} : null
+}
+
+/** The load of the barn's sling, a crate for each step of the reading that the cart at the landing has too; its foot is the pan. */
+export function buildLoad(reading) {
+    const crates = reading?.state === "ok" ? stepsOf(reading) : 0
     if (!crates) return null
     return meshOf(mesh => {
         const at = [

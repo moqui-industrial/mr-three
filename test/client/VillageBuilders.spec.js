@@ -513,7 +513,7 @@ feature(
     {
         expect() {
             holds(({check, each, near, sound, looksRight, town, roleOf, EMBLEMS, buildBuilding, buildTree, ...builders}) => {
-                const {buildBaskets, buildLoad, lightsOf, mergeParts, placed, streetParts, yardsOf} = builders
+                const {buildBaskets, buildLoad, buildStanding, lightsOf, mergeParts, placed, streetParts, yardsOf} = builders
                 const report = (id, err) => check(false, `${id}: ${err.message}`)
                 each(
                     town.houses.map(house => [house.id, house]),
@@ -612,11 +612,42 @@ feature(
                 )
                 sound(basket({count: 0, failed: true}), "a trestle", 500)
                 check(
-                    basket({count: 0}) === null && buildLoad(0) === null && buildLoad(null) === null,
+                    basket({count: 0}) === null &&
+                        buildLoad({state: "zero", value: 0}) === null &&
+                        buildLoad(null) === null &&
+                        buildStanding(town) === null,
                     "nothing waits and something shows"
                 )
-                const loads = [1, 5, 20].map(count => buildLoad(count).triangles)
+                const loads = [1, 5, 20].map(value => buildLoad({state: "ok", value}).triangles)
                 check(loads[0] < loads[1] && loads[1] < loads[2], `the sling carries ${loads} triangles`)
+
+                // what stands in the street: more on a cart as more waits, by what is usual there where that is known, and each look its own
+                const standing = (more, day) => buildStanding(town, {handoffs: more ? [{cart: "cart-landing", state: "ok", ...more}] : [], day})?.mesh // prettier-ignore
+                const sizes = [{value: 4}, {value: 19}, {value: 20}, {value: 20, late: 9}].map(one => standing(one).triangles)
+                check(sizes.every((size, at) => !at || size > sizes[at - 1]), `a cart is loaded with ${sizes} triangles`) // prettier-ignore
+                const usual = [[29, 0], [30, 1], [60, 1], [61, 2]].map(([value, step]) => standing({value, normal: {low: 30, high: 60}}).triangles === sizes[step]) // prettier-ignore
+                check(usual.every(Boolean), `a cart is loaded by what is usual: ${usual}`)
+                check(standing({state: "zero", value: 0}) === undefined, "nothing waits and a cart is loaded")
+                const looks = {flag: standing({value: null}), failed: standing({state: "failed"}), fair: standing(undefined, {events: [{}]}), holiday: standing(undefined, {holiday: {}})} // prettier-ignore
+                for (const [name, mesh] of Object.entries(looks)) sound(mesh, `the street, ${name}`, 1200)
+                check(new Set(Object.values(looks).map(({triangles}) => triangles)).size === 4, "two looks are one")
+                // where a reading failed the trestle stands, which nothing else has there
+                const unread = {state: "failed", value: null}
+                const without = {month: {terrace: {month: unread}}, checks: {terrace: {checks: unread}}, jobs: {jobs: {lists: [unread, {state: "zero"}]}}} // prettier-ignore
+                for (const [name, street] of Object.entries(without)) {
+                    const {mesh} = buildStanding(town, street) || {}
+                    check(mesh, `the ${name} could not be read, and nothing shows it`)
+                    if (mesh) sound(mesh, `the ${name} that could not be read`, 500)
+                }
+                const heaps = {state: "ok", value: 50, late: 9}
+                const all = buildStanding(town, {
+                    handoffs: town.objects.filter(({kind}) => kind === "handcart").map(({id}) => ({cart: id, ...heaps})),
+                    jobs: {lists: [unread], slips: Array(9).fill({late: true}), more: 5},
+                    terrace: {organization: {name: "Mill"}, month: heaps, checks: heaps},
+                    signs: town.objects.filter(({kind}) => kind === "sign").map(({id}) => ({place: id, value: -8888888}))
+                })
+                sound(all.mesh, "all that stands in the street", 6000)
+                looksRight(all.mesh, "all that stands in the street", [30], [35])
             })
             // the paths of the business in the paving: flat, looking up, in no house, and a plate for each stop where one can stand
             holds(({check, town, pathsOf, shownOf, laid, arrowsOf, walkGrid, buildRibbon, platesOf, OVER, SIZES}) => {

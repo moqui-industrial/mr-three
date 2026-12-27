@@ -28,7 +28,9 @@ import {Walker} from "./walker.mjs"
 import {figureMaker} from "./figures.mjs"
 import {walkingKeys} from "./keys.mjs"
 import {Inside} from "./inside.mjs"
-import {addressOf} from "./basket.mjs"
+import {addressOf, countText} from "./basket.mjs"
+import {SAYS, toldAt} from "./pure/street-words.mjs"
+import {StreetData} from "./street-data.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 /** A person stands at a door or a thing when it is this near, in metres. */
@@ -39,8 +41,6 @@ const AHEAD = 5
  *  would wait for each. */
 const BEHIND = 14,
     SLOW = 40
-/** What hangs on the barn's hoist: the source of the number, and the house it is asked for. */
-const SLING = {house: "barn", source: "warehouse.street.sling"}
 /** Milliseconds a frame may take, in the middle of a second's drawing, for a level to be kept. */
 const MOST = {high: 22, medium: 34}
 /** From so many on the browser may be asking for frames this seldom of itself. */
@@ -92,6 +92,7 @@ class Village {
             {choices = {}} = view
         Object.assign(this, {three, shell, data, view, town, choices})
         this.baskets = {}
+        this.standing = new StreetData({shell, base: three.townUrl(), changed: () => this.heardStreet()})
         // the paths of the business there are for the person and the ids of those that are on; what is drawn of these, and at each house
         Object.assign(this, {paths: [], chosen: [], laid: null, stops: {}, isChained: false})
         this.listeners = new Set()
@@ -216,7 +217,7 @@ class Village {
             this.block()
             world.fence()
             this.isFull = true
-            this.readSling()
+            this.readStreet()
             this.judge()
         }).catch(err => report("the town's ornament", err))
     }
@@ -288,7 +289,7 @@ class Village {
         const away = ({at, size}) =>
             Math.hypot(Math.max(0, Math.abs(at[0] - x) - size[0] / 2), Math.max(0, Math.abs(at[1] - z) - size[1] / 2))
         const thing = (this.town.objects || [])
-            .filter(object => THINGS[object.kind] && away(object) < REACH)
+            .filter(object => THINGS[object.kind] && away(object) < REACH && this.says(object))
             .sort((a, b) => away(a) - away(b))[0]
         const house = door && this.byId.get(door)
         let action = null
@@ -303,7 +304,7 @@ class Village {
             action = {kind: "closed", house: door, label: t("Not open to you"), run: () => this.tell("closed")}
         else if (thing) {
             const {kind, label, run} = THINGS[thing.kind]
-            action = {kind, thing: thing.id, label: t(label), run: () => run(this, thing)}
+            action = {kind, thing: thing.id, label: label ? t(label) : this.toldAt(thing).title, run: () => run(this, thing)}
         } else if (
             this.town.walls.some(({isShut, arches}) => isShut && arches.some(({at}) => Math.hypot(at[0] - x, at[1] - z) < REACH))
         )
@@ -361,7 +362,6 @@ class Village {
         if (stage) stage.setBaskets(this.baskets)
         if (!this.inside) this.world.wake()
         this.tell("baskets")
-        if (what === "baskets") this.readSling()
     }
 
     // ---- the paths of the business ----
@@ -395,21 +395,34 @@ class Village {
         this.tell("paths")
     }
 
-    /** What waits at receiving hangs on the barn's hoist: asked for with the baskets, for who has the barn open. */
-    async readSling() {
-        const {house, source} = SLING,
-            barn = this.byId.get(house)
-        if (!barn || barn.door !== "open" || this.state.screenOpen || this.inside || !this.stage || !this.stage.setSling) return
-        const now = Date.now()
-        if (now - (this.slungAt || 0) < 10000) return
-        this.slungAt = now
-        try {
-            const {json} = await window.moqui.request(`${this.three.townUrl()}/readings?sourceId=${source}`),
-                [reading] = ((json && json.sources) || []).flatMap(({readings}) => readings || [])
-            if (!this.closed) this.stage.setSling(reading && ["ok", "stale"].includes(reading.state) ? reading.value : null)
-        } catch (err) {
-            console.info("What waits at receiving was not read", err && err.status)
+    // ---- what stands in the street ----
+
+    /** Asks for it once the town is whole, as it stands on what is drawn last; while a page lies over the town or the person is in a room, not. */
+    readStreet() {
+        const {standing, state} = this
+        if (!this.isFull || this.closed) return
+        if (state.screenOpen || this.inside) standing.pause()
+        else {
+            if (standing.street && !standing.isRead) this.heardStreet()
+            standing.load()
         }
+    }
+    heardStreet() {
+        if (this.closed) return
+        if (this.stage && this.stage.setStreet) this.stage.setStreet(this.standing.street)
+        if (this.inside) return
+        const {looking} = this.state,
+            looked = looking && this.town.objects.find(({id}) => id === looking)
+        if (looked && !this.says(looked)) this.look(null)
+        this.where(true)
+        this.tell("street")
+    }
+    /** What a thing says to this person, for its card (toldAt of pure/street-words.mjs), or null. */
+    toldAt(thing) {
+        return toldAt(this.standing.street, thing, t, countText)
+    }
+    says(thing) {
+        return !SAYS.includes(thing.kind) || !!this.toldAt(thing)
     }
 
     // ---- going about ----
@@ -485,8 +498,9 @@ class Village {
             return
         }
         const thing = (this.town.objects || []).find(one => one.id === id),
-            has = thing && THINGS[thing.kind]
-        this.goTo(id)
+            has = thing && this.says(thing) && THINGS[thing.kind]
+        // what stands on the ridge is seen from where the person is
+        if (!thing || !thing.y) this.goTo(id)
         if (has) has.run(this, thing)
     }
     /** The card of a thing, or none. */
@@ -592,6 +606,7 @@ class Village {
             this.outside = {distance: world.goal.distance, yaw: world.goal.yaw}
             this.data.pause()
             if (this.strollers && this.strollers.length) this.people(0)
+            this.standing.pause()
         }
         const {yaw, distance} = world.goal,
             place = again
@@ -631,6 +646,7 @@ class Village {
                 world.show(street)
                 this.before(inside.house, outside)
                 if (!state.screenOpen) this.data.load()
+                this.readStreet()
                 this.tell("space")
                 done(true)
             })
@@ -768,6 +784,7 @@ class Village {
             if (room) this.enter(room)
             else this.leaveRoom()
         } else if (wasOpen) reading.load()
+        if (!isTown || wasOpen) this.readStreet()
         if (isTown && wasOpen && this.stage) this.readPaths()
         this.where(true)
         this.keep()
@@ -840,6 +857,7 @@ class Village {
         this.keys.end()
         this.offs.forEach(off => off())
         this.data.stop()
+        this.standing.stop()
         if (this.inside) this.inside.close()
         this.listeners.clear()
         this.world.dispose()
@@ -850,5 +868,7 @@ class Village {
 const THINGS = {
     "map-table": {kind: "map", label: "Open the map", run: village => village.openMap()},
     swallow: {kind: "look", label: "Look at the brass swallow", run: (village, {id}) => village.look(id)},
-    ceiba: {kind: "look", label: "Look at Hai Ikthiss", run: (village, {id}) => village.look(id)}
+    ceiba: {kind: "look", label: "Look at Hai Ikthiss", run: (village, {id}) => village.look(id)},
+    // their prompt is the title of the card
+    ...Object.fromEntries(SAYS.map(kind => [kind, {kind: "look", run: (village, {id}) => village.look(id)}]))
 }

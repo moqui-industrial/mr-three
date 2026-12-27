@@ -3,5 +3,7 @@
     <shell-providers>
         <world-source name="purchasing.door.approvals" service="ironstone.three.DoorSources.get#PurchasingApprovals" screen="Purchasing/Approvals/Notifications" sequence="10"/>
         <world-source name="purchasing.door.requests" service="ironstone.three.DoorSources.get#PurchasingRequests" screen="Purchasing/Requests/PurchaseRequests" sequence="20"/>
+        <world-source name="purchasing.street.orders" service="ironstone.three.StreetSources.get#PurchasingOrders" screen="Purchasing/Orders/Acknowledgements" sequence="40"/>
+        <world-source name="purchasing.street.unbilled" service="ironstone.three.StreetSources.get#PurchasingUnbilled" screen="Purchasing/Bills/MatchExceptions" sequence="50"/>
     </shell-providers>
 </screen-extend>

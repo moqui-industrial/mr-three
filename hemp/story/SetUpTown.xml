@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<process-story title="Administrator says what the town shows everybody"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>How a dashboard is made and shared is told in Insights' own stories; here a number of one is put where people pass
+        by.</description>
+    <activity id="asg8n" actors="framework:Administrator" phase="P6">
+        <condition>If a number is for everybody who may read it</condition>
+        <action>puts it up in the town, and takes it down again</action>
+    </activity>
+    <activity id="anm3l" actors="framework:Administrator" phase="P6">
+        <condition>If a place always has much, or always little</condition>
+        <action>says what is usual there, so that a high pile means something</action>
+    </activity>
+</process-story>
