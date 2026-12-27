@@ -449,9 +449,11 @@ module.exports = {
             this.ready = false;
             if (!village) return;
             if (village.onFrame) village.onFrame = null;
+            // what the measurements put into the town goes with them
             village.world.restless = false;
             if (this.pans) this.setPans(false);
             this.hasStick = true;
+            if (!village.closed && village.strollers && village.strollers.length) village.people(0);
             for (const off of [this.off, this.offStick, this.offKeys, ...Object.values(this.layers)]) if (off) off();
             this.layers = {};
             if (this.labels) this.labels.dispose();

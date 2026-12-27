@@ -2,8 +2,7 @@
 // WalkPeople publishes: each counter of each layout leads to the page its words promise, for who is not signed in and for a customer; and
 // signing in there, from the invoices and from a search, comes back to that page. The links name the site's own host, by https; the
 // server of the test answers for that host at its own port. How a counter is chosen in a room is RoomWalks', and which counters are closed
-// is Rooms'. The customer is the demo data's contact for invoices, whose password is given by MOQUI_TEST_CUSTOMER_PASSWORD; without it
-// that part is skipped. With --param shots=true it saves a picture of each page.
+// is Rooms'. The customer is the demo data's contact for invoices. With --param shots=true it saves a picture of each page.
 const HOUSES = ["barn", "counting", "proofyard"],
     CUSTOMER = "joedist.payer"
 /** What is to be on the page of each counter, by its id: the heading, and what a search is set to or the tabs of the list. */
@@ -40,7 +39,7 @@ function signIn(page) {
     page.getByRole("link", {name: "Sign in", exact: true}).last().click()
     page.waitFor(() => /\/Login$/.test(location.pathname))
     page.getByLabel("Email or username", {exact: true}).fill(CUSTOMER)
-    page.getByLabel("Password", {exact: true}).fill(params.customerPassword)
+    page.getByLabel("Password", {exact: true}).fill("moqui")
     page.getByRole("button", {name: "Sign in", exact: true}).click()
     page.waitFor(() => !/\/Login$/.test(location.pathname))
     return [from, path()]
@@ -72,7 +71,6 @@ feature("each counter opens the page its words promise, for who is not signed in
 
 feature("signing in at a counter's page comes back to it, and a customer finds the same pages, with the invoices sent to them", {
     when() {
-        if (!params.customerPassword) skip("the demo customer's password is not given (MOQUI_TEST_CUSTOMER_PASSWORD)")
         const of = id => counters.find(counter => counter.id === id),
             back = ["issues", "invoices"].map(id => {
                 const page = visitor()

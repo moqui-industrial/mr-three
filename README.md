@@ -94,18 +94,26 @@ The demo data loads `plan/` as the Knowledge space *Plans: mr-three*. THREE depe
 node --test runtime/components/addon/mr-three/build/kits/kits.test.mjs   # what the kits' pipeline refuses
 ```
 
-The acceptance specs run when asked, one at a time with `./moq accept mr-three --spec <name>`: `BoxTypeViewer`,
-`WarehouseRacks`, `PackingPlan`, `ProductSizeViewer`, `VillageVisit`, `TownWalks` and `RoomWalks` are walks in the browser, `SlingWalk`
-waits about two minutes to see a receipt that is entered and received in Warehouse in the sling of the barn,
-`BasketLists` and `RoomLists` compare what each house and each station of a room says with the page it opens, and `TownPictures`,
-`RoomPictures` and `PagePictures` take pictures of the town, of the rooms, and of the village's pages and the viewers, by day and in the
-dark theme, to look at after a change to how they are drawn. With `--param gray=true` each takes them without color, where what differs by
-color alone looks alike. `--param paper=true` has PagePictures print each page to a PDF, and `--param paper=browser` as the browser
-prints it. `--param locale=de` shows PagePictures' pages in German, with texts as long as a translation's where the server has the
-database of `LongTexts`, whose first lines say how to start it.
-`RoomPictures` needs no server: `target/debug/moqui test-client mr-three --acceptance --offline --spec RoomPictures`.
+The acceptance specs run when asked, one at a time with `./moq accept mr-three --spec <name>`:
 
-The last command above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in
+| Spec | What it does |
+| --- | --- |
+| `BoxTypeViewer`, `WarehouseRacks`, `PackingPlan`, `ProductSizeViewer` | Walks with the viewers, on the business screens they are on |
+| `VillageVisit`, `TownWalks`, `RoomWalks` | Walks on the map, in the town and in the rooms, by pointer and by keys |
+| `SlingWalk` | A receipt entered and received in Warehouse shows in the sling of the barn; about two minutes of waiting |
+| `FramedCall` | The apps over the town, a room and the street with a call open |
+| `CounterPages` | The pages of the public site behind the counters of the rooms, for a visitor and for a customer |
+| `BasketLists`, `RoomLists` | What each house and each station of a room says, against the page it opens |
+| `TownPictures`, `RoomPictures`, `PagePictures` | Pictures of the town, of the rooms, and of the village's pages and the viewers, by day and in the evening or the dark theme, to look at after a change to how they are drawn |
+| `LongTexts` | Every text of mr-three made longer, in German, for the pictures |
+
+- `--param gray=true` takes any of the pictures without color: what differs by color alone looks alike in them.
+- `--param paper=true` has `PagePictures` print each page to a PDF, and `--param paper=browser` as the browser prints it.
+- `--param locale=de` shows its pages in German, with texts as long as a translation's where the server has the database of
+  `LongTexts`, whose first lines say how to start it.
+- `RoomPictures` needs no server: `target/debug/moqui test-client mr-three --acceptance --offline --spec RoomPictures`.
+
+The third command of the block above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in
 [build/kits](build/kits/README.md) tells whether the committed kits are what the sources give. After a change to the town's layout
 or to a path of the business (`mod/millrace/world/exterior.json`), `node build/plan.mjs` draws the atlas's plan again and says how long
 each path is; `VillageLayout` fails until it has.

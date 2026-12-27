@@ -292,10 +292,37 @@ feature(
                     rig.step(1 / 60)
                     most = Math.max(most, apart(last, rig.away) / whole)
                 }
-                return {faults: [...faults], sky, slips, kept, seconds, most, back: apart(rig.aimed, rig.now.target)}
+                const back = apart(rig.aimed, rig.now.target)
+
+                // back at once, as in a world that is still, it stands in that one frame where a camera does that was never away
+                const strays = []
+                for (const {id, step} of town.houses)
+                    for (const yaw of [0, 1.6, 3.1, 4.7]) {
+                        const [one, other] = [new Rig(), new Rig()]
+                        for (const it of [one, other]) {
+                            it.setBlocks(blocks)
+                            it.extent = town.extent
+                            Object.assign(it.goal, {target: [step[0], 0, step[1]], distance: 14, yaw: yaw + 1.5})
+                            it.step(0)
+                        }
+                        one.hold([0, 0])
+                        one.hold([0.5, 0.1])
+                        one.step(1 / 60)
+                        one.hold(null)
+                        one.comeBack()
+                        for (const it of [one, other]) {
+                            it.goal.yaw = yaw
+                            it.isCut = true
+                        }
+                        const goesOn = one.step(1 / 60)
+                        other.step(1 / 60)
+                        if (goesOn || Math.hypot(...one.position.map((value, at) => value - other.position[at])) > 0.01)
+                            strays.push(id + " " + yaw)
+                    }
+                return {faults: [...faults], sky, slips, kept, seconds, most, back, strays}
             })
         },
-        then({faults, sky, slips, kept, seconds, most, back}) {
+        then({faults, sky, slips, kept, seconds, most, back, strays}) {
             assert.deepEqual(faults, [])
             assert.deepEqual(sky.map(far => far.toFixed(3)), ["24.000", "24.000"]) // prettier-ignore
             slips < 0.001
@@ -305,6 +332,7 @@ feature(
             seconds < 3
             most < 0.04
             back == 0
+            assert.deepEqual(strays, [])
         }
     }
 )

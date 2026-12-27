@@ -406,7 +406,8 @@ export class Rig {
     }
     /** One step nearer to where it should be; true while it is not there. calm: the one it follows stands at a door. */
     step(seconds, {calm = false} = {}) {
-        const {goal, now, isCut, byHand, glides} = this
+        const {goal, now, isCut, byHand, glides} = this,
+            wasAway = this.isAway
         this.isCut = false
         const from = this.aimed
         now.target = now.target.map((value, at) => {
@@ -418,9 +419,10 @@ export class Rig {
         now.yaw = glide("yaw", goal.yaw, byHand ? 0.08 : 0.42, {most: byHand ? Infinity : 2.4 / (1 + this.lag), near: 0.0005})
         const {curve, person} = this
         // a room is looked into from above, and nothing there is high enough to come nearer for. A view that was moved away from the person
-        // stays as near as it was, or what the hand holds would slip
+        // stays as near as it was, or what the hand holds would slip, until it is back
         if (person) this.part = 1
-        else if (!this.isAway) this.part = partOf({...now, curve}, this.around(now.target), {kept: isCut ? 1 : this.part, calm})
+        else if (!wasAway || (isCut && this.back))
+            this.part = partOf({...now, curve}, this.around(now.target), {kept: isCut ? 1 : this.part, calm})
         const parted = glide("parted", this.part, 0.5)
         this.view = {distance: partly(now.distance, parted), yaw: now.yaw, curve}
         const aimed = (this.aimed = this.slide(seconds, isCut)),
@@ -455,6 +457,8 @@ export class Rig {
         this.faded = this.fades(near)
         return (
             !!this.back ||
+            // it came back in this step, and how near it stands there is reckoned in the next
+            (wasAway && !isCut && !this.isAway) ||
             glides.climb.value !== ahead ||
             parted !== this.part ||
             now.distance !== goal.distance ||
