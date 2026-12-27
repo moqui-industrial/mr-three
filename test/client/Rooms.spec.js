@@ -156,6 +156,7 @@ feature(
                     broken((_, json) => delete json.lights[0].at),
                     broken((_, json) => (json.lights[0].at = [50, 3, 5])),
                     broken(of => delete of("counters", "invoices").app),
+                    broken((_, json) => (json.motion = {station: "ledger", build: "gear", at: [4, 1, 0]})),
                     broken((of, json) => {
                         // sacks on all three sides of the ledger's stand
                         json.clear = []
@@ -167,9 +168,13 @@ feature(
                     [closed, bay] = ["back", "close"].map(id => cut(json, {closed: [id]})),
                     grid = roomGrid(readRoom(closed), {closed: ["back"]}),
                     isBehind = ({zone}) => zone !== "front"
+                // what moves by itself is with its station: not in a zone that is closed, nor where the station is none to them
+                const bargain = layouts.find(({space}) => space === "bargain"),
+                    motions = [{}, {closed: ["back"]}, {plain: [bargain.motion.station]}].map(how => !!cut(bargain, how).motion)
                 return {
                     sound,
                     faults,
+                    motions,
                     closed: {
                         titles: [...closed.zones, ...closed.portals].map(({id, title}) => `${id} ${title}`),
                         keys: [...new Set(closed.shapes.flatMap(shape => Object.keys(shape)))].sort(),
@@ -188,7 +193,7 @@ feature(
                 }
             })
         },
-        then({sound, faults, closed, bay}) {
+        then({sound, faults, motions, closed, bay}) {
             // and no layout lies there that no house has
             assert.deepEqual(names.concat("exterior").sort(), written.sort())
             assert.deepEqual(sound, names.map(() => [])) // prettier-ignore
@@ -213,12 +218,14 @@ feature(
                 /lights: at is not a place/,
                 /lights: it is outside back/,
                 /invoices: it names no app/,
+                /motion: it is not at ledger/,
                 /ledger: no way leads there from/
             ]
             wanted.forEach((pattern, at) => assert.match(faults[at], pattern))
             const titles = ["front Front office", "back undefined", "street undefined", "staff undefined"]
             assert.deepEqual(closed, {titles, keys: ["at", "shape", "size"], shapes: 0, rest: [], decorations: 0, free: false})
             assert.deepEqual(bay, [2, 1, -1])
+            assert.deepEqual(motions, [true, false, false])
         }
     }
 )
