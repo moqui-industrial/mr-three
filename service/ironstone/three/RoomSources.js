@@ -19,9 +19,9 @@ along with this software (see the LICENSE.md file). If not, see
 // What is an app's own is in rooms/<app>.js: the app is the one of its house, in lower case, and the first word of its sources' names.
 // A room has its own two files and nothing here. What such a file answers, all but `sources` and `words` left out where there is none:
 //   sources     by name, <app>.room.<what>, what a source has:
-//     readings    each its key (the layout's decorations name it), its kind, its unit when it is no count, `needs`, lists of permissions
-//                 of each of which the user has to have one, `open`, the name of the page it opens where that is not a list of what is
-//                 counted, and `find`
+//     readings    each its key (the layout's decorations name it), its kind, its unit when it is no count (a flag that says only that there
+//                 is something has "change"), `needs`, lists of permissions of each of which the user has to have one, `open`, the name of
+//                 the page it opens where that is not a list of what is counted, which then is no number on a station's name, and `find`
 //     find        answers the scope and for each reading what it found: value, late, of, parameters, screen where it opens another
 //                 than the source's, rows, note and `about`, the words of its sentence. A balance has `other` beside its value, a
 //                 trend `before`, null where it is not known, and pegs `of`, or rows without one. No answer is a reading that
@@ -33,7 +33,8 @@ along with this software (see the LICENSE.md file). If not, see
 //   words       by key, what a reading says (script/Room.js): its label and
 //                 the sentence for none, for one and for many, and that for those late where they are not "overdue";
 //                 or for a figure that is nothing, or a bell that is still, and that for another, with its ${amount}, ${of},
-//                 ${other}, ${before} and ${currency}, each as its unit is written;
+//                 ${other}, ${before} and ${currency}, each as its unit is written; a trend has one more, for where the time before
+//                 is not known;
 //                 or a function of the reading
 //   sections    the section a form for something new belongs to, by its kind, where its page stands outside it
 //   sitePages   the pages of the public site that its counters open, by their app there and their path

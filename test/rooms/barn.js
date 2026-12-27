@@ -7,7 +7,6 @@
     readers: [["warehouse.admin", {facilityId: "ZIRET_WH"}]],
     shown: {racks: ({text}) => text},
     whole: "warehouse.admin",
-    forms: ["Count", "Receipt", "Stock request", "Transfer"],
     samples: {
         receiving: {value: 24, late: 3},
         inspection: {value: 6, late: 1},

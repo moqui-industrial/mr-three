@@ -60,7 +60,8 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="room" required="true"><description>The house's id in the layout.</description></parameter>
             <parameter name="part"><description>Only this secured bay of the room, which the answer for the room leaves out.</description></parameter>
             <parameter name="facilityId"><description>For the warehouse: this facility, not the one the user chose.</description></parameter>
-            <parameter name="organizationPartyId"><description>For accounting: this organization, not the active one.</description></parameter>
+            <parameter name="organizationPartyId"><description>For accounting: this organization, not the active one. For
+                sales: this one alone, not all of the user's.</description></parameter>
             <parameter name="anew"><description>Y, for someone who comes back from a page: what was read more than ten seconds ago is read
                 again and not given as it was kept.</description></parameter>
         </in-parameters>

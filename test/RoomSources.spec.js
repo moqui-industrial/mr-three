@@ -1,5 +1,5 @@
-// What the stations of a room read (get#SpaceState, RoomSources.js and the files of the apps in rooms/, Kept.js): the sentence of a reading in each of its states; a number
-// is the rows of the list it opens; an answer is kept for its seconds, and given as the last known while its source fails; a bay is
+// What the stations of a room read (get#SpaceState, RoomSources.js and the files of the apps in rooms/, Kept.js): the sentence of a
+// reading in each of its states; a number is the rows of the list it opens; an answer is kept for its seconds, and given as the last known while its source fails; a bay is
 // read only as a part; and nothing is said of what a person may not have. Every reading against the page it opens is the acceptance
 // spec RoomLists.
 // Run: ./moq test mr-three --spec RoomSources
@@ -50,7 +50,7 @@ spec({
     setupSpec() {
         login("john.doe")
         ec.artifactExecution.disableAuthz()
-        join({"warehouse.pick": [], "finance.ar": []})
+        join({"warehouse.pick": [], "finance.ar": [], "sales.rep": []})
     },
     cleanupSpec() {
         ec.user.setEffectiveTime(null)
@@ -146,6 +146,12 @@ feature(
                 },
                 words: {
                     ...Object.fromEntries(Object.keys(found).map(key => [key, figure])),
+                    ...Object.fromEntries(
+                        ["sales", "first", "share"].map(key => [
+                            key,
+                            ["Sales", "none", "${amount} against ${before}", "${amount}, with no time before"]
+                        ])
+                    ),
                     letters: ["Letters", "none", "one", "${count} unread"]
                 }
             }
@@ -162,9 +168,9 @@ feature(
                     ["due", "ok", 12000, "money", "$12,000.00 against $9,100.50 of "],
                     ["half", "missing", 12000, "money", "Label: nothing to read"],
                     ["even", "zero", 0, "money", "none"],
-                    ["sales", "ok", 0, "money", "$0.00 against $80.00 of "],
-                    ["first", "ok", 80, "money", "$80.00 against  of "],
-                    ["share", "ok", 0.42, "share", "42% against 40% of "],
+                    ["sales", "ok", 0, "money", "$0.00 against $80.00"],
+                    ["first", "ok", 80, "money", "$80.00, with no time before"],
+                    ["share", "ok", 0.42, "share", "42% against 40%"],
                     ["tools", "ok", 3, "count", "3 against  of 5"],
                     ["letters", "ok", 2, "count", "2 unread"],
                     // that it rang, and not how often
@@ -195,6 +201,33 @@ feature("a number in the barn is the rows of the list it opens, and what of it i
         late > 0 && rows > late
     }
 })
+
+feature(
+    "in Sales nothing is to be chosen: its stations read over all of the person's organizations as its Home does, or in the one asked for",
+    {
+        when() {
+            const ORGANIZATION = "ORG_ZIZI_RETAIL"
+            login("sales.rep")
+            const {organizationPartyIds} = call("ironstone.sales.ContextServices.get#SharedContext"),
+                {counters} = call("mantle.sales.SalesWorkspaceServices.get#SalesHome")
+            return {
+                organizations: organizationPartyIds.length,
+                home: Object.fromEntries(Array.from(counters, ({counterKey, count}) => [counterKey, Number(count)])),
+                all: stateOf({room: "bargain"}),
+                one: stateOf({room: "bargain", organizationPartyId: ORGANIZATION})
+            }
+        },
+        then({organizations, home, all, one}) {
+            organizations > 1
+            assert.deepEqual(Object.fromEntries(all.readings.map(({key, value}) => [key, value])), home)
+            assert.deepEqual(all.scope, {organizationName: "Your organizations", text: "Your organizations", path: null})
+            const asked = ({readings}) => [...new Set(readings.map(({parameters}) => parameters.organizationPartyId))]
+            assert.deepEqual([asked(all), asked(one)], [[undefined], ["ORG_ZIZI_RETAIL"]])
+            all.readings.concat(one.readings).every(({state}) => ["ok", "zero"].includes(state))
+            one.scope.text !== all.scope.text
+        }
+    }
+)
 
 feature("each has the readings of what their own menu holds, and nothing says that there is more", {
     when() {
@@ -485,20 +518,58 @@ feature("a room may be of an app whose screens another component has: the framew
     when() {
         const items = [
             {
-                key: "selfSigned",
+                key: "spec.check",
                 text: "The certificate is self-signed",
                 link: "/apps/system/Certificates",
                 parameters: {id: "A", at: null}
             },
-            {key: "pool", text: "5 wait for the database", link: "/apps/tools/Database/Activity", parameters: {db: "main"}},
-            {key: "approvals", text: "1 agent approval waiting", link: "/apps/system/Llm/Approvals"}
+            {key: "certificates", text: "A certificate has expired", link: "/apps/system/Monitor/Metrics"},
+            {
+                key: "databasePool",
+                text: "5 wait for the database",
+                link: "/apps/tools/Database/Activity",
+                parameters: {db: "main"}
+            },
+            {key: "alerts", text: "1 alert firing", link: "/apps/dashboards/Alerts"}
         ]
+        let listed = items,
+            count = () => 3
         const scripts = {
-            ScriptLib: {checkedCall: () => ({}), checkedProbe: name => (/Attention$/.test(name) ? {items} : {})},
+            ScriptLib: {
+                checkedCall: () => ({}),
+                checkedProbe: name => (/Attention$/.test(name) ? {items: listed} : {}),
+                checkedFind: () => ({count: () => count()})
+            },
             Kept: ASKED
         }
         const {read} = over(scripts).script(THREE + "RoomSources.js")
         const of = name => read(name, {}).readings
+        // what Home says of the machine, by the names its service gives, whichever page each leads to
+        const resources = Array.from(
+            ec.resource
+                .getLocationText("component://tools/service/moqui/tools/SystemHomeServices.xml", false)
+                .matchAll(/item\(resources, (?:Object\.assign\()?\{key: '(\w+)'/g),
+            ([, key]) => key
+        )
+        const unsaid = [...resources, "oldFormatFields", "usernameCollisions", "workers", "databasePool", "draining"].filter(
+            key => {
+                listed = [{key, text: key, link: null}]
+                return !of("system.room.attention").some(one => /^keys|^engine/.test(one.key) && one.value)
+            }
+        )
+        listed = []
+        const nothing = of("system.room.attention").map(reading => sentenceOf("system", reading))
+        listed = items
+        const waiting = of("system.room.approvals")[0]
+        count = () => {
+            throw new Error("Spec: it could not be counted")
+        }
+        let isRefused = false
+        try {
+            of("system.room.approvals")
+        } catch {
+            isRefused = true
+        }
         login("john.doe")
         join({"john.doe": []})
         const openTo = app =>
@@ -512,7 +583,8 @@ feature("a room may be of an app whose screens another component has: the framew
             parameters: of("system.room.attention")[0].rows[0].parameters,
             said: of("system.room.attention").map(reading => sentenceOf("system", reading)),
             incidents: of("system.room.incidents").map(({state, value, unit}) => [state, value, unit]),
-            approvals: of("system.room.approvals").map(({value}) => value),
+            ...{resources, unsaid, nothing, isRefused},
+            approvals: [waiting.value, waiting.open, waiting.parameters.statusId, sentenceOf("system", waiting)],
             // that each is open here; what they then read of this installation is RoomLists'
             system: openTo("system"),
             dev: isDev ? stateOf({room: "drawing"}).readings.map(({key, state}) => [key, state !== "failed"]) : null,
@@ -520,16 +592,22 @@ feature("a room may be of an app whose screens another component has: the framew
             others: (login("finance.ar"), openTo("system"))
         }
     },
-    then({attention, parameters, said, incidents, approvals, system, dev, others}) {
+    then({attention, parameters, said, resources, unsaid, nothing, isRefused, incidents, approvals, system, dev, others}) {
         const home = "system/Home"
         assert.deepEqual(attention, [
-            ["attention", "ok", 3, ["system/Certificates", null, "system/Llm/Approvals"], home],
-            ["keysAttention", "ok", 1, ["system/Certificates"], home],
-            ["engineAttention", "zero", 0, [], home]
+            ["attention", "ok", 4, ["system/Certificates", "system/Monitor/Metrics", null, null], home],
+            // that there is something, and not how much
+            ["keysAttention", "ok", 1, ["system/Certificates", "system/Monitor/Metrics"], home],
+            ["engineAttention", "ok", 1, [null], home]
         ])
         assert.deepEqual(parameters, {id: "A"})
-        assert.deepEqual(said, ["3 things need an administrator", "The certificate is self-signed", "Nothing about how the server runs needs an administrator"]) // prettier-ignore
-        assert.deepEqual([incidents, approvals], [[["zero", 0, "change"]], [1]])
+        assert.deepEqual(said, ["4 things need an administrator", "The certificate is self-signed, and more", "5 wait for the database"]) // prettier-ignore
+        assert.deepEqual(nothing, ["The System home lists nothing that needs an administrator", "The System home lists nothing about keys, certificates and access", "The System home lists nothing about the machine and its settings"]) // prettier-ignore
+        resources.includes("disk") && resources.includes("certificates")
+        assert.deepEqual(unsaid, [])
+        assert.deepEqual(incidents, [["zero", 0, "change"]])
+        // one that could not be counted is a source that failed, and not that none waits
+        assert.deepEqual([approvals, isRefused], [[3, null, "AgaPending", "3 requests of agents wait for approval"], true])
         assert.deepEqual(
             system,
             ["attention", "incidents", "messages", "approvals"].map(what => "system.room." + what)

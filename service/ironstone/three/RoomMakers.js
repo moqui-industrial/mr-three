@@ -16,7 +16,11 @@ along with this software (see the LICENSE.md file). If not, see
 // all of them; and a text with its numbers as the person's language writes them.
 
 // hemp: mr-three:outline/HouseRoom
-const {checkedCall: call, checkedProbe: probe} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const {
+    checkedCall: call,
+    checkedProbe: probe,
+    checkedFind: entity
+} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const THREE = "component://mr-three/service/ironstone/three/"
 const kept = ec.resource.script(THREE + "Kept.js"),
     {facilityOf, organizationOf} = ec.resource.script(THREE + "DoorSources.js")
@@ -75,17 +79,19 @@ const listed =
 
 /** A source of one organization's: readings, each found by find(asked, isAnew) with the organization's id in asked, which every link of
  *  them has too. The organization is the one asked for, else that chosen in the app: more.context is the app's service that knows the
- *  person's organizations there, and more.home the page to choose one on. */
-const inOrganization = (readings, {context, home, ...more}) => ({
+ *  person's organizations there, and more.home the page to choose one on. Where the app's own pages read over all of them while none is
+ *  named, more.everywhere says what these are called: then nothing is to be chosen, and no link has an organization. */
+const inOrganization = (readings, {context, home, everywhere, ...more}) => ({
     ofOrganization: true,
     seconds: 300,
     readings,
     ...more,
     find(p, organizations) {
-        const organization = organizationOf(p, organizations, context)
+        const organization =
+            everywhere && !p.organizationPartyId ? {name: everywhere()} : organizationOf(p, organizations, context)
         if (!organization) return {scope: {}, choose: {note: L("Choose an organization"), screen: home}}
-        const asked = {organizationPartyId: organization.id},
-            scope = {organizationPartyId: organization.id, organizationName: organization.name}
+        const asked = organization.id ? {organizationPartyId: organization.id} : {},
+            scope = {...asked, organizationName: organization.name}
         const found = this.readings.map(({key, find}) => {
             const one = find(asked, p.anew === "Y")
             return [key, one && {...one, parameters: {...asked, ...one.parameters}}]
@@ -110,4 +116,4 @@ const inApp = (readings, {first, ...more} = {}) => ({
     }
 })
 
-;({call, probe, kept, L, say, number, numberOf, shared, inFacility, listed, inOrganization, counting, inApp})
+;({call, probe, entity, kept, L, say, number, numberOf, shared, inFacility, listed, inOrganization, counting, inApp})

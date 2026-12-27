@@ -8,7 +8,6 @@
     // the terminal does not draw this list
     byRows: ["Projects/WorkItems/List"],
     whole: "john.doe",
-    forms: ["Log time", "Project", "Work item"],
     samples: {
         myOpen: {
             value: 7,

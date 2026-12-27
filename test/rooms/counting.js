@@ -15,7 +15,6 @@ const ORGANIZATION = {organizationPartyId: "BOSS_ACCT_ORG"},
     // Home, and the room with it, takes the credits past due off what is overdue, and Collections leaves them out
     cards: {arOverdue: {path: "Accounting/Home", title: "Receivables overdue", says: money}},
     whole: "finance.admin",
-    forms: ["Bill", "Invoice", "Journal entry", "Payment"],
     samples: {
         arOverdue: {value: 48250.5, unit: "money"},
         arDue: {value: 12000, unit: "money"},

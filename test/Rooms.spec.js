@@ -47,7 +47,7 @@ spec({
     setupSpec() {
         login("john.doe")
         ec.artifactExecution.disableAuthz()
-        join({"finance.ar": [], "warehouse.pick": []})
+        join({"finance.ar": [], "warehouse.pick": [], "sales.rep": []})
         // the demo's shop, which is not published, with the public smithy beside its Billing
         store("mantle.public.PublicSiteApp", {
             siteId: SITE,
@@ -65,9 +65,9 @@ spec({
 feature("a room holds what the app's own menu gives the person, and nothing in the answer tells of the rest", {
     when() {
         const text = roomOf("finance.ar", "counting")
-        return {text, room: JSON.parse(text)}
+        return {text, room: JSON.parse(text), hall: JSON.parse(roomOf("sales.rep", "bargain"))}
     },
-    then({text, room}) {
+    then({text, room, hall}) {
         const {stations: placed, zones, decorations} = layoutOf("counting"),
             station = id => room.stations.find(each => each.id === id)
         assert.deepEqual([room.title, room.appTitle, room.path], ["Counting house", "Accounting", "Accounting"])
@@ -78,6 +78,15 @@ feature("a room holds what the app's own menu gives the person, and nothing in t
             slips: [{label: "Invoice", path: "Accounting/QuickCreate/NewInvoice", parameters: {}}],
             readings: ["arOverdue"]
         })
+        // forms whose pages stand outside the sections, two of them and three at one station
+        assert.deepEqual(
+            hall.stations.filter(({slips}) => slips.length).map(({id, slips}) => [id, slips.map(({label}) => label)]),
+            [
+                ["leads", ["Lead", "Account", "Contact of an account"]],
+                ["pipeline", ["Opportunity", "Activity on a deal"]],
+                ["offers", ["Quote"]]
+            ]
+        )
         // no installation names a site here
         assert.deepEqual(station("cashier").card, {text: "The counter is closed.", links: []})
 

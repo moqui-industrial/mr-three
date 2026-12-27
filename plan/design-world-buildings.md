@@ -138,11 +138,11 @@ The ruled staff ledger shows what customers owe past its date, from ironstone.ac
 
 Two facing gables shelter the offer desk. A customer can spread a quote on its sloping counter.
 
-Inside, sealed offer tubes show Quotes to send. mantle.sales.SalesWorkspaceServices.get#SalesHome supplies the quotesToSend counter. Open its ready listPath with its parameters as Home does. Scope to the selected organization and Sales capabilities. Every counter below comes from the same service with its own listPath. [Home source](../../mr-boss/screen/Sales/Home.xml)
+Inside, sealed offer tubes show Quotes to send. mantle.sales.SalesWorkspaceServices.get#SalesHome supplies the quotesToSend counter. Open its ready listPath with its parameters as Home does. Scope to the organizations of the person, all of them as Home has them, and to Sales capabilities. Every counter below comes from the same service with its own listPath. [Home source](../../mr-boss/screen/Sales/Home.xml)
 
 | Station | Sections | Readings |
 | --- | --- | --- |
-| Lead bench | `Accounts` | Calling cards for `leads` · *stack* |
+| Lead bench | `Pipeline/Leads`, `Accounts` | Calling cards for `leads` · *stack* |
 | Handshake board | `Pipeline` | A slip per opportunity of `myOpportunities`, candle stubs for `pastClose` · *slips*, *time left* |
 | Offer desk | `Quotes` | The sealed tubes. A request tray for `quoteRequests`. Candle stubs for `quotesExpiring` · *stack*, *time left* |
 | Order rail | `Orders`, `Agreements` | A tied bundle for `ordersBlocked` · *stack* |

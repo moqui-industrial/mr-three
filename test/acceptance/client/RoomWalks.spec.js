@@ -542,3 +542,56 @@ feature(
         }
     }
 )
+
+feature(
+    "in the bargain hall the lead bench leads to its list and to a new lead, and in the winding house a name has a number only where a list has as many",
+    {
+        when() {
+            const page = open("john.doe", "Town?room=bargain")
+            inRoom(page, "bargain")
+            const hall = heard(page)
+            shot(page, "bargain")
+            /** The card of a station, with the way back to it from each of these links. */
+            const at = station => {
+                page.locator(`[data-place=${station}] .m-three-label`).click()
+                cardOf(page, station)
+                isBy(page, station)
+                return heard(page).card
+            }
+            const back = (room, station) => {
+                page.getByRole("button", {name: /Back to the room/}).click()
+                inRoom(page, room)
+                cardOf(page, station)
+            }
+            const leads = at("leads"),
+                scope = page.evaluate(() => document.querySelector(".m-three-station .m-three-scope").innerText)
+            shot(page, "bargain-leads")
+            page.locator(".m-three-reading").click()
+            const list = [appOpen(page, "Sales"), rowsOf(page)]
+            back("bargain", "leads")
+            const forms = page.evaluate(() => [...document.querySelectorAll(".m-three-station a[href*=QuickCreate]")].map(link => link.innerText.trim().split("\n").pop())) // prettier-ignore
+            page.locator(".m-three-station a[href*=NewLead]").click()
+            const form = appOpen(page, "Sales")
+            shot(page, "bargain-lead")
+
+            page.goto("/qapps/village/Town?room=winding")
+            inRoom(page, "winding")
+            const works = heard(page)
+            shot(page, "winding")
+            return {hall, scope, leads, list, forms, form, works, governor: at("governor")}
+        },
+        then({hall, scope, leads, list, forms, form, works, governor}) {
+            ;[hall, works].every(isRead)
+            scope == "Every organization"
+            const [, count] = leads.lines[0].match(/^(\d+) leads? waits? to be worked/)
+            assert.deepEqual(list[1], count)
+            assert.deepEqual(forms, ["Lead", "Account", "Contact of an account"])
+            form.includes("/Sales/QuickCreate/NewLead")
+            // what leads to the System home has no number on its name, as the page has more than that
+            const isPlain = title => works.places.some(name => new RegExp(`^${title}, \\d+ metres`).test(name))
+            ;["Inspection plate", "Key cabinet", "Governor"].every(isPlain)
+            hall.places.some(name => name.startsWith("Lead bench, " + count) && !/^Lead bench, \d+ metres/.test(name))
+            governor.lines.length === 1
+        }
+    }
+)

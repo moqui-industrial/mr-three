@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The winding house: what its stations read of this installation, for who looks after it, and what each of them says. How such a file is
 // made is in RoomSources.js.
 
-const {probe, L, say, shared, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
+const {entity, probe, L, say, shared, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
 
 /** System's own Home, asked once for all the stations: it goes through the machine's resources, the listeners and every check of
  *  readiness, and answers what needs an administrator, the worst first. Each item is one line with the page that settles it. */
@@ -36,12 +36,31 @@ const rowOf = ({text, link, parameters}) => ({
         ? {screen: link.slice(APPS.length), parameters: Object.fromEntries(Object.entries(parameters || {}).filter(([, value]) => value != null))} // prettier-ignore
         : {})
 })
-/** What Home lists, all of it or only what is settled in these sections. */
-const listed = sections => (asked, isAnew) => {
-    const {asOf, items} = attention(isAnew),
-        here = items.filter(({link}) => !sections || sections.includes(String(link || "").split("/")[3]))
-    return {asOf, value: here.length, rows: here.slice(0, 5).map(rowOf)}
+/** All that Home lists. */
+function listed(asked, isAnew) {
+    const {asOf, items} = attention(isAnew)
+    return {asOf, value: items.length, rows: items.slice(0, 5).map(rowOf)}
 }
+/** That Home lists something of a kind, and not how much, as the page has the rest beside it: the items of these keys, which lead to another
+ *  page or to none, and what is settled in these sections, as each check of readiness is that an app adds. */
+const flagged =
+    ({keys, sections}) =>
+    (asked, isAnew) => {
+        const {asOf, items} = attention(isAnew),
+            here = items.filter(({key, link}) => keys.includes(key) || sections.includes(String(link || "").split("/")[3]))
+        return {asOf, value: here.length ? 1 : 0, rows: here.slice(0, 5).map(rowOf)}
+    }
+const KEYS = {
+        keys: ["certificates", "acmeRenewal", "selfSignedCertificate", "oldFormatFields", "usernameCollisions"],
+        sections: ["Access", "Security", "Certificates", "Vaults", "Audit", "Constitution"]
+    },
+    ENGINE = {
+        keys: [
+            ...["disk", "inodes", "memory", "memoryAvailable", "cpu", "openFiles", "swap"],
+            ...["workers", "databasePool", "draining"]
+        ],
+        sections: ["Instances", "Conf", "Components", "Resource", "Operations", "Settings"]
+    }
 function messagesFailed() {
     // of the days that the list shows by itself
     const parameters = {state: "failed"},
@@ -51,10 +70,10 @@ function messagesFailed() {
 const incidents = () => ({
     value: Array.from(probe("org.moqui.monitor.MonitorServices.list#Incidents", {statusId: "open"}).incidents || []).length
 })
-// The list shows the days that it is told; the flag says only that one waits
-function approvals(asked, isAnew) {
-    const {asOf, items} = attention(isAnew)
-    return {asOf, value: items.some(({key}) => key === "approvals") ? 1 : 0, parameters: {statusId: "AgaPending"}}
+// Counted as their list finds them, which has no service. Home's own item will not do: it is left out as well where it could not be read
+function approvals() {
+    const parameters = {statusId: "AgaPending"}
+    return {value: entity("moqui.agent.AgentApproval", parameters).count(), parameters}
 }
 
 const HOME = "Open the System home"
@@ -63,19 +82,9 @@ const sources = {
         screen: "system/Home",
         ...inApp(
             [
-                {key: "attention", kind: "slips", open: HOME, find: listed()},
-                {
-                    key: "keysAttention",
-                    kind: "flag",
-                    open: HOME,
-                    find: listed(["Access", "Security", "Certificates", "Vaults", "Audit", "Constitution"])
-                },
-                {
-                    key: "engineAttention",
-                    kind: "flag",
-                    open: HOME,
-                    find: listed(["Instances", "Conf", "Components", "Resource", "Operations"])
-                }
+                {key: "attention", kind: "slips", open: HOME, find: listed},
+                {key: "keysAttention", kind: "flag", unit: "change", open: HOME, find: flagged(KEYS)},
+                {key: "engineAttention", kind: "flag", unit: "change", open: HOME, find: flagged(ENGINE)}
             ],
             {seconds: 300}
         )
@@ -90,7 +99,7 @@ const sources = {
     },
     "system.room.approvals": {
         screen: "system/Llm/Approvals/ApprovalList",
-        ...inApp([{key: "approvals", kind: "flag", open: "Open Approvals", find: approvals}], {seconds: 300})
+        ...inApp([{key: "approvals", kind: "flag", find: approvals}])
     }
 }
 
@@ -98,17 +107,17 @@ const sources = {
 const first =
     none =>
     ({value, rows}) =>
-        !value ? L(none) : value === 1 ? rows[0].title : say("${title}, and more", {title: rows[0].title})
+        !value ? L(none) : rows.length === 1 ? rows[0].title : say("${title}, and more", {title: rows[0].title})
 const FAILED = "No system message of the last ${days} days has failed"
 const words = {
     attention: [
         "Needs attention",
-        "Nothing here needs an administrator",
+        "The System home lists nothing that needs an administrator",
         "1 thing needs an administrator",
         "${count} things need an administrator"
     ],
-    keysAttention: ["Keys and access", first("Nothing about keys and access needs an administrator")],
-    engineAttention: ["The engine", first("Nothing about how the server runs needs an administrator")],
+    keysAttention: ["Keys and access", first("The System home lists nothing about keys, certificates and access")],
+    engineAttention: ["The engine", first("The System home lists nothing about the machine and its settings")],
     incidents: ["Incidents", "No incident is open", "An incident is open"],
     messagesFailed: [
         "Failed messages",
@@ -122,7 +131,12 @@ const words = {
                 {count: value, days}
             )
     ],
-    approvals: ["Approvals", "No agent waits for an approval", "An agent waits for an approval", "An agent waits for an approval"]
+    approvals: [
+        "Approvals",
+        "No agent waits for an approval",
+        "1 request of an agent waits for approval",
+        "${count} requests of agents wait for approval"
+    ]
 }
 
 ;({sources, words})

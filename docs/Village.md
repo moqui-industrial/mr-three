@@ -98,8 +98,8 @@ out, and so do Back, G and *Street* under the small map: you are then before tha
 that is loaded again is in the same place.
 
 The pieces of furniture are **stations**. The number on a name is how many wait: the first of the station's counts that is not
-zero. A name stands over its own station, so where many are close together a station has only its dot or its number, and the
-name comes as you point at it or come to it by the Tab key.
+zero and opens a list of just these. A name stands over its own station, so where many are close together a station has only its dot
+or its number, and the name comes as you point at it or come to it by the Tab key.
 
 - **Its card.** Click a station or its name, or walk to it and press Enter. The card says in sentences what waits there. A
   sentence opens the list with just what was counted; where the page shows more than that, it has a link of its own under the
@@ -121,9 +121,11 @@ is plain shapes to them, and its door says that it is not open. The barn and the
 What a room says is read as you come in, then about once a minute, and at once when you come back from a page; never while a
 page lies over it or the window is not seen. So a receipt that a colleague enters is in the sling, on its stand and in its sentence within
 about a minute, with nothing to load again. What takes long to work out is asked for less often: the sums and the ledger's
-counts in the Counting house and what needs an administrator in the Winding house are five minutes old at most, how full the racks are and
+counts in the Counting house and what needs an administrator in the Winding house are five minutes old at most, the Bargain hall
+two, how full the racks are and
 what a manager looks after in Projects ten. Coming back, nothing is older than ten seconds. An answer that fails leaves what was known, with its time. Where a facility
-or an organization has to be chosen in the app first, the room says so, with the way there.
+or an organization has to be chosen in the app first, the room says so, with the way there. In the Bargain hall nothing is to be chosen: as
+Sales does, it reads over all of your organizations.
 
 ### Settings
 
@@ -222,16 +224,16 @@ yard were furnished by hand and have no such file. The whole format is at the to
 | `stations` | In the order the work goes: they stand so, clockwise from the left of the entrance. Each has its `id`, `title`, `screens` and `create` as in a layout; its `build`, one of desk, counter, table, bench, lectern, wallboard, cabinet, shelf, rack and hearth; up to three small things `on` it that say what is done there, of `js/pure/props.mjs`; and its `readings`, each with its kind and look, from left to right |
 | `bay` | One station more in a secured corner |
 | `home` | The desk in the middle, with the app's Home |
-| `motion` | The one thing that moves by itself now and then, of `js/pure/motions.mjs`: a governor, scales, a pendulum, a gear, a kettle, a lantern or a press; or a `character` in its place |
+| `motion` | The one thing that moves by itself now and then, of `js/pure/motions.mjs`: a governor, scales, a pendulum, a gear, a kettle, a lantern or a press; or a `character` in its place, and not both |
 
 The clear ground, the index cabinet, the settings cupboard, the lamps, what hangs on the walls and the house's sign are placed by
-themselves. What does not fit is an error that names the station.
+themselves. What there is not, and what does not fit, is an error that names the station, as a fourth small thing on it is.
 
 | To add | Do |
 | --- | --- |
 | A room | `build/rooms/<house>.json` and what is made from it; the app's two files in `service/ironstone/three/rooms/`, and its sources in `screen-extend/`; and what the specs know of it, `test/rooms/<house>.js`. No table is shared with other rooms |
 | A style for a trade | An entry of `js/pure/trade-styles.mjs`: its paints, its pattern of floor and wall, and what hangs and stands about |
-| A station | An entry of `stations` in the layout. `screens` are sections of the app by their screen's name; the server gives their titles, and only those the user's own menu has. `create` lets it have the matching entries of the shell's quick create. A station none of whose sections a user has is plain furniture to them |
+| A station | An entry of `stations` in the layout. `screens` are sections of the app by their screen's name; the server gives their titles, and only those the user's own menu has. `create` lets it have the matching entries of the shell's quick create: `true` those of its sections, two at most, or up to three by their kinds. A form whose page stands outside the sections has its section in `sections` of the app's file. A station none of whose sections a user has is plain furniture to them |
 | A piece of furniture | A function by the name of `build` from the parts of `js/pure/fitting.mjs`: in `js/pure/fittings-trades.mjs` what each trade has in its own style, in `js/pure/fittings-<house>.mjs` what one room alone has |
 | What a station says | A reading in a source `<app>.room.<what>` of the app's own file `service/ironstone/three/rooms/<app>.js`, with its sentence for none, one and many beside it; its service in `rooms/<app>.xml`; its name in the app's file in `screen-extend/<component>/`; and a decoration of the layout with its key as `reading`, at a station that holds the page it is read for: who has no section of a station does not find it. The acceptance spec `RoomLists` compares each number with its list, for the people that `test/rooms/<house>.js` names |
 | A look for a reading | A look of its kind in `js/pure/looks.mjs` (`looks-stack.mjs` and `looks-desk.mjs` for a `stack`, `looks-signs.mjs` for a balance, a trend, pegs, a tray and a bell), named by `look` in the layout. It draws the kind and the state and no number. `RoomPictures` with `--param rooms=looks-1` shows each in every state |
@@ -257,7 +259,8 @@ A reading is one of thirteen kinds:
 It is in one of six states: `ok`, `zero`, `missing`, `withheld`, `stale` or `failed`. Its sentence is made once, on the server, and is the
 same on the card, in the live region and in the room as text. A `missing` one is not drawn. A pile has its next step at 5 and at 20, or
 where the reading says what is `normal` there, `{low, high}`. The number on a station's name is the first of its counts that is not zero,
-in the order of its decorations: the readings of a station overlap, so they are not added up.
+in the order of its decorations: the readings of a station overlap, so they are not added up. One that opens a page which is no list of just
+what is counted (`open`) gives no number there. A `flag` that says only that there is something has the unit `change`.
 
 What a user may not see is not sent to the browser
 ([what a room says](security/Attack-Surface-Apps-THREE.md#what-a-room-says)), so nothing here has to hide anything.

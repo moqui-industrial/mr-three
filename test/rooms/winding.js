@@ -2,7 +2,7 @@
 const first = ({rows}) => rows[0].title
 ;({
     readers: [["john.doe", {}]],
-    // a message that failed, for the list of them to have a row
+    // a message that failed, for the list of them to have a row, and a request of an agent older than the days its list shows by itself
     get data() {
         return [
             [
@@ -13,19 +13,30 @@ const first = ({rows}) => rows[0].title
                     isOutgoing: "Y",
                     initDate: ec.user.nowTimestamp
                 }
+            ],
+            [
+                "moqui.agent.AgentApproval",
+                {
+                    agentApprovalId: "THREE_SPEC_WAITS",
+                    statusId: "AgaPending",
+                    requestedDate: Number(ec.user.nowTimestamp) - 30 * 86400000
+                }
             ]
         ]
     },
-    shown: {attention: first, keysAttention: first, engineAttention: first},
+    shown: {
+        attention: ({value}) => (value === 1 ? "1 needs attention" : `${value} need attention`),
+        keysAttention: first,
+        engineAttention: first
+    },
     whole: "john.doe",
     // System's Home lists what each of these stands for, and is no page of these stations
     elsewhere: ["attention", "keysAttention", "engineAttention"],
-    forms: [],
     samples: {
         attention: {value: 5, rows: ["Disk", "Certificate", "Errors", "Backup", "Mail"].map(title => ({title}))},
         incidents: {value: 1},
         keysAttention: {value: 1, rows: [{title: "Certificate"}]},
-        engineAttention: {value: 2, rows: [{title: "Outgoing mail"}, {title: "Backup"}]},
+        engineAttention: {value: 1, rows: [{title: "Outgoing mail"}, {title: "Backup"}]},
         messagesFailed: {value: 6},
         approvals: {value: 1}
     }

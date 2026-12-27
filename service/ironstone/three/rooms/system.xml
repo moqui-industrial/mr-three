@@ -15,7 +15,7 @@ along with this software (see the LICENSE.md file). If not, see
 <!-- The sources of the winding house: what each reads is in system.js beside this, and why each is a service in RoomSources.xml. -->
 <services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
     <service verb="get" noun="Attention" allow-remote="false" authz-action="view">
-        <description>What the System home says needs an administrator, all of it and that about keys and about how the server runs.</description>
+        <description>What the System home says needs an administrator, and whether some of it is about keys or about the machine.</description>
         <implements service="ironstone.three.RoomSources.define#Source"/>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('system.room.attention', context))</script></actions>
     </service>
@@ -30,7 +30,7 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('system.room.messages', context))</script></actions>
     </service>
     <service verb="get" noun="Approvals" allow-remote="false" authz-action="view">
-        <description>Whether an agent waits for an approval.</description>
+        <description>The requests of agents that wait for approval.</description>
         <implements service="ironstone.three.RoomSources.define#Source"/>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/RoomSources.js').read('system.room.approvals', context))</script></actions>
     </service>

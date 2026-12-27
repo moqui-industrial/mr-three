@@ -2,7 +2,7 @@
 
 One file for each house with a room, `<house>.js`, by the id of its house and of its layout in `mod/millrace/world/`. The
 specs that go through the rooms (`RoomLayouts`, `RoomSources`, `RoomLists`, `RoomPictures`) read it, so a new room adds a file
-here and changes no spec. Its value is one object; all but `readers`, `whole`, `forms` and `samples` may be left out:
+here and changes no spec. Its value is one object; all but `readers`, `whole` and `samples` may be left out:
 
 | Member | What it is |
 | --- | --- |
@@ -14,5 +14,5 @@ here and changes no spec. Its value is one object; all but `readers`, `whole`, `
 | `cards` | For a figure that its page counts otherwise: the page with a card that says the same, `path`, its `title`, and `says`, the figure from the reading |
 | `byRows` | The lists that have no paging in the terminal: their rows are counted |
 | `empty` | The readings that nothing in the demo data gives a value, with why in a comment |
-| `whole`, `forms` | Who has all of the app's sections, and the labels of the forms for something new that they are offered |
+| `whole` | Who has all of the app's sections. The forms for something new that the shell offers them are each at a station |
 | `samples` | For the pictures: a reading of each key as a day's work has it |

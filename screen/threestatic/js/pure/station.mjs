@@ -18,9 +18,11 @@
 import {standing} from "./aisles.mjs"
 
 /** The kinds whose value is how many there are, which a label shows as a number. Pegs are, where they are not some of a whole; a bell says
- *  that something changed, and a balance and a trend are two figures. */
+ *  that something changed, and a balance and a trend are two figures. What opens a page that is no list of just what is counted (`open`) is
+ *  no number either: one would look there for so many. */
 const COUNTS = ["stack", "slips", "flag", "tray", "pegs"]
-const isCount = ({kind, unit, of}) => COUNTS.includes(kind) && (unit || "count") === "count" && !(kind === "pegs" && of > 0)
+const isCount = ({kind, unit, of, open}) =>
+    COUNTS.includes(kind) && (unit || "count") === "count" && !open && !(kind === "pegs" && of > 0)
 /** A reading that has something to say; one that is missing is not there, as its decoration is not. */
 const isSaid = reading => !!reading && reading.state !== "missing"
 /** One whose value can be believed, now or as of its time. */

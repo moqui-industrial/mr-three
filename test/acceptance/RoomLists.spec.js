@@ -42,6 +42,15 @@ function rowsOf(link, byRows = []) {
     if (byRows.includes(link.path)) return pageOf(link, "csv").trim().split("\n").length - 1
     return partOf(JSON.parse(pageOf(link)), ({t, paging}) => t === "formList" && paging)?.paging.count ?? null
 }
+/** The labels of the forms for something new that the shell offers the user, by app. */
+const formsOf = () =>
+    Object.fromEntries(
+        ec.screen
+            .makeTest()
+            .rootScreen("component://webroot/screen/webroot.xml")
+            .render("shellData", {}, null)
+            .jsonObject.apps.map(({name, providers}) => [name, (providers.quickCreate || []).map(({label}) => label).sort()])
+    )
 /** Run with the rights of the person alone. */
 function asPerson(username, run) {
     login(username)
@@ -127,9 +136,9 @@ feature("each reading of a room is what the page it opens shows", {
 feature("a room has every section and every form of its app at a station, for one who has all of them", {
     when() {
         return {
-            rooms: ROOMS.map(({house, whole, forms}) =>
+            rooms: ROOMS.map(({house, app, whole}) =>
                 asPerson(whole, () => ({
-                    ...{house, forms},
+                    ...{house, forms: formsOf()[app] || []},
                     answer: screenTest("apps/village").render("Town/room", {house}, null).jsonObject,
                     door: screenTest("apps")
                         .render("village/Map/town", {}, null)
@@ -140,6 +149,8 @@ feature("a room has every section and every form of its app at a station, for on
     },
     then({rooms}) {
         const idsOf = list => list.map(({id}) => id)
+        // the shell's list is there: without it a room without a form would agree
+        rooms.some(({forms}) => forms.length > 4)
         for (const {house, forms, answer, door} of rooms) {
             const {stations, index, layout, path} = answer
             assert(door.room === "whole" && path === door.path, house)

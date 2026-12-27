@@ -11,24 +11,25 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 */
-// The bargain hall: what its stations read of one organization's selling, and what each of them says. How such a file is made is in
-// RoomSources.js.
+// The bargain hall: what its stations read of the selling of the person's organizations, all of them as Sales' own Home and lists do, or of
+// the one asked for; and what each of them says. How such a file is made is in RoomSources.js.
 
-const {probe, L, shared, inOrganization} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
+const {call, probe, L, shared, inOrganization} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
 
 /** A Sales read, as Sales' own access asks for one: a holder of the reports alone has no list. */
 const READS = [["SALES_VIEW", "SALES_TEAM_VIEW"]]
-const SECONDS = 120
-/** Sales' own Home for the organization, asked once for all the stations: by the finds of the lists it opens. */
-const homeOf = ({organizationPartyId}, isAnew) =>
+const SECONDS = 120,
+    CONTEXT = "ironstone.sales.ContextServices.get#SharedContext"
+/** Sales' own Home for the organization or for all, asked once for all the stations: by the finds of the lists it opens. */
+const homeOf = (asked, isAnew) =>
     shared(
         "sales.home",
         SECONDS,
         () => {
-            const {counters} = probe("mantle.sales.SalesWorkspaceServices.get#SalesHome", {organizationPartyId})
+            const {counters} = probe("mantle.sales.SalesWorkspaceServices.get#SalesHome", asked)
             return {counts: Object.fromEntries(Array.from(counters, ({counterKey, count}) => [counterKey, count]))}
         },
-        {organizationPartyId, isAnew}
+        {...asked, isAnew}
     )
 // one of its counters, with the filters of the list as its page names them; one that Home could not count has failed
 const counted = (name, parameters) => (asked, isAnew) => {
@@ -59,7 +60,12 @@ function myOpportunities(asked) {
 const inSales = readings =>
     inOrganization(
         readings.map(reading => ({needs: READS, ...reading})),
-        {context: "ironstone.sales.ContextServices.get#SharedContext", home: "Sales/Home", seconds: SECONDS}
+        {
+            context: CONTEXT,
+            home: "Sales/Home",
+            everywhere: () => L(call(CONTEXT).allOrganizations ? "Every organization" : "Your organizations"),
+            seconds: SECONDS
+        }
     )
 
 const sources = {
@@ -117,9 +123,9 @@ const words = {
     ],
     quotesToSend: [
         "Quotes to send",
-        "Every quote is sent",
-        "1 quote is ready and not sent",
-        "${count} quotes are ready and not sent"
+        "No proposed quote waits to be sent",
+        "1 proposed quote is not sent",
+        "${count} proposed quotes are not sent"
     ],
     quotesExpiring: [
         "Quotes expiring",
@@ -129,14 +135,14 @@ const words = {
     ],
     ordersBlocked: [
         "Orders blocked",
-        "No order is held up",
+        "No order awaits approval or is on hold",
         "1 order awaits approval or is on hold",
         "${count} orders await approval or are on hold"
     ]
 }
 
-/** The section a form for something new belongs to, where its page stands outside it. */
-const sections = {}
+// a lead, an account and a contact are named by the lead bench itself
+const sections = {salesOpportunity: "Pipeline", salesActivity: "Pipeline", salesQuote: "Quotes"}
 
 const sitePages = {Sales: {app: "sales", label: "My quotes", path: "/CustomerQuotes"}}
 const counters = {quotes: "Where customers read and answer their quotes."}

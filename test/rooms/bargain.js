@@ -3,9 +3,9 @@ const ORGANIZATION = "ORG_ZIZI_RETAIL",
     QUOTE = {orderId: "BOSS_SAL_QTE_WINGTIP", statusId: "OrderProposed"}
 ;({
     readers: [
-        ["john.doe", {organizationPartyId: ORGANIZATION}],
-        // the deals of the person themselves
-        ["sales.rep", {organizationPartyId: ORGANIZATION}],
+        // an administrator reads over every organization, a representative over their own, whose deals are the person's
+        ["john.doe", {}],
+        ["sales.rep", {}],
         ["sales.rep2", {organizationPartyId: ORGANIZATION}]
     ],
     // a quote that is proposed, sent to nobody, and ends in three days
@@ -19,7 +19,6 @@ const ORGANIZATION = "ORG_ZIZI_RETAIL",
         ]
     },
     whole: "john.doe",
-    forms: [],
     samples: {
         leads: {value: 7},
         myOpportunities: {
