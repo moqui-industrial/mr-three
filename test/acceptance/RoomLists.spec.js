@@ -1,7 +1,7 @@
 // Every reading of the three rooms (RoomSources.js) against the page it opens, for people who between them have all of them: a sentence that
 // is a link says as many as the list has that it opens, with the parameters it gives, and so does its link to those overdue; a figure
-// with a link beside it is the figure that page shows. And each room holds the whole of its app for who has it all. The rules of a reading are
-// RoomSources.spec's, and those of a room Rooms.spec's.
+// with a link beside it is the figure that page shows, or that of the card on Accounting's Home which opens the same page. And each room
+// holds the whole of its app for who has it all. The rules of a reading are RoomSources.spec's, and those of a room Rooms.spec's.
 // Run: ./moq accept mr-three --spec RoomLists
 const {FACILITY, call, inside, store, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const VILLAGE = "component://mr-three/screen/village.xml",
@@ -33,29 +33,32 @@ function pageOf({path, parameters}, mode = "tui") {
         ec.message.clearErrors()
     }
 }
+/** The first part of a page as the terminal is sent it that is what is asked for. */
+function partOf(node, isIt) {
+    if (!node || typeof node !== "object") return null
+    if (isIt(node)) return node
+    for (const part of Object.values(node)) {
+        const found = partOf(part, isIt)
+        if (found) return found
+    }
+    return null
+}
 /** How many rows the first list of a page has that has pages. */
 function rowsOf(link) {
     // the terminal does not draw this one
     if (link.path === "Projects/WorkItems/List") return pageOf(link, "csv").trim().split("\n").length - 1
-    const find = node => {
-        if (!node || typeof node !== "object") return null
-        if (node.t === "formList" && node.paging) return node.paging.count
-        for (const part of Object.values(node)) {
-            const found = find(part)
-            if (found != null) return found
-        }
-        return null
-    }
-    return find(JSON.parse(pageOf(link)))
+    return partOf(JSON.parse(pageOf(link)), ({t, paging}) => t === "formList" && paging)?.paging.count ?? null
 }
 /** What the page beside a figure shows of it, as text. */
 const SHOWN = {
     racks: ({text}) => text,
-    arOverdue: ({value}) => ec.l10n.formatCurrency(value, "USD"),
     arDue: ({value}) => ec.l10n.formatCurrency(value, "USD"),
     apDue: ({value}) => ec.l10n.formatCurrency(value, "USD"),
     closeChecks: ({rows}) => Array.from(rows).find(({state}) => state === "blocked").title
 }
+/** The card of Accounting's Home with a figure that the page beside it counts otherwise: Home, and the room with it, takes the credits
+ *  past due off what is overdue, and Collections leaves them out. */
+const CARDS = {arOverdue: "Receivables overdue"}
 
 spec({
     setupSpec() {
@@ -88,6 +91,13 @@ feature("each reading of a room is what the page it opens shows", {
                 if (SHOWN[key]) {
                     const text = SHOWN[key](reading)
                     if (value && !pageOf(reading).includes(text)) wrong.push({username, key, text})
+                }
+                if (CARDS[key]) {
+                    const home = JSON.parse(pageOf({...reading, path: "Accounting/Home"})),
+                        card = partOf(home, ({t, title}) => t === "numberCard" && title === CARDS[key])
+                    check("card", ec.l10n.formatCurrency(value, "USD"), card?.value)
+                    check("card's page", "/apps/" + path, card?.url.split("?")[0])
+                    check("page has rows", true, rowsOf(reading) > 0)
                 }
                 if (open) continue
                 check("rows", value, rowsOf(reading))
