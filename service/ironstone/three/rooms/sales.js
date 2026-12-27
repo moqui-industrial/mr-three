@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The bargain hall: what its stations read of the selling of the person's organizations, all of them as Sales' own Home and lists do, or of
 // the one asked for; and what each of them says. How such a file is made is in RoomSources.js.
 
-const {call, probe, L, shared, inOrganization} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
+const {probe, shared, allOf, inOrganization} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
 
 /** A Sales read, as Sales' own access asks for one: a holder of the reports alone has no list. */
 const READS = [["SALES_VIEW", "SALES_TEAM_VIEW"]]
@@ -63,7 +63,7 @@ const inSales = readings =>
         {
             context: CONTEXT,
             home: "Sales/Home",
-            everywhere: () => L(call(CONTEXT).allOrganizations ? "Every organization" : "Your organizations"),
+            everywhere: allOf(CONTEXT),
             seconds: SECONDS
         }
     )

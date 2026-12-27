@@ -80,7 +80,7 @@ const listed =
 /** A source of one organization's: readings, each found by find(asked, isAnew) with the organization's id in asked, which every link of
  *  them has too. The organization is the one asked for, else that chosen in the app: more.context is the app's service that knows the
  *  person's organizations there, and more.home the page to choose one on. Where the app's own pages read over all of them while none is
- *  named, more.everywhere says what these are called: then nothing is to be chosen, and no link has an organization. */
+ *  named, or the active one alone, more.everywhere says what all are called: then nothing is to be chosen, and no link has an organization. */
 const inOrganization = (readings, {context, home, everywhere, ...more}) => ({
     ofOrganization: true,
     seconds: 300,
@@ -88,7 +88,9 @@ const inOrganization = (readings, {context, home, everywhere, ...more}) => ({
     ...more,
     find(p, organizations) {
         const organization =
-            everywhere && !p.organizationPartyId ? {name: everywhere()} : organizationOf(p, organizations, context)
+            everywhere && !p.organizationPartyId
+                ? {name: organizations.activeOrg?.organizationName || everywhere()}
+                : organizationOf(p, organizations, context)
         if (!organization) return {scope: {}, choose: {note: L("Choose an organization"), screen: home}}
         const asked = organization.id ? {organizationPartyId: organization.id} : {},
             scope = {...asked, organizationName: organization.name}
@@ -105,15 +107,24 @@ const counting = (service, field, parameters) => asked => ({
     parameters
 })
 
-/** A source of what is the person's own, or the whole installation's: readings, each found by find({}, isAnew). more.first is what the app's
- *  root does before any page of it. */
-const inApp = (readings, {first, ...more} = {}) => ({
+/** Whose records an app reads while the person has no organization active, asked once for the room. context is the app's service that knows
+ *  the person's organizations there. */
+const allOf = (context, asked) => () =>
+    kept.once(context, () => L(call(context, asked).allOrganizations ? "Every organization" : "Your organizations"))
+/** A source of what is the person's own, or the whole installation's: readings, each found by find({}, isAnew, active). more.first is what the
+ *  app's root does before any page of it. Where the app reads the active organization alone, and all of the person's while none is active,
+ *  more.everywhere says what these are called: the scope then names whose the readings are, and active is that organization's name. */
+const inApp = (readings, {first, everywhere, ...more} = {}) => ({
     readings,
     ...more,
-    find({anew}) {
+    find({anew}, organizations) {
         first?.()
-        return {scope: {}, found: Object.fromEntries(this.readings.map(({key, find}) => [key, find({}, anew === "Y")]))}
+        const active = (everywhere && organizations.activeOrg?.organizationName) || null
+        return {
+            scope: everywhere ? {organizationName: active || everywhere()} : {},
+            found: Object.fromEntries(this.readings.map(({key, find}) => [key, find({}, anew === "Y", active)]))
+        }
     }
 })
 
-;({call, probe, entity, kept, L, say, number, numberOf, shared, inFacility, listed, inOrganization, counting, inApp})
+;({call, probe, entity, kept, L, say, number, numberOf, shared, inFacility, listed, inOrganization, counting, allOf, inApp})
