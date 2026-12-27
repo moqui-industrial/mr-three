@@ -212,6 +212,10 @@ body.m-three-town .m-assist-canvas { background:var(--m-page-bg); }
 .is-small .m-three-line { left:8px; top:8px; max-width:calc(100% - 72px); }
 .is-small .m-three-line li:not(:last-child) { display:none; }
 .is-small .m-three-line li + li::before { content:none; }
+/* in a room the house stays before the part of it they are in, by its first name */
+.is-small .m-three-line li.is-house:not(:last-child) { display:flex; }
+.is-small .m-three-line li.is-house:not(:last-child) small { display:none; }
+.is-small .m-three-line li.is-house + li::before { content:"\203a"; }
 /* a long name takes a second line */
 .is-small .m-three-line li { min-height:44px; white-space:normal; }
 .is-small .m-three-line li > span { min-height:0; padding:2px 6px; overflow-wrap:anywhere; }

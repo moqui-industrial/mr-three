@@ -103,6 +103,8 @@
 :is(.is-touch, .is-small) .m-three-side :is(.m-three-item, .m-three-scopes a, .m-three-all) { min-height:44px; }
 :is(.is-touch, .is-small) :is(.m-three-side, .m-three-told) .m-three-lead { width:44px; }
 :is(.is-touch, .is-small) .m-town-do { min-height:44px; }
+/* the column ends over the stick */
+.is-touch:not(.is-small) > .m-three-side { max-height:calc(100% - 212px - var(--m-walk, 0px) - var(--m-said, 0px)); }
 .is-small .m-three-side { inset:62px 8px auto; width:auto; }
 .m-three-side.is-brief { max-height:none; }
 .m-three-brief { display:flex; border:1px solid var(--m-town-line); border-radius:12px; background:var(--m-town-paper); box-shadow:0 2px 10px var(--m-town-shade); }
@@ -120,8 +122,7 @@
 .is-small .m-three-walk header > .q-btn { width:44px; height:44px; right:-8px; top:-8px; }
 .is-small .m-three-walk > p { margin:3px 0; }
 .is-small .m-three-walk footer { margin-top:6px; }
-.is-small.is-led > :is(.m-three-act, .m-three-told) { bottom:calc(var(--m-walk, 0px) + 18px); }
-.is-small.is-led > .m-three-stick { bottom:calc(var(--m-walk, 0px) + 18px); }
+.is-small.is-led > :is(.m-three-act, .m-three-told), .is-led > .m-three-stick { bottom:calc(var(--m-walk, 0px) + 18px); }
 .is-small.is-sheet .m-three-walk { display:none; }
 .is-small.is-led .m-three-stale, .is-small .m-three-side ~ .m-three-stale { left:8px; right:8px; bottom:auto; top:114px; max-width:none; }
 .is-small.m-three-hud > .m-town-notice { left:8px; right:8px; top:114px; width:auto; max-width:none; transform:none; }
@@ -132,6 +133,8 @@
     .is-small .m-three-walk { right:auto; width:min(21.5rem, 48%); }
     .is-small.is-led > .m-three-act { bottom:20px; }
     .is-small.is-led > .m-three-stick { display:none; }
+    /* the card of a thing has the room of the folded day */
+    .is-small:has(> .m-three-told) > .m-three-side { display:none; }
 }
 @media (forced-colors:active) { .m-three-parts, .m-three-walk, .m-three-brief { border:1px solid CanvasText; } }
 @media print { .m-three-side, .m-three-walk { display:none !important; } }

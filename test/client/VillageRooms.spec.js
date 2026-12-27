@@ -782,7 +782,7 @@ feature(
     {
         when() {
             // as text, since what is given to a page is cut below a depth
-            return page.evaluate(async own => {
+            const seen = page.evaluate(async own => {
                 const {street, ...others} = JSON.parse(own),
                     seen = {},
                     hrefs = selector => all(selector).map(link => link.getAttribute("href").replace("/qapps/", ""))
@@ -878,6 +878,20 @@ feature(
                 root.setUrl("/qapps/village/Town?walk=round")
                 await until(() => one(".m-three-walk"))
                 await until(() => /stop 1 of 2/.test(told()))
+                // on a tablet the stick is over the stop, and the day over the stick
+                const {style} = one("#apps-root"),
+                    fit = async width => {
+                        style.width = width
+                        root.$refs.page.isTouch = !!width
+                        window.dispatchEvent(new Event("resize"))
+                        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+                    },
+                    boxes = () =>
+                        [".m-three-stick", ".m-three-walk", ".m-three-side"].map(name => one(name).getBoundingClientRect())
+                await fit("768px")
+                const [stick, stop, day] = boxes()
+                seen.tablet = [stick.height, stick.bottom <= stop.top, day.bottom <= stick.top]
+                await fit("")
                 seen.walk = [location.search, plain(".m-three-walk"), told(), (village.stage.laid || []).map(({id, legs}) => id + legs.length).join()] // prettier-ignore
                 /** What is said once they stand there, while the stop's sentence is still heard or, isLate, when it has been. */
                 const saidNow = async isLate => {
@@ -980,13 +994,32 @@ feature(
                         peak = data.reduce((most, value) => Math.max(most, Math.abs(value)), 0)
                     if (peak < 0.02 || peak > 1 || Math.abs(data.at(-1)) > 0.001) seen.cues.push(`${name} ${peak}`)
                 }
-                // back in the room, for what comes after this
+                return seen
+            }, JSON.stringify(own()))
+            // on a phone held across the card of a thing has the place of the folded day, and none is over the other
+            page.setViewport(812, 375)
+            const across = page.evaluate(async () => {
+                const day = () => one(".m-three-side").getClientRects().length
+                await until(() => root.$refs.page.isSmall)
+                const seen = [day()]
+                village.look("job-board")
+                await until(() => one(".m-three-told"))
+                seen.push(day())
+                village.look(null)
+                return seen
+            })
+            // back in the room, for what comes after this. Upright, its line has the house and the part of it
+            page.setViewport(375, 700)
+            const upright = page.evaluate(async () => {
                 Object.assign(answers, {hud: undefined, walks: undefined, street: {handoffs: []}})
                 root.setUrl("/qapps/village/Town?room=counting")
                 await until(() => village.inside && one("[data-place=payables]"))
                 await calm()
-                return seen
-            }, JSON.stringify(own()))
+                return plain(".m-three-line")
+            })
+            page.setViewport(1280, 800)
+            page.evaluate(() => until(() => !root.$refs.page.isSmall))
+            return {...seen, across, upright}
         },
         then(seen) {
             const {
@@ -1007,7 +1040,10 @@ feature(
                 end,
                 shuts,
                 silent,
-                cues
+                cues,
+                tablet,
+                across,
+                upright
             } = seen
             assert.deepEqual(side, [
                 "Ziret & Co. North barn Your day Tasks: 1 overdue, 2 due today · Others: 3 More Count aisle 3 Overdue since Fri Bill 1001 Satchel 1 A case Request",
@@ -1024,6 +1060,9 @@ feature(
                 ["/apps/village/act", {act: "sales.act.take", house: "bargain", parameters: '{"id":"8"}'}]
             ])
             anew == true
+            assert.deepEqual(tablet, [116, true, true])
+            assert.deepEqual(across, [1, 0])
+            upright == "Counting house Front office"
             assert.deepEqual(refused, ["Someone else has it", "alert", "sales.act.back"])
             assert.deepEqual(on, ["It is yours"])
             assert.deepEqual(questions, [["Clock in", "Now?"]])
