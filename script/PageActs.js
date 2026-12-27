@@ -35,11 +35,7 @@ function undo() {
 
 /** Does one act and tells what came of it; the errors of one that is refused are its own. */
 function run({act, house, parameters}) {
-    const done = ec.service
-            .sync()
-            .name("ironstone.three.SpaceServices.do#Act")
-            .parameters({act, house, parameters})
-            .call(),
+    const done = ec.service.sync().name("ironstone.three.SpaceServices.do#Act").parameters({act, house, parameters}).call(),
         session = ec.web.sessionAttributes
     if (ec.message.hasError() || !done?.done) return
     ec.message.addMessage(done.text, "success")
