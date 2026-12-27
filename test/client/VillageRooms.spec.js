@@ -818,13 +818,15 @@ feature(
                 press("z", document.body)
                 await until(() => /Someone/.test(plain(".m-town-notice")))
                 seen.refused = [plain(".m-town-notice"), one(".m-town-notice").getAttribute("role"), sent.splice(0)[0][1].act]
-                // that act is done with by a question where it asks one, and nothing is sent where the answer is no
-                const asking = village.acts.run({act: "x", parameters: {}, title: "Clock in", confirm: "Now?"}, "barn")
-                await until(() => /Now\?/.test(plain(".q-dialog")))
-                all(".q-dialog button")
-                    .find(({innerText}) => /Cancel/.test(innerText))
-                    .click()
-                seen.asked = [await asking, sent.length]
+                // one that asks first, answered by no: nothing is sent
+                const {dialog} = root.$q,
+                    answer = {onOk: () => answer, onCancel: say => (say(), answer)}
+                root.$q.dialog = ({title, message}) => ((seen.question = [title, message]), answer)
+                seen.asked = [
+                    await village.acts.run({act: "x", parameters: {}, title: "Clock in", confirm: "Now?"}, "barn"),
+                    sent.length
+                ]
+                root.$q.dialog = dialog
                 village.look(null)
 
                 // the walk that the address asks for, from its first stop
@@ -889,7 +891,7 @@ feature(
             }, JSON.stringify(own()))
         },
         then(seen) {
-            const {side, way, there, opened, anew, taken, refused, asked, walk, shut, left, silent, cues} = seen
+            const {side, way, there, opened, anew, taken, refused, question, asked, walk, shut, left, silent, cues} = seen
             assert.deepEqual(side, [
                 "Ziret & Co. North barn Your day 1 overdue, 2 due today More Count aisle 3 Overdue since Fri Bill 1001 Satchel 1 A case Request",
                 ["Warehouse/Home", "Warehouse/Counts?countId=1", "Accounting/Payables/Bill", "Sales/Case?id=7"]
@@ -904,7 +906,13 @@ feature(
             ])
             anew == true
             assert.deepEqual(refused, ["Someone else has it", "alert", "sales.act.back"])
-            assert.deepEqual(asked, [false, 0])
+            assert.deepEqual(
+                [question, asked],
+                [
+                    ["Clock in", "Now?"],
+                    [false, 0]
+                ]
+            )
             assert.deepEqual(walk.filter((_, at) => at !== 1), [
             "",
             "Round, stop 1 of 3. Receiving barn, Warehouse. Goods come in here.",
