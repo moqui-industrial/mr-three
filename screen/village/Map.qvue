@@ -21,7 +21,7 @@ along with this software (see the LICENSE.md file). If not, see
     stops under them and the spoken names of the houses say the same.
     The styles are threestatic/css/three-map.css. -->
 <!-- hemp: mr-three:outline/TownDirectory#std3f -->
-<template><div class="m-page-fill"><div ref="frame" class="m-town-map" :style="{ height: height + 'px', '--m-town-high': height + 'px' }">
+<template><div class="m-page-fill"><div ref="frame" class="m-town-map" :style="{ height: height + 'px', '--m-town-high': height + 'px', '--m-town-wide': width }">
     <h1 v-if="!town" class="m-visually-hidden">{{ t('Map') }}</h1>
     <div v-if="failed" class="m-town-message" role="alert">
         <p>{{ t('The map did not load.') }}</p>
@@ -135,7 +135,7 @@ module.exports = {
     name: 'ThreeTownMap',
     inject: { mScreen: { default: null } },
     data() {
-        return { ready: false, failed: false, town: null, baskets: [], stale: false, height: 480,
+        return { ready: false, failed: false, town: null, baskets: [], stale: false, height: 480, width: 960,
             scale: 7, least: 0.2, most: 2.4, unit: 16, places: {}, placed: false,
             // the house under the pointer, the one with the focus, the one the search or a finger points at; and the one that takes the Tab key
             under: '', focused: '', pointed: '', current: '',
@@ -445,7 +445,13 @@ module.exports = {
 
         // ---- the view ----
 
-        measureFrame() { if (this.$refs.frame) this.height = Math.max(320, Math.round(window.moqui.contentHeight(this.$refs.frame, 320))); },
+        measureFrame() {
+            const frame = this.$refs.frame;
+            if (!frame) return;
+            this.height = Math.max(320, Math.round(window.moqui.contentHeight(frame, 320)));
+            // for paper, where the map is drawn as wide as here and then made smaller (three-map.css)
+            this.width = frame.offsetWidth || this.width;
+        },
         layerSize() { return this.$refs.layer ? this.$refs.layer.size() : { width: 0, height: 0 }; },
         resize() {
             this.measureFrame();

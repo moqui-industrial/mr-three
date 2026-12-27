@@ -133,9 +133,14 @@ function productView({productId, label, productTypeEnumId, rows}) {
 }
 
 // ===== the view without the picture =====
-/** The facts of a view that has a size, [name, text]. */
+/** The facts of a view, [name, text]: its size, or the sides one by one where it has none, and why. */
 function factsOf(view) {
     const [item] = view.items
+    if (!item.size)
+        return [
+            ...view.sides.map(({name, text, missing}) => [name, missing ? L("Not recorded") : text]),
+            ...(item.note ? [[L("Not drawn"), item.note]] : [])
+        ]
     const beside = view.references.find(({id}) => id === view.reference)
     return [
         [L("Size"), item.sizeText],
@@ -145,13 +150,15 @@ function factsOf(view) {
     ].filter(([, text]) => text)
 }
 
-// the styles are in the cells, since a print has no style sheet of the shell's
+// the styles are in the cells, since a print has no style sheet of the shell's; form-list is the print's own look of a table
 function html(view) {
-    const style = ' style="text-align:left;padding:2px 11px 2px 5px"'
+    const cell = "text-align:left;padding:2px 11px 2px 5px"
+    const style = ` style="${cell}"`
     const row = ([name, text]) =>
         `<tr><th scope="row"${style}>${WebUtilities.encodeHtml(name)}</th><td${style}>${WebUtilities.encodeHtml(text)}</td></tr>`
     return (
-        `<table class="table"><caption${style}>${WebUtilities.encodeHtml(view.title)}</caption>` +
+        `<table class="table form-list" style="width:auto;table-layout:auto;margin:6px 0">` +
+        `<caption style="${cell};font-weight:bold">${WebUtilities.encodeHtml(view.items[0].size ? view.title : L("Size"))}</caption>` +
         `<tbody>${factsOf(view).map(row).join("")}</tbody></table>`
     )
 }

@@ -144,3 +144,19 @@ button.m-town-tool { border:0; background:none; font:inherit; font-size:.875rem;
     .m-town-card { left:8px; top:8px; width:calc(100% - 16px); padding:4px 8px 8px; } .m-town-head { margin-bottom:2px; } .m-town-panel { max-height:calc(var(--m-town-high) * .45); } .m-town-switch, .m-town-to-stop { min-height:44px; } .m-town-zoom { right:8px; bottom:8px; } .m-town-zoom .q-btn { width:44px; height:44px; } .m-town-stale { left:8px; bottom:8px; }
 }
 @media (forced-colors:active) { .m-town-house, .m-town-basket, .m-town-dot { border:1px solid CanvasText; } .m-town-wicker { background:CanvasText; } }
+/* On paper the whole map as it is on the screen, made as wide as a sheet, with its title and, where they are open, the paths. The names keep
+   their cards, which the shell takes from everything, and are dark on light in every theme. */
+@media print {
+    :is(body, .body--dark) :is(.m-town-map, .m-three-hud, .m-town-paths) { --m-town-paper:#fff; --m-town-ink:#000; --m-town-soft:#444; --m-town-line:#888; --m-town-shade:transparent; --m-town-halo:#fff; }
+    .m-town-map { width:calc(var(--m-town-wide) * 1px); margin:0; zoom:min(1, 700 / var(--m-town-wide)); break-inside:avoid; }
+    .m-town-map * { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+    .m-town-map :is(.m-town-card, .m-town-stale, .m-town-house:not(.is-shut)) { background:var(--m-town-paper) !important; }
+    .m-town-map :is(.m-town-basket, .m-town-dot.is-waiting) { background:var(--m-town-straw) !important; }
+    .m-town-map .m-town-dot:not(.is-waiting) { background:var(--m-town-paper) !important; }
+    .m-town-map .m-town-stop { background:var(--m-stop-edge) !important; }
+    .m-town-map .m-town-stop::before { background:var(--m-stop) !important; }
+    .m-town-map .m-town-wicker { background:currentColor !important; }
+    .m-town-card { width:auto; max-width:21.75rem; }
+    .m-town-panel { max-height:none; overflow:visible; }
+    .m-town-card > .q-field, .m-town-matches, .m-town-tool, .m-town-in, .m-town-zoom, .m-town-stale .q-btn { display:none !important; }
+}

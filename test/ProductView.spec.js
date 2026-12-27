@@ -96,5 +96,12 @@ feature("with #what, no size is drawn and the sides are named", {
         assert.equal(view.reference, "")
         assert.equal(Array.from(view.sides, side => side.name + ": " + (side.missing ? "?" : side.text)).join(", "), sides)
         assert.equal(view.items[0].note, note)
+        // paper has the same, a row each, and why it is not drawn
+        const {html} = ec.resource.script("component://mr-three/service/ironstone/three/ProductView.js")
+        const rowsOf = Array.from(
+            html(view).matchAll(/<th[^>]*>([^<]*)<\/th><td[^>]*>([^<]*)<\/td>/g),
+            ([, name, text]) => name + ": " + text
+        )
+        assert.equal(rowsOf.join(", "), sides.replaceAll("?", "Not recorded") + (note && ", Not drawn: " + note))
     }
 })

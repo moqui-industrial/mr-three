@@ -100,7 +100,8 @@ waits about two minutes to see a receipt that is entered and received in Warehou
 `BasketLists` and `RoomLists` compare what each house and each station of a room says with the page it opens, and `TownPictures`,
 `RoomPictures` and `PagePictures` take pictures of the town, of the rooms, and of the village's pages and the viewers, by day and in the
 dark theme, to look at after a change to how they are drawn. With `--param gray=true` each takes them without color, where what differs by
-color alone looks alike.
+color alone looks alike. `--param paper=true` has PagePictures print each page to a PDF, and `--param paper=browser` as the browser
+prints it.
 `RoomPictures` needs no server: `target/debug/moqui test-client mr-three --acceptance --offline --spec RoomPictures`.
 
 The last command above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in

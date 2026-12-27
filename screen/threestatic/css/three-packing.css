@@ -44,3 +44,9 @@
     .m-pack-ways > .q-btn { flex:1 1 40%; }
     .m-pack-slider { order:-1; flex:1 1 100%; margin:0 14px; }
 }
+@media print {
+    .m-pack-ways, .m-pack-hint { display:none; }
+    .m-pack-step { min-height:0; break-inside:avoid; break-after:avoid; }
+    /* a browser prints no backgrounds unless it is told to */
+    .m-pack-number { border:2px solid #000; background:none; color:#000; }
+}

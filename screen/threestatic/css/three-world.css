@@ -249,7 +249,8 @@ body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-event
     .m-three-hud > :is(h1, .m-three-names) { position:static; width:auto; height:auto; margin:0 0 12px; clip-path:none; clip:auto; }
     .m-three-name { position:static; width:auto; height:auto; transform:none !important; break-inside:avoid; }
     .m-three-name > .m-three-card { position:static; align-items:center; transform:none; border:0; box-shadow:none; opacity:1 !important; visibility:visible !important; }
-    .m-three-card > :is(.m-town-basket, .m-three-stops) { position:static; }
+    .m-three-card > .m-town-basket { position:static; }
     .m-three-name .m-town-lines { flex-direction:row; align-items:baseline; gap:8px; }
-    .m-three-dot, .m-three-name > .m-three-stops, .m-three-card::after { display:none !important; }
+    /* the number of a stop says nothing without its path, and nobody goes in here */
+    .m-three-dot, .m-three-stops, .m-three-in, .m-three-card::after { display:none !important; }
 }

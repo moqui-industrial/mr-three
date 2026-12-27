@@ -138,7 +138,7 @@ export function controls(h, api) {
             h("div", {class: "m-pack-number"}, [h("strong", number), h("span", of)]),
             h("div", {class: "m-pack-words"}, [
                 h("div", {class: "m-pack-name"}, [name, " ", size ? h("span", {class: "m-pack-size"}, size) : null]),
-                ...lines.map((line, at) => h("div", {key: at, class: "m-pack-line"}, line))
+                ...lines.map((line, at) => h("div", {key: at, class: ["m-pack-line", step === whole && "m-pack-hint"]}, line))
             ])
         ]),
         h("div", {key: "ways", class: "m-pack-ways"}, [

@@ -54,18 +54,18 @@ function boxView({boxes, title, limit}) {
 // ===== the view without the picture =====
 const moreText = view => (view.more > 0 ? say("${moreCount} more not shown", {moreCount: numberText(view.more, 1)}) : "")
 
-// the styles are in the cells, since a print has no style sheet of the shell's
+// the styles are in the cells, since a print has no style sheet of the shell's; form-list is the print's own look of a table
 function html(view) {
     const text = value => WebUtilities.encodeHtml(value)
     const cell = (tag, value, more = "") =>
-        `<${tag}${more} style="text-align:left;padding:2px 11px 2px 5px">${text(value)}</${tag}>`
+        `<${tag}${more} style="text-align:left;padding:2px 11px 2px 5px${tag === "caption" ? ";font-weight:bold" : ""}">${text(value)}</${tag}>`
     const row = item =>
         cell("td", item.label) +
         cell("td", item.sizeText) +
         (item.note ? cell("td", item.note, ' colspan="2"') : cell("td", item.metricText) + cell("td", item.volumeText))
     const heads = ["Box", "Size as recorded", "Metric size", "Volume"].map(head => cell("th", L(head), ' scope="col"'))
     return (
-        `<table class="table">${cell("caption", view.title)}<thead><tr>${heads.join("")}</tr></thead>` +
+        `<table class="table form-list" style="margin:6px 0">${cell("caption", view.title)}<thead><tr>${heads.join("")}</tr></thead>` +
         `<tbody>${view.items.map(item => `<tr>${row(item)}</tr>`).join("")}</tbody></table>` +
         (view.more > 0 ? `<p>${text(moreText(view))}</p>` : "")
     )

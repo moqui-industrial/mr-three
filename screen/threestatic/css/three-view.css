@@ -50,3 +50,13 @@ button.m-three-view-item[aria-pressed="true"] { border-color:var(--q-primary); b
 .m-three-view-note { color:var(--m-warning-text, inherit); font-size:calc(.93em * var(--m-fs-small-scale, 1)); }
 .m-three-view-rest { color:var(--m-text-muted, inherit); }
 .m-three-view-said { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+/* On paper: what it shows and says, without what can only be pressed. The dark theme's light letters would be white on white, so all is
+   dark here; and a picture that is not drawn yet is left out, not printed as an empty box. */
+@media print {
+    .m-three-view { --m-text:#000; --m-text-muted:#444; --m-border:#999; --m-panel-bg:#fff; --m-warning-text:#000; color:#000; }
+    .m-three-view-buttons, .m-three-view-choice, .m-three-view-frame:has(> .m-three-view-wait) { display:none; }
+    /* its title and its picture on one sheet, which a flex box does not promise */
+    .m-three-view, .m-three-view-stage { display:block; }
+    .m-three-view-stage, .m-three-view-item { break-inside:avoid; }
+    .m-three-view-stage > *, .m-three-view > * + * { margin-top:6px; }
+}

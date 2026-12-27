@@ -3,10 +3,13 @@
 // from the repository's root:
 //   target/debug/moqui test-client mr-three --acceptance --serve --spec PagePictures --out target/page-pictures
 // --param pages=map,racks takes some of them, --param size=375x812 another size, --param light=dark the dark theme, --param gray=true all of it
-// without color: what then looks alike differs by color alone, and needs a shape, a line or a lightness of its own.
+// without color: what then looks alike differs by color alone, and needs a shape, a line or a lightness of its own. --param paper=true
+// prints each as a PDF instead, the page's own print (renderMode=html-print), and --param paper=browser what the browser prints of it:
+// what it shows on screen has to be on the paper, and nothing that can only be pressed.
 spec({timeout: 180})
 const [width, height] = (params.size || "1280x900").split("x").map(Number),
     light = params.light || "day",
+    ownPrint = params.paper === "true",
     // everything in the town is open to the first; to the second only Warehouse is, and what is everybody's
     MANAGER = "john.doe",
     WORKER = "warehouse.admin",
@@ -23,21 +26,25 @@ const press = (page, name) => page.getByRole("button", {name, exact: true}).clic
     },
     rest = page => page.evaluate(() => new Promise(done => setTimeout(done, 900)))
 
-/** Each page: its address, whose it is, when it stands, and what is done on it for each picture more, [[name, what]]. */
+/** Each page: its address, whose it is, when it stands, what is done on it for each picture more, [[name, what]], and noPaper for one whose
+ *  own print is another's. */
 const PAGES = {
     map: {
         path: "village/Map",
+        noPaper: true,
         before: page => walk(page, "procurement", "improvement", "distribution", "full"),
         ready: page => page.waitFor(() => document.querySelector(".m-town-names.is-placed") && document.querySelector(".m-town-basket")), // prettier-ignore
         more: [["paths", page => page.locator("button.m-town-tool").click()]]
     },
     "map-shut": {
         path: "village/Map",
+        noPaper: true,
         user: WORKER,
         ready: page => page.waitFor(() => document.querySelector(".m-town-names.is-placed") && document.querySelector(".m-town-basket")) // prettier-ignore
     },
     town: {
         path: "village/Town",
+        noPaper: true,
         before: page => walk(page, "procurement", "improvement", "distribution", "full"),
         ready: page => {
             page.waitFor(() => !!moqui.three?.village?.isFull && !!document.querySelector(".m-three-name[data-form=full]"))
@@ -47,6 +54,7 @@ const PAGES = {
     },
     "town-shut": {
         path: "village/Town",
+        noPaper: true,
         user: WORKER,
         ready: page => {
             page.waitFor(() => !!moqui.three?.village?.isFull && !!document.querySelector(".m-three-name[data-form=full]"))
@@ -87,7 +95,7 @@ const PAGES = {
     product: {path: "Products/Products/Product360/Dimensions?productId=ZIZI_MC03", ready: view},
     "product-sides": {path: "Products/Products/Product360/Dimensions?productId=BOSS_PRD_OWN"}
 }
-const names = (params.pages || Object.keys(PAGES).join()).split(",")
+const names = params.pages ? params.pages.split(",") : Object.keys(PAGES).filter(name => !ownPrint || !PAGES[name].noPaper)
 
 feature("the page #name stands", {
     where: names.map(name => ({name})),
@@ -102,10 +110,15 @@ feature("the page #name stands", {
         if (user === WORKER) letIn()
         page.goto("/qapps/village/Settings")
         page.evaluate(dark => moqui.webrootVue.setPreference("QUASAR_DARK", dark), String(light === "dark"))
-        if (before) before(page)
+        if (before && !ownPrint) before(page)
+        if (ownPrint) {
+            const {status} = page.goto(`/apps/${path}${path.includes("?") ? "&" : "?"}renderMode=html-print`)
+            return {status, printed: page.pdf(name).magic}
+        }
         const {status} = page.goto("/qapps/" + path)
         if (params.gray) page.addStyle({content: "html {filter: grayscale(1)}"})
         if (ready) ready(page)
+        if (params.paper) return {status, printed: (rest(page), page.pdf(name + "-browser").magic)}
         shot()
         for (const [what, act] of more) {
             act(page)
@@ -113,17 +126,24 @@ feature("the page #name stands", {
         }
         return {status, dark: page.evaluate(() => document.body.classList.contains("body--dark"))}
     },
-    then({status, dark}) {
+    then({status, dark, printed}) {
         status == 200
+        if (params.paper) return assert.equal(printed, "%PDF")
         dark == (light === "dark")
     }
 })
 
-/** The worker may enter the village, given by the administrator as in TownWalks; the same again changes nothing. */
-function letIn() {
+function asAdministrator(transition, form) {
     const admin = session({user: MANAGER})
     admin.get("/apps/system/dashboard", {follow: true})
-    admin.post("/apps/system/Security/UserAccount/UserAccountDetail/createUserGroupMember", {
-        form: {userGroupId: "THREE_WORLD_USERS", userId: WORKER_ID, fromDate: "2025-01-01 00:00:00"}
+    return admin.post("/apps/system/Security/UserAccount/UserAccountDetail/" + transition, {form})
+}
+
+/** The worker may enter the village, given by the administrator as in TownWalks; the same again changes nothing. */
+function letIn() {
+    asAdministrator("createUserGroupMember", {
+        userGroupId: "THREE_WORLD_USERS",
+        userId: WORKER_ID,
+        fromDate: "2025-01-01 00:00:00"
     })
 }

@@ -63,3 +63,12 @@ path.m-rack-lit { fill:none; stroke:var(--m-text, currentColor); stroke-width:3p
 .m-rack-place:hover { background:color-mix(in srgb, currentColor 5%, transparent); }
 .m-rack-place[aria-pressed="true"] { border-color:var(--q-primary); background:color-mix(in srgb, var(--q-primary) 12%, transparent); box-shadow:inset 3px 0 0 var(--q-primary); }
 .m-rack-aisle:focus-visible, .m-rack-bin:focus-visible, .m-rack-place:focus-visible { outline:2px solid var(--q-primary); outline-offset:1px; z-index:1; }
+/* on paper the whole table and the whole aisle, which on a screen scroll */
+@media print {
+    .m-rack-groups { max-height:none; overflow:visible; }
+    .m-rack-find, .m-rack-none, .m-rack-facts a { display:none; }
+    .m-rack-flat > section { break-inside:avoid; }
+    .m-rack-aisle[aria-pressed="true"] { outline:1px solid #000; }
+    .m-rack-scroll { overflow:visible; }
+    .m-rack-face { min-width:0 !important; }
+}

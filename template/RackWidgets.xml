@@ -55,39 +55,39 @@ along with this software (see the LICENSE.md file). If not, see
                                 </container>
                                 <container style="m-rack-groups">
                                     <form-list name="RackGroups" list="threeRackGroups" paginate="false">
-                                        <field name="placeText">
+                                        <field name="placeText" print-width="26">
                                             <default-field title="Aisle">
                                                 <display/>
                                             </default-field>
                                         </field>
-                                        <field name="shareText" align="right">
+                                        <field name="shareText" align="right" print-width="19">
                                             <default-field title="Capacity in use"
                                                     tooltip="Of the locations with a capacity whose stock can be measured in its unit. Empty: there is none">
                                                 <display text="${shareText}${measuredText ? ' (' + measuredText + ')' : ''}"/>
                                             </default-field>
                                         </field>
-                                        <field name="locationCount">
+                                        <field name="locationCount" print-width="11">
                                             <default-field title="Locations">
                                                 <display format="#,##0"/>
                                             </default-field>
                                         </field>
-                                        <field name="stockedCount">
+                                        <field name="stockedCount" print-width="11">
                                             <default-field title="With stock">
                                                 <display format="#,##0"/>
                                             </default-field>
                                         </field>
-                                        <field name="heldCount">
+                                        <field name="heldCount" print-width="11">
                                             <default-field title="With stock on hold"
                                                     tooltip="On hold, in quarantine, damaged or defective">
                                                 <display format="#,##0"/>
                                             </default-field>
                                         </field>
-                                        <field name="pickCount" hide="!threeRackShows.picks">
+                                        <field name="pickCount" print-width="11" hide="!threeRackShows.picks">
                                             <default-field title="Open picks">
                                                 <display format="#,##0"/>
                                             </default-field>
                                         </field>
-                                        <field name="countingCount" hide="!threeRackShows.counts">
+                                        <field name="countingCount" print-width="11" hide="!threeRackShows.counts">
                                             <default-field title="In an open count">
                                                 <display format="#,##0"/>
                                             </default-field>

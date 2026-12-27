@@ -127,27 +127,27 @@ along with this software (see the LICENSE.md file). If not, see
                                         </container>
                                         <!-- hemp: mr-three:outline/PackingPlan#e5kfc -->
                                         <form-list name="PackPlanSteps" list="threePlanSteps" paginate="false">
-                                            <field name="step" align="left">
+                                            <field name="step" align="left" print-width="6">
                                                 <default-field title="Step">
                                                     <display format="0"/>
                                                 </default-field>
                                             </field>
-                                            <field name="label">
+                                            <field name="label" print-width="26">
                                                 <default-field title="Pack">
                                                     <display/>
                                                 </default-field>
                                             </field>
-                                            <field name="sizeText">
+                                            <field name="sizeText" print-width="16">
                                                 <default-field title="Size">
                                                     <display/>
                                                 </default-field>
                                             </field>
-                                            <field name="where">
+                                            <field name="where" print-width="28">
                                                 <default-field title="Where">
                                                     <display/>
                                                 </default-field>
                                             </field>
-                                            <field name="turn">
+                                            <field name="turn" print-width="24">
                                                 <default-field title="How it lies">
                                                     <display/>
                                                 </default-field>

@@ -32,6 +32,8 @@ along with this software (see the LICENSE.md file). If not, see
         <set field="threeTitle" value="Boxes to scale"/>
         <script><![CDATA[
             const L = text => ec.l10n.localize(text)
+            // the links that choose a sample are of no use there
+            isOnPaper = sri.getRenderMode() === 'html-print'
             const box = (id, label, length, width, height, uomId) => ({id, label: L(label), length, width, height, uomId})
             threeBoxes = [
                 box('carton', 'Medium carton', 12, 9, 6, 'LEN_in'),
@@ -124,7 +126,7 @@ along with this software (see the LICENSE.md file). If not, see
             <box-header title="Product size"/>
             <box-body>
                 <container style="row q-gutter-x-md q-gutter-y-xs">
-                    <section-iterate name="ProductSamples" list="productSamples" entry="one">
+                    <section-iterate name="ProductSamples" list="isOnPaper ? [] : productSamples" entry="one">
                         <widgets>
                             <link url="." text="${one.label}" link-type="anchor" parameter-map="{product: one.id, shipmentId, packIn}"/>
                         </widgets>
@@ -138,7 +140,7 @@ along with this software (see the LICENSE.md file). If not, see
             <box-header title="Packing plan"/>
             <box-body>
                 <container style="row q-gutter-x-md q-gutter-y-xs">
-                    <section-iterate name="PackSamples" list="packSamples" entry="one">
+                    <section-iterate name="PackSamples" list="isOnPaper ? [] : packSamples" entry="one">
                         <widgets>
                             <link url="." text="${one.label}" link-type="anchor" parameter-map="{product, shipmentId: one.id}"/>
                         </widgets>

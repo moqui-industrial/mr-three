@@ -50,13 +50,14 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script>
     </actions>
     <widgets>
+        <render-mode><text type="html-print" location="component://mr-three/template/paper.html" template="false"/><text type="tui" template="false">[]</text></render-mode>
         <section name="RoomNone" condition="!houseRoom"><widgets>
             <label type="p" text="There is no room here."/>
-            <link url="../Directory" text="All places" link-type="anchor"/>
+            <link url="../Directory" text="All places" link-type="anchor" condition="!isOnPaper"/>
         </widgets></section>
         <section name="RoomOpen" condition="houseRoom"><widgets>
             <!-- the room, its zones and their stations are headings below one another, for who goes from one to the next by them -->
-            <label type="h3" text="${houseTitle}" style="text-h5 q-mt-none q-mb-xs"/>
+            <container style="m-paper-title"><label type="h3" text="${houseTitle}" style="text-h5 q-mt-none q-mb-xs"/></container>
             <section name="RoomWays" condition="!isOnPaper"><widgets>
                 <container style="row q-gutter-sm q-gutter-x-md">
                     <link url="//${houseRoom.path}" text="${ec.resource.expand('Open ${app}', '', {app: houseRoom.appTitle})}" link-type="anchor" condition="houseRoom.path"/>
@@ -80,15 +81,15 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="." text="Go in and read the checks" link-type="anchor" parameter-map="{house, houseBay: houseZone.id}"/>
                 </widgets></section>
                 <container-row><section-iterate name="RoomStations" list="houseZone.stations" entry="houseStation"><widgets>
-                    <row-col xs="12" sm="6" md="4" style="q-mb-md">
-                        <label type="h5" text="${houseStation.title}" style="text-body1 text-weight-bold q-my-none" condition="houseStation.title"/>
+                    <row-col xs="12" sm="6" md="4" style="q-mb-md"><container style="m-paper-part">
+                        <container style="m-paper-name"><label type="h5" text="${houseStation.title}" style="text-body1 text-weight-bold q-my-none" condition="houseStation.title"/></container>
                         <label type="p" text="${houseStation.text}" style="m-muted q-mb-xs" condition="houseStation.text"/>
                         <section-iterate name="RoomLines" list="houseStation.lines" entry="houseLine"><widgets>
                             <container>
                                 <link url="//${houseLine.path}" text="${houseLine.text}" link-type="anchor" parameter-map="houseLine.parameters" condition="houseLine.path"/>
                                 <label text="${houseLine.text}" type="span" condition="!houseLine.path"/>
                                 <link url="//${houseLine.openPath}" text="${houseLine.open}" link-type="anchor" parameter-map="houseLine.parameters"
-                                        style="q-ml-xs text-no-wrap" condition="houseLine.open"/>
+                                        style="q-ml-xs text-no-wrap" condition="houseLine.open &amp;&amp; !isOnPaper"/>
                             </container>
                             <section-iterate name="RoomLineRows" list="houseLine.rows" entry="houseLineRow"><widgets>
                                 <container style="q-pl-md text-body2">
@@ -116,10 +117,10 @@ along with this software (see the LICENSE.md file). If not, see
                                 </widgets></section-iterate>
                             </container>
                         </widgets></section>
-                        <section-iterate name="RoomSite" list="houseStation.links" entry="houseSite"><widgets>
+                        <section-iterate name="RoomSite" list="isOnPaper ? [] : houseStation.links" entry="houseSite"><widgets>
                             <container><link url="${houseSite.url}" url-type="plain" target-window="_blank" text="${houseSite.label}" link-type="anchor"/></container>
                         </widgets></section-iterate>
-                    </row-col>
+                    </container></row-col>
                 </widgets></section-iterate></container-row>
             </box-body></container-box></widgets></section-iterate>
         </widgets></section>

@@ -30,10 +30,18 @@ along with this software (see the LICENSE.md file). If not, see
             townRows = ec.resource.script('component://mr-three/script/Directory.js')
                 .rows(sri, townWaits?.baskets, {text: townText, waiting: townWaiting === 'Y'})
             isOnPaper = sri.getRenderMode() === 'html-print'
+            // a sheet with some of the houses says so
+            townSought = [townText && ec.l10n.localize('Name') + ': ' + townText,
+                townWaiting === 'Y' && ec.l10n.localize('Only where something waits')].filter(Boolean).join(' \u00b7 ')
         ]]></script>
     </actions>
     <widgets>
-        <!-- paper has the list alone -->
+        <render-mode><text type="html-print" location="component://mr-three/template/paper.html" template="false"/><text type="tui" template="false">[]</text></render-mode>
+        <!-- paper has the list alone, and what it was searched for -->
+        <section name="TownPaper" condition="isOnPaper"><widgets>
+            <container style="m-paper-title"><label type="h3" text="${ec.l10n.localize('Village')} · ${ec.l10n.localize('Directory')}"/></container>
+            <label type="p" text="${townSought}" condition="townSought"/>
+        </widgets></section>
         <section name="TownSearch" condition="!isOnPaper"><widgets>
             <!-- hemp: mr-three:outline/TownDirectory#enq8u -->
             <form-single name="TownFind" transition="." map="context">
@@ -46,13 +54,13 @@ along with this software (see the LICENSE.md file). If not, see
         <label type="p" id="TownWaitsFailed" text="What waits could not be read. Open the directory again to try." condition="townWaitsFailure"/>
         <!-- hemp: mr-three:outline/TownDirectory#exvvv -->
         <form-list name="TownHouses" list="townRows.houses" paginate="false">
-            <field name="houseNumber" align="right"><default-field title="No."><display/></default-field></field>
-            <field name="houseName">
+            <field name="houseNumber" align="right" print-width="6"><default-field title="No."><display/></default-field></field>
+            <field name="houseName" print-width="28">
                 <conditional-field condition="housePath" title="House"><link url="//${housePath}" text="${houseName}" link-type="anchor"/></conditional-field>
                 <default-field title="House"><display/></default-field>
             </field>
-            <field name="houseDistrict"><default-field title="District"><display/></default-field></field>
-            <field name="houseDoor">
+            <field name="houseDistrict" print-width="16"><default-field title="District"><display/></default-field></field>
+            <field name="houseDoor" print-width="16">
                 <!-- hemp: mr-three:outline/TownDirectory#ei53a -->
                 <conditional-field condition="houseDoor === 'shuttered'" title="Door">
                     <status-chip text="${houseDoorText}" color="grey-7"/>
@@ -64,7 +72,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="../Room" text="Go in" link-type="anchor" style="q-ml-sm text-no-wrap" parameter-map="{house: houseId}" condition="houseRoom &amp;&amp; !isOnPaper"/>
                 </default-field>
             </field>
-            <field name="houseWaits">
+            <field name="houseWaits" print-width="34">
                 <!-- hemp: mr-three:outline/TownDirectory#eqhbn -->
                 <!-- the terminal draws the links and texts of a cell, a line each, and not what a container in it holds -->
                 <conditional-field condition="sri.getRenderMode() === 'tui'" title="What waits">
@@ -98,19 +106,19 @@ along with this software (see the LICENSE.md file). If not, see
         </widgets></section>
         <!-- the same whatever is on in the map and the town, and whatever is searched for above -->
         <section name="TownPaths" condition="townRows.stops.length"><widgets>
-            <label type="h6" id="TownPathsTitle" text="Paths"/>
+            <container style="m-paper-heading"><label type="h6" id="TownPathsTitle" text="Paths"/></container>
             <!-- hemp: mr-three:outline/TownDirectory#eptab -->
             <form-list name="TownPathStops" list="townRows.stops" paginate="false">
-                <field name="pathTitle"><default-field title="Path"><display/></default-field></field>
-                <field name="stopNumber"><default-field title="Stop"><display/></default-field></field>
-                <field name="stopHouse">
+                <field name="pathTitle" print-width="18"><default-field title="Path"><display/></default-field></field>
+                <field name="stopNumber" print-width="8"><default-field title="Stop"><display/></default-field></field>
+                <field name="stopHouse" print-width="36">
                     <conditional-field condition="stopPath" title="House"><link url="//${stopPath}" text="${stopHouse}" link-type="anchor"/></conditional-field>
                     <default-field title="House">
                         <label text="${stopHouse}" type="span"/>
                         <label text="${stopDoorText}" type="span" style="text-caption m-muted q-ml-xs" condition="stopDoorText"/>
                     </default-field>
                 </field>
-                <field name="stopWhat"><default-field title="What is done there"><display/></default-field></field>
+                <field name="stopWhat" print-width="38"><default-field title="What is done there"><display/></default-field></field>
                 <columns type="mobile">
                     <column><field-ref name="stopHouse"/><field-ref name="stopWhat"/></column>
                     <column><field-ref name="pathTitle"/><field-ref name="stopNumber"/></column>
@@ -121,9 +129,10 @@ along with this software (see the LICENSE.md file). If not, see
             </widgets></section-iterate>
         </widgets></section>
         <section name="TownOtherApps" condition="townRows.others.length"><widgets>
-            <label type="h6" text="Other apps"/>
+            <container style="m-paper-heading"><label type="h6" text="Other apps"/></container>
+            <label type="p" text="${townRows.others.map(other =&gt; other.title).join(', ')}" condition="isOnPaper"/>
             <container style="row items-center q-gutter-sm">
-                <section-iterate name="TownOthers" list="townRows.others" entry="townOther"><widgets>
+                <section-iterate name="TownOthers" list="isOnPaper ? [] : townRows.others" entry="townOther"><widgets>
                     <link url="//${townOther.path}" text="${townOther.title}" link-type="anchor"/>
                 </widgets></section-iterate>
             </container>

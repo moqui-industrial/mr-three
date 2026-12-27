@@ -57,9 +57,11 @@ along with this software (see the LICENSE.md file). If not, see
                         in-map="threeProduct"/>
                 <set field="threeProductView" from="threeProductAnswer?.view || null"/>
                 <set field="threeProductItem" from="threeProductView?.items[0] || null"/>
+                <set field="threeOnPaper" from="sri.getRenderMode() === 'html-print'"/>
             </actions>
             <widgets>
-                <section name="ProductViewerView" condition="threeProductItem?.size">
+                <!-- paper has the facts alone: without a size, each side that is recorded and that is not -->
+                <section name="ProductViewerView" condition="threeProductItem &amp;&amp; (threeProductItem.size || threeOnPaper)">
                     <widgets>
                         <container id="ProductViewerContainer" style="q-py-md">
                             <!-- a plain attribute, as the box viewer's -->
@@ -74,7 +76,7 @@ along with this software (see the LICENSE.md file). If not, see
                         </container>
                     </widgets>
                 </section>
-                <section name="ProductViewerSides" condition="threeProductItem &amp;&amp; !threeProductItem.size">
+                <section name="ProductViewerSides" condition="threeProductItem &amp;&amp; !threeProductItem.size &amp;&amp; !threeOnPaper">
                     <widgets>
                         <container id="ProductViewerSidesContainer" style="q-py-md">
                             <label type="h6" text="${threeProductView.title}"/>

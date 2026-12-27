@@ -174,7 +174,10 @@ unit it relates only to inches (a hand, a mil) is not converted until it has a r
 | --- | --- |
 | Browser (`qvt`) | `<m-three-view view="..." height="340px">`: the picture, with the facts as text. The view is a plain attribute, never a bound one, so no text of a record is compiled |
 | Terminal (`tui`) | The same facts, a line each |
-| `html` and print (`html-print`) | A table of the same facts |
+| `html` and print (`html-print`) | A table of the same facts. Of a product without a size, paper has the sides without the ways to add them |
+
+The browser's own print of a page has the picture as it is at that moment, dark on white in every theme, without the buttons and
+choices around it (`@media print` in each style sheet of `screen/threestatic/css/`). One that is not drawn yet is left out.
 
 ## The component and its presets
 
