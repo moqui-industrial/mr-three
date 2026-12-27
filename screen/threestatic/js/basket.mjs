@@ -18,10 +18,14 @@ import {markOf} from "./pure/map.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 
+/** A count as the person's language writes it. */
+export const countText = count => window.moqui.l10n.format(count, "#,##0")
+
 /** The words for a mark: "3 waiting", what is to be chosen, or that it could not be read. */
 export const waitsText = ({count, failed, unchosen}) =>
-    failed ? t("Reading unavailable") : unchosen || t("{count} waiting", {count})
+    failed ? t("Reading unavailable") : unchosen || t("{count} waiting", {count: countText(count)})
 
+/** A count where there is no room for a long one, as on a mark; the whole is in its words. */
 export const shortCount = count => (count > 999 ? "999+" : String(count))
 
 /** A basket (get#Baskets) as it is shown: its mark with the address of each list, and `only`, the one there is. hrefOf(path, parameters)
@@ -56,6 +60,7 @@ export const Basket = {
     methods: {
         t,
         waitsText,
+        countText,
         shortCount,
         timeText: time => window.moqui.l10n.formatZoned(time, {hour: "numeric", minute: "2-digit"})
     },
@@ -73,7 +78,7 @@ export const Basket = {
             <template v-for="parcel in house.mark.parcels" :key="parcel.key">
                 <q-item v-if="parcel.href" clickable v-close-popup tag="a" :href="parcel.href" @click="$emit('go', $event, parcel.href)">
                     <q-item-section><q-item-label>{{ parcel.label }}</q-item-label><q-item-label v-if="parcel.note" caption>{{ parcel.note }}</q-item-label></q-item-section>
-                    <q-item-section side class="m-town-count">{{ parcel.value }}</q-item-section>
+                    <q-item-section side class="m-town-count">{{ countText(parcel.value) }}</q-item-section>
                 </q-item>
                 <q-item v-else>
                     <q-item-section><q-item-label>{{ parcel.label }}</q-item-label><q-item-label caption>{{ t('Reading unavailable') }}</q-item-label></q-item-section>

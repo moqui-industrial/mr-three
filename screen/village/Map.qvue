@@ -77,7 +77,7 @@ along with this software (see the LICENSE.md file). If not, see
 
                     <template v-for="house in houses" :key="house.id">
                         <span v-if="formOf(house.id) === 'is-small'" class="m-town-dot" :class="{ 'is-shut': !house.href, 'is-waiting': house.mark && house.mark.count, 'is-dim': dimmed(house.id) }"
-                            :style="middleOf(house)" aria-hidden="true">{{ house.mark && house.mark.count || '' }}</span>
+                            :style="middleOf(house)" aria-hidden="true">{{ house.mark && house.mark.count ? shortCount(house.mark.count) : '' }}</span>
                         <div class="m-town-house" :class="classOf(house)" :style="spotOf(house.id)" :data-name="house.id"
                                 @mouseenter="under = house.id" @mouseleave="under = ''" @focusin="onFocus(house, $event)" @focusout="focused = ''" @keydown="onHouseKey(house, $event)">
                             <a class="m-town-name" :href="house.href || undefined" :role="house.href ? undefined : 'link'" :aria-disabled="house.href ? undefined : 'true'"
@@ -349,7 +349,7 @@ module.exports = {
         sayChanges(news) {
             const changes = news.map(({ house, count }) => {
                 const item = this.houses.find((one) => one.id === house);
-                return item ? this.t('{house}: {count} waiting', { house: item.spokenName, count }) : '';
+                return item ? this.t('{house}: {count} waiting', { house: item.spokenName, count: this.basketOf.countText(count) }) : '';
             }).filter(Boolean);
             if (changes.length) this.say(changes.slice(0, 3).join('. '));
         },

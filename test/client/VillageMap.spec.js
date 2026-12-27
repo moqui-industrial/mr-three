@@ -414,7 +414,7 @@ feature(
                 const basketsWith = late => ({
                     baskets: [
                         basket("counting", "ok", [parcel("late", late, "Accounting/Tasks")], {refreshSeconds: 20}),
-                        basket("clockhouse", "ok", [parcel("late", 5, "Commons/Tasks"), parcel("today", 2, "Commons/Tasks")], {asOf: "2026-12-26T09:41:00Z"}), // prettier-ignore
+                        basket("clockhouse", "ok", [parcel("late", 1293, "Commons/Tasks"), parcel("today", 7, "Commons/Tasks")], {asOf: "2026-12-26T09:41:00Z"}), // prettier-ignore
                         basket("barn", "zero", [parcel("late", 0, "Warehouse/Tasks", "zero")]),
                         basket("markethall", "missing", [{...parcel("late", null, "Warehouse/Home", "missing"), note: "Choose a store", parameters: {}}]), // prettier-ignore
                         basket("seal", "failed", [parcel("late", null, "Admin/Tasks", "failed")])
@@ -504,7 +504,11 @@ feature(
                         mark("counting").getAttribute("href"),
                         mark("counting").getAttribute("aria-label")
                     ],
-                    more: [mark("clockhouse").tagName, mark("clockhouse").getAttribute("aria-label")],
+                    more: [
+                        mark("clockhouse").tagName,
+                        mark("clockhouse").getAttribute("aria-label"),
+                        mark("clockhouse").innerText
+                    ],
                     none: mark("barn"),
                     choice: [mark("markethall").getAttribute("href"), mark("markethall").getAttribute("aria-label"), mark("markethall").innerText.trim()], // prettier-ignore
                     failed: mark("seal").getAttribute("aria-label"),
@@ -515,6 +519,14 @@ feature(
                         (item, at, items) => !at || items[at - 1].compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING
                     )
                 }
+                // a number is written as the person's language has it, and in full but on the mark
+                moqui.l10n.setLocale("de")
+                mark("clockhouse").click()
+                await until(() => one(".m-town-count"))
+                seen.menu = all(".m-town-count").map(({innerText}) => innerText)
+                mark("clockhouse").click()
+                await until(() => !one(".m-town-count"))
+                moqui.l10n.setLocale("en_US")
                 // a plain click stays in the shell; one with a key is the browser's, and a closed house opens nothing
                 const page = root.$refs.map,
                     left = []
@@ -555,9 +567,9 @@ feature(
                     await until(() => asked.length > count && !page.stale)
                     return asked.slice(count)
                 }
-                answers.baskets = basketsWith(4)
+                answers.baskets = basketsWith(1304)
                 seen.timed = await again(20000)
-                await until(() => mark("counting").innerText === "4")
+                await until(() => mark("counting").innerText === "999+")
                 seen.changed = status()
                 root.shellCounts = {alerts: 1}
                 await Vue.nextTick()
@@ -744,7 +756,8 @@ feature(
             seen.works == "The works: not open to you"
             assert.deepEqual(seen.behind, [null, null])
             assert.deepEqual(seen.one, ["A", "/qapps/Accounting/Tasks?mine=Y", "Counting house, 3 waiting: Tasks late"])
-            assert.deepEqual(seen.more, ["BUTTON", "Clock house, 7 waiting"])
+            assert.deepEqual(seen.more, ["BUTTON", "Clock house, 1,300 waiting", "999+"])
+            assert.deepEqual(seen.menu, ["1.293", "7"])
             seen.none == null
             assert.deepEqual(seen.choice, ["/qapps/Warehouse/Home", "Market hall, Choose a store", "?"])
             seen.failed == "Seal house, Reading unavailable"
@@ -757,7 +770,7 @@ feature(
             seen.pointed
             seen.said.includes("Receiving barn, Warehouse")
             assert.deepEqual(seen.timed, ["baskets"])
-            seen.changed == "Counting house, Accounting: 4 waiting"
+            seen.changed == "Counting house, Accounting: 1,304 waiting"
             assert.deepEqual(seen.pushed, ["baskets"])
             assert.deepEqual(seen.unseen, [0, 1, 0, 1])
             seen.ended == 401
