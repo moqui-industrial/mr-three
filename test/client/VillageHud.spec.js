@@ -183,8 +183,8 @@ feature("a way is said as the view looks, the place line leads there, and the sm
             // what the small map paints of the paths: the pixels of a color, and their middle
             const context = new OffscreenCanvas(200, 200).getContext("2d", {willReadFrequently: true}),
                 picture = {image: new OffscreenCanvas(1, 1), min: [0, 0], scale: 1}
-            const painted = (frame, laid, stops = {}) => {
-                minimap.paint(context, picture, {town, places: [], marks: {}, person: [0, 99], heading: 0, trail: {laid, stops}, frame, size: 200, ratio: 1, colors: {}}) // prettier-ignore
+            const painted = (frame, laid, stops = {}, where = town) => {
+                minimap.paint(context, picture, {town: where, places: [], marks: {}, person: [0, 99], heading: 0, trail: {laid, stops}, frame, size: 200, ratio: 1, colors: {}}) // prettier-ignore
                 const {data} = context.getImageData(0, 0, 200, 200)
                 const of = mark => {
                     const color = paths.colorOf(mark),
@@ -196,10 +196,11 @@ feature("a way is said as the view looks, the place line leads there, and the sm
                 }
                 return {of, alphaAt: (x, y) => data[(y * 200 + x) * 4 + 3]}
             }
-            // two paths of one street, that leads east: how many pixels each is to the right of its middle, and whether it is wide enough to see
+            // two paths of one street, that leads east and has no house: how many pixels each is to the right of its middle, and whether it is wide
+            // enough to see
             const street = ["bale", "order"].map(mark => ({mark, legs: [{parts: [{line: [[-10, 12], [20, 12]], long: 30}]}]})) // prettier-ignore
             const drawn = frames.map(frame => {
-                const {of} = painted(frame, street)
+                const {of} = painted(frame, street, {}, {...town, houses: []})
                 return [
                     ...["bale", "order"].map(mark => (frame.toTown(of(mark).middle)[1] - 12) * frame.scale),
                     of("order").count > 20

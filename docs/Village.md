@@ -67,11 +67,11 @@ which says that they are not open to you.
 | Distribution | A campaign, the store, the order, its shipment, the invoice, help and returns |
 | Full walk | The three in that order, with their stops counted through. It turns them all on and off, and turning one of them off turns it off |
 
-A path has its own color, its own dashes and its own side of the street, so two that share a street lie beside each other, and one
-that comes back by the way it went has a line for each way. Without color they are told by the dashes: Procurement is a line of dots,
-Improvement one of dashes, Distribution one of long dashes with a dot between them, and what joins them in the full walk a short dash
-now and then. The arrows say which way the work goes. On the map, on the small map
-and in the streets the lines lie under names, people and houses, and nothing on them can be clicked.
+A path has its own color, its own dashes and its own lane at the right of the street, so two that share a street lie beside each
+other all along it, and one that comes back by the way it went has a line for each way. No line runs into a house. Without color they
+are told by the dashes: Procurement is a line of dots, Improvement one of dashes, Distribution one of long dashes with a dot between
+them, and what joins them in the full walk a short dash now and then. The arrows say which way the work goes. On the map, on the small
+map and in the streets the lines lie under names, people and houses, and nothing on them can be clicked.
 
 Each stop has a number, in a shape of its path: a square, a circle or a tag with a corner cut. In the town it stands with the
 name of the house and on a plate in the paving before the door, where a 6 and a 9 have a line under them; on the map it stands
@@ -172,17 +172,21 @@ walks beyond it, so a wall that reaches it at both ends closes a yard.
 
 - A stop is a house of the plan with an app, by its id, and `what` says in a few words what is done there. To move a stop, add one or
   change their order, change the list; the numbers and the ways between the doors are worked out from it.
-- `mark` names how it is drawn: an entry of `LOOKS` in `js/pure/paths.mjs`, with a color for day and one for the evening, the dashes, how far to the
-  right of the middle of the street it is kept, and the shape of its numbers. A path more needs a look that differs from the others in
-  all of these.
+- `mark` names how it is drawn: an entry of `LOOKS` in `js/pure/paths.mjs`, with a color for day and one for the evening, the dashes, its lane,
+  which is how far to the right of the middle of the street it is kept, and the shape of its numbers. A path more needs a look that differs
+  from the others in all of these.
 - `of` in place of `stops` chains other paths, in the order the list has them: the stops are counted through in that order. To walk them in
   another order, change it in both. The ways between them are drawn as a line of their own, without stops.
 - `title` and `what` are translated as every text of the plan is.
 
+Where a line lies follows from the streets of the plan: from a door straight to the middle of the street before it, along the middles of the
+streets, and in at the next door; only over a square does it go as one walks. So a path is at the same place whatever else is on. Where a
+house leaves too little room at the right of a street, all lanes are narrower there. How long a way is, is measured as it is walked.
+
 After a change run `node build/plan.mjs`. It draws the plan of the atlas again and says how long each path is, door by door, how long it would
 be in a straight line, and how much of the ground of the full walk is walked more than once. `VillageLayout` refuses a stop that is
-not there, one without its text, and a chain of what is no path or in another order than the list. Only one chain is meant: with two on,
-the stops are counted through in the first.
+not there, one without its text, a chain of what is no path or in another order than the list, and lines that lie on each other, turn off
+sharply or run into a house. Only one chain is meant: with two on, the stops are counted through in the first.
 
 ### What waits at a door
 

@@ -168,11 +168,11 @@ feature("every rule of the check finds what breaks it, and names it", {
 
 // what a town offers of its paths, what a choice of them draws, and that each keeps to the streets
 feature(
-    "the paths of the business: a garden is no stop, the full walk goes with all it chains, and each runs from door to door",
+    "the paths of the business: a garden is no stop, the full walk goes with all it chains, and each runs from door to door in a lane of its own",
     {
         when() {
             return page.evaluate(async () => {
-                const rules = await import(location.origin + "/files/component/mr-three/screen/threestatic/js/pure/paths.mjs"),
+                const [rules, {smooth}] = await Promise.all(["paths", "ground"].map(name => import(`${location.origin}/files/component/mr-three/screen/threestatic/js/pure/${name}.mjs`))), // prettier-ignore
                     place = layout.readLayout(town),
                     {pathsOf, chosenOf, toggled, shownOf, stopsAt, laid, along, drawPaths} = rules
                 const all = pathsOf(place),
@@ -195,7 +195,10 @@ feature(
                     stops: pathsOf(guest, doorsOf())
                         .find(({id}) => id === "improvement")
                         .stops.map(({at}) => at),
-                    before: ["winding", "proofyard"].map(id => layout.shutGate(guest, guest.houseOf(id).at)?.at || null)
+                    before: ["winding", "proofyard"].map(id => layout.shutGate(guest, guest.houseOf(id).at)?.at || null),
+                    behind: laid(shownOf(pathsOf(guest, doorsOf()), full), guest)
+                        .flatMap(({legs}) => legs.flatMap(({parts}) => parts.flatMap(({line}) => line)))
+                        .filter(at => layout.shutGate(guest, at)).length
                 }
                 gates.push(layout.setDoors(guest, doorsOf("winding")))
                 shut.before.push(layout.shutGate(guest, guest.houseOf("winding").at))
@@ -215,7 +218,48 @@ feature(
                         })
                         .map(({from, to}) => `${id} ${from} ${to}`)
                 )
+                // as a map draws them, at the size of the streets and on a phone, for all of them and for each two: a line takes no sharp turn away
+                // from the doors, runs into no house, and lies on none of another path, but for where the two cross
+                const waysOf = points => points.slice(1).map((at, index) => ({at, way: Math.atan2(at[1] - points[index][1], at[0] - points[index][0])})) // prettier-ignore
+                // a point each half metre, from the corners a curve is drawn by
+                const spotsIn = curve => {
+                    const points = curve.match(/-?[\d.]+,-?[\d.]+/g).map(point => point.split(",").map(Number))
+                    return waysOf(smooth([points[0], ...points.filter((_, index) => index % 2), points.at(-1)], 0.5))
+                }
+                const steps = place.houses.map(({step}) => step),
+                    walls = place.houses.filter(({gate}) => !gate).map(({box}) => box),
+                    isNear = (a, b, by) => Math.abs(a[0] - b[0]) < by && Math.hypot(a[0] - b[0], a[1] - b[1]) < by,
+                    turnsAt = ({at, way}, index, spots) => index && Math.cos(way - spots[index - 1].way) < 0.7 && !steps.some(step => isNear(step, at, 2)), // prettier-ignore
+                    wrong = new Set()
+                for (const chosen of [
+                    full,
+                    ["procurement", "improvement"],
+                    ["procurement", "distribution"],
+                    ["improvement", "distribution"]
+                ]) {
+                    // prettier-ignore
+                    const paths = laid(shownOf(all, chosen), place),
+                        say = (id, what, spot) => spot && wrong.add(`${id} ${what} at ${spot.at.map(Math.round)}`)
+                    for (const {id, legs} of paths)
+                        for (const {parts} of legs) for (const {line} of parts) say(id, "turns", waysOf(line).find(turnsAt))
+                    for (const wider of [1, 1.5]) {
+                        const half = (rules.WIDE * wider) / 2,
+                            lines = [...drawPaths(paths, {town: place, wider}).matchAll(/data-path="(\w+)" d="([^"]+)"/g)].map(([, id, curve]) => ({id, spots: spotsIn(curve)})) // prettier-ignore
+                        for (const {id, spots} of lines) {
+                            const isInside = ({at}) => walls.some(({min, max}) => at.every((value, axis) => value > min[axis] - half && value < max[axis] + half)) // prettier-ignore
+                            say(id, `${wider} times as wide turns`, spots.find(turnsAt))
+                            say(id, `${wider} times as wide is in a house`, spots.find(isInside))
+                            for (const other of lines) {
+                                if (id >= other.id) continue
+                                const isOn = ({at, way}) => other.spots.some(one => isNear(one.at, at, half) && Math.abs(Math.cos(one.way - way)) > 0.8) // prettier-ignore
+                                const on = spots.map(isOn)
+                                say(id, `${wider} times as wide covers ${other.id}`, spots.find((_, index) => on[index] && on[index - 1] && on[index - 2])) // prettier-ignore
+                            }
+                        }
+                    }
+                }
                 return {
+                    wrong: [...wrong],
                     doubled,
                     full,
                     less: toggled(full, "improvement", all),
@@ -271,6 +315,7 @@ feature(
             astray,
             drawn,
             doubled,
+            wrong,
             parts
         }) {
             assert.deepEqual(full, ["procurement", "improvement", "distribution", "full"])
@@ -289,11 +334,13 @@ feature(
                 stops: ["proofyard", "barn", "wheelmill", "barn", "repair"],
                 gates: [false, true, true, false, true],
                 before: [[5.5, -24.5], null, null],
+                behind: 0,
                 legs: [4, 5]
             })
             assert.deepEqual(noStore, ["printyard", "bargain", "barn", "counting", "mending"])
             assert.deepEqual(astray, [])
             assert.deepEqual(doubled, [])
+            assert.deepEqual(wrong, [])
             assert.deepEqual(drawn, [parts, parts])
         }
     }

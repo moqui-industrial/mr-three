@@ -31,6 +31,8 @@ export const LOOKS = {
     order: {day: "#A13C0B", dark: "#FFB583", dash: [1.7, 0.85, 0.05, 0.85], by: 1.6, shape: "tag"},
     walk: {day: "#22332F", dark: "#F4E8CE", dash: [0.3, 1.5], by: 1, shape: "round"}
 }
+/** How far from the middle of the street the outermost of them is. */
+export const OUTER = Math.max(...Object.values(LOOKS).map(({by}) => by))
 /** An arrowhead that points to the right, about the point it stands on, in metres. */
 export const ARROW = [
     [1, 0],
@@ -128,47 +130,128 @@ export function stopsAt(shown) {
 
 // ---- where they run ----
 
+/** How far apart the points of a line are, in metres, and how far beside its street a way still belongs to it. */
+const STEP = 0.5,
+    VERGE = 0.6
+/** Over so many metres a way turns from one street to the next, and so far from its door at most it is on its first. */
+const TURN = 2,
+    NEAR = 10
+
 const ways = new WeakMap()
-/** The ways between the doors of a town, each found once for the gates that are open. A path keeps to the streets, also where someone in a
- *  hurry would cross the grass. */
+/** The ways between the doors of a town, each found once for the gates that are open: how `long` it is as it is walked, its `line`, and the
+ *  same laid on the `middle` of its streets. A path keeps to the streets, also where someone in a hurry would cross the grass. */
 function wayBetween(town, from, to) {
     const gates = town.walls.map(({isShut}) => isShut).join()
-    if (ways.get(town)?.gates !== gates)
-        ways.set(town, {gates, find: waysOf(town, walkGrid(town), {grass: 3}).find, found: new Map()})
-    const {find, found} = ways.get(town),
+    if (ways.get(town)?.gates !== gates) {
+        const middles = town.streets.map(({line, width}) => ({points: smooth(line, STEP), reach: width / 2 + VERGE}))
+        ways.set(town, {gates, middles, find: waysOf(town, walkGrid(town), {grass: 3}).find, found: new Map()})
+    }
+    const {middles, find, found} = ways.get(town),
         key = `${from} ${to}`
     if (!found.has(key)) {
-        const {cells} = find(town.houseOf(from).step, town.houseOf(to).step)
-        found.set(key, {line: smooth(plainer(cells, 0.7), STEP), long: lengthOf(cells)})
+        const {cells} = find(town.houseOf(from).step, town.houseOf(to).step),
+            line = smooth(plainer(cells, 0.7), STEP)
+        found.set(key, {line, middle: onStreets(line, middles), long: lengthOf(cells)})
     }
     return found.get(key)
 }
 
-/** How near two lines are that take the same street, in metres: what `plainer` takes from a line, and a little more. */
-const SAME = 0.9
-/** How far apart the points of a line are, and over how many metres it goes over to another's. */
-const STEP = 0.5,
-    OVER = 4
-
-/** The point of any of these lines where it goes along with a spot, {at, way}, within SAME of it: [x, z], or null. `back` takes those too that
- *  go the other way. */
-function besideOf({at: [x, z], way}, lines, back = true) {
-    let [near, found] = [SAME, null]
-    for (const line of lines)
-        for (let index = 1; index < line.length; index++) {
-            // most are far away, and there are many
-            if (Math.abs(line[index][0] - x) > 2 || Math.abs(line[index][1] - z) > 2) continue
-            const [[ax, az], [bx, bz]] = [line[index - 1], line[index]],
-                side = Math.hypot(bx - ax, bz - az) || 1,
-                [dx, dz] = [(bx - ax) / side, (bz - az) / side],
-                along = dx * way[0] + dz * way[1],
-                far = Math.min(side, Math.max(0, (x - ax) * dx + (z - az) * dz)),
-                spot = [ax + dx * far, az + dz * far],
-                off = Math.hypot(spot[0] - x, spot[1] - z)
-            if ((back ? Math.abs(along) : along) > 0.8 && off < near) [near, found] = [off, spot]
-        }
-    return found
+/** The place on a line that is nearest to a spot: how `far` it is, `at` how many points along the line, and which `way` the line leads there. The
+ *  points of the line are near each other, so it is beside the nearest of them. */
+function footOn(points, [x, z]) {
+    let [near, least] = [0, Infinity]
+    for (let index = 0; index < points.length; index++) {
+        const [dx, dz] = [points[index][0] - x, points[index][1] - z],
+            far = dx * dx + dz * dz
+        if (far < least) [near, least] = [index, far]
+    }
+    let best = {far: Infinity}
+    for (let index = Math.max(1, near); index <= Math.min(points.length - 1, near + 1); index++) {
+        const [[ax, az], [bx, bz]] = [points[index - 1], points[index]],
+            side = Math.hypot(bx - ax, bz - az) || 1,
+            way = [(bx - ax) / side, (bz - az) / side],
+            along = Math.min(side, Math.max(0, (x - ax) * way[0] + (z - az) * way[1])),
+            far = Math.hypot(ax + way[0] * along - x, az + way[1] * along - z)
+        if (far < best.far) best = {far, at: index - 1 + along / side, way}
+    }
+    return best
 }
+/** The point of a line at such a place, and all of its points from one place on it to another, which may be before it. */
+const spotOn = (points, at) =>
+    points[Math.floor(at)].map((value, axis) => value + (points[Math.ceil(at)][axis] - value) * (at % 1))
+function stretch(points, from, to) {
+    const between = points.slice(Math.floor(Math.min(from, to)) + 1, Math.ceil(Math.max(from, to)))
+    return [spotOn(points, from), ...(to < from ? between.reverse() : between), spotOn(points, to)]
+}
+
+/** The streets a way takes: [{street, from, to (places on its middle), first, last (the points of the way that are on it)}]. */
+function streetsOf(line, middles) {
+    const ways = waysAt(line),
+        runs = []
+    line.forEach((spot, index) => {
+        const last = runs.at(-1)
+        // it stays on its street where another comes as near
+        for (const street of last ? [last.street, ...middles] : middles) {
+            const {far, at, way} = footOn(street.points, spot)
+            if (far > street.reach || Math.abs(way[0] * ways[index][0] + way[1] * ways[index][1]) < 0.8) continue
+            if (last?.street === street && last.last === index - 1) Object.assign(last, {to: at, last: index})
+            else runs.push({street, from: at, to: at, first: index, last: index})
+            return
+        }
+    })
+    // one that is only crossed is none of them
+    return runs.filter(({from, to}) => Math.abs(to - from) * STEP > TURN)
+}
+/** Leads what a way takes of its streets (`runs`) to the place before the door it begins or ends (`isEnd`) at. */
+function toDoor(runs, step, isEnd, middles) {
+    let run = runs.at(isEnd ? -1 : 0)
+    const feet = middles.map(({points}) => footOn(points, step)),
+        nearest = feet.reduce((best, {far}, index) => (far < feet[best].far ? index : best), 0),
+        street = middles[nearest],
+        {at} = feet[nearest]
+    if (run.street !== street) {
+        // it comes from another street, which leads into that of the door
+        const corner = footOn(street.points, spotOn(run.street.points, isEnd ? run.to : run.from))
+        if (corner.far > street.reach) return
+        run = {street, from: corner.at, to: corner.at, first: run.last, last: run.first}
+        runs.splice(isEnd ? runs.length : 0, 0, run)
+    }
+    // a door that lies behind it on its street is come to as it is walked
+    if ((isEnd ? at - run.from : run.to - at) * (run.to - run.from) < 0) return
+    Object.assign(run, isEnd ? {to: at, last: Infinity} : {from: at, first: -1})
+}
+/**
+ * A way as every path has it that takes the same streets, so that what is drawn beside it lies beside theirs, and at one place on the map and in
+ * the paving whatever else is on: straight out of its door to the middle of the street, along the middles of the streets, and in again at the
+ * other door. Over a square, where no street leads, it goes as it is walked.
+ */
+function onStreets(line, middles) {
+    const runs = streetsOf(line, middles),
+        end = line.length - 1
+    if (runs.length) {
+        const isNear = [runs[0].first, end - runs.at(-1).last].map(count => count * STEP < NEAR)
+        if (isNear[0]) toDoor(runs, line[0], false, middles)
+        if (isNear[1]) toDoor(runs, line[end], true, middles)
+    }
+    // what is walked so near a street is left out, or the line would swing aside before it
+    const aside = runs.length ? TURN / STEP : 0,
+        walked = (after, before) => line.filter((_, index) => index > after + aside && index < before - aside),
+        points = [line[0]]
+    let last = 0
+    for (const {street, from, to, first, last: next} of runs) {
+        points.push(...walked(last, first), ...stretch(street.points, from, to))
+        last = next
+    }
+    return eased(eased([...points, ...walked(last, end), line[end]]))
+}
+/** A line whose corners are rounded over TURN metres; its ends stay. */
+const eased = line =>
+    smooth(line, STEP).map((_, index, all) => {
+        const by = Math.min(TURN / STEP / 2, index, all.length - 1 - index),
+            near = all.slice(index - by, index + by + 1)
+        return [0, 1].map(axis => near.reduce((sum, at) => sum + at[axis], 0) / near.length)
+    })
+
 /** Which way a line leads at each of its points. */
 const waysAt = line =>
     line.map((_, at) => {
@@ -176,25 +259,8 @@ const waysAt = line =>
             long = Math.hypot(bx - ax, bz - az) || 1
         return [(bx - ax) / long, (bz - az) / long]
     })
-
-/** A line laid on these others wherever it takes the same street, so that what is drawn beside the middle of it lies beside theirs. */
-function onto(line, others) {
-    const ways = waysAt(line),
-        moves = line.map((at, index) => {
-            const spot = besideOf({at, way: ways[index]}, others)
-            return spot && spot.map((value, axis) => value - at[axis])
-        }),
-        moved = [...moves.keys()].filter(index => moves[index])
-    if (!moved.length) return line
-    return line.map((at, index) => {
-        const next = moved.reduce((best, one) => (Math.abs(one - index) < Math.abs(best - index) ? one : best)),
-            // it goes over to them little by little, and its ends stay at their doors
-            part =
-                Math.max(0, 1 - (Math.abs(next - index) * STEP) / OVER) *
-                Math.min(1, (Math.min(index, line.length - 1 - index) * STEP) / 2)
-        return at.map((value, axis) => value + moves[next][axis] * part)
-    })
-}
+/** How near two lines are that lie on each other, in metres. */
+const SAME = 0.3
 /**
  * The parts of a line where none of its path goes the same way before it, as [{line, long}]. Two lines on each other would fill each other's
  * gaps, and look like a line without dashes, which is no path of the town. All of it is one part as a rule.
@@ -203,8 +269,12 @@ function newParts(line, earlier) {
     const ways = waysAt(line),
         runs = []
     let run = null
-    line.forEach((at, index) => {
-        if (besideOf({at, way: ways[index]}, earlier, false)) return (run = null)
+    line.forEach((spot, index) => {
+        const isThere = other => {
+            const {far, way} = footOn(other, spot)
+            return far < SAME && way[0] * ways[index][0] + way[1] * ways[index][1] > 0.8
+        }
+        if (earlier.some(isThere)) return (run = null)
         // it begins and ends on the line it leaves or comes to
         if (!run) runs.push((run = {from: Math.max(0, index - 1), to: index}))
         run.to = Math.min(line.length - 1, index + 1)
@@ -218,23 +288,19 @@ function newParts(line, earlier) {
 /** How long a path of shownOf is, in metres. */
 export const longOf = ({legs}, town) => legs.reduce((sum, {from, to}) => sum + wayBetween(town, from, to).long, 0)
 
-/** What is drawn (shownOf) with its ways: each leg has its `line`, in the middle of the street, how `long` it is, and the `parts` of it that
- *  are drawn; each path its sum. */
-export function laid(shown, town) {
-    const all = []
-    return shown.map(path => {
-        const own = []
+/** What is drawn (shownOf) with its ways: each leg has its `line` as it is walked, how `long` that is, and the `parts` of it that are drawn,
+ *  which lie on the middles of the streets; each path its sum. */
+export const laid = (shown, town) =>
+    shown.map(path => {
+        const drawn = []
         const legs = path.legs.map(leg => {
-            const {line, long} = wayBetween(town, leg.from, leg.to),
-                drawn = onto(line, all),
-                parts = newParts(drawn, own)
-            all.push(drawn)
-            own.push(drawn)
+            const {line, middle, long} = wayBetween(town, leg.from, leg.to),
+                parts = newParts(middle, drawn)
+            drawn.push(middle)
             return {...leg, line, long, parts}
         })
         return {...path, legs, long: longOf(path, town)}
     })
-}
 
 /** A line with only the points that turn it by more than `least` metres. */
 export function plainer(line, least) {
@@ -250,18 +316,45 @@ export function plainer(line, least) {
     return [...plainer(line.slice(0, at + 1), least).slice(0, -1), ...plainer(line.slice(at), least)]
 }
 
-/** The line kept to the right hand of whoever walks it, `by` metres from the middle. On the inner side of a bend it turns with it, and does not
- *  run back. */
-export function keptRight(line, by) {
-    const ways = waysAt(line),
-        kept = []
-    line.forEach(([x, z], at) => {
-        const [dx, dz] = ways[at],
-            next = [x - dz * by, z + dx * by],
-            last = kept.at(-1)
-        if (!last || (next[0] - last[0]) * dx + (next[1] - last[1]) * dz > 0.05) kept.push(next)
+/** How far each point of a line can go to its right, up to `most` metres, before it is `clear` metres from a house. */
+function roomBeside(line, ways, {houses}, clear, most) {
+    const boxes = houses.filter(({gate}) => !gate).map(({box}) => box),
+        reach = clear + most
+    return line.map((at, index) => {
+        const right = [-ways[index][1], ways[index][0]]
+        let room = most
+        for (const {min, max} of boxes) {
+            if (at.some((value, axis) => min[axis] - value > reach || value - max[axis] > reach)) continue
+            // where it comes into the box and where it leaves it again
+            let [from, to] = [0, room]
+            for (const axis of [0, 1]) {
+                const ends = [min[axis] - clear, max[axis] + clear].map(end => (end - at[axis]) / (right[axis] || 1e-9))
+                from = Math.max(from, Math.min(...ends))
+                to = Math.min(to, Math.max(...ends))
+            }
+            if (from < to) room = from
+        }
+        return room
     })
-    return plainer(kept, 0.04)
+}
+/**
+ * A part of a way in the lane of its path: to the right hand of whoever walks it, `by` metres from the middle of the street. In a `town`,
+ * where a line in the outermost lane, at `most` metres, would come nearer than `clear` metres to a house, all lanes are narrower by as much,
+ * so each stays between the same two, and become so little by little. On the inner side of a bend a line is cut off where its two ends meet.
+ */
+export function laneOf(line, by, {town, most = by, clear = 0} = {}) {
+    const ways = waysAt(line),
+        around = (list, index) => list.slice(Math.max(0, index - TURN / STEP), index + TURN / STEP + 1),
+        room = town ? roomBeside(line, ways, town, clear, most) : [],
+        least = room.map((_, index) => Math.min(...around(room, index)))
+    const lane = line.flatMap(([x, z], index) => {
+        const [dx, dz] = ways[index],
+            near = around(least, index),
+            aside = town ? (by * near.reduce((sum, one) => sum + one, 0)) / near.length / most : by,
+            spot = [x - dz * aside, z + dx * aside]
+        return footOn(line, spot).far < aside - 0.05 ? [] : [spot]
+    })
+    return plainer(eased(lane.length > 1 ? lane : line), 0.04)
 }
 
 /** The point a part of the way along a line, and which way the line leads there: {at, way: [dx, dz]}. */
@@ -277,11 +370,10 @@ export function along(line, part) {
     }
     return {at: line[0], way: [0, 1]}
 }
-/** Where along a part of a leg its arrows stand: one in the middle, and one more for each 24 metres. */
-export const arrowsOf = ({line, long}, by) => {
-    const kept = keptRight(line, by),
-        count = 1 + Math.floor(long / 24)
-    return Array.from({length: count}, (_, at) => along(kept, (at + 0.5) / count))
+/** Where along a part of a leg, drawn as this line, its arrows stand: one in the middle, and one more for each 24 metres. */
+export const arrowsOf = ({long}, line) => {
+    const count = 1 + Math.floor(long / 24)
+    return Array.from({length: count}, (_, at) => along(line, (at + 0.5) / count))
 }
 
 // ---- on a map ----
@@ -289,25 +381,26 @@ export const arrowsOf = ({line, long}, by) => {
 const n = value => String(Math.round(value * 100) / 100)
 
 /** The laid paths as SVG in metres, to lie over drawTown's ground: each part of a leg with a light edge, its own dashes and arrows, and no text.
- *  `wider` is how much larger than in the street all of it is, for a map too small to show it so. */
-export function drawPaths(paths, {dark = false, wider = 1} = {}) {
+ *  `wider` is how much larger than in the street all of it is, for a map too small to show it so. With the `town` no line runs into a house. */
+export function drawPaths(paths, {town, dark = false, wider = 1} = {}) {
     const edge = EDGES[dark ? "dark" : "day"],
         round = 'fill="none" stroke-linecap="round" stroke-linejoin="round"',
         head = `M${ARROW.map(point => point.join(" ").replace(" -", "-")).join("L")}Z`
     const [under, over] = [[], []]
     for (const {id, mark, legs} of paths) {
         const dash = LOOKS[mark].dash.map(metres => n(metres * wider)),
-            by = LOOKS[mark].by * wider,
+            lane = {town, most: OUTER * wider, clear: (WIDE / 2 + 0.15) * wider},
             color = colorOf(mark, dark)
         for (const part of legs.flatMap(({parts}) => parts)) {
-            const path = curve(keptRight(part.line, by))
+            const line = laneOf(part.line, LOOKS[mark].by * wider, lane),
+                path = curve(line)
             under.push(
                 `<path d="${path}" ${round} stroke="${edge}" stroke-width="${n((WIDE + EDGE * 2) * wider)}" stroke-opacity="0.75"/>`
             )
             over.push(
                 `<path data-path="${id}" d="${path}" ${round} stroke="${color}" stroke-width="${n(WIDE * wider)}" stroke-dasharray="${dash.join(" ")}"/>`
             )
-            for (const {at, way} of arrowsOf(part, by))
+            for (const {at, way} of arrowsOf(part, line))
                 over.push(
                     `<path d="${head}" transform="translate(${n(at[0])} ${n(at[1])}) rotate(${n((Math.atan2(way[1], way[0]) * 180) / Math.PI)})${wider === 1 ? "" : ` scale(${n(wider)})`}" fill="${color}" stroke="${edge}" stroke-width="0.24" stroke-linejoin="round"/>`
                 )

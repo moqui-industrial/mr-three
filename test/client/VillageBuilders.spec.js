@@ -655,7 +655,7 @@ feature(
                     large = Array.from({length: bare.triangles}, (_, at) => [0, 1, 2].map(next => corner(at * 3 + next))).filter(
                         ([a, b, c]) => Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) > 1
                     ).length,
-                    arrows = all.flatMap(({legs}) => legs.flatMap(({parts}) => parts)).reduce((sum, part) => sum + arrowsOf(part, 0).length, 0) // prettier-ignore
+                    arrows = all.flatMap(({legs}) => legs.flatMap(({parts}) => parts)).reduce((sum, part) => sum + arrowsOf(part, part.line).length, 0) // prettier-ignore
                 check(arrows > 0 && large === arrows * 4, `${large} triangles for ${arrows} arrowheads`)
                 // what is painted last is the number, upright from high up: 8 points of a square plate and its edge come before it
                 const square = all.find(({mark}) => mark === "bale"),

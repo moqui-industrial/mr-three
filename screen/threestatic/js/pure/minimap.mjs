@@ -16,7 +16,7 @@
 // no second scene. Metres of the layout: x east, z south.
 import {curve, drawTown, inksOf} from "./plan.mjs"
 import {builtOf} from "./map.mjs"
-import {ARROW, EDGES, LOOKS, WIDE, arrowsOf, colorOf, keptRight} from "./paths.mjs"
+import {ARROW, EDGES, LOOKS, WIDE, arrowsOf, colorOf, laneOf} from "./paths.mjs"
 
 /** How many metres it shows across, from near to far; the last, 0, is the whole town. */
 export const REACHES = [40, 80, 0]
@@ -130,23 +130,26 @@ const LINE = {wide: 2, edge: 1, apart: 2.8},
     CHIP = 6
 
 const lines = new WeakMap()
-/** The lines of laid paths (paths.mjs) for so many pixels to a metre, in metres, kept until another scale is asked for. */
-function linesOf(laid, scale) {
+/** The lines of laid paths (paths.mjs) in a town for so many pixels to a metre, in metres, kept until another scale is asked for. */
+function linesOf(laid, town, scale) {
     const last = lines.get(laid)
     if (last && last.scale === scale) return last.paths
     // where metres would lay them on each other, each takes the place that is free next to the middle of the street
     const sides = [...new Set(laid.map(({mark}) => LOOKS[mark].by))].sort((a, b) => a - b),
-        wide = Math.max(WIDE, LINE.wide / scale)
+        asideOf = by => Math.max(by, ((sides.indexOf(by) + 0.5) * LINE.apart) / scale),
+        wide = Math.max(WIDE, LINE.wide / scale),
+        // clear of the houses, but for half a pixel where the whole town is shown and the lines need the room
+        lane = {town, most: Math.max(...sides.map(asideOf)), clear: Math.min(wide / 2, 0.4)}
     const paths = laid.map(({mark, legs}) => {
         const {by, dash} = LOOKS[mark],
-            aside = Math.max(by, ((sides.indexOf(by) + 0.5) * LINE.apart) / scale),
-            parts = legs.flatMap(({parts}) => parts)
+            parts = legs.flatMap(({parts}) => parts),
+            drawn = parts.map(({line}) => laneOf(line, asideOf(by), lane))
         return {
             mark,
             wide,
             dash: dash.map(long => (long * wide) / WIDE),
-            line: new Path2D(parts.map(({line}) => curve(keptRight(line, aside))).join("")),
-            arrows: parts.flatMap(part => arrowsOf(part, aside))
+            line: new Path2D(drawn.map(curve).join("")),
+            arrows: parts.flatMap((part, index) => arrowsOf(part, drawn[index]))
         }
     })
     lines.set(laid, {scale, paths})
@@ -187,7 +190,7 @@ export function roofSpot({at, doorAt}, toPixel, [wide, high], count) {
 function paintPaths(context, {laid, stops, dark}, {town, marks, frame, size, font}) {
     const {scale, middle, turn, toPixel} = frame,
         edge = EDGES[dark ? "dark" : "day"],
-        paths = linesOf(laid, scale)
+        paths = linesOf(laid, town, scale)
     context.save()
     context.translate(size / 2, size / 2)
     context.rotate(turn)

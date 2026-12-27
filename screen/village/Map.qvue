@@ -206,7 +206,7 @@ module.exports = {
         // the full walk is no path beside those it chains
         shownCount() { return this.offered.filter(({ id, stops }) => stops && this.chosen.includes(id)).length; },
         laidPaths() { return this.chosen.length ? Vue.markRaw(this.pure.paths.laid(this.pure.paths.shownOf(this.offered, this.chosen), this.plan)) : []; },
-        pathLines() { return this.laidPaths.length ? this.pure.paths.drawPaths(this.laidPaths, { dark: this.dark, wider: this.pathsWider }) : ''; },
+        pathLines() { return this.laidPaths.length ? this.pure.paths.drawPaths(this.laidPaths, { town: this.plan, dark: this.dark, wider: this.pathsWider }) : ''; },
         // on a small map two paths of one street are kept apart, and a line wide enough to see; by the step the names have, so it stays the same in between
         pathsWider() { return Math.max(1, Math.round(50 / (this.step || 10)) / 10); },
         lengths() { return this.isMeasured ? this.pathParts.lengthsOf(this.offered, this.plan) : {}; },

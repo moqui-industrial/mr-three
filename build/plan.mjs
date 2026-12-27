@@ -64,7 +64,7 @@ const APPS = {
 }
 /** How far along its street each name is written, where no route runs. */
 const NAMED_AT = {
-    "market-street": 0.24,
+    "market-street": 0.225,
     "quay-street": 0.8,
     "post-lane": 0.5,
     "mill-lane": 0.095,
@@ -74,7 +74,7 @@ const NAMED_AT = {
     "works-lane": 0.13
 }
 /** Beside its middle, where a path would lie over it: so many metres to the right of who reads it. */
-const NAMED_BESIDE = {"works-lane": -0.95}
+const NAMED_BESIDE = {"works-lane": -0.95, "mill-lane": 0.7}
 /** The walks of design-world.md §1: from the step of a door or an anchor to another. */
 export const WALKS = [
     ["Gate to square centre", "gate", "square"],
@@ -219,7 +219,7 @@ export function drawPlan(layout, roles) {
         )
     }
     const drawn = everyPath(town)
-    out.push(drawPaths(drawn), drawStops(town, drawn))
+    out.push(drawPaths(drawn, {town}), drawStops(town, drawn))
     for (const {title, label} of town.districts) text(label[0], label[1] + 0.7, title.toUpperCase(), "district")
     for (const {id, at} of town.lots) text(at[0], at[1] + 0.85, id, "lot")
     for (const {number, at} of town.houses) {

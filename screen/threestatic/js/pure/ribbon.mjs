@@ -19,7 +19,7 @@
 import {smooth} from "./ground.mjs"
 import {randomOf, triangulate} from "./mesh.mjs"
 import {rgbOf} from "./palette.mjs"
-import {ARROW, EDGES, LOOKS, arrowsOf, colorOf, keptRight, stopsAt} from "./paths.mjs"
+import {ARROW, EDGES, LOOKS, OUTER, arrowsOf, colorOf, laneOf, stopsAt} from "./paths.mjs"
 import {linear} from "./sky.mjs"
 
 /** How high the ribbon lies over the paving, in metres. */
@@ -128,22 +128,10 @@ function trackOf(points) {
     }
 }
 
-/** A line that would run into a house, or through the flowers before it, goes along them. */
-const clearOf = (town, line) =>
-    line.map(at =>
-        town.houses.reduce(([x, z], {box: {min, max}, gate}) => {
-            const depths = [x - min[0], max[0] - x, z - min[1], max[1] - z].map(depth => depth + BESIDE),
-                least = Math.min(...depths)
-            if (gate || least <= 0) return [x, z]
-            const [left, right, back] = depths.map(depth => depth === least)
-            return left ? [x - least, z] : right ? [x + least, z] : [x, z + (back ? -least : least)]
-        }, at)
-    )
-
 /** One dash with round ends, from and to so many metres along a track. */
 function inlay(layers, layer, track, [from, to], half, rgb) {
     const round = half * Math.SQRT1_2,
-        parts = Math.max(1, Math.ceil((to - from) / 0.7)),
+        parts = Math.max(1, Math.ceil((to - from) / 0.85)),
         middle = Array.from({length: parts + 1}, (_, at) => [from + ((to - from) * at) / parts, half]),
         stations = [[from - half, 0], [from - round, round], ...middle, [to + round, round], [to + half, 0]] // prettier-ignore
     const shape = stations.flatMap(([along, wide]) => {
@@ -264,9 +252,9 @@ function dashesIn(metres, lengths) {
 
 /** The dashes and arrowheads of a part of a leg. The arrowheads stand where the map has them, each with room between the dashes. */
 function drawPart(layers, part, town, {dash, by}, size, {color, edge, random}) {
-    const side = by * size.by,
-        track = trackOf(clearOf(town, smooth(keptRight(part.line, side), 0.4))),
-        count = arrowsOf(part, side).length,
+    const line = laneOf(part.line, by * size.by, {town, most: OUTER * size.by, clear: BESIDE}),
+        track = trackOf(smooth(line, 0.4)),
+        count = arrowsOf(part, line).length,
         arrows = Array.from({length: count}, (_, at) => (track.long * (at + 0.5)) / count),
         lengths = dash.map(long => long * size.dash),
         [behind, before] = [-0.7, 1].map(end => end * size.arrow + Math.sign(end) * size.wide * 0.9),
