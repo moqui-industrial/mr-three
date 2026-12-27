@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The proof yard: what its stations read of the person's own work and of what a manager looks after, and what each of them says. How such a
 // file is made is in RoomSources.js.
 
-const {call, probe, L, say, number, numberOf, shared, inApp} = ec.resource.script(
+const {call, probe, L, say, number, numberOf, shared, firstOf, inApp} = ec.resource.script(
     "component://mr-three/service/ironstone/three/RoomMakers.js"
 )
 
@@ -57,11 +57,14 @@ function myOpen() {
     return {
         value: rowCount,
         parameters,
-        rows: Array.from(rowList || [], ({workEffortId, workEffortName}) => ({
-            title: `${workEffortId} ${workEffortName}`,
-            screen: "Projects/WorkItems/WorkItemDetail",
-            parameters: {workEffortId}
-        }))
+        rows: firstOf(
+            Array.from(rowList || [], ({workEffortId, workEffortName}) => ({
+                title: `${workEffortId} ${workEffortName}`,
+                screen: "Projects/WorkItems/WorkItemDetail",
+                parameters: {workEffortId}
+            })),
+            {of: rowCount, parameters}
+        )
     }
 }
 function hoursWeek(asked, isAnew) {

@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The factors' scales: what its stations read of the buying of the person's organizations, all of them as Purchasing's own Home does, and what
 // each of them says. How such a file is made is in RoomSources.js.
 
-const {probe, shared, allOf, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js"),
+const {probe, shared, firstOf, allOf, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js"),
     doors = ec.resource.script("component://mr-three/service/ironstone/three/DoorSources.js")
 
 const SECONDS = 300,
@@ -37,11 +37,14 @@ function requestsMine() {
     return {
         value: requestRowsCount,
         parameters,
-        rows: Array.from(requestRows || [], ({requestId, requestName}) => ({
-            title: requestName || requestId,
-            screen: "Purchasing/Requests/RequestSourcing",
-            parameters: {requestId}
-        }))
+        rows: firstOf(
+            Array.from(requestRows || [], ({requestId, requestName}) => ({
+                title: requestName || requestId,
+                screen: "Purchasing/Requests/RequestSourcing",
+                parameters: {requestId}
+            })),
+            {of: requestRowsCount, parameters}
+        )
     }
 }
 /** The requests for a quote with a quote to weigh, against those that wait for one. */

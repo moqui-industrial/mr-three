@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The mending porch: what its stations read of the cases and returns the person works with, and what each of them says. How such a file is
 // made is in RoomSources.js.
 
-const {probe, L, say, allOf, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
+const {probe, L, say, firstOf, allOf, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
 
 const APP = {appRoot: "CustomerService"},
     OPEN = "CscOpen,CscPaused"
@@ -27,11 +27,14 @@ function casesMine() {
     return {
         value: casesCount,
         parameters,
-        rows: Array.from(cases || [], ({requestId, requestName}) => ({
-            title: requestName || requestId,
-            screen: "CustomerService/Cases/CaseDetail",
-            parameters: {requestId}
-        }))
+        rows: firstOf(
+            Array.from(cases || [], ({requestId, requestName}) => ({
+                title: requestName || requestId,
+                screen: "CustomerService/Cases/CaseDetail",
+                parameters: {requestId}
+            })),
+            {of: casesCount, parameters}
+        )
     }
 }
 /** The cases of a view of the list, over the queues that the person sees: for one who sees none, no zero is said. */

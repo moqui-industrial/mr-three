@@ -519,6 +519,12 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             return {state, value, path, plantId: parameters.plantId, isPage: asked.plantFacilityId === "MINE" && String([asked.fromDate, asked.thruDate]) === String([fromDate, thruDate])} // prettier-ignore
         }
         const clock = employments => of("people.room.clock", {MyClock: {employments}})[0]
+        // the five that a list gave of more, and the rest on the page of the sentence
+        const deals = () => {
+            answers = {SalesHome: () => ({counters: []}), Opportunities: () => ({opportunityListCount: 7, opportunityList: Array.from({length: 5}, (_, at) => ({salesOpportunityId: "D" + at}))})} // prettier-ignore
+            const [{title, path, parameters}] = read("sales.room.opportunities", {}).readings.find(({key}) => key === "myOpportunities").rows.slice(-1) // prettier-ignore
+            return {title, path, parameters}
+        }
         /** Whether the number of employees is there for one whose scope in People is this. */
         const readers = scope => {
             answers = {Scope: () => scope}
@@ -546,6 +552,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
             none: of("manufacturing.room.orders", {SharedContext: {plantCount: 0}, Home: home})[0],
             many: of("maintenance.room.orders", {MaintenanceHome: {counters: {...counts, capped: true}}}).slice(1),
             rounds: [rounds({capped: true}), rounds({pmCapped: true})],
+            deals: deals(),
             directory: [{}, {reportPartyIds: ["A"]}, {capabilities: {staff: true}, organizationPartyIds: ["O"]}].map(readers),
             clocks: [clock([{clockingEnabled: false, clockedIn: true}]), clock([{clockingEnabled: true}, {clockingEnabled: true, clockedIn: true}])], // prettier-ignore
             attention: [
@@ -599,6 +606,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
         many,
         rounds,
         clocks,
+        deals,
         directory,
         attention,
         booked,
@@ -654,6 +662,7 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
         ]) // prettier-ignore
         assert.deepEqual(clocks, [["clockedIn", "missing", null, "You do not clock in"], ["clockedIn", "ok", 1, null]]) // prettier-ignore
         assert.deepEqual(directory, [false, true, true])
+        assert.deepEqual(deals, {title: "and 2 more", path: "Sales/Pipeline/Opportunities", parameters: {mine: "Y"}})
         const nobody = ["missing", null, "No app counts work for you there"],
             unread = ["missing", null, "No card that could be read has open work on it; 1 could not be read"]
         assert.deepEqual(attention, [nobody, nobody, ["zero", 0, null], ["ok", 1, null], unread, ["failed", null, null]].map(one => ["attention", ...one])) // prettier-ignore

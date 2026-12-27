@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 // The repair shed: what its stations read of the maintenance of the person's organizations, all of them as Maintenance's own Home and lists
 // do, or of the one asked for; and what each of them says. How such a file is made is in RoomSources.js.
 
-const {probe, L, shared, inOrganization, counting, allOf, inApp, overActive, ofActive} = ec.resource.script(
+const {probe, L, shared, firstOf, inOrganization, counting, allOf, inApp, overActive, ofActive} = ec.resource.script(
     "component://mr-three/service/ironstone/three/RoomMakers.js"
 )
 
@@ -51,11 +51,14 @@ function myOrders(asked) {
     return {
         value: workOrderListCount,
         parameters,
-        rows: Array.from(workOrderList || [], ({workEffortId, workEffortName}) => ({
-            title: workEffortName || workEffortId,
-            screen: "Maintenance/WorkOrders/WorkOrderDetail",
-            parameters: {workEffortId}
-        }))
+        rows: firstOf(
+            Array.from(workOrderList || [], ({workEffortId, workEffortName}) => ({
+                title: workEffortName || workEffortId,
+                screen: "Maintenance/WorkOrders/WorkOrderDetail",
+                parameters: {workEffortId}
+            })),
+            {of: workOrderListCount, parameters: {...asked, ...parameters}}
+        )
     }
 }
 const everywhere = allOf(CONTEXT)
