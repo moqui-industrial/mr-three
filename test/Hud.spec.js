@@ -146,19 +146,51 @@ feature("a record that is shut to the person since, or has another title, is so 
     }
 })
 
-feature("a house that is not open to the person stays a stop of a walk and is told as that, with the sentence of its path", {
-    when() {
-        const plan = ec.resource.script("component://mr-three/script/Town.js").layout()
-        return {walks: as(READER, () => ask("Town/walks").jsonObject.walks), plan}
-    },
-    then({walks, plan}) {
-        assert.equal(walks.length, 7)
-        for (const {id, stops, path} of walks) {
-            assert.ok(stops.every(({say, title}) => say && title), id) // prettier-ignore
-            const along = plan.paths.find(one => one.id === path)
-            if (along) assert.deepEqual(stops.map(({say}) => say), along.stops.map(({what}) => what)) // prettier-ignore
+feature(
+    "a house or a station that is not open to the person stays a stop of a walk and is told as that, with the sentence of its path",
+    {
+        when() {
+            const plan = ec.resource.script("component://mr-three/script/Town.js").layout(),
+                item = name => ({name, title: name}),
+                // one who has Commerce and no more of it than its Home
+                menus = {
+                    getMenuItems: path => (path === "/apps" ? ["Commerce"] : path === "/apps/Commerce" ? ["Home"] : []).map(item)
+                }
+            return {
+                walks: as(READER, () => ask("Town/walks").jsonObject.walks),
+                bare: ec.resource.script("component://mr-three/script/Walks.js").view(menus),
+                plan
+            }
+        },
+        then({walks, bare, plan}) {
+            assert.equal(walks.length, 7)
+            for (const {id, stops, path} of walks) {
+                assert.ok(stops.every(({say, title}) => say && title), id) // prettier-ignore
+                const along = plan.paths.find(one => one.id === path)
+                if (along) assert.deepEqual(stops.map(({say}) => say), along.stops.map(({what}) => what)) // prettier-ignore
+            }
+            const barn = walks.find(({id}) => id === "distribution").stops[3]
+            assert.deepEqual([barn.at, barn.door, barn.path, barn.try], ["barn", "shuttered", null, null])
+            // a station is there where it is theirs; else it is said what there is: the front of the house, or that the place is shut
+            const placeOf = (all, id, house) => {
+                const {station, front, isStationShut} = all.find(walk => walk.id === id).stops.findLast(({at}) => at === house)
+                return [station, front, isStationShut]
+            }
+            assert.deepEqual(
+                [
+                    ["procurement", "pattern"],
+                    ["procurement", "barn"],
+                    ["distribution", "printyard"],
+                    ["first-visit", "counting"]
+                ].map(one => placeOf(walks, ...one)),
+                [
+                    ["samples", undefined, undefined],
+                    [null, undefined, undefined],
+                    [null, "Front office", undefined],
+                    ["cashier", undefined, undefined]
+                ]
+            )
+            assert.deepEqual(placeOf(bare, "distribution", "markethall"), [null, undefined, true])
         }
-        const barn = walks.find(({id}) => id === "distribution").stops[3]
-        assert.deepEqual([barn.at, barn.door, barn.path, barn.try], ["barn", "shuttered", null, null])
     }
-})
+)

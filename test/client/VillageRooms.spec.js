@@ -1031,7 +1031,13 @@ feature(
             assert.deepEqual(held, [first, second, "Payables desk. 6 bills wait for approval. 2 bills are on hold. What is due could not be read.", held[2],
                 "Round, stop 2 of 3. Counting house, Accounting, Cashier's slope. Bills are paid here.", "Cashier's slope."]) // prettier-ignore
             assert.deepEqual(end, [true, "true", "You finished the walk", null])
-            assert.deepEqual(shuts, ["Not open to you", "Its front is open to you", "", "Not open to you", ""])
+            assert.deepEqual(shuts, [
+                "Not open to you",
+                "Its front is open to you",
+                "",
+                "The place for this is not open to you",
+                ""
+            ])
             assert.deepEqual(walk.filter((_, at) => at !== 1), [
             "",
             "Round, stop 1 of 3. Receiving barn, Warehouse. Goods come in here.",

@@ -13,12 +13,13 @@ along with this software (see the LICENSE.md file). If not, see
 */
 // The guided walks of the town (mod/<world>/walks/*.json) as they are for the user: each stop with the sentence said there and, where it has one, the
 // page to try. A house that is not open to them is told as that and stays a stop; one that is not installed here is none. A
-// station is named by its id alone, as what it is called is the room's to say, to who is in it (Room.js).
+// station is there where it is theirs, and by its id alone, as what it is called is the room's to say, to who is in it (Room.js).
 // The format, and what checks it, are in screen/threestatic/js/pure/guided.mjs.
 
 // hemp: mr-three:outline/TownWalk
 const town = ec.resource.script("component://mr-three/script/Town.js"),
-    doors = ec.resource.script("component://mr-three/script/Doors.js")
+    doors = ec.resource.script("component://mr-three/script/Doors.js"),
+    rooms = ec.resource.script("component://mr-three/script/Room.js")
 const L = text => (text ? ec.l10n.localize(text) : text)
 const WALKS = "component://mr-three/mod/millrace/walks"
 
@@ -29,15 +30,23 @@ const written = () =>
         .map(file => JSON.parse(file.getText()))
         .sort((a, b) => a.sequence - b.sequence)
 
-/** A page as the menus of the apps have it for the person, {title, path, parameters}, or null where it is not among them. `menus` keeps each
- *  menu that was asked for, as the walks go through the same apps. */
-function pageOf(sri, menus, {screen, parameters}) {
+/** What run answers by a key, asked for once. */
+function once(run) {
+    const known = new Map()
+    return key => {
+        if (!known.has(key)) known.set(key, run(key))
+        return known.get(key)
+    }
+}
+
+/** A page as the menus of the apps have it for the person, {title, path, parameters}, or null where it is not among them. menuOf answers the menu
+ *  below a page. */
+function pageOf(menuOf, {screen, parameters}) {
     const [app, ...names] = screen.split("/")
     let path = app,
         title = null
     for (const name of names) {
-        if (!menus.has(path)) menus.set(path, Array.from(sri.getMenuItems("/apps/" + path) || []))
-        const item = menus.get(path).find(each => String(each.name) === name)
+        const item = menuOf(path).find(each => String(each.name) === name)
         if (!item || item.disabled || item.hasRequiredParameters) return null
         path += "/" + name
         title = doors.titleOf(item)
@@ -45,12 +54,26 @@ function pageOf(sri, menus, {screen, parameters}) {
     return {title, path, parameters: parameters || {}}
 }
 
-/** Every walk there is for the person, {id, title, about, path, stops}; the stops are {at, title, appTitle, door, room, station, say, try, index}, `index` the
- *  place of the stop in the plan of its path. */
+/** Every walk there is for the person, {id, title, about, path, stops}; the stops are {at, title, appTitle, door, room, station, front, isStationShut, say, try,
+ *  index}: `station` where it is there for them; else `front`, what the front of the room is called, for who has no more of it than that, or
+ *  `isStationShut` in a house that is open to them; `index` the place of the stop in the plan of its path. */
 function view(sri) {
     const {houses, layout} = town.view(sri),
-        menus = new Map(),
+        // the walks go through the same apps
+        menuOf = once(path => Array.from(sri.getMenuItems("/apps/" + path) || [])),
         houseOf = id => houses.find(house => house.id === id)
+    const stationsOf = once(id => {
+        const {door, room} = houseOf(id),
+            {app} = town.layout().houses.find(house => house.id === id)
+        return room ? rooms.stationsFor(sri, {app, json: town.room(id).json, isOpen: door === "open", menuOf}) : []
+    })
+    /** What of the station of a stop there is for them. */
+    function placeOf(at, station) {
+        const {door, room} = (station && houseOf(at)) || {}
+        if (!room) return {}
+        if (stationsOf(at).includes(station)) return {station}
+        return door === "open" ? {isStationShut: true} : {front: L(town.room(at).json.zones.find(({access}) => access === "front").title)} // prettier-ignore
+    }
     const stopOf = (stop, index, path) => {
         const {at, station, title, say} = stop,
             house = houseOf(at),
@@ -64,9 +87,10 @@ function view(sri) {
             door: house?.door || null,
             path: house?.path || null,
             room: house?.room || null,
-            station: station || null,
+            station: null,
+            ...placeOf(at, station),
             say: L(say) || planned?.what || "",
-            try: isOpen && stop.try ? pageOf(sri, menus, stop.try) : null
+            try: isOpen && stop.try ? pageOf(menuOf, stop.try) : null
         }
     }
     return written().map(({id, title, about, path, stops}) => {

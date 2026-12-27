@@ -113,7 +113,20 @@ feature(
                 stops.push(stop)
                 shot("stop-" + number)
                 openEach(".m-three-waits a", number + " cart")
-                if (/ Go in /.test(stop.text)) {
+                // who has no more of the house than its front is told so on the button, and comes there
+                const [, front] = /Go in: (.*?) (?:Try it|Next|Done)/.exec(stop.text) || []
+                if (front) {
+                    press(page, ".m-three-walk .m-town-do", "Go in: ")
+                    page.waitFor(() => moqui.three.village.inside?.data.isRead)
+                    isThere(page)
+                    stop.front = page.evaluate(() => {
+                        const {inside, state} = moqui.three.village
+                        return [inside.house, inside.room.zoneOf(state.zone).title]
+                    })
+                    stop.inFront = textOf(page, ".m-three-walk")
+                    shot("stop-" + number + "-front")
+                }
+                if (/ Go in (?!:)/.test(stop.text)) {
                     press(page, ".m-three-walk .m-town-do", "Go in")
                     page.waitFor(() => moqui.three.village.inside?.data.isRead && moqui.three.village.state.station)
                     isThere(page)
@@ -146,7 +159,7 @@ feature(
             assert.deepEqual(
                 stops.map(({told}) => told.replace(/\d+/g, "#")),
                 [
-                    "Print yard, Marketing. Not open to you. Tell customers what is new.",
+                    "Print yard, Marketing. Its front is open to you. Tell customers what is new.",
                     "Market hall, Commerce. Offer it in the store.",
                     "Bargain hall, Sales. Quote and take the order.",
                     "Receiving barn, Warehouse. Pick, pack and ship. # picklist waits to be picked, # overdue.",
@@ -154,19 +167,22 @@ feature(
                     "Mending porch, Customer Service. Help the customer and take returns."
                 ].map(text => "Distribution, stop # of #. " + text)
             )
+            const [{front, inFront}, ...others] = stops
+            assert.deepEqual([front, others.some(one => one.front)], [["printyard", "Front office"], false])
+            assert.match(inFront, /Tell customers what is new Its front is open to you Back Next$/)
             assert.deepEqual(stops.map(({station, tried}) => [station, tried]), [
                 [undefined, undefined],
-                [undefined, "Commerce/Orders/Orders"],
+                ["orders", "Commerce/Orders/Orders"],
                 ["orders", "Sales/Orders/Orders"],
                 ["picking", "Warehouse/Picking/Picklists"],
                 ["receivables", "Accounting/Receivables/Invoices"],
-                [undefined, "CustomerService/Cases/Cases"]
+                ["slips", "CustomerService/Cases/Cases"]
             ]) // prettier-ignore
-            assert.deepEqual(wrong, [])
+            assert.deepEqual(wrong, [], JSON.stringify(opened))
             end == "You finished the walk"
             // a cart and a station had something to count
-            assert.deepEqual(opened.filter(([, , , rows]) => rows > 0).map(([where]) => where), ["4 cart", "4 picking", "5 cart"]) // prettier-ignore
-            assert.equal(opened.length, 6)
+            assert.deepEqual(opened.filter(([, , , rows]) => rows > 0).map(([where]) => where), ["2 orders", "4 cart", "4 picking", "5 cart"]) // prettier-ignore
+            assert.equal(opened.length, 11, JSON.stringify(opened))
         }
     }
 )

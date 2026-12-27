@@ -29,10 +29,11 @@ const L = text => (text ? ec.l10n.localize(text) : text)
 /** The kinds of station that are no place of a section named by the layout: the index has them all. */
 const OPEN_KINDS = ["index", "counter"]
 
-/** The app's sections in the order of its menu, as books. A layout may name a page of a section too (Receiving/Putaway). */
-function booksOf(sri, app) {
+/** The app's sections in the order of its menu, as books. A layout may name a page of a section too (Receiving/Putaway). menuOf answers the menu
+ *  below a page of the apps, for who has asked for it already. */
+function booksOf(sri, app, menuOf = path => sri.getMenuItems("/apps/" + path)) {
     const listed = path =>
-        Array.from(sri.getMenuItems("/apps/" + path) || [])
+        Array.from(menuOf(path) || [])
             .filter(({disabled, hasRequiredParameters}) => !disabled && !hasRequiredParameters)
             .map(item => ({name: String(item.name), title: doors.titleOf(item), path: `${path}/${item.name}`}))
     const index = listed(app),
@@ -92,6 +93,25 @@ function countersOf(of, counters, siteId = ec.factory.getConfValue("three@pass-s
     }
 }
 
+/** What of a room is not for the person: `closed`, the zones they may not enter, a bay among them where none of its sections is theirs, and
+ *  `plain`, the stations that have sections and none of theirs. find is booksOf's; it finds nothing for who has not the app. */
+function shutOf(json, isOpen, find) {
+    const stations = json.stations || [],
+        isEmpty = ({kind, screens}) => !OPEN_KINDS.includes(kind) && screens?.length && !screens.some(find),
+        isClosed = isOpen
+            ? ({id, access}) => access === "bay" && !stations.some(station => station.zone === id && !isEmpty(station))
+            : ({access}) => access === "back"
+    return {
+        closed: json.zones.filter(isClosed).map(({id}) => id),
+        plain: stations.filter(isEmpty).map(({id}) => id)
+    }
+}
+/** The stations of a room that are there for the person, by their ids. */
+function stationsFor(sri, {app, json, isOpen, menuOf}) {
+    const {closed, plain} = shutOf(json, isOpen, isOpen ? booksOf(sri, app, menuOf).find : () => null)
+    return cut(json, {closed, plain}).stations.map(({id}) => id)
+}
+
 /** The room of a house for the person, or null where there is none for them: a house without one, a garden, and a room that is all
  *  staff room to someone without the app. sri is the calling screen's. */
 function view(sri, house) {
@@ -109,19 +129,14 @@ function view(sri, house) {
         keys = isOpen ? ec.resource.script("component://mr-three/service/ironstone/three/Space.js").keysOf(app) : [],
         booksAt = Object.fromEntries(
             (json.stations || []).map(({id, screens}) => [id, (screens || []).map(find).filter(Boolean)])
-        ),
-        isEmpty = ({id, kind, screens}) => !OPEN_KINDS.includes(kind) && screens?.length && !booksAt[id].length
+        )
     const bays = json.zones.filter(({access}) => access === "bay").map(({id}) => id),
-        // a bay is open to who has a section that stands in it
-        isBayOpen = id => json.stations.some(station => station.zone === id && !isEmpty(station)),
-        closed = isOpen
-            ? bays.filter(id => !isBayOpen(id))
-            : json.zones.filter(({access}) => access === "back").map(({id}) => id),
+        {closed, plain} = shutOf(json, isOpen, find),
         counters = countersOf(app, json.counters),
         cards = ofApp(app)
     const layout = cut(json, {
         closed,
-        plain: json.stations.filter(isEmpty).map(({id}) => id),
+        plain,
         isRead: key => keys.includes(key),
         counters,
         titled: thing => (thing.title ? {...thing, title: L(thing.title)} : thing)
@@ -316,4 +331,4 @@ function text(room, {readings, scope, acts} = {}) {
     }))
 }
 
-;({view, countersOf, sitePage, text, sentenceOf, wordsOf, labelOf, scopeText, timeOf, worded})
+;({view, stationsFor, countersOf, sitePage, text, sentenceOf, wordsOf, labelOf, scopeText, timeOf, worded})

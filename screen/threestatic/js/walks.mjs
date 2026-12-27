@@ -104,10 +104,14 @@ export class Tour {
             village.goIn(stop.at)
         } else village.way.go()
     }
-    /** Whether the stop is in a room that is there for them, and they are not in it. */
-    get canGoIn() {
+    get isInRoom() {
         const {stop, village} = this
-        return !!(stop && stop.station && stop.room) && !(village.inside && village.inside.house === stop.at)
+        return !!(stop && village.inside && village.inside.house === stop.at)
+    }
+    /** Whether the stop is at a station that is there for them, and they are not in its room. */
+    get canGoIn() {
+        const {stop} = this
+        return !!(stop && stop.station) && !this.isInRoom
     }
     goIn() {
         this.isGoingIn = true
@@ -169,6 +173,7 @@ export class Tour {
             station = isIn && stop.station && inside.view.stations.find(({id}) => id === stop.station),
             // in the room it is the station alone that says whether it is theirs, whoever has the app
             isAtStation = isIn && !!stop.station,
+            isShutThere = isAtStation ? !station : stop.isStationShut,
             isClosed = stop.door === "shuttered" && !isAtStation
         return {
             id: walk.id,
@@ -180,18 +185,21 @@ export class Tour {
             station: station ? station.title : "",
             stationId: station ? station.id : "",
             // what is to be said of a door that is not open to them, or of a station that is not there for them
-            shut:
-                (isAtStation && !station) || (isClosed && !stop.room)
-                    ? t("Not open to you")
-                    : isClosed
-                      ? t("Its front is open to you")
-                      : "",
+            shut: isClosed
+                ? stop.room
+                    ? t("Its front is open to you")
+                    : t("Not open to you")
+                : isShutThere
+                  ? t("The place for this is not open to you")
+                  : "",
             say: stop.say,
             waits: this.waits.map(({text, path, parameters}) => ({text, path, parameters})),
             try: stop.try,
             isFirst: index === 0,
             isLast,
-            canGoIn: this.canGoIn
+            canGoIn: this.canGoIn,
+            // the way in that does not lead to the stop's own place says so
+            front: (!isIn && stop.front) || ""
         }
     }
 }
@@ -226,6 +234,7 @@ export const WalkStop = {
         <!-- not disabled, or the focus would be nowhere for who came back to the first stop by it -->
         <button type="button" class="m-town-do" :aria-disabled="stop.isFirst ? 'true' : undefined" aria-keyshortcuts="B" @click="!stop.isFirst && $emit('back')">{{ t('Back') }}</button>
         <button v-if="stop.canGoIn" type="button" class="m-town-do" @click="$emit('in')">{{ t('Go in') }}</button>
+        <button v-else-if="stop.front" type="button" class="m-town-do" @click="$emit('in')">{{ t('Go in: {place}', { place: stop.front }) }}</button>
         <a v-if="stop.try" class="m-town-do" :href="address(stop.try)" aria-keyshortcuts="T" @click="$emit('go', $event, address(stop.try))">{{ t('Try it: {page}', { page: stop.try.title }) }}</a>
         <button type="button" class="m-town-do is-main" aria-keyshortcuts="N" @click="stop.isLast ? $emit('leave') : $emit('next')">{{ stop.isLast ? t('Done') : t('Next') }}</button>
     </footer>

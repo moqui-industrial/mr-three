@@ -85,7 +85,8 @@ round*, *Contributor's way*, *By the keyboard*, and one along each path of the b
 *Paths*, and in the directory, where a walk can be read as well as begun.
 
 At a stop stand its sentence, what waits there on the handcart, with its list, and *Try it*, the page of the app that is used there. *Go in*
-leads to the station in the room, where the house has one. *Next* and *Back* go on; the stop is also said to a screen reader, and nothing is
+leads to the station in the room, where the house has one that is yours; who has no more of the house than its front is told so, and the
+button names that: *Go in: Front office*. *Next* and *Back* go on; the stop is also said to a screen reader, and nothing is
 said of the place before its sentence has been heard. An app that is not open to you stays a stop, and says so, or that its front is open to
 you. Close a walk to leave it: it is kept where you were, on every device, and goes on from there.
 

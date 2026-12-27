@@ -145,7 +145,11 @@ function guidedRows(sri, open, names) {
                           title: one.appTitle ? town.nameOf(one, names) : one.title,
                           path: one.path,
                           doorText:
-                              one.door !== "shuttered" ? "" : one.room ? L("Its front is open to you") : L("Not open to you"),
+                              one.door === "shuttered"
+                                  ? L(one.room ? "Its front is open to you" : "Not open to you")
+                                  : one.isStationShut
+                                    ? L("The place for this is not open to you")
+                                    : "",
                           say: one.say,
                           tryPath: one.try?.path || null,
                           tryText: one.try ? ec.resource.expand(L("Try it: ${page}"), "", {page: one.try.title}) : "",
