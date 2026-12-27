@@ -13,6 +13,7 @@
  */
 // What stands in the streets and the gardens: the works wall, the fountain, the map table with its swallow, the notice board, goods on the
 // landing, a boat, fences and beds, and what waits on a doorstep. Each stands on the origin with its front to +z.
+import {lay} from "./ground.mjs"
 import {Mesh, meshOf, randomOf} from "./mesh.mjs"
 import {LAMP} from "./palette.mjs"
 import {masonry} from "./parts.mjs"
@@ -97,11 +98,7 @@ export function buildWorksWall({from, to, height = 3, arches = [], shut = false,
         }
         left = b
     }
-    for (const [x, high] of [
-        [from, height],
-        [to, height]
-    ])
-        mesh.box(x, 0, 0, 1.3, high + 0.9, 1.4, [SLATE, 4.4], {skip: "bottom", chamfer: 0.12})
+    for (const x of [from, to]) mesh.box(x, 0, 0, 1.3, height + 0.9, 1.4, [SLATE, 4.4], {skip: "bottom", chamfer: 0.12})
     for (const {x, width} of arches) archAt(mesh, random, x, width, thick, {shut, face: side, plain})
     return mesh.toArrays()
 }
@@ -160,15 +157,23 @@ function archAt(mesh, random, x, width, thick, {shut, plain}) {
             mesh.at(way * (half - 0.04), 0, shut ? 0 : -deep, shut ? 0 : way * -1.45, () => {
                 const wide = half - 0.06
                 const [x0, x1] = way > 0 ? [-wide, 0] : [0, wide]
+                const count = plain ? 3 : 7
                 const top = at => spring + Math.sqrt(Math.max(0, 1 - ((at + way * half) / half) ** 2)) * rise - 0.08
                 for (const back of [false, true])
                     mesh.group(() => {
                         if (back) mesh.rotateY(Math.PI)
                         const [a, b] = back ? [-x1, -x0] : [x0, x1]
-                        mesh.planks(a, b, 0.1, at => top(back ? -at : at), 0.05, plain ? 3 : 7, ["oakDark", 4.4], random)
+                        mesh.planks(a, b, 0.1, at => top(back ? -at : at), 0.05, count, ["oakDark", 4.4], random)
                         for (const y of [0.5, 1.7]) mesh.panel(a, b, y, y + 0.16, 0.075, ["iron", 4])
                     })
                 mesh.box((x0 + x1) / 2, 0.05, 0, wide, 0.12, 0.12, ["oakDark", 5])
+                // the edges, or one would look in between its two faces
+                for (const [x, way] of [[x0, -1], [x1, 1]])
+                    mesh.faceTo([[x, 0.1, 0.05], [x, 0.1, -0.05], [x, top(x), -0.05], [x, top(x), 0.05]], [way, 0, 0], ["oakDark", 4]) // prettier-ignore
+                for (let at = 0; at < count; at++) {
+                    const [a, b] = [at, at + 1].map(part => x0 + (wide * part) / count)
+                    mesh.face([[a, top(a), 0.05], [b, top(b), 0.05], [b, top(b), -0.05], [a, top(a), -0.05]], ["oakDark", 5]) // prettier-ignore
+                }
             })
     })
 }
@@ -344,9 +349,9 @@ export function buildNoticeBoard({seed = 1} = {}) {
     return mesh.toArrays()
 }
 
-/** The table by the gate with the town's plan on it, tilted to whoever comes in; `paths` are the plan's streets, in the table's own measure
- *  from -1 to 1. The brass swallow sits on its edge. */
-export function buildMapTable({seed = 1} = {}) {
+/** The table by the gate with the plan of the town on it, tilted to whoever comes in: its streets, the square, the river, and the houses as
+ *  low blocks, those of the works in slate. The brass swallow sits on its edge. */
+export function buildMapTable({seed = 1, town}) {
     const mesh = new Mesh()
     const random = randomOf(seed)
     for (const x of [-0.72, 0.72]) {
@@ -365,26 +370,58 @@ export function buildMapTable({seed = 1} = {}) {
             [-0.98, 0, 0.08, 1.2]
         ])
             mesh.box(x, 0.03, z, w, 0.12, d, ["brass", 5])
-        const lay = (points, y, paint) => mesh.face(points.map(([x, z]) => [x, y, z]), paint) // prettier-ignore
-        const rect = (x, z, w, d) => [[x - w / 2, z + d / 2], [x + w / 2, z + d / 2], [x + w / 2, z - d / 2], [x - w / 2, z - d / 2]] // prettier-ignore
-        lay(rect(0, 0, 1.88, 1.08), 0.095, ["paper", 5])
-        lay(rect(0.72, 0, 0.17, 1.06), 0.099, ["water", 5])
-        for (const [x, z, w, d] of [
-            [0, 0.26, 0.09, 0.5],
-            [-0.1, 0.24, 1.3, 0.06],
-            [-0.1, -0.06, 1.3, 0.07],
-            [0.36, 0, 0.07, 0.76],
-            [-0.1, -0.24, 0.86, 0.05]
-        ])
-            lay(rect(x, z, w, d), 0.1, ["straw", 4])
-        lay(rect(0, -0.12, 0.34, 0.26), 0.104, ["straw", 5])
-        for (const [
-            x,
-            z
-        ] of [[-0.14, 0.12], [0.14, 0.12], [-0.3, -0.16], [0.24, -0.14], [0, -0.32], [-0.22, -0.32], [0.2, -0.32], [-0.5, -0.14], [0.52, -0.1], [0.52, -0.36], [-0.34, 0.12], [0.17, 0.36], [-0.72, 0.1], [-0.72, -0.12], [-0.72, -0.3]]) // prettier-ignore
-            mesh.box(x, 0.1, z, 0.11, 0.05, 0.08, [x < -0.6 ? SLATE : "roofOchre", 4.6 + random.around(0, 0.6)], {skip: "bottom"})
+        lay(mesh, [[-SHEET[0], SHEET[1]], SHEET, [SHEET[0], -SHEET[1]], [-SHEET[0], -SHEET[1]]], 0.095, ["paper", 5]) // prettier-ignore
+        drawTable(mesh, random, town)
     })
     return mesh.toArrays()
+}
+
+/** Half of the paper on the map table, in metres. */
+const SHEET = [0.94, 0.54]
+/** The town on the table's paper, north up, as large as it has room. */
+function drawTable(mesh, random, {houses, streets, squares, water}) {
+    const boxes = houses.map(({box}) => box),
+        [low, high] = [["min", Math.min], ["max", Math.max]].map(([end, pick]) => [0, 1].map(axis => pick(...boxes.map(box => box[end][axis])))), // prettier-ignore
+        middle = low.map((value, axis) => (value + high[axis]) / 2),
+        scale = Math.min(...SHEET.map((half, axis) => (half - 0.05) / ((high[axis] - low[axis]) / 2)))
+    const spot = at => at.map((value, axis) => (value - middle[axis]) * scale)
+    // the part of a line that is on the paper, so far from its edges, or null
+    const within = (a, b, margin) => {
+        let [from, to] = [0, 1]
+        for (const axis of [0, 1])
+            for (const way of [-1, 1]) {
+                const edge = SHEET[axis] - margin - a[axis] * way,
+                    goes = (b[axis] - a[axis]) * way
+                if (goes > 0) to = Math.min(to, edge / goes)
+                else if (goes < 0) from = Math.max(from, edge / goes)
+                else if (edge < 0) return null
+            }
+        return from < to ? [from, to].map(part => a.map((value, axis) => value + (b[axis] - value) * part)) : null
+    }
+    // a line of the plan as a band
+    const band = (line, width, y, paint) => {
+        const points = line.map(spot)
+        for (let at = 1; at < points.length; at++) {
+            const piece = within(points[at - 1], points[at], width / 2 + 0.01)
+            if (!piece) continue
+            const [[ax, az], [bx, bz]] = piece,
+                long = Math.hypot(bx - ax, bz - az) || 1,
+                [nx, nz] = [((bz - az) / long) * (width / 2), ((ax - bx) / long) * (width / 2)]
+            lay(mesh, [[ax - nx, az - nz], [bx - nx, bz - nz], [bx + nx, bz + nz], [ax + nx, az + nz]], y, paint) // prettier-ignore
+        }
+    }
+    for (const {line, width} of water) if (width > 3) band(line, width * scale * 1.6, 0.099, ["water", 5])
+    for (const {line} of streets) band(line, 0.045, 0.1, ["straw", 4])
+    const [square] = squares
+    if (square) lay(mesh, square.area.map(spot), 0.104, ["straw", 5])
+    for (const {at, box, app, district} of houses) {
+        if (!app) continue
+        const [x, z] = spot(at),
+            [w, d] = [0, 1].map(axis => (box.max[axis] - box.min[axis]) * scale * 1.05)
+        mesh.box(x, 0.1, z, w, 0.05, d, [district === "works" ? SLATE : "roofOchre", 4.6 + random.around(0, 0.6)], {
+            skip: "bottom"
+        })
+    }
 }
 
 /** The brass swallow: wings half open, a forked tail, on a small post. */

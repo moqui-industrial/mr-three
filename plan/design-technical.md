@@ -212,7 +212,8 @@ the core bundle (uncompressed or JavaScript-decoded models). That is a later ste
 ### 6.3 3D for Maps
 
 [Maps](../../../../../docs/tools/Maps.md) owns the Maps app, the `map-view` widget, sources and geographic data, on
-OpenLayers. The map table by the gatehouse opens the town's map and links Maps. Later mr-three adds:
+OpenLayers. The map table by the gatehouse, on which the town is drawn from the layout, opens the town's map and links
+Maps. Later mr-three adds:
 
 - **A 3D view of a map extent:** terrain and extruded building footprints (Maps' optional
   [Overture buildings](../../../../../docs/tools/Maps.md#overture-places-and-buildings)) under the same saved view, as
@@ -320,7 +321,8 @@ decides its elements and layout; this section decides how it is built.
   browser. `js/pure/paths.mjs` says which there are for someone, what is drawn for a choice, where each runs (over the walk grid, on
   the streets) and what it looks like, and the big map, the small one, the town in 3D and the atlas's plan all have them from it. The
   switches are one component, `js/path-list.mjs`, and the choice is one preference, `THREE_PATHS`, so the map and the town show the
-  same. Nothing is asked of the server for a path. The ways are found once, when the first path is shown or the switches are opened.
+  same. Nothing is asked of the server for a path. The ways are found once, when the first path is shown or the switches are opened,
+  and again if gates open or are shut. The directory works out the same stops on the server (`script/Directory.js`).
 - **In the streets** they are one flat mesh of about 4,000 triangles, made in about 10 ms (`js/pure/ribbon.mjs`), one draw call in all.
   Its pieces are painted in the order of its triangles, over the paving and before anything see-through, and are drawn a little nearer
   than they are, so nothing in it flickers from any distance. By day shadows fall on it; in the evening it is drawn unlit, to be read
@@ -388,7 +390,8 @@ In short:
   entity or a query.
 - **The exterior** holds districts, streets, squares, water, houses with their app, emblem and front, lots held for
   buildings that arrive later, the works wall, objects, the paths of the business and views. A house has a room when there is a
-  document of its id.
+  document of its id. A wall is a line from corner to corner with its arches and the ids of the houses behind it, and `ridge` is the
+  z of the ridge's foot, beyond which nobody walks.
 - **Slots**, areas where another mod's patch may add a station or a decoration, are added with mods
   ([§17.3](#173-lots-slots-and-generated-rooms)), and meeting rooms with [§14.1](#141-meeting-rooms).
 
@@ -396,7 +399,8 @@ In short:
 
 A layout that is wrong fails a spec and does not surprise someone in the world. The check of the exterior refuses a
 street narrower than its rule, a door that faces north, a house too near a street or another house, a door or an anchor
-the walk grid cannot reach, a landmark hidden from where it has to be seen, and a repeated id, number, emblem or app.
+the walk grid cannot reach, a landmark hidden from where it has to be seen, and a repeated id, number, emblem or app. It
+refuses a wall that runs aslant, that a street crosses without an arch, or that names other houses than those behind it.
 The check of a room refuses a station nobody can walk to, a thing in another's place, and a kind, look or build nobody
 can draw; a server spec checks that every section, reading and page it names is there. The checks are the engine's own
 functions. One bad document is reported by name and the others still load. With mods,
@@ -503,8 +507,10 @@ by request, is in the [attack surface](../docs/security/Attack-Surface-Apps-THRE
   ([what each tells the browser](../docs/security/Attack-Surface-Apps-THREE.md#what-a-door-says)). A shuttered house
   says "Not open to you" and never why, which grant or who gives it. So someone with one app sees one open house and a
   quiet street. An installation that prefers silence sets `three@locked-doors` to `hide`, and each becomes a garden.
-- **The works wall** has an arch on each lane that enters it. The arches are open together when any building inside is;
-  the wall has no authorization of its own.
+- **The works wall** has an arch where Works Lane enters and where it leaves. Their gates are open together when any
+  building inside is. When none is they are shut, and closed cells of the walk grid: a click on a house inside leads as far
+  as the gate, one word stands for the works, and a path of the business leaves out a stop inside. All of this is worked
+  out from the doors above (`setDoors` and `shutGate` in `js/pure/layout.mjs`); the wall has no authorization of its own.
 - **Inside a house** the same rule goes on. A station has the books of those sections that are in the user's menu. One
   with no section left is a plain covered shape without a name, and so is a secured bay that is not theirs; only a bay's
   door is drawn with a lock. Sections and bays are worked out only for someone who has the app.
@@ -709,8 +715,9 @@ a `station.json` beside its brief. [Cast, bindings and limitations](design-world
 - **Camera.** High third person, behind and above the figure. Its pitch follows its zoom: about 12° close by, 15° at
   12 m, 40° at 45 m and 60° far out, like a map. With one steep pitch the skyline would be out of view from any useful
   distance. A drag turns it freely, and buttons and the Q and E keys in steps of 45°. It keeps out of houses and comes
-  nearer or rises where it must, and what hides the person fades. Interiors have no roof and low near walls, and are
-  looked into from above, at 34° to 56°.
+  nearer or rises where it must, and what hides the person fades. A wall is built and fades from corner to corner, and
+  does so also where it hides the ground within 5 m before them. Interiors have no roof and low near walls, and are looked
+  into from above, at 34° to 56°.
 - **Moving.** Click or tap a spot to walk there (A* on the walk grid, then smoothed); click a house, a station or a
   thing to go to it and use it; arrow keys or WASD, or a touch stick, and later a gamepad. A person walks at 2.1 m/s and
   runs at 5.2. A way longer than 40 m is cut short with a brief fade, unless the person chose to walk it (`THREE_WALK`).
@@ -726,8 +733,8 @@ a `station.json` beside its brief. [Cast, bindings and limitations](design-world
   door's far side with a short fade; the door itself does not animate open, so there is never an open doorway to draw,
   see through or hear through. Entering a building from the street is the same act, with the interior loaded during the
   fade.
-- **Collision** is the walk grid, in cells of half a metre: a figure cannot enter a blocked cell or a closed area. No
-  physics library is needed for walking.
+- **Collision** is the walk grid, in cells of half a metre: a figure cannot enter a blocked cell or a closed area, pass
+  shut gates or climb the ridge. No physics library is needed for walking.
 - **Physics** (Rapier) is later, for the comical life of a space: props that are carried, stacked, dropped and knocked
   over without harm. It is loaded only in spaces that have such props, runs at a fixed step, and is local to each
   browser at first: what one person knocks over, others do not see fall. Sharing it is later still, and optional. Until
@@ -996,7 +1003,7 @@ The manifest:
   "requires": { "mods": ["core", "millrace"], "components": ["acme-fleet"] },
   "optional": false, "static": "/fleetstatic",
   "actions": { "fleet.act.claim": { "places": ["station"], "confirm": false } },
-  "lots": [ { "world": "millrace", "district": "works", "house": "staff", "app": "Fleet", "space": "fleet" } ],
+  "lots": [ { "world": "millrace", "district": "water", "house": "staff", "app": "Fleet", "space": "fleet" } ],
   "client": ["js/fleet.mjs"]
 }
 ```

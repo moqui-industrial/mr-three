@@ -98,6 +98,7 @@ feature("every rule of the check finds what breaks it, and names it", {
                 ["yard", "area is not", t => t.squares.push({id: "yard"})],
                 ["well", "size is not", t => delete t.objects[0].size],
                 ["extent", "not points", t => delete t.extent],
+                ["ridge", "not a number", t => (t.ridge = "north")],
                 ...["districts", "streets", "houses", "anchors"].map(list => [list, "one or more", t => delete t[list]]),
                 ["a", "not a side", t => (t.houses[0].front = "up")],
                 ["a", "door toString is not a side", t => (t.houses[0].door = "toString")],
@@ -121,6 +122,11 @@ feature("every rule of the check finds what breaks it, and names it", {
                 ["wall", "no house d", t => t.walls[0].houses.push("d")],
                 ["b", "it is not behind the wall", t => t.walls[0].houses.push("b")],
                 ["b", "which does not say so", t => (t.walls[0].houses = ["a"])],
+                ["wall", "neither north to south nor", t => t.walls[0].line.push([-6, 14])],
+                // with corners it holds what is between them, and no more
+                ["c", "it is not behind the wall", t => t.walls[0].line.push([4, 20], [4, -20])],
+                ["b", "which does not say so", t => (t.walls = [{id: "yard", line: [[3, 20], [3, 5], [14, 5], [14, 20]], houses: ["c"]}])], // prettier-ignore
+                ["yard", "seen from its first corner", t => t.squares.push({id: "yard", area: [[4, 14], [8, 14], [8, 18], [6, 15], [4, 18]]})], // prettier-ignore
                 ["trade", "two stops or more", t => t.paths[0].stops.pop()],
                 ["trade", "what is done at b", t => delete t.paths[0].stops[1].what],
                 ["chain", "no path sale to chain", t => (t.paths[2].of = ["trade", "sale"])],
@@ -174,8 +180,28 @@ feature(
                     numbers = shown =>
                         shown.map(({mark, stops}) => `${mark} ${stops.map(({number}) => number).join(" ")}`.trim()),
                     walk = laid(shownOf(all, full), place),
-                    noMill = pathsOf(place, {wheelmill: "garden"}),
+                    noMill = pathsOf(
+                        place,
+                        Object.fromEntries(["wheelmill", "proofyard", "drawing", "repair"].map(id => [id, "garden"]))
+                    ),
                     noStore = pathsOf(place, {markethall: "garden", mending: "shuttered"})
+                // for someone who may enter none of the works, and then one of them
+                const guest = layout.readLayout(town),
+                    works = guest.walls[0].houses,
+                    doorsOf = (...open) => Object.fromEntries(town.houses.map(({id}) => [id, works.includes(id) && !open.includes(id) ? "shuttered" : "open"])), // prettier-ignore
+                    gates = [guest.walls[0].isShut]
+                gates.push(layout.setDoors(guest, doorsOf()), guest.walls[0].isShut, layout.setDoors(guest, doorsOf()))
+                const shut = {
+                    stops: pathsOf(guest, doorsOf())
+                        .find(({id}) => id === "improvement")
+                        .stops.map(({at}) => at),
+                    before: ["winding", "proofyard"].map(id => layout.shutGate(guest, guest.houseOf(id).at)?.at || null)
+                }
+                gates.push(layout.setDoors(guest, doorsOf("winding")))
+                shut.before.push(layout.shutGate(guest, guest.houseOf("winding").at))
+                shut.gates = gates
+                // the ways are found again as gates open: with the drawing office comes the way to it
+                shut.legs = [doorsOf(), doorsOf("winding")].map(doors => (layout.setDoors(guest, doors), laid(shownOf(pathsOf(guest, doors), ["improvement"]), guest)[0].legs.length)) // prettier-ignore
                 const streets = place.streets.map(({line, width}) => ({line, width}))
                 const legs = walk.flatMap(({legs}) => legs)
                 return {
@@ -198,6 +224,7 @@ feature(
                     )[0].legs.length,
                     barn: stopsAt(shownOf(all, full)).barn.map(({path, number}) => `${path} ${number}`),
                     noMill: noMill.map(({id, of}) => [id, ...(of || [])].join(" ")),
+                    shut,
                     noStore: noStore.find(({id}) => id === "distribution").stops.map(({at}) => at),
                     // half of each leg at least is on a street or the square, and none is shorter than the way a bird has
                     astray: legs.filter(({from, to, line, long}) => {
@@ -215,18 +242,42 @@ feature(
                 }
             })
         },
-        then({full, less, none, brought, unknown, one, chained, joins, unjoined, barn, noMill, noStore, astray, drawn, legs}) {
+        then({
+            full,
+            less,
+            none,
+            brought,
+            unknown,
+            one,
+            chained,
+            joins,
+            unjoined,
+            barn,
+            noMill,
+            shut,
+            noStore,
+            astray,
+            drawn,
+            legs
+        }) {
             assert.deepEqual(full, ["procurement", "improvement", "distribution", "full"])
             assert.deepEqual(less, ["procurement", "distribution"])
             assert.deepEqual(none, [])
             assert.deepEqual(brought, full)
             assert.deepEqual(unknown, ["improvement"])
             assert.deepEqual(one, ["order 1 2 3 4 5 6"])
-            assert.deepEqual(chained, ["walk", "bale 1 2 3 4", "wheel 5 6 7", "order 8 9 10 11 12 13"])
-            assert.deepEqual(joins, ["counting barn", "barn printyard"])
+            assert.deepEqual(chained, ["walk", "bale 1 2 3 4", "wheel 5 6 7 8 9 10", "order 11 12 13 14 15 16"])
+            assert.deepEqual(joins, ["counting proofyard", "repair printyard"])
             unjoined == 0
-            assert.deepEqual(barn, ["procurement 3", "improvement 5", "improvement 7", "distribution 11"])
+            assert.deepEqual(barn, ["procurement 3", "improvement 7", "improvement 9", "distribution 14"])
             assert.deepEqual(noMill, ["procurement", "distribution", "full procurement distribution"])
+            // the gates of the works are shut for who may enter none of them: no path leads through, and nobody gets behind the wall
+            assert.deepEqual(shut, {
+                stops: ["proofyard", "barn", "wheelmill", "barn", "repair"],
+                gates: [false, true, true, false, true],
+                before: [[5.5, -24.5], null, null],
+                legs: [4, 5]
+            })
             assert.deepEqual(noStore, ["printyard", "bargain", "barn", "counting", "mending"])
             assert.deepEqual(astray, [])
             assert.deepEqual(drawn, [legs, legs])

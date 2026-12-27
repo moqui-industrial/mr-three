@@ -678,12 +678,12 @@ module.exports = {
                 if (text !== this.told) this.say(this.told = text);
                 return;
             }
-            const { house } = this.state, place = house && this.named.find((one) => one.id === house), last = this.line[this.line.length - 1], around = this.line[1];
-            const key = house || last.texts[0];
+            const { house } = this.state, place = house && this.named.find((one) => one.id === house), last = this.line[this.line.length - 1], around = this.line[1], { action } = this.village.state;
+            const closed = !place && action && action.kind === 'closed' ? action.label : '', key = house || last.texts[0] + closed;
             if (key === this.told) return;
             this.told = key;
             if (place) this.say([[place.spokenName, ...this.stopsSaid(place)].join(', '), place.door === 'shuttered' ? this.t('Not open to you') : place.mark && this.parts.basket.waitsText(place.mark), place.room && place.door === 'shuttered' && this.t('Its front is open to you')].filter(Boolean).join('. ') + '.');
-            else this.say([last.texts[0], around && around !== last ? around.texts[0] : ''].filter(Boolean).join(', ') + '.');
+            else this.say([[last.texts[0], around && around !== last ? around.texts[0] : ''].filter(Boolean).join(', '), closed].filter(Boolean).join('. ') + '.');
         },
         keys() {
             const { keymap } = window.moqui;

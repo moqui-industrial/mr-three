@@ -37,7 +37,7 @@ export function builtOf({houses, lots}, margin = 4) {
         far = (side, axis, pick) => pick(...boxes.map(box => box[side][axis]))
     return {
         // the foot of the ridge closes the picture
-        min: [far("min", 0, Math.min) - margin, far("min", 1, Math.min) - margin * 2.5],
+        min: [far("min", 0, Math.min) - margin, far("min", 1, Math.min) - margin * 1.5],
         max: [far("max", 0, Math.max) + margin, far("max", 1, Math.max) + margin]
     }
 }
@@ -59,8 +59,8 @@ export function viewOf({min, max}, size, {top = 0, right = 0, bottom = 0, left =
     return {x, y, k}
 }
 
-/** The part of its scale that the town keeps at the least as the card over its corner grows. */
-const KEPT = 0.9
+/** The part of its scale that the town keeps at the least as the card over its corner grows: on a phone all stops are in view then. */
+const KEPT = 0.69
 /**
  * The views of a map with a card in the corner of its window, {width, height, shut}: `shut` is how high it is without the switches of the
  * paths. `whole` is all of the town, beside the card or under it, whichever is larger. `first` is what the map shows by itself: the same with
@@ -165,7 +165,12 @@ const BESIDE = [
     [2, 1, 1.6],
     [-1, 0, 1.6],
     [-1, 1, 1.6],
-    [0.5, 0.5, 2.2]
+    [0.5, 0.5, 2.2],
+    // a little aside, past the door of a neighbor
+    [0.7, 2, 1.8],
+    [0.3, 2, 1.8],
+    [0.7, -1, 2],
+    [0.3, -1, 2]
 ]
 /** The place in BESIDE that covers the door on a side. */
 const AT_DOOR = {south: 0, north: 1, east: 2, west: 3}

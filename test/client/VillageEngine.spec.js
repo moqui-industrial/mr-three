@@ -481,6 +481,19 @@ feature("the town has the person at the house of the open screen, takes what the
             village.goTo("counting", {instant: true})
             run(60)
             acts.push(isAt(counting), state.action.kind, village.act(), log.length)
+            // into the yard behind the gates that are shut, as nobody there lets them in: as far as these. And in, once a house there is open
+            const goesTo = at => (village.goTo(at, {instant: true}), walker.at.map(Math.round).join())
+            // nor over the ridge, whose foot is in that yard. The prompt says why they stand there
+            const gates = [goesTo([-4, -34]), goesTo([2, -55])]
+            run(60)
+            gates.push(state.action?.kind)
+            village.data.town = {...village.view, houses: [...village.view.houses, {id: "winding", door: "open"}]}
+            village.heard("town")
+            gates.push(walker.at.map(Math.round).join(), goesTo([-4, -34]))
+            // and put before the gates as these are shut again
+            village.data.town = viewOf({counting: "shuttered"}, {still: true, walk: true})
+            village.heard("town")
+            gates.push(walker.at.map(Math.round).join())
             // the level: measured from the top once the town is seen, whatever was chosen before
             three.setLevel("low")
             village.setLevel("low")
@@ -513,10 +526,23 @@ feature("the town has the person at the house of the open screen, takes what the
             await three.loading
             HTMLCanvasElement.prototype.getContext = getContext
             console.error = error
-            return {fading: [...fading].sort(), starts, paths, over, behind, back, acts, levels, refused, lost, none: three.said}
+            return {
+                fading: [...fading].sort(),
+                starts,
+                paths,
+                over,
+                behind,
+                back,
+                acts,
+                gates,
+                levels,
+                refused,
+                lost,
+                none: three.said
+            }
         }, AT)
     },
-    then({fading, starts, paths, over, behind, back, acts, levels, refused, lost, none}) {
+    then({fading, starts, paths, over, behind, back, acts, gates, levels, refused, lost, none}) {
         assert.deepEqual(fading, ["bargain", "barn", "counting", "fountain", "tree", "works"])
         assert.deepEqual(starts, [true, null, 3, "trade"])
         assert.deepEqual(paths, [1, 1, 1, 0, 4, 0])
@@ -524,6 +550,7 @@ feature("the town has the person at the house of the open screen, takes what the
         assert.deepEqual(behind, [true, "bargain", true, true])
         assert.deepEqual(back, [false, "bargain", true, "shuttered", true, true, true])
         assert.deepEqual(acts, ["open", true, "/qapps/Sales", true, "closed", true, 0])
+        assert.deepEqual(gates, ["6,-24", "6,-24", "closed", "6,-24", "-4,-34", "6,-24"])
         // a moment to get ready, then a second at each level that is too slow
         assert.deepEqual(levels, ["high", "high", "medium", "", "medium", "medium"])
         refused == 1

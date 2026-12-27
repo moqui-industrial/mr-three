@@ -15,12 +15,12 @@ spec({
             window.fetch = (what, options) =>
                 ask(String(what.url || what).replace(location.origin, "").replace(/^\/threestatic\//, at), options) // prettier-ignore
             const js = at + "js/"
-            const [{THREE}, material, {readLayout}, {cameraOf, crosses}, {TownStage}] = await Promise.all(
+            const [{THREE}, material, {readLayout}, {START, cameraOf, crosses}, {TownStage}] = await Promise.all(
                 ["kit", "material", "pure/layout", "pure/camera", "town-stage"].map(name => import(`${js}${name}.mjs`))
             )
             const roles = await material.paletteRoles()
             const layout = await (await fetch("/files/component/mr-three/mod/millrace/world/exterior.json")).json()
-            Object.assign(window, {THREE, material, readLayout, cameraOf, crosses, TownStage, roles, layout})
+            Object.assign(window, {THREE, material, readLayout, START, cameraOf, crosses, TownStage, roles, layout})
         }, AT)
     }
 })
@@ -73,12 +73,12 @@ feature("the whole town stands within the calls and triangles of a view, and fol
             scene.add(stage.group)
             stage.setDark(false)
             await stage.stages.full
-            const views = {gate: see(0, 42, 12, -0.2)}
+            const views = {gate: see(0, 42, 12, START.yaw)}
             // what is seen of the bird and the table over the caps of the gate's towers can be clicked, and nobody walks through a tower
             const towers = stage.houses.find(({id}) => id === "gatehouse").blocks
             const hidden = ["swallow", "map-table"].flatMap(kind => {
                 const [x, z] = town.objects.find(object => object.kind === kind).at
-                return [0, -0.2].filter(yaw => {
+                return [0, START.yaw].filter(yaw => {
                     const {position} = cameraOf({target: [0, 0, 42], distance: 12, yaw})
                     return towers.some(tower => crosses(position, [x, 1.2, z], tower))
                 })
@@ -92,7 +92,7 @@ feature("the whole town stands within the calls and triangles of a view, and fol
             // on the clock, on the coin over its house and on the wheel nothing hides
             const [arrival] = town.anchors,
                 eye = new THREE.Vector3(
-                    ...cameraOf({target: [arrival.at[0], 0, arrival.at[1]], distance: 12, yaw: -0.2}).position
+                    ...cameraOf({target: [arrival.at[0], 0, arrival.at[1]], distance: 12, yaw: START.yaw}).position
                 ),
                 ray = new THREE.Raycaster()
             const seenOf = ({x, y, z}, reach) => {
@@ -116,6 +116,15 @@ feature("the whole town stands within the calls and triangles of a view, and fol
                 seenOf(new THREE.Vector3(bank.at[0], top - 0.6, bank.at[1] + bank.size[0] / 5), 0.4),
                 seenOf(wheelAt.pivot.localToWorld(new THREE.Vector3()), 1.7)
             ]
+            // and on a phone the clock's face is within the window, which world.mjs has see 38 degrees across, and over the name of its house
+            const phone = new THREE.PerspectiveCamera(68.4, 375 / 740, 0.5, 700),
+                upright = cameraOf({target: [arrival.at[0], 0, arrival.at[1]], distance: START.distance, yaw: START.upright}),
+                face = clock.pivot.localToWorld(new THREE.Vector3(...clock.faces[0].at))
+            phone.position.set(...upright.position)
+            phone.lookAt(...upright.look)
+            phone.updateMatrixWorld()
+            const {x, y} = face.clone().project(phone)
+            landmarks.push(Math.abs(x) < 0.9 && Math.abs(y) < 0.9, stage.houses.find(({id}) => id === "clockhouse").nameAt[1] < face.y - 1.2) // prettier-ignore
             const targets = new Set(stage.targets.map(({id}) => id))
             const nameless = stage.houses
                 .filter(({id, top, nameAt}) => !targets.has(id) || !(nameAt[1] > 1) || !(top > 1))
@@ -124,9 +133,12 @@ feature("the whole town stands within the calls and triangles of a view, and fol
             // the flags lie in one plane, so no point has two of them: looked at every 30 cm
             const {geometry} = stage.ways,
                 [position, index] = [geometry.attributes.position.array, geometry.index.array]
-            const paving = {points: new Set(), twice: 0}
+            const paving = {points: new Set(), twice: 0, squares: 0}
             for (let at = 0; at < index.length; at += 3) {
                 const [a, b, c] = [0, 1, 2].map(corner => position.subarray(index[at + corner] * 3, index[at + corner] * 3 + 3))
+                // the ground of the squares, laid under their flags
+                if (Math.abs(a[1] + 0.014) < 1e-4)
+                    paving.squares += Math.abs((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])) / 2
                 if (a[1] || b[1] || c[1]) continue
                 const [low, high] = [Math.min, Math.max].map(pick => [0, 2].map(axis => pick(a[axis], b[axis], c[axis]) / 0.3))
                 const isLeft = (p, q, x, z) => (q[0] - p[0]) * (z - p[2]) < (q[2] - p[2]) * (x - p[0])
@@ -173,10 +185,10 @@ feature("the whole town stands within the calls and triangles of a view, and fol
             stage.setSling(7)
             waits.push(!stage.baskets, !!stage.built.get("barn").moving.get("sling").load)
 
-            // the view that takes the most: across the works in the evening, with something at every door
+            // the view that takes the most: over the town from the river in the evening, with something at every door
             stage.setBaskets(Object.fromEntries(town.houses.map(({id}) => [id, {parcels: [9, 9, 9].map(value => ({state: "ok", value}))}]))) // prettier-ignore
             stage.setDark(true)
-            views.works = see(-36, 14, 50, -Math.PI / 2)
+            views.most = see(28, -10, 50, 0.7)
             stage.setDark(false)
 
             // the doors of another person: one closed, one that is not there for them
@@ -216,12 +228,31 @@ feature("the whole town stands within the calls and triangles of a view, and fol
                 landmarks,
                 tufts,
                 paving: [paving.points.size > 5000, paving.twice],
+                // the ground of a square is all of its area, a little larger, and nothing beside it
+                squares: paving.squares / town.squares.reduce((sum, {area}) => sum + Math.abs(area.reduce((all, [x, z], at) => { const [nx, nz] = area[(at + 1) % area.length]; return all + x * nz - nx * z }, 0)) / 2, 0), // prettier-ignore
                 lower: low / views.gate.triangles,
                 left: renderer.info.memory.geometries
             }
         })
     },
-    then({faults, views, nameless, moves, holds, faded, waits, doors, evening, gate, landmarks, tufts, paving, lower, left}) {
+    then({
+        faults,
+        views,
+        nameless,
+        moves,
+        holds,
+        faded,
+        waits,
+        doors,
+        evening,
+        gate,
+        landmarks,
+        tufts,
+        paving,
+        squares,
+        lower,
+        left
+    }) {
         assert.deepEqual(faults, [])
         for (const [view, {calls, triangles}] of Object.entries(views))
             assert.ok(
@@ -235,13 +266,15 @@ feature("the whole town stands within the calls and triangles of a view, and fol
         assert.deepEqual(waits, [true, true, true])
         assert.deepEqual(doors, {kept: true, closed: [1, true, false], garden: [true, 0, false]})
         assert.deepEqual(gate, {towers: 4, inTheWay: 0, hidden: []})
-        const [clock, coin, wheel] = landmarks
+        const [clock, coin, wheel, onPhone, isClear] = landmarks
         assert.ok(
             clock === 9 && coin === 9 && wheel >= 3,
             `seen from the gate, of nine points each: clock ${clock}, coin ${coin}, wheel ${wheel}`
         )
+        assert.deepEqual([onPhone, isClear], [true, true])
         assert.deepEqual(tufts, [true, false])
         assert.deepEqual(paving, [true, 0])
+        assert.ok(Math.abs(squares / 1.02 ** 2 - 1) < 0.01, `the ground of the squares is ${squares} of them`)
         assert.deepEqual(evening, [true, true])
         assert.ok(lower < 0.82, `low draws ${lower} of what high does`)
         left == 0

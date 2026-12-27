@@ -79,20 +79,74 @@ export function placeHouse(house) {
 const MAY_LACK = ["squares", "water", "bridges", "lots", "walls", "objects", "paths", "views"]
 const MUST_HAVE = ["districts", "streets", "houses", "anchors"]
 
-/** The layout as the map, the walk grid and the town read it. */
-export function readLayout(layout) {
+/** The layout as the map, the walk grid and the town read it. doors: the state of each house's door by its id, where it is read for someone. */
+export function readLayout(layout, doors) {
     const houses = layout.houses.map(placeHouse)
-    return {
+    const town = {
         ...Object.fromEntries(MAY_LACK.map(list => [list, []])),
         ...layout,
         houses,
         lots: (layout.lots || []).map(placeHouse),
+        walls: (layout.walls || []).map(wall => ({...wall, arches: wall.arches || [], houses: wall.houses || [], isShut: false})),
         houseOf: id => houses.find(house => house.id === id) || null
     }
+    if (doors) setDoors(town, doors)
+    return town
 }
 
-/** The cells a person can stand on: everything of the town but houses, the fenced lots, water, walls between their arches, what is set
- *  down, and trees, where they are given ({at, size}, as placeTrees has them). */
+/** The gates in the arches of a wall are shut for who may enter no house behind it. doorOf: a house's id to the state of its door. */
+export const isShutFor = ({houses = []}, doorOf) => houses.length > 0 && !houses.some(id => doorOf(id) === "open")
+/** Shuts and opens the gates of the walls as the doors behind them are; nobody walks through one that is shut. True where one changed. */
+export function setDoors(town, doors) {
+    let changed = false
+    for (const wall of town.walls) {
+        const isShut = isShutFor(wall, id => doors[id])
+        changed ||= isShut !== wall.isShut
+        wall.isShut = isShut
+    }
+    return changed
+}
+/** The wall a house is behind, or null. */
+export const wallBefore = (town, id) => town.walls.find(({houses}) => houses.includes(id)) || null
+
+/** A wall as what it is built of, from corner to corner: [{id, line: [from, to], isUpright, arches}]. Each runs from north to south or from
+ *  west to east, and has an id of its own, so that the one in the way of a view fades alone. */
+export function stretchesOf({id, line, arches}) {
+    return line.slice(1).map((to, at) => {
+        const part = [line[at], to]
+        return {
+            id: at ? `${id} ${at + 1}` : id,
+            line: part,
+            isUpright: Math.abs(to[0] - part[0][0]) < Math.abs(to[1] - part[0][1]),
+            arches: arches.filter(({at: middle}) => distanceTo(middle, part) <= 0.3)
+        }
+    })
+}
+/** Whether a place is behind a wall: within its corners, or for a straight one on the side of a house that is. */
+function isBehind(at, {line, houses}, houseOf) {
+    if (line.length > 2) return inArea(at, line)
+    const sideOf = place => Math.sign(turnOf(line[0], line[1], place)),
+        house = houses.map(houseOf).find(Boolean)
+    return !!house && sideOf(at) === sideOf(house.at)
+}
+/** The place before an arch, 2.5 m from the middle of its wall, on the side its houses are not. */
+export function beforeArch(town, wall, {at}) {
+    const {isUpright} = stretchesOf(wall).find(({arches}) => arches.some(arch => arch.at === at)) || {},
+        [one, other] = [2.5, -2.5].map(by => (isUpright ? [at[0] + by, at[1]] : [at[0], at[1] + by]))
+    return isBehind(one, wall, town.houseOf) ? other : one
+}
+/** Where who goes to a place behind shut gates gets to: before the first of them, {at, out}, out being the way the wall looks there. Null for
+ *  a place one can walk to. */
+export function shutGate(town, place) {
+    const wall = town.walls.find(one => one.isShut && isBehind(place, one, town.houseOf)),
+        arch = wall?.arches[0]
+    if (!arch) return null
+    const at = beforeArch(town, wall, arch)
+    return {at, out: Math.atan2(at[0] - arch.at[0], at[1] - arch.at[1])}
+}
+
+/** The cells a person can stand on: everything of the town but houses, the fenced lots, water, the ridge, walls between their arches and the
+ *  arches whose gates are shut, what is set down, and trees, where they are given ({at, size}, as placeTrees has them). */
 export function walkGrid(town, {trees = []} = {}) {
     const {min, max} = town.extent,
         columns = Math.round((max[0] - min[0]) / CELL),
@@ -108,7 +162,7 @@ export function walkGrid(town, {trees = []} = {}) {
     ]
     const passes = [
         ...(town.bridges || []),
-        ...(town.walls || []).flatMap(wall => wall.arches || []),
+        ...town.walls.flatMap(({arches, isShut}) => (isShut ? [] : arches)),
         ...town.houses.filter(house => house.gate).map(({at, gate}) => ({at, width: gate}))
     ]
     // each thing marks the cells around itself, so no cell is asked about every line of the town. What lets through is marked first
@@ -125,10 +179,11 @@ export function walkGrid(town, {trees = []} = {}) {
     const OPEN = 2
     for (const {at, width} of passes)
         mark(...around([at], width / 2), ([x, z]) => Math.hypot(x - at[0], z - at[1]) < width / 2 - BODY, OPEN)
+    if (isNumber(town.ridge)) mark([min[0], min[1]], [max[0], town.ridge], ([, z]) => z < town.ridge, 1)
     for (const box of solid) mark(...around([box.min, box.max], BODY), at => inside(at, box, BODY), 1)
     const lines = [
         ...(town.water || []).map(({line, width}) => ({line, by: width / 2 + BODY})),
-        ...(town.walls || []).map(({line}) => ({line, by: 0.3 + BODY}))
+        ...town.walls.map(({line}) => ({line, by: 0.3 + BODY}))
     ]
     for (const {line, by} of lines)
         for (let at = 1; at < line.length; at++) {
@@ -179,6 +234,7 @@ export function checkLayout(layout) {
         say = (id, text) => problems.push(`${id}: ${text}`)
     for (const list of MUST_HAVE) if (!layout[list]?.length) say(list, "a town has one or more")
     if (![layout.extent?.min, layout.extent?.max].every(isPoint)) say("extent", "min and max are not points")
+    if (layout.ridge !== undefined && !isNumber(layout.ridge)) say("ridge", "its foot is not a number")
     const lists = {
         // a view has no id: what it names is looked for below
         ...Object.fromEntries(
@@ -226,6 +282,12 @@ export function checkLayout(layout) {
             } else if (by.has(value)) say(house.id, `${name} ${value} is ${by.get(value)}'s`)
             else by.set(value, house.id)
         }
+    // it is laid as a fan from its first corner
+    for (const {id, area} of paved) {
+        const turns = area.slice(2).map((at, index) => turnOf(area[0], area[index + 1], at))
+        if (turns.some(turn => turn > 0.01) && turns.some(turn => turn < -0.01))
+            say(id, "not all of its area is seen from its first corner")
+    }
     const standing = [...town.houses, ...town.lots]
     for (const house of standing) {
         const {id, front, box, district} = house
@@ -244,7 +306,7 @@ export function checkLayout(layout) {
     }
     for (const {id, size} of town.lots)
         if (size[0] < LEAST[0] || size[1] < LEAST[1]) say(id, `a lot of ${size.join(" by ")} m has no room for a house`)
-    for (const wall of town.walls || []) checkWall(wall, town, say)
+    for (const wall of town.walls) checkWall(wall, town, say)
     for (const {id, stops, of} of town.paths || []) {
         if (of) {
             if (of.length < 2) say(id, "a walk chains two paths or more")
@@ -294,9 +356,15 @@ export function checkLayout(layout) {
     return problems
 }
 
-/** A wall has an arch wherever a street goes through it, wide enough for the street, and the houses it names, and no other, are
- *  behind it: where all of those are closed one word at the arch stands for them. */
-function checkWall({id, line, arches = [], houses = []}, town, say) {
+/** A wall runs from corner to corner along the plan's sides, has an arch wherever a street goes through it, wide enough for the street, and
+ *  the houses it names, and no other, are behind it: where all of those are closed one word at the arch stands for them. */
+function checkWall(wall, town, say) {
+    const {id, line, arches, houses} = wall
+    for (const {line: part} of stretchesOf(wall)) {
+        const [[ax, az], [bx, bz]] = part
+        if (Math.min(Math.abs(bx - ax), Math.abs(bz - az)) > 0.01)
+            say(id, `from ${part.join(" to ")} it runs neither north to south nor west to east`)
+    }
     for (const {id: arch, at, width} of arches) {
         if (distanceTo(at, line) > 0.3) say(arch, `it does not stand in the wall ${id}`)
         const street = town.streets.find(({line: middle}) => distanceTo(at, middle) < 0.5)
@@ -309,10 +377,8 @@ function checkWall({id, line, arches = [], houses = []}, town, say) {
                 say(street, `it meets the wall ${id} at ${at.map(value => value.toFixed(1)).join(", ")}, where there is no arch`)
     const behind = houses.filter(name => town.houseOf(name) || say(id, `there is no house ${name} behind it`))
     if (!behind.length) return
-    const sideOf = ({at}) => Math.sign(turnOf(line[0], line[line.length - 1], at)),
-        side = sideOf(town.houseOf(behind[0]))
     for (const house of town.houses)
-        if (behind.includes(house.id) !== (sideOf(house) === side))
+        if (behind.includes(house.id) !== isBehind(house.at, wall, town.houseOf))
             say(
                 house.id,
                 behind.includes(house.id)

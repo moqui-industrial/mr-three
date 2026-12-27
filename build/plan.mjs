@@ -66,13 +66,15 @@ const APPS = {
 const NAMED_AT = {
     "market-street": 0.24,
     "quay-street": 0.8,
-    "proof-lane": 0.24,
-    "mill-lane": 0.93,
-    "fair-lane": 0.4,
+    "post-lane": 0.5,
+    "mill-lane": 0.095,
+    "fair-lane": 0.34,
     "ridge-row": 0.17,
     "kitchen-lane": 0.24,
-    "works-yard": 0.3
+    "works-lane": 0.13
 }
+/** Beside its middle, where a path would lie over it: so many metres to the right of who reads it. */
+const NAMED_BESIDE = {"works-lane": -0.95}
 /** The walks of design-world.md §1: from the step of a door or an anchor to another. */
 export const WALKS = [
     ["Gate to square centre", "gate", "square"],
@@ -195,7 +197,7 @@ export function drawPlan(layout, roles) {
     out.push(
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" role="img" aria-labelledby="title desc">`,
         `<title id="title">${town.title}: the plan of the town, north up</title>`,
-        `<desc id="desc">The south gate opens onto Market Street, with a garden, lot B, on the left and the market hall on the right, and the square with the clock house at its north side beyond. Quay Street leads east from the square to the river and crosses Mill Lane, which leads north past the receiving barn to the wheel mill, and south between the counting house and the repair shed. Proof Lane leads west under an arch to the works behind their slate wall. Six lettered gardens, A to F, are lots for later buildings. Three paths of the business are marked on the streets with a number at each stop, and joined into one walk: procurement, from the pattern store by the factors’ scales and the receiving barn to the counting house; improvement, from the receiving barn to the wheel mill and back; and distribution, from the print yard by the market hall, the bargain hall, the receiving barn and the counting house to the mending porch. The key gives each building’s number, name and app.</desc>`,
+        `<desc id="desc">The south gate opens onto Market Street, with a garden, lot B, on the left and the market hall on the right, and the square beyond, with the proof yard at its head and the clock house on its west side. Quay Street leads east from the square to the river and crosses Mill Lane, which leads north past the receiving barn to the wheel mill, and south between the counting house and the repair shed. Post Lane leads west between the clock house and the post loft to the seal house. Works Lane leads north from the square, beside the proof yard, under an arch into the works, a yard with five houses behind a slate wall that reaches the ridge, and out by another arch to Mill Lane. Six lettered gardens, A to F, are lots for later buildings. Three paths of the business are marked on the streets with a number at each stop, and joined into one walk: procurement, from the pattern store by the factors’ scales and the receiving barn to the counting house; improvement, from the proof yard through the works by the drawing office to the receiving barn, the wheel mill and back, and to the repair shed; and distribution, from the print yard by the market hall, the bargain hall, the receiving barn and the counting house to the mending porch. The key gives each building’s number, name and app.</desc>`,
         `<style>text{fill:${INK};font-family:Arial,Helvetica,sans-serif}.head{font:italic 36px Georgia,serif}.sub{font-size:14px;letter-spacing:3px}.small{font-size:13px}.number{font:bold 14px Georgia,serif}.name{font:bold 14.5px Georgia,serif}.app{font-size:12px}.district{font-size:1.85px;letter-spacing:.3px;font-weight:bold;text-anchor:middle;paint-order:stroke;stroke:${CARD};stroke-opacity:.8;stroke-width:.8px;stroke-linejoin:round}.street{font:italic 1.75px Georgia,serif;text-anchor:middle}.plate{font:bold 1.95px Arial,Helvetica,sans-serif;text-anchor:middle;fill:${CARD}}.stop{font:bold 1.6px Arial,Helvetica,sans-serif;text-anchor:middle;fill:${CARD}}.lot{font:bold 2.4px Georgia,serif;text-anchor:middle;paint-order:stroke;stroke:${CARD};stroke-width:.7px;stroke-linejoin:round}</style>`,
         `<rect width="${n(width)}" height="${n(height)}" fill="${PAPER}"/>`
     )
@@ -213,7 +215,7 @@ export function drawPlan(layout, roles) {
         const [from, to] = [line[0], line[line.length - 1]],
             read = to[0] - from[0] < -Math.abs(to[1] - from[1]) ? [...line].reverse() : line
         out.push(
-            `<path id="street-${id}" d="${curve(read)}" fill="none"/><text class="street" dy="0.6"><textPath href="#street-${id}" startOffset="${n(NAMED_AT[id] * 100)}%">${escaped(title)}</textPath></text>`
+            `<path id="street-${id}" d="${curve(read)}" fill="none"/><text class="street" dy="${n(0.6 + (NAMED_BESIDE[id] || 0))}"><textPath href="#street-${id}" startOffset="${n(NAMED_AT[id] * 100)}%">${escaped(title)}</textPath></text>`
         )
     }
     const drawn = everyPath(town)

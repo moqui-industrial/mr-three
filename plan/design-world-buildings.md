@@ -32,7 +32,7 @@ Three houses can be [gone into](../docs/Village.md#going-into-a-house): the [Rec
 | 22 | Drawing office | Plumb line | [dev](../../../dev/dev-aide/screen/DevAide.xml) | Staff entrance | Tracing room |
 | 23 | Model shed | Dollhouse facade | [gallery](../../../dev/example/screen/Gallery.xml) | Staff entrance | Model room |
 
-The town shows both names of a house, as in “Counting house · Accounting”, unless the person [chooses one](../docs/Village.md#settings). Houses 1 to 3 belong to The Square, 5 to 9 to Marketside, 10 to 14 to Waterside, 4 and 15 to 18 to Proof Lane, and 19 to 23 to The Works, behind the works wall, whose arches open together. A meeting place is drawn only where an administrator has bound a room to it. The names above are for that.
+The town shows both names of a house, as in “Counting house · Accounting”, unless the person [chooses one](../docs/Village.md#settings). Houses 1 to 4, 16 and 17 belong to The Square, 5 to 9 to Marketside, 10 to 14 to Waterside, 15 and 18 to Guildside, and 19 to 23 to The Works, behind the works wall, whose gates open together. A meeting place is drawn only where an administrator has bound a room to it. The names above are for that.
 
 ### What waits at each door
 

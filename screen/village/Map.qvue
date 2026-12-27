@@ -150,7 +150,7 @@ module.exports = {
         basket() { return this.basketOf.Basket; },
         base() { return (this.mScreen && this.mScreen.path) || '/qapps/village/Map'; },
         dark() { return !!(this.$q && this.$q.dark && this.$q.dark.isActive); },
-        plan() { return this.town && this.pure ? Vue.markRaw(this.pure.layout.readLayout(this.town.layout)) : null; },
+        plan() { return this.town && this.pure ? Vue.markRaw(this.pure.layout.readLayout(this.town.layout, this.doors)) : null; },
         doors() { return Object.fromEntries(this.town.houses.map((house) => [house.id, house.door])); },
         drawing() {
             const { drawTown, inksOf } = this.pure.plan;
@@ -405,9 +405,9 @@ module.exports = {
             const mark = { width: 1.7 * rem, height: 1.5 * rem, past: 1.7 * rem - 7, over: 0.8 * rem };
             for (const house of this.houses) add(house.id, { box: house.box, side: house.side, weight: weightOf(house), ...(house.href
                 ? { open: true, mark, small: { width: rem, height: rem } } : { small: { width: 8, height: 8 } }) });
-            // the word for the works stands by their wall: at the first arch where it can, else on the way to the last
-            const arches = this.worksShut ? this.wall.arches : [], [from, to] = [arches[0], arches[arches.length - 1]];
-            if (from) add('works', { box: { min: [from.at[0] - 0.7, from.at[1] - from.width / 2], max: [to.at[0] + 0.7, to.at[1] + to.width / 2] }, weight: 20, first: 8 });
+            // the word for the works stands in their yard, which has no other name then
+            const yard = this.worksShut && this.plan.districts.find(({ id }) => id === 'works').label;
+            if (yard) add('works', { box: { min: [yard[0] - 8, yard[1] - 2.5], max: [yard[0] + 8, yard[1] + 2.5] }, weight: 20, first: 12 });
             // the map table's names stand to the right of it, where there is grass
             add('table', { box: this.table.box, open: true, weight: 500, first: 2 });
             for (const { id, label: [x, z] } of this.plan.districts) add('district ' + id, { box: { min: [x, z], max: [x, z] }, text: true, weight: 5 });

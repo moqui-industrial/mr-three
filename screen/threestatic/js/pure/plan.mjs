@@ -15,7 +15,7 @@
 // has no text; whoever shows it puts the names on. Its colors are the palette's, as the town's are.
 import {rgbOf, shadeOf} from "./palette.mjs"
 import {placeTrees, treesAround} from "./planting.mjs"
-import {distanceTo, inArea} from "./layout.mjs"
+import {distanceTo, inArea, isShutFor, stretchesOf} from "./layout.mjs"
 import {randomOf} from "./mesh.mjs"
 
 const n = value => String(Math.round(value * 100) / 100)
@@ -391,21 +391,27 @@ export function drawGround(town, ink, {doors = null, frame = null} = {}) {
             )
     for (const {box} of town.lots) out.push(drawGarden(box, ink))
     for (const {id, box} of town.houses) if (doors?.[id] === "garden") out.push(drawGarden(box, ink))
-    for (const {line, arches, houses = []} of town.walls) {
-        const shut = doors && !houses.some(id => doors[id] === "open")
-        out.push(stroke(curve(line), 1.1, ink("roofSlate", 2)), stroke(curve(line), 0.6, ink("roofSlate", 5)))
-        for (const {at, width} of arches) {
-            const [x, z] = at,
-                half = width / 2
-            out.push(rect(x - 0.7, z - half - 0.7, x + 0.7, z + half + 0.7, ink("roofSlate", 4)))
-            out.push(rect(x - 0.7, z - half + 0.2, x + 0.7, z + half - 0.2, ink("road", 5)))
-            // the two leaves of the gate, closed
-            if (shut)
-                out.push(
-                    rect(x - 0.35, z - half + 0.2, x + 0.35, z - 0.08, ink("oakDark", 4)),
-                    rect(x - 0.35, z + 0.08, x + 0.35, z + half - 0.2, ink("oakDark", 4))
-                )
-        }
+    for (const wall of town.walls) {
+        const shut = doors && isShutFor(wall, id => doors[id]),
+            path = `M${points(wall.line).replaceAll(" ", "L")}`
+        out.push(stroke(path, 1.1, ink("roofSlate", 2)), stroke(path, 0.6, ink("roofSlate", 5)))
+        for (const {isUpright, arches} of stretchesOf(wall))
+            for (const {at, width} of arches) {
+                const half = width / 2
+                // so far across the wall and from so far along it to so far
+                const slab = (across, from, to, color) => {
+                    const [x, z] = isUpright ? [across, 0] : [0, across],
+                        [low, high] = isUpright ? [[0, from], [0, to]] : [[from, 0], [to, 0]] // prettier-ignore
+                    out.push(rect(at[0] - x + low[0], at[1] - z + low[1], at[0] + x + high[0], at[1] + z + high[1], color))
+                }
+                slab(0.7, -half - 0.7, half + 0.7, ink("roofSlate", 4))
+                slab(0.7, 0.2 - half, half - 0.2, ink("road", 5))
+                // the two leaves of the gate, closed
+                if (shut) {
+                    slab(0.35, 0.2 - half, -0.08, ink("oakDark", 4))
+                    slab(0.35, 0.08, half - 0.2, ink("oakDark", 4))
+                }
+            }
     }
     return out.join("")
 }

@@ -14,7 +14,7 @@
 // The paths of the business through the town (`paths` of the layout): from house to house in the order the work goes, and the walk that
 // chains them. Which of them a town offers, which are chosen, what number each stop has, where they run, and their lines on a map.
 // The big map, the small one, the town in 3D and the atlas's plan all have them from here. Metres: x east, z south.
-import {lengthOf, walkGrid} from "./layout.mjs"
+import {isShutFor, lengthOf, wallBefore, walkGrid} from "./layout.mjs"
 import {curve} from "./plan.mjs"
 import {waysOf} from "./walk.mjs"
 
@@ -44,11 +44,12 @@ export const colorOf = (mark, dark = false) => LOOKS[mark][dark ? "dark" : "day"
 
 /**
  * The paths a town has for someone, as [{id, title, mark, stops: [{at, what}]}] and, for a chain, {id, title, of: [ids]}. A garden is no
- * stop: its app is not installed here. A path that has less than two stops left is not offered, nor a chain of less than two.
- * `doors` is the state of each house's door by its id.
+ * stop, as its app is not installed here, and nor is a house behind a wall whose gates are shut for them (setDoors). A path that has less than
+ * two stops left is not offered, nor a chain of less than two. `doors` is the state of each house's door by its id.
  */
 export function pathsOf(town, doors = {}) {
-    const isThere = ({at}) => town.houseOf(at) && doors[at] !== "garden"
+    const isThere = ({at}) =>
+        town.houseOf(at) && doors[at] !== "garden" && !isShutFor(wallBefore(town, at) || {}, id => doors[id] || "open")
     const paths = (town.paths || [])
         .filter(({stops}) => stops)
         .map(path => ({
@@ -126,9 +127,12 @@ export function stopsAt(shown) {
 // ---- where they run ----
 
 const ways = new WeakMap()
-/** The ways between the doors of a town, each found once. A path keeps to the streets, also where someone in a hurry would cross the grass. */
+/** The ways between the doors of a town, each found once for the gates that are open. A path keeps to the streets, also where someone in a
+ *  hurry would cross the grass. */
 function wayBetween(town, from, to) {
-    if (!ways.has(town)) ways.set(town, {find: waysOf(town, walkGrid(town), {grass: 3}).find, found: new Map()})
+    const gates = town.walls.map(({isShut}) => isShut).join()
+    if (ways.get(town)?.gates !== gates)
+        ways.set(town, {gates, find: waysOf(town, walkGrid(town), {grass: 3}).find, found: new Map()})
     const {find, found} = ways.get(town),
         key = `${from} ${to}`
     if (!found.has(key)) {

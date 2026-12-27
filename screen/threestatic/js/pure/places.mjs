@@ -13,6 +13,7 @@
  */
 // What the town's page says of its places: which there are, where the person is, how far and which way each is, and where the names go in
 // the window so that none lies over another. Metres of the layout: x east, z south. No page and no engine here.
+import {beforeArch} from "./layout.mjs"
 import {markOf} from "./map.mjs"
 
 /** The things in the street with a name of their own, by their kind in the layout: what a card says of them. */
@@ -37,7 +38,7 @@ export const namesOf = ({title, appTitle}, how) =>
 /** Every place with a name: the houses that are there for this person, the closed works as one, and the things. Each is {id, kind
  *  ("house", "works" or "thing"), names, door, path, district, landmark, at, goal (where one stands to be there)}. t translates. */
 export function placesOf(town, view, t = text => text) {
-    const wall = town.walls.find(({houses = []}) => houses.length),
+    const wall = town.walls.find(({houses}) => houses.length),
         behind = wall ? view.houses.filter(({id, door}) => wall.houses.includes(id) && door !== "garden") : [],
         isShut = behind.length > 0 && behind.every(({door}) => door === "shuttered"),
         arch = isShut && wall.arches[0]
@@ -48,7 +49,7 @@ export function placesOf(town, view, t = text => text) {
             return {...house, kind: "house", names: namesOf(house, view.names), landmark: landmark || "", at, goal: step}
         })
     const works = arch
-        ? [{id: "works", kind: "works", names: [t("The works")], door: "shuttered", district: "works", at: arch.at, goal: [arch.at[0] + 2.5, arch.at[1]]}] // prettier-ignore
+        ? [{id: "works", kind: "works", names: [t("The works")], door: "shuttered", district: "works", at: arch.at, goal: beforeArch(town, wall, arch)}] // prettier-ignore
         : []
     const things = town.objects
         .filter(({kind}) => THINGS[kind])

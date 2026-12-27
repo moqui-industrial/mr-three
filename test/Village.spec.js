@@ -289,20 +289,24 @@ feature("the directory lists the houses with what waits, and finds them by eithe
         works.houseDoor == "shuttered"
         last == "works"
         others == "maps,marble"
-        // a garden is no stop of a path, and a path left with one house is not there; a shut house is a stop. A search leaves them alone
+        // a garden is no stop of a path, nor is a house behind the gates of the works when they are shut; any other shut house is a stop.
+        // A search leaves them alone
         assert.deepEqual(stops, [
             "Procurement / 1 / Pattern store · Products / Not open to you",
             "Procurement / 2 / Factors’ scales · Purchasing / Not open to you",
             "Procurement / 3 / Receiving barn · Warehouse / Warehouse",
             "Procurement / 4 / Counting house · Accounting / Accounting",
+            "Improvement / 1 / Proof yard · Projects / Not open to you",
+            "Improvement / 2 / Receiving barn · Warehouse / Warehouse",
+            "Improvement / 3 / Repair shed · Maintenance / Not open to you",
             "Distribution / 1 / Market hall · Commerce / Not open to you",
             "Distribution / 2 / Bargain hall · Sales / Not open to you",
             "Distribution / 3 / Receiving barn · Warehouse / Warehouse",
             "Distribution / 4 / Counting house · Accounting / Accounting",
             "Distribution / 5 / Mending porch · CustomerService / Not open to you"
         ])
-        assert.deepEqual(walks, ["Procurement, Distribution"])
-        same == 9
+        assert.deepEqual(walks, ["Procurement, Improvement, Distribution"])
+        same == 12
         other.barn == "Receiving barn"
         other.works.length > 1
         other.works[0] == "open"
@@ -335,8 +339,8 @@ feature("in the terminal each line of what waits is a link or a text of the cell
         waits.text == "Choose a facility"
         waits.url == "/apps/Warehouse/Home"
         !kinds.has("container")
-        // the paths of the business, with every house of theirs, whoever may open it
-        stops.length == 13
+        // the paths of the business, with every house of theirs that one can walk to, whoever may open it
+        stops.length == 15
         assert.deepEqual([stops[2][0], stops[2][1], stops[2][2].url], ["Procurement", "3", "/apps/Warehouse/Home"])
         JSON.stringify(stops[3]).includes("Not open to you")
         said.includes("Full walk: Procurement, Improvement, Distribution, one after the other.")

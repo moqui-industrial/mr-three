@@ -28,11 +28,18 @@ function parcelRows(parcels) {
         : lines
 }
 
+/** What is behind a wall whose gates are shut for the user, as they may enter no house there: [[house]], a list for each such wall. */
+const shutIn = ({layout, houses}) =>
+    Array.from(layout.walls || [])
+        .map(wall => houses.filter(({id, door}) => door !== "garden" && wall.houses?.includes(id)))
+        .filter(behind => behind.length && behind.every(({door}) => door === "shuttered"))
+
 /** The paths of the business there are for the user, as rows: `stops`, each stop of each path in order, and `walks`, what each chain of
- *  paths joins. As pathsOf of js/pure/paths.mjs has it, which a script of the server cannot load: a garden is no stop, a house that comes
- *  twice in a row is one, and a path of less than two stops, or a chain of less than two paths, is not there. */
+ *  paths joins. As pathsOf of js/pure/paths.mjs has it, which a script of the server cannot load: a garden is no stop, nor is a house behind
+ *  shut gates, a house that comes twice in a row is one, and a path of less than two stops, or a chain of less than two paths, is not there. */
 function pathRows({layout, houses, names}) {
-    const houseOf = id => houses.find(house => house.id === id && house.door !== "garden"),
+    const shut = new Set(shutIn({layout, houses}).flatMap(behind => behind.map(({id}) => id))),
+        houseOf = id => houses.find(house => house.id === id && house.door !== "garden" && !shut.has(id)),
         all = Array.from(layout.paths || [])
     const paths = all
         .filter(({stops}) => stops)
@@ -95,9 +102,7 @@ function rows(sri, baskets, {text, waiting} = {}) {
     // behind a wall where no house is open there is one closed gate, not a list of what is behind it
     const gates = new Map(),
         hidden = new Set()
-    for (const wall of view.layout.walls || []) {
-        const behind = view.houses.filter(({id, door}) => door !== "garden" && wall.houses?.includes(id))
-        if (!behind.length || behind.some(({door}) => door !== "shuttered")) continue
+    for (const behind of shutIn(view)) {
         gates.set(behind[0].id, behind)
         behind.forEach(({id}) => hidden.add(id))
     }

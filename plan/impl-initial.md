@@ -480,18 +480,24 @@ trial walk and its screen are gone.
   in software; it was not timed on a graphics card.
 - **The camera** keeps out of houses, comes nearer or rises where it must, and whatever hides the person fades: houses, trees, the
   fountain, the wall. In 648 views on the graphics card the person was hidden in none; roofs and signs cover part of them in three.
-- **The arrival** is 3 m further in than the plan had it, so the gate's towers no longer stand before the street. From there one sees
-  the clock, the coin over the roofs, the awning, the wheel between two roofs and the roof of the barn. The hoist's tip lies under
-  the small map in a wide window.
+- **The arrival** is 3 m further in than the plan had it, so the gate's towers no longer stand before the street. From there one looks
+  up the street to the proof yard and sees the clock on the left, the awning, the coin over the roofs, the wheel between two roofs and
+  the roof of the barn. The hoist's tip lies under the small map in a wide window. An upright window is turned to the clock.
 - **The day** is light or evening by the shell's theme, with lit windows and lamps in the evening.
 - **Without WebGL 2**, or when the drawing is lost twice, the map opens and says why.
 - **The paths of the business** came after it, at your request: Procurement, Improvement, Distribution and the full walk that chains
   them, each turned on and off by itself, on the map, the small map and in the streets, and as text in the directory
   ([how they are used](../docs/Village.md#the-paths-of-the-business)). They take the place of the two trade routes of the first plan. The
   full walk was 464 m, with 59 % of its ground walked more than once, most of it between the barn and the counting house. So houses
-  changed places, as you chose from three tries: Accounting across from the barn on Mill Lane, and Purchasing where Maintenance was. It is
-  326 m now, and 47 %. `node build/plan.mjs` measures each try. The counting house stands 3.5 m farther down Mill Lane than lot B did, so
+  changed places, as you chose from three tries: Accounting across from the barn on Mill Lane, and Purchasing where Maintenance was. That
+  made it 326 m, and 47 %. `node build/plan.mjs` measures each try. The counting house stands 3.5 m farther down Mill Lane than lot B did, so
   that the wheel is still seen from the gate, and has a coin on its ridge too, since the square sees it from behind.
+- **The works came to the square** (layout E), so that Improvement could begin with Projects and Dev AIDE and end with Maintenance:
+  Projects at the head of the square, the framework's tools round a walled yard behind it, the clock on the west side beside Comms, and
+  Admin at the end of the lane between them. You chose it from four plans for how it shows the structure of the business and how its
+  parts fit together. It is not the shortest: with six stops in place of three Improvement is 157 m, and the full walk 429 m, 36 % of
+  its ground walked more than once; two of the others had 364 and one 367 m. With it came gates that nobody walks through while they
+  are shut, a ridge nobody climbs, and walls with corners.
 - **Open:** the ten timed tasks with people (B14); how the feet stand, which slip by about 0.3 to 0.6 m/s at a walk, on a real screen;
   the names over the town, which jump more than 30 px about once in 36 frames of a walk.
 - **Not tried:** another browser than Chromium, a phone or a finger, a screen reader that speaks, Linux, Android and the desktop app
@@ -744,6 +750,7 @@ This replaces the table of technical §20. N14 to N19 are new.
 | December 26, 2026 | All of A1–A8, B1–B14 and C1–C11 are approved, and with them that the atlas's plan is drawn from the layout file. A6 replaces the direction of November 17 that mr-three writes its own counts. |
 | December 26, 2026 | **Three paths of the business and a full walk**, Procurement, Improvement and Distribution in that order, in place of the two trade routes, each turned on and off by itself. |
 | December 26, 2026 | **Layout B:** Accounting moves to lot B on Mill Lane, across from the barn, and Purchasing and Maintenance trade places, so the full walk is 326 m and no longer 464 m. |
+| December 26, 2026 | **Layout E:** Projects stands at the head of the square, the works round a walled yard behind it, the clock house on the west side beside Comms, and Improvement also goes by Projects, Dev AIDE and Maintenance. It shows best how the parts of the business fit together, which counts for more than the shorter walk of the other plans: the full walk is 429 m. The street Proof Lane is Post Lane, and its district Guildside. |
 | December 26, 2026 | **The art route:** houses and landmarks are built in code, people and furniture are KayKit's. The kits keep no houses, only extras for the street (A1, A2). |
 
 The answers to §2.4, December 26, 2026:
