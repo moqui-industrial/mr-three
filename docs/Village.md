@@ -232,7 +232,7 @@ Who has the permission `THREE_WORLD_ADMIN` sets two things more, for everybody, 
 
 - **Signs**: a place of the town, a panel of a dashboard that has a single number, a title, and from when until when it is up. Each person sees
   the number as they may read the dashboard, and nothing where they may not.
-- **Usual amounts**: from how many to how many of something is usual, everywhere, or for one facility or organization where the pile is counted
+- **Usual amounts**: from how many to how many of something is usual, a million at most, everywhere, or for one facility or organization where the pile is counted
   in one, as Warehouse's and Accounting's are. A pile of it, on a handcart or in a room, is then small below that, usual within it and high
   above. Where nothing is said a pile is small up to 4 and high from 20 on.
 

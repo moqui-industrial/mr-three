@@ -234,6 +234,9 @@ feature("what is usual of a pile goes with its reading, the narrowest that fits,
             {readingId: "accounting/salaries"},
             {scopeId: "NONE"},
             {lowValue: "0.5"},
+            // more than a pile ever has, and more than a script can hold
+            {highValue: "1000001"},
+            {readingId: "purchasing/ordersUnacknowledged", lowValue: "1000000000000000", highValue: "1000000000000000000"},
             // what can never be read: a pile is counted in facilities, in organizations or over all of it, in the street and in a room
             {scopeId: "ZIRET_WH"},
             {readingId: "warehouse/picklistsOpen", scopeId: ORG},
@@ -245,16 +248,24 @@ feature("what is usual of a pile goes with its reading, the narrowest that fits,
             offered = ["accounting/invoicesUnpaid", "warehouse/returns", "projects/overdue"].map(readingId =>
                 as("john.doe", () => run("get#NormalScopes", {readingId})).scopes.map(({scopeId}) => scopeId)
             )
+        // one that was saved without this service takes nothing with it, and is there to be removed
+        const worldSourceNormalId = own.worldSourceNormalId,
+            amount = highValue => call("update#ironstone.three.WorldSourceNormal", {worldSourceNormalId, highValue})
+        amount("1000000000000000000")
+        const unread = [normalOf(), as("john.doe", () => run("get#Normals")).normals.find(one => one.worldSourceNormalId === worldSourceNormalId).highValue] // prettier-ignore
+        amount("3")
         ec.user.setPreference("ACTIVE_ORGANIZATION", null)
         return {
+            unread,
             ...{without, all, wide, own, narrow, wrong, offered},
             said: normals.map(({scopeId}) => scopeId),
             texts: piles.map(({text}) => text),
             piles: piles.map(({readingId}) => readingId)
         }
     },
-    then({without, all, wide, own, narrow, wrong, offered, said, texts, piles}) {
+    then({unread, without, all, wide, own, narrow, wrong, offered, said, texts, piles}) {
         without === undefined
+        assert.deepEqual(unread, [undefined, null])
         assert.ok(all.worldSourceNormalId && own.worldSourceNormalId, JSON.stringify([all, own]))
         assert.deepEqual(
             [wide, narrow],

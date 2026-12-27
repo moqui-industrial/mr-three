@@ -30,14 +30,28 @@ function normalsOf(appName, {facilityId, organizationPartyId}) {
         .sort((one, other) => wide(one) - wide(other))
 }
 
+/** What a row says is usual, {low, high}, or null for one whose amounts no script can hold: the reading then has none, and what else stands in the
+ *  street is there. */
+function amountsOf(row) {
+    try {
+        return {low: Number(row.lowValue), high: Number(row.highValue)}
+    } catch (error) {
+        ec.logger.error(
+            `What is usual of ${row.appName}/${row.readingKey} (${row.worldSourceNormalId}) was not read: ${error.message}`
+        )
+        return null
+    }
+}
+
 /** The readings of a source with `normal`, {low, high}, on each that has one. scope: the facility or the organization they were all counted
  *  in, where the reading's own parameters do not say. */
 function withNormals(sourceId, readings, scope = {}) {
     const appName = APP.exec(sourceId)[0]
     return Array.from(readings || [], reading => {
-        const row = normalsOf(appName, {...scope, ...reading.parameters}).find(({readingKey}) => readingKey === reading.key)
-        return row ? {...reading, normal: {low: Number(row.lowValue), high: Number(row.highValue)}} : reading
+        const row = normalsOf(appName, {...scope, ...reading.parameters}).find(({readingKey}) => readingKey === reading.key),
+            normal = row && amountsOf(row)
+        return normal ? {...reading, normal} : reading
     })
 }
 
-;({withNormals})
+;({withNormals, amountsOf})

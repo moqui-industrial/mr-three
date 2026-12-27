@@ -18,12 +18,15 @@ along with this software (see the LICENSE.md file). If not, see
 const {find, checkedCall: call, nowMillis, toMillis} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const THREE = "component://mr-three/service/ironstone/three/"
 const {ask} = ec.resource.script(THREE + "Space.js")
+const {amountsOf} = ec.resource.script(THREE + "Normals.js")
 const town = ec.resource.script("component://mr-three/script/Town.js")
 const L = text => ec.l10n.localize(text)
 const say = (text, values) => ec.resource.expand(L(text), "", values)
 const PERMISSION = "THREE_WORLD_ADMIN",
     SIGN = "ironstone.three.WorldSign",
     NORMAL = "ironstone.three.WorldSourceNormal"
+/** The most that can be said to be usual of a pile. */
+const MOST = 1000000
 /** The longest title there is room for on a sign's card. */
 const TITLE = 60
 
@@ -193,15 +196,17 @@ function normals() {
         named = [...scopes.facility(), ...scopes.organization()]
     return {
         normals: Array.from(find(NORMAL).orderBy("appName,readingKey").list(), row => {
-            const {worldSourceNormalId, appName, readingKey, facilityId, organizationPartyId, lowValue, highValue} = row,
+            const {worldSourceNormalId, appName, readingKey, facilityId, organizationPartyId} = row,
+                // one that cannot be read is there to be changed or removed
+                {low = null, high = null} = amountsOf(row) || {},
                 readingId = `${appName}/${readingKey}`,
                 scopeId = facilityId || organizationPartyId || null
             return {
                 worldSourceNormalId,
                 readingId,
                 scopeId,
-                lowValue: Number(lowValue),
-                highValue: Number(highValue),
+                lowValue: low,
+                highValue: high,
                 readingText: offered.find(each => each.readingId === readingId)?.text || readingId,
                 scopeText: scopeId ? named.find(each => each.scopeId === scopeId)?.text || scopeId : L("Everywhere")
             }
@@ -221,8 +226,8 @@ function storeNormal({worldSourceNormalId, readingId, scopeId, lowValue, highVal
     if (scopeId && scopeId !== was?.[field] && !scopes[pile.scope]().some(each => each.scopeId === scopeId))
         return refuse(pile.scope === "facility" ? "Choose a facility of yours" : "Choose an organization of yours")
     const [low, high] = [lowValue, highValue].map(Number)
-    if (![low, high].every(value => Number.isInteger(value) && value >= 1) || low > high)
-        return refuse("Give two whole numbers from 1 on, the lower one first")
+    if (![low, high].every(value => Number.isInteger(value) && value >= 1 && value <= MOST) || low > high)
+        return refuse("Give two whole numbers from 1 to ${most}, the lower one first", {most: ec.l10n.format(MOST, "#,##0")})
     const scope = {facilityId: null, organizationPartyId: null, ...(scopeId ? {[field]: scopeId} : {})},
         {appName, readingKey} = pile,
         same = Array.from(find(NORMAL).condition({appName, readingKey}).list()).find(
