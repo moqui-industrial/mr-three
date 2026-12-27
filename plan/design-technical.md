@@ -331,7 +331,7 @@ decides its elements and layout; this section decides how it is built.
   item, and presence records. Of a back zone's people a front-office viewer gets only veiled records
   ([§13](#13-presence)); the small map draws no veiled record at all, and leaves a back zone blank for a viewer whom the
   app does not admit. It asks the server for nothing of its own.
-- **Indoors and in a venue** the same module draws the room plan or the seating plan from that space's layout (P6, P8).
+- **Indoors** the same module draws the room's plan from its layout, and in a venue the seating plan (P8).
 - **Phones.** Below 600 px the small map is behind a compass button, the tracker one line, the satchel a drawer.
 - **Slots.** The HUD gets named slots (beside the tracker, above the satchel, in the sound panel) and the small map
   extra marker layers; both are how a mod adds to it ([§17.2](#172-scripts)).

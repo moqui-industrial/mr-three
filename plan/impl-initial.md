@@ -31,7 +31,7 @@ Sections: [1 summary](#1-summary) · [2 for approval](#2-for-your-approval) · [
 - Layouts, theme packs and mods as separate kinds of data, and a text directory as the twin of the world.
 - The world grant, the privacy glass enforced by the server, and meeting rooms as the existing calls.
 
-**Four things must change before anything is built on them:**
+**Four things had to change before anything was built on them,** and all four are done:
 
 1. **The camera cannot see what the atlas relies on.** At the designed 50° pitch, with an ordinary 50° lens, the clock
    and the skyline come into the frame only from so far back that the figure is a speck
@@ -41,8 +41,8 @@ Sections: [1 summary](#1-summary) · [2 for approval](#2-for-your-approval) · [
 3. **The world grant would weaken the apps' authorization.** A reading called under it can pass the framework's check
    for a user who has no right to the app, and it loses the app's row filters even for a user who has. Acts name no
    guarding screen at all (C1).
-4. **Model files are refused.** Since December 23 the server answers 404 for `.glb`. A setting gets the spike past
-   this; a release with models needs N3 ([§8](#8-what-other-repositories-must-gain)).
+4. **Model files were refused.** From December 23 the server answered 404 for `.glb`. It serves them since N3 was
+   built ([§8](#8-what-other-repositories-must-gain)).
 
 **The largest proposed change is the art.** Build the street's houses in code and take figures, furniture and props from
 KayKit. In a quick browser trial a code-built house looked closest to the
@@ -110,7 +110,7 @@ file ([§5.3](#53-three-contracts-to-settle-first)); a no to that keeps the hand
 | C7 | **Each reading has its own refresh interval**, and one answer is shared per user and scope. The access gate is asked before a kept answer is given too, and a session narrowed for agents shares none. | Once a minute for everything | Several Home services run reports or scan open invoices. A room left open on a wall screen would run them all day. |
 | C8 | **Keep the `mod/` layout but leave scanning, enabling, patches and the frozen interface to P12.** | A mod scan in T1 | Only mr-three uses it until then, and each part adds entities, routes and tests. |
 | C9 | **Distance sound by volume alone at first**, through a WebAudio gain on iPhones, where a page cannot set an element's volume | WebAudio with panning | Sound played through WebAudio can escape a browser's echo canceller. Chrome on desktop now handles it, but Android, Safari and Firefox are untested, so panning waits for a loudspeaker test. |
-| C10 | **Compute a real packing arrangement**, using the MIT library `binpackingjs`, about 11 KB | Items drawn without a placement | Seeing whether it fits needs a placement. The label says "arrangement found" or "none found, may still fit". The library has no rule for support, so items left in the air are lowered before the steps are shown. |
+| C10 | **Compute a real packing arrangement.** The MIT library `binpackingjs` was proposed; P4 has a packer of its own, `Packer.js`, and no library | Items drawn without a placement | Seeing whether it fits needs a placement. The label says "arrangement found" or "none found, may still fit". The library has no rule for support; the packer lets each piece down onto what is under it. |
 | C11 | **Turn on software WebGL for the test client only**, if P0 shows that it is needed | Unknown today | The test browser starts with the GPU off. The PDF engine shares those switches and must not get this one. |
 
 ### 2.4 What the spike needs from you
@@ -213,9 +213,10 @@ z-index -1            the world's canvas                         fixed, full win
 | `build/` | `js-build.json`, npm locks, the three.js bundle script; `kits/` with the art pipeline, run by hand |
 | `screen-extend/` | `qapps.xml` (adds the boot script), the injected viewers, each app's sources on its root, the App List entry |
 | `screen/threestatic/` | Mounted without sign-in, so nothing private: `libs/`, `js/`, `css/`, `kits/` |
-| `screen/village.xml`, `screen/village/` | The town with its `.qvue` and `.tui.json`; map, directory, settings. `screen/venue.xml` comes in P8 |
+| `screen/village.xml`, `screen/village/` | The town and the map with their `.qvue`; the directory and a room as text, which are what the terminal gets; settings. `screen/venue.xml` comes in P8 |
 | `service/ironstone/three/` | Space state, doors, the services that shape an app's answer into a reading, layout checks; `state/` for the street |
-| `mod/core`, `mod/millrace`, `mod/cast` | Vocabulary, layouts and palette, read by services and never served as files |
+| `mod/millrace`, `mod/cast` | Layouts and characters, read by services and never served as files. The palette is public, `screen/threestatic/kits/palette.json` |
+| `script/` | What the screens' actions work out: doors, the town, a room, the directory |
 | `data/`, `entity/` | The grant and its capability rows; an entity only in the phase that uses it |
 | `test/`, `hemp/`, `docs/` | Specs; a small HEMP set (Q8); guides |
 
@@ -281,8 +282,8 @@ whom the app's filters limit gets the same count as the app's own list.
 | Houses, walls, roofs, gate | Built in code | None: decided after P0 | Seen in the town trial |
 | Landmarks: clock, hoist, wheel, the emblems | Built in code | Kenney's waterwheel, 600 triangles | The other landmarks are in no kit found |
 | Trees and shrubs | Built in code, instanced | Kenney Nature Kit, KayKit Forest Nature | Trial: 748 triangles, close to the play-view picture |
-| Figures | KayKit bodies on Rig_Medium | The free mannequin | The atlas's Adventurers 1.0 uses an older rig, so it is only a proportion reference |
-| Animation | KayKit Character Animations 1.1: idle, walk, run, sit, wave | Quaternius clips, CC0: talk and push from a copy of library 1, carry from library 2 | KayKit has no carry or talk clip. Moving clips to its rig is *unverified* |
+| Figures | Two of KayKit's Adventurers 1.0, the Rogue and the Mage, without their weapons | The free mannequin | Their 23 joints are those of the clips |
+| Animation | KayKit Character Animations 1.1: idle, walk, run, sit, wave, and to carry the arms of its hold over the legs of its walk | None is needed so far | In use. There is no clip to talk or to push |
 | Furniture and props | KayKit Furniture, Dungeon, Restaurant and Halloween Bits at 0.773 times | Kenney Furniture Kit | On GitHub at pinned commits, CC0 text in each |
 | Ledgers, slings, pegs, seals, the cast | Built in code | — | In no kit found |
 | Sound | Kenney RPG sounds for book, door and creak | Single CC0 items for water, bell and paper | Water, bell and paper still to be chosen. MP3 or WebM only; `.ogg` is not served |
@@ -408,7 +409,7 @@ viewer is in [docs/Viewers.md](../docs/Viewers.md).
 - After a failed load the engine is asked for at another address, because a browser keeps a module that failed. The town
   had the same fault.
 - Seven of the 26 length units have no conversion to metres, the hand and the mil among them: their rows lead only to
-  inches or miles. Such a box says so.
+  inches, miles or points. Such a box says so.
 - P1 needed no `<three>` setting; the first comes with P2.
 - **Not tried:** another browser than Chromium, a phone, a screen reader that speaks, translated texts.
 
@@ -449,6 +450,9 @@ its list is `test/acceptance/BasketLists.spec.js`.
 - Names of open houses come before those of closed ones, and a closed house's name stands by its own house or is left
   out. An open one may cover a closed door, never an open one.
 - An installation can hide the houses of apps that are not open to a user: `three@locked-doors`.
+- **What changed from the plan:** the Print yard counts the person's own unread approvals and not the organization's campaigns, as the
+  baskets of the Factors' scales and, for some, of the Guild kitchen do. A notice that was read leaves the count, also when nothing is
+  decided yet.
 - **Open:** your approval of the plan, its landmarks and its district names; the names test (B14); the ten timed tasks (B3).
   In one run in a debug build the map came as fast as the App List, not faster.
 - **Not tried:** another browser than Chromium, a touch screen, a screen reader that speaks, translated texts.
@@ -479,6 +483,9 @@ trial walk and its screen are gone.
 - **Drawing:** at most 94 calls and 286,333 triangles in 30,900 views of the whole town at High. On the Mac's M1 Pro it holds 60
   frames a second while walking, 16.8 ms at worst. The first picture comes 1.7 s after the engine in a browser that draws
   in software; it was not timed on a graphics card.
+- **What changed from the plan:** what stands in the streets is merged into three strips from west to east, not by district, and each house
+  is drawn alone so that it can fade. While the town loads one sees the land with plain houses, and the map is a link and no stage of
+  its own.
 - **The camera** keeps out of houses, comes nearer or rises where it must, and whatever hides the person fades: houses, trees, the
   fountain, the wall. In 648 views on the graphics card the person was hidden in none; roofs and signs cover part of them in three.
 - **The arrival** is 3 m further in than the plan had it, so the gate's towers no longer stand before the street. From there one looks
@@ -554,7 +561,8 @@ translated title.
 
   | Buildings | State |
   | --- | --- |
-  | Post loft, Bargain hall, Factors' scales, Guild kitchen, Proof yard | Two or three parcels each |
+  | Post loft, Bargain hall, Factors' scales, Proof yard | Two or three parcels each |
+  | Guild kitchen | One, by what the person decides: what waits in My team, or unread approvals for someone without a team |
   | Receiving barn, Seal house | After a small filter in the owning app |
   | Pattern store, Survey loft | Empty: nothing records who is finishing a product, and no list shows firing alerts |
 
@@ -593,7 +601,7 @@ walks are `RoomWalks`, `RoomLists` and `RoomPictures` in `test/acceptance/`.
   each of which lists its checks.
 - **Drawn at High:** 113 calls and 43,000 triangles at most in software (the limits are 120 and 150,000); 60 frames a second on the M1 Pro.
   Going in takes 0.4 to 0.5 s the first time and about 0.25 s after.
-- **Known limits:** a door and the station behind it can differ in a number for up to a minute; the sources of a room are asked one
+- **Known limits:** a door and the station behind it can differ in a number for up to a minute, and in the weeks to approve for up to ten; the sources of a room are asked one
   after the other, so a slow one holds up the first answer; on a phone the whole room is in view but small.
 - **Not tried:** a real phone, another browser than Chromium, a screen reader that speaks, and the pages of the public site behind the
   counters.
@@ -611,8 +619,8 @@ walks are `RoomWalks`, `RoomLists` and `RoomPictures` in `test/acceptance/`.
   ridge terrace. Holidays come from an organization's working schedule, since facilities have none.
 - The acts with a real effect, each run as the app that owns it, so that a view-only grant refuses it, and each finished
   in the real form where it posts, pays or ships.
-- The rest of the HUD: scope pennant, work tracker (from the apps' existing Today sources), waypoint, satchel, and the
-  room plan on the minimap.
+- The rest of the HUD: scope pennant, work tracker (from the apps' existing Today sources), waypoint and satchel. The
+  room plan on the small map came with P5.
 - Ambience and effect sounds, off until a person turns them on.
 - The four guided walks, and one along each path of the business, as data: Procurement, Improvement, Distribution and the full
   walk have their stops and a sentence for each.
@@ -755,7 +763,7 @@ This replaces the table of technical §20. N14 to N19 are new.
 | December 26, 2026 | **three.js 0.188.0** at once, eight days before the 14-day rule for new releases allows it: an exception for mr-three alone, which is in early development. |
 | December 26, 2026 | **The art route:** houses and landmarks are built in code, people and furniture are KayKit's. The kits keep no houses, only extras for the street (A1, A2). |
 
-The answers to §2.4, December 26, 2026:
+The questions answered so far, December 26, 2026:
 
 | # | Answer |
 | --- | --- |
@@ -763,6 +771,8 @@ The answers to §2.4, December 26, 2026:
 | Q2 | Yes: converted kits are committed to mr-three, 4 MB in all. |
 | Q5 | The first device is the Mac desktop, an M1 Pro. Linux and Android are planned here and picked up on another machine ([§13](#13-verification)). iPhone, Windows and integrated-GPU laptops rely on community feedback and GitHub issues for now. |
 | Q6 | Yes: from KayKit's GitHub and OpenGameArt. The two itch.io packs are downloaded by hand. |
+| Q7 | Yes: server 12 s and client 10 s. The review after P5 is still to come. |
+| Q8 | Yes: a small HEMP set, from P1 on (`hemp/`). |
 | Q11 | You for now, with community feedback. After P5 you decide from your own use, unless a team works in IronStone by then. |
 
 Two choices inside that approval are still yours to make: the redrawn town with its landmarks and district names
@@ -775,9 +785,7 @@ The concept and the designs say what these decisions and the findings of [§10](
 | # | Question | Recommendation | Needed by |
 | --- | --- | --- | --- |
 | Q3 | Is the PASS site on the village's host, or on its own? | Support both: personal pages in the window on one host, a new tab on two | P10 |
-| Q4 | Buy KayKit Series 6 for two unarmed townsfolk? | Yes, if you like P0's figures. It is CC0, listed at $19.99 and shown at $13.39 on December 25. The free mannequin is enough for P0 | P3 |
-| Q7 | A starting test budget | server 12 s and client 10 s, reviewed at P5. The development set's `example` component has 3 and 7 | P1 |
-| Q8 | A HEMP set for mr-three? | Yes, a small one from P1, as every other application has | P1 |
+| Q4 | Buy KayKit Series 6 for two unarmed townsfolk? | Yes, if you like P0's figures. It is CC0, listed at $19.99 and shown at $13.39 on December 25. The town has two of the free Adventurers without their weapons, which is enough to go on | whenever other people walk there, P7 |
 | Q9 | Spanish and Chinese texts while THREE is outside a release series? | Write texts so they can be translated, and translate at P13. Keep trade names as proper names; the app name beside them is translated | P13 |
 | Q10 | Do external visitors also hold `EXTERNAL_USER`? | Yes, though it costs something the concept promises. It hides other users' presence, and it withholds every agent permission, so visitors could not ask the five specialists who stand where visitors go; those would only open screens for them. Letting a visitor ask one chosen agent needs a rule of its own in the framework. A no shows visitors the staff's presence | P7 |
 
@@ -812,7 +820,7 @@ and need no decision.
 | F22 | technical §7.3 | The shell's start app setting does what `THREE_START` would | P2 |
 | F23 | atlas, kit selection | The hexagon pack does hold up at walking scale. Its limits are variety and footprint | A1 |
 | F24 | technical §4 | Rapier's WASM has doubled to about 1.2 MB compressed, more than half an interior's budget | §6.2 |
-| F25 | buildings, What waits at each door | Market hall's and Print yard's counts are the whole store's or organization's work, not the viewer's, and the Wheel mill's service gives rows without a count | P2 |
+| F25 | buildings, What waits at each door | Market hall's counts are the work of all the person's stores, not theirs alone, and the basket says so. Print yard's was to be the organization's; it counts the person's own unread approvals. The Wheel mill's service gives rows without a count | P2 |
 | F26 | technical §10 | A PASS screen asks for no sign-in, so no screen check can guard a customer's reading; the PASS operation does | P10 |
 | F27 | technical §14.2 | Whoever starts a call is its host and may record it, and a call joins with microphone and camera on by default | P8, P9 |
 
@@ -917,10 +925,11 @@ make it.
 
 | When | Test | Suggested value |
 | --- | --- | --- |
-| Before P2's layout is fixed | 8 to 12 people who know the business say where they would go for 15 tasks, seeing trade names, app names or both | 80% right at first with both names |
+| As soon as there are people for it; it was meant for before P2's layout, and can still change names | 8 to 12 people who know the business say where they would go for 15 tasks, seeing trade names, app names or both | 80% right at first with both names |
 | End of P3 | Ten tasks by palette, app list, map and walking, in a first and a fifth session | By the fifth neither the map nor the town is slower than the app list |
 | After P5, for four weeks | 10 to 20 volunteers, no reminders after the first week, who note the days they used it (Q11) | A third of them use it on two or more days in week four, for a reason beyond looking |
 | With each | Five seconds of the town: what needs attention, and where? Would you leave this on your screen when a customer walks by? | Recorded |
 
 **Tests in code.** Regression specs cover the access gate, doors, the glass, layouts, readings and the pure modules.
-Walks, sweeps, two-browser and load tests are acceptance tests, run when asked. Each phase adds its log here.
+Walks, sweeps, two-browser and load tests are acceptance tests, run when asked. What each phase ran is in its *Built* notes in
+[§7](#7-phases).
