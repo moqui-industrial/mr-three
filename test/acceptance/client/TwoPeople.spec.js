@@ -84,7 +84,8 @@ feature("each is asked first and sees nobody until then; then they see each othe
         // one who is there alone, and the other who has not said yet
         const alone = seen(walker).names
         porter.locator(".m-three-ask .m-town-do").first().click()
-        for (const page of [walker, porter]) page.waitFor(() => moqui.three.village.presence.people.length)
+        // what they are called may come a moment after them
+        for (const page of [walker, porter]) page.waitFor(() => moqui.three.village.presence.people[0]?.name)
         const met = [seen(walker).names, seen(porter).names]
         stands(porter, [0, 30])
         const spot = () => {
