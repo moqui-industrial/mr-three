@@ -2,7 +2,7 @@
 // for it: the first of their day and no more, only the ways that are open to them, the records in their satchel as they may see them today, and
 // the stops of a walk that are not theirs. What they can do at a station is Acts.spec's, and the same as text Village.spec's.
 // Run: ./moq test mr-three --spec Hud
-const {call, inside, accountOf, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
+const {call, inside, accountOf, join, signIn} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const DEVELOPER = "joe.developer",
     READER = "catalog.reader",
     PINS = "THREE_SATCHEL",
@@ -28,7 +28,7 @@ const ask = (path, parameters = {}, method = null) =>
     screenTest("apps/village").renderMode("tui").render(path, parameters, method)
 /** The answers of a person, with their own rights. */
 function as(username, run) {
-    login(username)
+    signIn(username)
     ec.artifactExecution.enableAuthz()
     try {
         return run()
@@ -77,11 +77,11 @@ feature(
                 keep([CASE, [WORK, "GONE"], [WORK, ITEM]])
                 return {filled, sixth, hidden, out, kept, hud: ask("Town/hud", {counts: "0.0"}).jsonObject}
             })
-            login(DEVELOPER)
+            signIn(DEVELOPER)
             const {counts} = inside("component://mr-boss/screen/Commons.xml", () =>
                 call("ironstone.commons.CommonsServices.get#TodayView", {itemLimit: 1})
             )
-            login("john.doe")
+            signIn("john.doe")
             const chosen = ec.user.getPreference("ACTIVE_ORGANIZATION")
             ec.user.setPreference("ACTIVE_ORGANIZATION", "ORG_ZIZI_RETAIL")
             const {scope: one} = inside("component://mr-boss/screen/Accounting.xml", () =>
@@ -120,7 +120,7 @@ feature("a record that is shut to the person since, or has another title, is so 
             the = () => ec.entity.find(entity).condition({requestId: id}),
             before = Array.from(teams().list(), ({partyRelationshipId, thruDate}) => ({partyRelationshipId, thruDate})),
             {requestName} = the().one()
-        login("customerservice.agent")
+        signIn("customerservice.agent")
         // the source alone, asked for the same records each time
         const titles = () =>
             inside("component://mr-boss/screen/Commons.xml", () =>

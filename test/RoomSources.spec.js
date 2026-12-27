@@ -2,7 +2,7 @@
 // reading in each of its states; what is overdue is a part of its list; an answer is kept for its seconds, and given as the last known while its source fails; a bay is read only
 // as a part; and nothing is said of what a person may not have. Every reading against the page it opens is the acceptance spec RoomLists.
 // Run: ./moq test mr-three --spec RoomSources
-const {FACILITY, call, inside, join, overdueAtHome} = ec.resource.script("component://mr-three/test/BasketsLib.js")
+const {FACILITY, call, inside, join, overdueAtHome, signIn} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const VILLAGE = "component://mr-three/screen/village.xml",
     THREE = "component://mr-three/service/ironstone/three/",
     NO_BILLS = "THREE_NO_BILLS"
@@ -182,7 +182,7 @@ feature(
 
 feature("a number in the barn is the rows of the list it opens, and what of it is overdue the rows of the link for that", {
     when() {
-        login("warehouse.pick")
+        signIn("warehouse.pick")
         return inside("component://mr-boss/screen/Warehouse.xml", () => {
             const [receiving] = sources.read("warehouse.room.receiving", {facilityId: FACILITY}).readings
             const [rows, lateRows] = [receiving, receiving.rows[0]].map(
@@ -258,13 +258,13 @@ feature("the day desk has the events of today alone and none that is cancelled, 
         const checkedProbe = (name, {start, end, excludeCancelled}) => ({
             eventList: events.filter(({day, isCancelled}) => day >= start && day <= end && !(isCancelled && excludeCancelled))
         })
-        login("john.doe")
+        signIn("john.doe")
         const {read} = over({ScriptLib: {checkedProbe}, Kept: ASKED}).script(THREE + "RoomSources.js"),
             [{value, rows}] = read("commons.room.day", {}).readings
         return {
             day: [value, rows.map(({title}) => title)],
             approvals: ["marketing.admin", "marketing.approver"].map(username => {
-                login(username)
+                signIn(username)
                 return sources.keysOf(["marketing.room.approvals"])
             })
         }
@@ -277,7 +277,7 @@ feature("the day desk has the events of today alone and none that is cancelled, 
 
 feature("each has the readings of what their own menu holds, and nothing says that there is more", {
     when() {
-        login("finance.ar")
+        signIn("finance.ar")
         return {
             mine: stateOf({room: "counting"}),
             overdue: overdueAtHome("BOSS_ACCT_ORG"),
@@ -361,7 +361,7 @@ feature(
                     }
                 }
             })
-            login("john.doe")
+            signIn("john.doe")
             const [room, bay] = [state({room: "counting", anew: "Y"}), state({room: "counting", part: "close"})]
             return {asked, asksAnew, room, bay}
         },
@@ -411,7 +411,7 @@ feature(
                 const {read} = over(scripts).script(THREE + "RoomSources.js")
                 return read(name, {}).readings.map(({key, state, value}) => [key, state, value])
             }
-            login("john.doe")
+            signIn("john.doe")
             const {timeZone} = ec.user
             ec.user.setTimeZone("America/Denver")
             const ended = ["2027-02-01 00:30", "2027-02-01 09:00", "2027-02-01 23:30", "2027-02-02 13:00"].map(time => {
@@ -462,7 +462,7 @@ feature(
 
 feature("what an app's own answer leaves open is not said to be nothing, and a plant that is not the person's is not read", {
     when() {
-        login("john.doe")
+        signIn("john.doe")
         let answers = {}
         const nameOf = service => service.split("#")[1],
             answer = (service, p) => answers[nameOf(service)]?.(p) || {}
@@ -659,9 +659,9 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
 feature("an administrator has every reading and a manager theirs, and an agent of a person those that are left to it", {
     when() {
         const [counting, yard] = ["Accounting", "Projects"].map(namesOf)
-        login("joe.developer")
+        signIn("joe.developer")
         const worker = sources.keysOf(yard)
-        login("john.doe")
+        signIn("john.doe")
         const bills = organizationPartyId =>
             inside("component://mr-boss/screen/Accounting.xml", () =>
                 sources
@@ -681,7 +681,7 @@ feature("an administrator has every reading and a manager theirs, and an agent o
             agent: withWithheld({permissions: ["INVOICE_APPROVE"]}, () => bills("BOSS_ACCT_ORG")),
             // scheduled reports are only for who may schedule one
             schedulers: [null, "insights.admin"].map(username => {
-                if (username) login(username)
+                if (username) signIn(username)
                 ec.artifactExecution.enableAuthz()
                 try {
                     return sources.keysOf(["insights.room.schedules"])
@@ -823,7 +823,7 @@ feature("a room may be of an app whose screens another component has: the framew
         } catch {
             isRefused = true
         }
-        login("john.doe")
+        signIn("john.doe")
         join({"john.doe": []})
         const openTo = app =>
             // as Space.js asks: which screens are open to the person is the service's own question
@@ -842,7 +842,7 @@ feature("a room may be of an app whose screens another component has: the framew
             system: openTo("system"),
             dev: isDev ? openTo("dev") : null,
             // someone who may not open System
-            others: (login("finance.ar"), openTo("system"))
+            others: (signIn("finance.ar"), openTo("system"))
         }
     },
     then({attention, parameters, said, resources, unsaid, nothing, isRefused, incidents, approvals, system, dev, others}) {

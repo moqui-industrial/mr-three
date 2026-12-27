@@ -60,6 +60,10 @@ const LISTS = {
     "admin.checks.notReady": ["org.moqui.admin.ReadinessServices.get#Readiness", "checks"]
 }
 
+/** Sign a person in as the framework itself does, with no password to check, which is most of what a sign-in costs. */
+function signIn(username) {
+    if (!ec.user.internalLoginUser(username)) throw new Error("Unable to sign in as " + username)
+}
 /** Run as the person, inside a screen of an app as a request to it would; its answer, or the error it was refused with. */
 function inside(location, run) {
     const artifacts = ec.artifactExecution
@@ -174,6 +178,7 @@ function askForLeave(day) {
         LISTS,
         call,
         inside,
+        signIn,
         overdueAtHome,
         readBaskets,
         parcelsOf,

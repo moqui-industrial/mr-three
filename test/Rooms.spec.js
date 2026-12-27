@@ -3,13 +3,13 @@
 // for them has none; and the room as text (village/Room) says the same. The refusal of someone who may not enter the village is
 // Village.spec's, and what the stations read RoomSources.spec's.
 // Run: ./moq test mr-three --spec Rooms
-const {store, join, overdueAtHome} = ec.resource.script("component://mr-three/test/BasketsLib.js")
+const {store, join, overdueAtHome, signIn} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const {countersOf} = ec.resource.script("component://mr-three/script/Room.js"),
     {layout, room} = ec.resource.script("component://mr-three/script/Town.js")
 const SITE = "ZIZI_SHOP"
 const layoutOf = house => JSON.parse(ec.resource.getLocationText(`component://mr-three/mod/millrace/world/${house}.json`, false))
 const ask = (username, path, parameters) => {
-    login(username)
+    signIn(username)
     ec.artifactExecution.enableAuthz()
     try {
         return screenTest("apps/village").renderMode("tui").render(path, parameters, null).output
@@ -170,7 +170,7 @@ feature("the counters open the site the installation names once it is published,
             cards = ["counting", "proofyard"].flatMap(house =>
                 asked(house).stations.flatMap(({id, card}) => (card ? [[id, card.text, card.links.length]] : []))
             )
-        login("john.doe")
+        signIn("john.doe")
         billing("N")
         return {closed, open, without, cards}
     },

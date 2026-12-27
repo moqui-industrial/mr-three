@@ -3,7 +3,7 @@
 // that fails is said to have failed while the others answer. Each person's baskets are read once. That the number
 // of a parcel is the rows of the list it opens is the acceptance spec BasketLists.
 // Run: ./moq test mr-three --spec Baskets
-const {FACILITY, call, inside, readBaskets, parcelsOf, store, accountOf, notify, write, join, giveRetailWork} =
+const {FACILITY, call, inside, readBaskets, parcelsOf, store, accountOf, notify, write, join, giveRetailWork, signIn} =
     ec.resource.script("component://mr-three/test/BasketsLib.js")
 /** A group that may do nothing yet. */
 const CLERKS = "THREE_SPEC_CLERKS"
@@ -55,7 +55,7 @@ feature("each person has the parcels that are theirs, of the work that is theirs
     when() {
         const seen = {}
         for (const username of Object.keys(PEOPLE)) {
-            login(username)
+            signIn(username)
             seen[username] = readBaskets(username === "finance.approve" ? "THREE_SPEC_NONE" : FACILITY)
         }
         const basket = (username, name) => seen[username].find(({house}) => house === name)
@@ -176,7 +176,7 @@ feature("an answer is given again until its time is over, and not once the right
                     ({state, asOf}) => [state, (Date.parse(asOf) - start) / 1000]
                 )
         at(0)
-        login("finance.ap")
+        signIn("finance.ap")
         const {userGroupPermissionId} = grant(CLERKS, "INVOICE_APPROVE")
         const read = [0, 59, 60].map(seconds => {
             at(seconds)
@@ -200,7 +200,7 @@ feature(
     {
         when() {
             const notices = (username, name) => {
-                login(username)
+                signIn(username)
                 return doors.read(name, {}).readings.map(({key, state}) => [key, state])
             }
             return {

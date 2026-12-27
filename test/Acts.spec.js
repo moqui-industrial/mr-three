@@ -2,7 +2,7 @@
 // does, for who may press it, and no more than that. It is refused in words to who may only view the app; what someone else has taken
 // meanwhile stays theirs; what can be taken back is; and a count of the app is read anew after it.
 // Run: ./moq test mr-three --spec Acts
-const {call, inside, store, accountOf, join} = ec.resource.script("component://mr-three/test/BasketsLib.js")
+const {call, inside, store, accountOf, join, signIn} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const VILLAGE = "component://mr-three/screen/village.xml"
 /** Who does what, and the house it is done in. */
 const AGENT = "customerservice.agent",
@@ -23,7 +23,7 @@ const FREE_CASE = "BOSS_CS_CASE_FILTERS",
 
 /** What an act answers the person, who stays signed in, with what it says to them besides, or the error it was refused with. */
 function act(username, name, parameters, house = HOUSES[name.split(".")[0]]) {
-    if (ec.user.username !== username) login(username)
+    if (ec.user.username !== username) signIn(username)
     try {
         return inside(VILLAGE, () => {
             const answer = call("ironstone.three.SpaceServices.do#Act", {act: name, house, parameters})
@@ -56,7 +56,7 @@ const punches = username =>
         .count()
 /** What the clock of the worker offers just now: the act, which way, and what is asked first. */
 function clockOffers() {
-    login(WORKER)
+    signIn(WORKER)
     return inside("component://mr-boss/screen/People.xml", () =>
         Array.from(call("ironstone.three.TrackerSources.get#PeopleClock", {}).offers)
     ).map(({act: name, parameters, confirm}) => [name, parameters.directionEnumId, confirm])
@@ -69,7 +69,7 @@ const offersThere = (app = "Projects") =>
         .map(({act: name, station, parameters}) => [name, station, parameters.workEffortId || null])
 /** An act, or the way back from the last one, as the pages of text send it: the error they are told, or "". */
 function byPage(username, transition, parameters = {}) {
-    if (ec.user.username !== username) login(username)
+    if (ec.user.username !== username) signIn(username)
     ec.artifactExecution.enableAuthz()
     try {
         return screenTest("apps/village").renderMode("tui").render("Directory/" + transition, parameters, "post").errorMessages.join() // prettier-ignore
@@ -101,7 +101,7 @@ function onlyViewing(usernames, run) {
     try {
         return run()
     } finally {
-        login("john.doe")
+        signIn("john.doe")
         write("AUTHZA_ALL")
         // what was offered to who may only look is kept a while
         ec.cache.getCache("mr-three.doors").clear()
@@ -213,7 +213,7 @@ feature("a technician takes a work order nobody has, and what was kept of the ho
             ).find(({key}) => key === "maintenance.orders.mine").value
         // who plans the work and does not do it may not, and is told so without the name of a permission
         const planner = act(PLANNER, "maintenance.act.takeOrder", {workEffortId: FREE_ORDER})
-        login(TECHNICIAN)
+        signIn(TECHNICIAN)
         const before = mine(),
             taken = act(TECHNICIAN, "maintenance.act.takeOrder", {workEffortId: FREE_ORDER})
         return {planner, before, taken, after: mine()}
@@ -262,7 +262,7 @@ feature(
                 undone = ({undo}) => act(DEVELOPER, undo.act, undo.parameters),
                 stop = parameters => act(DEVELOPER, "projects.act.stopTimer", parameters)
             // what the station has by now, and the act by a page of text, which keeps the way back itself
-            login(DEVELOPER)
+            signIn(DEVELOPER)
             const offered = [offersThere()],
                 started = byPage(DEVELOPER, "act", {act: "projects.act.startTimer", house: "proofyard", parameters: JSON.stringify({workEffortId: ITEM})}), // prettier-ignore
                 running = timersOf(DEVELOPER),
@@ -331,7 +331,7 @@ feature("an act is done in the house of its app, by its name and with what it ne
             closed: act(AGENT, "people.act.punch", {directionEnumId: "AtdIn"}),
             stranger: act("customerservice.read", "customerservice.act.takeCase", take)
         }
-        login("john.doe")
+        signIn("john.doe")
         return {
             ...tried,
             named: Object.keys(acts).sort(),
