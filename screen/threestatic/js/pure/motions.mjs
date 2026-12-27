@@ -144,6 +144,121 @@ export const MOTIONS = {
             mesh.beam([-0.2, 0.43, -0.02], [0.2, 0.43, -0.02], 0.04, 0.04, ["brass", 6])
             for (const side of [-1, 1]) mesh.box(side * 0.2, 0.4, -0.02, 0.075, 0.075, 0.075, ["brass", 6.6])
         })
+    }),
+    /** A stone in its trough that gives an edge back, with its crank. */
+    grindstone: () => ({
+        act: "turn",
+        top: 0.4,
+        still: meshOf(mesh => {
+            mesh.box(0, 0.08, 0, 0.62, 0.16, 0.24, ["bark", 4.4], {skip: "bottom", taper: -0.03, faces: {top: ["water", 4]}})
+            for (const side of [-1, 1]) {
+                mesh.box(side * 0.24, 0, 0, 0.07, 0.09, 0.3, ["bark", 3.4], low)
+                for (const x of [-1, 1]) mesh.beam([x * 0.14, 0.18, side * 0.13], [0, 0.44, side * 0.13], 0.05, 0.035, ["bark", 5], {up: [0, 0, 1]}) // prettier-ignore
+            }
+        }),
+        moving: meshOf(mesh => {
+            mesh.group(() => mesh.translate(0, 0, -0.055).ring(0.05, 0.27, 0.11, 18, ["stone", 5.4], {side: ["stone", 4.4]}))
+            // its grain, by which one sees it turn
+            for (const turn of [0.3, 1.7, 3.6, 5]) mesh.group(() => mesh.rotateZ(turn).box(0.17, 0, 0.058, 0.13, 0.02, 0.006, ["stone", 3])) // prettier-ignore
+            mesh.beam([0, 0, -0.16], [0, 0, 0.2], 0.05, 0.05, ["iron", 4.6])
+            mesh.box(0, -0.17, 0.19, 0.045, 0.19, 0.03, ["iron", 5.4])
+            mesh.beam([0, -0.155, 0.19], [0, -0.155, 0.31], 0.045, 0.045, ["clothRed", 5])
+        })
+    }),
+    /** A great key on its hook, that somebody brushed against. */
+    key: () => ({
+        act: "swing",
+        top: 0.72,
+        still: meshOf(mesh => {
+            foot(mesh, 0.34)
+            mesh.box(0, 0.06, -0.09, 0.05, 0.76, 0.05, ["oakDark", 5], low)
+            mesh.beam([0, 0.76, -0.11], [0, 0.76, 0.05], 0.045, 0.045, ["brass", 5])
+            mesh.cylinder(0, 0.82, -0.09, 0.05, 0.05, 8, ["brass", 6], {topRadius: 0.02})
+        }),
+        moving: meshOf(mesh => {
+            mesh.group(() => mesh.translate(0, -0.09, -0.015).ring(0.055, 0.115, 0.04, 12, ["brass", 5.6]))
+            mesh.box(0, -0.58, 0.005, 0.05, 0.39, 0.045, ["brass", 5])
+            mesh.box(0, -0.24, 0.005, 0.1, 0.04, 0.07, ["brass", 6.4])
+            for (const [y, wide] of [[-0.56, 0.15], [-0.48, 0.1]]) mesh.box(0.025 + wide / 2, y, 0.005, wide, 0.05, 0.035, ["brass", 5.6]) // prettier-ignore
+        })
+    }),
+    /** The hand of a metronome, that beats a few times for nobody. */
+    metronome: () => ({
+        act: "rock",
+        top: 0.12,
+        still: meshOf(mesh => {
+            mesh.box(0, 0, 0, 0.36, 0.08, 0.28, ["oakDark", 4.6], low)
+            mesh.box(0, 0.08, -0.05, 0.3, 0.56, 0.16, ["oakDark", 5.4], {skip: "bottom", taper: 0.09})
+            mesh.box(0, 0.12, 0.028, 0.13, 0.4, 0.02, ["paper", 6], {skip: "back", taper: [0.03, 0]})
+            for (let at = 0; at < 5; at++) mesh.box(0, 0.18 + at * 0.065, 0.034, 0.07 - at * 0.006, 0.01, 0.014, ["ink", 3], {skip: "back"}) // prettier-ignore
+        }),
+        moving: meshOf(mesh => {
+            mesh.box(0, 0, 0.065, 0.022, 0.62, 0.016, ["brass", 6])
+            mesh.box(0, 0.38, 0.065, 0.09, 0.075, 0.035, ["brass", 5], {taper: [0.02, 0]})
+            mesh.cylinder(0, -0.02, 0.06, 0.035, 0.05, 8, ["brass", 4.4])
+        })
+    }),
+    /** A picture that will not hang straight. */
+    crooked: () => ({
+        act: "rock",
+        top: 0.86,
+        still: meshOf(mesh => {
+            // an easel behind it, with the nail it hangs from
+            for (const side of [-1, 1]) mesh.beam([side * 0.24, 0, -0.03], [side * 0.05, 0.94, -0.07], 0.045, 0.035, ["oak", 4.6], {up: [0, 0, 1]}) // prettier-ignore
+            mesh.beam([0, 0, -0.24], [0, 0.86, -0.08], 0.045, 0.035, ["oak", 4])
+            mesh.box(0, 0.84, -0.04, 0.06, 0.05, 0.08, ["brass", 6])
+        }),
+        moving: meshOf(mesh => {
+            for (const side of [-1, 1]) mesh.beam([0, 0, 0.01], [side * 0.2, -0.13, 0.01], 0.014, 0.014, ["straw", 5.6], {up: [0, 0, 1]}) // prettier-ignore
+            mesh.box(0, -0.6, 0.02, 0.6, 0.48, 0.05, ["brass", 5], {faces: {front: ["brass", 5.6]}})
+            mesh.panel(-0.24, 0.24, -0.54, -0.18, 0.048, ["foam", 5])
+            mesh.face([[-0.24, -0.54, 0.052], [0.24, -0.54, 0.052], [0.24, -0.42, 0.052], [0.03, -0.32, 0.052], [-0.24, -0.45, 0.052]], ["leaf", 5]) // prettier-ignore
+            mesh.group(() => plate(mesh.translate(0.12, -0.26, 0.05), 0.045, 0.008, ["ochre", 6]))
+        })
+    }),
+    /** A plumb line from its bracket, that finds the upright again. */
+    plumb: () => ({
+        act: "swing",
+        top: 0.8,
+        still: meshOf(mesh => {
+            mesh.box(0, 0, 0, 0.44, 0.05, 0.26, ["straw", 5], low)
+            mesh.box(-0.18, 0.05, -0.05, 0.05, 0.78, 0.05, ["oak", 5], low)
+            mesh.beam([-0.2, 0.82, -0.05], [0.05, 0.82, -0.05], 0.05, 0.05, ["oak", 5.6])
+            mesh.beam([-0.17, 0.62, -0.05], [-0.02, 0.8, -0.05], 0.035, 0.035, ["oak", 4.6])
+            // the mark it is to stand over
+            mesh.group(() =>
+                mesh
+                    .translate(0, 0.052, 0.02)
+                    .rotateX(-Math.PI / 2)
+                    .ring(0.05, 0.075, 0.006, 12, ["clothRed", 5])
+            )
+        }),
+        moving: meshOf(mesh => {
+            mesh.box(0, -0.46, 0, 0.014, 0.46, 0.014, ["clothRed", 5.4])
+            mesh.group(() => mesh.translate(0, -0.7, 0).lathe([[0.006, 0], [0.06, 0.13], [0.068, 0.19], [0.03, 0.25]], 9, ["brass", 5], {topPaint: ["brass", 6.6], paints: [["brass", 4], ["brass", 5.4], ["brass", 6.4]]})) // prettier-ignore
+        })
+    }),
+    /** A windmill as high as a hand is long, in no wind. */
+    windmill: () => ({
+        act: "turn",
+        top: 0.6,
+        still: meshOf(mesh => {
+            mesh.cylinder(0, 0, 0, 0.27, 0.05, 12, ["grass", 4], {topPaint: ["grass", 5]})
+            mesh.cylinder(0, 0.05, -0.08, 0.16, 0.46, 8, ["limewash", 5], {topRadius: 0.11})
+            mesh.cylinder(0, 0.51, -0.08, 0.14, 0.17, 8, ["clothRed", 4.6], {topRadius: 0.015})
+            mesh.box(0, 0.05, 0.075, 0.08, 0.13, 0.02, ["oakDark", 4], {skip: "back"})
+            mesh.box(0, 0.3, 0.055, 0.055, 0.06, 0.02, ["clothBlue", 4], {skip: "back"})
+            mesh.beam([0, 0.6, -0.02], [0, 0.6, 0.12], 0.035, 0.035, ["oakDark", 5])
+        }),
+        moving: meshOf(mesh => {
+            for (let at = 0; at < 4; at++)
+                mesh.group(() => {
+                    mesh.rotateZ((at * Math.PI) / 2)
+                    mesh.box(0, 0.02, 0.12, 0.018, 0.34, 0.018, ["oakDark", 5])
+                    mesh.box(0.045, 0.09, 0.125, 0.07, 0.25, 0.012, [at ? "paper" : "ochre", 5.6])
+                })
+            mesh.box(0, -0.03, 0.13, 0.06, 0.06, 0.04, ["clothRed", 5])
+        })
     })
 }
 export const isMotion = name => Object.hasOwn(MOTIONS, name)

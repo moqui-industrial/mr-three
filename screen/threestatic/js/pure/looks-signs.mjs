@@ -232,6 +232,44 @@ const pegs = {
                 })
             })
         }
+    },
+    // the same board where what is counted is what is out: a ticket hangs over each shadow, and all else is in its place
+    shadows: {
+        size: [1.5, 0.8, 0.34],
+        sealAt: [0, 0.06, 0.12],
+        draw(mesh, told) {
+            const {all, hung} = hungOf(told)
+            board(mesh, all, (x, at) => {
+                const isOut = at < hung,
+                    tool = TOOLS[at % TOOLS.length]
+                mesh.group(() => tool(mesh.translate(x, 0.68, isOut ? -0.008 : 0.055), paint => (isOut ? ["oakDark", 3.4] : paint), isOut ? {skip: "back"} : {})) // prettier-ignore
+                if (!isOut) return
+                mesh.beam([x, 0.68, 0.09], [x, 0.6, 0.06], 0.012, 0.012, ["straw", 6])
+                mesh.box(x, 0.46, 0.06, 0.12, 0.15, 0.012, ["clothRed", 5])
+                mesh.box(x, 0.515, 0.067, 0.07, 0.022, 0.008, ["paper", 6.4])
+            })
+        }
+    },
+    // the chairs at a table's side: over the back of one that is taken hangs a cloth, and on a free one lies a card
+    chairs: {
+        size: [1.5, 0.62, 0.5],
+        sealAt: [0, 0.02, 0.27],
+        draw(mesh, told) {
+            const {all, hung} = hungOf(told),
+                count = Math.min(5, all),
+                free = hung ? Math.max(1, Math.round((hung / all) * count)) : 0
+            for (let at = 0; at < count; at++) {
+                const isFree = at < free,
+                    x = ((at + 0.5) / count - 0.5) * 1.46
+                mesh.at(x, 0, isFree ? 0.06 : -0.04, isFree ? 0.35 : 0, () => {
+                    for (const [side, z] of [[-1, 0.1], [1, 0.1], [-1, -0.1], [1, -0.1]]) mesh.box(side * 0.09, 0, z, 0.03, z > 0 ? 0.26 : 0.6, 0.03, ["oak", 4.4], low) // prettier-ignore
+                    mesh.box(0, 0.26, 0, 0.23, 0.035, 0.25, ["straw", 5])
+                    for (const y of [0.4, 0.52]) mesh.box(0, y, -0.1, 0.2, 0.05, 0.025, ["oak", 5.6])
+                    if (isFree) mesh.box(0, 0.295, 0.01, 0.13, 0.012, 0.17, ["paper", 6.6], low)
+                    else mesh.box(0, 0.32, -0.1, 0.2, 0.27, 0.06, COATS[at % COATS.length], {taper: [0.02, 0]})
+                })
+            }
+        }
     }
 }
 

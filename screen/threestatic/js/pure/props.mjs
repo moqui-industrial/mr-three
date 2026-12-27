@@ -173,6 +173,80 @@ const PROPS = {
             mesh.at(0, at === 2 ? 0.13 : 0, at === 2 ? 0 : at * 0.15 - 0.075, 0, () => {
                 mesh.group(() => mesh.translate(-0.17, 0.07, 0).rotateZ(-Math.PI / 2).cylinder(0, 0, 0, 0.07, 0.34, 9, [role, 5], {bottom: true, topPaint: ["paper", 5]})) // prettier-ignore
             })
+    },
+    // a small wheel held fast in the blocks of a jig
+    jig(mesh, {metal}) {
+        mesh.box(0, 0, 0, 0.36, 0.06, 0.2, ["oak", 5], low)
+        for (const side of [-1, 1]) mesh.box(side * 0.14, 0.06, 0, 0.07, 0.16, 0.16, ["oak", 6], low)
+        mesh.group(() => mesh.translate(0, 0.2, -0.025).ring(0.07, 0.13, 0.05, 12, metal))
+        for (const turn of [0, Math.PI / 3, (2 * Math.PI) / 3]) mesh.group(() => mesh.translate(0, 0.2, 0).rotateZ(turn).box(0, -0.1, 0, 0.025, 0.2, 0.025, metal)) // prettier-ignore
+    },
+    // for what will not go in by itself
+    mallet(mesh) {
+        mesh.box(0, 0, 0, 0.3, 0.17, 0.17, ["bark", 5], {skip: "bottom", chamfer: 0.03})
+        mesh.beam([0, 0.14, 0], [0.05, 0.48, -0.04], 0.05, 0.05, ["straw", 5])
+        for (const side of [-1, 1]) mesh.box(side * 0.09, 0, 0, 0.03, 0.176, 0.176, ["iron", 5], low)
+    },
+    oilcan(mesh, {metal}) {
+        mesh.lathe([[0.11, 0], [0.11, 0.07], [0.035, 0.16], [0.02, 0.2]], 10, metal, {topPaint: [metal[0], metal[1] + 1]}) // prettier-ignore
+        mesh.beam([0, 0.17, 0], [0.17, 0.33, 0], 0.022, 0.022, metal)
+        mesh.group(() => mesh.translate(-0.11, 0.09, -0.01).ring(0.03, 0.055, 0.02, 8, metal))
+    },
+    // three mugs, one of them taken by nobody
+    mugs(mesh) {
+        for (const [x, z, role] of [
+            [-0.11, 0.02, "doorBlue"],
+            [0.02, -0.06, "clothRed"],
+            [0.12, 0.05, "ochre"]
+        ]) {
+            // prettier-ignore
+            mesh.cylinder(x, 0, z, 0.055, 0.12, 9, [role, 5], {topPaint: ["oakDark", 3]})
+            mesh.group(() => mesh.translate(x + 0.06, 0.065, z - 0.01).ring(0.022, 0.042, 0.02, 7, [role, 5.6]))
+        }
+    },
+    loaf(mesh) {
+        mesh.box(0, 0, 0, 0.36, 0.025, 0.22, ["oak", 6], low)
+        mesh.box(-0.03, 0.025, 0, 0.24, 0.13, 0.15, ["roofOchre", 5], {skip: "bottom", chamfer: 0.045, faces: {top: ["roofOchre", 6]}}) // prettier-ignore
+        for (const x of [-0.09, -0.02, 0.05]) mesh.box(x, 0.152, 0, 0.018, 0.008, 0.11, ["straw", 6.4], low)
+        mesh.box(0.135, 0.025, 0, 0.025, 0.12, 0.13, ["straw", 6.2], low)
+    },
+    // the dies of a seal in their tray, each with its own mark
+    dies(mesh, {metal}) {
+        mesh.box(0, 0, 0, 0.36, 0.05, 0.24, ["clothRed", 2.6], low)
+        for (const [at, [x, z]] of [
+            [-0.1, -0.05],
+            [0.1, -0.05],
+            [-0.1, 0.06],
+            [0.1, 0.06]
+        ].entries()) {
+            mesh.cylinder(x, 0.05, z, 0.05, 0.07 + at * 0.012, 8, ["iron", 5], {topPaint: metal})
+            mesh.box(x, 0.12 + at * 0.012, z, at % 2 ? 0.055 : 0.018, 0.012, at > 1 ? 0.055 : 0.02, ["oakDark", 3], low)
+        }
+        mesh.cylinder(0, 0.05, 0.005, 0.035, 0.14, 8, ["oakDark", 6], {topRadius: 0.05})
+    },
+    // a gilt frame that waits for its picture
+    frame(mesh) {
+        leaning(mesh, [0, 0, 0.02], () => {
+            for (const side of [-1, 1]) mesh.box(side * 0.14, 0, 0, 0.05, 0.38, 0.04, ["brass", 5.6])
+            for (const y of [0, 0.33]) mesh.box(0, y, 0, 0.23, 0.05, 0.04, ["brass", 6])
+            mesh.panel(-0.115, 0.115, 0.05, 0.33, -0.012, ["paper", 4.6])
+        }, 0.24) // prettier-ignore
+    },
+    // the set square of a drawing table, stood on its long side
+    square(mesh, {metal}) {
+        mesh.box(0, 0, 0, 0.36, 0.04, 0.1, ["oakDark", 5], low)
+        mesh.box(-0.13, 0.04, 0, 0.05, 0.36, 0.02, metal)
+        mesh.box(0.03, 0.04, 0, 0.27, 0.05, 0.02, metal)
+        mesh.beam([-0.12, 0.38, 0], [0.15, 0.08, 0], 0.045, 0.02, metal, flat)
+    },
+    // the front of a house, as high as a hand
+    dollhouse(mesh) {
+        mesh.box(0, 0, 0, 0.34, 0.03, 0.22, ["grass", 4.6], low)
+        mesh.box(0, 0.03, -0.01, 0.26, 0.2, 0.14, ["limewash", 5.4], low)
+        mesh.gable(0, 0.23, -0.01, 0.3, 0.13, 0.18, ["clothRed", 5], {ends: ["limewash", 5]})
+        mesh.box(0, 0.03, 0.062, 0.05, 0.1, 0.008, ["doorBlue", 4], {skip: "back"})
+        for (const x of [-0.08, 0.08]) mesh.box(x, 0.12, 0.062, 0.045, 0.05, 0.008, ["foam", 4], {skip: "back"})
+        mesh.box(0.08, 0.27, -0.03, 0.035, 0.11, 0.035, ["ironstone", 5])
     }
 }
 export const isProp = name => Object.hasOwn(PROPS, name)
