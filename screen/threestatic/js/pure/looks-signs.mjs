@@ -161,23 +161,23 @@ const COATS = [["doorBlue", 4.6], ["clothRed", 4.4], ["riverGreen", 4.4], ["ochr
 const TOOLS = [
     // a hammer
     (mesh, paint, side) => {
-        mesh.box(0, -0.36, 0, 0.04, 0.34, 0.03, paint(["oak", 6]), side)
-        mesh.box(0, -0.06, 0, 0.17, 0.08, 0.05, paint(["iron", 5]), side)
+        mesh.box(0, -0.36, 0, 0.04, 0.34, 0.03, paint(["straw", 6.2]), side)
+        mesh.box(0, -0.06, 0, 0.17, 0.08, 0.05, paint(["limewash", 6]), side)
     },
     // a square
     (mesh, paint, side) => {
-        mesh.box(-0.06, -0.36, 0, 0.045, 0.36, 0.03, paint(["iron", 6]), side)
-        mesh.box(0.02, -0.05, 0, 0.2, 0.05, 0.03, paint(["oak", 6]), side)
+        mesh.box(-0.06, -0.36, 0, 0.045, 0.36, 0.03, paint(["limewash", 6]), side)
+        mesh.box(0.02, -0.05, 0, 0.2, 0.05, 0.03, paint(["straw", 6.2]), side)
     },
     // a spanner
     (mesh, paint, side) => {
-        mesh.box(0, -0.34, 0, 0.05, 0.28, 0.03, paint(["iron", 5]), side)
-        for (const way of [-1, 1]) mesh.box(way * 0.05, -0.1, 0, 0.04, 0.1, 0.03, paint(["iron", 5.6]), side)
+        mesh.box(0, -0.34, 0, 0.05, 0.28, 0.03, paint(["limewash", 6]), side)
+        for (const way of [-1, 1]) mesh.box(way * 0.05, -0.1, 0, 0.04, 0.1, 0.03, paint(["limewash", 6.6]), side)
     },
     // a trowel
     (mesh, paint, side) => {
-        mesh.box(0, -0.12, 0, 0.045, 0.12, 0.04, paint(["oakDark", 6]), side)
-        mesh.box(0, -0.35, 0, 0.13, 0.22, 0.025, paint(["iron", 6]), side)
+        mesh.box(0, -0.12, 0, 0.045, 0.12, 0.04, paint(["straw", 6.2]), side)
+        mesh.box(0, -0.35, 0, 0.13, 0.22, 0.025, paint(["limewash", 6]), side)
     }
 ]
 function board(mesh, all, draw) {
@@ -218,7 +218,7 @@ const pegs = {
             })
         }
     },
-    // tools on a board that has the outline of each: what is out leaves its shape
+    // bright tools before a board that has the shadow of each: what is out leaves its dark shape
     tools: {
         size: [1.5, 0.8, 0.34],
         sealAt: [0, 0.06, 0.12],
@@ -228,7 +228,7 @@ const pegs = {
                 const tool = TOOLS[at % TOOLS.length]
                 mesh.group(() => {
                     mesh.translate(x, 0.68, at < hung ? 0.055 : -0.008)
-                    tool(mesh, paint => (at < hung ? paint : ["limewash", 6.4]), at < hung ? {} : {skip: "back"})
+                    tool(mesh, paint => (at < hung ? paint : ["oakDark", 3.4]), at < hung ? {} : {skip: "back"})
                 })
             })
         }

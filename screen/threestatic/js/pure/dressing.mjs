@@ -174,11 +174,11 @@ const HANGS = {
 }
 export const canHang = name => name === "lamp" || Object.hasOwn(HANGS, name)
 
-/** Draws what hangs on a wall. part: "wall", or "sky" for the panes alone. */
 /** How wide each piece is that hangs on a wall, with its frame. */
 const WIDTHS = {picture: 0.8, shelf: 1.5, banner: 0.8, hooks: 1.3, coil: 0.6, tools: 1.7, drawings: 1.9, gauges: 1.6, pipes: 1.8, clock: 0.5, lamp: 0.4, emblem: 1.3} // prettier-ignore
 export const wideOf = ({piece, size}) => (piece === "window" ? (size ? size[0] : 1) + 0.25 : WIDTHS[piece] || 1)
 
+/** Draws what hangs on a wall. part: "wall", or "sky" for the panes alone. */
 export function hang(mesh, thing, how) {
     if (how.part === "sky" && thing.piece !== "window") return
     HANGS[thing.piece](mesh, thing, how)
