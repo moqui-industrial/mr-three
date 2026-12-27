@@ -90,6 +90,24 @@ is not open to you is a stop like any other, and says so; only one behind the sh
 installed is no stop, and a path with fewer than two stops left is not offered. So Improvement goes by Dev AIDE only where that is
 installed.
 
+### What stands in the street
+
+| Where | What it says |
+| --- | --- |
+| A **handcart** at a stop of a path, with the mark of the path on its post | What waits there to go on to the next house: orders a supplier has not acknowledged, purchases due at the landing, receipts without a bill, bills to pay, work orders without their materials, stock to put away, picklists, unpaid invoices. The load is small, usual or high, a red tag says that some of it is late, and a flag that something waits where the page cannot show just that. An empty cart says that nothing does |
+| The **job board** on the square | A slip for each case and work order of your queues that nobody has taken, eight at most, and a sheaf at its side where there are more |
+| **Bunting** over the square | Pointed flags for an event of today that is for everybody; swallow-tailed flags and lanterns for a holiday of your own |
+| The **terrace** on the ridge | The banner of the organization you work in, rolled up where that is all of yours; an hourglass that has run out where a month is over and you may close it; and for an administrator a beacon that burns higher the more checks are not ready |
+| A **sign** | One number of a dashboard that you may read |
+| The **notice board** on the square | The day, the terrace and the signs in words, each sign with where its number is from and of what time |
+
+Click one of them, or walk to it and press Enter: its card has the sentence and the list with just what was counted. What stands on the ridge is
+read from where you are. The barn's hoist carries what the cart at the landing has. The carts stand there whether their path is shown or
+not, and of an app that is not open to you the cart is always empty.
+
+The same is text beside the map, under *Street*, and in the directory: what is on a cart at the stop of its path, and the rest below the
+paths. It is read again after a minute to ten, as each app says, and never while a page lies over the town.
+
 ### Going into a house
 
 The Receiving barn (Warehouse), the Counting house (Accounting) and the Proof yard (Projects) have a room. *Go in* is beside
@@ -143,6 +161,13 @@ or an organization has to be chosen in the app first, the room says so, with the
 between them; the map and the town write both. A system set to reduce motion has the still world, whatever
 is chosen. Any other world rests by itself: where you did nothing for about 20 seconds, the wheel, the river and the clouds slow down and
 stop, and the next thing you do lets them go on. What changes meanwhile is still shown, such as the time on the clock or what waits.
+
+Who has the permission `THREE_WORLD_ADMIN` sets two things more, for everybody, on pages of their own beside the settings:
+
+- **Signs**: a place of the town, a panel of a dashboard that has a single number, a title, and from when until when it is up. Each person sees
+  the number as they may read the dashboard, and nothing where they may not.
+- **Usual amounts**: from how many to how many of something is usual, for a facility, an organization or everywhere. A pile of it, on a handcart
+  or in a room, is then small below that, usual within it and high above. Where nothing is said a pile is small up to 4 and high from 20 on.
 
 *Detail on this device* is kept in the browser and not for the user: `high`, `medium` or `low`, measured when the town first opens.
 
@@ -202,6 +227,29 @@ are in `screen-extend/mr-boss/`, made by `service/ironstone/three/DoorSources.js
 [the rules](security/Attack-Surface-Apps-THREE.md#what-the-village-reads) say what one may answer. The number is then on the
 map, over the town, on the small map and in the directory. The acceptance spec `BasketLists` compares each with its list.
 
+### What stands at a stop
+
+A stop of a path in `mod/millrace/world/exterior.json` names what waits there, and the handcart it lies on:
+
+```json
+{"at": "barn", "what": "Pick, pack and ship", "waits": [{"cart": "cart-picking", "source": "warehouse.street.picking"}]}
+```
+
+- The cart is an object of the plan of the kind `handcart` with the `mark` of the path. It stands beside its house, in no street and before no
+  door; `VillageLayout` refuses another place.
+- The source is one of `world-source`, named `<app>.street.<what>` in the app's file in `screen-extend/mr-boss/`, and an entry of `counts` in
+  `service/ironstone/three/StreetSources.js`: its label, the page it opens, its sentence for none, one and many, and how it is counted. **A
+  number is given only where that page, opened with the parameters of the reading, has exactly the rows counted.** Where it has not, give a
+  `flag` and name the page (`open`). The acceptance spec `StreetLists` compares each number with its page.
+- The browser is not sent the names of the sources.
+
+A list of the job board is an entry of `jobs` there; `act` names what takes a slip. A place for a sign is an object of the kind `sign` with a
+`title`, which the page of the signs offers. `bunting` of the plan has the lines it hangs along, from a fountain or a lantern to another.
+
+What is drawn of it is one mesh for the whole town, made again with each answer (`buildStanding` in `js/pure/scenery.mjs`): the loads in
+`js/pure/carts.mjs`, slips, signs and bunting in `js/pure/signs.mjs`, the terrace in `js/pure/terrace.mjs`. The words of the cards and of the
+lists beside the map are in `js/pure/street-words.mjs`.
+
 ### A room behind a door
 
 A room is `mod/millrace/world/<house>.json`, by the id of its house in the plan. Its format is at the top of
@@ -238,7 +286,8 @@ An object of the plan is drawn, named and answers by its `kind`, which stands in
 | `THINGS` in `js/village.mjs` | What Enter and a click do there, and the words of the prompt |
 | `THINGS` in `js/pure/places.mjs` | Its name over the town, and the text of its card |
 
-The links of a card are in `card` of `screen/village/Town.qvue`.
+The links of a card are in `card` of `screen/village/Town.qvue`. What says something of the [street](#what-stands-at-a-stop) has no name over
+the town, and its card is made in `js/pure/street-words.mjs` instead: it is offered only to who it says something to.
 
 ### The page over the town
 
@@ -252,6 +301,7 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/pure/blocks.mjs`, `js/lone-trees.mjs` | What can stand between the view and the person, and how one tree of many fades there |
 | `js/reader.mjs` | When an answer is asked for again: by its seconds, after a change of the shell's counts, and only while it is seen |
 | `js/town-data.mjs`, `js/room-data.mjs` | What is asked: the plan and what waits, for the map and the town; a room and what it reads |
+| `js/street-data.mjs`, `js/street-list.mjs` | What stands in the street, asked for once the town is there; and as lists beside the map |
 | `js/inside.mjs` | The village while the user is in a room: doors, stations, where they are and what the prompt says |
 | `js/room-stage.mjs`, `js/pure/room.mjs` | How a room looks, and where one can walk in it |
 | `js/pure/station.mjs` | The card, the names, the place line and what is said of a station, worked out of the server's answer |
