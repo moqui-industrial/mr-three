@@ -8,7 +8,8 @@ const {call, inside, store, join} = ec.resource.script("component://mr-three/tes
 const VILLAGE = "component://mr-three/screen/village.xml"
 const TOWN = ec.resource.script("component://mr-three/script/Town.js"),
     ROOMS = TOWN.layout()
-        .houses.filter(({id}) => TOWN.room(id))
+        // the works' houses are gardens where the components for development are not loaded
+        .houses.filter(({id, app}) => TOWN.room(id) && ec.screen.pathTarget("", "apps/" + app) === "screen")
         .map(({id, app}) => ({house: id, app, ...ec.resource.script(`component://mr-three/test/rooms/${id}.js`)}))
 const sources = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js"),
     room = ec.resource.script("component://mr-three/script/Room.js"),

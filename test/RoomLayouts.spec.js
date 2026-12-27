@@ -50,10 +50,20 @@ spec({
 
 feature("what a layout names of its app is there, and each reading of the app has its place where it is found", {
     when() {
-        return {rooms: layout().houses.flatMap(compared)}
+        const houses = layout().houses.filter(({id}) => room(id)),
+            isInstalled = ({app}) => ec.screen.pathTarget("", "apps/" + app) === "screen"
+        return {
+            rooms: houses.filter(isInstalled).flatMap(compared),
+            gardens: houses.filter(house => !isInstalled(house)).map(({app}) => app)
+        }
     },
-    then({rooms}) {
+    then({rooms, gardens}) {
         rooms.length > 0
+        // of the components for development, which an installation may be without; any other app has to be there
+        assert.deepEqual(
+            gardens.filter(app => !["dev", "gallery"].includes(app)),
+            []
+        )
         for (const {named, house, drawn, readings, astray, lost} of rooms)
             assert.deepEqual([named, drawn, astray, lost], [house, readings, [], []])
     }

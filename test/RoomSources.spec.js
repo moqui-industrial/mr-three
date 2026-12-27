@@ -662,7 +662,7 @@ feature("a room may be of an app whose screens another component has: the framew
             call("org.moqui.ui.ShellServices.get#Providers", {hook: "world-source"})
                 .providerList.filter(source => source.app === app)
                 .map(({sourceId}) => sourceId)
-        const isDev = ec.resource.getLocationReference("component://dev-aide").exists
+        const isDev = !!ec.resource.getLocationReference("component://dev-aide")?.exists
         return {
             attention: of("system.room.attention").map(({key, state, value, rows, path}) => [key, state, value, rows.map(row => row.path), path]), // prettier-ignore
             parameters: of("system.room.attention")[0].rows[0].parameters,
