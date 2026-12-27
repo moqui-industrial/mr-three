@@ -1,7 +1,7 @@
 // Who else is in the village, without a server and with nothing drawn: how somebody looks (js/pure/figures.mjs), who is known by what the
 // server says and what is said and offered of them, where those in one spot stand and where their names go in the window (js/pure/people.mjs), and
-// the arrays of a crowd (js/pure/crowd.mjs). That they are drawn within the
-// limits is TownPictures' and RoomPictures', the page with them VillageRooms'.
+// the arrays of a crowd (js/pure/crowd.mjs). That they are drawn within the limits is TownPictures' and RoomPictures', the page with them
+// VillageRooms'.
 const AT = "/files/component/mr-three/screen/threestatic/"
 let page
 spec({
@@ -36,91 +36,18 @@ spec({
 })
 
 feature(
-    "a look is what was chosen, else it comes of the id of the visit alone, and a name is over the nearest, never over a door, a stop or another",
+    "how somebody looks, what they are called and where, what is told of them; and nobody behind the glass is a person: no name, no look, nothing to choose",
     {
         when() {
-            return page.evaluate(() => {
-                const {lookOf, keyOf, repainted, poseOf, putPart, PARTS} = figures,
-                    first = lookOf(choices, {}),
-                    chosen = lookOf(choices, {body: "coat", coat: "red", hat: "crown", name: "Ann Baker"}, "visit-1"),
-                    visits = Array.from({length: 200}, (_, at) => lookOf(choices, {}, "visit-" + at))
-                const faults = []
-                // each color stands for a role there is, and each body is painted with roles of its own for these
-                for (const part of PARTS)
-                    for (const {id, paint, takes} of choices[part]) {
-                        if (!/^[a-z][a-z0-9]{0,15}$/.test(id)) faults.push(part + " " + id)
-                        if ((paint && !ROLES.includes(paint[0])) || Object.values(takes || {}).some(role => !ROLES.includes(role))) faults.push(`${part} ${id}: no such role`) // prettier-ignore
-                    }
-                const [blue, brass] = [uvAt("clothBlue", 5), uvAt("brass", 2)],
-                    painted = repainted([...blue, ...brass], {...first, coat: choices.coat.find(({id}) => id === "red")})
-                // a hand that hangs from the shoulder goes forward with a turn to the front, at their right, who look south
-                const hand = (tip, side) => {
-                    const m = putPart([], 0, {x: 10, z: 20, heading: 0}, [-0.2, 0.86, 0], tip, side)
-                    return [0, 1, 2].map(axis => +(m[12 + axis] - 0.5 * m[4 + axis]).toFixed(2))
-                }
-                // their names in the window
-                const {arrangePeople} = people,
-                    size = {width: 400, height: 300},
-                    item = (id, x, y, far, more) => ({id, x, y, width: 80, height: 22, far, isBefore: true, ...more}),
-                    door = {x: 180, y: 60, width: 40, height: 60},
-                    items = [
-                        item("far", 105, 150, 30),
-                        item("near", 100, 150, 9),
-                        // before a door, which is too wide to stand beside: not at all
-                        item("door", 200, 110, 12),
-                        item("hidden", 300, 200, 5, {isBefore: false}),
-                        item("edge", 379, 200, 8)
-                    ],
-                    taken = [door, {x: 0, y: 250, width: 400, height: 50}],
-                    now = arrangePeople(items, size, {taken}),
-                    roomOf = ({x, y}) => ({x: x - 40, y: y - 22, width: 80, height: 22}),
-                    meets = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height,
-                    rooms = Object.values(now).filter(Boolean).map(roomOf)
-                // four in a row at the same spot, of whom two may have a name: the nearest, and the one that is asked for
-                const crowd = [1, 2, 3, 4].map(far => item("p" + far, 200, 200, far, {isAsked: far === 4})),
-                    few = arrangePeople(crowd, size, {most: 2})
-                // moved from over its head a name would be nearer to the head of one who has none: it is left out
-                const shut = [{x: 160, y: 177, width: 80, height: 23}],
-                    beside = heads => arrangePeople([item("a", 200, 200, 5)], size, {taken: shut, heads}).a
-                const names = {
-                moved: [beside(undefined), beside([{id: "a", x: 200, y: 200}, {id: "b", x: 204, y: 176}])].map(spot => spot && [spot.x, spot.y]),
-                over: now.near.x,
-                shown: Object.keys(now).filter(id => now[id]),
-                clash: rooms.some((room, at) => [...taken, ...rooms.slice(at + 1)].some(other => meets(room, other))),
-                inside: rooms.every(({x, y, width, height}) => x >= 0 && y >= 0 && x + width <= 400 && y + height <= 300),
-                few: Object.keys(few).filter(id => few[id]),
-                // who has a name keeps it while another comes a little nearer
-                kept: Object.entries(arrangePeople([item("a", 200, 200, 10), item("b", 200, 202, 9)], size, {most: 1, was: {a: {at: 0}}})).filter(([, spot]) => spot).map(([id]) => id)
-            } // prettier-ignore
-                return {
-                names,
-                faults,
-                first: idsOf(first),
-                chosen: idsOf(chosen),
-                // one who is known by nothing but the visit: the same twice, and what else is given of them says nothing
-                same: keyOf(lookOf(choices, {name: "Ann Baker", userId: "ANN"}, "visit-7")) === keyOf(visits[7]),
-                kinds: new Set(visits.map(keyOf)).size,
-                bare: visits.filter(({hat}) => hat.id === "none").length,
-                painted: [Math.floor(painted[0] * COLUMNS) === ROLES.indexOf("clothRed"), painted[1] === Math.fround(blue[1]), painted[2] === Math.fround(brass[0])],
-                hands: [hand(0, 0), hand(-Math.PI / 2, 0), hand(0, -Math.PI / 2)],
-                seated: poseOf({gait: 3}).legs.map(({swing}) => swing > 1.2),
-                waves: poseOf({gait: 1, phase: 0.2, act: "wave", since: 0.3}).arms.map(({out}) => out > 2)
-            } // prettier-ignore
-            })
+            return {looks: page.evaluate(looks), seen: page.evaluate(others), reckoned: page.evaluate(reckon, AT)}
         },
+        // a look is what was chosen, else it comes of the id of the visit alone, and a name is over the nearest, never over a door, a stop or another
         then({
-            names: {over, shown, clash, inside, few, kept, moved},
-            faults,
-            first,
-            chosen,
-            same,
-            kinds,
-            bare,
-            painted,
-            hands,
-            seated,
-            waves
+            looks: {names, faults, first, chosen, same, kinds, bare, painted, hands, seated, waves},
+            seen,
+            reckoned: {spots, bodies, heard, crowd}
         }) {
+            const {over, shown, clash, inside, few, kept, moved} = names
             over == 100
             assert.deepEqual(shown, ["far", "near", "edge"])
             !clash
@@ -137,53 +64,7 @@ feature(
             assert.deepEqual(painted, [true, true, true])
             assert.deepEqual(hands, [[9.8, 0.36, 20], [9.8, 0.86, 20.5], [9.3, 0.86, 20]]) // prettier-ignore
             assert.deepEqual([seated, waves], [[true, true], [false, true]]) // prettier-ignore
-        }
-    }
-)
-
-feature(
-    "nobody behind the glass is a person: no name, no look, nothing to choose; who may not be written to or called is not offered so; and who stands in another's spot is drawn beside them",
-    {
-        when() {
-            const seen = page.evaluate(() => {
-                const all = known(),
-                    has = {hasChat: true, hasCall: true},
-                    offers = person => people.offersFor(person, has).map(({what}) => what),
-                    say = (what, more = {}) => {
-                        const act = {type: "say", place: "three/counting", what, from: "a", to: null, at: null, ...more}
-                        return [all.hear(act, 100), people.saidOf(act, all, t, () => "Payables desk")]
-                    }
-                const seen = {
-                    people: all.all.map(({id, name, figure, status, userId}) => [id, name, figure, status, userId]),
-                    veiled: [...all.veiled],
-                    count: people.countText(all, t),
-                    behind: [all.roster.get("v") || null, offers(all.roster.get("v"))],
-                    offers: [offers(all.roster.get("a")), offers(all.roster.get("b"))],
-                    named: people.nameOf(all.roster.get("b"), t),
-                    says: [
-                        say("wave", {to: "ME"}),
-                        say("point", {at: [1, 2]}),
-                        say("bell", {from: null, at: [3, 4]}),
-                        say("knock", {from: null}),
-                        // of one who is not known here nothing is taken, whoever it says it is; nor a word there is not
-                        say("wave", {from: "v", to: "ME"}),
-                        say("shout")
-                    ],
-                    signs: all.signs.map(({what, from}) => [what, from])
-                }
-                all.pass(9000)
-                seen.later = [all.acts.size, all.signs.map(({what}) => what)]
-                // what is said of another place is not for this one, and joined again they are who they were
-                seen.elsewhere = [all.hear({type: "left", place: "three/street", why: "elsewhere"}, 0), all.count]
-                all.hear({type: "people", place: "three/counting", in: [{id: "b", name: "Bo", status: "away"}], out: ["a"]}, 0)
-                seen.changed = all.all.map(({name, status}) => [name, status])
-                all.hear({type: "left", place: "three/counting", why: "refused"}, 0)
-                seen.gone = [all.count, all.veiled.size, all.place]
-                return seen
-            })
-            return {seen, reckoned: page.evaluate(reckon, AT)}
-        },
-        then({seen, reckoned: {spots, bodies, heard, crowd}}) {
+            // who may not be written to or called is not offered so; and who stands in another's spot is drawn beside them
             assert.deepEqual(spots, {apartBy: true, free: true, moved: "p0 p1 p10 p11 p2 p3 p4 p5 p6 p7 p8 p9", first: "b", again: true, full: {}}) // prettier-ignore
             assert.deepEqual(bodies, ["2,1", "2,1", "5,2", "0,0", "0,0"])
             assert.deepEqual(heard, [
@@ -229,6 +110,114 @@ feature(
         }
     }
 )
+
+/** How somebody looks and moves, and where the names go in the window. */
+function looks() {
+    const {lookOf, keyOf, repainted, poseOf, putPart, PARTS} = figures,
+        first = lookOf(choices, {}),
+        chosen = lookOf(choices, {body: "coat", coat: "red", hat: "crown", name: "Ann Baker"}, "visit-1"),
+        visits = Array.from({length: 200}, (_, at) => lookOf(choices, {}, "visit-" + at))
+    const faults = []
+    // each color stands for a role there is, and each body is painted with roles of its own for these
+    for (const part of PARTS)
+        for (const {id, paint, takes} of choices[part]) {
+            if (!/^[a-z][a-z0-9]{0,15}$/.test(id)) faults.push(part + " " + id)
+            if ((paint && !ROLES.includes(paint[0])) || Object.values(takes || {}).some(role => !ROLES.includes(role))) faults.push(`${part} ${id}: no such role`) // prettier-ignore
+        }
+    const [blue, brass] = [uvAt("clothBlue", 5), uvAt("brass", 2)],
+        painted = repainted([...blue, ...brass], {...first, coat: choices.coat.find(({id}) => id === "red")})
+    // a hand that hangs from the shoulder goes forward with a turn to the front, at their right, who look south
+    const hand = (tip, side) => {
+        const m = putPart([], 0, {x: 10, z: 20, heading: 0}, [-0.2, 0.86, 0], tip, side)
+        return [0, 1, 2].map(axis => +(m[12 + axis] - 0.5 * m[4 + axis]).toFixed(2))
+    }
+    // their names in the window
+    const {arrangePeople} = people,
+        size = {width: 400, height: 300},
+        item = (id, x, y, far, more) => ({id, x, y, width: 80, height: 22, far, isBefore: true, ...more}),
+        door = {x: 180, y: 60, width: 40, height: 60},
+        items = [
+            item("far", 105, 150, 30),
+            item("near", 100, 150, 9),
+            // before a door, which is too wide to stand beside: not at all
+            item("door", 200, 110, 12),
+            item("hidden", 300, 200, 5, {isBefore: false}),
+            item("edge", 379, 200, 8)
+        ],
+        taken = [door, {x: 0, y: 250, width: 400, height: 50}],
+        now = arrangePeople(items, size, {taken}),
+        roomOf = ({x, y}) => ({x: x - 40, y: y - 22, width: 80, height: 22}),
+        meets = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height,
+        rooms = Object.values(now).filter(Boolean).map(roomOf)
+    // four in a row at the same spot, of whom two may have a name: the nearest, and the one that is asked for
+    const crowd = [1, 2, 3, 4].map(far => item("p" + far, 200, 200, far, {isAsked: far === 4})),
+        few = arrangePeople(crowd, size, {most: 2})
+    // moved from over its head a name would be nearer to the head of one who has none: it is left out
+    const shut = [{x: 160, y: 177, width: 80, height: 23}],
+        beside = heads => arrangePeople([item("a", 200, 200, 5)], size, {taken: shut, heads}).a
+    const names = {
+                moved: [beside(undefined), beside([{id: "a", x: 200, y: 200}, {id: "b", x: 204, y: 176}])].map(spot => spot && [spot.x, spot.y]),
+                over: now.near.x,
+                shown: Object.keys(now).filter(id => now[id]),
+                clash: rooms.some((room, at) => [...taken, ...rooms.slice(at + 1)].some(other => meets(room, other))),
+                inside: rooms.every(({x, y, width, height}) => x >= 0 && y >= 0 && x + width <= 400 && y + height <= 300),
+                few: Object.keys(few).filter(id => few[id]),
+                // who has a name keeps it while another comes a little nearer
+                kept: Object.entries(arrangePeople([item("a", 200, 200, 10), item("b", 200, 202, 9)], size, {most: 1, was: {a: {at: 0}}})).filter(([, spot]) => spot).map(([id]) => id)
+            } // prettier-ignore
+    return {
+                names,
+                faults,
+                first: idsOf(first),
+                chosen: idsOf(chosen),
+                // one who is known by nothing but the visit: the same twice, and what else is given of them says nothing
+                same: keyOf(lookOf(choices, {name: "Ann Baker", userId: "ANN"}, "visit-7")) === keyOf(visits[7]),
+                kinds: new Set(visits.map(keyOf)).size,
+                bare: visits.filter(({hat}) => hat.id === "none").length,
+                painted: [Math.floor(painted[0] * COLUMNS) === ROLES.indexOf("clothRed"), painted[1] === Math.fround(blue[1]), painted[2] === Math.fround(brass[0])],
+                hands: [hand(0, 0), hand(-Math.PI / 2, 0), hand(0, -Math.PI / 2)],
+                seated: poseOf({gait: 3}).legs.map(({swing}) => swing > 1.2),
+                waves: poseOf({gait: 1, phase: 0.2, act: "wave", since: 0.3}).arms.map(({out}) => out > 2)
+            } // prettier-ignore
+}
+
+/** What the page knows, offers and says of those the server tells of. */
+function others() {
+    const all = known(),
+        has = {hasChat: true, hasCall: true},
+        offers = person => people.offersFor(person, has).map(({what}) => what),
+        say = (what, more = {}) => {
+            const act = {type: "say", place: "three/counting", what, from: "a", to: null, at: null, ...more}
+            return [all.hear(act, 100), people.saidOf(act, all, t, () => "Payables desk")]
+        }
+    const seen = {
+        people: all.all.map(({id, name, figure, status, userId}) => [id, name, figure, status, userId]),
+        veiled: [...all.veiled],
+        count: people.countText(all, t),
+        behind: [all.roster.get("v") || null, offers(all.roster.get("v"))],
+        offers: [offers(all.roster.get("a")), offers(all.roster.get("b"))],
+        named: people.nameOf(all.roster.get("b"), t),
+        says: [
+            say("wave", {to: "ME"}),
+            say("point", {at: [1, 2]}),
+            say("bell", {from: null, at: [3, 4]}),
+            say("knock", {from: null}),
+            // of one who is not known here nothing is taken, whoever it says it is; nor a word there is not
+            say("wave", {from: "v", to: "ME"}),
+            say("shout")
+        ],
+        signs: all.signs.map(({what, from}) => [what, from])
+    }
+    all.pass(9000)
+    seen.later = [all.acts.size, all.signs.map(({what}) => what)]
+    // what is said of another place is not for this one, and joined again they are who they were
+    seen.elsewhere = [all.hear({type: "left", place: "three/street", why: "elsewhere"}, 0), all.count]
+    all.hear({type: "people", place: "three/counting", in: [{id: "b", name: "Bo", status: "away"}], out: ["a"]}, 0)
+    seen.changed = all.all.map(({name, status}) => [name, status])
+    all.hear({type: "left", place: "three/counting", why: "refused"}, 0)
+    seen.gone = [all.count, all.veiled.size, all.place]
+    return seen
+}
 
 /** Those in one spot, how many have a body, what is told of others, and the arrays of a crowd. */
 async function reckon(at) {
