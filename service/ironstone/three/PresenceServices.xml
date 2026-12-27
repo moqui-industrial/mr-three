@@ -42,7 +42,7 @@ along with this software (see the LICENSE.md file). If not, see
     </service>
     <service verb="store" noun="Presence" authz-action="view">
         <description>What the user chose about being seen (the preference THREE_SHOWN) and of their figure (THREE_FIGURE); what is not given stays. All
-            their pages are told, so it holds at once.</description>
+            their pages are told, so it holds at once. An agent, and a key made for one use, can choose none for them and nothing else.</description>
         <in-parameters>
             <parameter name="shown"><description>all, with their place; town, in the streets alone; none.</description></parameter>
             <parameter name="figure" type="Map"><description>Up to eight plain words or small numbers by name; an empty one takes the choice back.</description></parameter>

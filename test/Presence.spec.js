@@ -104,11 +104,14 @@ feature(
                         .condition("userGroupId", "not-equals", "THREE_WORLD_USERS")
                         .updateAll({thruDate})
             end(ec.user.nowTimestamp)
+            // of a bay behind the glass the page of who has not the app says no more than the room does
+            const told = as(PICKER, () => Array.from(screenTest("apps/village").renderMode("tui").render("Town/zones", {house: "counting"}).jsonObject.room.zones, ({id}) => id).join()) // prettier-ignore
             const without = as(CLERK, () => ["counting", "street"].map(house => zonesIn(admit(house))))
             end(null)
-            return {seen, bounds, zones, says, street, bare, without}
+            return {seen, bounds, zones, says, street, bare, told, without}
         },
-        then({seen, bounds, zones, says, street, bare, without}) {
+        then({seen, bounds, zones, says, street, bare, told, without}) {
+            told == "back,front"
             const none = ["none", "none", "none"]
             assert.deepEqual(seen, {
                 [CLERK]: ["street full+", "close none,back full+,front full+", "none", "none", ...none],
@@ -136,26 +139,51 @@ feature(
     }
 )
 
-feature("who may not enter the village, someone from outside, an agent and an access token are in no place", {
-    when() {
-        const of = () => (admit("street").admitted ? "in" : "out")
-        const token = () => {
-            const {accessToken: token} = call("org.moqui.impl.UserServices.create#UserAccessToken", {description: "Spec"})
-            ec.artifactExecution.enableAuthz()
-            return [ec.user.loginUserKey(token, "git"), ec.user.loginKeyKind, of()].join()
+feature(
+    "who may not enter the village, someone from outside, an agent and an access token are in no place, and these two can make nobody seen",
+    {
+        when() {
+            // what each of them comes to with a choice for the person, by the service and by the page; the choice there is then
+            const chooses = () => {
+                const {userId} = ec.user,
+                    shown = () => ec.entity.find(PREFERENCE).condition({userId, preferenceKey: "THREE_SHOWN"}).disableAuthz().one()?.preferenceValue || "-", // prettier-ignore
+                    by = value => {
+                        try {
+                            return call(STORE, {shown: value}).shown
+                        } catch (error) {
+                            ec.message.clearErrors()
+                            return error.message
+                        }
+                    },
+                    page = () => screenTest("apps/village").renderMode("tui").render("Town/seen", {shown: "town"}, "post").errorMessages.join() // prettier-ignore
+                return [by("all"), page(), shown(), by("none"), shown()]
+            }
+            const of = () => (admit("street").admitted ? "in" : "out")
+            const token = () => {
+                const {accessToken: token} = call("org.moqui.impl.UserServices.create#UserAccessToken", {description: "Spec"})
+                ec.artifactExecution.enableAuthz()
+                return [ec.user.loginUserKey(token, "git"), ec.user.loginKeyKind, of(), ...chooses()]
+            }
+            return {
+                staff: as(PICKER, of),
+                outside: member(PICKER, "BOSS_PROJECT_CLIENT", () => as(PICKER, of)),
+                agent: as(PICKER, () => withWithheld({permissions: ["NONE"]}, of)),
+                chosen: as(PICKER, () => withWithheld({permissions: ["NONE"]}, chooses)),
+                // as nobody was asked yet
+                unasked: ec.entity.find(PREFERENCE).condition({userId: idOf(PICKER), preferenceKey: "THREE_SHOWN"}).deleteAll(), // prettier-ignore
+                stranger: as("catalog.reader", of),
+                token: as(PICKER, () => (ec.artifactExecution.disableAuthz(), token()))
+            }
+        },
+        then({staff, outside, agent, chosen, stranger, token}) {
+            assert.deepEqual([staff, outside, agent, stranger], ["in", "out", "out", "refused: true"])
+            const REFUSED = "Only you yourself can choose that others see you",
+                choices = [REFUSED, REFUSED, "-", "none", "none"]
+            assert.deepEqual(chosen, choices)
+            assert.deepEqual(token, [true, "token", "out", ...choices])
         }
-        return {
-            staff: as(PICKER, of),
-            outside: member(PICKER, "BOSS_PROJECT_CLIENT", () => as(PICKER, of)),
-            agent: as(PICKER, () => withWithheld({permissions: ["NONE"]}, of)),
-            stranger: as("catalog.reader", of),
-            token: as(PICKER, () => (ec.artifactExecution.disableAuthz(), token()))
-        }
-    },
-    then({staff, outside, agent, stranger, token}) {
-        assert.deepEqual([staff, outside, agent, stranger, token], ["in", "out", "out", "refused: true", "true,token,out"])
     }
-})
+)
 
 feature(
     "only who chose it is shown, in the places they chose and while the chat does not have them invisible; the choice is theirs alone, and is kept in their preference and in no message",
@@ -199,7 +227,17 @@ feature(
             )
             // a look goes to others as a few plain words and no text of the person's
             const look = as(null, () =>
-                call(STORE, {figure: {hat: "straw", hair: 3, note: "Call me, now", Body: "tall", tone: -1}})
+                call(STORE, {
+                    figure: {
+                        hat: "straw",
+                        hair: 3,
+                        constructor: "straw",
+                        cloak: "toString",
+                        note: "Call me, now",
+                        Body: "tall",
+                        tone: -1
+                    }
+                })
             )
             const figures = [as(null, () => admit("street")).figure]
             choose("THREE_FIGURE", "{not a look")

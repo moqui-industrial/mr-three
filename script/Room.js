@@ -129,16 +129,18 @@ function roomOf(sri, house) {
 /** The zones of a room for who may stand where and who sees whom there (Presence.js), or null where there is no room for the person: each with
  *  its area, whether they may enter it, and how they see those in it. The front is seen in full by all; the back in full with the app, and
  *  through the glass without it; a bay by nobody but those who may enter it. The first that holds a place is its zone, so a bay comes before
- *  the back it is in, and the line of the glass is the back's. */
+ *  the back it is in, and the line of the glass is the back's. A bay that the room as it is sent has not (RoomCut.js) is not here either. */
 function zonesOf(sri, house) {
     const found = roomOf(sri, house)
     if (!found) return null
     const {app, json, isOpen} = found,
-        {closed} = shutOf(json, isOpen, isOpen ? booksOf(sri, app).find : () => null),
+        {closed, plain} = shutOf(json, isOpen, isOpen ? booksOf(sri, app).find : () => null),
+        there = cut(json, {closed, plain}).zones.map(({id}) => id),
         ORDER = ["bay", "back", "front"]
     return {
         size: json.size,
-        zones: [...json.zones]
+        zones: json.zones
+            .filter(({id}) => there.includes(id))
             .sort((a, b) => ORDER.indexOf(a.access) - ORDER.indexOf(b.access))
             .map(({id, access, area}) => {
                 const enters = access === "front" || (isOpen && !closed.includes(id))

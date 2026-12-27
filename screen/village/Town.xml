@@ -39,13 +39,18 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response type="none"/>
     </transition>
     <!-- hemp: mr-three:outline/TownWalk#epeop -->
-    <!-- the zones of that room for the user, by which a service lets them be there (script/Doors.js asked, Presence.js): what `room` says too -->
+    <!-- the zones of that room for the user, by which a service lets them be there (script/Doors.js asked, Presence.js): those that `room` has -->
     <transition name="zones" method="get" read-only="true" begin-transaction="false">
         <parameter name="house"/>
         <actions><script>ec.web.sendJsonResponse({room: ec.resource.script('component://mr-three/script/Room.js').zonesOf(sri, house)})</script></actions>
         <default-response type="none"/>
     </transition>
-    <!-- who sees them there, which the page asks once -->
+    <!-- who sees them there, which the page asks once, and reads again when it may have missed what they chose on another -->
+    <!-- hemp: mr-three:outline/VillageSettings#eseen -->
+    <transition name="seen" method="get" read-only="true" begin-transaction="false">
+        <actions><script>ec.web.sendJsonResponse({shown: ec.resource.script('component://mr-three/script/Seen.js').chosen().shown})</script></actions>
+        <default-response type="none"/>
+    </transition>
     <!-- hemp: mr-three:outline/VillageSettings#eseen -->
     <transition name="seen" method="post">
         <parameter name="shown"/>

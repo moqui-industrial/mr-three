@@ -64,14 +64,15 @@ along with this software (see the LICENSE.md file). If not, see
         </element>
         <element id="eseen" kind="field" label="Who sees you">
             <shows>whether who is in the town too sees the user in the streets and in the houses, in the streets only, or nowhere, which it is
-                until they choose; that they see others only where they are seen themselves; and that where they are is not
-                kept</shows>
+                until they choose; that they see others only where they are seen themselves; that with an application open they stand at its
+                house, where who chose the streets only is not seen; and that where they are is not kept</shows>
             <interaction>one is chosen: here, in the town as it asks once, or there among more</interaction>
             <response>it holds at once, on every page the user has open</response>
             <link type="designs" ref="story/MeetInTown#ajaud" pin="e27ae94d"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#savePeople:post"/>
             <link type="implements" artifact="form:component://mr-three/screen/village/Settings.xml#TownPeople"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#seen:post"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#seen:get"/>
         </element>
         <element id="e9dtl" kind="field" label="Detail on this device">
             <interaction>high, medium, low, or automatic</interaction>

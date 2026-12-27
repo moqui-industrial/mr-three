@@ -17,8 +17,9 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/VillageSettings
 /** all: with their place, in the houses too. town: in the streets alone. none: nowhere. */
 const SHOWN = ["all", "town", "none"]
-/** A name or a value of a look: one short plain word, or a small number. How many of them there are at most. */
+/** A name or a value of a look: one short plain word, none that every object of a script has, or a small number. How many of them there are at most. */
 const WORD = /^[a-z][a-zA-Z0-9-]{0,23}$/,
+    isWord = text => typeof text === "string" && WORD.test(text) && !(text in {}),
     MOST = 8
 
 /** The person's own preference. One that a group or the server has for everybody is nobody's choice, so getPreference is not asked. */
@@ -26,16 +27,12 @@ const own = preferenceKey =>
     ec.entity.find("moqui.security.UserPreference").condition({userId: ec.user.userId, preferenceKey}).disableAuthz().one()
         ?.preferenceValue
 
-/** A look as it is sent to others: of what was given only what has the form of one. It goes to every page near the person, so it is
- *  no text of theirs. */
+/** A look as it is sent to others: of what was given only what has the form of one. It goes to every page near the person.
+ *  No sentence and no markup gets through; a word that is no look does, and the page draws nothing for it. */
 const figureOf = given =>
     Object.fromEntries(
         Object.entries(given && typeof given === "object" ? given : {})
-            .filter(
-                ([name, value]) =>
-                    WORD.test(name) &&
-                    (Number.isInteger(value) ? value >= 0 && value < 100 : typeof value === "string" && WORD.test(value))
-            )
+            .filter(([name, value]) => isWord(name) && (Number.isInteger(value) ? value >= 0 && value < 100 : isWord(value)))
             .slice(0, MOST)
     )
 
