@@ -89,7 +89,8 @@ const SITE_PAGES = {
     Smithy: {app: "smithy", label: "Open Smithy", path: ""}
 }
 const sitePage = ({app, path}) => SITE_PAGES[path ? `${app}/${path}` : app]
-/** The counters of a room that lead somewhere: those of the site the installation names (three@pass-site), once it is published. */
+/** The counters of a room that lead somewhere: those of the site the installation names (three@pass-site), once it is published, whose app
+ *  the site has. */
 function countersOf(counters, siteId = ec.factory.getConfValue("three@pass-site")) {
     if (!siteId || !counters?.length || !ec.resource.getLocationReference("component://mr-pass").exists) return []
     const artifacts = ec.artifactExecution,
@@ -175,7 +176,7 @@ function view(sri, house) {
         }
         if (kind === "counter")
             station.card = {
-                text: L(counters.length ? COUNTERS[id] : "The counter is closed."),
+                text: L(here.length ? COUNTERS[id] : "The counter is closed."),
                 links: here.map(({label, url}) => ({label, url}))
             }
         return station

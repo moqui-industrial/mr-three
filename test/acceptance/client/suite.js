@@ -3,6 +3,7 @@
 suite(
     [
         "BoxTypeViewer",
+        "CounterPages",
         "FramedCall",
         "PackingPlan",
         "PagePictures",

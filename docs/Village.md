@@ -106,7 +106,8 @@ name comes as you point at it or come to it by the Tab key.
   fullest, and the card says of how many.
 - **Doors inside** lead from the front to the staff's side and to the Period Close bay. The checks of the bay take long, so they
   are read only as you go in, and as you come back from a page to it. Its card names those that are not clear.
-- **A counter** at the front has a link to the public site, which opens in a tab of its own. Without such a site it is closed.
+- **A counter** at the front has a link to the public site, which opens in a tab of its own. Without such a site, or
+  where the site has not the app for it, the counter says that it is closed.
 
 Someone without the app can go into the front of the Counting house and of the Proof yard. What is behind the glass is plain
 shapes to them, and its door says that it is not open. The barn is the staff's alone.
@@ -205,7 +206,7 @@ pages it names are there.
 | A piece of furniture | A function by the name of `build` in `js/pure/fittings-<trade>.mjs`, from the parts of `js/pure/fitting.mjs` |
 | What a station says | A reading in a source `<app>.room.<what>` of `service/ironstone/three/RoomSources.js`, named in the app's file in `screen-extend/mr-boss/`; its sentence for none, one and many in `script/Room.js`; and a decoration of the layout with its key as `reading`, at a station that holds the page it is read for: who has no section of a station does not find it. The acceptance spec `RoomLists` compares each number with its list |
 | A look for a reading | A look of its kind in `js/pure/looks.mjs` (`js/pure/looks-stack.mjs` for a `stack`), named by `look` in the layout. It draws the kind and the state and no number |
-| A counter | An entry of `counters` in the layout, and in `script/Room.js` its page in `SITE_PAGES` and the text of its station's card, by the station's id, in `COUNTERS`. The site is the setting `three@pass-site` |
+| A counter | An entry of `counters` in the layout, and in `script/Room.js` its page in `SITE_PAGES` and the text of its station's card, by the station's id, in `COUNTERS`. The site is the setting `three@pass-site`, and the link is by https to that site's own host, which has to answer there |
 | A character | An entry of `characters` in the layout; its figure in `CAST` of `js/pure/cast.mjs`, by the entry's `build`; and in `script/Room.js` the text of its card and the sections it knows, by its id, in `CHARACTERS` |
 
 A reading is one of eight kinds and is in one of six states: `ok`, `zero`, `missing`, `withheld`, `stale` or `failed`. Its

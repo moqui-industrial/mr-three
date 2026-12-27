@@ -63,7 +63,8 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#axwuc"/>
         </element>
         <element id="esite" kind="link" label="Counter">
-            <shows>at the front, a page of the public site, where the installation has one</shows>
+            <shows>at the front, a page of the public site, where the installation has one with the app for it; else that the counter
+                is closed</shows>
             <response>it opens in a tab of its own; the customer's own account is asked for there</response>
             <link type="designs" ref="story/GoToWork#a2g9p"/>
         </element>

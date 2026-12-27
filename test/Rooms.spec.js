@@ -127,7 +127,7 @@ feature("without the app there is the front of a room, and plain shapes behind t
     }
 })
 
-feature("the counters open the site the installation names once it is published, and there is none before", {
+feature("the counters open the site the installation names once it is published, and none that site has no app for", {
     when() {
         const at = (house, siteId) =>
             countersOf(layoutOf(house).counters, siteId).map(({station, label, url}) => [
@@ -137,10 +137,16 @@ feature("the counters open the site the installation names once it is published,
             ])
         const closed = [at("counting", ""), at("counting", SITE), at("counting", "THREE_NONE")]
         store("mantle.public.PublicSite", {siteId: SITE, statusId: "PsiPublished"})
-        return {closed, open: ["counting", "proofyard", "barn"].map(house => at(house, SITE))}
+        const open = ["counting", "proofyard", "barn"].map(house => at(house, SITE)),
+            billing = disabled => store("mantle.public.PublicSiteApp", {siteId: SITE, appMountId: "billing", disabled})
+        billing("Y")
+        const without = ["counting", "proofyard"].map(house => at(house, SITE).length)
+        billing("N")
+        return {closed, open, without}
     },
-    then({closed, open}) {
+    then({closed, open, without}) {
         assert.deepEqual(closed, [[], [], []])
+        assert.deepEqual(without, [0, 4])
         assert.deepEqual(open, [
             [["cashier", "My invoices", "https/billing/Invoices"]],
             [
