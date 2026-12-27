@@ -92,8 +92,8 @@ installed.
 
 ### Going into a house
 
-The Receiving barn (Warehouse), the Counting house (Accounting) and the Proof yard (Projects) have a room. *Go in* is beside
-*Open* in the prompt, and is the small door on the house's name, here and on the map. The door at the front of the room leads
+The Receiving barn (Warehouse), the Counting house (Accounting), the Bargain hall (Sales), the Proof yard (Projects) and the Winding
+house (System) have a room. *Go in* is beside *Open* in the prompt, and is the small door on the house's name, here and on the map. The door at the front of the room leads
 out, and so do Back, G and *Street* under the small map: you are then before that house. The address is the room's, so a page
 that is loaded again is in the same place.
 
@@ -115,14 +115,14 @@ name comes as you point at it or come to it by the Tab key.
 - **A counter** at the front has a link to the public site, which opens in a tab of its own. Without such a site, or
   where the site has not the app for it, the counter says that it is closed.
 
-Someone without the app can go into the front of the Counting house and of the Proof yard. What is behind the glass is plain
-shapes to them, and its door says that it is not open. The barn is the staff's alone.
+Someone without the app can go into the front of the Counting house, of the Bargain hall and of the Proof yard. What is behind the glass
+is plain shapes to them, and its door says that it is not open. The barn and the Winding house are the staff's alone.
 
 What a room says is read as you come in, then about once a minute, and at once when you come back from a page; never while a
 page lies over it or the window is not seen. So a receipt that a colleague enters is in the sling, on its stand and in its sentence within
 about a minute, with nothing to load again. What takes long to work out is asked for less often: the sums and the ledger's
-counts in the Counting house are five minutes old at most, how full the racks are and what a manager looks after in Projects
-ten. Coming back, nothing is older than ten seconds. An answer that fails leaves what was known, with its time. Where a facility
+counts in the Counting house and what needs an administrator in the Winding house are five minutes old at most, how full the racks are and
+what a manager looks after in Projects ten. Coming back, nothing is older than ten seconds. An answer that fails leaves what was known, with its time. Where a facility
 or an organization has to be chosen in the app first, the room says so, with the way there.
 
 ### Settings
@@ -207,13 +207,32 @@ map, over the town, on the small map and in the directory. The acceptance spec `
 A room is `mod/millrace/world/<house>.json`, by the id of its house in the plan. Its format is at the top of
 `js/pure/room.mjs`: zones, partitions, doors, stations, what else stands there, decorations, lights and where one arrives. A
 house with such a file has *Go in*. Two specs check every layout there is: `Rooms` (`test/client/`), that each station can be walked to, that
-nothing stands in another thing's place, and that what is to be drawn can be; and `RoomLayouts` (`test/`), that the sections, readings and
+nothing stands in another thing's place, that what is to be drawn can be, and that a layout which is made is what its file gives; and `RoomLayouts` (`test/`), that the sections, readings and
 pages it names are there.
+
+**Most rooms are made.** `build/rooms/<house>.json` says what is in a room, and `node build/rooms.mjs` makes its layout from that: a
+house with a front office for who comes from the street, 16 × 15 m, or one of the staff alone, 16 × 12 m. Such a layout is changed in its
+file and made again, never by hand; `node build/rooms.mjs --check` tells whether they agree. The barn, the counting house and the proof
+yard were furnished by hand and have no such file. The whole format is at the top of `build/rooms.mjs`:
+
+| Member | What it says |
+| --- | --- |
+| `trade` | The style of floor, walls, doors and furniture, of `js/pure/trade-styles.mjs`: `hall` for merchants, `works` where an engine runs, `clerks` where letters are written and people are heard, `shop` where goods are shown, `study` where one measures and draws, and `barn`, `counting` and `proofyard` |
+| `front` | The counter of the front office, with the pages of the public site it opens; a house of the staff alone has none |
+| `stations` | In the order the work goes: they stand so, clockwise from the left of the entrance. Each has its `id`, `title`, `screens` and `create` as in a layout; its `build`, one of desk, counter, table, bench, lectern, wallboard, cabinet, shelf, rack and hearth; up to three small things `on` it that say what is done there, of `js/pure/props.mjs`; and its `readings`, each with its kind and look, from left to right |
+| `bay` | One station more in a secured corner |
+| `home` | The desk in the middle, with the app's Home |
+| `motion` | The one thing that moves by itself now and then, of `js/pure/motions.mjs`: a governor, scales, a pendulum, a gear, a kettle, a lantern or a press; or a `character` in its place |
+
+The clear ground, the index cabinet, the settings cupboard, the lamps, what hangs on the walls and the house's sign are placed by
+themselves. What does not fit is an error that names the station.
 
 | To add | Do |
 | --- | --- |
+| A room | `build/rooms/<house>.json` and what is made from it; the app's two files in `service/ironstone/three/rooms/`, and its sources in `screen-extend/`; and what the specs know of it, `test/rooms/<house>.js`. No table is shared with other rooms |
+| A style for a trade | An entry of `js/pure/trade-styles.mjs`: its paints, its pattern of floor and wall, and what hangs and stands about |
 | A station | An entry of `stations` in the layout. `screens` are sections of the app by their screen's name; the server gives their titles, and only those the user's own menu has. `create` lets it have the matching entries of the shell's quick create. A station none of whose sections a user has is plain furniture to them |
-| A piece of furniture | A function by the name of `build` in `js/pure/fittings-<trade>.mjs`, from the parts of `js/pure/fitting.mjs` |
+| A piece of furniture | A function by the name of `build` from the parts of `js/pure/fitting.mjs`: in `js/pure/fittings-trades.mjs` what each trade has in its own style, in `js/pure/fittings-<house>.mjs` what one room alone has |
 | What a station says | A reading in a source `<app>.room.<what>` of the app's own file `service/ironstone/three/rooms/<app>.js`, with its sentence for none, one and many beside it; its service in `rooms/<app>.xml`; its name in the app's file in `screen-extend/<component>/`; and a decoration of the layout with its key as `reading`, at a station that holds the page it is read for: who has no section of a station does not find it. The acceptance spec `RoomLists` compares each number with its list, for the people that `test/rooms/<house>.js` names |
 | A look for a reading | A look of its kind in `js/pure/looks.mjs` (`looks-stack.mjs` and `looks-desk.mjs` for a `stack`, `looks-signs.mjs` for a balance, a trend, pegs, a tray and a bell), named by `look` in the layout. It draws the kind and the state and no number. `RoomPictures` with `--param rooms=looks-1` shows each in every state |
 | A counter | An entry of `counters` in the layout, and in the app's file its page in `sitePages` and the text of its station's card, by the station's id, in `counters`. The site is the setting `three@pass-site`, and the link is by https to that site's own host, which has to answer there |

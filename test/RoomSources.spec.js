@@ -480,3 +480,63 @@ feature("an answer is kept for its seconds and says how many are left, and is th
         refused.includes("this source fails")
     }
 })
+
+feature("a room may be of an app whose screens another component has: the framework's System, and Dev AIDE where it is loaded", {
+    when() {
+        const items = [
+            {
+                key: "selfSigned",
+                text: "The certificate is self-signed",
+                link: "/apps/system/Certificates",
+                parameters: {id: "A", at: null}
+            },
+            {key: "pool", text: "5 wait for the database", link: "/apps/tools/Database/Activity", parameters: {db: "main"}},
+            {key: "approvals", text: "1 agent approval waiting", link: "/apps/system/Llm/Approvals"}
+        ]
+        const scripts = {
+            ScriptLib: {checkedCall: () => ({}), checkedProbe: name => (/Attention$/.test(name) ? {items} : {})},
+            Kept: ASKED
+        }
+        const {read} = over(scripts).script(THREE + "RoomSources.js")
+        const of = name => read(name, {}).readings
+        login("john.doe")
+        join({"john.doe": []})
+        const openTo = app =>
+            // as Space.js asks: which screens are open to the person is the service's own question
+            call("org.moqui.ui.ShellServices.get#Providers", {hook: "world-source"})
+                .providerList.filter(source => source.app === app)
+                .map(({sourceId}) => sourceId)
+        const isDev = ec.resource.getLocationReference("component://dev-aide").exists
+        return {
+            attention: of("system.room.attention").map(({key, state, value, rows, path}) => [key, state, value, rows.map(row => row.path), path]), // prettier-ignore
+            parameters: of("system.room.attention")[0].rows[0].parameters,
+            said: of("system.room.attention").map(reading => sentenceOf("system", reading)),
+            incidents: of("system.room.incidents").map(({state, value, unit}) => [state, value, unit]),
+            approvals: of("system.room.approvals").map(({value}) => value),
+            // that each is open here; what they then read of this installation is RoomLists'
+            system: openTo("system"),
+            dev: isDev ? stateOf({room: "drawing"}).readings.map(({key, state}) => [key, state !== "failed"]) : null,
+            // someone who may not open System
+            others: (login("finance.ar"), openTo("system"))
+        }
+    },
+    then({attention, parameters, said, incidents, approvals, system, dev, others}) {
+        const home = "system/Home"
+        assert.deepEqual(attention, [
+            ["attention", "ok", 3, ["system/Certificates", null, "system/Llm/Approvals"], home],
+            ["keysAttention", "ok", 1, ["system/Certificates"], home],
+            ["engineAttention", "zero", 0, [], home]
+        ])
+        assert.deepEqual(parameters, {id: "A"})
+        assert.deepEqual(said, ["3 things need an administrator", "The certificate is self-signed", "Nothing about how the server runs needs an administrator"]) // prettier-ignore
+        assert.deepEqual([incidents, approvals], [[["zero", 0, "change"]], [1]])
+        assert.deepEqual(
+            system,
+            ["attention", "incidents", "messages", "approvals"].map(what => "system.room." + what)
+        )
+        if (dev)
+            assert.deepEqual(dev, [["unpublished", true], ["restart", true]]) // prettier-ignore
+        else log.info("Dev AIDE is not loaded: its source is not asked")
+        assert.deepEqual(others, [])
+    }
+})

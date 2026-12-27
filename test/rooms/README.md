@@ -7,7 +7,7 @@ here and changes no spec. Its value is one object; all but `readers`, `whole`, `
 | Member | What it is |
 | --- | --- |
 | `readers` | Who reads the room and for what: `[username, asked]`, `asked` the parameters of `get#SpaceState` besides the room. Between them they have every reading of the app |
-| `data` | Records that are stored first, `[entity, fields]`, so that a list has a row to count |
+| `data` | Records that are stored first, `[entity, fields]`, so that a list has a row to count. Where they ask the server for something, as the time, it is a getter: the browser of `RoomPictures` reads the file too |
 | `parts` | The readings of a secured bay, by the bay; each is read as `part` alone |
 | `elsewhere` | The readings that stand at a station without the page that guards them |
 | `shown` | For a figure with its page beside it (`open`): what that page shows of it, as text, from the reading |

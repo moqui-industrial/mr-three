@@ -1,0 +1,378 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+// Furnishes the rooms that nobody has furnished by hand: from what a house's room is to hold, build/rooms/<house>.json, it makes the layout
+// mod/millrace/world/<house>.json, an ordinary one (screen/threestatic/js/pure/room.mjs has its format), on the shared floors of
+// plan/design-world.md §3:
+//     node build/rooms.mjs            write the layouts
+//     node build/rooms.mjs --check    fail where a layout is not what its file gives
+// test/client/Rooms.spec.js compares the two in the test browser, which is why Node is asked for only at the end. A layout is changed in
+// its file here, never by hand; a room that needs a hand's own placing has a layout and no file here.
+//
+// What such a file says (the house's app, title and emblem are the plan's, exterior.json):
+//   trade       the style of the room and its furniture (pure/trade-styles.mjs)
+//   front       for a house with a front office, 16 × 15 m; a staff house without one is 16 × 12 m:
+//                 {title?, station: {id, title, on?}, counters: [{id, app, path?}]}: the counter for who comes from the street
+//   back        the title of the staff's room; "Staff room" without it
+//   stations    in the order the work goes, which is how they stand, clockwise from the left of the entrance. Each
+//                 {id, title, build, screens, create?, on?, wide?, readings?}: build one of desk, counter, table, bench, lectern, wallboard,
+//                 cabinet, shelf, rack and hearth (pure/fittings-trades.mjs); on up to three small things of pure/props.mjs; wide its width
+//                 where that of its kind does not do; screens and create as in a layout, create for two forms at most
+//     readings    [{reading, kind, look, id?, late?}], from left to right on it: late where it can say that some are overdue, for the
+//                 room of its tag
+//   bay         a secured corner for one station more: {id, title, build, screens, ...}
+//   home        {title?, build?, on?}: the desk in the middle, with the app's Home
+//   motion      {station, build}: what moves by itself (pure/motions.mjs), at the back of that station
+//   character   {id, title, build, station}: instead of it, one of pure/cast.mjs
+//   hangs, stands   what is on the walls and in the corners, where the trade's own do not do
+// The index cabinet and the settings cupboard stand at the right-hand wall of each room, with "settings": false for an app that has none.
+import {wideOf} from "../screen/threestatic/js/pure/dressing.mjs"
+import {buildFitting} from "../screen/threestatic/js/pure/fittings.mjs"
+import {LOOKS} from "../screen/threestatic/js/pure/looks.mjs"
+import {SHAPES, checkRoom} from "../screen/threestatic/js/pure/room.mjs"
+import {tradeOf} from "../screen/threestatic/js/pure/trade-styles.mjs"
+
+export const GROUPS = "build/rooms/"
+export const WORLD = "mod/millrace/world/"
+
+/** By build: the shape it has from afar, and its width and depth. */
+const BUILDS = {
+    desk: ["desk", 2.2, 1.2],
+    counter: ["desk", 2.6, 1.2],
+    table: ["table", 2.8, 1.4],
+    bench: ["table", 2.6, 1.2],
+    lectern: ["lectern", 2, 1.2],
+    wallboard: ["board", 2.4, 1.15],
+    cabinet: ["cabinet", 2, 1.15],
+    shelf: ["shelf", 2.4, 1.15],
+    rack: ["rack", 2.8, 1.35],
+    hearth: ["hearth", 2.4, 1.25]
+}
+/** What stands in the corners, with its size, and the shape of each. */
+const STANDS = {plant: [0.8, 0.8], barrels: [1.7, 0.9], sacks: [2.2, 1], crates: [1.15, 1.15], globe: [0.95, 0.95]}
+/** By piece of the walls: how high it hangs, and what else it is told. */
+const HANGS = {
+    ...{
+        window: [1.55, {size: [1.05, 0.9]}],
+        picture: [1.55],
+        shelf: [1.7],
+        banner: [1.3],
+        hooks: [1.85],
+        coil: [1.75],
+        tools: [1.45]
+    },
+    ...{drawings: [1.5], gauges: [1.55], pipes: [1.55], clock: [1.75], lamp: [2.05]}
+}
+const wideFor = piece => wideOf({piece, ...HANGS[piece][1]})
+const WIDE = 16,
+    /** How deep a staff house is, and the back of one with a front. */
+    DEEP = {staff: 12, paired: 11},
+    BAY = [4.6, 3.4],
+    GAP = 0.35
+const round = value => +value.toFixed(3)
+
+/** The stretches of the walls that stations stand along: how much there is of each, and where it begins, in walking order. */
+function wallsOf(deep, hasBay) {
+    return [
+        // up the west wall, then along the north, then down the east to the index cabinet
+        {side: "west", face: "east", from: deep - 0.7, to: 2.3, at: (along, depth) => [depth / 2 + 0.05, along]},
+        {side: "north", face: "south", from: 2.6, to: hasBay ? WIDE - BAY[0] - 0.45 : 13.4, at: (along, depth) => [along, depth / 2 + 0.05]}, // prettier-ignore
+        {side: "east", face: "west", from: hasBay ? BAY[1] + 0.45 : 2.3, to: deep - 5.25, at: (along, depth) => [WIDE - depth / 2 - 0.05, along]} // prettier-ignore
+    ]
+}
+const longOf = ({from, to}) => Math.max(0, Math.abs(to - from))
+const needOf = widths => widths.reduce((sum, wide) => sum + wide, 0) + GAP * Math.max(0, widths.length - 1)
+
+/** How many of the stations stand along each wall, in their order: as evenly as their widths let them. */
+function sharesOf(widths, walls, say) {
+    let best = null
+    for (let first = 0; first <= widths.length; first++)
+        for (let second = first; second <= widths.length; second++) {
+            const parts = [widths.slice(0, first), widths.slice(first, second), widths.slice(second)],
+                full = parts.map((part, at) => (part.length ? needOf(part) / (longOf(walls[at]) || 0.01) : 0))
+            if (full.some(share => share > 1)) continue
+            // the emptiest and the fullest wall are as near to each other as can be
+            const score = Math.max(...full) - Math.min(...full) / 2
+            if (!best || score < best.score) best = {score, parts: [first, second - first, widths.length - second]}
+        }
+    if (!best) throw new Error(say("its stations do not fit along the walls: take narrower ones, or fewer"))
+    return best.parts
+}
+/** Where things of these widths stand along a wall, spread over it. */
+function spread(widths, {from, to}) {
+    const way = Math.sign(to - from),
+        gap = (longOf({from, to}) - widths.reduce((sum, wide) => sum + wide, 0)) / (widths.length + 1)
+    let at = from
+    return widths.map(wide => {
+        at += way * (gap + wide / 2)
+        const middle = at
+        at += (way * wide) / 2
+        return round(middle)
+    })
+}
+
+/** The marks of a station from left to right on the ground it has for them, and the frame of its fitting. */
+function marksOf(station, {readings = [], create}, trade, say) {
+    const {shape, size, face, build, on} = station,
+        isAcross = face === "south" || face === "north",
+        [width, depth] = isAcross ? size : [size[1], size[0]],
+        {marks, top} = buildFitting({...{shape, build, on, create}, id: station.id, width, depth}, null, trade)
+    if (!readings.length) return {top, decorations: []}
+    const looks = readings.map(({kind, look, reading}) => {
+            const found = LOOKS[kind]?.[look]
+            if (!found) throw new Error(say(`${station.id}: ${reading} has no look ${look} of the kind ${kind}`))
+            return found
+        }),
+        // a tag hangs at the right of what can be late
+        wide = looks.map(({size: [w]}, at) => w + (readings[at].late ? 0.38 : 0)),
+        free = marks.wide - wide.reduce((sum, w) => sum + w, 0)
+    if (free < 0) throw new Error(say(`${station.id}: its readings need ${round(-free)} m more than it has`))
+    const gap = Math.min(0.3, free / (readings.length + 1))
+    let x = marks.at[0] - marks.wide / 2 + (marks.wide - (marks.wide - free + gap * (readings.length - 1))) / 2
+    const decorations = readings.map(({reading, kind, look, id = reading}, at) => {
+        const [w, , d] = looks[at].size,
+            place = [round(x + w / 2), round(marks.at[1]), round(marks.at[2] + 0.3 - d / 2)]
+        x += wide[at] + gap
+        return {id, station: station.id, kind, look, reading, at: place}
+    })
+    return {top, decorations}
+}
+
+/** What hangs on one wall, in the parts of it that nothing tall stands before: a lamp after every two pieces. */
+function hung(zone, wall, stretches, pieces, first = 0) {
+    const out = []
+    let next = first
+    for (const [from, to] of stretches) {
+        const row = []
+        let free = to - from
+        for (let count = 0; count < 12; count++) {
+            const piece = count % 3 === 1 ? "lamp" : pieces[next % pieces.length],
+                wide = wideFor(piece)
+            if (wide + 0.5 > free) break
+            if (piece !== "lamp") next++
+            row.push(piece)
+            free -= wide + 0.5
+        }
+        const gap = (free + 0.5 * row.length) / (row.length + 1)
+        let at = from
+        for (const piece of row) {
+            const [high, more] = HANGS[piece],
+                wide = wideFor(piece)
+            at += gap + wide / 2
+            out.push({zone, wall, piece, at: [round(at), high], ...more, ...(piece === "picture" ? {look: (first + out.length) % 3} : {}), ...(piece === "shelf" ? {count: 5, first: next} : {})}) // prettier-ignore
+            at += wide / 2
+        }
+    }
+    return out
+}
+/** What is left of a stretch without these parts of it. */
+const without = (stretch, taken) =>
+    taken.reduce(
+        (parts, [from, to]) =>
+            parts.flatMap(([a, b]) => (to <= a || from >= b ? [[a, b]] : [[a, from], [to, b]].filter(([c, d]) => d - c > 0.6))), // prettier-ignore
+        [stretch]
+    )
+
+/** The layout of a house's room. house: its entry in exterior.json; group: its file here. */
+export function furnish(house, group) {
+    const {id: space, app, title, emblem} = house,
+        {trade, front, bay, home = {}, motion, character, settings = true} = group,
+        say = text => `${space}: ${text}`,
+        style = {...tradeOf(trade), ...Object.fromEntries(["hangs", "stands"].filter(name => group[name]).map(name => [name, group[name]]))}, // prettier-ignore
+        deep = front ? DEEP.paired : DEEP.staff,
+        whole = front ? 15 : deep,
+        walls = wallsOf(deep, !!bay),
+        middle = [9, round(deep * 0.53)]
+    const placed = (one, at, face, zone = "back", [w, d] = []) => {
+        const [shape, wide, depth] = BUILDS[one.build] || []
+        if (!shape) throw new Error(say(`${one.id}: there is no furniture ${one.build}`))
+        const [along, out] = [w || one.wide || wide, d || depth],
+            size = face === "south" ? [along, out] : [out, along]
+        const {id, title: name, build, screens = [], create, on} = one
+        return {...{id}, ...(one.kind ? {kind: one.kind} : {}), zone, title: name, shape, build, at, size, face, screens, ...(create ? {create} : {}), ...(on ? {on} : {})} // prettier-ignore
+    }
+    const stations = [],
+        given = new Map() // by station: what its file says
+    const add = (station, told = {}) => {
+        stations.push(station)
+        given.set(station.id, told)
+        return station
+    }
+
+    if (front)
+        add({
+            ...{id: front.station.id, kind: "counter", zone: "front", title: front.station.title, shape: "desk", build: "window"},
+            ...{at: [3.4, whole - 2.7], size: [4, 1], face: "south", screens: []},
+            ...(front.station.on ? {on: front.station.on} : {})
+        })
+    const widths = group.stations.map(({build, wide}) => wide || (BUILDS[build] || [])[1] || 2),
+        shares = sharesOf(widths, walls, say)
+    let first = 0
+    shares.forEach((count, at) => {
+        const row = group.stations.slice(first, first + count),
+            places = spread(widths.slice(first, first + count), walls[at])
+        row.forEach((one, index) => {
+            const depth = (BUILDS[one.build] || [])[2] || 1.2
+            add(placed(one, walls[at].at(places[index], depth).map(round), walls[at].face), one)
+        })
+        first += count
+    })
+    add(placed({build: "desk", title: "Home desk", ...home, id: "home", kind: "home", screens: ["Home"]}, middle, "south", "back", [home.wide || 2.4, 1.2])) // prettier-ignore
+    const aside = [WIDE - 0.65, round(deep - (settings ? 3.65 : 2.6))]
+    add({id: "index", kind: "index", zone: "back", title: "Index cabinet", shape: "cabinet", build: "index", at: aside, size: [1, 2.6], face: "west", screens: []}) // prettier-ignore
+    if (settings) add({id: "settings", kind: "settings", zone: "back", title: "Settings cupboard", shape: "cabinet", build: "cupboard", at: [WIDE - 0.5, round(deep - 1.4)], size: [0.8, 1.2], face: "west", screens: ["Settings"]}) // prettier-ignore
+    if (bay) add(placed(bay, [WIDE - BAY[0] / 2, (BUILDS[bay.build] || [])[2] / 2 + 0.05], "south", bay.id, [Math.min(3, bay.wide || 2.8)]), bay) // prettier-ignore
+
+    // what stands on them
+    const decorations = [],
+        tops = {}
+    for (const station of stations) {
+        const {build} = station
+        if (!BUILDS[build] && build !== "window") continue
+        const {top, decorations: marks} = marksOf(station, given.get(station.id), trade, say)
+        tops[station.id] = top
+        decorations.push(...marks)
+    }
+    const topOf = ({station}, what) => {
+        if (!tops[station]) throw new Error(say(`${what}: there is no station ${station} with room for it`))
+        return tops[station].map(round)
+    }
+
+    // the corners, and what one waits on
+    const furniture = [{zone: "back", shape: "seat", build: "chair", at: [middle[0], round(middle[1] - 1.05)], size: [0.7, 0.7], face: "south"}] // prettier-ignore
+    if (front) furniture.push({zone: "front", shape: "seat", build: "settle", at: [12.9, whole - 3.35], size: [2.4, 0.8], face: "south"}) // prettier-ignore
+    const corners = [
+        ["back", 0.15, 0.15, 1, 1],
+        ...(bay ? [] : [["back", WIDE - 0.15, 0.15, -1, 1]]),
+        ...(front ? [["front", WIDE - 0.15, whole - 3.75, -1, 1], ["front", 0.15, whole - 0.15, 1, -1]] : []) // prettier-ignore
+    ]
+    corners.forEach(([zone, x, z, right, down], at) => {
+        // the front has a plant, as before a bank
+        const build = zone === "front" ? "plant" : style.stands[at % style.stands.length],
+            [w, d] = STANDS[build]
+        furniture.push({zone, shape: "crate", build, at: [round(x + (right * w) / 2), round(z + (down * d) / 2)], size: [w, d], face: "south"}) // prettier-ignore
+    })
+
+    // the walls: nothing hangs behind what is as high as a person
+    const isTall = ({shape}) => SHAPES[shape] > 1.5,
+        behind = (face, axis) =>
+            stations
+                .filter(station => station.zone !== "front" && station.face === face && isTall(station))
+                .map(({at, size}) => [at[axis] - size[axis] / 2 - 0.1, at[axis] + size[axis] / 2 + 0.1])
+    const sign = without([0.6, WIDE - 0.6], [...behind("south", 0), ...(bay ? [[WIDE - BAY[0] - 0.2, WIDE]] : [])]),
+        // the sign of the house over its Home, or as near to it as there is room
+        over = sign
+            .filter(([from, to]) => to - from > 1.3)
+            .map(([from, to]) => Math.max(from + 0.65, Math.min(to - 0.65, middle[0])))
+            .sort((a, b) => Math.abs(a - middle[0]) - Math.abs(b - middle[0]))[0],
+        {hangs} = style
+    const dressing = [
+        ...hung("back", "west", without([0.4, deep - 0.3], behind("east", 1)), hangs),
+        ...hung("back", "north", without([0.6, WIDE - 0.6], [...behind("south", 0), ...(over ? [[over - 0.65, over + 0.65]] : []), ...(bay ? [[WIDE - BAY[0] - 0.2, WIDE]] : [])]), hangs, 1), // prettier-ignore
+        ...(over ? [{zone: "back", wall: "north", piece: "emblem", emblem, at: [round(over), 2.05], size: 0.9}] : []),
+        ...hung("back", "east", without([bay ? BAY[1] + 0.3 : 0.4, deep - 0.3], behind("west", 1)), hangs, 2),
+        ...(front
+            ? ["west", "east"].map(wall => ({zone: "front", wall, piece: "window", at: [whole - 2, 1.55], size: [1.1, 0.9]}))
+            : [])
+    ]
+
+    const door = front ? [9.6, whole] : [9, whole]
+    const layout = {
+        ...{space, kind: "interior", version: 1, of: app, title, trade, size: [WIDE, whole]},
+        zones: [
+            ...(front ? [{id: "front", title: front.title || "Front office", access: "front", area: [0, deep, WIDE, 4]}] : []),
+            {id: "back", title: group.back || "Staff room", access: "back", area: [0, 0, WIDE, deep], ...(style.carpet ? {floor: {carpet: [middle[0], middle[1] + 0.1, 5.4, 4.2]}} : {})}, // prettier-ignore
+            ...(bay ? [{id: bay.id, title: bay.title, access: "bay", area: [WIDE - BAY[0], 0, ...BAY]}] : [])
+        ],
+        clear: [
+            ...(front ? [{zone: "front", area: [5.6, whole - 2.4, 9.6, 2.2]}] : []),
+            {zone: "back", area: [3.2, 3.2, 3.4, deep - 3.8]},
+            {zone: "back", area: [3.2, round(deep - 2.9), 10.6, 2.3]}
+        ],
+        partitions: [
+            ...(front ? [{kind: "glass", line: [[0, deep], [8.4, deep]]}, {kind: "solid", line: [[8.4, deep], [WIDE, deep]]}] : []), // prettier-ignore
+            ...(bay ? [{kind: "solid", line: [[WIDE - BAY[0], BAY[1]], [WIDE, BAY[1]]]}, {kind: "grille", line: [[WIDE - BAY[0], 0], [WIDE - BAY[0], BAY[1]]]}] : []) // prettier-ignore
+        ],
+        portals: [
+            {id: "street", from: front ? "front" : "back", to: "exterior", at: door},
+            ...(front ? [{id: "staff", title: group.back || "Staff room", from: "front", to: "back", at: [7.6, deep]}] : []),
+            ...(bay ? [{id: bay.id, title: bay.title, from: "back", to: bay.id, at: [WIDE - BAY[0], 2.3]}] : [])
+        ],
+        anchors: [{id: "entry", at: [door[0], round(whole - 1.2)], face: "north"}],
+        stations,
+        furniture,
+        dressing,
+        lights: [
+            {zone: "back", at: [3, 3.2, round(deep * 0.62)], reach: 6.5},
+            {zone: "back", at: [9, 3.4, 3.3], reach: 7},
+            {zone: "back", at: [13, 3.2, round(deep * 0.6)], reach: 6.5, strength: 0.8},
+            ...(front ? [{zone: "front", at: [6.4, 3.3, whole - 1.8], reach: 7}] : [])
+        ],
+        decorations,
+        characters: [],
+        ...(motion ? {motion: {...motion, at: topOf(motion, "the motion")}} : {}),
+        counters: (front?.counters || []).map(({id, ...counter}) => ({id, station: front.station.id, ...counter}))
+    }
+    if (character) {
+        const {at: [x, z], face, zone} = stations.find(({id}) => id === character.station) || {at: [0, 0]}, // prettier-ignore
+            [right, up, out] = topOf(character, character.id),
+            // the frame of the station it stands on, in the room
+            turned = {south: [right, out], east: [out, -right], west: [-out, right], north: [-right, -out]}[face]
+        layout.characters.push({...character, zone, at: [round(x + turned[0]), up, round(z + turned[1])], turn: {south: 0, east: 90, west: -90, north: 180}[face]}) // prettier-ignore
+    }
+    const faults = checkRoom(layout)
+    if (faults.length) throw new Error(say(faults.join("; ")))
+    return layout
+}
+
+/** A layout as it is written: each thing on a line of its own. */
+export function written(layout) {
+    const inline = value =>
+        Array.isArray(value)
+            ? `[${value.map(inline).join(", ")}]`
+            : value && typeof value === "object"
+              ? `{${Object.entries(value).map(([name, one]) => `${JSON.stringify(name)}: ${inline(one)}`).join(", ")}}` // prettier-ignore
+              : JSON.stringify(value)
+    const lines = Object.entries(layout).map(([name, value]) => {
+        const isList = Array.isArray(value) && value.length && typeof value[0] === "object"
+        return `    ${JSON.stringify(name)}: ${isList ? `[\n${value.map(one => `        ${inline(one)}`).join(",\n")}\n    ]` : inline(value)}`
+    })
+    return `{\n${lines.join(",\n")}\n}\n`
+}
+
+if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("/build/rooms.mjs")) {
+    const [{readFileSync, readdirSync, writeFileSync, existsSync}, {fileURLToPath}] = await Promise.all([
+        import("node:fs"),
+        import("node:url")
+    ])
+    const at = path => fileURLToPath(new URL("../" + path, import.meta.url)),
+        read = path => readFileSync(at(path), "utf8"),
+        {houses} = JSON.parse(read(WORLD + "exterior.json"))
+    for (const name of readdirSync(at(GROUPS))
+        .filter(name => name.endsWith(".json"))
+        .sort()) {
+        // prettier-ignore
+        const space = name.replace(".json", ""),
+            house = houses.find(({id}) => id === space),
+            file = WORLD + name
+        try {
+            if (!house?.app) throw new Error(`${space}: the town has no such house of an app`)
+            const made = written(furnish(house, JSON.parse(read(GROUPS + name))))
+            if (!process.argv.includes("--check")) writeFileSync(at(file), made)
+            else if (!existsSync(at(file)) || read(file) !== made) throw new Error(`${file} is not what ${GROUPS}${name} gives: run node build/rooms.mjs`) // prettier-ignore
+        } catch (error) {
+            console.error(error.message)
+            process.exitCode = 1
+        }
+    }
+}

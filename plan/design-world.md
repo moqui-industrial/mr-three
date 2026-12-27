@@ -13,7 +13,7 @@ Two more pictures show the same arrival as a person has it in use, and all of th
 | ![The same view with the page over the town: names over houses and things in view, a white dot over two houses whose names have no room, numbers in yellow at the clock house and the proof yard, the place line on the left, the small map on the right and the buttons of the view below it.](millrace-arrival-names.jpg) | ![The whole town from the gate at the bottom to the red ridge at the top: the square with the clock house on its west side, the slate roofs of the works in their walled yard behind it, the receiving barn and the wheel mill by the river on the right, and the full walk in the streets with arrows and numbers.](millrace-from-above.jpg) |
 | A name says the trade and the app, and a yellow number what waits there. The nearest houses, the landmarks and those where something waits have their names first, and another house in view keeps a dot where its name has no room. | From above, roof shapes, the slate of the works and the inlays of the full walk in the paving make the ways visible. |
 
-Millrace is the working town of the BOSS divisions, their PASS counters and the framework apps. Its streets and three of its rooms are built ([The village](../docs/Village.md) tells how they are used). This atlas says how the town looks and why, and what is still to come. The [concept](concept.md) covers the purpose and the [technical design](design-technical.md) owns rendering, services and deployment. The [building sheets](design-world-buildings.md), [first interiors and review walk](design-world-interiors.md), [Assist characters](design-world-agents.md) and [meeting venues](design-world-venues.md) are parts of this atlas.
+Millrace is the working town of the BOSS divisions, their PASS counters and the framework apps. Its streets and five of its rooms are built ([The village](../docs/Village.md) tells how they are used). This atlas says how the town looks and why, and what is still to come. The [concept](concept.md) covers the purpose and the [technical design](design-technical.md) owns rendering, services and deployment. The [building sheets](design-world-buildings.md), [first interiors and review walk](design-world-interiors.md), [Assist characters](design-world-agents.md) and [meeting venues](design-world-venues.md) are parts of this atlas.
 
 Millrace is one world among several, drawn by a theme pack and built from mods as every later addition will be. Those three ideas are in the technical design: [worlds](design-technical.md#84-worlds), [theme packs](design-technical.md#16-theme-packs) and [mods](design-technical.md#17-mods).
 
@@ -241,7 +241,7 @@ Every live object is evaluated as the viewer in the current organization, site, 
 
 ### Decoration kinds
 
-Thirteen kinds cover nearly every reading the apps offer. A building sheet binds a kind to a value, and the theme pack decides what the kind looks like in that trade. The first three rooms use eight of them: stack, amount, level, progress, time left, flag, slips and model. The others come with the other rooms.
+Thirteen kinds cover nearly every reading the apps offer. A building sheet binds a kind to a value, and the theme pack decides what the kind looks like in that trade. All thirteen can be drawn; the first three rooms use eight of them: stack, amount, level, progress, time left, flag, slips and model.
 
 | Kind | Reads | Looks like | First uses |
 | --- | --- | --- | --- |

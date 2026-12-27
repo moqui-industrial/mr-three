@@ -3,11 +3,12 @@
 // signing in there, from the invoices and from a search, comes back to that page. The links name the site's own host, by https; the
 // server of the test answers for that host at its own port. How a counter is chosen in a room is RoomWalks', and which counters are closed
 // is Rooms'. The customer is the demo data's contact for invoices. With --param shots=true it saves a picture of each page.
-const HOUSES = ["barn", "counting", "proofyard"],
+const HOUSES = ["barn", "counting", "bargain", "proofyard"],
     CUSTOMER = "joedist.payer"
 /** What is to be on the page of each counter, by its id: the heading, and what a search is set to or the tabs of the list. */
 const PAGES = {
     invoices: {label: "My invoices", heading: "Invoices", show: "", tabs: ""},
+    quotes: {label: "My quotes", heading: "My quotes", show: "", tabs: ""},
     issues: {label: "Search issues", heading: "Search", show: "Issues", tabs: ""},
     mergeRequests: {label: "Search merge requests", heading: "Search", show: "Merge requests", tabs: ""},
     checks: {label: "Search merge requests", heading: "Search", show: "Merge requests", tabs: ""},

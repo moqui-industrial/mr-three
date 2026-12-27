@@ -222,10 +222,10 @@ feature("by keyboard alone: a visitor finds a house shut, and a worker goes into
     when() {
         const page = enter(WORKER),
             stops = [heard(page)]
-        // the front of the Counting house is open to them; the Bargain hall is not at all, and Enter opens nothing there
+        // the front of the Counting house is open to them; the Wheel mill, which is the staff's alone, is not at all, and Enter opens nothing there
         const picks = [pick(page, "counting")]
         stops.push(heard(page))
-        picks.push(pick(page, "bargain"))
+        picks.push(pick(page, "wheelmill"))
         page.keyboard.press("Enter")
         page.settle()
         const shut = [page.evaluate(() => location.pathname + location.search), heard(page).act]

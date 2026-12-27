@@ -1,0 +1,6 @@
+<!-- What the village reads of Dev AIDE, where that component is loaded, as mr-boss/screen/Warehouse.xml beside this says. -->
+<screen-extend>
+    <shell-providers>
+        <world-source name="dev.room.overview" service="ironstone.three.rooms.dev.get#Overview" screen="dev/OverviewList" sequence="110"/>
+    </shell-providers>
+</screen-extend>

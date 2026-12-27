@@ -203,7 +203,7 @@ Games and business applications share three needs, and THREE is designed for all
 | [impl-rooms-people-venues.md](impl-rooms-people-venues.md) | The phases P6 to P9 in detail |
 | [The village](../docs/Village.md), [Viewers](../docs/Viewers.md) | How what is built is used and extended |
 
-What is useful alone comes first: the viewers, the map with what waits at each door, the town, and three of its rooms.
+What is useful alone comes first: the viewers, the map with what waits at each door, the town, and the first of its rooms.
 The rest follows in [this order](impl-initial.md#3-scope-and-order).
 
 People test it at three points: whether they find their work by the names, whether the town is as fast as the app list,

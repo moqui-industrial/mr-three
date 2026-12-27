@@ -65,8 +65,8 @@ The project is in design, and its documents are drafts. Three things run:
   *Paths* shows how the work goes from house to house: procurement, improvement, distribution, and the full walk that chains
   them, each turned on and off by itself, here and in the town ([docs/Village.md](docs/Village.md#the-paths-of-the-business)).
 - **The town in 3D**, at `/qapps/village/Town` and from *Walk* on the map: the same houses to walk among with a figure, by pointer,
-  touch or keys. A house opens its app over the town; closing it leads back to the door. Three houses can be gone into: at each place
-  in the Receiving barn, the Counting house and the Proof yard a card says what waits there and leads to its list ([docs/Village.md](docs/Village.md#going-into-a-house)).
+  touch or keys. A house opens its app over the town; closing it leads back to the door. Some houses can be gone into, such as the
+  Receiving barn and the Counting house: at each place in them a card says what waits there and leads to its list ([docs/Village.md](docs/Village.md#going-into-a-house)).
 
 The demo data loads `plan/` as the Knowledge space *Plans: mr-three*. THREE depends on
 [IronStone BOSS](https://github.com/moqui/mr-boss), whose apps it decorates, with
@@ -121,7 +121,8 @@ Parameters are those of `moqui test-client`, which `./moq accept` does not take:
 The third command of the block above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in
 [build/kits](build/kits/README.md) tells whether the committed kits are what the sources give. After a change to the town's layout
 or to a path of the business (`mod/millrace/world/exterior.json`), `node build/plan.mjs` draws the atlas's plan again and says how long
-each path is; `VillageLayout` fails until it has.
+each path is; `VillageLayout` fails until it has. After a change to what a room holds (`build/rooms/<house>.json`), or to what makes
+it, `node build/rooms.mjs` makes the layouts again; `Rooms` fails until it has.
 
 ## License and Contributing
 

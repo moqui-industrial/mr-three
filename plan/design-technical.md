@@ -100,7 +100,7 @@ Following a component's directories in [Practices-App-Dev](../../../../../docs/d
 | `template/` | The viewers' widgets, shared by their host screens |
 | `mod/` | `millrace/world/` with the layouts, `cast/<name>/` with the specialists' briefs. Read by services and never served as files. `core`, the theme pack, the walks and the venues are to come ([§17.5](#175-the-built-in-mods)) |
 | `data/` | The world grant, its user group and its row in Admin › Access. `entity/` comes with the first entity of [§8.3](#83-installation-state) |
-| `build/` | The library build, the plan's drawing (`plan.mjs`) and the art pipeline (`kits/`), run by hand |
+| `build/` | The library build, the plan's drawing (`plan.mjs`), the furnishing of the rooms (`rooms.mjs`, from `rooms/<house>.json`) and the art pipeline (`kits/`), run by hand |
 | `test/`, `hemp/`, `plan/`, `docs/` | Specs ([§19](#19-testing)), requirements, these documents, the guides |
 
 Services are XML Actions first and JavaScript where they must be. There is no crate and no entity. Every screen works in
