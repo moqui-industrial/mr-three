@@ -34,6 +34,8 @@ house, or use the arrow keys. A long way is cut short, unless *Walk all the way*
 | G | Go into the house you are at, and out again |
 | M | The map |
 | P | The paths of the business: which of them are shown |
+| O | The other people here |
+| K | Knock at a door that is shut to you, or ring the bell of a counter |
 | 1 to 5 | Open a record of the satchel |
 | N, B, T | On a guided walk: the next stop, the stop before, and the page to try |
 | Z | Undo what was just done, while that is offered |
@@ -208,6 +210,27 @@ active, and say which on the card of each station. The sentences of outages, boo
 organization, name the active one themselves or say that they are over all of yours, and so do the notes of the handcarts and the doors. The
 Wheel mill reads all of your plants until you choose one in Manufacturing. Products is the whole catalog, and Commons and Comms are your own. Who works in no store reads so in the Market hall, and no number.
 
+### The people about you
+
+Where others are shown to you, they walk about the town and the rooms as you do, each with their name over them, the nearest first. A
+name never stands over a door, a stop or another name; who has no room for one is still in the list. Beside a name is a sign for *away*,
+*busy* and *in a call*, and nothing for who is free. The small map has a dot for each.
+
+*People* under the small map, or O, says how many are here and lists them with how far and which way they are, the nearest first. Choose
+one there, by their name or in the picture, and their card has what can be done:
+
+- **Wave**, which they are told.
+- **Walk with them**: you go where they go, until you walk yourself or choose *Stop walking with them*. Where they stand at a door that is open to you, or at a
+  station of a room, you are asked whether to open the same; nothing opens by itself, and a door that is shut to you is not offered.
+- **Write to them** and **Call**, where you may see them in the chat: the shell's own chat and call.
+
+*Wave*, *Nod*, *Shrug* and *Point* at the top of the list are for all who are near. After *Point*, click a thing, a house or the ground, or
+press Enter for what is ahead: an arrow stands there for some seconds. At a door that is shut to you K knocks, and at a counter it
+rings the bell, whose flag goes up for who is in the room.
+
+Behind the glass of a room that is not open to you people are gray shapes, all alike. They have no name, are in no list and on no map,
+and cannot be chosen; the list says only that somebody is there.
+
 ### Settings
 
 `/qapps/village/Settings` keeps these for the user, on every device:
@@ -222,6 +245,7 @@ Wheel mill reads all of your plants until you choose one in Manufacturing. Produ
 | Small map turns with the view | `THREE_MAP_ROTATE` | `Y` |
 | Sound | `THREE_SOUND` | `Y`: steps, doors, paper, a crate and a bell can be heard |
 | Start in the village | `SHELL_START_APP` | `village` |
+| Your figure | `THREE_FIGURE` | Body, coat, skin, hair, hat and cloak, by the ids of `screen/threestatic/kits/figures.json`; empty: another look at each visit, made of nothing about you |
 
 `THREE_VIEW` (`map` or `town`) is the page the user opened last, and `THREE_PATHS` has the ids of the paths that are on, with commas
 between them; the map and the town write both. `THREE_SATCHEL` has the records of the satchel, by kind and id, and `THREE_TOUR` the walk that
@@ -464,6 +488,11 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/tracker.mjs` | Where one works, the day and the satchel: what is asked, and the column that shows it |
 | `js/way.mjs`, `js/guide.mjs` | Where one is led, in words, and the dots on the ground |
 | `js/walks.mjs`, `js/pure/guided.mjs` | The guided walks: the stop one is at, the list of them, and the check of their files |
+| `js/together.mjs`, `js/pure/people.mjs` | `moqui.three.village.others`: who is here, by the frames of a presence (`meet`), and what is done with them; names, offers and what is said |
+| `js/people-stage.mjs`, `js/crowd.mjs` | How the others are drawn: the nearest as figures, the rest as one crowd in a few calls, who is behind the glass in one tone |
+| `js/figures.mjs`, `js/pure/figures.mjs` | A figure of a look, how it moves and what it can do; looks, hats and cloaks, and the signs left in a place |
+| `js/people-page.mjs` | The names over them, the list, the card and the line of what somebody does |
+| `js/people-demo.mjs` | Made-up people, for measuring and pictures |
 | `js/acts.mjs` | An act and what came of it, for the map and the town; `script/PageActs.js` is the same for the pages of text |
 | `js/sounds.mjs` | The sounds, each made of noise and tones when it is played |
 | `css/three-world.css`, `css/three-hud.css` | The styles; the colors are those of the map, `css/three-map.css` |
@@ -483,7 +512,7 @@ over it. All paths below are under `screen/threestatic/`.
   `state.station` and `state.portal` say where in it the user is.
 - The canvas is hidden from a screen reader. Whatever the picture says has to be on the page in words too.
 
-`/qapps/village/Town?measure=1` shows how fast the town is drawn, and puts up to 50 people on the streets, to check a
-machine. The scenery does not rest there. On a phone it also offers another way to look around, to compare with the usual one: *One
+`/qapps/village/Town?measure=1` shows how fast the town is drawn, and puts up to 50 made-up people
+there, to check a machine: `&people=20` has them there at once. The scenery does not rest there. On a phone it also offers another way to look around, to compare with the usual one: *One
 finger: pans* moves the view over the ground, which stays under the finger, and two fingers zoom and turn it as on a map; the view stays
 near the person and comes back to them as they walk. *Stick: hidden* leaves walking to a tap. Neither is kept.

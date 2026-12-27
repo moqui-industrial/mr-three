@@ -114,10 +114,10 @@ body.m-three-town .m-assist-canvas { background:var(--m-page-bg); }
 .m-three-ways :is(button, a) { display:block; min-height:26px; padding:4px 6px; border-radius:7px; font-size:.84rem; line-height:1.3; white-space:nowrap; }
 
 /* the paths of the business: the button under the small map, with the lines of those that are on, and its menu */
-:is(.m-three-paths, .m-three-tours) { display:flex; align-items:center; gap:6px; width:100%; min-height:28px; margin-top:2px; padding:4px 6px; border-radius:7px; font-size:.84rem !important; line-height:1.3; text-align:start; }
-:is(.m-three-paths, .m-three-tours):hover, .m-three-as-text:hover { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
-:is(.m-three-paths, .m-three-tours) > .m-three-go { margin-left:auto; }
-:is(.m-three-paths, .m-three-tours) > .m-town-sample { flex:0 1 24px; min-width:0; height:6px; margin-right:-3px; }
+:is(.m-three-paths, .m-three-tours, .m-three-folks) { display:flex; align-items:center; gap:6px; width:100%; min-height:28px; margin-top:2px; padding:4px 6px; border-radius:7px; font-size:.84rem !important; line-height:1.3; text-align:start; }
+:is(.m-three-paths, .m-three-tours, .m-three-folks):hover, .m-three-as-text:hover { background:color-mix(in srgb, var(--m-town-ink) 10%, transparent); }
+:is(.m-three-paths, .m-three-tours, .m-three-folks) > .m-three-go { margin-left:auto; }
+:is(.m-three-paths, .m-three-tours, .m-three-folks) > .m-town-sample { flex:0 1 24px; min-width:0; height:6px; margin-right:-3px; }
 .m-three-switches { width:19rem; max-width:calc(100vw - 16px); padding:6px; }
 .m-three-more .m-town-paths { padding:0 8px; }
 .m-three-switches .m-town-switch { min-height:44px; }
@@ -201,7 +201,7 @@ body.m-three-town .m-assist-canvas { background:var(--m-page-bg); }
 :is(.is-touch, .is-small) .m-three-station :is(.m-three-reading, .m-three-open, .m-three-books a, .m-three-books button) { min-height:44px; }
 :is(.is-touch, .is-small) .m-three-rows a { min-height:44px; padding:12px 6px; }
 :is(.is-touch, .is-small) .m-three-reach button { width:44px; height:44px; }
-:is(.is-touch, .is-small) :is(.m-three-paths, .m-three-tours) { min-height:44px; padding:8px; }
+:is(.is-touch, .is-small) :is(.m-three-paths, .m-three-tours, .m-three-folks) { min-height:44px; padding:8px; }
 :is(.is-touch, .is-small) .m-three-line li > :is(button, span) { min-height:44px; padding:12px 6px; }
 :is(.is-touch, .is-small) .m-three-act .m-kbd { display:none; }
 .is-touch .m-three-stale { bottom:150px; left:12px; }
@@ -232,7 +232,7 @@ body.m-three-town .m-assist-canvas { background:var(--m-page-bg); }
     .is-small .m-three-reach { right:auto; left:134px; }
     .is-small .m-three-ways { flex-direction:column; margin-top:0 !important; }
     .is-small .m-three-ways :is(button, a) { width:100%; text-align:start; }
-    .is-small :is(.m-three-paths, .m-three-tours) { align-self:start; width:auto; }
+    .is-small :is(.m-three-paths, .m-three-tours, .m-three-folks) { align-self:start; width:auto; }
     .is-small .m-three-bar { display:grid; grid-template-columns:44px 44px; align-content:start; padding:6px 6px 6px 0; }
 }
 .is-small .m-three-act { left:auto; right:12px; bottom:20px; max-width:calc(100% - 156px); min-height:56px; padding:4px; gap:2px; transform:none; white-space:normal; }

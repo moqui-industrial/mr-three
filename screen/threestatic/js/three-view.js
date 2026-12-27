@@ -30,7 +30,7 @@
 
     // The presets there are. With `listed` its things are listed in the viewer and nowhere else on the page, so the list stands
     // before the preset's module has come, and also when it does not.
-    const PRESETS = {box: {listed: true}, product: {listed: true}, racks: {}, packing: {}}
+    const PRESETS = {box: {listed: true}, product: {listed: true}, racks: {}, packing: {}, figure: {}}
 
     const L = (text, values) => moqui.t(text, values)
     const h = (...args) => root.Vue.h(...args)

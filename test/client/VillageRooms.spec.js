@@ -1184,6 +1184,59 @@ feature("someone without the app has the front alone, and the door to the staff 
             village.choose({kind: "portal", id: "staff"})
             await calm()
             seen.door2 = [state.zone, state.action.kind, plain(".m-three-act")]
+            // the others there, as a presence tells of them: who is behind the glass is in no list, on no map and cannot be chosen
+            const said = [],
+                calls = [],
+                [x, z] = walker.at,
+                places = Object.fromEntries([["a", x - 2, z], ["b", x + 4, z], ["v", x, z - 3]].map(([id, x, z]) => [id, {x, z, turn: 0, gait: 0}])), // prettier-ignore
+                ears = new Set(),
+                presence = {
+                    at: id => places[id] || null,
+                    say: (what, {to, at}) => void said.push([what, to || at].join(" ")),
+                    on(ear) { ears.add(ear); return () => ears.delete(ear) } // prettier-ignore
+                },
+                hear = frame => ears.forEach(ear => ear({place: "three/counting", ...frame}))
+            moqui.call = {startCall: ({calleeUserIdList}) => void calls.push(...calleeUserIdList)}
+            const alone = [!!one(".m-three-folks"), plain(".m-three-act")]
+            village.others.meet(presence)
+            hear({type: "joined", me: "ME", shown: true, people: [
+                {id: "a", name: "Ann Baker", figure: {}, status: "busy", userId: "ANN"}, {id: "b", name: null, figure: {}, status: "available"}
+            ]}) // prettier-ignore
+            hear({type: "snap", at: [["a"], ["b"]], veiled: [["v"]], more: 0})
+            await until(() => one(".m-three-folks"))
+            const does = () =>
+                all(".m-three-person [data-do]")
+                    .map(({dataset}) => dataset.do)
+                    .join(" ")
+            seen.people = {
+                alone,
+                button: one(".m-three-folks").getAttribute("aria-label"),
+                spots: village.others.spots.length,
+                over: all(".m-three-who").map(one => one.innerText.trim())
+            }
+            press("o", document.body)
+            await until(() => all(".m-three-folk li").length)
+            seen.people.menu = all(".m-three-folk li").map(one => one.innerText.replace(/\s+/g, " ").trim())
+            one(".m-three-folk li button").click()
+            await until(() => one(".m-three-person"))
+            seen.people.busy = [plain(".m-three-person h2"), does(), document.activeElement === one(".m-three-person")]
+            one("[data-do=call]").click()
+            one("[data-do=wave]").click()
+            village.others.choose("b")
+            await until(() => plain(".m-three-person h2") === "Someone")
+            seen.people.other = does()
+            village.others.take("call", "b")
+            village.others.choose("v")
+            await until(() => !one(".m-three-person"))
+            // the door is shut, so there is a knock; and the next place that is chosen is pointed at
+            press("k", document.body)
+            village.others.startPointing()
+            world.onGround([6, 12])
+            hear({type: "say", what: "bell", from: null, to: null, at: null})
+            await until(() => /bell/.test(told()))
+            seen.people.done = [plain(".m-three-note"), said, calls]
+            village.others.meet(null)
+            await until(() => !one(".m-three-folks"))
             // the counter is a page of its own
             village.choose({kind: "station", id: "cashier"})
             await until(() => one(".m-three-station a"))
@@ -1193,6 +1246,12 @@ feature("someone without the app has the front alone, and the door to the staff 
             await until(() => !village.inside)
             await until(() => /^Enter Go in/.test(plain(".m-three-act")))
             seen.street = [plain(".m-three-act"), plain("[data-place=counting] .m-three-shut")]
+            // whoever they walk with may stand at any door: what is behind it is offered where it is open to them too
+            seen.offers = ["counting", "bargain"].map(id => {
+                const [x, z] = village.town.houseOf(id).step,
+                    offer = village.others.houseOffer({x, z})
+                return offer && offer.title
+            })
             // the village is not theirs any more: the room says so as the street does
             press("g", document.body)
             await until(() => village.inside)
@@ -1211,8 +1270,19 @@ feature("someone without the app has the front alone, and the door to the staff 
             html: false,
             stays: ["front", "front", "front"],
             door2: ["front", "closed", "Not open to you"],
+            people: {
+                alone: [false, "Not open to you"],
+                button: "People. 2 other people are here. Somebody is behind the glass",
+                spots: 2,
+                over: ["Ann Baker", "Someone"],
+                menu: ["Ann Baker Busy, 2 metres, to the left", "Someone 4 metres, to the right"],
+                busy: ["Ann Baker", "wave follow call", true],
+                other: "wave follow",
+                done: ["The bell rings at the counter", ["wave a", "knock 7.6,11", "point 6,12"], ["ANN"]] // prettier-ignore
+            },
             counter: ["/pub/Billing", "_blank", "noopener"],
             street: ["Enter Go in", "Its front is open to you"],
+            offers: [null, "Open Sales too?"],
             refused: [null, "", null]
         })
     }

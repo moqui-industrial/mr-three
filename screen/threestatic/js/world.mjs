@@ -77,6 +77,8 @@ export class World {
         this.inset = {top: 0, right: 0, bottom: 0, left: 0}
         this.moved = [0, 0]
         this.actors = new Set()
+        // who else stands there and can be chosen: a line of sight → {id, distance} or null
+        this.persons = () => null
         // the camera goes with this actor, {at}; calm: who stands at a door, before which the view keeps clear
         this.followed = null
         this.calm = false
@@ -328,14 +330,19 @@ export class World {
         if (!still) this.lively = Math.max(0, Math.min(1, this.lively + (this.isAwake ? seconds : -seconds) / SLOW))
         // gently, so that no part is seen to stop or to set off
         const lively = this.lively * this.lively * (3 - 2 * this.lively)
-        let moving = false
-        for (const actor of this.actors) moving = actor.update(seconds, {lively}) || moving
+        let moving = false,
+            others = false
+        for (const actor of this.actors) {
+            const moves = actor.update(seconds, {lively})
+            if (actor.isOther) others = moves || others
+            else moving = moves || moving
+        }
         // to walk is to do something
         if (moving) this.stirred = performance.now()
         const turning = this.follow(seconds),
             scenery = this.stage ? this.stage.update(seconds, {still, lively}) : false
         // the last picture stays, so its shadows are those of what is in it
-        this.shadows(now, moving || !(turning || scenery || this.measuring))
+        this.shadows(now, moving || others || !(turning || scenery || this.measuring))
         this.renderer.render(this.scene, this.camera)
         this.frames++
         // what the page does with a frame does not stop the next one
@@ -345,8 +352,8 @@ export class World {
             console.error("Village", err)
         }
         this.count(now, this.last)
-        const again = turning || moving || scenery || !!this.measuring
-        this.isCalm = scenery && !turning && !moving
+        const again = turning || moving || others || scenery || !!this.measuring
+        this.isCalm = (scenery || others) && !turning && !moving
         this.last = again ? now : 0
         clearTimeout(this.timer)
         if (again) this.wake()
@@ -603,6 +610,9 @@ export class World {
                 }
             }
         }
+        // somebody who stands before it is meant first
+        const person = this.persons(ray)
+        if (person && person.distance < best) return {kind: "person", id: person.id}
         const part = nearest && on.get(nearest.id)
         return part ? part.target : nearest
     }

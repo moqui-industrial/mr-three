@@ -430,7 +430,8 @@ the counters open ([§11](#11-screens-in-the-world)).
 
 A person's own state is [preferences](../docs/Village.md#settings): how houses are named, where a door leads, how much
 lies over the town, Still world, the walk, the small map, the paths of the business that are on, and the last page used.
-*Proposed* beside them: `THREE_AVATAR` (figure and colors), whether and how one is shown ([§13](#13-presence)),
+`THREE_FIGURE` has the look of their figure.
+*Proposed* beside them: whether and how one is shown ([§13](#13-presence)),
 `THREE_AUDIO`, `THREE_THEME`, and `THREE_MODS` for the optional mods a person has turned off or on. Where the figure stood is kept per tab, and the
 level of detail in the browser, since both belong to a device.
 
@@ -911,9 +912,11 @@ since it has both a screen wall and a board wall; the other three come with P9.
   5. Writes the index (pieces, sizes, hashes) and the notices with each creator and license.
 - **A kit holds geometry and palette coordinates only.** The palette is one small image, drawn from `kits/palette.json`,
   that code-built and kit pieces share, so one file recolors the town and all scenery draws with one material.
-- **Kits.** `people` (two bodies and a distant one, with idle, walk, run, sit, wave and hold), `furniture`, and `street`
+- **Kits.** `people` (two bodies and a distant one of each, with idle, walk, run, sit, wave, hold, point and reach), `furniture`, and `street`
   (stalls, a fence, a fountain, a well, most of them Kenney's), which no scene uses yet. Figures are cloned with their
-  skeleton. A person will choose a body, colors and a hat or two with P7.
+  skeleton. A look is a body, a coat, skin, hair, a hat and a cloak
+  (`kits/figures.json`): the palette columns of the body are rewritten, and hats and cloaks are built in code. The nearest
+  few others are such figures; the rest are one crowd of instanced parts (`js/crowd.mjs`), whatever their number.
 - **Limits**, checked by the pipeline and by specs: 2,500 triangles for a house, 4,000 for a landmark, 6,000 for a near
   figure, 1,500 for a distant one, 500 for a prop unless its entry says why, one material, and 4 MB for all kits, which
   are committed.

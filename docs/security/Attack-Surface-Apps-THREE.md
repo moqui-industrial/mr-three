@@ -137,7 +137,7 @@ A number stands in the street only where the page it opens has exactly the rows 
 
 ## What a user sets
 
-`/apps/village/Settings` has three transitions, `saveNames`, `saveTown` and `saveStart`. All are POST with the session token, and write preferences of the user who asks. They take no user and no name of a preference.
+`/apps/village/Settings` has four transitions, `saveNames`, `saveTown`, `saveFigure` and `saveStart`. All are POST with the session token, and write preferences of the user who asks. They take no user and no name of a preference.
 
 | Transition | Preference | Values |
 | --- | --- | --- |
@@ -145,9 +145,21 @@ A number stands in the street only where the page it opens has exactly the rows 
 | `saveTown` | `THREE_HUD` | One of three; another is refused |
 | `saveTown` | `THREE_DOOR` | `room`, or `app` for anything else |
 | `saveTown` | `THREE_STILL`, `THREE_WALK`, `THREE_MAP_ROTATE`, `THREE_SOUND` | `Y`, or `N` for anything else |
+| `saveFigure` | `THREE_FIGURE` | Six ids, each of its list in `kits/figures.json`, or none at all; anything else is refused |
 | `saveStart` | `SHELL_START_APP` | Set to `village`, or cleared when it was that |
 
-The map writes `THREE_VIEW` and `THREE_PATHS`, and the town these two, `THREE_HUD`, `THREE_STILL` and `THREE_MAP_ROTATE`, through the shell's own `/apps/setPreference`, which takes any text. So `script/Town.js` reads each against its list of values, and any other is as if none were chosen. `THREE_PATHS` is a list of ids with commas between them: only those of paths of the plan are read from its first 400 characters, each once, for the map and the town of the user who chose them, and nothing is asked of an app for a path. `THREE_VIEW` chooses which of two screens `/qapps/village` opens, both under the same rules, and is compared with one word, never used as a path.
+The map writes `THREE_VIEW` and `THREE_PATHS`, and the town these two, `THREE_HUD`, `THREE_STILL` and `THREE_MAP_ROTATE`, through the shell's own `/apps/setPreference`, which takes any text. So `script/Town.js` reads each against its list of values, and any other is as if none were chosen. `THREE_PATHS` is a list of ids with commas between them: only those of paths of the plan are read from its first 400 characters, each once, for the map and the town of the user who chose them, and nothing is asked of an app for a path. `THREE_VIEW` chooses which of two screens `/qapps/village` opens, both under the same rules, and is compared with one word, never used as a path. `THREE_FIGURE` is read against its lists too (`script/Figures.js`), and anything else is no choice. A look that was not chosen is made in the browser of the random id of the visit, never of a name, an id of the user or anything known of them.
+
+### What the page does with the others
+
+What the town's page has of other people is what the presence sends it. The rules of who is sent what are the server's; the page adds none that a changed page could take away, and keeps to these:
+
+- A name is shown as it was sent, as text. One that was not sent is *Someone*: no name is made of an id.
+- Who is behind the glass is a place and whether they move. They are drawn in one tone, are in no list, name or dot of the small map, and cannot be chosen; the page says only that somebody is there.
+- *Write to them* and *Call* are there only with a `userId`, which is sent only where the user may see that person in the chat. They open the shell's own chat and call, which check again.
+- Whoever is walked with, only a door that is open to the user is offered, by the doors the server sent this user, and only when they agree.
+- Nobody's name, place or act is stored in the browser.
+- `?measure=1&people=20` shows made-up people, and sends nothing.
 
 ## What an administrator of the village sets
 

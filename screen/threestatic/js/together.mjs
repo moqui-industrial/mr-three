@@ -1,0 +1,406 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+// The others in the place the person is in, for the village (village.mjs, `others`): it hears the presence (presence.mjs), has them
+// drawn (people-stage.mjs), says what the person does to them, and walks with one of them. The page reads it as it is told "people", and
+// has their names, the menu at each and the list of them (people-page.mjs). What is known of a person is what the server says of them.
+import {figureMaker} from "./figures.mjs"
+import {People, nameOf, offersFor, saidOf} from "./pure/people.mjs"
+import {PeopleStage} from "./people-stage.mjs"
+
+const t = (text, values) => window.moqui.t(text, values)
+/** Milliseconds between two looks at where the one is that is walked with, and how near is near enough, in metres. */
+const LOOK = 500,
+    BESIDE = 1.7
+/** So near a door or a station somebody is at it, in metres. */
+const AT = 2.6
+/** What is pointed at has the name of a place that is so near, in metres. */
+const MEANT = 6
+/** Milliseconds in which the others may still be on their way after the last word of where they are. */
+const DRIFT = 700
+/** So near what somebody does is told of, in metres. */
+const EARSHOT = 14
+/** How far before the person a thing is that they point at by the keyboard, in metres. */
+const AHEAD = 5
+
+export class Together {
+    constructor(village) {
+        this.village = village
+        this.people = new People()
+        this.presence = null
+        this.stage = null
+        // the one whose card is open, the one under the pointer, the one walked with, and whether the next place that is chosen is pointed at
+        Object.assign(this, {chosen: "", over: "", followed: "", isPointing: false})
+        // what the page says next, and what it offers of the one that is walked with
+        this.said = ""
+        this.note = ""
+        this.offer = null
+        this.heardAt = 0
+        this.actor = {isOther: true, update: (seconds, {lively}) => this.update(lively)}
+        village.world.actors.add(this.actor)
+        village.world.persons = ray => (this.stage ? this.stage.pick(ray) : null)
+    }
+    /** The bodies come after the town. Resolves with what makes figures. */
+    async dress() {
+        const {world} = this.village,
+            make = await figureMaker(world)
+        if (this.village.closed) return make
+        this.make = make
+        this.stage = PeopleStage.make(world, make)
+        world.wake()
+        return make
+    }
+    /** From now on the others are those this presence tells of; null for nobody. One that knew somebody before says so again as `joined`. */
+    meet(presence) {
+        if (this.off) this.off()
+        this.leave()
+        this.people.clear()
+        this.presence = presence
+        if (this.stage) this.stage.isStale = true
+        this.off = presence ? presence.on(frame => this.hear(frame)) : null
+        this.village.world.wake()
+        this.village.tell("people")
+    }
+    hear(frame) {
+        const {village, people, stage} = this,
+            now = performance.now(),
+            what = people.hear(frame, now)
+        if (frame.type === "snap" || what) {
+            this.heardAt = now
+            if (stage) stage.isStale = true
+            this.wake()
+        }
+        if (!what) return
+        // with somebody to hear it there is a knock and a bell
+        if (what === "place") {
+            this.wearOwn()
+            village.where(true)
+        }
+        if (this.chosen && !people.roster.has(this.chosen)) this.choose("")
+        if (what === "said") this.tellOf(frame)
+        if (this.followed && !people.roster.has(this.followed)) this.lost()
+        village.tell("people")
+    }
+    /** The next picture: at once, and in a world that is still once in a while. */
+    wake() {
+        const {world} = this.village
+        if (!world.still) {
+            world.wake()
+            return
+        }
+        // one is on its way already: another word would only put it off
+        this.soon =
+            this.soon ||
+            setTimeout(() => {
+                this.soon = 0
+                world.wake()
+            }, 200)
+    }
+    /** The person looks as the others see them: as they chose, else by the id of this visit. */
+    wearOwn() {
+        const {village, make, people} = this
+        if (!make || village.closed) return
+        const {walker, world} = village,
+            look = make.lookOf(village.choices.figure, people.isShown ? people.me : ""),
+            key = JSON.stringify(look)
+        if (walker.figure && key === this.worn) return
+        this.worn = key
+        if (walker.figure) world.scene.remove(walker.figure.group)
+        walker.figure = make(look)
+        walker.show(0)
+        world.scene.add(walker.figure.group)
+        world.wake()
+    }
+    /** One picture on: true while somebody but the person moves. */
+    update(lively) {
+        const {village, stage, presence, people} = this,
+            {world, walker} = village
+        if (!stage || world.held) return false
+        const now = performance.now(),
+            isActing = people.pass(now),
+            moving = stage.update(presence, now, world.level, {people, lively})
+        if (this.followed) this.keepUp(now)
+        const own = !!walker.figure && !!walker.figure.doing
+        if (world.still && isActing) this.wake()
+        return (
+            moving ||
+            (!world.still &&
+                (own || isActing || now - this.heardAt < DRIFT) &&
+                (own || people.seen.size > 0 || people.veiled.size > 0))
+        )
+    }
+
+    // ---- what the person does ----
+
+    /** Something for all to see, or to one of them. Their own figure does it at once. */
+    do(what, {to, at} = {}) {
+        const {presence, village, people} = this,
+            {walker, world} = village
+        if (!presence || !people.place) return false
+        presence.say(what, {to, at})
+        if (walker.figure) walker.figure.does(what)
+        const act = {type: "say", place: people.place, from: people.me, what, to, at}
+        people.hear(act, performance.now())
+        world.stir()
+        world.wake()
+        return true
+    }
+    gesture(what) {
+        if (this.do(what)) this.tell(what === "wave" ? t("You wave") : what === "nod" ? t("You nod") : t("You shrug"))
+    }
+    wave(id) {
+        this.turnTo(id)
+        if (this.do("wave", {to: id})) this.tell(t("You wave to {name}", {name: this.nameOf(id)}))
+    }
+    turnTo(id) {
+        const place = this.stage && this.stage.placeOf(id),
+            {walker} = this.village
+        if (place && !walker.moving) walker.facing = Math.atan2(place.x - walker.at[0], place.z - walker.at[1])
+    }
+    /** The next place that is chosen is pointed at, and not gone to. */
+    startPointing(isOn = true) {
+        if (this.isPointing === isOn || (isOn && !this.people.place)) return
+        this.isPointing = isOn
+        if (isOn) this.tell(t("Choose what you point at. Enter points ahead of you."))
+        this.village.tell("people")
+    }
+    /** Point at a place of the ground, or without one at what is before the person. */
+    pointAt(at = this.ahead()) {
+        const {walker} = this.village,
+            spot = at.map(value => Math.round(value * 100) / 100)
+        this.startPointing(false)
+        if (!walker.moving) walker.facing = Math.atan2(spot[0] - walker.at[0], spot[1] - walker.at[1])
+        if (!this.do("point", {at: spot})) return
+        const place = this.placeNear(spot)
+        this.tell(place ? t("You point at {place}", {place}) : t("You point ahead"))
+    }
+    /** Whether what was clicked is for this: a person is chosen, and while the person points everything is pointed at. */
+    takes({kind, id, box}) {
+        const isPerson = kind === "person",
+            {isPointing} = this
+        if (isPointing) {
+            const at = isPerson ? this.stage.placeOf(id) : box && {x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2}
+            this.pointAt(at ? [at.x, at.z] : undefined)
+        } else if (isPerson) this.choose(id)
+        return isPerson || isPointing
+    }
+    ahead() {
+        const {at, heading} = this.village.walker
+        return [at[0] + Math.sin(heading) * AHEAD, at[1] + Math.cos(heading) * AHEAD]
+    }
+    /** A knock at a door that is shut to them, and the bell of the counter they stand at. */
+    knock(at) {
+        if (!this.do("knock", {at})) return
+        this.village.sounds.play("crate")
+        this.tell(t("You knock"))
+    }
+    ring(at) {
+        if (!this.do("bell", {at})) return
+        this.village.sounds.play("bell")
+        this.tell(t("You ring the bell"))
+    }
+
+    // ---- one of them ----
+
+    /** Where somebody is by now, {x, z}: as they are drawn, or as the presence has them. */
+    placeOf(id) {
+        return (this.stage && this.stage.placeOf(id)) || (this.presence && this.presence.at(id, performance.now()))
+    }
+    /** Where those who are seen as people are, for the small map: nobody behind the glass is on it. */
+    get spots() {
+        return this.people.all
+            .map(({id}) => this.placeOf(id))
+            .filter(Boolean)
+            .map(({x, z}) => [x, z])
+    }
+    nameOf(id) {
+        return nameOf(this.people.roster.get(id), t)
+    }
+    get person() {
+        return this.people.roster.get(this.chosen) || null
+    }
+    choose(id) {
+        const next = id && this.people.roster.has(id) ? id : ""
+        if (next === this.chosen) return
+        this.chosen = next
+        if (next) this.village.look(null)
+        this.village.tell("people")
+    }
+    /** What can be done with one of them, by what the server allows and what the person's own shell has. */
+    offersOf(id) {
+        const {call} = window.moqui
+        return offersFor(this.people.roster.get(id), {
+            hasChat: !!this.chatPath,
+            hasCall: !!(call && call.startCall),
+            isFollowed: this.followed === id
+        })
+    }
+    /** The chat, for who has the app it is in. */
+    get chatPath() {
+        return this.village.view.houses.some(({path}) => path === "Comms") ? "Comms/Chat" : ""
+    }
+    take(what, id) {
+        const person = this.people.roster.get(id)
+        if (!person || !this.offersOf(id).some(offer => offer.what === what)) return
+        if (what === "wave") this.wave(id)
+        else if (what === "follow") this.follow(id)
+        else if (what === "unfollow") this.leave(true)
+        else if (what === "chat") this.village.openPage(this.chatPath, {dm: person.userId})
+        else window.moqui.call.startCall({calleeUserIdList: [person.userId], video: false})
+    }
+
+    // ---- walking with one of them ----
+
+    follow(id) {
+        this.leave()
+        this.followed = id
+        this.looked = 0
+        this.do("follow", {to: id})
+        this.tell(t("You walk with {name}. Walk yourself to stop.", {name: this.nameOf(id)}))
+        this.village.world.wake()
+        this.village.tell("people")
+    }
+    /** No longer with them. isSaid: the person wanted it so. */
+    leave(isSaid = false) {
+        const id = this.followed
+        if (!id) return
+        Object.assign(this, {followed: "", offer: null, order: undefined})
+        if (this.people.roster.has(id)) this.do("unfollow", {to: id})
+        if (isSaid) this.tell(t("You walk alone again"))
+        this.village.tell("people")
+    }
+    /** The one they walked with is no longer there: what is behind the door they went to is offered, and not gone into. */
+    lost() {
+        const {village, last} = this,
+            house = !village.inside && last && this.houseAt(last)
+        Object.assign(this, {followed: "", order: undefined, offer: null})
+        this.tell(t("{name} is not here any more", {name: last ? last.name : t("Someone")}), true)
+        if (house && house.room)
+            this.offer = {title: t("Go in: {place}", {place: house.title}), run: () => village.goIn(house.id)}
+    }
+    keepUp(now) {
+        if (now - this.looked < LOOK) return
+        this.looked = now
+        const {village, stage, followed: id} = this,
+            {walker} = village,
+            place = stage.placeOf(id)
+        // the person walked, went or was set down elsewhere by themselves
+        if (this.order !== undefined && this.order !== walker.order) {
+            this.leave(true)
+            return
+        }
+        if (!place) return
+        this.last = {x: place.x, z: place.z, name: this.nameOf(id)}
+        const away = Math.hypot(place.x - walker.at[0], place.z - walker.at[1])
+        if (away > BESIDE + (walker.moving ? 0 : 0.8)) {
+            const behind = [place.x - Math.sin(place.heading) * BESIDE * 0.8, place.z - Math.cos(place.heading) * BESIDE * 0.8]
+            walker.go(behind, {heading: place.heading, far: Infinity})
+            village.world.wake()
+        }
+        this.order = walker.order
+        this.offerOf(place)
+    }
+    /** Where the one they walk with stands, the page of that place is offered: only what is open to the person themselves, and asked first. */
+    offerOf(place) {
+        const {village} = this,
+            offer = place.speed ? null : village.inside ? this.stationOffer(place) : this.houseOffer(place)
+        if ((offer && offer.key) === (this.offer && this.offer.key)) return
+        this.offer = offer
+        if (offer) this.tell(offer.title)
+        village.tell("people")
+    }
+    houseAt({x, z}) {
+        const {town, byId} = this.village,
+            [near] = town.houses
+                .filter(({step}) => step)
+                .map(({id, step}) => ({id, far: Math.hypot(step[0] - x, step[1] - z)}))
+                .sort((a, b) => a.far - b.far)
+        return (near && near.far < AT && byId.get(near.id)) || null
+    }
+    houseOffer(place) {
+        const {village} = this,
+            house = this.houseAt(place)
+        if (!house || house.door !== "open" || !house.path) return null
+        const app = village.state.names === "trade" ? house.title : house.appTitle
+        return {key: house.id, title: t("Open {app} too?", {app}), run: () => village.openApp(house.id)}
+    }
+    stationOffer({x, z}) {
+        const {village} = this,
+            {room, view} = village.inside,
+            [near] = view.stations
+                .map(({id}) => room.stationOf(id))
+                .filter(Boolean)
+                .map(({id, title, stand}) => ({id, title, far: Math.hypot(stand[0] - x, stand[1] - z)}))
+                .sort((a, b) => a.far - b.far)
+        if (!near || near.far > AT / 2) return null
+        return {key: near.id, title: t("Look at {place} too?", {place: near.title}), run: () => village.look(near.id)}
+    }
+    takeOffer() {
+        const {offer} = this
+        if (!offer) return
+        this.offer = null
+        this.village.tell("people")
+        offer.run()
+    }
+
+    // ---- what is said ----
+
+    /** The page says it, and writes it where the person did not do it themselves. */
+    tell(text, isTheirs = false) {
+        if (!text) return
+        this.said = text
+        if (isTheirs) this.note = text
+        this.village.tell("said")
+    }
+    tellOf(act) {
+        // what somebody does at the other end of the town is theirs, unless it is for the person
+        const place = act.from && this.placeOf(act.from),
+            [x, z] = this.village.walker.at
+        if (place && act.to !== this.people.me && Math.hypot(place.x - x, place.z - z) > EARSHOT) return
+        this.tell(
+            saidOf(act, this.people, t, at => this.placeNear(at)),
+            true
+        )
+        if (act.from !== this.people.me && (act.what === "bell" || act.what === "knock")) this.village.sounds.play(act.what === "bell" ? "bell" : "crate") // prettier-ignore
+    }
+    /** The name of the place nearest to a spot, or "". */
+    placeNear([x, z]) {
+        const {inside, town, byId, state} = this.village,
+            all = inside
+                ? inside.room.stations.map(({title, at}) => ({title, at: [at[0], at[at.length - 1]]}))
+                : town.houses.filter(({id}) => (byId.get(id) || {}).door !== "garden").map(({id, at}) => ({title: titleOf(byId.get(id), state.names), at})) // prettier-ignore
+        const [near] = all.map(({title, at}) => ({title, far: Math.hypot(at[0] - x, at[1] - z)})).sort((a, b) => a.far - b.far)
+        return near && near.far < (inside ? MEANT / 2 : MEANT) ? near.title : ""
+    }
+    /** So many made-up people, to look at and to measure by; 0 for none. */
+    async demo(count, how) {
+        const {DemoPresence} = await import("./people-demo.mjs")
+        if (this.village.closed) return
+        if (this.presence && this.presence.stop) this.presence.stop()
+        this.meet(count ? new DemoPresence(this.village, count, how) : null)
+    }
+    /** The person went through a door: the others there are other people. */
+    changedSpace() {
+        Object.assign(this, {chosen: "", over: "", isPointing: false})
+        if (this.presence && this.presence.changedSpace) this.presence.changedSpace()
+    }
+    stop() {
+        clearTimeout(this.soon)
+        if (this.off) this.off()
+        this.village.world.actors.delete(this.actor)
+        if (this.stage) this.stage.dispose()
+        if (this.make) this.make.dispose()
+    }
+}
+
+const titleOf = (house, names) => (house ? (names === "app" && house.appTitle) || house.title : "")

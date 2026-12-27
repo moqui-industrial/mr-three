@@ -6,6 +6,7 @@ suite([
     "Rooms",
     "VillageBuilders",
     "VillageEngine",
+    "VillageFigures",
     "VillageHud",
     "VillageKits",
     "VillageLayout",

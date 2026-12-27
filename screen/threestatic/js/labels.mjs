@@ -65,6 +65,35 @@ export class Labels {
         }
         this.was = Object.fromEntries(items.filter(({id}) => this.was[id]).map(({id}) => [id, this.was[id]]))
     }
+    /** What the names, their dots and numbers and what lies over the town take of the window by now: rectangles, for what is written after them. */
+    get taken() {
+        const rooms = [...this.covers]
+        for (const {id, card, marked, stops} of this.items) {
+            const {form = "out", x, y} = this.was[id] || {}
+            if (form === "out") continue
+            if (form === "full") {
+                const {width, height} = this.sizeOf(card),
+                    {right = 0, top = 0} = marked || stops ? overOf(marked, stops, this.text) : {}
+                // with the stem under it
+                rooms.push({x: x - width / 2, y: y - height - top, width: width + right, height: height + top + 7})
+            } else {
+                const side = 24 * this.text,
+                    row = form === "stops" ? stops * side : 0
+                rooms.push({x: x - row - side / 2, y: y - side / 2, width: row + side, height: side})
+            }
+        }
+        return rooms
+    }
+    /** The part of the window that something of the town takes, from its feet to its height, for one so wide. */
+    roomOf(camera, [x, z], wide, high) {
+        const {left, top} = this.edge,
+            [view, projection] = [camera.matrixWorldInverse.elements, camera.projectionMatrix.elements],
+            size = {width: window.innerWidth, height: window.innerHeight},
+            [foot, head] = [0, high].map(y => project([x, y, z], view, projection, size)),
+            height = foot.y - head.y,
+            width = (height * wide) / high
+        return foot.deep > 1 ? {x: foot.x - left - width / 2, y: head.y - top, width, height} : null
+    }
     sizeOf(card) {
         if (!this.sizes.has(card)) this.sizes.set(card, {width: card.offsetWidth, height: card.offsetHeight})
         return this.sizes.get(card)

@@ -19,7 +19,7 @@ spec({
                 ask(String(what.url || what).replace(location.origin, "").replace(/^\/threestatic\//, at), options) // prettier-ignore
             const js = at + "js/"
             const [{World}, {THREE}, {walkingKeys}, {gaitOf}, palette] = await Promise.all([
-                ...["world", "kit", "keys", "figures"].map(name => import(js + name + ".mjs")),
+                ...["world", "kit", "keys", "pure/figures"].map(name => import(js + name + ".mjs")),
                 fetch(at + "kits/palette.json").then(answer => answer.json())
             ])
             // the frames wait here until they are asked for, 16 milliseconds apart

@@ -65,6 +65,7 @@ function answers() {
             ask("Settings/saveNames", {townNames: "app"}, "post"),
             ask("Settings/saveTown", {townHud: "off"}, "post"),
             ask("Settings/saveStart", {startHere: "Y"}, "post"),
+            ask("Settings/saveFigure", {lookHow: "chance"}, "post"),
             ask("act", {act: "none", house: "mending"}, "post"),
             ask("Town/pin", {entity: "none", id: "none"}, "post"),
             ...[
@@ -152,7 +153,7 @@ feature("a user without the grant finds no village: no tile, no script and no an
         page.includes("/threestatic/js/three-view.js")
         page.includes('"world":false')
         !page.includes("three-boot.js")
-        assert.deepEqual(answers, {refused: 26, others: 0})
+        assert.deepEqual(answers, {refused: 27, others: 0})
     }
 })
 
@@ -180,10 +181,10 @@ feature("staff with the grant enter; someone from outside or of no organization 
     then({staff, external, marked, alone, unmarked}) {
         assert.deepEqual(staff, {menu: true, town: true})
         const no = "You may not enter the village"
-        assert.deepEqual(external, {menu: false, answers: {refused: 26, others: 0}, served: [no, no, no, no, no, no]})
+        assert.deepEqual(external, {menu: false, answers: {refused: 27, others: 0}, served: [no, no, no, no, no, no]})
         assert.deepEqual(marked, [false, false])
         unmarked == true
-        assert.deepEqual(alone, {menu: false, answers: {refused: 26, others: 0}})
+        assert.deepEqual(alone, {menu: false, answers: {refused: 27, others: 0}})
     }
 })
 
@@ -427,6 +428,9 @@ feature("in the terminal each line of what waits is a link or a text of the cell
     }
 })
 
+const LOOK = {body: "coat", coat: "ochre", skin: "tone4", hair: "gray", hat: "straw", cloak: "none"},
+    fieldsOf = look =>
+        Object.fromEntries(Object.entries(look).map(([part, id]) => ["look" + part[0].toUpperCase() + part.slice(1), id]))
 feature(
     "a person starts in the village or not, and has its houses' names and its town their way; the start app alone is touched",
     {
@@ -443,6 +447,7 @@ feature(
                 errors.push(
                     save("saveTown", {townHud: "minimal", townStill: "Y", townTurns: "Y", townDoor: "room", townSound: "Y"})
                 )
+                errors.push(save("saveFigure", {lookHow: "own", ...fieldsOf(LOOK)}))
                 // the browser may write any text here; one that is no choice is as none
                 ec.user.setPreference("THREE_VIEW", "../Admin")
                 ec.user.setPreference("THREE_TOUR", "distribution ../Admin")
@@ -457,12 +462,21 @@ feature(
                 // another app, chosen elsewhere, stays
                 ec.user.setPreference("SHELL_START_APP", "Commons")
                 save("saveStart", {})
-                const refused = [save("saveNames", {townNames: "none"}), save("saveTown", {townHud: "none"})]
-                return {errors, here, back, chosen, opened, other: preference("SHELL_START_APP"), refused}
+                const refused = [
+                    save("saveNames", {townNames: "none"}),
+                    save("saveTown", {townHud: "none"}),
+                    save("saveFigure", {lookHow: "own", ...fieldsOf({...LOOK, hat: "crown"})})
+                ]
+                // written past the form: one id that is none of those there are, and the whole look is as none
+                const kept = preference("THREE_FIGURE")
+                ec.user.setPreference("THREE_FIGURE", JSON.stringify({...LOOK, body: "Ann from Sales"}))
+                const forged = town.choices().figure
+                save("saveFigure", {lookHow: "chance", ...fieldsOf(LOOK)})
+                return {errors, here, back, chosen, opened, other: preference("SHELL_START_APP"), refused, looks: [kept, forged, preference("THREE_FIGURE")]} // prettier-ignore
             })
         },
-        then({errors, here, back, chosen, opened, other, refused}) {
-            assert.deepEqual(errors, [0, 0, 0])
+        then({errors, here, back, chosen, opened, other, refused, looks}) {
+            assert.deepEqual(errors, [0, 0, 0, 0])
             assert.deepEqual(here, ["village", "compact", "trade"])
             back == ""
             assert.deepEqual(chosen, [
@@ -475,6 +489,7 @@ feature(
                     door: "app",
                     sound: false,
                     tour: "",
+                    figure: {},
                     paths: []
                 },
                 {
@@ -487,12 +502,15 @@ feature(
                     sound: true,
                     // a walk and the number of a stop, and nothing else
                     tour: "",
+                    // the ids of a look, all of them of those there are
+                    figure: LOOK,
                     paths: ["procurement", "distribution"]
                 }
             ])
             assert.deepEqual(opened, ["Map", "Town"])
             other == "Commons"
-            assert.deepEqual(refused, [1, 1])
+            assert.deepEqual(refused, [1, 1, 1])
+            assert.deepEqual(looks, [JSON.stringify(LOOK), {}, ""])
         },
         cleanup() {
             const names = [
@@ -507,7 +525,8 @@ feature(
                 "DOOR",
                 "PATHS",
                 "SOUND",
-                "TOUR"
+                "TOUR",
+                "FIGURE"
             ]
             as(STAFF, () => names.forEach(name => ec.user.setPreference(name.startsWith("SHELL") ? name : "THREE_" + name, null)))
         }

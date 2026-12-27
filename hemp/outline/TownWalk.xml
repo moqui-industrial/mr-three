@@ -160,6 +160,17 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#walks:get"/>
         </element>
+        <element id="efolk" kind="button" label="People">
+            <shows>how many others are here, and each with their name, whether they are away, busy or in a call, and how far
+                and which way; their names stand over them and dots on the small map. Of who is behind the glass it says only
+                that somebody is there. Without others there is nothing of this</shows>
+            <interaction>one is chosen, in the list, by the name or in the picture; or a sign for all who are near: wave, nod,
+                shrug, point</interaction>
+            <response>a card offers to wave, to walk with them, and to write or call where the user may; who walks with somebody
+                is asked before the same door or station is opened for them</response>
+            <link type="designs" ref="story/MeetInTown#ah6kv" pin="eaaebc43"/>
+            <link type="designs" ref="story/MeetInTown#a3148" pin="548a538a"/>
+        </element>
         <element id="ecard" kind="label" label="Card of a thing">
             <shows>of the brass swallow and of the ceiba at the Forum steps: the name, one line, and links</shows>
             <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
