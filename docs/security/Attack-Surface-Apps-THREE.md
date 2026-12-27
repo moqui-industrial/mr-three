@@ -67,7 +67,7 @@ A number stands in the street only where the page it opens has exactly the rows 
 
 | What stands there | Its source | Who has it |
 | --- | --- | --- |
-| A handcart's load | `purchasing.street.orders` and `unbilled`, `warehouse.street.receipts`, `putaway` and `picking`, `accounting.street.bills` and `receivables`: how many, how many of them late, and whose. `manufacturing.street.shortages` says only that some wait | Who may view the app's screen, by the app's own grant and filters. The empty cart is a part of the plan and stands there for everybody |
+| A handcart's load | `purchasing.street.orders` and `unbilled`, `warehouse.street.receipts`, `putaway` and `picking`, `manufacturing.street.shortages`, `accounting.street.bills` and `receivables`: how many, how many of them late, and whose | Who may view the app's screen, by the app's own grant and filters. The empty cart is a part of the plan and stands there for everybody |
 | A slip of the job board | `customerservice.street.cases`, `maintenance.street.orders`: the titles and the queue or the asset of eight unassigned records at most, as the lists of the two apps show them, and how many more there are | Who has the list: the records are those of the user's queues |
 | Bunting | `commons.street.day`: the user's own holiday by the calendar of their employment, and an event of today that is for everybody. A meeting of the user's is not among them | Who has Commons |
 | The ridge terrace | The organization the user works in; `accounting.street.close`, a month that is over and not closed; `admin.street.checks`, how many readiness checks are not ready, and none of them by name | Each user; who may open Period Close and close a period; who has Admin's Health |

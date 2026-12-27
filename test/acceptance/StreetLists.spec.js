@@ -55,6 +55,17 @@ spec({
             .find("mantle.account.invoice.Invoice")
             .condition({invoiceId: "BOSS_ACCT_BILL_DUE"})
             .updateAll({dueDate: "2020-01-01 00:00:00"})
+        // and no work order waits for materials
+        const each = {quantityUomId: "OTH_ea", stockUomId: "OTH_ea", conversionFactor: "1"}
+        store("mantle.work.production.ProductionRunLine", {
+            ...{
+                productionRunLineId: "THREE_SHORT",
+                workEffortId: "BOSS_MFG_RUN_Q",
+                lineRoleEnumId: "PrlrMaterial",
+                lineSeqNum: "90"
+            },
+            ...{productId: "DEMO_1_1", quantity: "9999", stockQuantity: "9999", ...each}
+        })
     },
     cleanupSpec() {
         login("john.doe")
@@ -106,7 +117,7 @@ feature("each number in the street is the rows of the list that it opens", {
     },
     then({seen, wrong, lates}) {
         assert.deepEqual(wrong, [])
-        // each list had a row to count for somebody, but for the page that has no list of the work orders that wait alone
+        // each list had a row to count for somebody
         assert.deepEqual(
             Object.keys(seen).filter(key => !seen[key]),
             []

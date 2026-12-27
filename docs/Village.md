@@ -94,7 +94,7 @@ installed.
 
 | Where | What it says |
 | --- | --- |
-| A **handcart** at a stop of a path, with the mark of the path on its post | What waits there to go on to the next house: orders a supplier has not acknowledged, purchases due at the landing, receipts without a bill, bills to pay, work orders without their materials, stock to put away, picklists, unpaid invoices. The load is small, usual or high, a red tag says that some of it is late, and a flag that something waits where the page cannot show just that. An empty cart says that nothing does |
+| A **handcart** at a stop of a path, with the mark of the path on its post | What waits there to go on to the next house: orders a supplier has not acknowledged, purchases due at the landing, receipts without a bill, bills to pay, work orders without their materials, stock to put away, picklists, unpaid invoices. The load is small, usual or high, and a red tag says that some of it is late. An empty cart says that nothing does |
 | The **job board** on the square | A slip for each case and work order of your queues that nobody has taken, eight at most, and a sheaf at its side where there are more |
 | **Bunting** over the square | Pointed flags for an event of today that is for everybody; swallow-tailed flags and lanterns for a holiday of your own |
 | The **terrace** on the ridge | The banner of the organization you work in, rolled up where that is all of yours; an hourglass that has run out where a month is over and you may close it; and for an administrator a beacon that burns higher the more checks are not ready |

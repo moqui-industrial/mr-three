@@ -37,10 +37,12 @@ const run = (name, parameters) =>
         .parameters(parameters || {})
         .call() || {}
 const street = username => as(username, () => run("get#StreetState"))
+const entered = []
 const enter = (userId, ...groups) =>
-    ["THREE_WORLD_USERS", ...groups].forEach(userGroupId =>
+    ["THREE_WORLD_USERS", ...groups].forEach(userGroupId => {
+        entered.push({userGroupId, userId})
         call("store#moqui.security.UserGroupMember", {userGroupId, userId, fromDate: ec.user.nowTimestamp})
-    )
+    })
 const userIdOf = username => ec.entity.find("moqui.security.UserAccount").condition("username", username).one().userId
 const today = () => ec.l10n.format(ec.user.nowTimestamp, "yyyy-MM-dd")
 
@@ -66,6 +68,13 @@ spec({
         login("john.doe")
         ec.artifactExecution.disableAuthz()
         ec.user.setPreference("ACTIVE_ORGANIZATION", ORG)
+    },
+    // the specs share a database, and another asks as the same people without the grant
+    cleanupSpec() {
+        login("john.doe")
+        ec.artifactExecution.disableAuthz()
+        ec.user.setPreference("ACTIVE_ORGANIZATION", null)
+        entered.forEach(where => ec.entity.find("moqui.security.UserGroupMember").condition(where).deleteAll())
     }
 })
 
@@ -264,7 +273,7 @@ feature("what is usual of a pile goes with its reading, the narrowest that fits,
         assert.ok(
             piles.includes("warehouse/receiving") &&
                 piles.includes("warehouse/picklistsOpen") &&
-                !piles.includes("manufacturing/ordersShort")
+                piles.includes("manufacturing/ordersShort")
         )
         assert.equal(new Set(piles).size, piles.length)
     }
