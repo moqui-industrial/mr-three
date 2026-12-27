@@ -1,5 +1,5 @@
 // What the stations of a room read (get#SpaceState, RoomSources.js and the files of the apps in rooms/, Kept.js): the sentence of a
-// reading in each of its states; an answer is kept for its seconds, and given as the last known while its source fails; a bay is read only
+// reading in each of its states; what is overdue is a part of its list; an answer is kept for its seconds, and given as the last known while its source fails; a bay is read only
 // as a part; and nothing is said of what a person may not have. Every reading against the page it opens is the acceptance spec RoomLists.
 // Run: ./moq test mr-three --spec RoomSources
 const {FACILITY, call, inside, join, overdueAtHome} = ec.resource.script("component://mr-three/test/BasketsLib.js")
@@ -179,6 +179,27 @@ feature(
         }
     }
 )
+
+feature("a number in the barn is the rows of the list it opens, and what of it is overdue the rows of the link for that", {
+    when() {
+        login("warehouse.pick")
+        return inside("component://mr-boss/screen/Warehouse.xml", () => {
+            const [receiving] = sources.read("warehouse.room.receiving", {facilityId: FACILITY}).readings
+            const [rows, lateRows] = [receiving, receiving.rows[0]].map(
+                ({parameters}) =>
+                    Array.from(
+                        call("ironstone.warehouse.ReceiptServices.get#Receipts", {...parameters, pageSize: 200}).receiptRows
+                    ).length
+            )
+            return {receiving, rows, lateRows}
+        })
+    },
+    then({receiving, rows, lateRows}) {
+        const {state, value, late, path, open} = receiving
+        assert.deepEqual([state, value, late, path, open], ["ok", rows, lateRows, "Warehouse/Receiving/Receipts", null])
+        late > 0 && rows > late
+    }
+})
 
 feature(
     "a room names whose its numbers are, the active organization's or all of the person's, and says no zero of stores and queues they have none of",
