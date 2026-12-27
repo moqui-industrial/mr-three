@@ -108,7 +108,8 @@ Someone without the app can go into the front of the Counting house and of the P
 shapes to them, and its door says that it is not open. The barn is the staff's alone.
 
 What a room says is read as you come in, then about once a minute, and at once when you come back from a page; never while a
-page lies over it or the window is not seen. What takes long to work out is asked for less often: the sums and the ledger's
+page lies over it or the window is not seen. So a receipt that a colleague enters is in the sling, on its stand and in its sentence within
+about a minute, with nothing to load again. What takes long to work out is asked for less often: the sums and the ledger's
 counts in the Counting house are five minutes old at most, how full the racks are and what a manager looks after in Projects
 ten. Coming back, nothing is older than ten seconds. An answer that fails leaves what was known, with its time. Where a facility
 or an organization has to be chosen in the app first, the room says so, with the way there.

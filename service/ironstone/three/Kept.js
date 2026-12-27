@@ -104,27 +104,32 @@ function ask(source, p, make) {
     return make(found, asOf)
 }
 
-/** The readings of a source for the user, asked for or as they were kept, and after how many seconds to ask again. A source that
- *  `lasts` answers what it last knew where it fails, marked stale and with its own time. */
+/** The readings of a source for the user, asked for or as they were kept, and after how many seconds to ask again: its own, or for an answer
+ *  that was kept what is left of them, so that what someone sees as they come in, or in a second window, is no older than what others
+ *  see. A source that `lasts` answers what it last knew where it fails, marked stale and with its own time. */
 function read(name, source, p, make) {
-    const refreshSeconds = source.seconds || 60,
+    const seconds = source.seconds || 60,
         key = keyOf(name, source, p),
         last = source.lasts && key ? cache().get(key)?.answer : null
     const lastly = reading => {
         const known = Array.from(last?.readings || []).find(each => each.key === reading.key)
         return known && ["ok", "zero", "stale"].includes(known.state) ? {...known, state: "stale"} : reading
     }
+    let isKept = true
     try {
         const find = () => {
+            isKept = false
             const {readings, ...rest} = ask(source, p, make)
             return {...rest, readings: readings.map(each => (each.state === "failed" ? lastly(each) : each))}
         }
-        const answer = keep(key, refreshSeconds, find, p?.anew === "Y")
-        return {...answer, refreshSeconds}
+        const answer = keep(key, seconds, find, p?.anew === "Y"),
+            now = nowMillis(),
+            left = isKept ? Math.ceil(seconds - (now - (cache().get(key)?.at ?? now)) / 1000) : seconds
+        return {...answer, refreshSeconds: Math.max(1, left)}
     } catch (error) {
         if (!last) throw error
         ec.logger.error(`The village's source ${name} failed, and its last answer is shown: ${error.message}`)
-        return {...last, readings: Array.from(last.readings, lastly), refreshSeconds}
+        return {...last, readings: Array.from(last.readings, lastly), refreshSeconds: seconds}
     }
 }
 

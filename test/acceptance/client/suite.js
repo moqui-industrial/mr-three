@@ -7,6 +7,7 @@ suite(
         "ProductSizeViewer",
         "RoomPictures",
         "RoomWalks",
+        "SlingWalk",
         "TownPictures",
         "TownWalks",
         "VillageVisit",

@@ -329,7 +329,7 @@ feature("an administrator has every reading and a manager theirs, and an agent o
     }
 })
 
-feature("an answer is kept for its seconds, and is the last known while its source fails", {
+feature("an answer is kept for its seconds and says how many are left, and is the last known while its source fails", {
     when() {
         const start = Number(ec.user.nowTimestamp),
             source = {seconds: 60, lasts: true}
@@ -381,14 +381,14 @@ feature("an answer is kept for its seconds, and is the last known while its sour
     then({answers, refused, once}) {
         assert.deepEqual(answers, [
             [1, 60, ["ok", 0, 0], ["zero", 0, 0]],
-            [1, 60, ["ok", 0, 0], ["zero", 0, 0]],
+            [1, 1, ["ok", 0, 0], ["zero", 0, 0]],
             [2, 60, ["stale", 0, 0], ["stale", 0, 0]],
             [3, 60, ["ok", 61, 61], ["stale", 0, 0]],
             [4, 60, ["stale", 61, 61], ["stale", 0, 0]],
             [5, 60, ["missing", 200, 200], ["ok", 200, 200]],
-            [5, 60, ["missing", 200, 200], ["ok", 200, 200]],
+            [5, 51, ["missing", 200, 200], ["ok", 200, 200]],
             [6, 60, ["ok", 210, 210]],
-            [6, 60, ["ok", 210, 210]]
+            [6, 1, ["ok", 210, 210]]
         ])
         once == [[1, 1], 2, 3]
         refused.includes("this source fails")
