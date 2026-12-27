@@ -72,7 +72,8 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="../Room" text="Go in" link-type="anchor" style="q-ml-sm text-no-wrap" parameter-map="{house: houseId}" condition="houseRoom &amp;&amp; !isOnPaper"/>
                 </default-field>
             </field>
-            <field name="houseWaits" print-width="34">
+            <!-- never left out where the window is narrow: it is what the list is for -->
+            <field name="houseWaits" print-width="34" priority="1">
                 <!-- hemp: mr-three:outline/TownDirectory#eqhbn -->
                 <!-- the terminal draws the links and texts of a cell, a line each, and not what a container in it holds -->
                 <conditional-field condition="sri.getRenderMode() === 'tui'" title="What waits">
@@ -109,7 +110,7 @@ along with this software (see the LICENSE.md file). If not, see
             <container style="m-paper-heading"><label type="h6" id="TownPathsTitle" text="Paths"/></container>
             <!-- hemp: mr-three:outline/TownDirectory#eptab -->
             <form-list name="TownPathStops" list="townRows.stops" paginate="false">
-                <field name="pathTitle" print-width="18"><default-field title="Path"><display/></default-field></field>
+                <field name="pathTitle" print-width="18" priority="1"><default-field title="Path"><display/></default-field></field>
                 <field name="stopNumber" print-width="8"><default-field title="Stop"><display/></default-field></field>
                 <field name="stopHouse" print-width="36">
                     <conditional-field condition="stopPath" title="House"><link url="//${stopPath}" text="${stopHouse}" link-type="anchor"/></conditional-field>

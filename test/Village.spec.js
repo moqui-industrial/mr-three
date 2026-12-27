@@ -230,7 +230,7 @@ feature("the directory lists the houses with what waits, and finds them by eithe
         const {rows} = ec.resource.script("component://mr-three/script/Directory.js")
         const parcel = {label: "Picklists", note: "Ziret", path: "Warehouse/Picking/Picklists", parameters: {facilityId: "Z"}}
         const sling = [
-            {...parcel, state: "ok", value: 3},
+            {...parcel, state: "ok", value: 1300, late: 2},
             {...parcel, state: "failed"},
             {...parcel, state: "missing", note: "Choose a facility", path: "Warehouse/Home"},
             {...parcel, state: "missing", note: "Choose a facility", path: "Warehouse/Home"}
@@ -269,7 +269,12 @@ feature("the directory lists the houses with what waits, and finds them by eithe
     },
     then({found, works, last, others, stops, walks, same, other, of}) {
         assert.deepEqual(of("barn").houseParcels, [
-            {text: "Picklists: 3", note: "Ziret", path: "Warehouse/Picking/Picklists", parameters: {facilityId: "Z"}},
+            {
+                text: "Picklists: 1,300 (2 late)",
+                note: "Ziret",
+                path: "Warehouse/Picking/Picklists",
+                parameters: {facilityId: "Z"}
+            },
             {text: "Picklists: Reading unavailable", note: "Ziret", path: null, parameters: {}},
             {text: "Choose a facility", note: "", path: "Warehouse/Home", parameters: {}}
         ])

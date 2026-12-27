@@ -94,7 +94,7 @@ along with this software (see the LICENSE.md file). If not, see
                                                     <label text="${label}" condition="!threePackLinks?.url"/>
                                                 </default-field>
                                             </field>
-                                            <field name="note">
+                                            <field name="note" priority="1">
                                                 <default-field title="Why">
                                                     <display/>
                                                 </default-field>
@@ -142,7 +142,8 @@ along with this software (see the LICENSE.md file). If not, see
                                                     <display/>
                                                 </default-field>
                                             </field>
-                                            <field name="where" print-width="28">
+                                            <!-- never left out where the window is narrow -->
+                                            <field name="where" print-width="28" priority="1">
                                                 <default-field title="Where">
                                                     <display/>
                                                 </default-field>

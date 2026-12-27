@@ -191,6 +191,12 @@ feature("the steps go one by one with words, picture and keyboard, stay for the 
                 const {at} = viewer.picture
                 await press("Next")
                 tell()
+                // the number's circle grows with a longer word of another language
+                const circle = document.querySelector(".m-pack-number"),
+                    [round, word] = [circle.offsetWidth === circle.offsetHeight, circle.lastChild.textContent]
+                circle.lastChild.textContent = "Arbeitsschritte"
+                const holds = [round, circle.offsetWidth > circle.lastChild.offsetWidth]
+                circle.lastChild.textContent = word
                 const {frames} = viewer.picture
                 await new Promise(done => setTimeout(done, 60))
                 const still = viewer.picture.frames === frames && viewer.picture.at === at
@@ -212,7 +218,7 @@ feature("the steps go one by one with words, picture and keyboard, stay for the 
                 viewer.failed(new Error("no picture for this check"))
                 await Vue.nextTick()
                 const failed = {words: words(), text: document.querySelector(".m-three-view-plain").innerText}
-                return {whole, first, said, still, kept, others, nothing, ends, one: [of, name], failed}
+                return {whole, first, said, still, kept, others, nothing, ends, one: [of, name], failed, holds}
             },
             {
                 base: AT,
@@ -223,7 +229,8 @@ feature("the steps go one by one with words, picture and keyboard, stay for the 
             }
         )
     },
-    then({whole, first, said, still, kept, others, nothing, ends, one, failed}) {
+    then({whole, first, said, still, kept, others, nothing, ends, one, failed, holds}) {
+        assert.deepEqual(holds, [true, true])
         assert.deepEqual(whole.words, ["4steps", "4 of 5 pieces in the box", "Go through the steps from the first one."])
         assert.deepEqual(first.words, ["1of 4", "Printer some size", "On the bottom", "Flat, long side left to right"])
         whole.lit == 0

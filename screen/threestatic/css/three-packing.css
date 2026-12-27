@@ -14,7 +14,8 @@
 /* The packing viewer (js/panels/packing.mjs): one step in letters to be read from where one packs, and what goes from step to step. */
 /* as high for a short step as for a long one, so that the buttons under it stay where the thumb is */
 .m-pack-step { flex:1 1 100%; display:flex; align-items:center; gap:16px; min-height:7.4rem; }
-.m-pack-number { flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center; width:5.2rem; height:5.2rem; border-radius:50%;
+/* a circle, or longer where the word for steps is in another language */
+.m-pack-number { flex:none; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:5.2rem; height:5.2rem; padding:0 .7rem; border-radius:2.6rem;
     background:var(--q-primary); color:#fff; line-height:1.05; }
 .m-pack-number > strong { font-size:2.3rem; font-weight:700; }
 .m-pack-number > span { font-size:1rem; }
@@ -34,7 +35,7 @@
     /* large letters go under the number, where they have the whole width */
     .m-pack-step { flex-wrap:wrap; align-content:center; gap:4px 12px; min-height:9.8rem; }
     .m-pack-words { flex-basis:11rem; }
-    .m-pack-number { width:4.2rem; height:4.2rem; }
+    .m-pack-number { min-width:4.2rem; height:4.2rem; padding:0 .5rem; }
     .m-pack-number > strong { font-size:1.9rem; }
     .m-pack-name { font-size:1.4rem; }
     .m-pack-size { display:block; margin:0; font-size:1.15rem; white-space:normal; }

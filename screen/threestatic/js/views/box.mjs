@@ -157,7 +157,8 @@ export class Preset {
         ink.text(ctx, linesOf(label, measure, this.frame.width - 24, 1)[0], 10, 9)
         ctx.font = ink.font
         if (sizeText) ink.text(ctx, sizeText, 10, 9 + ink.size * 1.45, true)
-        writeSides(ctx, dimensionLines(block, sideTexts(block.item), camera, this.frame), this.frame, ink)
+        const texts = sideTexts(block.item, size => moqui.l10n?.format(size, "#,##0.###") ?? String(size))
+        writeSides(ctx, dimensionLines(block, texts, camera, this.frame), this.frame, ink)
     }
     writeNames(ctx, camera, ink) {
         const to = projector(camera, this.frame)

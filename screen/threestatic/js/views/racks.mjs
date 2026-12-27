@@ -206,7 +206,7 @@ export class Preset {
         ink.text(ctx, note, taken[0].x, taken[0].y, true)
         const names = []
         for (const place of [chosen, over])
-            if (place && !names.some(({id}) => id === place.id)) names.push(this.nameOf(place, to, 1))
+            if (place && !names.some(({id}) => id === place.id)) names.push(this.nameOf(place, to, ink, 1))
         if (this.stands) {
             const box = rectOf(cornersOf(this.stands).map(to))
             taken.push(box)
@@ -217,15 +217,15 @@ export class Preset {
         }
         if (!chosen || chosen.aisle < 0)
             for (const pad of this.pads.slice(0, MOST_NAMES))
-                if (!names.some(({id}) => id === pad.id)) names.push({...this.nameOf(pad, to, 0), quiet: true})
+                if (!names.some(({id}) => id === pad.id)) names.push({...this.nameOf(pad, to, ink), quiet: true})
         if (!chosen) this.writeAisles(ctx, to, taken, ink)
         writeNames(ctx, names, taken, this.frame, ink)
     }
-    nameOf({id, bin, min, max}, to, strong) {
+    nameOf({id, bin, min, max}, to, ink, strong) {
         const text = strong ? id : bin.description || this.view.types[bin.type] || id
-        // a place on the floor is named under its near edge
+        // a place on the floor is named under its near edge, in lines wide enough for one long word
         const box = rectOf(cornersOf(strong ? {min, max} : {min, max: [max[0], min[1], max[2]]}).map(to))
-        return {id, text, box, widest: strong ? 400 : Math.max(60, box.width)}
+        return {id, text, box, widest: strong ? 400 : Math.max(ink.size * 7, box.width)}
     }
     // the front of a bin, or the edges of a place on the floor, over whatever is before it
     outline(ctx, {aisle, min, max}, to, ink, wide) {

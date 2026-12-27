@@ -1,6 +1,7 @@
 // The directory's rows: the town's view, the baskets and the paths of the business as text, for the user (screen/village/Directory.xml).
 const town = ec.resource.script("component://mr-three/script/Town.js")
 const L = text => ec.l10n.localize(text)
+const number = value => ec.l10n.format(value, "#,##0.##")
 // hemp: mr-three:outline/TownDirectory
 
 // a name as it is searched for: without case or accents
@@ -20,7 +21,10 @@ function parcelRows(parcels) {
     const lines = parcels.flatMap(({label, state, value, late, note, path, parameters}) => {
         if (state === "failed") return [line(`${label}: ${L("Reading unavailable")}`, note, null)]
         if (state !== "ok" && state !== "stale") return []
-        return [line(`${label}: ${value}` + (late ? ` (${late} ${L("late")})` : ""), note, path, parameters)]
+        const said = {label, value: number(value), late: number(late || 0)}
+        // whole, as another language may have the words around the number in another order
+        const text = late ? ec.resource.expand("${label}: ${value} (${late} late)", "", said) : `${label}: ${said.value}`
+        return [line(text, note, path, parameters)]
     })
     const unchosen = parcels.find(({state}) => state === "missing")
     return unchosen

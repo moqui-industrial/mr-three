@@ -611,7 +611,24 @@ feature("the page names what is near as links, says where the person is, and doe
             stick.setPointerCapture = () => {}
             for (const type of ["pointerdown", "pointerup"])
                 stick.dispatchEvent(new PointerEvent(type, {pointerId: 5, clientX: left + width / 2, clientY: top}))
-            return {before, switches, steered: calls.splice(0).map(([, way, more]) => JSON.stringify([way, more])), small: small.map(element => element.outerHTML.slice(0, 80)), wide: document.documentElement.scrollWidth - innerWidth} // prettier-ignore
+            // the long words of another language: the place line and the prompt beside the stick hold all of them
+            const steered = calls.splice(0).map(([, way, more]) => JSON.stringify([way, more])),
+                barn = page.places.find(({id}) => id === "barn"),
+                {names} = barn
+            page.opened = false
+            barn.names = ["Wareneingangsspeicher", "Lagerverwaltung"]
+            set({house: "barn", action: {kind: "open", house: "barn", label: "Lagerverwaltung \u00f6ffnen", second: {kind: "in", label: "Hineingehen"}}}) // prettier-ignore
+            await Vue.nextTick()
+            const cut = [".m-three-line", ".m-three-act"].flatMap(one => {
+                const box = document.querySelector(one).getBoundingClientRect()
+                return all(one + " :is(button, a:not(.m-town-basket), span:not(.m-kbd), small)").filter(element => {
+                    const {left, right} = element.getBoundingClientRect()
+                    return left < box.left || right > box.right || element.scrollWidth > element.offsetWidth || box.right > innerWidth // prettier-ignore
+                })
+            })
+            barn.names = names
+            set({action: {kind: "open", house: "barn", label: "Open Warehouse"}})
+            return {cut: cut.map(({textContent}) => textContent), before, switches, steered, small: small.map(element => element.outerHTML.slice(0, 80)), wide: document.documentElement.scrollWidth - innerWidth} // prettier-ignore
         })
         if (params.shots) {
             page.screenshot("phone-tools")
@@ -637,6 +654,7 @@ feature("the page names what is near as links, says where the person is, and doe
         assert.deepEqual(seen.failed, ["The town did not open, so here is the map.", "The town did not open."])
         assert.equal(seen.focus, true, "nothing takes the focus on arrival")
         seen.style == "212px"
+        assert.deepEqual(seen.cut, [])
         seen.heading == "Millrace"
         seen.names == "Places near you"
         assert.deepEqual(seen.first, [

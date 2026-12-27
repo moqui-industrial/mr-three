@@ -202,6 +202,9 @@ body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-event
 .is-small .m-three-line { left:8px; top:8px; max-width:calc(100% - 72px); }
 .is-small .m-three-line li:not(:last-child) { display:none; }
 .is-small .m-three-line li + li::before { content:none; }
+/* a long name takes a second line */
+.is-small .m-three-line li { min-height:44px; white-space:normal; }
+.is-small .m-three-line li > span { min-height:0; padding:2px 6px; overflow-wrap:anywhere; }
 .is-small .m-three-tools { inset:62px 8px auto auto; z-index:3; width:min(316px, calc(100% - 16px)); max-height:calc(100% - 70px); overflow:auto; border:1px solid var(--m-town-line); border-radius:14px; background:var(--m-town-paper); box-shadow:0 4px 18px var(--m-town-shade); pointer-events:auto; }
 .is-small .m-three-tools > * { position:relative; inset:auto; width:auto; border:0; box-shadow:none; }
 .is-small .m-three-chart { height:auto; aspect-ratio:1; }
@@ -220,7 +223,10 @@ body.m-three-town #m-canvas .m-layout-page [data-three-controls] { pointer-event
 }
 .is-small .m-three-act { left:auto; right:12px; bottom:20px; max-width:calc(100% - 156px); min-height:56px; padding:4px; gap:2px; transform:none; white-space:normal; }
 .is-small .m-three-act > button:not(.m-town-basket) { min-height:48px; padding:0 5px; }
-.is-small .m-three-act > .m-three-second { gap:5px; white-space:nowrap; }
+/* beside the first where both have room, which then breaks its words, and else under it */
+.is-small .m-three-act { flex-wrap:wrap; }
+.is-small .m-three-act > :is(button, a):not(.m-town-basket, .m-three-second) { flex:1 1 5.5rem; }
+.is-small .m-three-act > .m-three-second { gap:5px; border:1px solid var(--m-town-line) !important; border-radius:9px; white-space:nowrap; }
 .is-small .m-three-told { bottom:12px; }
 .is-small .m-three-station { left:0; right:0; top:auto; bottom:0; width:auto; max-height:min(54%, 26rem); border-width:1px 0 0; border-radius:16px 16px 0 0; box-shadow:0 -4px 20px var(--m-town-shade); }
 .is-small.is-sheet :is(.m-three-act, .m-three-stale, .m-three-stick) { display:none !important; }

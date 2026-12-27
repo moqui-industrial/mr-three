@@ -184,7 +184,7 @@ along with this software (see the LICENSE.md file). If not, see
         <div v-else-if="entering" class="m-three-act" data-three-controls data-three-cover><q-spinner size="1.3em" class="q-ml-sm"></q-spinner><span class="m-three-no" role="status">{{ t('Going in…') }}</span></div>
         <div v-else-if="action && hud !== 'off'" class="m-three-act" data-three-controls data-three-cover>
             <span v-if="action.kind === 'closed'" class="m-three-no">{{ action.label }}</span>
-            <button v-else type="button" :aria-keyshortcuts="enterActs ? 'Enter' : undefined" @click="village.act()"><span class="m-kbd" :style="{ visibility: enterActs ? null : 'hidden' }" aria-hidden="true">Enter</span><span>{{ action.label }}</span></button>
+            <button v-else type="button" :aria-keyshortcuts="enterActs ? 'Enter' : undefined" @click="village.act()"><span class="m-kbd" :style="{ visibility: enterActs ? null : 'hidden' }" aria-hidden="true">{{ t('Enter') }}</span><span>{{ action.label }}</span></button>
             <component v-if="acted && acted.mark" :is="basket" :house="acted" @go="(event, href) => follow(event, href, acted.id)"></component>
             <button v-if="action.second" type="button" class="m-three-second" :aria-keyshortcuts="action.second.kind === 'in' ? 'G' : undefined" @click="village.actToo()"><q-icon :name="action.second.kind === 'in' ? 'sym_o_door_open' : 'sym_o_open_in_browser'" size="1.2rem"></q-icon><span>{{ action.second.label }}</span></button>
             <a v-if="action.kind === 'map' && village.view.mapsPath" :href="hrefOf(village.view.mapsPath)" @click="follow($event, hrefOf(village.view.mapsPath))">{{ t('Maps') }}</a>

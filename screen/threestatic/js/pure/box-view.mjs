@@ -126,8 +126,9 @@ export function insetsOf(frame, {person} = {}) {
     return {left: person ? 26 : 14, right: 14, top: 22, bottom: 44}
 }
 
-/** The three sizes of a box as they were recorded, each with its unit, or in metric where the text does not hold three. */
-export function sideTexts({size, sizeText}) {
+/** The three sizes of a box as they were recorded, each with its unit, or in metric where the text does not hold three; those are
+ *  written by `write`, as the person's language has numbers. */
+export function sideTexts({size, sizeText}, write = String) {
     const parts = String(sizeText || "")
         .split("×")
         .map(part => part.trim())
@@ -137,7 +138,7 @@ export function sideTexts({size, sizeText}) {
         return parts.map((part, at) => (at < 2 && !part.includes(" ") ? part + unit : part))
     }
     const [times, unit] = Math.max(...size) >= 2 ? [1, " m"] : Math.max(...size) < 0.02 ? [1000, " mm"] : [100, " cm"]
-    return size.map(side => +(side * times).toPrecision(3) + unit)
+    return size.map(side => write(+(side * times).toPrecision(3)) + unit)
 }
 
 // Where a block is measured: each line's two ends, and the way it is moved from them, off the block.
