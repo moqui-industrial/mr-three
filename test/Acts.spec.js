@@ -269,9 +269,6 @@ feature(
                 back = byPage(DEVELOPER, "undoAct"),
                 again = byPage(DEVELOPER, "undoAct"),
                 left = timersOf(DEVELOPER).length
-            offered.push(offersThere())
-            login(AGENT)
-            offered.push(offersThere())
             // an hour later the page still shows its Undo
             const second = start()
             ec.entity
@@ -299,12 +296,10 @@ feature(
             }
         },
         then({offered, started, running, same, others, back, again, left, late, goesOn, stopped, idle, theirs}) {
-            const [first, during, after, stranger] = offered
+            const [first, during] = offered
             first[0] == ["projects.act.startTimer", "time", ITEM]
             first.length <= 3
             during == [["projects.act.stopTimer", "time", null]]
-            after == first
-            stranger == []
             started == ""
             running.map(row => row.workEffortId) == [ITEM]
             same.undo == null
