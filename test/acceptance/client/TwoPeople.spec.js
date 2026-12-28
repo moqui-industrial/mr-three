@@ -33,41 +33,7 @@ function rowsOf(sqlText) {
     if (errors || error) throw new Error(errors || error)
     return records
 }
-/** What is counted in a table: `place`, rows with a place as the rooms name it; `where`, rows of one of the two with a place as a value of its
- *  own or as the room of the town's address; `person`, rows of one of the two. The names are in halves, as the statements are kept too. */
-const isPerson = "each::text ~ ('THREE_' || 'NEW_(WALKER|PORTER)|new[.]' || '(walker|porter)')",
-    counts = [
-        "each::text ~ ('three' || '/(street|counting)')",
-        `${isPerson} AND each::text ~ ('(^|room=|[^[:alnum:]=/.-])(str' || 'eet|coun' || 'ting)($|[^[:alnum:]=/.-])')`,
-        isPerson
-    ].map(part => `count(*) FILTER (WHERE ${part})`)
-/** These of each table that has any, the server's log and spans (search.otel_logs, search.otel_spans) among them. */
-function traces() {
-    const tables = rowsOf(`SELECT quote_ident(table_schema) || '.' || quote_ident(table_name) FROM information_schema.tables
-            WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema')`).flat(),
-        all = {}
-    for (let at = 0; at < tables.length; at += 100)
-        for (const [
-            name,
-            ...found
-        ] of rowsOf(tables.slice(at, at + 100).map(name => `SELECT '${name}', ${counts} FROM ${name} each`).join(" UNION ALL "))) // prettier-ignore
-            if (found.some(Number)) all[name] = found.map(Number)
-    return all
-}
-/** The tables with rows of the two that are of their signing in, their pages and what they chose, of the right that was taken away and of this search. */
-const OF_USE = [
-    "public.database_audit",
-    "public.entity_audit_log",
-    "public.http_session",
-    "public.notification_message",
-    "public.notification_message_user",
-    "public.secret_access_log",
-    "public.user_login_history",
-    "public.user_preference",
-    "public.visit",
-    "search.otel_logs",
-    "search.otel_spans"
-]
+const {traces, control, left} = new Function("rowsOf", files.read("test/acceptance/client/Traces.js"))(rowsOf)
 /** Whom the page has, and how many behind the glass. */
 const seen = page =>
     page.evaluate(() => {
@@ -278,12 +244,8 @@ feature("one who chooses to be seen nowhere is gone at once and sees nobody; and
         for (const page of [walker, porter]) page.close()
         // the log comes to its table a moment later
         sleep(3000)
-        const after = traces(),
-            of = index => Object.keys(after).filter(name => after[name][index]),
-            grown = of(2).filter(name => after[name][2] > (before[name]?.[2] || 0) && !OF_USE.includes(name)),
-            // that the search would have found them
-            [control] = rowsOf(`SELECT ${counts} FROM (VALUES ('three/street', 1), ('${WALKER.userId} counting', 2), ('${WALKER.userId} Town?room=' || 'counting', 3)) each`).map(row => row.map(Number)) // prettier-ignore
-        return {none, place: of(0), where: of(1), grown, hasLog: !!after["search.otel_logs"], control}
+        // that the search would have found them
+        return {none, ...left(before), control: control(WALKER.userId)}
     },
     then({none, place, where, grown, hasLog, control}) {
         assert.deepEqual(none, [
