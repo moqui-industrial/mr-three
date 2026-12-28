@@ -1,6 +1,7 @@
 // The page's side of the people in a place (js/presence.mjs, choice.mjs, pure/tracks.mjs) over a socket and a clock that are made up here: what it says of where the
 // person is and when it says nothing, what it does with each frame of the server's, where somebody is between two reports; and "Who is here"
-// (seen.mjs). That the village says so as its person goes through a door is VillageRooms', and who is told of whom the server's own tests'.
+// (seen.mjs); and talking to who is near (voices.mjs, talk-page.mjs, pure/earshot.mjs) with a moqui.voice that is made up: the real one is webroot's
+// WebrootVoice. That the village says so as its person goes through a door is VillageRooms', and who is told of whom the server's own tests'.
 const JS = "/files/component/mr-three/screen/threestatic/js/"
 let page
 spec({
@@ -12,8 +13,8 @@ spec({
         page.addScript("/libs/vue/vue.global.prod.js")
         page.evaluate(async js => {
             window.moqui = {t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name])}
-            const [{Presence}, seen] = await Promise.all(["presence", "seen"].map(name => import(js + name + ".mjs")))
-            Object.assign(window, {seen})
+            const [{Presence}, seen, {People}, {Voices}, talking, people, earshot] = await Promise.all(["presence", "seen", "pure/people", "voices", "talk-page", "people-page", "pure/earshot"].map(name => import(js + name + ".mjs"))) // prettier-ignore
+            Object.assign(window, {seen, People, Voices, talking, people, earshot})
             // someone at a page: `sent` is what it said since it was last asked, `pass` lets time go by as the page's timer does. `kept` is what
             // the server has of their choice, and `asks` what it was asked about that: it comes to one, and answers it, with `answer`
             window.someone = (choice, place = "street") => {
@@ -343,6 +344,7 @@ feature(
                     ann.joined({no: 0, people: [{id: 1, name: "Old"}]})
                     const old = [presence.state, presence.people.length]
                     ann.joined({
+                        voice: true,
                         full: ["front"],
                         veiled: ["back"],
                         people: [{id: 5, name: "Zoe Ray", figure: {}, status: "busy", userId: "Z"}]
@@ -379,14 +381,46 @@ feature(
                     const said = ann.sent()
                     // the same words on a page of text, as they come and go, and what a name holds is text
                     window.moqui.three = {listeners: new Set(), village: null}
+                    // beside it what the town's page has of who can be talked to, for the same picture
+                    const [hears, speaks] = [{hears: true}, {speaks: true}].map(earshot.signsOf),
+                        zoe = {
+                            id: 5,
+                            name: "Zoe Ray",
+                            status: null,
+                            metres: 4,
+                            way: "ahead",
+                            signs: [...hears, ...speaks],
+                            offers: []
+                        },
+                        note = "Your browser gives none.",
+                        talk = {icon: "sym_o_hearing", label: "", where: "In the streets", count: "Others here: 1 listens", listen: {isOn: true, note: "You hear"}, mic: {isOn: false, note}, open: ""}, // prettier-ignore
+                        pressed = []
                     const app = Vue.createApp({
-                            components: {WhoIsHere: seen.WhoIsHere},
-                            template: "<who-is-here place='counting'/>"
+                            components: {WhoIsHere: seen.WhoIsHere, TalkPanel: talking.TalkPanel, MicLine: talking.MicLine, PersonCard: people.PersonCard, PeopleList: people.PeopleList}, // prettier-ignore
+                            data: () => ({zoe, talk, others: {all: [zoe], isHere: true, count: 1, text: "", choice: "all"}}),
+                            methods: {press: what => pressed.push(what)},
+                            template: `<who-is-here place='counting'/><talk-panel :talk='talk' has-keys @listen='press("listen")' @speak='press("speak")' @read='press("read")'/>
+                                <person-card :person='zoe'/><people-list :others='others' text-href=''/><mic-line text='It is on.' @off='press("off")'/>`
                         }),
                         read = async () => (
-                            await Vue.nextTick(), document.querySelector("#app").innerText.split("\n").filter(Boolean).slice(1)
+                            await Vue.nextTick(),
+                            document.querySelector(".m-three-present").innerText.split("\n").filter(Boolean).slice(1)
                         )
+                    for (const name of ["q-icon", "q-btn"])
+                        app.component(name, {props: ["name"], template: "<i :data-icon='name'></i>"})
                     app.mount("#app")
+                    const plain = element => element.innerText.replace(/\s+/g, " ").trim(),
+                        [panel, line] = [".m-three-talking", ".m-three-mic"].map(one => document.querySelector(one)),
+                        switches = [...panel.querySelectorAll("[role=switch]")]
+                    for (const button of [...switches, line.querySelector("button")]) button.click()
+                    const spoken = {
+                        // what stands before the first of the switches
+                        before: plain(panel).slice(0, plain(panel).indexOf("Listen")),
+                        switches: switches.map(one => [...["aria-labelledby", "aria-describedby"].map(name => document.getElementById(one.getAttribute(name)).innerText), one.getAttribute("aria-checked")].join(" | ")), // prettier-ignore
+                        icons: new Set(switches.map(one => one.querySelector("i").dataset.icon)).size,
+                        signs: [".m-three-person", ".m-three-folk li"].map(one => [...document.querySelectorAll(one + " [data-sign]")].map(sign => sign.querySelector("i").dataset.icon + " " + plain(sign)).join()), // prettier-ignore
+                        pressed
+                    }
                     const text = [await read()]
                     moqui.three.village = {presence}
                     moqui.three.listeners.forEach(listener => listener())
@@ -398,7 +432,7 @@ feature(
                     text.push(await read(), document.querySelector("#app a").getAttribute("href"))
                     app.unmount()
                     text.push(moqui.three.listeners.size)
-                    return {old, who, marks, elsewhere, steps, moving, left, leap, words, said, text, events: ann.events}
+                    return {old, who, marks, elsewhere, steps, moving, left, leap, words, said, text, spoken, events: ann.events}
                 })
             return {...is, even}
         },
@@ -432,18 +466,219 @@ feature(
             // who walks 3.5 metres a second never stands for it, nor goes twice as fast
             assert.deepEqual(is.even, [0, 0, true])
             assert.deepEqual([is.words, is.said], [[{room: "say", place: "three/counting", from: 5, what: "point", to: null, at: [1.5, 2.5]}], [{room: "say", what: "wave", to: 5}]]) // prettier-ignore
+            const TALK = "There is no sound to turn on here. In the town in 3D you can talk to who is near, under Talk."
             assert.deepEqual(is.text, [
                 ["You are not in this house now, so nobody sees you there and you see nobody."],
-                ["Someone", "Zoe RayAway"],
-                ["<b>Lea</b>In a call", "2 are behind the glass"],
+                ["Someone", "Zoe RayAway", TALK],
+                ["<b>Lea</b>In a call", "2 are behind the glass", TALK],
                 ["Nobody sees you here, so you see nobody. Choose who sees you"],
                 "/apps/village/Settings",
                 0
             ])
+            const {before, ...spoken} = is.spoken
+            assert.ok(/^In the streets Anybody in this place can hear you, however far away they stand\. Distance only turns a voice down .* The server records nothing .* cannot keep anybody from recording at home\. For what is private, use a call or a meeting\. $/.test(before), before) // prettier-ignore
+            assert.deepEqual(spoken, {
+                switches: ["Listen | You hear | true", "Microphone | Your browser gives none. | false"],
+                icons: 2,
+                signs: Array(2).fill("sym_o_hearing listens,sym_o_mic microphone on"),
+                pressed: ["read", "listen", "speak", "off"]
+            })
             assert.deepEqual(is.events, ["joined", "people", "snap", "snap", "snap", "say", "people", "snap", "left ", "chosen"])
         }
     }
 )
+
+feature(
+    "who is near is heard the nearer the louder, and nobody else; another part of the place is silent before the server is told of it; and what turned the microphone off is said, and no way back on is taken by itself",
+    {
+        when() {
+            return page.evaluate(talkingTo)
+        },
+        then({curve, none, off, heard, held, idle, silent, crossed, unread, counted, turned, app, refused, resting, over}) {
+            assert.deepEqual(curve, [1, 1, 1, 0.25, 0, 0, 0])
+            assert.deepEqual(none, [0, null, null])
+            assert.deepEqual(off, [1, "sym_o_hearing_disabled", false, false, "In the Front office of the Counting house"])
+            // three metres away, nine, one whose place nobody knows, one a metre away in the next room; and not one who is silent, nor another tab of theirs
+            assert.deepEqual(heard, {5: 1, 6: 0.25, 7: 0, 8: 0})
+            // with a page over the town they are where the presence has them, as nobody is drawn
+            assert.deepEqual(held, {5: 0, 6: 0, 7: 0, 8: 0})
+            assert.deepEqual(idle, [
+                [true, 4],
+                [false, {}],
+                [false, {}]
+            ])
+            assert.deepEqual(silent, [
+                "on",
+                "sym_o_hearing_disabled",
+                "Your browser plays nothing yet. Press anywhere on the page."
+            ])
+            assert.deepEqual(crossed, {
+                order: ["hush", "at"],
+                again: ["hush", "leave", "join"],
+                said: "Your microphone went off as you came to another place.",
+                panel: [
+                    "In the Staff room of the Counting house",
+                    true,
+                    false,
+                    "Your microphone went off as you came to another place."
+                ]
+            })
+            assert.deepEqual(unread, ["", "Your microphone went off as this page was hidden."])
+            counted == "Others here: 4 listen, 1 has the microphone on"
+            assert.deepEqual(turned, [
+                "Your microphone is on. Anybody in the streets can hear you.",
+                "Your microphone is off",
+                "sym_o_hearing",
+                ""
+            ])
+            assert.deepEqual(app, [["speak false"], "Your microphone went off as you opened a page.", true, "Nobody walks. Your microphone went off as you opened a page."]) // prettier-ignore
+            assert.deepEqual(refused, ["Turning on…", "Your browser does not let this page use the microphone. You can allow it in the browser's settings for this page.", true]) // prettier-ignore
+            assert.deepEqual(resting, ["rest true", "rest false"])
+            assert.deepEqual(over, [["close"], false, null])
+        }
+    }
+)
+
+/** Somebody in the front of a house with others about, and what they hear and are told as they go through doors and turn it on and off. */
+async function talkingTo() {
+    const ann = someone("all", "counting"),
+        {presence} = ann,
+        place = "three/counting",
+        log = [],
+        listeners = new Set(),
+        state = {state: "off", why: "asked", listen: false, mic: false, micWhy: "", isSilent: false, slots: []},
+        change = more => {
+            const was = {...state}
+            Object.assign(state, more)
+            listeners.forEach(listener => listener(state, was))
+        }
+    let [volumes, answer, asked] = [null, null, 0]
+    const voice = {
+        state,
+        on: listener => (listeners.add(listener), () => listeners.delete(listener)),
+        volumes: given => void (volumes = given),
+        hush: () => (log.push("hush"), state.mic && change({mic: false, micWhy: "door"})),
+        rest: is => log.push("rest " + is),
+        close: () => log.push("close"),
+        listen: async isOn => (change({listen: isOn, state: isOn ? "on" : "off", why: isOn ? "" : "asked"}), {ok: isOn, why: ""}),
+        speak: isOn => {
+            log.push("speak " + isOn)
+            if (!isOn) change({mic: false, micWhy: ""})
+            return new Promise(done => (answer = why => (change({mic: !why}), done({ok: !why, why}))))
+        }
+    }
+    window.moqui.voice = {open: () => voice}
+    const rooms = [{id: "back", title: "Staff room"}, {id: "front", title: "Front office"}],
+        told = [],
+        others = {presence, people: new People(), unsaid: "", placeOf: id => drawn[id], tell: (text, {isTheirs} = {}) => told.push(text) && (written = !!isTheirs)}, // prettier-ignore
+        // the front lies from z 11 on
+        drawn = {5: {x: 3, z: 12}, 6: {x: 2, z: 12}, 8: {x: 0, z: 10.9}, 4: {x: 1, z: 12}, 10: {x: 1, z: 12}},
+        village = {presence, others, walker: {at: [0, 12]}, world: {held: false}, working: null, tell() {},
+            inside: {house: "counting", view: {title: "Counting house"}, room: {zones: rooms}, zoneAt: (room, [, z]) => rooms[z < 11 ? 0 : 1]}} // prettier-ignore
+    let written = false
+    const settle = async () => {
+        for (let turn = 0; turn < 10; turn++) await null
+    }
+    presence.on(frame => others.people.hear(frame, 0))
+    const doc = {hidden: false},
+        voices = (village.voices = new Voices(village, {load: async () => void asked++, doc})),
+        read = () => talking.readTalk(village),
+        seen = {curve: [0, 2, 3, 9, 15, 16, NaN].map(earshot.volumeAt)}
+    presence.spot = () => (voices.look(), village.working || {at: village.walker.at, heading: 0, gait: 0})
+    // no voices on this server, and then some
+    ann.joined()
+    await settle()
+    seen.none = [asked, read()]
+    const speaks = true,
+        hears = true,
+        people = [{id: 5, name: "Zoe", speaks, hears}, {id: 6, speaks}, {id: 7, speaks}, {id: 8, speaks}, {id: 4, hears}, {id: 10, speaks, hears, own: true}] // prettier-ignore
+    ann.joined({voice: true, people})
+    ann.joined({voice: true, people})
+    await settle()
+    const first = read()
+    seen.off = [asked, first.icon, first.listen.isOn, first.mic.isOn, first.where]
+    await voices.listen()
+    const isRunning = () => !!voices.timer
+    drawn[6].x = 9
+    seen.idle = [[isRunning(), Object.keys(volumes).length]]
+    ann.tell({room: "snap", place, at: [5, 6].map(id => [id, 4000, 1200, 0, 0]), veiled: [], more: 0})
+    seen.heard = volumes
+    village.world.held = true
+    voices.turnUp()
+    seen.held = volumes
+    village.world.held = false
+    // nobody has the microphone on any more; and somebody has, but the person does not listen
+    ann.tell({room: "people", place, in: people.map(({speaks, ...one}) => one), out: []})
+    seen.idle.push([isRunning(), volumes])
+    await voices.listen(false)
+    ann.tell({room: "people", place, in: people, out: []})
+    seen.idle.push([isRunning(), volumes])
+    await voices.listen()
+    change({isSilent: true})
+    seen.silent = [state.state, read().icon, read().listen.note]
+    change({isSilent: false})
+    // through the door to the back with the microphone on, and out to the street
+    const turnOn = async why => {
+        const done = voices.speak()
+        answer(why)
+        await done
+    }
+    await turnOn("")
+    ann.sent()
+    log.length = 0
+    const send = ann.client.send
+    ann.client.send = frame => log.push(frame.room)
+    village.walker.at = [0, 9]
+    ann.pass(400)
+    await settle()
+    const order = [...new Set(log.splice(0))],
+        there = read()
+    seen.crossed = {order, said: told.at(-1), panel: [there.where, there.listen.isOn, there.mic.isOn, there.mic.note]}
+    await turnOn("")
+    log.length = 0
+    village.inside = null
+    voices.look()
+    presence.enter("street")
+    seen.crossed.again = log.splice(0)
+    ann.client.send = send
+    ann.joined({voice: true, people: [...people, {id: 11, hears}, {id: 12, hears}].map(({speaks, ...one}) => ({...one, speaks: one.id === 6}))}) // prettier-ignore
+    seen.counted = read().count
+    // off while nobody looks at the page: they are told as they come back to it
+    await turnOn("")
+    doc.hidden = true
+    told.length = 0
+    change({mic: false, micWhy: "hidden"})
+    await settle()
+    seen.unread = [told.join()]
+    doc.hidden = false
+    voices.seen()
+    seen.unread.push(told.join())
+    await turnOn("")
+    seen.turned = [told.at(-1)]
+    await Promise.resolve(voices.speak(false))
+    seen.turned.push(told.at(-1), read().icon, read().open)
+    // a page over the town, and a browser that gives no microphone
+    await turnOn("")
+    others.unsaid = "Nobody walks"
+    log.length = 0
+    voices.cover()
+    seen.app = [log.splice(0), read().mic.note, read().listen.isOn, others.unsaid]
+    const pressed = voices.speak()
+    seen.refused = [read().mic.note]
+    answer("refused")
+    await pressed
+    seen.refused.push(read().mic.note, written)
+    log.length = 0
+    voices.rest(true)
+    voices.rest(false)
+    seen.resting = log.splice(0)
+    // another server is there now, so there are no voices any more
+    ann.joined({people})
+    seen.none.push(read())
+    voices.close()
+    seen.over = [log.splice(0), isRunning(), read() && read().icon]
+    return seen
+}
 
 /** Someone walks evenly for twenty seconds, as another page has it: the timer of the one and the turns of the server are both a few milliseconds early
  *  or late, and now and then the one is before the other. How many of the pictures have them stand, how many have them go twice as fast, and whether there were enough. */

@@ -84,7 +84,7 @@ export const SeenAsk = {
 export const WhoIsHere = {
     name: "ThreeWhoIsHere",
     props: {place: {type: String, required: true}},
-    data: () => ({who: null}),
+    data: () => ({who: null, hasVoices: false}),
     created() {
         const {three} = window.moqui
         this.onThree = () => this.join()
@@ -108,6 +108,7 @@ export const WhoIsHere = {
         },
         read(presence) {
             const who = whoIn(this.place, presence)
+            this.hasVoices = !!presence && presence.voice
             // where they walk is no news here
             if (JSON.stringify(who) !== JSON.stringify(this.who)) this.who = who
         }
@@ -123,5 +124,6 @@ export const WhoIsHere = {
     <ul v-if="who.people.length" class="q-mt-none q-mb-sm"><li v-for="one in who.people" :key="one.id"><bdi>{{ one.name }}</bdi><span v-if="one.state" class="text-caption m-muted q-ml-xs">{{ one.state }}</span></li></ul>
     <p v-for="note in who.notes" :key="note" class="q-mb-xs">{{ note }}
         <a v-if="!who.isChosen" :href="settings">{{ t('Choose who sees you') }}</a></p>
+    <p v-if="hasVoices" class="q-mb-xs">{{ t('There is no sound to turn on here. In the town in 3D you can talk to who is near, under Talk.') }}</p>
 </section>`
 }

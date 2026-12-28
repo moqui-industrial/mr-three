@@ -38,6 +38,7 @@ import {Tour} from "./walks.mjs"
 import {Sounds} from "./sounds.mjs"
 import {Presence} from "./presence.mjs"
 import {Together} from "./together.mjs"
+import {Voices} from "./voices.mjs"
 import {MeetingDoors, knockOf} from "./meeting-doors.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
@@ -202,7 +203,7 @@ class Village {
             figure: choices.figure,
             keep: shown => this.askShown(shown),
             chatStatus: () => window.moqui.chat?.state?.me?.status,
-            spot: () => this.working || {at: this.walker.at, heading: this.walker.heading, gait: this.walker.gait}
+            spot: () => this.standsAt()
         })
         this.presence.on(event => this.heardOthers(event))
         // where they are led, and the guided walk they are on
@@ -211,6 +212,8 @@ class Village {
         // who else is there, and what they and the person do. Before the first place, or its people would not be heard of
         this.others = new Together(this)
         this.others.meet(this.presence)
+        // those of them who can be talked to
+        this.voices = new Voices(this)
         const isUpright = window.innerHeight > window.innerWidth
         this.world.actors.add(this.walker)
         this.world.followed = this.walker
@@ -304,6 +307,7 @@ class Village {
     where(now = false) {
         if (this.inside) {
             this.inside.where(now)
+            this.voices.look()
             return
         }
         const {state, walker} = this,
@@ -424,6 +428,11 @@ class Village {
 
     // ---- the others ----
 
+    /** Where the person is to the others, {at, heading, gait}. Another part of the place is silent before the server is told that they are there. */
+    standsAt() {
+        if (this.voices) this.voices.look()
+        return this.working || {at: this.walker.at, heading: this.walker.heading, gait: this.walker.gait}
+    }
     /** What of the presence is the person's own: what they chose, and that they are in the place no more. Of those there `others` hears. */
     heardOthers({type, shown, figure}) {
         if (this.closed || !["chosen", "left"].includes(type)) return
@@ -764,6 +773,7 @@ class Village {
     /** They went through a door. */
     cameElsewhere() {
         this.sounds.play("door")
+        this.voices.look()
         // they are told while the person is still among them
         this.others.leave(true)
         if (this.isPlaced) this.mingle()
@@ -904,7 +914,10 @@ class Village {
         if (!isTown) state.pointed = null
         this.inApp = house ? house.id : null
         // nobody is walked with behind a page
-        if (!isTown) this.others.leave(true, true)
+        if (!isTown) {
+            this.others.leave(true, true)
+            this.voices.cover()
+        }
         // before they are at that house
         this.presence.work(isApp)
         if (house && this.presence.choice !== "town") {
@@ -917,6 +930,7 @@ class Village {
         const other = isApp && inside && !this.scope ? this.houseOfPath(path) : null
         this.working = other && other.id !== inside.house ? {...this.placeOf(other.id), gait: 0} : null
         // where they are is said when it is known what they have open
+        this.voices.look()
         this.mingle()
         // a right, a name or a setting may be another by the time the page over the town is closed
         const reading = inside ? inside.data : this.data
@@ -971,7 +985,10 @@ class Village {
             motion = matchMedia("(prefers-reduced-motion: reduce)"),
             keep = () => this.keep(),
             // a town that opened in a tab behind, or in a window that others cover, is measured when it is seen
-            seen = () => this.judge()
+            seen = () => {
+                this.judge()
+                this.voices.seen()
+            }
         theme.observe(document.body, {attributes: true, attributeFilter: ["class"]})
         motion.addEventListener("change", dress)
         window.addEventListener("pagehide", keep)
@@ -1016,6 +1033,7 @@ class Village {
         this.tracker.stop()
         this.acts.stop()
         this.sounds.dispose()
+        this.voices.close()
         this.presence.close()
         this.way.dispose()
         this.others.stop()

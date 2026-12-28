@@ -51,7 +51,7 @@ export class Together {
         // the one whose card is open, the one under the pointer, the one walked with, and whether the next place that is chosen is pointed at
         Object.assign(this, {chosen: "", over: "", followed: "", isPointing: false})
         // what the page says next, {text, how: "first" before what is said of the place or "aside" where nothing else is said, isTheirs: another
-        // did it}, and what of it is also written, {text, isMine: it is meant for the person}
+        // did it}, and what of it is also written, {text, isMine: it is meant for the person, icon}
         this.said = null
         this.note = null
         // what is to be said as the town's page is there again
@@ -491,12 +491,12 @@ export class Together {
 
     // ---- what is said ----
 
-    /** The page says it: what the person did at once, and of others as Hearsay has it. isTheirs: another did it, so it is written too. isMine: it is
-     *  for the person. */
-    tell(text, {isTheirs = false, isMine = false, how = "first"} = {}) {
+    /** The page says it: what the person did at once, and of others as Hearsay has it. isTheirs: another did it, so it is written too, with the icon. isMine:
+     *  it is for the person. */
+    tell(text, {isTheirs = false, isMine = false, how = "first", icon = ""} = {}) {
         if (!text) return
         this.said = {text, how, isTheirs}
-        if (isTheirs) this.note = {text, isMine}
+        if (isTheirs) this.note = {text, isMine, icon}
         this.village.tell("said")
     }
     tellOf(act) {
