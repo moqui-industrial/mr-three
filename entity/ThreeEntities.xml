@@ -12,8 +12,8 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- What an installation says of the town: which numbers its signs show, and what is usual of a pile. An administrator of the village keeps both
-    in its settings (StreetServices.xml). -->
+<!-- What an installation says of the town: which numbers its signs show, what is usual of a pile (StreetServices.xml), and which chat room meets
+    behind which door (MeetingServices.xml). An administrator of the village keeps them in its settings. -->
 <entities xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-entity-definition.xsd">
     <entity entity-name="WorldSign" package="ironstone.three" use="configuration" cache="true">
         <description>A sign in the town: the number of one panel of a dashboard, at a place of the layout. Each person who walks there reads it as
@@ -39,5 +39,21 @@ along with this software (see the LICENSE.md file). If not, see
         <relationship type="one-nofk" related="mantle.facility.Facility" short-alias="facility"/>
         <relationship type="one-nofk" title="Organization" related="mantle.party.Party" short-alias="organization"><key-map field-name="organizationPartyId"/></relationship>
         <index name="WORLD_NORMAL_READING"><index-field name="appName"/><index-field name="readingKey"/></index>
+    </entity>
+    <entity entity-name="WorldRoom" package="ironstone.three" use="configuration" cache="true">
+        <description>Where a chat room meets in 3D: behind the meeting door of a house, in a venue, or in a venue behind such a door. The meeting
+            is the chat room's call and nothing else, so this says where, and never who or when: who may join that call may come in, and
+            nobody becomes a member of the chat room by it.</description>
+        <field name="worldRoomId" type="id" is-pk="true"/>
+        <field name="chatRoomId" type="id"/>
+        <field name="placeId" type="id"><description>The house of the layout whose meeting door leads there (mod/millrace/world/exterior.json)</description></field>
+        <field name="worldId" type="id"><description>The venue (mod/venues); the small room behind the house's door when empty</description></field>
+        <field name="notesPage" type="id"><description>The wiki page of the meeting's notes, shown to who may read it</description></field>
+        <field name="boardPage" type="id"><description>The wiki page of the board that hangs there while none is presented, likewise</description></field>
+        <relationship type="one-nofk" related="moqui.chat.ChatRoom" short-alias="chatRoom"/>
+        <relationship type="one-nofk" title="Notes" related="moqui.resource.wiki.WikiPage" short-alias="notes"><key-map field-name="notesPage" related="wikiPageId"/></relationship>
+        <relationship type="one-nofk" title="Board" related="moqui.resource.wiki.WikiPage" short-alias="board"><key-map field-name="boardPage" related="wikiPageId"/></relationship>
+        <index name="WORLD_ROOM_CHAT" unique="true"><index-field name="chatRoomId"/></index>
+        <index name="WORLD_ROOM_PLACE"><index-field name="placeId"/></index>
     </entity>
 </entities>

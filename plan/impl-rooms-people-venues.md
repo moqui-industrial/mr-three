@@ -162,8 +162,8 @@ back room within a minute; someone not shown is not sent at all; closing the las
 - The **Clock-face room**: screen wall, board wall, plaques with camera pictures (only those in view, small layers), "Open here" for a
   followed screen, and the furniture: quill, agenda, sandglass, speaking order, notes desk.
 - "Join in 3D" on the call window, and on a calendar event whose link names a call. Mantle gets no new field.
-- To settle first: joining a call goes through Comms' transitions, so someone without Comms cannot join. The venue screen gets its own,
-  guarded by the right to join that call.
+- Joining goes by the venue screen's own transitions, the calls' template with the right to join that call asked first, so someone without
+  Comms can join.
 
 **Usable when:** someone on the ordinary call page and someone who walked in see each other's faces in one meeting; a shared screen
 opens flat from the wall; a call member without the world grant enters the venue and not the town.

@@ -25,4 +25,8 @@ along with this software (see the LICENSE.md file). If not, see
         <condition>If a place always has much, or always little</condition>
         <action>says what is usual there, so that a high pile means something</action>
     </activity>
+    <activity id="amrbd" actors="framework:Administrator" phase="P8">
+        <condition>If a chat room of several people is to have a place to meet</condition>
+        <action>says behind which door of the town it meets, or in which venue</action>
+    </activity>
 </process-story>

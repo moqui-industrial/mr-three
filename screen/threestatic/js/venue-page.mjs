@@ -1,0 +1,683 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+// What the person sees and does of a meeting in 3D (screen/venue.qvue, and the meeting doors of screen/village/Town.qvue): the view that comes before it,
+// the meeting as text beside or in place of its room, and the list of their meetings. All that the room shows is here as text and by the keyboard. The
+// join view turns nothing on by itself and tells nobody: only "Join" joins. Styles: css/three-meet.css.
+// hemp: mr-three:outline/MeetingRooms
+import {arrangePeople} from "./pure/people.mjs"
+import {project} from "./pure/places.mjs"
+import {stopped, THROUGH} from "./meeting.mjs"
+import {venue, venueUrl} from "./venue.mjs"
+
+const t = (text, values) => window.moqui.t(text, values)
+const callOf = () => window.moqui.call
+const ask = (name, params, how = {}) =>
+    window.moqui.request(`${THROUGH}/${name}${how.method ? "" : "?" + new URLSearchParams(params)}`, how.method ? {...how, params} : {}).then(({json}) => json || {}) // prettier-ignore
+/** What the venue's screen says of a meeting, by its room or its call; rejects with status 403 for one that is not the person's. */
+export const readPlace = named => ask("place", named)
+
+const DEVICES = {
+    audio: {kind: "audioinput", setting: "audioIn", tracks: "getAudioTracks"},
+    video: {kind: "videoinput", setting: "videoIn", tracks: "getVideoTracks"}
+}
+
+/** Before a meeting: which it is, who is inside, and the person's own microphone and camera, both off until they turn one on, which is when the browser asks.
+ *  `join(place, {stream, signal})` of venue.mjs does the rest; `close` is emitted for "Not now", and `joined` once they are in. Whoever goes away from the
+ *  view while they come in, by "Not now", by the browser's own Back or by closing it, is not in the meeting. */
+// hemp: mr-three:outline/MeetingRooms#ejoin
+export const JoinView = {
+    name: "ThreeJoinView",
+    props: {given: {type: Object, required: true}, level: {type: Number, default: 1}},
+    emits: ["close", "joined"],
+    data() {
+        return {place: this.given, has: {audio: false, video: false}, lists: {audio: [], video: []}, chosen: {audio: "", video: ""}, asking: "", trouble: "", refused: "", joining: false, told: {}} // prettier-ignore
+    },
+    created() {
+        this.stream = null
+        const {settings = {}} = callOf().state
+        this.chosen = {audio: settings.audioIn || "", video: settings.videoIn || ""}
+        // who is inside, as it changes
+        this.unwatch = callOf().watchRooms([this.given.chatRoomId], {through: THROUGH})
+        this.warn()
+    },
+    beforeUnmount() {
+        this.isGone = true
+        this.joiner?.abort()
+        this.unwatch()
+        // what they turned on and did not take along
+        stopped(this.stream)
+    },
+    computed: {
+        now() {
+            return callOf().state.roomCalls[this.place.chatRoomId] || null
+        },
+        isIn() {
+            const {current} = callOf().state
+            return !!current && current === this.place.callSessionId
+        },
+        isElsewhere() {
+            return !!callOf().state.current && !this.isIn
+        },
+        names() {
+            return this.place.people.map(({name}) => name || t("Someone"))
+        },
+        heading() {
+            return "h" + this.level
+        }
+    },
+    watch: {
+        now(next, last) {
+            if (next && (next.callSessionId !== this.place.callSessionId || next.inCount !== this.place.inCount)) this.again()
+            // it is theirs no more
+            else if (!next && last) this.again()
+        }
+    },
+    methods: {
+        t,
+        async again() {
+            try {
+                const place = await readPlace({chatRoomId: this.place.chatRoomId})
+                if (!this.isGone && place.chatRoomId) this.place = place
+                this.warn()
+            } catch (err) {
+                if (err?.status === 403) this.refused = t("This meeting is not open to you any more.")
+            }
+        },
+        /** Whether it is recorded or its words are kept is known before they come in. */
+        async warn() {
+            const {callSessionId} = this.place
+            if (!callSessionId) return void (this.told = {})
+            const [recording, captions] = await Promise.all(["recordingState", "captionState"].map(name => ask(name, {callSessionId}).catch(() => ({})))) // prettier-ignore
+            if (!this.isGone) this.told = {isRecorded: !!recording.recording, isKept: !!captions.captions?.transcript}
+        },
+        /** One device on, or another one: the browser asks here and nowhere before. */
+        async turnOn(what) {
+            const media = navigator.mediaDevices,
+                {tracks} = DEVICES[what]
+            if (!media?.getUserMedia) return void (this.trouble = t("This browser gives no microphone or camera here."))
+            this.asking = what
+            this.trouble = ""
+            try {
+                const stream = await media.getUserMedia({audio: false, video: false, [what]: callOf().constraints(true)[what]})
+                // it came after Join, which goes on without it
+                if (this.isGone || this.joining) return stopped(stream)
+                this.off(what)
+                this.stream = this.stream || new MediaStream()
+                stream[tracks]().forEach(track => this.stream.addTrack(track))
+                this.has[what] = true
+                this.chosen[what] = stream[tracks]()[0]?.getSettings?.().deviceId || this.chosen[what]
+                const devices = await media.enumerateDevices()
+                this.lists[what] = devices.filter(({kind, deviceId}) => kind === DEVICES[what].kind && deviceId).map(({deviceId, label}, at) => ({value: deviceId, label: label || `${at + 1}`})) // prettier-ignore
+            } catch (err) {
+                this.off(what)
+                this.trouble = err?.name === "NotAllowedError" ? t("The browser does not let this page use it. You can join without.") : t("It could not be turned on. You can join without.") // prettier-ignore
+            } finally {
+                this.asking = ""
+                this.play()
+            }
+        },
+        off(what) {
+            for (const track of this.stream?.[DEVICES[what].tracks]() || []) {
+                track.stop()
+                this.stream.removeTrack(track)
+            }
+            this.has[what] = false
+        },
+        toggle(what) {
+            if (this.has[what]) this.off(what)
+            else this.turnOn(what)
+        },
+        choose(what, deviceId) {
+            this.chosen[what] = deviceId
+            callOf().saveSettings({[DEVICES[what].setting]: deviceId})
+            this.turnOn(what)
+        },
+        play() {
+            this.$nextTick(() => {
+                const {preview} = this.$refs
+                if (preview && preview.srcObject !== this.stream) preview.srcObject = this.stream
+            })
+        },
+        async join() {
+            if (this.joining) return
+            this.joining = true
+            this.trouble = ""
+            const {stream} = this,
+                // a microphone or a camera of a stream without any is none; the call they are in already has its own
+                taken = stream?.getTracks().length && !this.isIn ? stream : null,
+                {signal} = (this.joiner = new AbortController())
+            if (!taken) stopped(stream)
+            this.stream = null
+            try {
+                await venue.join(this.place, {stream: taken, signal})
+                this.$emit("joined")
+            } catch (err) {
+                stopped(taken)
+                this.has = {audio: false, video: false}
+                if (!signal.aborted) this.trouble = err?.message || t("The meeting could not be joined. Try again.")
+            } finally {
+                this.joining = false
+                this.joiner = null
+            }
+        },
+        notNow() {
+            this.joiner?.abort()
+            this.$emit("close")
+        }
+    },
+    template: `
+<section class="m-meet-join" aria-labelledby="MeetJoin">
+    <component :is="heading" id="MeetJoin" tabindex="-1"><bdi>{{ place.title }}</bdi></component>
+    <p class="m-meet-where">{{ [place.houseTitle, place.place].filter(Boolean).join(' · ') }}</p>
+    <p v-if="refused" role="alert">{{ refused }}</p>
+    <template v-else>
+        <p role="status">{{ place.text }}</p>
+        <ul v-if="names.length" class="m-meet-names" :aria-label="t('Who is inside')"><li v-for="(name, at) in names" :key="at"><bdi>{{ name }}</bdi></li></ul>
+        <div v-if="!isIn" class="m-meet-devices">
+            <video v-if="has.video" ref="preview" autoplay playsinline muted :aria-label="t('Your camera')"></video>
+            <div v-for="what in ['audio', 'video']" :key="what">
+                <q-btn no-caps outline :aria-pressed="has[what] ? 'true' : 'false'" :loading="asking === what" :disable="joining"
+                    :icon="what === 'audio' ? (has.audio ? 'sym_o_mic' : 'sym_o_mic_off') : (has.video ? 'sym_o_videocam' : 'sym_o_videocam_off')"
+                    :label="what === 'audio' ? (has.audio ? t('Microphone on') : t('Microphone off')) : (has.video ? t('Camera on') : t('Camera off'))" @click="toggle(what)"></q-btn>
+                <q-select v-if="has[what] && lists[what].length > 1" dense outlined emit-value map-options :label="what === 'audio' ? t('Microphone') : t('Camera')"
+                    :options="lists[what]" :model-value="chosen[what]" @update:model-value="value => choose(what, value)"></q-select>
+            </div>
+        </div>
+        <p v-if="told.isRecorded">{{ t('This meeting is being recorded. Who joins is in the recording.') }}</p>
+        <p v-if="told.isKept">{{ t('What is said in this meeting is kept as text.') }}</p>
+        <p v-if="place.isE2ee">{{ t('This meeting is end-to-end encrypted.') }}</p>
+        <p v-if="isElsewhere">{{ t('You are in another call. Joining this meeting leaves it.') }}</p>
+        <p v-if="trouble" role="alert">{{ trouble }}</p>
+        <p class="m-meet-note">{{ isIn ? t('You are in this meeting already.') : t('Until you join nobody in the meeting is told, and you hear nothing of it.') }}</p>
+    </template>
+    <div class="m-meet-acts">
+        <q-btn v-if="!refused" unelevated no-caps color="primary" data-join :loading="joining" :label="isIn ? t('Go in') : t('Join')" @click="join"></q-btn>
+        <q-btn flat no-caps :label="t('Not now')" @click="notNow"></q-btn>
+    </div>
+</section>`
+}
+
+/** The names of who sits there without a figure and of the figures, over the room. The same people are in the list, which the keyboard and a screen reader
+ *  have. */
+const MeetNames = {
+    name: "ThreeMeetNames",
+    data: () => ({all: []}),
+    created() {
+        this.was = {}
+    },
+    methods: {
+        place(room) {
+            const {world, others, stage, meeting} = room,
+                labels = stage?.labels || [],
+                // one whose camera is over their head has their name there
+                figures = meeting.people.filter(({figure, isMe, legId}) => figure && !isMe && !labels.some(one => one.legId === legId)).map(({legId, name, figure}) => {
+                    const at = others.placeOf(figure)
+                    return at && {legId, name, at: [at.x, 1.92, at.z]}
+                }) // prettier-ignore
+            const all = [...labels.map(({legId, name, more, at}) => ({legId, name: name || (more ? t("{count} more", {count: more}) : ""), at})), ...figures].filter(one => one?.name) // prettier-ignore
+            if (all.map(({legId, name}) => legId + name).join() !== this.all.map(({legId, name}) => legId + name).join()) {
+                this.all = all.map(({legId, name}) => ({legId, name}))
+                return
+            }
+            const [view, projection] = [world.camera.matrixWorldInverse.elements, world.camera.projectionMatrix.elements],
+                rect = this.$el.getBoundingClientRect(),
+                elements = [...this.$el.children]
+            const items = all.map(({legId, at}, index) => {
+                const {x, y, deep} = project(at, view, projection, {width: innerWidth, height: innerHeight}),
+                    element = elements[index]
+                return {id: legId || "more", element, x: x - rect.left, y: y - rect.top, far: deep, metre: 0, isBefore: deep > 0.5, isAsked: false, width: element?.offsetWidth || 0, height: element?.offsetHeight || 0} // prettier-ignore
+            })
+            const now = (this.was = arrangePeople(items, rect, {taken: [], heads: [], most: 12, was: this.was}))
+            for (const {id, element} of items) {
+                const spot = now[id]
+                element?.classList.toggle("is-out", !spot)
+                if (spot && element) element.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px) translate(-50%, -100%)` // prettier-ignore
+            }
+        }
+    },
+    template: `<div class="m-meet-over" aria-hidden="true"><span v-for="one in all" :key="one.legId" class="is-out"><bdi>{{ one.name }}</bdi></span></div>`
+}
+
+/** What a control has for itself: Enter does nothing else there. */
+const CONTROL = "a, button, input, select, textarea, [contenteditable], [role=listbox], [role=menu], [role=dialog]"
+const minutesLeft = thru => (thru ? Math.max(0, Math.ceil((thru - Date.now()) / 60000)) : null)
+
+/** The meeting the page is in, beside its room or in place of it. */
+// hemp: mr-three:outline/MeetingRooms#epage
+const MeetingView = {
+    name: "ThreeMeeting",
+    components: {MeetNames},
+    data: () => ({look: null, flat: null, hasRoom: false, noRoom: "", action: null, isFlat: false, isTextShown: true, news: "", left: null, busy: "", shown: "", trouble: ""}), // prettier-ignore
+    created() {
+        this.meeting = venue.meeting
+        this.offs = [venue.on((_, what) => this.heard(what))]
+        this.offs.push(this.meeting.on(() => this.read()))
+        this.shown = this.meeting.place.shown || ""
+        this.isTextShown = !matchMedia("(max-width: 599.98px)").matches
+        this.read()
+        this.joinRoom()
+        this.readAgenda()
+        // what is shown, large in the page
+        import("./flat.mjs").then(({MeetingFlat}) => (this.flat = window.Vue.markRaw(MeetingFlat)), err => console.warn("Nothing is opened flat", err)) // prettier-ignore
+        const tick = setInterval(() => (this.left = minutesLeft(this.meeting.event?.thru)), 15000)
+        this.offs.push(() => clearInterval(tick))
+        this.onKey = event => this.key(event)
+        window.addEventListener("keydown", this.onKey)
+    },
+    mounted() {
+        this.$refs.heading.focus({preventScroll: true})
+        this.watchSize = new ResizeObserver(() => this.cover())
+        this.watchSize.observe(this.$el)
+        this.cover()
+    },
+    updated() {
+        this.cover()
+    },
+    beforeUnmount() {
+        this.offs.forEach(off => off())
+        this.offRoom?.()
+        this.watchSize?.disconnect()
+        window.removeEventListener("keydown", this.onKey)
+        const {room} = venue
+        if (room) {
+            room.onFrame = null
+            room.setFlat(false)
+        }
+    },
+    computed: {
+        call() {
+            return callOf()
+        },
+        state() {
+            return callOf().state
+        },
+        view() {
+            return this.state.calls[this.state.current] || null
+        },
+        hands() {
+            const orderOf = ({hand}) => (hand === true ? Infinity : hand)
+            return this.look.people.filter(({hand}) => hand).sort((a, b) => orderOf(a) - orderOf(b))
+        },
+        me() {
+            return this.look.people.find(({isMe}) => isMe) || {}
+        },
+        /** What is on the screen of the room, in words, and where it leads. */
+        stage() {
+            const {kind, by, title, path, address} = this.look.stage,
+                name = this.look.people.find(({legId}) => legId === by)?.name || (by ? this.call.nameOf(by) : "")
+            if (kind === "video") return by === this.state.legId ? {text: t("You show a screen")} : {text: t("{name} shows a screen", {name: name || t("Someone")}), isFlat: true} // prettier-ignore
+            if (kind === "board") return {text: t("The board"), isFlat: true, href: address}
+            if (kind === "follow") return {text: title, href: path, isFlat: false, follows: !path}
+            if (kind === "speaker") return {text: t("The camera of {name}, who speaks", {name}), isFlat: true}
+            return {text: t("Nothing is shown.")}
+        },
+        links() {
+            const {notes, board, place} = this.meeting,
+                {url} = place.chatUrl ? {url: place.chatUrl} : {}
+            return [
+                notes && {
+                    key: "notes",
+                    icon: "sym_o_description",
+                    title: t("Notes: {title}", {title: notes.title}),
+                    url: notes.url
+                },
+                board && {key: "board", icon: "sym_o_draw", title: t("Board: {title}", {title: board.title}), url: board.url},
+                url && {key: "chat", icon: "sym_o_chat", title: t("The chat room"), url}
+            ].filter(Boolean)
+        },
+        recording() {
+            const known = this.state.recordingOf[this.state.current] || {},
+                {recording, myConsent} = known
+            return {isOn: this.look.isRecorded, needsAck: !!recording?.ackRequired && !myConsent?.acknowledged && !myConsent?.withdrawn, isOut: !!myConsent?.withdrawn} // prettier-ignore
+        },
+        transcript() {
+            const {transcript, myTranscript} = this.state.captions
+            return {
+                isOn: !!transcript,
+                needsAck: !!transcript?.ackRequired && !myTranscript?.acknowledged && !myTranscript?.withdrawn
+            }
+        },
+        choices() {
+            // it is the same choice as the town's, whose streets it leaves as they were
+            const {isOfTown} = this.meeting.place
+            return [
+                {value: "all", label: t("Yes, as a figure")},
+                {value: isOfTown && this.shown !== "none" ? "town" : "none", label: t("No, as a name")}
+            ]
+        }
+    },
+    methods: {
+        t,
+        read() {
+            const {title, isLive, people, stage, isRecorded, isCaptioned, phase, isListening, error} = this.meeting
+            if (!isLive) return
+            // a stream is no data of the page's
+            const plain = {
+                ...{title, isRecorded, isCaptioned, phase, isListening, error},
+                people: people.map(({camera, ...person}) => ({...person, hasCamera: !!camera})),
+                stage: {...stage, stream: null, hasStream: !!stage.stream}
+            }
+            const key = JSON.stringify(plain)
+            if (key === this.key) return
+            this.key = key
+            if (this.look) this.tellOf(this.look, plain)
+            this.look = plain
+        },
+        /** What is new for who does not see it: who came and went, a hand, what is shown. */
+        tellOf(last, next) {
+            const by = list => new Map(list.filter(({isMe}) => !isMe).map(one => [one.legId, one])),
+                [before, after] = [by(last.people), by(next.people)],
+                said = []
+            for (const [id, one] of after) {
+                const was = before.get(id)
+                if (!was) said.push(t("{name} came in", {name: one.name}))
+                else if (one.hand && !was.hand) said.push(t("{name} raised a hand", {name: one.name}))
+            }
+            for (const [id, {name}] of before) if (!after.has(id)) said.push(t("{name} left", {name}))
+            if (next.stage.kind !== last.stage.kind && !["none", "speaker"].includes(next.stage.kind)) this.$nextTick(() => (this.news = this.stage.text)) // prettier-ignore
+            if (next.isRecorded && !last.isRecorded) said.push(t("The meeting is being recorded"))
+            if (said.length) this.news = said.join(". ")
+        },
+        joinRoom() {
+            const {room} = venue
+            this.offRoom?.()
+            this.noRoom = venue.noRoom
+            this.hasRoom = !!room
+            if (!room) return
+            this.offRoom = room.on((_, what) => what === "action" && (this.action = room.state.action))
+            this.action = room.state.action
+            room.onFrame = () => this.$refs.names?.place(room)
+            this.$nextTick(() => this.cover())
+        },
+        heard(what) {
+            if (what === "room") this.joinRoom()
+            else if (what?.chosen) this.open(what.chosen)
+        },
+        /** What was chosen in the room itself: its page, the same large, or its line in the text. */
+        open({opens}) {
+            if (opens?.flat) this.setFlat(true)
+            else if (opens?.path) this.follow()
+            else if (opens?.url) this.go(opens.url)
+            else {
+                this.isTextShown = true
+                const {legId} = opens || {}
+                this.$nextTick(() =>
+                    (legId ? this.$el.querySelector(`[data-leg="${CSS.escape(legId)}"]`) : this.$refs.stage)?.focus()
+                )
+            }
+        },
+        setFlat(isFlat) {
+            this.isFlat = isFlat
+            venue.room?.setFlat(isFlat)
+        },
+        follow() {
+            this.meeting.follow()
+        },
+        go(url) {
+            this.$root.setUrl(url)
+        },
+        onLink(event, url) {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return
+            event.preventDefault()
+            this.go(url)
+        },
+        key(event) {
+            const {target, key} = event
+            if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || this.isFlat) return
+            if (key === "Enter" && this.action && !target.closest?.(CONTROL)) {
+                event.preventDefault()
+                this.action.run()
+            }
+        },
+        async readAgenda() {
+            const {meeting} = this,
+                {event} = await ask("agenda", {chatRoomId: meeting.place.chatRoomId}).catch(() => ({}))
+            if (!event) return
+            meeting.event = event
+            this.left = minutesLeft(event.thru)
+            meeting.tell()
+        },
+        async act(name, run) {
+            this.busy = name
+            try {
+                await run()
+            } catch (err) {
+                window.moqui.notifyMessages?.([], t("That did not come through. Try again."))
+            } finally {
+                this.busy = ""
+            }
+        },
+        mic() {
+            return this.act("mic", () => this.meeting.toggleMute())
+        },
+        camera() {
+            return this.act("camera", () => this.meeting.toggleCamera())
+        },
+        hand() {
+            this.meeting.hand(!this.state.hand)
+        },
+        leave() {
+            venue.leave()
+        },
+        openWindow() {
+            venue.openWindow()
+        },
+        agree(name) {
+            return this.act(name, () => (name.endsWith("Recording") ? this.call.recordingAction(this.state.current, name) : this.call.request(name, {callSessionId: this.state.current}).then(() => this.call.loadCaptions(this.state.current)))) // prettier-ignore
+        },
+        async setShown(value) {
+            this.trouble = (await venue.room.setShown(value)) || ""
+            if (!this.trouble) this.shown = value
+        },
+        /** The room is looked at in what the text and the buttons leave of the window. */
+        cover() {
+            const {room} = venue
+            if (!room || !this.$el?.getBoundingClientRect) return
+            const rect = this.$el.getBoundingClientRect(),
+                text = this.isTextShown && this.$refs.text?.getBoundingClientRect(),
+                isBeside = text && text.width < rect.width * 0.7
+            room.cover({
+                beside: [Math.round(rect.left), Math.round(innerWidth - (isBeside ? text.left : rect.right))],
+                top: Math.round(rect.top),
+                bottom: Math.round(innerHeight - rect.bottom + 64 + (text && !isBeside ? text.height : 0))
+            })
+        }
+    },
+    template: `
+<div class="m-meet" :class="{ 'has-room': hasRoom, 'has-text': isTextShown || !hasRoom }">
+    <h1 ref="heading" class="m-visually-hidden" tabindex="-1"><bdi>{{ look.title }}</bdi></h1>
+    <p class="m-visually-hidden" aria-live="polite">{{ news }}</p>
+    <meet-names v-if="hasRoom" ref="names"></meet-names>
+    <section v-if="isTextShown || !hasRoom" ref="text" class="m-meet-text" data-three-controls :aria-label="t('The meeting as text')">
+        <header><h2><bdi>{{ look.title }}</bdi></h2>
+            <p>{{ t('{count} inside', { count: look.people.length }) }}<template v-if="look.isCaptioned"> · {{ t('Captions are on') }}</template></p></header>
+        <p v-if="noRoom" role="status">{{ noRoom }}</p>
+        <p v-if="look.phase === 'reconnecting'" role="alert">{{ t('The connection was lost. It is being made again.') }}</p>
+        <p v-if="look.error" role="alert">{{ look.error }}</p>
+        <div v-if="recording.isOn" class="m-meet-kept"><p>{{ recording.isOut ? t('This meeting is being recorded, without you.') : t('This meeting is being recorded.') }}</p>
+            <q-btn v-if="recording.needsAck" outline dense no-caps :label="t('I agree')" :loading="busy === 'ackRecording'" @click="agree('ackRecording')"></q-btn>
+            <q-btn v-if="!recording.isOut" flat dense no-caps :label="t('Without me')" :loading="busy === 'withdrawRecording'" @click="agree('withdrawRecording')"></q-btn></div>
+        <div v-if="transcript.isOn" class="m-meet-kept"><p>{{ t('What is said is kept as text.') }}</p>
+            <q-btn v-if="transcript.needsAck" outline dense no-caps :label="t('I agree')" :loading="busy === 'ackTranscript'" @click="agree('ackTranscript')"></q-btn>
+            <q-btn flat dense no-caps :label="t('Without me')" :loading="busy === 'withdrawTranscript'" @click="agree('withdrawTranscript')"></q-btn></div>
+
+        <h3>{{ t('On the screen') }}</h3>
+        <p ref="stage" tabindex="-1">{{ stage.text }}</p>
+        <div v-if="stage.isFlat || stage.href || stage.follows" class="m-meet-row">
+            <q-btn v-if="stage.isFlat && flat" outline dense no-caps icon="sym_o_open_in_full" :label="t('Open flat')" data-flat @click="setFlat(true)"></q-btn>
+            <q-btn v-if="stage.isFlat && !flat" outline dense no-caps icon="sym_o_open_in_full" :label="t('Open the call window')" @click="openWindow"></q-btn>
+            <q-btn v-if="stage.follows" outline dense no-caps icon="sym_o_open_in_new" :label="t('Open here')" @click="follow"></q-btn>
+            <a v-if="stage.href" :href="stage.href" @click="onLink($event, stage.href)">{{ t('Open its page') }}</a></div>
+
+        <template v-if="meeting.event"><h3>{{ t('Agenda') }}</h3>
+            <p><a :href="meeting.event.url" @click="onLink($event, meeting.event.url)"><bdi>{{ meeting.event.title }}</bdi></a></p>
+            <p v-if="left !== null" role="timer">{{ left ? (left === 1 ? t('1 minute left') : t('{count} minutes left', { count: left })) : t('Its time is over') }}</p></template>
+
+        <template v-if="hands.length"><h3>{{ t('Who speaks next') }}</h3>
+            <ol data-hands><li v-for="one in hands" :key="one.legId"><bdi>{{ one.name }}</bdi></li></ol></template>
+
+        <h3>{{ t('Who is here') }}</h3>
+        <ul data-roster><li v-for="one in look.people" :key="one.legId" :data-leg="one.legId" tabindex="-1" :class="{ 'is-speaking': one.isSpeaking }">
+            <q-icon :name="one.isMuted ? 'sym_o_mic_off' : 'sym_o_mic'" size="1.1rem" aria-hidden="true"></q-icon><bdi>{{ one.name }}</bdi><span v-if="one.isMe"> {{ t('(you)') }}</span>
+            <small>{{ [one.isSpeaking && t('speaks'), one.isMuted && t('microphone off'), one.hasCamera && t('camera on'), one.hand && t('hand raised'), one.connection === 'reconnecting' && t('connecting')].filter(Boolean).join(', ') }}</small></li></ul>
+
+        <template v-if="links.length"><h3>{{ t('With it') }}</h3>
+            <ul><li v-for="link in links" :key="link.key"><a :href="link.url" @click="onLink($event, link.url)"><q-icon :name="link.icon" size="1.1rem" aria-hidden="true"></q-icon> {{ link.title }}</a></li></ul></template>
+
+        <fieldset v-if="hasRoom"><legend>{{ t('Are you seen in the room?') }}</legend>
+            <label v-for="one in choices" :key="one.value"><input type="radio" name="MeetSeen" :value="one.value" :checked="(shown === 'all') === (one.value === 'all')" @change="setShown(one.value)"> {{ one.label }}</label>
+            <p class="m-meet-note">{{ t('Everybody in the meeting has your name either way.') }} <template v-if="meeting.place.isOfTown">{{ t('Yes is also for the houses of the town.') }}</template></p>
+            <p v-if="trouble" role="alert">{{ trouble }}</p></fieldset>
+    </section>
+    <button v-if="action && hasRoom && !isFlat" type="button" class="m-meet-prompt" data-three-controls @click="action.run()"><kbd>Enter</kbd> {{ action.label }}</button>
+    <div class="m-meet-bar" role="toolbar" data-three-controls data-flat-stays :aria-label="t('Your part in the meeting')">
+        <q-btn round flat :icon="me.isMuted ? 'sym_o_mic_off' : 'sym_o_mic'" :loading="busy === 'mic'" :aria-pressed="me.isMuted ? 'false' : 'true'" :aria-label="t('Microphone')" :title="me.isMuted ? t('Turn the microphone on') : t('Turn the microphone off')" @click="mic"></q-btn>
+        <q-btn round flat :icon="me.hasCamera ? 'sym_o_videocam' : 'sym_o_videocam_off'" :loading="busy === 'camera'" :aria-pressed="me.hasCamera ? 'true' : 'false'" :aria-label="t('Camera')" :title="me.hasCamera ? t('Turn the camera off') : t('Turn the camera on')" @click="camera"></q-btn>
+        <q-btn round flat icon="sym_o_back_hand" :aria-pressed="state.hand ? 'true' : 'false'" :aria-label="t('Raise your hand')" :title="state.hand ? t('Lower your hand') : t('Raise your hand')" @click="hand"></q-btn>
+        <q-btn v-if="hasRoom" round flat icon="sym_o_notes" :aria-pressed="isTextShown ? 'true' : 'false'" :aria-label="t('The meeting as text')" :title="t('The meeting as text')" @click="isTextShown = !isTextShown"></q-btn>
+        <q-btn round flat icon="sym_o_picture_in_picture" :aria-label="t('Call window')" :title="t('Call window')" @click="openWindow"></q-btn>
+        <q-btn unelevated no-caps color="negative" icon="sym_o_logout" :label="t('Leave')" data-leave @click="leave"></q-btn>
+    </div>
+    <component v-if="isFlat && flat" :is="flat" :meeting="meeting" :view="view" @close="setFlat(false)"></component>
+</div>`
+}
+
+/** What there is instead of a meeting that is not there for the person: those that are. */
+const missing = () => readPlace({}).then(({meetings}) => ({isMissing: true, meetings: meetings || []}), () => ({isMissing: true, meetings: []})) // prettier-ignore
+
+/** The person's meetings in 3D, where the address names none of them. */
+// hemp: mr-three:outline/MeetingRooms#elist
+const MeetingList = {
+    name: "ThreeMeetings",
+    props: {meetings: {type: Array, required: true}, isMissing: Boolean},
+    methods: {
+        t,
+        urlOf: ({chatRoomId}) => venueUrl(chatRoomId),
+        go(event, url) {
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return
+            event.preventDefault()
+            this.$root.setUrl(url)
+        }
+    },
+    template: `
+<section class="m-meet-list">
+    <h1 tabindex="-1">{{ t('Meetings in 3D') }}</h1>
+    <p v-if="isMissing" role="alert">{{ t('There is no meeting in 3D here for you.') }}</p>
+    <p v-if="!meetings.length">{{ t('No chat room of yours meets in 3D.') }}</p>
+    <ul v-else><li v-for="one in meetings" :key="one.chatRoomId"><a :href="urlOf(one)" @click="go($event, urlOf(one))"><bdi>{{ one.title }}</bdi></a>
+        <span>{{ [one.houseTitle, one.place, one.text].filter(Boolean).join(' · ') }}</span></li></ul>
+</section>`
+}
+
+/** Which meeting an address of the venue names, {chatRoomId}, {callSessionId} or {} for the list, as the server reads it (script/Meetings.js check): one
+ *  address is one meeting, so a longer path, or a path and a parameter that are not the same, is of none ({isMissing}). */
+export function namedBy(url) {
+    const {pathname, searchParams} = new URL(url, location.origin),
+        [first = "", ...more] = (/\/venue\/(.*)$/.exec(pathname)?.[1] || "").split("/").filter(Boolean),
+        inPath = decoded(first),
+        [chatRoomId, callSessionId] = ["chatRoomId", "callSessionId"].map(name => searchParams.get(name))
+    if (more.length || inPath === null || (inPath && chatRoomId && chatRoomId !== inPath)) return {isMissing: true}
+    const id = inPath || chatRoomId
+    return {...(id ? {chatRoomId: id} : {}), ...(callSessionId ? {callSessionId} : {})}
+}
+const decoded = text => {
+    try {
+        return decodeURIComponent(text)
+    } catch (err) {
+        return null
+    }
+}
+
+/** The page of the venue (screen/venue.qvue): the meeting it is in, the view before it, or the list. named: what namedBy says of its address. */
+export const VenuePage = {
+    name: "ThreeVenue",
+    components: {JoinView, MeetingView, MeetingList},
+    props: {named: {type: Object, required: true}},
+    data: () => ({place: null, list: null, isIn: false, over: null, failed: false, turn: 0}),
+    created() {
+        this.off = venue.on((_, what) => what === "over" && this.ended())
+        this.load()
+    },
+    beforeUnmount() {
+        this.off()
+    },
+    watch: {
+        named(next, last) {
+            if (JSON.stringify(next) !== JSON.stringify(last)) this.load()
+        }
+    },
+    computed: {
+        title() {
+            return this.place?.title || ""
+        }
+    },
+    methods: {
+        t,
+        async load() {
+            const turn = ++this.turn,
+                {chatRoomId, callSessionId} = this.named,
+                {meeting} = venue
+            // back to the meeting it is in, by either of its names
+            this.isIn =
+                !!meeting &&
+                (meeting.place.chatRoomId === chatRoomId || (!!callSessionId && meeting.callSessionId === callSessionId))
+            Object.assign(this, {over: null, failed: false})
+            if (this.isIn) {
+                if (!chatRoomId) venue.show()
+                return
+            }
+            this.place = this.list = null
+            try {
+                const answer = this.named.isMissing ? await missing() : await readPlace(this.named)
+                if (turn !== this.turn) return
+                if (answer.chatRoomId) this.place = answer
+                else this.list = answer
+            } catch (err) {
+                if (turn !== this.turn) return
+                // it is not theirs, or there is none: the same words for both, and what is theirs
+                if (err?.status === 403 || err?.status === 404) this.list = await missing()
+                else this.failed = true
+            }
+        },
+        joined() {
+            this.isIn = true
+        },
+        ended() {
+            if (!this.isIn) return
+            this.isIn = false
+            this.place = null
+            // they left by themselves, and the page is on its way back
+            this.over = venue.over
+            if (this.over) this.$nextTick(() => this.$refs.over?.focus())
+        },
+        back() {
+            const {backTo} = this.over || {},
+                from = (this.$root.navHistoryList || [])
+                    .map(({pathWithParams}) => pathWithParams)
+                    .find(url => url && !/^\/q?apps\/venue(\/|$|\?)/.test(url))
+            this.$root.setUrl(backTo || from || this.place?.chatUrl || venueUrl())
+        }
+    },
+    template: `
+<div class="m-meet-page">
+    <meeting-view v-if="isIn"></meeting-view>
+    <section v-else-if="over" class="m-meet-join"><h1 ref="over" tabindex="-1"><bdi>{{ over.title }}</bdi></h1>
+        <p role="alert">{{ t('You are not in this meeting any more: it ended, or you left it elsewhere.') }}</p>
+        <div class="m-meet-acts"><q-btn unelevated no-caps color="primary" :label="t('Back')" @click="back"></q-btn><q-btn flat no-caps :label="t('Look again')" @click="load"></q-btn></div></section>
+    <join-view v-else-if="place" :key="place.chatRoomId" :given="place" @joined="joined" @close="back"></join-view>
+    <meeting-list v-else-if="list" :meetings="list.meetings || []" :is-missing="!!list.isMissing"></meeting-list>
+    <p v-else-if="failed" role="alert">{{ t('The meeting could not be asked for. Try again.') }} <q-btn outline dense no-caps :label="t('Try again')" @click="load"></q-btn></p>
+    <p v-else role="status">{{ t('One moment…') }}</p>
+</div>`
+}

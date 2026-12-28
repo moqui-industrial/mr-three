@@ -17,11 +17,16 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/TownWalk
 const seen = ec.resource.script("component://mr-three/script/Seen.js"),
     town = ec.resource.script("component://mr-three/script/Town.js"),
-    {mayEnter} = ec.resource.script("component://mr-three/script/Entry.js"),
+    {mayEnter, isThemselves} = ec.resource.script("component://mr-three/script/Entry.js"),
+    {meetingOf, inside} = ec.resource.script("component://mr-three/script/Meetings.js"),
     {asked} = ec.resource.script("component://mr-three/script/Doors.js"),
     {lookOf} = ec.resource.script("component://mr-three/script/Figures.js")
 const CHAT = "org.moqui.chat.ChatServices.",
-    STREET = "street"
+    STREET = "street",
+    // before the chat room of a meeting, whose people are in a place of its own (docs/Village.md, Meetings)
+    MEETING = /^meet\.([\w.:-]+)$/
+/** The ground of a meeting whose room is not there: who is in it is drawn nowhere. */
+const NO_ROOM = [8, 8]
 /** The topic by which the pages of a person are told what they chose. */
 const TOPIC = "ThreeSeen"
 
@@ -65,24 +70,29 @@ function groundOf(name) {
     }
 }
 
+/** The ground of a meeting, all of it one zone, or null where the person is not in it: the right is that of the chat room's call
+ *  (script/Meetings.js), and whoever stands there is in that call, by whose names everybody in it is known. */
+function meetingGround(chatRoomId) {
+    const meeting = meetingOf({chatRoomId})
+    if (!meeting || !inside(chatRoomId).includes(ec.user.userId)) return null
+    const [wide, deep] = town.meetingRoom(meeting.row)?.json.size || NO_ROOM,
+        bounds = [0, 0, wide, deep]
+    return {bounds, zones: [{id: "room", boxes: [bounds], sees: "full", enters: true}], hasFront: false}
+}
+
 /** What a person may say there with a word: at a counter also its bell, which those behind the glass hear without learning whose it is. */
 const saysAt = ({hasFront}) => ({
     ...{wave: {}, nod: {}, shrug: {}, point: {}, follow: {}, unfollow: {}},
     ...(hasFront ? {knock: {seconds: 5}, bell: {crosses: true, seconds: 10}} : {})
 })
 
-/** Whether it is the person at their own page: no agent that works for them, and no key of theirs that was made for one use. */
-function isThemselves() {
-    const {agentAtWork, loginKeyKind} = ec.user
-    return !agentAtWork && !["token", "scoped"].includes(loginKeyKind)
-}
-
 function admit({place, name}) {
     const no = {admitted: false, shown: false}
-    // mayEnter leaves out everyone from outside
-    if (!isThemselves() || !mayEnter()) return no
     const at = String(name || String(place || "").replace(/^three\//, "")),
-        ground = groundOf(at)
+        [, chatRoomId] = MEETING.exec(at) || []
+    // a meeting asks for the right to join it, all else for the village's grant; both leave out everyone from outside
+    if (!isThemselves() || (!chatRoomId && !mayEnter())) return no
+    const ground = chatRoomId ? meetingGround(chatRoomId) : groundOf(at)
     if (!ground) return no
     const {shown, figure} = seen.chosen(),
         status = statusOf()

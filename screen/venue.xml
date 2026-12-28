@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A meeting in 3D, at /qapps/venue/<chatRoomId>: the room behind a meeting door of the town, or a venue. The meeting is the chat room's call and
+    nothing else, so the right to it is that call's (script/Meetings.js): each request is about a meeting whose call the user may join, or is
+    refused in the same words as one there is none of. The village's grant is not asked for, and nothing here leads into the village. The page
+    (venue.qvue) says the meeting as text and by the keyboard, with the picture behind it; the terminal, the html client and paper show the text.
+    The call's own transitions are those every page takes part in a call by, taken in by name, less what is no part of being in a meeting: nobody is
+    called or rung by this screen, it starts no agent, and it knows no settings. -->
+<!-- hemp: mr-three:outline/MeetingRooms -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        require-authentication="true" default-menu-title="Meeting" default-menu-include="false" menu-image="sym_o_meeting_room" menu-image-type="icon"
+        description="A meeting in 3D, and the same as text: who is there, what is shown and what it is about"
+        render-modes="vue,qvue,tui,html,html-print" allow-extra-path="true" history="false">
+    <parameter name="chatRoomId"/>
+    <parameter name="callSessionId"/>
+    <!-- run before the page and each transition below; `meeting` is the one that is asked about, null for the page without one -->
+    <always-actions><script>meeting = ec.resource.script('component://mr-three/script/Meetings.js').check(sri, {chatRoomId, callSessionId})</script></always-actions>
+
+    <!-- all the page needs of the meeting, or without one the user's meetings in 3D -->
+    <transition name="place" method="get" read-only="true">
+        <parameter name="chatRoomId"/><parameter name="callSessionId"/>
+        <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-three/script/Meetings.js').page(sri, meeting))</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- the event of the user's calendar that it is for now -->
+    <transition name="agenda" method="get" read-only="true">
+        <parameter name="chatRoomId"/>
+        <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-three/script/Meetings.js').agenda(sri, meeting))</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- who sees them there, as the town's page has it -->
+    <transition name="seen" method="get" read-only="true">
+        <parameter name="chatRoomId"/>
+        <actions><script>ec.web.sendJsonResponse({shown: ec.resource.script('component://mr-three/script/Seen.js').chosen().shown})</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition name="seen" method="post">
+        <parameter name="chatRoomId"/><parameter name="shown"/>
+        <service-call name="ironstone.three.PresenceServices.store#Presence" web-send-json-response="true" in-map="{shown, chatRoomId}"/>
+        <default-response type="none"/>
+    </transition>
+    <!-- hemp: mr-three:outline/MeetingRooms#eknoc -->
+    <transition name="answerKnock" method="post">
+        <parameter name="chatRoomId"/><parameter name="knockId"/><parameter name="answer"/>
+        <!-- answered in a transaction of its own, so one that is over is said in words; with where members are added to the chat room, by who may -->
+        <actions><script><![CDATA[
+            ec.service.sync().name('ironstone.three.MeetingServices.answer#Knock').parameters({chatRoomId: meeting.row.chatRoomId, knockId, answer}).requireNewTransaction(true).disableAuthz().call()
+            const errors = ec.message.hasError() ? ec.message.errorsString : null
+            ec.message.clearErrors()
+            ec.web.sendJsonResponse({errors, chatUrl: errors ? null : ec.resource.script('component://mr-three/script/Meetings.js').chatUrlOf(sri, meeting)})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+
+    <!-- ===== the call: what a page takes part by (webroot js/WebrootCall.js, join's through) ===== -->
+    <!-- the call of this chat room and no other, and quietly: nobody is rung, nobody has missed it. One that goes on is answered as such
+        (callActive), to be joined -->
+    <transition name="startCall" method="post">
+        <parameter name="chatRoomId" required="true"/><parameter name="idempotencyKey"/><parameter name="cryptoDeviceId"/><parameter name="requireE2ee"/><parameter name="scriptTransform"/>
+        <actions><script><![CDATA[
+            const out = ec.service.sync().name('org.moqui.call.CallServices.start#Call').parameters({chatRoomId: meeting.row.chatRoomId, quiet: true, video: true,
+                idempotencyKey: idempotencyKey || null, requireE2ee: String(requireE2ee) === 'true', cryptoDeviceId: cryptoDeviceId || null,
+                scriptTransform: scriptTransform != null && String(scriptTransform) === 'true'}).requireNewTransaction(true).disableAuthz().call() || {}
+            const errors = ec.message.hasError() ? ec.message.errorsString : null
+            ec.message.clearErrors()
+            ec.web.sendJsonResponse({reasonCode: out.reasonCode || null, errors, callSessionId: out.callSessionId || null, callLegId: out.callLegId || null, call: out.call || null})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- of the rooms named those that are the user's meetings: the village's doors and the directory watch them by this -->
+    <transition name="roomCalls" method="get" read-only="true">
+        <parameter name="chatRoomIdList"/>
+        <actions><script>ec.web.sendJsonResponse({roomCallList: ec.resource.script('component://mr-three/script/Meetings.js').roomCalls(chatRoomIdList)})</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <transition-include name="capabilities" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="joinCall" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="moveCall" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="leaveCall" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="endCall" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="holdOwnLeg" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="addScreenLeg" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="callState" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="registerCallDevice" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="iceServers" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="setCallShareMode" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="meetingBoards" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="createMeetingBoard" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="snapshotBoard" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="boardDrawing" location="component://basic-comms/template/CallTransitions.xml"/>
+    <!-- what the host of a meeting does in it, wherever they are: each asks for that part of theirs -->
+    <transition-include name="admitGuest" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="denyGuest" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="removeParticipant" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="startRecording" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="stopRecording" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="pauseRecording" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="resumeRecording" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="startCaptions" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="stopCaptions" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="startCallTranscript" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="stopCallTranscript" location="component://basic-comms/template/CallTransitions.xml"/>
+    <!-- a recording and a kept transcript are told to everybody in the call, who agree or not wherever they are -->
+    <transition-include name="recordingState" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="ackRecording" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="withdrawRecording" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="captionState" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="ackTranscript" location="component://basic-comms/template/CallTransitions.xml"/>
+    <transition-include name="withdrawTranscript" location="component://basic-comms/template/CallTransitions.xml"/>
+
+    <actions>
+        <script><![CDATA[
+            isBrowser = ['vue', 'qvue', 'qvt'].includes(sri.getRenderMode())
+            if (!isBrowser) {
+                meetingPage = ec.resource.script('component://mr-three/script/Meetings.js').page(sri, meeting)
+                meetingList = meetingPage.meetings || []
+                meetingPeople = (meetingPage.people || []).map(({name}) => name).join(', ')
+                const {event} = meeting?.row ? ec.resource.script('component://mr-three/script/Meetings.js').agenda(sri, meeting) : {}
+                meetingPages = [event, meetingPage.notes, meetingPage.board].filter((page) => page?.url)
+            }
+        ]]></script>
+    </actions>
+    <widgets>
+        <render-mode>
+            <text type="qvue" location="component://mr-three/screen/venue.qvue" template="false"/>
+            <text type="tui" template="false">[]</text>
+        </render-mode>
+        <section name="MeetingText" condition="!isBrowser"><widgets>
+            <section name="OneMeeting" condition="meetingPage.chatRoomId"><widgets>
+                <label type="h5" text="${meetingPage.title}"/>
+                <label type="p" text="${[meetingPage.houseTitle, meetingPage.place, meetingPage.text].filter(Boolean).join(' · ')}"/>
+                <label type="p" text="${ec.l10n.localize('Inside')}: ${meetingPeople}" condition="meetingPeople"/>
+                <section-iterate name="MeetingPages" list="meetingPages" entry="meetingLink"><widgets>
+                    <container><link url="${meetingLink.url}" url-type="plain" text="${meetingLink.title}" link-type="anchor"/></container>
+                </widgets></section-iterate>
+                <container><link url="${meetingPage.chatUrl}" url-type="plain" text="Open the chat room" link-type="anchor" condition="meetingPage.chatUrl"/></container>
+                <label type="p" text="A meeting is joined in a browser: here, or by the call of its chat room."/>
+            </widgets></section>
+            <section name="NoMeeting" condition="!meetingPage.chatRoomId"><widgets>
+                <label type="p" text="There is no meeting in 3D here for you." condition="meetingPage.isMissing"/>
+                <label type="p" text="No chat room of yours meets in 3D." condition="!meetingList.length"/>
+                <form-list name="MeetingList" list="meetingList" skip-form="true" paginate="false">
+                    <field name="title"><default-field title="Meeting"><link url="//venue" text="${title}" link-type="anchor"><parameter name="chatRoomId"/></link></default-field></field>
+                    <field name="place"><default-field title="Where"><display/></default-field></field>
+                    <field name="text"><default-field title="State"><display/></default-field></field>
+                </form-list>
+            </widgets></section>
+        </widgets></section>
+    </widgets>
+</screen>

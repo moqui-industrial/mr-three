@@ -64,11 +64,9 @@ export class Inside {
         this.answered = new Promise((done, fail) => {
             this.hear = what => (what === "room" ? done() : what === "readings" || what === "stale" || fail(Object.assign(new Error("No room " + house), {code: what}))) // prettier-ignore
         })
-        this.data = new RoomData({
-            shell: village.shell,
-            house,
-            changed: what => (this.space ? this.heard(what) : this.hear(what))
-        })
+        const changed = what => (this.space ? this.heard(what) : this.hear(what))
+        // the room of a meeting is known before it is gone into (venue-world.mjs)
+        this.data = village.roomData ? village.roomData(changed) : new RoomData({shell: village.shell, house, changed})
     }
     async build() {
         const {village, data} = this,

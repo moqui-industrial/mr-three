@@ -4,11 +4,12 @@ THREE draws a town behind the application shell and reads what a building shows 
 
 ## Mounts
 
-`MoquiConf.xml` adds two screens to the framework's screen tree.
+`MoquiConf.xml` adds three screens to the framework's screen tree.
 
 | Path | Screen | Who |
 | --- | --- | --- |
 | `/qapps/village`, `/apps/village` | `screen/village.xml` | Staff who may enter the village ([Who may enter](#who-may-enter)) |
+| `/qapps/venue`, `/apps/venue` | `screen/venue.xml` | Whoever is signed in and may join the call of the chat room that a request names ([Meetings](#meetings)). Not in the menu |
 | `/threestatic` | `screen/threestatic.xml` | Anyone (`anonymous-view`): scripts, styles, the 3D library and the art kits (`.glb`). No data |
 
 `screen-extend/webroot/screen/webroot/qapps.xml` adds to the shell's page, and never to a page of the password vault:
@@ -160,7 +161,7 @@ People who are in the village at the same time can see each other walk there. Th
 
 | The user | What they are told |
 | --- | --- |
-| May not enter the village, comes from outside | Refused, by the grant or by the service |
+| May not enter the village, comes from outside | Refused, by the service. In a meeting's place the right is that of the meeting ([Meetings](#meetings)) |
 | Is an agent at work, an access token, an app password or a key of one use, a presenter's tab, or an administrator who signed in as the user (Login as) | Refused, by the framework's rooms, which take nobody but the user themselves ([Attack-Surface-Comms.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Comms.md)); an agent, a token and a key of one use by the service as well |
 | In the street | The whole street is one zone, which each of them sees |
 | In a house whose app they have | The front and the back. A bay (Period Close) is theirs to enter by the rule of `Town/room`, and of who is in one that is not theirs they are told nothing. Who is in it is told nothing of them either, and sees only those who may enter it too |
@@ -193,17 +194,53 @@ Who is sent what is decided by the server alone, whatever a changed page does. T
 - Nobody's name, place or act is stored in the browser.
 - `?measure=1&people=20` shows made-up people. The user is in no place meanwhile, and nothing is sent.
 
+## Meetings
+
+A meeting in 3D is the call of a chat room, and the right to it is the right to join that call. `script/Meetings.js` is the only place that says so. The venue's screen, the place where its people are, the doors in the town and the directory all ask there, and it asks the framework (`get#RoomCalls`, [Attack-Surface-Comms.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Comms.md)). The village's grant is neither asked for nor given: who has only a meeting sees no app, no town and no link into it.
+
+| The user | What they are told |
+| --- | --- |
+| May join the call of the chat room | The meeting: its name, who is inside, and how it stands |
+| May not: is no member, has left, was taken out of the call by its host | At every address of the venue the same refusal (403), whether the room has a meeting, meets nowhere in 3D or is not there. In the town and the directory, if the village and that house are open to them, that there is a meeting door and nothing more |
+| Is from outside (`EXTERNAL_USER`, `PROJECT_CLIENT`), though a member of the chat room | The same refusal, and nothing of doors. They join by the call itself |
+| Is an agent at work, an access token, an app password or a key of one use | The same refusal |
+| Is an administrator who signed in as the user (Login as), or a presenter's tab | What the call tells them there. They have no figure: the framework's rooms take nobody but the user themselves |
+
+**The venue.** `THREE_VENUE` grants `screen/venue.xml`, its transitions and the two presence services to `ALL_USERS`. The requests of its own hand nothing on (`inheritAuthz="N"`); those of the call, which it names one by one, carry their services through what these ask in their turn, as Comms' screen does. The screen's always-actions run before the page and before each transition:
+
+- A request names a meeting by `chatRoomId` (or the path), by `callSessionId`, or by both, which must be of one meeting. Without one there are only `place`, which lists the user's own meetings, `roomCalls`, which leaves out every room that is not one of them, and `capabilities`.
+- `startCall` is the screen's own. It takes the chat room and nobody to call, and is always `quiet`: it rings nobody, and nobody has missed a call.
+- The other call transitions are the framework's (`template/CallTransitions.xml`), taken in by name, those of a host among them, who admits, removes and records from here as well: each asks for that part of the user's in the call. Those that call somebody, answer or decline, start Assist or set preferences are not among them.
+- The transitions of the call check the user's part in it again. `test/Meetings.spec.js` reads the list of transitions from the screen and asks each one as somebody who may not join.
+
+**The place** `three/meet.<chatRoomId>` is admitted by the same rule in `admit#Person`, and only to who is in the call by then: whoever may join and has not is in no meeting. It is asked again within each minute, so who leaves or is taken out of the chat room or of the call is gone from it. A figure shows only who chose to be seen. Everyone else in the call has a plaque by the call's names: nobody in a meeting is hidden.
+
+**Two rooms for everybody.** The Travellers' table and the Speakers' room are chat rooms whose members are kept by `MeetingMembers.js` as the village's own answer is (`script/Entry.js`). It is asked about each account by what the tables have of it (`script/Rights.js`), and nobody is signed in for it: an account that has to change its password first, or is locked for some minutes after wrong ones, is followed as any other, and one that is turned off or past its end has no part in either room.
+
+- A changed membership of a group or grant of one is followed as soon as it is committed (`entity/MeetingRooms.eecas.xml`), and a job every 15 minutes finds what changed by a date or by where somebody works. Until then the doors, the venue and the place are shut already, as they ask for the grant itself; the chat room and its ordinary call are open until the job has run.
+- Nobody else comes in: a row of a member of either room is refused for an account that may not enter the village, whoever writes it. They are bound to a record, so the chat keeps accounts from outside out of them as well.
+- Each person is followed in a transaction of their own. What fails for one is logged with their user id, and the others are kept.
+- Who loses the grant is out of the room, of its call, of its boards and of the live locations others share in it. Who leaves by themselves, or is taken out by a moderator, stays out until a member adds them.
+- Moderators of the two are those with `THREE_WORLD_ADMIN`, and that is kept as the membership is: a role given in Chat to anybody else is taken back by the job.
+
+**A knock** (`Town/knock`, `Directory/knock`, POST, for who may enter the village) is told to the people of ours in that meeting, with the name of who knocks, on the topic `ThreeKnock`, and is kept in no table. An account from outside may be in the call by the ordinary way, and is not told: it learns by no knock that there is a village, nor who stands in it. The answer to the one outside is the same whether somebody is inside, nobody is, or there is no such door; that somebody is inside they learn when one of them answers. A person can knock at one door once in 10 seconds. Only somebody in the meeting can answer, once and within five minutes, with one of three sentences. Nobody becomes a member by it.
+
+**In the browser** nothing asks for a microphone or a camera before the user turns it on. Before *Join* the page is in no call and in no place. Who goes away from the view while they are joining has their devices off at once, and leaves the call as soon as it has answered.
+
 ## What an administrator of the village sets
 
-`/apps/village/SettingsSigns` and `/apps/village/SettingsNormals` are for who has the permission `THREE_WORLD_ADMIN`, which `ADMIN` has as delivered. The screens ask for it before they show anything, and each service of `ironstone.three.StreetServices` but `get#StreetState` asks for it again (403). All transitions that write are POST with the session token.
+`/apps/village/SettingsSigns`, `/apps/village/SettingsNormals` and `/apps/village/SettingsRooms` are for who has the permission `THREE_WORLD_ADMIN`, which `ADMIN` has as delivered. The screens ask for it before they show anything, and each service of `ironstone.three.StreetServices` but `get#StreetState`, and of `MeetingServices` the three of this page, asks for it again (403). All transitions that write are POST with the session token.
 
 | Transition | What is written | Check |
 | --- | --- | --- |
 | `SettingsSigns/storeSign`, `endSign` | `ironstone.three.WorldSign`: a place, a panel of a dashboard, a title of 60 characters, from and until | The place is one of the plan's. The panel is one that this administrator may read themselves and that has a single number. One place has one sign at a time |
 | `SettingsNormals/storeNormal`, `deleteNormal` | `ironstone.three.WorldSourceNormal`: of a reading, for a facility, an organization or all, two whole numbers from 1 to 1,000,000 | The reading is one that some source has. It is for all, or for one facility or organization of this administrator, whichever the reading is counted in; any other is refused |
+| `SettingsRooms/storeRoom`, `deleteRoom` | `ironstone.three.WorldRoom`: a chat room, a house or a venue or both, and a page for the notes and for the board | The chat room is one of several people that this administrator is in, and meets nowhere yet; a house has one meeting room. The pages are ones they may read. It adds nobody to a chat room and gives nobody a right. Of a room that another administrator chose they are told neither its name nor how many are in it. Of their own they are told how many come in by it and how many are from outside, who do not |
+| `SettingsRooms/findPages` GET, read only | Nothing: it answers the paths of at most 20 wiki pages | Those this administrator may read |
 | `SettingsNormals/scopeOptions` GET, read only | Nothing: it answers the ids and names of the facilities or organizations that one reading can be set for (`get#NormalScopes`) | Those of this administrator, as Warehouse offers them and as their organizations are |
 
 - A sign opens nothing to anyone. What it shows is worked out for each user as they may read the dashboard, so an administrator cannot give away a number by it, and a user is not told that a sign is up which they may not read. Its title goes to no one else either.
+- The notes and the board of a meeting are shown to who may read those pages in Knowledge and in Boards, whoever chose them.
 - What is usual changes how high a pile is drawn, and no number. It goes with the reading to who has the reading.
 
 ## What the viewers show

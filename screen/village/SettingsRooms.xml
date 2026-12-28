@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Which chat rooms meet behind the meeting doors of the town and in the venues, for an administrator of the village (THREE_WORLD_ADMIN). What is said
+    here lets nobody in: who may join the call of that chat room comes in, and the page says who that is. -->
+<!-- hemp: mr-three:outline/MeetingRooms -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        require-authentication="true" default-menu-title="Meeting rooms" default-menu-index="12" menu-image="sym_o_meeting_room" menu-image-type="icon"
+        default-menu-include="ec.user.hasPermission('THREE_WORLD_ADMIN')"
+        description="Which chat rooms meet behind which door of the town, and in which venue">
+    <parameter name="worldRoomId"/>
+    <!-- hemp: mr-three:outline/MeetingRooms#ebind -->
+    <transition name="storeRoom" method="post">
+        <service-call name="ironstone.three.MeetingServices.store#MeetingRoom" in-map="context"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/>
+        <error-response url="."><parameter name="worldRoomId"/></error-response>
+    </transition>
+    <!-- hemp: mr-three:outline/MeetingRooms#ebind -->
+    <transition name="deleteRoom" method="post">
+        <service-call name="ironstone.three.MeetingServices.delete#MeetingRoom" in-map="{worldRoomId}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">The door is taken away</message></if></actions>
+        <default-response url="."/>
+    </transition>
+    <!-- the wiki pages the user may read, for the notes and the board -->
+    <transition name="findPages" method="get" read-only="true">
+        <parameter name="term"/>
+        <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-three/service/ironstone/three/MeetingAdmin.js').pages({term}))</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <always-actions><script>ec.resource.script('component://mr-three/service/ironstone/three/StreetAdmin.js').check('the meeting rooms of the town')</script></always-actions>
+    <actions>
+        <service-call name="ironstone.three.MeetingServices.get#MeetingRooms" out-map="found"/>
+        <script><![CDATA[
+            meetingList = found.meetings
+            const chosen = meetingList.find(meeting => meeting.worldRoomId === worldRoomId)
+            // one that another administrator chose keeps its chat room
+            roomOptions = !chosen || found.rooms.some(({chatRoomId}) => chatRoomId === chosen.chatRoomId)
+                ? found.rooms : [{chatRoomId: chosen.chatRoomId, title: chosen.roomTitle, who: chosen.who}, ...found.rooms]
+            const meets = new Set(meetingList.filter(meeting => meeting !== chosen).map(({chatRoomId}) => chatRoomId))
+            const taken = new Set(meetingList.filter(meeting => meeting !== chosen).map(({placeId}) => placeId))
+            roomOptions = roomOptions.filter(({chatRoomId}) => !meets.has(chatRoomId))
+            placeOptions = found.places.filter(({placeId}) => !taken.has(placeId))
+            venueOptions = found.venues
+            pageOptions = ec.resource.script('component://mr-three/service/ironstone/three/MeetingAdmin.js').pageOptions(chosen)
+            meetingRoom = chosen || {}
+        ]]></script>
+    </actions>
+    <widgets>
+        <container-row><row-col lg="9" md="11">
+            <container style="q-mb-sm"><link url="../Settings" text="Settings" icon="sym_o_arrow_back"/></container>
+            <container-box><box-header title="Meeting rooms"/><box-body>
+                <label type="p" style="text-caption m-muted" text="A meeting is the call of a chat room. Whoever may join that call comes in through its door, and nobody else: this page adds nobody to a chat room. Others who may enter the village see a closed door."/>
+                <form-list name="MeetingRoomList" list="meetingList" skip-form="true" paginate="false">
+                    <field name="placeTitle"><default-field title="Door"><link url="." text="${placeTitle}" link-type="anchor"><parameter name="worldRoomId"/></link></default-field></field>
+                    <field name="worldTitle"><default-field title="Leads to"><display/></default-field></field>
+                    <field name="roomTitle"><default-field title="Chat room"><display/></default-field></field>
+                    <field name="who"><default-field title="Who comes in"><display/></default-field></field>
+                    <field name="address"><default-field title="Address"><display text="${address}"/></default-field></field>
+                    <field name="deleteButton"><default-field title="Take away"><link url="deleteRoom" text="Take away" icon="sym_o_delete" btn-type="danger" confirmation="Take away the door of ${roomTitle}? The chat room and its call stay as they are."><parameter name="worldRoomId"/></link></default-field></field>
+                    <columns type="mobile">
+                        <column><field-ref name="placeTitle"/><field-ref name="worldTitle"/><field-ref name="roomTitle"/></column>
+                        <column><field-ref name="who"/><field-ref name="deleteButton"/></column>
+                    </columns>
+                </form-list>
+            </box-body></container-box>
+            <container-box><box-header title="${meetingRoom.worldRoomId ? ec.l10n.localize('Change the meeting room') : ec.l10n.localize('Have a chat room meet')}"/><box-body>
+                <label type="p" condition="!roomOptions.length" text="You are in no chat room of several people that has not a door yet. Make one in Chat first."/>
+                <form-single name="MeetingRoom" transition="storeRoom" map="meetingRoom">
+                    <field name="worldRoomId"><default-field><hidden/></default-field></field>
+                    <field name="chatRoomId"><default-field title="Chat room" tooltip="Your own chat rooms of several people"><drop-down allow-empty="false"><list-options list="roomOptions" key="${chatRoomId}" text="${title}: ${who}"/></drop-down></default-field></field>
+                    <field name="placeId"><default-field title="Door" tooltip="None for a venue that is reached by its address alone"><drop-down allow-empty="true"><list-options list="placeOptions" key="${placeId}" text="${title}"/></drop-down></default-field></field>
+                    <field name="worldId"><default-field title="Venue" tooltip="The small room behind the door when empty"><drop-down allow-empty="true"><list-options list="venueOptions" key="${worldId}" text="${title}"/></drop-down></default-field></field>
+                    <field name="notesPage"><default-field title="Notes" tooltip="A page of Knowledge, shown to who may read it"><drop-down allow-empty="true"><dynamic-options transition="findPages" server-search="true" min-length="2"/><list-options list="pageOptions" key="${value}" text="${label}"/></drop-down></default-field></field>
+                    <field name="boardPage"><default-field title="Board" tooltip="A board that hangs there while none is presented, shown to who may read it"><drop-down allow-empty="true"><dynamic-options transition="findPages" server-search="true" min-length="2"/><list-options list="pageOptions" key="${value}" text="${label}"/></drop-down></default-field></field>
+                    <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
+                    <field name="otherButton"><conditional-field condition="meetingRoom.worldRoomId" title="Another"><link url="." text="Have another chat room meet"/></conditional-field></field>
+                </form-single>
+            </box-body></container-box>
+        </row-col></container-row>
+    </widgets>
+</screen>

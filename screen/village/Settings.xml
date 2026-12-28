@@ -181,6 +181,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <container-box><box-header title="For everybody"/><box-body>
                     <link url="../SettingsSigns" text="Signs in the town" icon="sym_o_signpost"/>
                     <link url="../SettingsNormals" text="Usual amounts" icon="sym_o_stacked_bar_chart"/>
+                    <link url="../SettingsRooms" text="Meeting rooms" icon="sym_o_meeting_room"/>
                 </box-body></container-box>
             </widgets></section>
         </row-col></container-row>

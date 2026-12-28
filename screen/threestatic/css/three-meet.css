@@ -1,0 +1,346 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+/* A meeting in 3D (js/venue-page.mjs): the view before it, the meeting as text beside its room or in its place, and the names over the room. It has the colors
+   of the client, as it is read more than looked through. */
+.m-meet-page {
+    height: 100%;
+}
+.m-meet-join {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: 34rem;
+    margin: 0 auto;
+    padding: 16px;
+    color: var(--m-text);
+}
+.m-meet-join > :is(h1, h2, h3),
+.m-meet-list h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+    outline: none;
+}
+.m-meet-join p {
+    margin: 0;
+}
+.m-meet-where,
+.m-meet-note,
+.m-meet-text small,
+.m-meet-list li > span {
+    color: var(--m-text-muted, inherit);
+    font-size: 0.875rem;
+}
+.m-meet-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-weight: 500;
+}
+.m-meet-devices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-self: stretch;
+}
+.m-meet-devices > div {
+    flex: 1 1 13rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.m-meet-devices .q-btn,
+.m-meet-acts .q-btn {
+    min-height: 44px;
+}
+.m-meet-devices video {
+    flex: 1 1 100%;
+    width: 100%;
+    max-height: 40vh;
+    border-radius: 8px;
+    background: #0e1620;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+.m-meet-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.m-meet-list {
+    max-width: 44rem;
+    padding: 8px;
+}
+.m-meet-list ul {
+    margin: 12px 0;
+    padding: 0;
+    list-style: none;
+}
+.m-meet-list li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--m-border, rgba(128, 128, 128, 0.3));
+}
+.m-meet-list li > a {
+    display: block;
+    padding: 4px 0;
+    font-weight: 500;
+}
+
+/* over the town, at its door */
+.m-three-meeting {
+    width: min(36rem, 94vw);
+    max-height: 88vh;
+    overflow: auto;
+    border-radius: 10px;
+    background: var(--m-panel-bg);
+    outline: none;
+}
+
+/* ---- in it ---- */
+.m-meet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 120px);
+    color: var(--m-text);
+}
+.m-meet.has-room {
+    height: calc(100dvh - 72px);
+    min-height: 0;
+    overflow: clip;
+}
+.m-meet > .m-meet-over {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.m-meet-over > span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: 11rem;
+    padding: 2px 8px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--m-panel-bg);
+    color: var(--m-text);
+    font-size: 0.8rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.m-meet-over > .is-out {
+    visibility: hidden;
+}
+.m-meet-text {
+    flex: 1;
+    padding: 12px 14px 84px;
+}
+.has-room > .m-meet-text {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 68px;
+    width: min(21rem, 42%);
+    padding-bottom: 14px;
+    overflow: auto;
+    border-radius: 10px;
+    background: var(--m-panel-bg);
+    box-shadow: 0 2px 14px rgba(20, 28, 26, 0.35);
+    overscroll-behavior: contain;
+}
+.m-meet-text h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+}
+.m-meet-text h3 {
+    margin: 16px 0 4px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0;
+}
+.m-meet-text p {
+    margin: 0 0 4px;
+    overflow-wrap: anywhere;
+}
+.m-meet-text :is(ul, ol) {
+    margin: 0;
+    padding: 0;
+}
+.m-meet-text ul {
+    list-style: none;
+}
+.m-meet-text ol {
+    padding-inline-start: 1.4em;
+}
+.m-meet-text ul > li {
+    padding: 4px 6px;
+    border-inline-start: 3px solid transparent;
+    border-radius: 3px;
+}
+.m-meet-text li.is-speaking {
+    border-inline-start-color: var(--q-positive);
+    font-weight: 600;
+}
+.m-meet-text li > .q-icon {
+    margin-inline-end: 0.3rem;
+}
+.m-meet-text li > span {
+    margin-inline-start: 0.35em;
+}
+.m-meet-text li small {
+    display: block;
+    padding-inline-start: 1.4rem;
+    font-weight: 400;
+}
+.m-meet-text a {
+    display: inline-block;
+    padding: 4px 0;
+}
+.m-meet-text fieldset {
+    margin: 16px 0 0;
+    padding: 0;
+    border: 0;
+}
+.m-meet-text legend {
+    margin-bottom: 4px;
+    padding: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+.m-meet-text label {
+    display: block;
+    padding: 5px 0;
+}
+.m-meet-row,
+.m-meet-kept {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+}
+.m-meet-kept {
+    margin: 6px 0;
+    padding: 6px 8px;
+    border: 1px solid var(--q-negative);
+    border-radius: 6px;
+}
+.m-meet-kept p {
+    flex: 1 1 9rem;
+    margin: 0;
+}
+.m-meet-bar {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 5px 8px;
+    transform: translateX(-50%);
+    border-radius: 28px;
+    background: var(--m-panel-bg);
+    color: var(--m-text);
+    box-shadow: 0 2px 14px rgba(20, 28, 26, 0.35);
+}
+.m-meet:not(.has-room) > .m-meet-bar {
+    position: sticky;
+    left: auto;
+    align-self: center;
+    transform: none;
+}
+.m-meet-bar .q-btn {
+    min-width: 44px;
+    min-height: 44px;
+}
+.m-meet-prompt {
+    position: absolute;
+    left: 50%;
+    bottom: 78px;
+    padding: 9px 14px;
+    transform: translateX(-50%);
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    background: var(--m-panel-bg);
+    color: var(--m-text);
+    font: inherit;
+    cursor: pointer;
+}
+.has-room.has-text > .m-meet-prompt {
+    left: calc((100% - min(21rem, 42%)) / 2);
+}
+.m-meet-prompt kbd {
+    padding: 1px 6px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    font: inherit;
+    font-size: 0.8em;
+}
+.m-meet :is(a, button, li, p[tabindex]):focus-visible {
+    outline: 3px solid var(--q-primary);
+    outline-offset: 1px;
+}
+/* the buttons lie over what is opened flat (three-flat.css), which ends above them */
+.m-meet > .m-three-flat {
+    padding-bottom: 76px;
+}
+body.m-meet-here .m-live-call {
+    display: none;
+}
+@media (hover: none) {
+    .m-meet-prompt kbd {
+        display: none;
+    }
+}
+/* the room lies clear behind it, and takes the pointer where nothing of the page is */
+body.m-three-town .m-meet-page {
+    pointer-events: none;
+}
+@media (max-width: 599.98px) {
+    .has-room > .m-meet-text {
+        left: 0;
+        top: auto;
+        width: auto;
+        max-height: 52%;
+    }
+    .has-room.has-text > .m-meet-prompt {
+        left: 50%;
+        bottom: auto;
+        top: 8px;
+    }
+    .m-meet-bar {
+        gap: 0;
+        padding: 4px;
+    }
+}
+@media (forced-colors: active) {
+    .m-meet-bar,
+    .has-room > .m-meet-text,
+    .m-meet-over > span {
+        border: 1px solid CanvasText;
+    }
+}

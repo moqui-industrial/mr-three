@@ -86,6 +86,25 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.web.sendJsonResponse({walks: ec.resource.script('component://mr-three/script/Walks.js').view(sri)})</script></actions>
         <default-response type="none"/>
     </transition>
+    <!-- the meeting doors of the town as they are for the user (script/Meetings.js), and a knock at one that is not theirs. How a meeting stands comes
+        by the call's own word (moqui.call.watchRooms) -->
+    <!-- hemp: mr-three:outline/MeetingRooms#edoor -->
+    <transition name="meetings" method="get" read-only="true" begin-transaction="false">
+        <actions><script><![CDATA[
+            const {apps, door} = ec.resource.script('component://mr-three/script/Doors.js')
+            const houses = Array.from(ec.resource.script('component://mr-three/script/Town.js').layout().houses)
+            const open = apps(sri)
+            ec.web.sendJsonResponse({doors: ec.resource.script('component://mr-three/script/Meetings.js')
+                .doors((house) => door(houses.find(({id}) => id === house).app, open).door !== 'garden')})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- hemp: mr-three:outline/MeetingRooms#eknoc -->
+    <transition name="knock" method="post" begin-transaction="false">
+        <parameter name="house"/>
+        <service-call name="ironstone.three.MeetingServices.knock#MeetingDoor" web-send-json-response="true" in-map="{house}"/>
+        <default-response type="none"/>
+    </transition>
     <widgets>
         <render-mode>
             <text type="qvue" location="component://mr-three/screen/village/Town.qvue" template="false"/>

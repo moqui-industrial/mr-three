@@ -1,0 +1,304 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+// A meeting as its room in 3D and its text beside it show it (venue-world.mjs, meeting-stage.mjs, venue-page.mjs): the call of a chat room, read from
+// the page's own call store (moqui.call) into plain data by the names below, and told of as it changes. It keeps nothing of the meeting itself: who is
+// in it, who speaks and what is shown are the call's, and so is every right. Coming in is quiet: nobody is called, and no device is asked for.
+
+const t = (text, values) => window.moqui.t(text, values)
+/** The transitions a call that is joined from here is taken part in by (screen/venue.xml). */
+export const THROUGH = "/apps/venue"
+/** A leg that brings something to look at, and nobody. */
+const SHOWS = ["screen", "browser"]
+/** What the stage of a call has, by what a room shows of it: another's browser is a picture as a shared screen is. */
+const KINDS = {screen: "video", browser: "video", board: "board", follow: "follow"}
+
+const hasPicture = stream => !!stream && stream.getVideoTracks().some(track => track.readyState !== "ended")
+
+/** Why somebody did not come in, in words they can do something with. */
+export class NotJoined extends Error {}
+
+export const stopped = stream => stream?.getTracks().forEach(track => track.stop())
+
+/**
+ * place: what the venue's screen says of the meeting (script/Meetings.js view); call: moqui.call, and watch: Vue's, which are the page's own where they are
+ * not given. commsPath: where the user's Comms app is ("/qapps/Comms"), or "" for who has not that app and so no page of a board.
+ *
+ * It has {title, isLive, people: [{legId, name, isMe, isMuted, isSpeaking, hand, connection, camera, figure}], stage: {kind, by, stream, address, path,
+ * title}, isRecorded, isCaptioned, event, notes, board}. hand is the number of a raised hand in the order they went up, true for one that has none yet, or 0;
+ * camera a MediaStream or null; figure the id of who is there as a figure (figureOf) or null; kind "none", "video", "board", "follow" or "speaker".
+ */
+export class Meeting {
+    constructor({place, call = window.moqui.call, watch = window.Vue.watch, commsPath = ""}) {
+        Object.assign(this, {place, call, commsPath, listeners: new Set(), callSessionId: null, isOver: false, why: ""})
+        Object.assign(this, {event: place.event || null, notes: place.notes || null, board: null})
+        if (place.board) this.board = {title: place.board.title, url: place.board.url, address: place.board.url}
+        /** Which figure of the room somebody of an account is, or null: the room says so (venue-world.mjs). */
+        this.figureOf = () => null
+        this.follows = watch
+        this.read()
+    }
+    on(listener) {
+        this.listeners.add(listener)
+        return () => this.listeners.delete(listener)
+    }
+    tell(what = "meeting") {
+        for (const listener of [...this.listeners])
+            try {
+                listener(this, what)
+            } catch (err) {
+                console.error("Meeting", err)
+            }
+    }
+    /** Again, as a figure came or went. */
+    read() {
+        this.take(this.look(), false)
+    }
+    take(next, isTold = true) {
+        // the media server has not this page's leg, and the call does not have the person in it either: they left on another page of theirs. Without the
+        // second it may be a server that begins again, and the call comes back
+        if (next.isLive && this.call.state.error === "unknownLeg" && next.people.length && !next.people.some(({isMe}) => isMe))
+            return this.call.hangUp("ended")
+        Object.assign(this, next)
+        // it was gone into, and now this page is in it no more: left, ended for all, or taken out
+        if (this.callSessionId && !this.isJoining && !this.isLive && !this.isOver) this.over()
+        else if (isTold) this.tell()
+    }
+    over() {
+        this.isOver = true
+        this.why = this.isLeft ? "left" : "ended"
+        this.tell("over")
+    }
+
+    // ---- as it is by now ----
+
+    look() {
+        const {state} = this.call,
+            isLive = !!this.callSessionId && state.current === this.callSessionId,
+            view = isLive ? state.calls[this.callSessionId] : null
+        const recording = isLive && state.recordingOf[this.callSessionId]?.recording
+        return {
+            isLive,
+            title: view?.roomName || this.place.title || "",
+            people: isLive ? this.peopleOf(view) : [],
+            stage: isLive ? this.stageOf() : {kind: "none", by: null, stream: null, address: null, path: null, title: ""},
+            isRecorded: !!recording && recording.state !== "stopped",
+            isCaptioned: isLive && !!state.captions.on,
+            // the connection of this page, for the sentence that says so
+            phase: isLive ? state.phase : "idle",
+            isListening: isLive && !!state.listenOnly,
+            error: isLive ? inWords(state.error) : ""
+        }
+    }
+    peopleOf(view) {
+        const {call} = this,
+            {state} = call,
+            known = new Set()
+        const people = (view?.participants || [])
+            .filter(({inCall}) => inCall)
+            .map(one => {
+                const legs = (one.legs || []).filter(({status, type}) => (!status || status === "answered") && !SHOWS.includes(type)),
+                    isMe = legs.some(({callLegId}) => callLegId === state.legId) || (!!one.userId && one.userId === call.me),
+                    // somebody on two devices is the one that is heard here
+                    leg = legs.find(({callLegId}) => callLegId === state.legId) || legs.find(({callLegId}) => state.remotes[callLegId]) || legs[0] // prettier-ignore
+                legs.forEach(({callLegId}) => known.add(callLegId))
+                return leg && this.personOf({legId: leg.callLegId, name: one.displayName, userId: one.userId, isMe})
+            })
+            .filter(Boolean)
+        // whose word comes after their voice
+        for (const legId of Object.keys(state.remotes))
+            if (!known.has(legId) && !call.isScreenLeg(legId) && !call.isBrowserLeg?.(legId)) people.push(this.personOf({legId, name: call.nameOf(legId)})) // prettier-ignore
+        return people
+    }
+    personOf({legId, name, userId = null, isMe = false}) {
+        const {state} = this.call,
+            remote = state.remotes[legId],
+            figure = this.figureOf({userId, isMe}) || null,
+            who = {legId, name: name || t("Someone"), isMe, isSpeaking: state.speaker === legId, figure}
+        if (isMe)
+            return {
+                ...who,
+                isMuted: !!(state.muted || state.listenOnly),
+                hand: state.hand ? state.handOrder || true : 0,
+                connection: state.phase === "reconnecting" ? "reconnecting" : "good",
+                camera: !state.cameraOff && hasPicture(state.localStream) ? state.localStream : null
+            }
+        return {
+            ...who,
+            isMuted: !!remote?.muted,
+            hand: remote?.hand ? remote.handOrder || true : 0,
+            connection: remote && !remote.connected ? "reconnecting" : "good",
+            camera: remote && !remote.cameraOff && hasPicture(remote.stream) ? remote.stream : null
+        }
+    }
+    stageOf() {
+        const {call, commsPath} = this,
+            {state} = call,
+            {kind: shown, callLegId: by, wikiPageId} = state.stage || {},
+            kind = KINDS[shown] || "none",
+            none = {kind: "none", by: null, stream: null, address: null, path: null, title: ""}
+        if (kind === "video") {
+            // one's own is on one's own screen already, and would be a picture of itself here
+            if (by === state.legId) return {...none, kind, by}
+            return {...none, kind, by, stream: state.remotes[by]?.screen || (hasPicture(state.remotes[by]?.stream) && call.isScreenLeg(by) ? state.remotes[by].stream : null)} // prettier-ignore
+        }
+        if (kind === "board") {
+            const named = {wikiPageId, callSessionId: this.callSessionId, callLegId: state.legId}
+            return {...none, kind, by, address: commsPath && wikiPageId ? `${commsPath}/Boards/Board?${new URLSearchParams(named)}` : null, title: t("Whiteboard")} // prettier-ignore
+        }
+        if (kind === "follow") {
+            // where they are is known once the user goes along with them
+            const {path = null, from} = (state.following && call.followLatest) || {}
+            return {...none, kind, by, path: from === by ? path : null, title: t("A page of {name}", {name: call.nameOf(by)})}
+        }
+        const speaker = state.speaker && state.speaker !== state.legId && state.remotes[state.speaker]
+        if (speaker && !speaker.cameraOff && hasPicture(speaker.stream)) return {...none, kind: "speaker", by: state.speaker, stream: speaker.stream} // prettier-ignore
+        return none
+    }
+
+    // ---- coming in and going ----
+
+    /** Whether this page is in the call already, as from the call's own window. */
+    get isIn() {
+        const {callSessionId} = this.place
+        return !!callSessionId && this.call.state.current === callSessionId
+    }
+    /** Into the call that goes on, or into one that begins so, quietly. stream: what the person turned on before, or null; nothing is asked of the
+     *  browser here. Two who come at once are in one: the second is told of the first's. signal: an AbortSignal for who thinks better of it before they
+     *  are in. What they turned on is off at once then, and it rejects with the signal's reason when they are out again, which is once the call has
+     *  answered. */
+    async join({stream = null, signal = null} = {}) {
+        const {call, place} = this,
+            options = {through: THROUGH, listenOnly: true, ...(stream ? {stream} : {})},
+            before = call.state.current,
+            off = () => stopped(stream)
+        this.isJoining = true
+        signal?.addEventListener("abort", off, {once: true})
+        try {
+            signal?.throwIfAborted()
+            if (this.isIn) this.callSessionId = place.callSessionId
+            else {
+                const id = place.callSessionId || (await this.begin(options, signal))
+                // where it ended meanwhile they begin another
+                if (id && !(await this.enter(id, options, signal))) {
+                    const next = await this.begin(options, signal)
+                    if (next) await this.enter(next, options, signal)
+                }
+            }
+            if (call.state.current !== this.callSessionId || !this.callSessionId)
+                throw new NotJoined(t("The meeting could not be joined. Try again."))
+        } catch (err) {
+            const {callSessionId} = this
+            this.callSessionId = null
+            if (signal?.aborted) {
+                off()
+                // one who was in the call before stays in it
+                if (callSessionId && callSessionId !== before && call.state.current === callSessionId) await call.leave().catch(err => console.warn("Not left as it was joined", err)) // prettier-ignore
+                throw signal.reason
+            }
+            throw err instanceof NotJoined ? err : new NotJoined(saidBy(err), {cause: err})
+        } finally {
+            this.isJoining = false
+            signal?.removeEventListener("abort", off)
+        }
+        // both are told to everybody in the call, wherever they are
+        call.loadRecording(this.callSessionId)
+        call.loadCaptions(this.callSessionId)
+        // a stream is the browser's own, and Vue leaves it as it is
+        this.unwatch = this.follows(
+            () => this.look(),
+            next => this.take(next),
+            {flush: "post", immediate: true}
+        )
+        return this
+    }
+    /** Begins the call of the room; answers the one that goes on already, or null where this page is in the new one. */
+    async begin(options, signal) {
+        const {call, place} = this,
+            {callSessionId, callLegId, reasonCode, errors} = await call.startCall({chatRoomId: place.chatRoomId, video: true, ...(place.isE2ee ? {requireE2ee: true} : {})}, options) // prettier-ignore
+        if (callLegId) this.callSessionId = callSessionId
+        signal?.throwIfAborted()
+        if (reasonCode === "callActive" && callSessionId) return callSessionId
+        if (!callSessionId || !callLegId)
+            throw new NotJoined(errors || WHY[reasonCode]?.() || t("The meeting could not begin. Try again."))
+        return null
+    }
+    /** False for a call that is over. */
+    async enter(callSessionId, options, signal) {
+        const {call} = this
+        // whether it is encrypted is known before, as this page makes its keys for it
+        await call.request("callState", {callSessionId}, "GET", true, THROUGH)
+        signal?.throwIfAborted()
+        const {callLegId, reasonCode, errors} = await call.joinCall(callSessionId, options)
+        if (callLegId) this.callSessionId = callSessionId
+        signal?.throwIfAborted()
+        if (callLegId) return true
+        if (["ended", "callEnded", "notFound"].includes(reasonCode)) return false
+        throw new NotJoined(errors || WHY[reasonCode]?.() || t("The meeting could not be joined. Try again."))
+    }
+    /** What this page shows of the people from now on, for what is received of them: cameras by leg ("none", "low", "medium", "high"), and whether what is
+     *  shared is in view. */
+    want(cameras, {screen = false} = {}) {
+        if (!this.isLive) return
+        const {by, kind} = this.stage,
+            legs = Object.fromEntries(Object.entries(cameras).map(([legId, camera]) => [legId, {camera, screen: false}]))
+        if (screen && kind === "video" && by) legs[by] = {camera: legs[by]?.camera || "none", screen: true}
+        const key = JSON.stringify(legs)
+        if (key === this.wanted) return
+        this.wanted = key
+        this.wish = this.wish || this.call.wish("room")
+        this.wish.set(legs)
+    }
+    hand(isUp) {
+        if (this.isLive && !!this.call.state.hand !== isUp) this.call.toggleHand()
+    }
+    /** The microphone or the camera, which the browser asks for now where the person came in without. */
+    toggleMute() {
+        return this.call.toggleMute()
+    }
+    toggleCamera() {
+        return this.call.toggleVideo()
+    }
+    /** Opens the page that is shown, which goes on with whoever shows it. */
+    follow() {
+        if (this.stage.kind === "follow") this.call.setFollowing(true)
+    }
+    leave() {
+        this.isLeft = true
+        return this.isLive ? this.call.leave() : Promise.resolve()
+    }
+    /** It is not looked at any more; the call goes on where this page is in it. */
+    close() {
+        this.unwatch?.()
+        if (this.wish) this.wish.end()
+        this.wish = null
+        this.listeners.clear()
+    }
+}
+
+/** A refusal of the calls by its code. */
+const WHY = {
+    notAllowed: () => t("You may not join this meeting."),
+    callFull: () => t("The meeting is full."),
+    mediaUnavailable: () => t("No meeting can begin now: the server for calls is not there."),
+    noCryptoDevice: () =>
+        t("This meeting is end-to-end encrypted, and this browser has no keys for it yet. Set them up in Chat first."),
+    unsupportedClient: () => t("This meeting is end-to-end encrypted, which this browser cannot do."),
+    elsewhere: () => t("The meeting opens in the main window."),
+    offline: () => t("There is no connection to the server.")
+}
+/** What the call says of its connection, where it says it in words. A code of its own (unknownLeg) is for nobody to read: the call mends that by itself, or
+ *  it is over (take), and the page says which. */
+const inWords = error => (/^[a-z]\w*$/i.test(error || "") ? WHY[error]?.() || "" : error || "")
+const saidBy = err =>
+    err?.status === 403 ? t("This meeting is not open to you any more.") : t("The meeting could not be joined. Try again.")

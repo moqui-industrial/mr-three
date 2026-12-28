@@ -43,6 +43,14 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="."/><error-response url="."/>
     </transition>
 
+    <!-- hemp: mr-three:outline/MeetingRooms#eknoc -->
+    <transition name="knock" method="post" begin-transaction="false">
+        <parameter name="house"/>
+        <service-call name="ironstone.three.MeetingServices.knock#MeetingDoor" in-map="{house}" out-map="knocked"/>
+        <actions><if condition="knocked?.text"><message public="true">${knocked.text}</message></if></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
     <actions>
         <service-call name="ironstone.three.SpaceServices.get#Baskets" out-map="townWaits" optional="true" failure-field="townWaitsFailure"/>
         <service-call name="ironstone.three.StreetServices.get#StreetState" out-map="townStreet" optional="true" failure-field="townStreetFailure"/>
@@ -148,6 +156,26 @@ along with this software (see the LICENSE.md file). If not, see
                 <column><field-ref name="houseDoor"/><field-ref name="houseWaits"/></column>
             </columns>
         </form-list>
+        <!-- the meeting rooms, each with how it stands for who may join it; another's is a closed door here as in the town -->
+        <section name="TownMeetings" condition="townRows.meetings.length &amp;&amp; !isOnPaper"><widgets>
+            <container style="m-paper-heading"><label type="h6" id="TownMeetingsTitle" text="Meeting rooms"/></container>
+            <!-- hemp: mr-three:outline/MeetingRooms#elist -->
+            <form-list name="TownMeetingRooms" list="townRows.meetings" skip-form="true" paginate="false">
+                <field name="meetingTitle" priority="1">
+                    <conditional-field condition="meetingRoom" title="Meeting"><link url="//venue" text="${meetingTitle}" link-type="anchor" parameter-map="meetingRoom"/></conditional-field>
+                    <default-field title="Meeting"><display/></default-field>
+                </field>
+                <field name="meetingPlace"><default-field title="Where"><display/></default-field></field>
+                <field name="meetingState"><default-field title="State">
+                    <label text="${meetingState}" type="span"/>
+                    <link url="knock" text="Knock" link-type="hidden-form" btn-type="default" style="q-ml-sm" parameter-map="meetingKnock" condition="meetingKnock"/>
+                </default-field></field>
+                <columns type="mobile">
+                    <column><field-ref name="meetingTitle"/><field-ref name="meetingPlace"/></column>
+                    <column><field-ref name="meetingState"/></column>
+                </columns>
+            </form-list>
+        </widgets></section>
         <section name="TownNoHouse" condition="!townRows.houses.length"><widgets>
             <label type="p" text="No house has that name." condition="townText &amp;&amp; townWaiting !== 'Y'"/>
             <label type="p" text="Nothing waits for you." condition="!townText &amp;&amp; townWaiting === 'Y'"/>

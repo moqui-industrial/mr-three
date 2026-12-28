@@ -24,8 +24,10 @@
         <screen location="component://webroot/screen/webroot/apps.xml">
             <subscreens-item name="village" menu-title="Village" menu-index="98" location="component://mr-three/screen/village.xml"
                     menu-include="ec.resource.script('component://mr-three/script/Entry.js').mayEnter()"/>
+            <!-- a meeting in 3D (screen/venue.xml), at /qapps/venue/<chatRoomId>, for who may join the call of that chat room and nobody else -->
+            <subscreens-item name="venue" menu-title="Meeting" location="component://mr-three/screen/venue.xml" menu-include="false"/>
         </screen>
-        <!-- who may be in a place of the village and whom they see there, for the rooms of people on the notification socket. It is asked as the
+        <!-- who may be in a place of the village or in a meeting in 3D and whom they see there, for the rooms of people on the notification socket. It is asked as the
             user of the socket, with their rights -->
         <shell-providers>
             <socket-room name="three" service="ironstone.three.PresenceServices.admit#Person"/>
@@ -39,5 +41,7 @@
         <!-- how who leaves their look to chance looks for this while (script/Seen.js): random text by user, until they are away for half
             a day -->
         <cache name="mr-three.looks" type="local" max-elements="10000" expire-time-idle="43200"/>
+        <!-- who knocked at which meeting door, for an answer to go to them (service/ironstone/three/MeetingKnocks.js) -->
+        <cache name="mr-three.knocks" type="local" max-elements="10000" expire-time-live="300"/>
     </cache-list>
 </moqui-conf>
