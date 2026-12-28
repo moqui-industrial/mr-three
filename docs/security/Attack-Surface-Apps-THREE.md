@@ -206,14 +206,14 @@ A meeting in 3D is the call of a chat room, and the right to it is the right to 
 | Is an agent at work, an access token, an app password or a key of one use | The same refusal |
 | Is an administrator who signed in as the user (Login as), or a presenter's tab | What the call tells them there. They have no figure: the framework's rooms take nobody but the user themselves |
 
-**The venue.** `THREE_VENUE` grants `screen/venue.xml`, its transitions and the two presence services to `ALL_USERS`, and hands nothing on (`inheritAuthz="N"`). The screen's always-actions run before the page and before each transition:
+**The venue.** `THREE_VENUE` grants `screen/venue.xml`, its transitions and the two presence services to `ALL_USERS`. The requests of its own hand nothing on (`inheritAuthz="N"`); those of the call, which it names one by one, carry their services through what these ask in their turn, as Comms' screen does. The screen's always-actions run before the page and before each transition:
 
 - A request names a meeting by `chatRoomId` (or the path), by `callSessionId`, or by both, which must be of one meeting. Without one there are only `place`, which lists the user's own meetings, `roomCalls`, which leaves out every room that is not one of them, and `capabilities`.
 - `startCall` is the screen's own. It takes the chat room and nobody to call, and is always `quiet`: it rings nobody, and nobody has missed a call.
-- The other call transitions are the framework's (`template/CallTransitions.xml`), taken in by name. Those that call, admit or remove people, record, caption, start Assist, make boards or set preferences are not among them.
-- The transitions of the call check the user's part in it again. `test/Meetings.spec.js` reads the list of transitions from the screen and asks each one as each kind of user.
+- The other call transitions are the framework's (`template/CallTransitions.xml`), taken in by name, those of a host among them, who admits, removes and records from here as well: each asks for that part of the user's in the call. Those that call somebody, answer or decline, start Assist or set preferences are not among them.
+- The transitions of the call check the user's part in it again. `test/Meetings.spec.js` reads the list of transitions from the screen and asks each one as somebody who may not join.
 
-**The place** `three/meet.<chatRoomId>` is admitted by the same rule in `admit#Person`, asked again within each minute, so who is taken out of the chat room or of the call is gone from it. A figure shows only who chose to be seen. Everyone else in the call has a plaque by the call's names: nobody in a meeting is hidden.
+**The place** `three/meet.<chatRoomId>` is admitted by the same rule in `admit#Person`, and only to who is in the call by then: whoever may join and has not is in no meeting. It is asked again within each minute, so who leaves or is taken out of the chat room or of the call is gone from it. A figure shows only who chose to be seen. Everyone else in the call has a plaque by the call's names: nobody in a meeting is hidden.
 
 **Two rooms for everybody.** The Travellers' table and the Speakers' room are chat rooms whose members are kept by `MeetingMembers.js` as the village's own answer is (`script/Entry.js`, asked as that person).
 

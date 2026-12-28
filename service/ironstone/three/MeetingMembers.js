@@ -34,10 +34,25 @@ const ADMIN = "ADMIN"
 const ask = (service, parameters) => ec.service.sync().name(service).parameters(parameters).disableAuthz().call() || {}
 const accountOf = userId => find(ACCOUNT).condition("userId", userId).one()
 
+/** The rows that hold now, read from the table: a change is followed at its commit, when the cache can still have those from before it. */
+const current = (entity, ask) =>
+    Array.from(ask(find(entity)).conditionDate("fromDate", "thruDate", ec.user.nowTimestamp).useCache(false).list())
+/** What a person may, by those. */
+function rightsOf(userId) {
+    const groups = current(GROUP_MEMBER, find => find.condition("userId", userId)).map(({userGroupId}) => userGroupId)
+    return {
+        isInGroup: userGroupId => groups.includes(userGroupId),
+        hasPermission: userPermissionId => groupsWith([userPermissionId]).some(id => groups.includes(id))
+    }
+}
+
 /** The village's own answer for a person, asked as them. An account that is turned off enters nothing. */
-function mayEnter({username, disabled}) {
+function mayEnter({userId, username, disabled}) {
     if (!username || disabled === "Y") return false
-    return ec.artifactExecution.runAsLogin(username, () => ec.resource.script("component://mr-three/script/Entry.js").mayEnter())
+    const rights = rightsOf(userId)
+    return ec.artifactExecution.runAsLogin(username, () =>
+        ec.resource.script("component://mr-three/script/Entry.js").mayEnter(rights)
+    )
 }
 
 const isAllowed = userId => {
@@ -45,29 +60,16 @@ const isAllowed = userId => {
     return !!account && mayEnter(account)
 }
 
-const groupsWith = permissionIds => {
-    const now = ec.user.nowTimestamp
-    return Array.from(
-        find(GROUP_PERMISSION)
-            .condition("userPermissionId", "in", permissionIds)
-            .conditionDate("fromDate", "thruDate", now)
-            .list(),
-        ({userGroupId}) => userGroupId
-    )
-}
+/** The groups that give one of the permissions. */
+const groupsWith = permissionIds =>
+    current(GROUP_PERMISSION, find => find.condition("userPermissionId", "in", permissionIds)).map(({userGroupId}) => userGroupId)
 /** The accounts that may have the grant: those of the groups that give it. */
 function granted() {
     const groups = groupsWith([OPENS]),
         accounts = find(ACCOUNT).condition(ec.entity.conditionFactory.makeCondition("disabled", "not-equals", "Y", true))
     if (!groups.length) return []
     if (groups.includes(EVERYBODY)) return Array.from(accounts.list(), ({userId}) => userId)
-    return Array.from(
-        find(GROUP_MEMBER)
-            .condition("userGroupId", "in", groups)
-            .conditionDate("fromDate", "thruDate", ec.user.nowTimestamp)
-            .list(),
-        ({userId}) => userId
-    )
+    return current(GROUP_MEMBER, find => find.condition("userGroupId", "in", groups)).map(({userId}) => userId)
 }
 
 /** Has the members of the two rooms be who may enter the village: all of them, or whether those of userIds are. */

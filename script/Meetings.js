@@ -72,6 +72,21 @@ function meetingOf({chatRoomId, callSessionId}) {
     return (row && open([row])[0]) || null
 }
 
+/** The people of the call that goes on in a room, by the server's own knowledge: for who may not ask themselves. */
+function inside(chatRoomId) {
+    const session = find("moqui.call.CallSession")
+        .condition("chatRoomId", chatRoomId)
+        .condition("statusId", "not-equals", "CssEnded")
+        .orderBy("-startedDate")
+        .limit(1)
+        .list()[0]
+    if (!session) return []
+    const legs = find("moqui.call.CallLeg").condition({callSessionId: session.callSessionId, statusId: "ClsAnswered"}).list(),
+        ids = Array.from(legs, ({callParticipantId}) => callParticipantId)
+    if (!ids.length) return []
+    return Array.from(find("moqui.call.CallParticipant").condition("callParticipantId", "in", ids).list(), ({userId}) => userId).filter(Boolean) // prettier-ignore
+}
+
 /** What may be asked without a meeting: the page itself, which then lists the user's, whose calls these are, and what this server's calls can do. */
 const UNNAMED = ["", "place", "roomCalls", "capabilities"]
 /** The meeting a request of the venue's screen is about, or null for one that names none; it refuses one that is not the user's, in the same words
@@ -224,6 +239,13 @@ function pageOf(wikiPageId, urlOf) {
     return page ? {title: String(page.pagePath || "").split("/").pop() || L("Page"), wikiPageId, url: urlOf(encodeURIComponent(wikiPageId))} : null // prettier-ignore
 }
 
+/** The page of the chat room itself, for who has the app. */
+const chatUrl = ({chatRoomId}, apps) =>
+    apps.has("Comms") ? `/qapps/Comms/Chat?chatRoomId=${encodeURIComponent(chatRoomId)}` : null
+function chatUrlOf(sri, {row}) {
+    const {apps} = ec.resource.script("component://mr-three/script/Doors.js")
+    return chatUrl(row, apps(sri).open)
+}
 /** All that the venue's page needs of a meeting that is the user's. apps is the set of the apps that are open to them, for where a link may lead. */
 function view(meeting, apps) {
     const {row, call} = meeting,
@@ -236,10 +258,15 @@ function view(meeting, apps) {
         people: Array.from(inIt?.participants || [])
             .filter(({inCall}) => inCall)
             .map(({displayName, userId}) => ({name: displayName, isMe: userId === ec.user.userId})),
-        room: file && {title: said.place || said.title, layout: titled(file.json), house: `meet.${row.chatRoomId}`},
+        room: file && {
+            title: said.place || said.title,
+            layout: titled(file.json),
+            house: `meet.${row.chatRoomId}`,
+            roles: town.roles()
+        },
         isOfTown: mayEnter(),
         ...ec.resource.script("component://mr-three/script/Seen.js").chosen(),
-        chatUrl: apps.has("Comms") ? `/qapps/Comms/Chat?chatRoomId=${encodeURIComponent(row.chatRoomId)}` : null,
+        chatUrl: chatUrl(row, apps),
         notes: apps.has("Commons") ? pageOf(row.notesPage, id => `/qapps/Commons/Knowledge?wikiPageId=${id}`) : null,
         board: apps.has("Comms") ? pageOf(row.boardPage, id => `/qapps/Comms/Boards/Board?wikiPageId=${id}`) : null
     }
@@ -263,4 +290,21 @@ const titled = json =>
         ])
     )
 
-;({ROOM, GENERAL, isAsked, meetingOf, check, mine, doors, roomCalls, page, agenda, endOf, roomOfLink, linkTo, stateText})
+;({
+    ROOM,
+    GENERAL,
+    isAsked,
+    meetingOf,
+    inside,
+    check,
+    mine,
+    doors,
+    roomCalls,
+    page,
+    agenda,
+    chatUrlOf,
+    endOf,
+    roomOfLink,
+    linkTo,
+    stateText
+})

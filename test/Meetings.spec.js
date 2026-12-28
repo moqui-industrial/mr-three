@@ -72,8 +72,14 @@ const transitions = () => {
     const isGet = name => new RegExp(`<transition name="${name}" method="get"`).test(calls)
     return [...own, ...taken.map(([name, method]) => [name, isGet(name) ? "get" : method])]
 }
-/** How many of them are refused with what is named, and the names of those that are not. */
-const unrefused = named => transitions().filter(([name, method]) => !isRefused(ask("venue/" + name, named, method))).map(([name]) => name) // prettier-ignore
+/** The names of those that are not refused with what is named. */
+const unrefused = (named, some = transitions()) => some.filter(([name, method]) => !isRefused(ask("venue/" + name, named, method))).map(([name]) => name) // prettier-ignore
+
+/** The same of two of them, for each of names: however it is named, the one check before all of them answers. */
+const named = names => {
+    const two = transitions().filter(([name]) => ["agenda", "callState"].includes(name))
+    return names.map(one => (two.length === 2 ? unrefused(one, two) : ["not there"]))
+}
 
 /** How a person finds a meeting: its page's data, its place, the door in the town, and of their calls. */
 function finds(chatRoomId = BOUND) {
@@ -130,6 +136,7 @@ spec({
         login("john.doe")
         ec.artifactExecution.disableAuthz()
         for (const [entity, condition] of [
+            ["moqui.call.CallUserLog", {callSessionId: CALL}],
             ["moqui.call.CallLeg", {callSessionId: CALL}],
             ["moqui.call.CallParticipant", {callSessionId: CALL}],
             ["moqui.call.CallSession", {callSessionId: CALL}],
@@ -187,7 +194,8 @@ feature(
                 OUT = ["refused", "out"]
             assert.deepEqual(people, {
                 host: [...IN, `${TITLE}, ${TEXT}`, "1"],
-                member: [...IN, "no town", "1"],
+                // who has not joined is in no meeting, though they may
+                member: [IN[0], "out", "no town", "1"],
                 neighbor: [...OUT, "house", ""],
                 left: [...OUT, "house", ""],
                 outside: [...OUT, "no town", ""],
@@ -204,21 +212,31 @@ feature(
     "each request of the venue's screen is about a meeting of the user's, named by its room or its call and by both only where they are one",
     {
         when() {
-            const all = transitions().map(([name]) => name)
-            const free = as(NEIGHBOR, () => [{}, {chatRoomId: BOUND}, {callSessionId: CALL}, {chatRoomId: BOUND, callSessionId: CALL}, {chatRoomId: "NONE"}, {callSessionId: "NONE"}].map(unrefused)), // prettier-ignore
-                crossed = as(HOST, () => [{chatRoomId: UNBOUND, callSessionId: CALL}, {chatRoomId: UNBOUND}, {chatRoomId: "THREE_TRAVELLERS", callSessionId: CALL}].map(unrefused)), // prettier-ignore
-                outside = as(OUTSIDE, () => [{}, {chatRoomId: BOUND}].map(unrefused)),
+            const all = transitions().map(([name]) => name),
+                hidden = as(NEIGHBOR, () => named([{callSessionId: CALL}, {chatRoomId: BOUND, callSessionId: CALL}, {chatRoomId: "NONE"}, {callSessionId: "NONE"}])), // prettier-ignore
+                free = as(NEIGHBOR, () => [{}, {chatRoomId: BOUND}].map(one => unrefused(one))), // prettier-ignore
+                crossed = as(HOST, () => named([{chatRoomId: UNBOUND, callSessionId: CALL}, {chatRoomId: UNBOUND}, {chatRoomId: "THREE_TRAVELLERS", callSessionId: CALL}])), // prettier-ignore
+                outside = as(OUTSIDE, () => named([{}, {chatRoomId: BOUND}])),
                 state = as(MEMBER, () => ask("venue/callState", {callSessionId: CALL}).jsonObject.call.callSessionId),
+                // what the call's services do in their turn is theirs to do from here too; no call begins without a server for its media
+                began = as(HOST, () => ask("venue/startCall", {chatRoomId: "THREE_SPEAKERS"}, "post").errorMessages.join()),
+                joined = as(MEMBER, () => ["joinCall", "leaveCall"].map(name => ask("venue/" + name, {callSessionId: CALL}, "post"))).map(({jsonObject, errorMessages}) => [!!jsonObject?.callLegId, errorMessages.join()]), // prettier-ignore
                 // the page itself says the same whatever was asked for
                 pages = as(NEIGHBOR, () => [BOUND, UNBOUND, "NONE"].map(id => ask("venue/" + id).output.replaceAll(id, "ID")))
-            return {all, free, crossed, outside, state, isSame: new Set(pages).size === 1, isSaid: pages[0].includes("There is no meeting in 3D here for you.")} // prettier-ignore
+            return {all, free, hidden, crossed, outside, state, began, joined, isSame: new Set(pages).size === 1, isSaid: pages[0].includes("There is no meeting in 3D here for you.")} // prettier-ignore
         },
-        then({all, free, crossed, outside, state, isSame, isSaid}) {
+        then({all, free, hidden, crossed, outside, state, began, joined, isSame, isSaid}) {
             all.length > 20
-            assert.deepEqual(free, [["place", "roomCalls", "capabilities"], [], [], [], [], []])
+            assert.deepEqual(free, [["place", "roomCalls", "capabilities"], []])
+            assert.deepEqual(hidden, [[], [], [], []])
             assert.deepEqual(crossed, [[], [], []])
             assert.deepEqual(outside, [[], []])
             state == CALL
+            began == ""
+            assert.deepEqual(joined, [
+                [true, ""],
+                [false, ""]
+            ])
             !!isSame
             !!isSaid
         }
@@ -247,7 +265,7 @@ feature(
             const grant = ec.entity.makeValue(GROUP_MEMBER).setAll({userGroupId: "THREE_WORLD_USERS", userId, fromDate: ec.user.nowTimestamp}).setSequencedIdPrimary().create() // prettier-ignore
             const given = isIn()
             // they are at its door in the town, and hear of its call as its members do
-            const door = as(MEMBER, () => finds(TABLE).slice(0, 2))
+            const door = as(MEMBER, () => finds(TABLE)[0])
             const outside = ec.entity.makeValue(GROUP_MEMBER).setAll({userGroupId: "BOSS_PROJECT_CLIENT", userId, fromDate: ec.user.nowTimestamp}).setSequencedIdPrimary().create() // prettier-ignore
             const madeOutside = isIn()
             outside.delete()
@@ -256,7 +274,7 @@ feature(
             grant.set("thruDate", new Date(Number(ec.user.nowTimestamp) + 60000))
             grant.update()
             const planned = isIn()
-            const past = later(120000, () => [as(MEMBER, () => finds(TABLE)[1]), isIn(), call(THREE + "MeetingServices.keep#GeneralMembers", {}).removed > 0, isIn()]) // prettier-ignore
+            const past = later(120000, () => [as(MEMBER, () => finds(TABLE)[0]), isIn(), call(THREE + "MeetingServices.keep#GeneralMembers", {}).removed > 0, isIn()]) // prettier-ignore
             // who left by themselves is not brought back
             grant.set("thruDate", null)
             grant.update()
@@ -270,8 +288,8 @@ feature(
         },
         then({before, given, door, madeOutside, back, planned, past, again, stays}) {
             assert.deepEqual(before, ["out", "refused", "refused", "out"])
-            assert.deepEqual([given, door, madeOutside, back, planned], ["in", ["Travellers’ table; Free; ", "admitted"], "out", "in", "in"]) // prettier-ignore
-            assert.deepEqual(past, ["out", "in", true, "out"])
+            assert.deepEqual([given, door, madeOutside, back, planned], ["in", "Travellers’ table; Free; ", "out", "in", "in"]) // prettier-ignore
+            assert.deepEqual(past, ["refused", "in", true, "out"])
             assert.deepEqual([again, stays], ["in", ["out", 0, "out"]])
         }
     }
@@ -372,8 +390,15 @@ feature(
                 heard.push(knock("scales"), knock("scales"), knock("barn"))
             })
             const [{knockId}] = told.map(({message}) => message),
-            answer = (username, id = knockId) =>
-                as(username, () => ask("venue/answerKnock", {chatRoomId: BOUND, knockId: id, answer: "moment"}, "post").errorMessages.join()) // prettier-ignore
+                answer = username =>
+                    as(username, () => {
+                        const {jsonObject, errorMessages} = ask(
+                            "venue/answerKnock",
+                            {chatRoomId: BOUND, knockId, answer: "moment"},
+                            "post"
+                        )
+                        return [jsonObject?.errors, ...errorMessages].join("")
+                    })
             const answers = [],
                 words = sent(() => answers.push(answer(MEMBER), answer(HOST), answer(HOST)))
             return {heard, told: told.map(({userIds, message: {kind, name}}) => [userIds.join(), kind, name]), answers, words: words.map(({userIds, message: {kind, name, answer: word}}) => [userIds.join(), kind, name, word]), members: rowsOf(CHAT_MEMBER, {chatRoomId: BOUND}).length} // prettier-ignore

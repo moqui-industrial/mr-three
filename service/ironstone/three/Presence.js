@@ -18,7 +18,7 @@ along with this software (see the LICENSE.md file). If not, see
 const seen = ec.resource.script("component://mr-three/script/Seen.js"),
     town = ec.resource.script("component://mr-three/script/Town.js"),
     {mayEnter, isThemselves} = ec.resource.script("component://mr-three/script/Entry.js"),
-    {meetingOf} = ec.resource.script("component://mr-three/script/Meetings.js"),
+    {meetingOf, inside} = ec.resource.script("component://mr-three/script/Meetings.js"),
     {asked} = ec.resource.script("component://mr-three/script/Doors.js"),
     {lookOf} = ec.resource.script("component://mr-three/script/Figures.js")
 const CHAT = "org.moqui.chat.ChatServices.",
@@ -70,11 +70,11 @@ function groundOf(name) {
     }
 }
 
-/** The ground of a meeting, all of it one zone, or null for one that is not the person's: the right is that of the chat room's call
- *  (script/Meetings.js). */
+/** The ground of a meeting, all of it one zone, or null where the person is not in it: the right is that of the chat room's call
+ *  (script/Meetings.js), and whoever stands there is in that call, by whose names everybody in it is known. */
 function meetingGround(chatRoomId) {
     const meeting = meetingOf({chatRoomId})
-    if (!meeting) return null
+    if (!meeting || !inside(chatRoomId).includes(ec.user.userId)) return null
     const [wide, deep] = town.meetingRoom(meeting.row)?.json.size || NO_ROOM,
         bounds = [0, 0, wide, deep]
     return {bounds, zones: [{id: "room", boxes: [bounds], sees: "full", enters: true}], hasFront: false}

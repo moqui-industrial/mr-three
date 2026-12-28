@@ -38,10 +38,12 @@ along with this software (see the LICENSE.md file). If not, see
             serviceName="ironstone.three.MeetingServices.keep#GeneralMembers" cronExpression="0 4/15 * * * ?" paused="N"/>
 
     <!-- A meeting in 3D, for everybody who is signed in: the screen and its transitions refuse each request that is not about a meeting whose call the
-        user may join (script/Meetings.js), and hand nothing on. The village's grant is not asked for and not given. -->
+        user may join (script/Meetings.js). The village's grant is not asked for and not given. Only the transitions of the call hand the right on, to what
+        the call's own services do in their turn, as those of the Comms app do; each is named, so another one has none until it is thought about. -->
     <artifactGroups artifactGroupId="THREE_VENUE" description="A meeting in 3D (the right is its chat room's)">
         <artifacts artifactName="component://mr-three/screen/venue.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="N"/>
-        <artifacts artifactName="component://mr-three/screen/venue.xml/.*" artifactTypeEnumId="AT_XML_SCREEN_TRANS" nameIsPattern="Y" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/venue.xml/(place|agenda|seen|answerKnock|roomCalls)" artifactTypeEnumId="AT_XML_SCREEN_TRANS" nameIsPattern="Y" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/venue.xml/(startCall|capabilities|joinCall|moveCall|leaveCall|endCall|holdOwnLeg|addScreenLeg|callState|registerCallDevice|iceServers|setCallShareMode|meetingBoards|createMeetingBoard|snapshotBoard|boardDrawing|admitGuest|denyGuest|removeParticipant|startRecording|stopRecording|pauseRecording|resumeRecording|startCaptions|stopCaptions|startCallTranscript|stopCallTranscript|recordingState|ackRecording|withdrawRecording|captionState|ackTranscript|withdrawTranscript)" artifactTypeEnumId="AT_XML_SCREEN_TRANS" nameIsPattern="Y" inheritAuthz="Y"/>
         <artifacts artifactName="ironstone.three.PresenceServices.admit#Person" artifactTypeEnumId="AT_SERVICE" inheritAuthz="N"/>
         <artifacts artifactName="ironstone.three.PresenceServices.store#Presence" artifactTypeEnumId="AT_SERVICE" inheritAuthz="N"/>
         <authz artifactAuthzId="THREE_VENUE_ALL" userGroupId="ALL_USERS" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL"/>

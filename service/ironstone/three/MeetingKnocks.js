@@ -17,7 +17,7 @@ along with this software (see the LICENSE.md file). If not, see
 
 // hemp: mr-three:outline/MeetingRooms#eknoc
 const {find} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
-    {ROOM, meetingOf, isAsked} = ec.resource.script("component://mr-three/script/Meetings.js"),
+    {ROOM, meetingOf, isAsked, inside} = ec.resource.script("component://mr-three/script/Meetings.js"),
     town = ec.resource.script("component://mr-three/script/Town.js")
 const TOPIC = "ThreeKnock"
 /** Milliseconds between two knocks of a person at one door, and in which one is answered. */
@@ -31,21 +31,6 @@ const knocks = () => ec.cache.getCache("mr-three.knocks")
 const send = (userIds, message) =>
     ec.makeNotificationMessage().topic(TOPIC).userIds(userIds).message(message).persistOnSend(false).showAlert(false).send()
 const nameOf = ({userFullName, username}) => userFullName || username
-
-/** The people of the call that goes on in a room, by the server's own knowledge: who knocks may not ask. */
-function inside(chatRoomId) {
-    const session = find("moqui.call.CallSession")
-        .condition("chatRoomId", chatRoomId)
-        .condition("statusId", "not-equals", "CssEnded")
-        .orderBy("-startedDate")
-        .limit(1)
-        .list()[0]
-    if (!session) return []
-    const legs = find("moqui.call.CallLeg").condition({callSessionId: session.callSessionId, statusId: "ClsAnswered"}).list(),
-        ids = Array.from(legs, ({callParticipantId}) => callParticipantId)
-    if (!ids.length) return []
-    return Array.from(find("moqui.call.CallParticipant").condition("callParticipantId", "in", ids).list(), ({userId}) => userId).filter(Boolean) // prettier-ignore
-}
 
 function knock({house}) {
     const now = Number(ec.user.nowTimestamp),

@@ -40,11 +40,14 @@ function room(house) {
  *  a house, which is furnished as that house is. */
 function meetingRoom({worldId, placeId}) {
     const location = `component://mr-three/mod/${worldId ? `venues/${worldId}/room` : `${WORLD}/world/meeting`}.json`
-    if ((worldId && !venues().some(venue => venue.worldId === worldId)) || !ec.resource.getLocationReference(location).exists) return null
+    if ((worldId && !venues().some(venue => venue.worldId === worldId)) || !ec.resource.getLocationReference(location).exists)
+        return null
     const {json} = kept(location),
         trade = !worldId && placeId && room(placeId)?.json.trade
     return {json: trade ? {...json, trade} : json}
 }
+/** The colors that what is drawn is made of. */
+const roles = () => kept(PALETTE).json.roles
 /** The venues there are, each with its title: a directory of mod/venues with a world.json. */
 const venues = () =>
     Array.from(ec.resource.getLocationReference(VENUES).directoryEntries || [])
@@ -161,4 +164,4 @@ function view(sri) {
     }
 }
 
-;({layout, room, meetingRoom, venues, view, names, choices, nameOf, doorWords, timeOf, shutIn})
+;({layout, room, meetingRoom, venues, roles, view, names, choices, nameOf, doorWords, timeOf, shutIn})

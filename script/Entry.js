@@ -4,7 +4,7 @@
 // hemp: mr-three:outline/VillageSettings
 
 /** Whether the user is from outside, whatever else they may do here. */
-const isOutside = () => ec.user.hasPermission("EXTERNAL_USER") || ec.user.hasPermission("PROJECT_CLIENT")
+const isOutside = (rights = ec.user) => rights.hasPermission("EXTERNAL_USER") || rights.hasPermission("PROJECT_CLIENT")
 
 /** Whether it is the person at their own page: no agent that works for them, and no key of theirs that was made for one use. */
 function isThemselves() {
@@ -12,13 +12,14 @@ function isThemselves() {
     return !agentAtWork && !["token", "scoped"].includes(loginKeyKind)
 }
 
-// Asked for every user on every page, so the permission, which nearly nobody has, comes first
-function mayEnter() {
+// Asked for every user on every page, so the permission, which nearly nobody has, comes first. rights: who says what the user may, where it is not to
+// be what the cache has (MeetingMembers.js)
+function mayEnter(rights = ec.user) {
     const user = ec.user
-    if (!user.userId || !user.hasPermission("THREE_WORLD_ENTER")) return false
-    if (isOutside()) return false
+    if (!user.userId || !rights.hasPermission("THREE_WORLD_ENTER")) return false
+    if (isOutside(rights)) return false
     // an administrator of a server that has no organization yet
-    if (user.isInGroup("ADMIN")) return true
+    if (rights.isInGroup("ADMIN")) return true
     const partyId = user.userAccount?.partyId
     if (!partyId) return false
     // Mantle's own answer to which organizations a person works in; it only reads, and must not count on the caller's grant
