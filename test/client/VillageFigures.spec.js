@@ -43,13 +43,19 @@ feature(
         },
         // a look is what was chosen, else it comes of the id of the visit alone, and a name is over the nearest, never over a door, a stop or another
         then({
-            looks: {names, faults, first, chosen, same, kinds, bare, painted, hands, seated, waves},
+            looks: {names, faults, first, chosen, same, chance, kinds, bare, painted, hands, seated, waves},
             seen,
             reckoned: {spots, bodies, heard, crowd}
         }) {
-            const {over, shown, clash, inside, few, kept, moved} = names
+            const {over, shown, clash, inside, few, kept, moved, before} = names
             over == 100
-            assert.deepEqual(shown, ["far", "near", "edge"])
+            assert.deepEqual(shown, ["far", "near", "door", "edge"])
+            // beside the head and clear of the door, on a line over it where there is no room for that, and over the door for who is asked for
+            assert.deepEqual(before, [
+                [265, 123, 0],
+                [200, 53, 57],
+                [200, 110, 0]
+            ])
             !clash
             inside
             assert.deepEqual(few, ["p1", "p4"])
@@ -59,6 +65,7 @@ feature(
             assert.deepEqual(first, {body: "tunic", coat: "blue", skin: "tone1", hair: "dark", hat: "none", cloak: "none"})
             assert.deepEqual(chosen, {body: "coat", coat: "red", skin: "tone1", hair: "dark", hat: "none", cloak: "none"})
             same
+            assert.deepEqual(chance, [true, true])
             kinds > 150
             bare > 80 && bare < 150
             assert.deepEqual(painted, [true, true, true])
@@ -74,7 +81,8 @@ feature(
                 "6 first Ed points at 6000",
                 "16 aside Di waves",
                 "17 first The bell rings",
-                "22 first Bo waves to you"
+                "22 first Bo waves to you",
+                "27 first The bell rings"
             ])
             assert.deepEqual(crowd, {cost: [true, true], reach: [true, true, true, true], ends: true, lit: true})
             assert.deepEqual(seen, {
@@ -139,8 +147,8 @@ function looks() {
         items = [
             item("far", 105, 150, 30),
             item("near", 100, 150, 9),
-            // before a door, which is too wide to stand beside: not at all
-            item("door", 200, 110, 12),
+            // before a door, which is wider than the head
+            item("door", 200, 110, 12, {metre: 33}),
             item("hidden", 300, 200, 5, {isBefore: false}),
             item("edge", 379, 200, 8)
         ],
@@ -155,7 +163,9 @@ function looks() {
     // moved from over its head a name would be nearer to the head of one who has none: it is left out
     const shut = [{x: 160, y: 177, width: 80, height: 23}],
         beside = heads => arrangePeople([item("a", 200, 200, 5)], size, {taken: shut, heads}).a
+    const atDoor = (more, others = []) => arrangePeople([item("door", 200, 110, 12, {metre: 33, ...more})], size, {taken: [{...door, isDoor: true}, ...others]}).door // prettier-ignore
     const names = {
+                before: [atDoor(), atDoor({}, [{x: 0, y: 110, width: 180, height: 80}, {x: 220, y: 110, width: 180, height: 80}]), atDoor({isAsked: true})].map(spot => spot && [spot.x, spot.y, spot.stem].map(Math.round)),
                 moved: [beside(undefined), beside([{id: "a", x: 200, y: 200}, {id: "b", x: 204, y: 176}])].map(spot => spot && [spot.x, spot.y]),
                 over: now.near.x,
                 shown: Object.keys(now).filter(id => now[id]),
@@ -172,6 +182,8 @@ function looks() {
                 chosen: idsOf(chosen),
                 // one who is known by nothing but the visit: the same twice, and what else is given of them says nothing
                 same: keyOf(lookOf(choices, {name: "Ann Baker", userId: "ANN"}, "visit-7")) === keyOf(visits[7]),
+                // what the server drew for them stays through the next door, where they have another id
+                chance: [7, 8].map(at => keyOf(lookOf(choices, {chance: "visit-7"}, "visit-" + at)) === keyOf(visits[7])),
                 kinds: new Set(visits.map(keyOf)).size,
                 bare: visits.filter(({hat}) => hat.id === "none").length,
                 painted: [Math.floor(painted[0] * COLUMNS) === ROLES.indexOf("clothRed"), painted[1] === Math.fround(blue[1]), painted[2] === Math.fround(brass[0])],
@@ -254,7 +266,7 @@ async function reckon(at) {
         if (now === 5000) hear("d", "wave", "", "Di waves")
         if (now > 5000 && now < 12000) hear("e", "point", "ME", "Ed points at " + now)
         if (now === 16000) hear("d", "wave", "", "Di waves")
-        if (now === 17000) hear("", "bell", "", "The bell rings")
+        if ([17000, 20000, 27000].includes(now)) hear("", "bell", "", "The bell rings")
     }
     // fifty of the distance, in the arrays they are drawn from
     const {Throng} = await import(at + "js/pure/crowd.mjs"),

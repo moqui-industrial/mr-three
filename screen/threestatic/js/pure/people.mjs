@@ -77,7 +77,7 @@ export class People {
         return type === "say" ? this.heard(frame, now) : ""
     }
     come(people) {
-        for (const {id, name, figure, status, userId} of people || []) if (id !== this.me) this.roster.set(id, {id, name: name || "", figure: figure || {}, status: status || "available", userId: userId || ""}) // prettier-ignore
+        for (const {id, name, username, figure, status, userId} of people || []) if (id !== this.me) this.roster.set(id, {id, name: name || "", username: username || "", figure: figure || {}, status: status || "available", userId: userId || ""}) // prettier-ignore
     }
     /** What nobody does any more who is gone. */
     forget() {
@@ -148,8 +148,9 @@ export function saidOf({what, from, to, at}, people, t, whereOf = () => "") {
     return ""
 }
 
-/** So many milliseconds later the same is told again: of what is meant for the person, and of what one does for all to see. */
-const AGAIN = {mine: 20000, all: 120000}
+/** So many milliseconds later the same is told again: of what is meant for the person, and of what one does for all to see. A bell and a knock are
+ *  told as often as the server lets them through, which is seldom enough: who comes to a counter waits for an answer. */
+const AGAIN = {mine: 20000, all: 120000, bell: 8000, knock: 4000}
 /** Of what is for all to see one is told in so many milliseconds: a wave is only a wave, and a place that is pointed at may be of use. */
 const APART_BY = {point: 6000, other: 15000}
 /**
@@ -171,7 +172,7 @@ export class Hearsay {
             // one who points out a new thing to the person every second is one voice as well
             own = [from || "", what, isMine && from ? "" : text].join("|"),
             kind = what === "point" ? "point" : "other"
-        if (isLately(own, isMine ? AGAIN.mine : AGAIN.all)) return ""
+        if (isLately(own, AGAIN[what] || (isMine ? AGAIN.mine : AGAIN.all))) return ""
         if (!isMine && isLately(kind, APART_BY[kind])) return ""
         for (const [key, time] of this.told) if (now - time > AGAIN.all) this.told.delete(key)
         this.told.set(own, now)
@@ -251,13 +252,16 @@ export function bodiesIn({calls, triangles}, most) {
 const APART = 4,
     EDGE = 8
 const meets = (a, b) => a.x < b.x + b.width + APART && b.x < a.x + a.width + APART && a.y < b.y + b.height + APART && b.y < a.y + a.height + APART // prettier-ignore
-/** The spots a name tries, in its own widths and heights from over the head: some of it is always over that. */
-const SPOTS = [[0, 0], [0, -1.25], [-0.34, 0], [0.34, 0], [-0.34, -1.25], [0.34, -1.25]] // prettier-ignore
+/** The spots a name tries, in its own widths and heights from over the head, and in metres of the town besides: over the head; beside it, clear of a
+ *  door they stand before; under their feet; and higher up, with a line down to them (from STEMMED on). */
+const SPOTS = [[0, 0], [0, -1.25], [-0.34, 0], [0.34, 0], [-0.34, -1.25], [0.34, -1.25], [0.5, 0.6, 0.75], [-0.5, 0.6, -0.75], [0, 1, 0, 2.05], [0, -2.6], [0.3, -2.6], [-0.3, -2.6], [0, -4], [0, -5.4]], // prettier-ignore
+    STEMMED = 9
 
 /**
- * Which names of people show, and where: {id: {x, y, at} or null}, the middle of the lower edge in pixels. items: {id, x, y (the pixel over the
- * head), width, height, far (metres), isBefore (in the view and not hidden), isAsked (chosen, or under the pointer)}. taken: what they keep off:
- * the names of the places, their doors, the numbers of the stops and what lies over the town. heads: {id, x, y} of all who are in the picture, named or
+ * Which names of people show, and where: {id: {x, y, at, stem} or null}, the middle of the lower edge in pixels, and how long the line is from there
+ * down to the head, 0 for none. items: {id, x, y (the pixel over the head), metre (pixels to one at them), width, height, far (metres), isBefore (in the
+ * view and not hidden), isAsked (chosen, or under the pointer)}. taken: what they keep off: the names of the places, their doors (isDoor; not the one
+ * that is asked for), the numbers of the stops and what lies over the town. heads: {id, x, y} of all who are in the picture, named or
  * not: a name is nowhere that another's head is nearer to than its own, or it would be read as theirs. The nearest come first, and what is asked for before
  * them, which shows wherever there is room for it. was: the last answer: a name that shows keeps its spot while it can.
  */
@@ -265,22 +269,28 @@ export function arrangePeople(items, size, {taken = [], heads = items, most = 8,
     const out = Object.fromEntries(items.map(({id}) => [id, null])),
         placed = []
     const worth = ({id, far, isAsked}) => (isAsked ? -1 : far * (was[id] ? 0.8 : 1)),
-        isFree = room => room.x >= EDGE && room.y >= EDGE && room.x + room.width <= size.width - EDGE && room.y + room.height <= size.height - EDGE && ![...taken, ...placed].some(one => meets(room, one)) // prettier-ignore
-    for (const {id, x, y, width, height, isBefore, isAsked} of [...items].sort((a, b) => worth(a) - worth(b))) {
+        isFree = (room, isAsked) => room.x >= EDGE && room.y >= EDGE && room.x + room.width <= size.width - EDGE && room.y + room.height <= size.height - EDGE && ![...taken, ...placed].some(one => !(one.isDoor && isAsked) && meets(room, one)) // prettier-ignore
+    for (const {id, x, y, metre = 0, width, height, isBefore, isAsked} of [...items].sort((a, b) => worth(a) - worth(b))) {
         if (!isBefore || (placed.length >= most && !isAsked)) continue
-        const roomAt = ([aside, up]) => ({x: x + (aside - 0.5) * width, y: y + (up - 1) * height, width, height}),
-            isOwn = ([aside, up]) => {
-                const [mx, my] = [x + aside * width, y + up * height],
-                    own = Math.hypot(aside * width, up * height)
+        const middleOf = ([aside, up, right = 0, down = 0]) => [aside * width + right * metre, up * height + down * metre],
+            roomAt = spot => {
+                const [dx, dy] = middleOf(spot)
+                return {x: x + dx - width / 2, y: y + dy - height, width, height}
+            },
+            isOwn = spot => {
+                const [dx, dy] = middleOf(spot),
+                    [mx, my] = [x + dx, y + dy],
+                    own = Math.hypot(dx, dy)
                 return heads.every(head => head.id === id || Math.hypot(head.x - mx, head.y - my) >= own)
             },
             at = [(was[id] || {}).at, ...SPOTS.keys()].find(
-                spot => spot !== undefined && isOwn(SPOTS[spot]) && isFree(roomAt(SPOTS[spot]))
+                spot => spot !== undefined && isOwn(SPOTS[spot]) && isFree(roomAt(SPOTS[spot]), isAsked)
             )
         if (at === undefined) continue
         const room = roomAt(SPOTS[at])
         placed.push(room)
-        out[id] = {x: room.x + width / 2, y: room.y + height, at}
+        const lower = room.y + height
+        out[id] = {x: room.x + width / 2, y: lower, at, stem: at < STEMMED ? 0 : y - lower}
     }
     return out
 }

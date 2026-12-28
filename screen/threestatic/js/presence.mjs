@@ -19,6 +19,8 @@ import {Tracks} from "./pure/tracks.mjs"
 
 /** Milliseconds between two reports of a person who moves, and between two of one who stands. */
 const STEP = 200,
+    // a page's timer is never quite on time, and a report that waits for the next beat is one that is missing
+    EARLY = STEP * 0.7,
     STILL = 20000
 /** So long a page may be hidden before its person is gone from the place. */
 const HIDDEN = 60000
@@ -45,7 +47,7 @@ export const isShownIn = (choice, place, isAtWork = false) =>
 /**
  * client is the page's notification client, or null where there is none; spot() is where the person is, {at: [x, z] in metres, heading in radians,
  * gait: 0 stands, 1 walks, 2 runs, 3 sits}; choice is theirs, and keep(choice) has the server keep one, or asks for the one it has (choice.mjs);
- * chatStatus() is their own in the chat, where the page knows it; figure is the look they chose, {} for by chance.
+ * chatStatus() is their own in the chat, where the page knows it; figure is the look they chose, {chance} for by chance.
  *
  * `state` is "off" (they are in no place, or chose not to be shown), "asked", "in", "away" (the page is hidden or the connection is lost) or
  * "refused". While it is "in": `place`; `shown`, false while the server shows them to nobody, for their chat status where `isInvisible`;
@@ -147,19 +149,15 @@ export class Presence {
         if (choice === this.choice) return
         this.choice = choice
         // the server is asked anew, which answers by the choice
-        this.leave()
-        this.join()
+        this.renew()
         this.tell({type: "chosen", shown: choice, figure: this.figure})
     }
-    /** They chose to look otherwise, on this page or another of theirs: those who see them are told with a new join, at once. */
+    /** They chose to look otherwise, on this page or another of theirs: those who see them are told at once. */
     wear(figure) {
         const keyOf = look => JSON.stringify(Object.entries(look).sort())
         if (keyOf(figure) === keyOf(this.figure)) return
         this.figure = figure
-        if (this.isThere()) {
-            this.leave()
-            this.join()
-        }
+        if (this.isThere()) this.renew()
         this.tell({type: "chosen", shown: this.choice, figure})
     }
     isWanted() {
@@ -187,11 +185,24 @@ export class Presence {
         if (!this.isWanted()) return
         this.empty("away")
         if (this.doc.hidden && this.isLongHidden()) return
+        if (this.ask()) this.state = "asked"
+    }
+    /** Asks for the place with where they are; the last one asked for is the one that is answered. */
+    ask() {
         const {gait, ...spot} = this.spotNow()
-        if (!this.send({room: "join", place: "three/" + this.wanted, ...spot, no: ++this.number})) return
-        this.state = "asked"
+        if (!this.send({room: "join", place: "three/" + this.wanted, ...spot, no: ++this.number})) return false
         // that said where they are, as one who stands
         this.sent = {text: JSON.stringify({...spot, gait: 0}), now: this.now()}
+        return true
+    }
+    /** What the server says of them, or whom it tells them of, may be another now: it is asked anew, and until it answers they are there as they were,
+     *  to the others too. Who is not to be there any more is gone at once. */
+    renew() {
+        if (this.state === "in" && this.isWanted()) this.ask()
+        else {
+            this.leave()
+            this.join()
+        }
     }
     leave(state = "off") {
         if (this.isThere()) this.send({room: "leave"})
@@ -229,7 +240,7 @@ export class Presence {
         const spot = this.spotNow(),
             text = JSON.stringify(spot),
             {sent} = this
-        if (sent && now - sent.now < (text === sent.text ? STILL : STEP)) return
+        if (sent && now - sent.now < (text === sent.text ? STILL : EARLY)) return
         if (this.send({room: "at", ...spot})) this.sent = {text, now}
     }
     /** A word to those there, or to the one of an id: one of the eight every place knows (wave, nod, point ...). */
@@ -255,25 +266,28 @@ export class Presence {
             else if (room === "say") this.word(message)
         }
     }
-    /** The person's own chat status, set on any page of theirs: to be invisible holds at once, not with the server's next look. */
-    hearStatus({self, status}) {
+    /** The person's own chat status, set on any page of theirs, whether they are at it and whether they are in a call: the others see it at once, and
+     *  not with the server's next look. */
+    hearStatus({self, status, presence = "", inCall = false}) {
         if (!self || !status) return
         const isInvisible = status === "invisible",
-            isKnown = this.state === "in" ? this.shown !== isInvisible : this.isInvisible === isInvisible
-        this.isInvisible = isInvisible
+            said = [status, presence, inCall].join(),
+            isKnown = this.said === said && (this.state !== "in" || this.shown !== isInvisible)
+        Object.assign(this, {isInvisible, said})
         if (isKnown || !this.isThere()) return
-        this.leave()
-        this.join()
+        // nobody sees them until the server has answered
+        if (isInvisible) this.leave()
+        this.renew()
     }
     joined(message) {
         const {place, no, me, full, veiled, shown, people} = message
         // an answer to a place that was left meanwhile, or to an earlier time in this one
         if (!this.isThere() || no !== this.number || place !== "three/" + this.wanted) return
-        // where each is comes with the next word, for whom there is one
-        this.tracks.clear()
         Object.assign(this, {state: "in", place, me, full: full || [], veiled: veiled || [], shown: !!shown, more: 0})
         this.isInvisible = !shown && (this.isInvisible || this.chatStatus() === "invisible")
         this.byId = new Map((people || []).map(person => [person.id, person]))
+        // where each is comes with the next word, for whom there is one; who is still there is where they were until then
+        for (const [id, {kind}] of [...this.tracks.byId]) if (kind !== "full" || !this.byId.has(id)) this.tracks.drop(id)
         this.tell({...message, type: "joined"})
     }
     /** Who came or is another now, and who went. */

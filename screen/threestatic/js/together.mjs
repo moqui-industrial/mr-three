@@ -27,7 +27,7 @@ const AT = 2.6
 /** What is pointed at has the name of a place that is so near, in metres. */
 const MEANT = 6
 /** Milliseconds in which the others may still be on their way after the last word of where they are. */
-const DRIFT = 700
+const DRIFT = 1000
 /** So near what somebody does is told of, in metres. */
 const EARSHOT = 14
 /** How far before the person a thing is that they point at by the keyboard, in metres. */
@@ -37,6 +37,10 @@ const ATEND = 0.22
 /** Where the one they walked with went in is offered for so many milliseconds, and while the person is so near that door, in metres. */
 const OFFERED = 15000,
     NEARBY = 9
+/** So many milliseconds somebody is waited for who is told of no more, before they are said to be gone: a connection that was lost is back by then. */
+const PATIENCE = 5000
+/** So long after a bell or a knock the server lets the person do it again, in milliseconds, and a second more (saysAt of Presence.js). */
+const PAUSE = {bell: 11000, knock: 6000}
 
 export class Together {
     constructor(village) {
@@ -50,6 +54,12 @@ export class Together {
         // did it}, and what of it is also written, {text, isMine: it is meant for the person}
         this.said = null
         this.note = null
+        // what is to be said as the town's page is there again
+        this.unsaid = ""
+        // the one whose card is open or who is walked with, while they are waited for: {person, timer} by their id
+        this.missed = new Map()
+        this.patience = PATIENCE
+        this.done = {}
         this.hearsay = new Hearsay()
         // what is offered of the one that is walked with: {title, run}, and `until` and `at` of what is over by itself
         this.offer = null
@@ -72,6 +82,7 @@ export class Together {
     meet(presence) {
         if (this.off) this.off()
         this.leave()
+        this.forgetMissed()
         this.people.clear()
         this.presence = presence
         Object.assign(this, {chosen: "", offer: null})
@@ -83,6 +94,7 @@ export class Together {
     hear(frame) {
         const {village, people, stage} = this,
             now = performance.now(),
+            before = [this.chosen, this.followed].map(id => this.personOf(id)).filter(Boolean),
             what = people.hear(frame, now)
         if (frame.type === "snap" || what) {
             this.heardAt = now
@@ -95,15 +107,49 @@ export class Together {
             this.wearOwn()
             village.where(true)
         }
-        const {chosen, followed} = this
         if (what === "said") this.tellOf(frame)
-        if (chosen && !people.roster.has(chosen)) {
+        for (const id of [...this.missed.keys()]) if (people.roster.has(id)) this.forgetMissed(id)
+        // the person's own connection was lost, and not they or the one they look at went
+        const isLost = frame.type === "left" && frame.why === "lost"
+        for (const person of before) if (!people.roster.has(person.id) && !this.missed.has(person.id)) this.miss(person, isLost)
+        village.tell("people")
+    }
+    /** Somebody the person has to do with is not there. Whoever walked in at a door is behind it; for another it is waited, as long as the person is in
+     *  the place themselves or on their way back. */
+    miss(person, isLost) {
+        const {id} = person,
+            isIn = id === this.followed && !isLost && this.houseGoneInto()
+        if (isIn || !this.patience || !(this.people.place || isLost)) {
+            this.gone(person)
+            return
+        }
+        const timer = setTimeout(() => {
+            this.missed.delete(id)
+            this.gone(person)
+            this.village.tell("people")
+        }, this.patience)
+        this.missed.set(id, {person, timer})
+    }
+    gone({id, name}) {
+        const {chosen, followed, people} = this
+        if (id === chosen) {
             this.choose("")
             // who is walked with is told of below, and whoever left the place themselves knows
-            if (chosen !== followed && people.place) this.tellGone(this.chosenName)
+            if (id !== followed && people.place) this.tellGone(name)
         }
-        if (followed && !people.roster.has(followed)) this.lost()
-        village.tell("people")
+        if (id === followed) this.lost()
+    }
+    /** Nobody is waited for any more, or not this one. */
+    forgetMissed(id) {
+        for (const [one, {timer}] of [...this.missed])
+            if (!id || one === id) {
+                clearTimeout(timer)
+                this.missed.delete(one)
+            }
+    }
+    /** One of those there, or one that is waited for; undefined for anybody else. */
+    personOf(id) {
+        return this.people.roster.get(id) || (this.missed.get(id) || {}).person
     }
     /** The next picture: at once, and in a world that is still once in a while. */
     wake() {
@@ -120,7 +166,7 @@ export class Together {
                 world.wake()
             }, 200)
     }
-    /** The person looks as the others see them: as they chose, else by the id of this visit. */
+    /** The person looks as the others see them: as they chose, else as chance has it. */
     wearOwn() {
         const {village, make, people} = this
         if (!make || village.closed) return
@@ -245,14 +291,25 @@ export class Together {
     }
     /** A knock at a door that is shut to them, and the bell of the counter they stand at. */
     knock(at) {
-        if (!this.do("knock", {at})) return
-        this.village.sounds.play("crate")
-        this.tell(t("You knock"))
+        if (this.isSoon("knock")) this.tell(t("You just knocked"))
+        else if (this.do("knock", {at})) {
+            this.village.sounds.play("crate")
+            this.tell(t("You knock"))
+        }
     }
     ring(at) {
-        if (!this.do("bell", {at})) return
-        this.village.sounds.play("bell")
-        this.tell(t("You ring the bell"))
+        if (this.isSoon("bell")) this.tell(t("You just rang the bell"))
+        else if (this.do("bell", {at})) {
+            this.village.sounds.play("bell")
+            this.tell(t("You ring the bell"))
+        }
+    }
+    /** Whether the server would not take it yet, so nobody would hear it. */
+    isSoon(what) {
+        const now = performance.now(),
+            isSoon = now - (this.done[what] ?? -Infinity) < PAUSE[what]
+        if (!isSoon && this.people.place) this.done[what] = now
+        return isSoon
     }
 
     // ---- one of them ----
@@ -269,16 +326,12 @@ export class Together {
             .map(({x, z}) => [x, z])
     }
     nameOf(id) {
-        return nameOf(this.people.roster.get(id), t)
-    }
-    get person() {
-        return this.people.roster.get(this.chosen) || null
+        return nameOf(this.personOf(id), t)
     }
     choose(id) {
         const next = id && this.people.roster.has(id) ? id : ""
         if (next === this.chosen) return
         this.chosen = next
-        if (next) this.chosenName = this.nameOf(next)
         this.village.world.wake()
         if (this.stage) this.stage.isStale = true
         if (next) this.village.look(null)
@@ -287,6 +340,9 @@ export class Together {
     /** What can be done with one of them, by what the server allows and what the person's own shell has. */
     offersOf(id) {
         const {call} = window.moqui
+        // of one who is waited for only the walk with them can be ended
+        if (this.missed.has(id))
+            return offersFor(this.personOf(id), {isFollowed: this.followed === id}).filter(({what}) => what === "unfollow")
         return offersFor(this.people.roster.get(id), {
             hasChat: !!this.chatPath,
             hasCall: !!(call && call.startCall),
@@ -298,7 +354,7 @@ export class Together {
         return this.village.view.houses.some(({path}) => path === "Comms") ? "Comms/Chat" : ""
     }
     take(what, id) {
-        const person = this.people.roster.get(id)
+        const person = this.personOf(id)
         if (!person || !this.offersOf(id).some(offer => offer.what === what)) return
         if (what === "wave") this.wave(id)
         else if (what === "follow") this.follow(id)
@@ -318,25 +374,39 @@ export class Together {
         this.village.world.wake()
         this.village.tell("people")
     }
-    /** No longer with them. isSaid: the person wanted it so. */
-    leave(isSaid = false) {
+    /** No longer with them. isSaid: the person wanted it so, or is told of it; isLater: as the town's page is there again. */
+    leave(isSaid = false, isLater = false) {
         const id = this.followed
         if (!id) return
         Object.assign(this, {followed: "", offer: null, order: undefined})
+        if (id !== this.chosen) this.forgetMissed(id)
         if (this.people.roster.has(id)) this.do("unfollow", {to: id})
-        if (isSaid) this.tell(t("You walk alone again"))
+        if (isLater) this.unsaid = t("You walk alone again")
+        else if (isSaid) this.tell(t("You walk alone again"))
         this.village.tell("people")
+    }
+    /** The town's page is there again. */
+    tellUnsaid() {
+        const {unsaid} = this
+        this.unsaid = ""
+        this.tell(unsaid)
     }
     tellGone(name) {
         this.tell(t("{name} is not here any more", {name: name || t("Someone")}), {isTheirs: true, isMine: true})
     }
+    /** The house whose room the one they walked with went into, as they were at its door last, or null. */
+    houseGoneInto() {
+        const {village, last} = this,
+            house = !village.inside && last && this.houseAt(last)
+        return (house && house.room && house) || null
+    }
     /** The one they walked with is no longer there: what is behind the door they went to is offered for a while, and not gone into. */
     lost() {
         const {village, last} = this,
-            house = !village.inside && last && this.houseAt(last)
+            house = this.houseGoneInto()
         Object.assign(this, {followed: "", order: undefined, offer: null})
         this.tellGone(last && last.name)
-        if (!house || !house.room) return
+        if (!house) return
         this.offer = {
             ...{title: t("Go in: {place}", {place: house.title}), run: () => village.goIn(house.id)},
             ...{until: performance.now() + OFFERED, at: [last.x, last.z]}
@@ -463,12 +533,15 @@ export class Together {
     }
     /** The person went through a door: the others there are other people. */
     changedSpace() {
+        this.forgetMissed()
+        this.done = {}
         Object.assign(this, {chosen: "", over: "", isPointing: false, offer: null})
         if (this.presence && this.presence.changedSpace) this.presence.changedSpace()
     }
     stop() {
         clearTimeout(this.soon)
         clearTimeout(this.ending)
+        this.forgetMissed()
         if (this.off) this.off()
         this.village.world.actors.delete(this.actor)
         if (this.stage) this.stage.dispose()

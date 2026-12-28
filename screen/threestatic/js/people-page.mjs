@@ -54,18 +54,25 @@ export function readOthers(others) {
         })
         .filter(Boolean)
         .sort((a, b) => a.metres - b.metres)
-    const person = all.find(({id}) => id === chosen)
+    const missed = others.missed.get(chosen),
+        // one who is waited for keeps their card
+        person =
+            all.find(({id}) => id === chosen) ||
+            (missed && {id: chosen, name: nameOf(missed.person, t), status: null, isMissed: true})
     return {
         ...{all, isHere, count, followed, isPointing, choice: presence.choice},
         text: why ? why.text : countText(people, t),
         offer: offer && {title: offer.title},
-        person: person ? {...person, offers: others.offersOf(person.id)} : null
+        person: person
+            ? {...person, username: (others.personOf(chosen) || {}).username || "", offers: others.offersOf(chosen)}
+            : null
     }
 }
 const POINT = {what: "point", title: "Point at a place", icon: "sym_o_arrow_outward"}
 
 /** "Busy, 5 metres, ahead to the left": what is said of somebody after their name. */
-export function whereabouts({status, metres, way}, isInside) {
+export function whereabouts({status, metres, way, isMissed}, isInside) {
+    if (isMissed) return t("Not to be seen just now")
     const far = isInside ? Math.round(metres) : saidMetres(metres)
     return [status && t(status.text), !far ? t("beside you") : far === 1 ? t("1 metre") : t("{count} metres", {count: far}), far && t(way)].filter(Boolean).join(", ") // prettier-ignore
 }
@@ -113,16 +120,19 @@ export const PeopleNames = {
                 if (!place) continue
                 if (!this.sizes.has(id)) this.sizes.set(id, {width: element.offsetWidth, height: element.offsetHeight})
                 const {x, y, deep} = project([place.x, OVER, place.z], view, projection, window_),
+                    metre = (project([place.x, 0, place.z], view, projection, window_).y - y) / OVER,
                     isAsked = id === asked || id === this.chosen,
                     isHidden = solid.some(({blocks}) => blocks.some(block => crosses(eye, [place.x, 1.4, place.z], block)))
-                items.push({...{id, element, x: x - edge.left, y: y - edge.top, isAsked, far: deep, isBefore: deep > 1 && !isHidden}, ...this.sizes.get(id)}) // prettier-ignore
+                items.push({...{id, element, metre, x: x - edge.left, y: y - edge.top, isAsked, far: deep, isBefore: deep > 1 && !isHidden}, ...this.sizes.get(id)}) // prettier-ignore
             }
             const now = arrangePeople(items, edge, {taken, heads, most, was: this.was})
             for (const {id, element} of items) {
                 const spot = now[id]
                 element.classList.toggle("is-out", !spot)
-                if (spot)
-                    element.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px) translate(-50%, -100%)`
+                if (!spot) continue
+                element.classList.toggle("has-stem", spot.stem > 0)
+                element.style.setProperty("--m-stem", Math.round(spot.stem) + "px")
+                element.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px) translate(-50%, -100%)`
             }
             this.was = now
         }
@@ -130,7 +140,7 @@ export const PeopleNames = {
     template: `
 <div class="m-three-people" aria-hidden="true">
     <button v-for="one in near" :key="one.id" type="button" tabindex="-1" class="m-three-who is-out" :class="{ 'is-chosen': one.id === chosen }" :data-person="one.id" data-three-controls @click="$emit('choose', one.id)">
-        <q-icon v-if="one.does" class="m-three-does" :name="one.does.icon" size="1.1rem"></q-icon><span>{{ one.name }}</span><q-icon v-if="one.status" :name="one.status.icon" size="1rem"></q-icon></button>
+        <q-icon v-if="one.does" class="m-three-does" :name="one.does.icon" size="1.1rem"></q-icon><span dir="auto">{{ one.name }}</span><q-icon v-if="one.status" :name="one.status.icon" size="1rem"></q-icon></button>
 </div>`
 }
 
@@ -169,7 +179,7 @@ export const PeopleList = {
         <button type="button" @click="$emit('point')"><q-icon :name="POINT.icon" size="1.25rem"></q-icon><span>{{ t('Point') }}</span></button>
     </div>
     <ul v-if="shown.length"><li v-for="one in shown" :key="one.id"><button type="button" @click="$emit('choose', one.id)">
-        <q-icon :name="one.status ? one.status.icon : 'sym_o_person'" size="1.2rem"></q-icon><span><b>{{ one.name }}</b><small>{{ whereabouts(one, isInside) }}</small></span></button></li>
+        <q-icon :name="one.status ? one.status.icon : 'sym_o_person'" size="1.2rem"></q-icon><span><b><bdi>{{ one.name }}</bdi></b><small>{{ whereabouts(one, isInside) }}</small></span></button></li>
         <li v-if="more > 0" class="m-three-soft">{{ t('and {count} more', { count: more }) }}</li></ul>
     <fieldset v-if="typeof others.choice === 'string'"><legend>{{ t('Others see you') }}</legend>
         <label v-for="one in choices()" :key="one.value"><input type="radio" name="TownSeen" :value="one.value" :checked="others.choice === one.value" @change="$emit('see', one.value)"><span>{{ one.label }}<small v-if="one.note">{{ one.note }}</small></span></label></fieldset>
@@ -186,9 +196,9 @@ export const PersonCard = {
     template: `
 <section class="m-three-told m-three-person" data-three-controls data-three-cover tabindex="-1" :aria-label="person.name">
     <q-btn flat round dense icon="sym_o_close" :aria-label="t('Close')" @click="$emit('close')"></q-btn>
-    <h2><q-icon :name="person.status ? person.status.icon : 'sym_o_person'" size="1.3em"></q-icon>{{ person.name }}</h2>
+    <h2><q-icon :name="person.status ? person.status.icon : 'sym_o_person'" size="1.3em"></q-icon><bdi>{{ person.name }}</bdi><small v-if="person.username" class="m-three-username"><bdi>{{ person.username }}</bdi></small></h2>
     <p>{{ whereabouts(person, isInside) }}</p>
-    <ul><li v-for="one in person.offers" :key="one.what"><button type="button" :data-do="one.what" @click="$emit('take', one.what)"><q-icon :name="one.icon" size="1.2rem" class="q-mr-xs"></q-icon>{{ t(one.title) }}</button></li></ul>
+    <ul><li v-for="one in person.offers" :key="one.what === 'unfollow' ? 'follow' : one.what"><button type="button" :data-do="one.what" @click="$emit('take', one.what)"><q-icon :name="one.icon" size="1.2rem" class="q-mr-xs"></q-icon>{{ t(one.title) }}</button></li></ul>
 </section>`
 }
 

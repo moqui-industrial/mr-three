@@ -66,8 +66,12 @@ export class Walker {
     get left() {
         return this.line ? this.length - this.gone : 0
     }
-    stand(at, heading = this.heading) {
+    /** Set down somewhere by an order of its own, which ends the one before. */
+    stand(at, heading) {
         this.order++
+        this.put(at, heading)
+    }
+    put(at, heading = this.heading) {
         this.at = nearestFree(this.space.grid, at, 20) || at.slice()
         this.heading = heading
         this.line = null
@@ -98,12 +102,12 @@ export class Walker {
             // another order meanwhile
             if (order !== this.order) return
             if (!way) {
-                this.stand(goal, heading)
+                this.put(goal, heading)
                 this.onArrive()
                 return
             }
             const from = along(way.line, way.length - LAST)
-            this.stand(from.at, from.heading)
+            this.put(from.at, from.heading)
             this.follow(way, heading, way.length - LAST)
             this.speed = RUN
         })

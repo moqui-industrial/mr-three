@@ -571,6 +571,7 @@ module.exports = {
             this.setNames();
             this.draw();
             this.announce();
+            if (village.others) village.others.tellUnsaid();
             // back from another screen, where the person left; someone who only arrives keeps the focus they have
             if (typeof village.left === 'string') { const { left } = village; village.left = null; if (!this.focusScope() && (!this.looking || !this.room)) this.focusName(left); }
             else if (this.room && this.isNowhere()) this.$refs.heading.focus({ preventScroll: true });
@@ -810,7 +811,7 @@ module.exports = {
             const { people } = this.$refs, { others, inside } = this.village;
             if (!people || !this.folk || !this.folk.all.length) return;
             const doors = inside ? inside.room.portals.map(({ at }) => at) : stage.houses.filter(({ doorAt }) => doorAt && Math.hypot(doorAt[0] - state.at[0], doorAt[doorAt.length - 1] - state.at[1]) < 40).map(({ doorAt }) => [doorAt[0], doorAt[doorAt.length - 1]]);
-            people.place({ others, edge: this.labels.edge, taken: [...this.labels.taken, ...doors.map((at) => this.labels.roomOf(world.camera, at, 1.2, 2.2)).filter(Boolean)], houses: inside ? [] : stage.houses, faded: (world.rig && world.rig.faded) || [], asked: others.over, most: this.isSmall ? 3 : 8 });
+            people.place({ others, edge: this.labels.edge, taken: [...this.labels.taken, ...doors.map((at) => this.labels.roomOf(world.camera, at, 1.2, 2.2)).filter(Boolean).map((room) => ({ ...room, isDoor: true }))], houses: inside ? [] : stage.houses, faded: (world.rig && world.rig.faded) || [], asked: others.over, most: this.isSmall ? 3 : 8 });
         },
         nameOf(id) { return this.$refs.names && this.$refs.names.querySelector('[data-place="' + id + '"] .m-three-label'); },
         // the line of where they work that they came from, or on a phone the button that opens the drawer with it

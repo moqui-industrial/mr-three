@@ -58,6 +58,8 @@
 .m-three-hud .m-three-who { color:var(--m-town-paper); }
 .m-three-who > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .m-three-who.is-out { visibility:hidden; }
+/* one that is higher up has a line down to whose it is */
+.m-three-who.has-stem::before { content:""; position:absolute; left:50%; top:100%; width:1px; height:var(--m-stem, 0); background:var(--m-town-ink); pointer-events:none; }
 :is(.is-touch, .is-small) .m-three-who::after { content:""; position:absolute; inset:-2px; }
 .m-three-who:is(.is-chosen, :hover) { z-index:1; background:var(--m-town-ink); box-shadow:0 0 0 2px var(--m-town-person); }
 /* how many are here is no number of what waits */

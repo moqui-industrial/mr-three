@@ -84,7 +84,10 @@ feature(
                 refused: ["in", 0, "refused"],
                 off: ["in", 0, "refused"]
             })
-            assert.deepEqual([is.other, is.invisible, is.visible], [[], ["leave", "join three/street 2"], ["leave", "join three/street 3"]]) // prettier-ignore
+            assert.deepEqual([is.other, is.invisible, is.visible], [[], ["leave", "join three/street 2"], ["join three/street 3"]]) // prettier-ignore
+            // what the others see of them is asked for anew, once for each change, and nobody is told that they went meanwhile
+            assert.deepEqual(is.anew, [["join three/street 4"], [], ["join three/street 5"], ["in", 1, true], [true, 0]])
+            is.away == "Not connected. Trying again."
             is.words == "Your chat status is invisible, so nobody sees you and you see nobody."
             assert.deepEqual(is.none, [["leave"], "off", false, "Nobody sees you here, so you see nobody."])
             assert.deepEqual(is.closed, [["leave"], 4, []])
@@ -102,7 +105,7 @@ feature(
                 [["at 30,30"], "Nobody else is here", []]
             ])
             assert.deepEqual(gone, [false, true, false, 0])
-            assert.deepEqual(worn, [["leave", "join three/street 2"], [], ["leave", "join three/street 3"], [{hat: "straw", hair: "gray"}, {}]]) // prettier-ignore
+            assert.deepEqual(worn, [["join three/street 2"], [], ["join three/street 3"], [{hat: "straw", hair: "gray"}, {}]]) // prettier-ignore
         }
     }
 )
@@ -183,7 +186,22 @@ function says() {
     bob.joined({shown: false})
     const words = seen_(bob)
     bob.tell({topic: "userStatus", message: {self: true, status: "away"}})
-    const visible = bob.kinds()
+    const visible = bob.kinds(),
+        call = {topic: "userStatus", message: {self: true, status: "away", presence: "active", inCall: true}},
+        zoe = {id: 5, name: "Zoe"}
+    bob.joined({people: [zoe]})
+    bob.tell({room: "snap", place: "three/street", at: [[5, 0, 0, 0, 0]]})
+    const had = bob.events.length,
+        anew = [call, call].map(message => (bob.tell(message), bob.kinds()))
+    bob.presence.choose("town")
+    anew.push(bob.kinds(), [bob.presence.state, bob.presence.people.length, !!bob.presence.at(5)])
+    bob.joined({people: [zoe]})
+    anew.push([!!bob.presence.at(5), bob.events.slice(had).filter(event => event.startsWith("left")).length])
+    bob.connect(false)
+    const away = seen_(bob)
+    bob.connect(true)
+    bob.joined()
+    bob.sent()
     bob.tell({topic: "ThreeSeen", message: {shown: "none", figure: {}}})
     bob.pass(1000)
     const none = [bob.kinds(), bob.presence.state, bob.presence.say("wave"), seen_(bob)]
@@ -191,7 +209,7 @@ function says() {
     const closed = [ann.kinds(), ann.presence.offs.length]
     ann.presence.enter("street")
     closed.push(ann.kinds())
-    return {chosen, join, first, early, walks, quiet, beat, door, lost, back, behind, gone, still, seen, after, other, invisible, words, visible, none, closed, ownKeys: join.map(frame => Object.keys(frame)[0])} // prettier-ignore
+    return {chosen, join, first, early, walks, quiet, beat, door, lost, back, behind, gone, still, seen, after, other, invisible, words, visible, anew, away, none, closed, ownKeys: join.map(frame => Object.keys(frame)[0])} // prettier-ignore
 
     function seen_({presence}) {
         return window.seen.whoIn("street", presence).notes.join()
@@ -302,70 +320,75 @@ feature(
     "whom the server tells of is there by name, goes with the next word, and walks between two reports; who is behind the glass is counted and no more",
     {
         when() {
-            return page.evaluate(async () => {
-                const ann = someone("all", "counting"),
+            const even = page.evaluate(evenly),
+                is = page.evaluate(async () => {
+                    const ann = someone("all", "counting"),
                 {presence} = ann,
                 place = "three/counting",
                 snap = (at, veiled = [], more = 0) => ann.tell({room: "snap", place, at, veiled, more}),
                 at = id => { const spot = presence.at(id); return spot && [spot.x, spot.z, spot.turn, spot.gait].map(part => Math.round(part * 100) / 100) } // prettier-ignore
-                // an answer to an earlier join, and what is said of a place that was left
-                ann.joined({no: 0, people: [{id: 1, name: "Old"}]})
-                const old = [presence.state, presence.people.length]
-                ann.joined({
-                    full: ["front"],
-                    veiled: ["back"],
-                    people: [{id: 5, name: "Zoe Ray", figure: {}, status: "busy", userId: "Z"}]
+                    // an answer to an earlier join, and what is said of a place that was left
+                    ann.joined({no: 0, people: [{id: 1, name: "Old"}]})
+                    const old = [presence.state, presence.people.length]
+                    ann.joined({
+                        full: ["front"],
+                        veiled: ["back"],
+                        people: [{id: 5, name: "Zoe Ray", figure: {}, status: "busy", userId: "Z"}]
+                    })
+                    ann.tell({room: "people", place: "three/street", in: [{id: 2, name: "Elsewhere"}], out: [5]})
+                    ann.tell({room: "people", place, in: [{id: 6, name: null, status: "available"}, {id: 5, name: "Zoe Ray", status: "away"}], out: []}) // prettier-ignore
+                    snap([[5, 100, 0, 350, 0], [6, 0, 0, 0, 0]], [[70, 500, 100, 1]], 3) // prettier-ignore
+                    const who = seen.whoIn("counting", presence),
+                        marks = presence.marks,
+                        elsewhere = seen.whoIn("street", presence).notes
+                    // Zoe stood for long, sets out, and walks a meter in 200 ms; the shorter way round
+                    ann.time += 5000
+                    snap([[5, 200, 0, 10, 1]], [[70, 500, 100, 0]])
+                    const steps = [0, 400, 500, 700, 1500].map(later => {
+                        ann.time += later
+                        const spot = at(5)
+                        ann.time -= later
+                        return spot
+                    })
+                    const moving = [presence.isMoving(), presence.isMoving(ann.time + 5000)]
+                    const left = [at(6), presence.people.length, presence.more]
+                    // farther than anybody goes: they are set down there
+                    ann.time += 200
+                    snap([[5, 4000, 0, 10, 0]])
+                    ann.time += 400
+                    const leap = [at(5)[0]]
+                    ann.time += 200
+                    leap.push(at(5)[0])
+                    const words = []
+                    presence.on(({type, ...said}) => type === "say" && words.push(said))
+                    ann.tell({room: "say", place, from: 5, what: "point", to: null, at: [150, 250]})
+                    ann.sent()
+                    presence.say("wave", {to: 5})
+                    const said = ann.sent()
+                    // the same words on a page of text, as they come and go, and what a name holds is text
+                    window.moqui.three = {listeners: new Set(), village: null}
+                    const app = Vue.createApp({
+                            components: {WhoIsHere: seen.WhoIsHere},
+                            template: "<who-is-here place='counting'/>"
+                        }),
+                        read = async () => (
+                            await Vue.nextTick(), document.querySelector("#app").innerText.split("\n").filter(Boolean).slice(1)
+                        )
+                    app.mount("#app")
+                    const text = [await read()]
+                    moqui.three.village = {presence}
+                    moqui.three.listeners.forEach(listener => listener())
+                    text.push(await read())
+                    ann.tell({room: "people", place, in: [{id: 6, name: "<b>Lea</b>", status: "call"}], out: [5]})
+                    snap([], [[70, 1, 1, 0], [71, 2, 2, 0]]) // prettier-ignore
+                    text.push(await read())
+                    presence.choose("town")
+                    text.push(await read(), document.querySelector("#app a").getAttribute("href"))
+                    app.unmount()
+                    text.push(moqui.three.listeners.size)
+                    return {old, who, marks, elsewhere, steps, moving, left, leap, words, said, text, events: ann.events}
                 })
-                ann.tell({room: "people", place: "three/street", in: [{id: 2, name: "Elsewhere"}], out: [5]})
-                ann.tell({room: "people", place, in: [{id: 6, name: null, status: "available"}, {id: 5, name: "Zoe Ray", status: "away"}], out: []}) // prettier-ignore
-                snap([[5, 100, 0, 350, 0], [6, 0, 0, 0, 0]], [[70, 500, 100, 1]], 3) // prettier-ignore
-                const who = seen.whoIn("counting", presence),
-                    marks = presence.marks,
-                    elsewhere = seen.whoIn("street", presence).notes
-                // Zoe stood for long, sets out, and walks a meter in 200 ms; the shorter way round
-                ann.time += 5000
-                snap([[5, 200, 0, 10, 1]], [[70, 500, 100, 0]])
-                const steps = [0, 150, 250, 450, 1500].map(later => {
-                    ann.time += later
-                    const spot = at(5)
-                    ann.time -= later
-                    return spot
-                })
-                const moving = [presence.isMoving(), presence.isMoving(ann.time + 5000)]
-                const left = [at(6), presence.people.length, presence.more]
-                // farther than anybody goes: they are set down there
-                ann.time += 200
-                snap([[5, 4000, 0, 10, 0]])
-                ann.time += 100
-                const leap = [at(5)[0]]
-                ann.time += 200
-                leap.push(at(5)[0])
-                const words = []
-                presence.on(({type, ...said}) => type === "say" && words.push(said))
-                ann.tell({room: "say", place, from: 5, what: "point", to: null, at: [150, 250]})
-                ann.sent()
-                presence.say("wave", {to: 5})
-                const said = ann.sent()
-                // the same words on a page of text, as they come and go, and what a name holds is text
-                window.moqui.three = {listeners: new Set(), village: null}
-                const app = Vue.createApp({components: {WhoIsHere: seen.WhoIsHere}, template: "<who-is-here place='counting'/>"}),
-                    read = async () => (
-                        await Vue.nextTick(), document.querySelector("#app").innerText.split("\n").filter(Boolean).slice(1)
-                    )
-                app.mount("#app")
-                const text = [await read()]
-                moqui.three.village = {presence}
-                moqui.three.listeners.forEach(listener => listener())
-                text.push(await read())
-                ann.tell({room: "people", place, in: [{id: 6, name: "<b>Lea</b>", status: "call"}], out: [5]})
-                snap([], [[70, 1, 1, 0], [71, 2, 2, 0]]) // prettier-ignore
-                text.push(await read())
-                presence.choose("town")
-                text.push(await read(), document.querySelector("#app a").getAttribute("href"))
-                app.unmount()
-                text.push(moqui.three.listeners.size)
-                return {old, who, marks, elsewhere, steps, moving, left, leap, words, said, text, events: ann.events}
-            })
+            return {...is, even}
         },
         then(is) {
             assert.deepEqual(is.old, ["asked", 0])
@@ -378,11 +401,11 @@ feature(
                 isChosen: true
             })
             assert.deepEqual([is.marks, is.elsewhere], [[70], ["You are not in the streets now, so nobody sees you there and you see nobody."]]) // prettier-ignore
-            // the quarter of a second they are drawn behind: standing, walking a half, there, and no step on the spot
+            // the half of a second they are drawn behind: standing, walking a half, nearly there, there, and no step on the spot
             assert.deepEqual(is.steps, [
                 [1, 0, 6.11, 0],
                 [1.5, 0, 6.28, 1],
-                [2, 0, 0.17, 1],
+                [1.75, 0, 6.37, 1],
                 [2, 0, 0.17, 1],
                 [2, 0, 0.17, 0]
             ])
@@ -394,6 +417,8 @@ feature(
                 ]
             )
             assert.deepEqual(is.leap, [2, 40])
+            // who walks 3.5 metres a second never stands for it, nor goes twice as fast
+            assert.deepEqual(is.even, [0, 0, true])
             assert.deepEqual([is.words, is.said], [[{room: "say", place: "three/counting", from: 5, what: "point", to: null, at: [1.5, 2.5]}], [{room: "say", what: "wave", to: 5}]]) // prettier-ignore
             assert.deepEqual(is.text, [
                 ["You are not in this house now, so nobody sees you there and you see nobody."],
@@ -407,3 +432,39 @@ feature(
         }
     }
 )
+
+/** Someone walks evenly for twenty seconds, as another page has it: the timer of the one and the turns of the server are both a few milliseconds early
+ *  or late, and now and then the one is before the other. How many of the pictures have them stand, how many have them go twice as fast, and whether there were enough. */
+function evenly() {
+    const [bob, cy] = [someone("all", "counting"), someone("all", "counting")],
+        place = "three/counting",
+        late = [3, -7, 11, -2, 8, -12, 1, -4, 14, -9],
+        speeds = []
+    bob.joined()
+    cy.joined({people: [{id: 9, name: "Bob"}]})
+    bob.gait = 1
+    let [beat, turn, spot, told, was] = [0, 0, null, null, null]
+    for (let time = 0; time < 20000; time++) {
+        bob.time = cy.time = 5000 + time
+        bob.at = [0, (time * 3.5) / 1000]
+        if (time === 200 * beat + 20 + late[beat % 10]) {
+            beat++
+            bob.presence.tick()
+            spot =
+                bob
+                    .sent()
+                    .filter(({room}) => room === "at")
+                    .at(-1) || spot
+        }
+        if (time === 200 * turn + 22 + late[(turn * 3) % 7]) {
+            turn++
+            if (spot !== told) cy.tell({room: "snap", place, at: [[9, spot.at[0] * 100, spot.at[1] * 100, 0, 1]]})
+            told = spot
+        }
+        if (time < 2000 || time % 16) continue
+        const {z} = cy.presence.at(9)
+        if (was !== null) speeds.push(((z - was) * 1000) / 16)
+        was = z
+    }
+    return [speeds.filter(speed => speed < 0.5).length, speeds.filter(speed => speed > 7).length, speeds.length > 1000]
+}

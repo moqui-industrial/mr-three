@@ -22,7 +22,11 @@ const t = (text, values) => window.moqui.t(text, values)
 /** Where others see the person, as it is offered here, and what comes of it while they work; the settings of the village have the same words. */
 export const choices = () => [
     {value: "all", label: t("In the streets and in the houses"), note: t("And at the house of the app you have open")},
-    {value: "town", label: t("In the streets only"), note: t("Not while you have an app open")},
+    {
+        value: "town",
+        label: t("In the streets only"),
+        note: t("Not while you have an app open, and you come back where you stood")
+    },
     {value: "none", label: t("Nowhere")}
 ]
 
@@ -33,6 +37,7 @@ export function whyNobody(place, presence) {
     if (!presence || !presence.client || presence.wanted !== place)
         return none(place === "street" ? t("You are not in the streets now, so nobody sees you there and you see nobody.") : t("You are not in this house now, so nobody sees you there and you see nobody.")) // prettier-ignore
     if (!isShownIn(presence.choice, place, presence.isAtWork)) return none(t("Nobody sees you here, so you see nobody."), false)
+    if (presence.state === "away" && !presence.isOpen()) return none(t("Not connected. Trying again."))
     if (presence.state === "refused") return none(t("Who is here cannot be told now."))
     if (presence.state !== "in") return none(t("Looking who is here…"))
     if (!presence.shown)
@@ -109,7 +114,7 @@ export const WhoIsHere = {
     template: `
 <section class="m-three-present" aria-labelledby="TownWho">
     <h6 id="TownWho" class="q-mt-md q-mb-xs">{{ t('Who is here') }}</h6>
-    <ul v-if="who.people.length" class="q-mt-none q-mb-sm"><li v-for="one in who.people" :key="one.id">{{ one.name }}<span v-if="one.state" class="text-caption m-muted q-ml-xs">{{ one.state }}</span></li></ul>
+    <ul v-if="who.people.length" class="q-mt-none q-mb-sm"><li v-for="one in who.people" :key="one.id"><bdi>{{ one.name }}</bdi><span v-if="one.state" class="text-caption m-muted q-ml-xs">{{ one.state }}</span></li></ul>
     <p v-for="note in who.notes" :key="note" class="q-mb-xs">{{ note }}
         <a v-if="!who.isChosen" :href="settings">{{ t('Choose who sees you') }}</a></p>
 </section>`

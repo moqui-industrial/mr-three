@@ -1217,22 +1217,45 @@ feature(
                     apps.push(...said())
                 }
                 await until(() => root.$refs.page && root.$refs.page.village)
+                // who walked with somebody has told them so before they are out of the door
+                const {presence, others: folk} = village,
+                    enter = presence.enter
+                presence.enter = function (place) {
+                    if (place === "street") out.push(folk.followed)
+                    if (out.length) delete this.enter
+                    return enter.call(this, place)
+                }
+                const out = []
+                folk.followed = "7"
                 root.setUrl("/qapps/village/Town")
                 await until(() => !village.inside)
-                const out = said()
+                out.push(...said())
                 // in the streets alone: while an app is open, nobody is told at whose house they are
                 answers.town = town("open", {shown: "town", still: true})
                 answers.seen = {shown: "town"}
                 await root.$refs.page.setShown("town")
                 said()
-                root.setUrl("/qapps/Accounting")
+                // nor by where they come out again; who walked with somebody walks alone, which is said when they can hear it
+                const {walker} = village,
+                    stood = walker.goal.join(),
+                    stays = []
+                folk.followed = "7"
+                root.setUrl("/qapps/Sales")
                 await until(() => village.inApp)
+                stays.push(village.inApp, walker.goal.join() === stood, folk.followed)
                 await calm()
                 village.presence.tick()
                 const app = wire.frames.splice(0).map(({room}) => room)
                 root.setUrl("/qapps/village/Town")
-                await until(() => !village.inApp && root.$refs.page)
+                await until(() => !village.inApp && root.$refs.page && root.$refs.page.village && !folk.unsaid)
+                stays.push(root.$refs.page.said.trim())
                 const closed = said()
+                // a call is taken where they stand, and is no app
+                root.setUrl("/qapps/Comms/Calls/Call?callId=1")
+                await until(() => village.state.screenOpen)
+                stays.push(village.inApp, said().length)
+                root.setUrl("/qapps/village/Town")
+                await until(() => !village.state.screenOpen && root.$refs.page)
                 // seen nowhere: at once, whatever the server answers
                 answers.town = town("open", {still: true})
                 answers.seen = 500
@@ -1244,7 +1267,22 @@ feature(
                 root.setUrl("/qapps/village/Town?room=counting")
                 await until(() => village.inside && one("[data-place=payables]"))
                 await calm()
-                return {before, first, question, refused, street, room, others, apps, out, app, closed, none, after: said()}
+                return {
+                    before,
+                    first,
+                    question,
+                    refused,
+                    street,
+                    room,
+                    others,
+                    apps,
+                    out,
+                    app,
+                    stays,
+                    closed,
+                    none,
+                    after: said()
+                }
             })
         },
         then(seen) {
@@ -1261,8 +1299,9 @@ feature(
                 room: ["leave", "join three/counting"],
                 others: [true, "1 other person is here", "all"],
                 apps: ["true,true", "leave", "join three/street", "false,false", "leave", "join three/counting"],
-                out: ["leave", "join three/street"],
+                out: ["", "leave", "join three/street"],
                 app: ["leave"],
+                stays: ["bargain", true, "", "You walk alone again", null, 0],
                 closed: ["join three/street"],
                 none: ["leave"],
                 after: []
@@ -1359,6 +1398,10 @@ feature("someone without the app has the front alone, and the door to the staff 
             await until(() => !one(".m-three-person"))
             // the door is shut, so there is a knock; and the next place that is chosen is pointed at
             press("k", document.body)
+            // so soon after it the server would not tell anybody
+            press("k", document.body)
+            await Vue.nextTick()
+            seen.people.knocks = told()
             village.others.startPointing()
             world.onGround([6, 12])
             // what others do waits until what was said last is heard, and what is for all to see is not said over what is said of the place
@@ -1381,7 +1424,28 @@ feature("someone without the app has the front alone, and the door to the staff 
             await until(() => over.folkShown && all(".m-three-folk li button").length)
             all(".m-three-folk li button").at(-1).click()
             await until(() => one(".m-three-person"))
+            // the connection is lost for a moment, theirs or the person's own: the card stays, and they are who they were
+            const card = () => [plain(".m-three-person h2"), plain(".m-three-person p"), does()].join(" | "),
+                bo = {id: "b", name: null, figure: {}, status: "available"}
+            hear({type: "people", in: [], out: ["b"]})
+            await Vue.nextTick()
+            seen.people.missed = [card()]
+            hear({type: "people", in: [bo], out: []})
+            hear({type: "left", why: "lost"})
+            await Vue.nextTick()
+            seen.people.missed.push(card())
+            hear({type: "joined", me: "ME", shown: true, people: [{...bo, username: "bo.lin"}]})
+            hear({type: "snap", at: [["b"]], veiled: [], more: 0})
+            await Vue.nextTick()
+            seen.people.missed.push(card(), village.others.missed.size)
+            // whoever begins to walk with them has the focus where it was
+            one("[data-do=follow]").focus()
+            one("[data-do=follow]").click()
+            await Vue.nextTick()
+            seen.people.missed.push(document.activeElement.dataset.do)
+            village.others.leave()
             // they are gone while their card is open
+            village.others.patience = 0
             hear({type: "people", in: [], out: ["b"]})
             await until(() => !one(".m-three-person") && document.activeElement !== document.body)
             seen.people.small.push(plain(".m-three-note"), document.activeElement.className)
@@ -1413,6 +1477,11 @@ feature("someone without the app has the front alone, and the door to the staff 
                 offered(() => (walker.stand([dx, dz + 14]), others.endOffer())),
                 offered(() => others.changedSpace())
             ]
+            // in a still world a step beside somebody is a cut, and one order: the walk with them goes on
+            const {order} = walker
+            walker.go([dx, dz + 6], {instant: true})
+            await calm()
+            seen.still = walker.order - order
             village.goTo("counting", {instant: true})
             await calm()
             // whoever they walk with may stand at any door: what is behind it is offered where it is open to them too
@@ -1452,12 +1521,21 @@ feature("someone without the app has the front alone, and the door to the staff 
                     "The bell rings at the counter | You point at Cashier's slope",
                     "The bell rings at the counter | Staff only."
                 ],
+                knocks: "You just knocked",
+                missed: [
+                    "Someone | Not to be seen just now | ",
+                    "Someone | Not to be seen just now | ",
+                    "Someone bo.lin | 4 metres, to the right | wave follow",
+                    0,
+                    "unfollow"
+                ],
                 small: ["Ann Baker waves to you", "Someone is not here any more", "m-three-compass"],
-                done: [["wave a", "knock 7.6,11", "point 6,12"], ["ANN"]] // prettier-ignore
+                done: [["wave a", "knock 7.6,11", "point 6,12", "follow b", "unfollow b"], ["ANN"]] // prettier-ignore
             },
             counter: ["/pub/Billing", "_blank", "noopener"],
             street: ["Enter Go in", "Its front is open to you"],
             offered: ["Go in: Counting house", "", "", ""],
+            still: 1,
             offers: [null, "Open Sales too?"],
             refused: [null, "", null]
         })

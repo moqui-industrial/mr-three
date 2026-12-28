@@ -218,30 +218,35 @@ the settings; it holds at once on every page you have open.
 
 - **You see others only where they see you.** Where you are not shown you see nobody, and *People* says so.
 - **Who they are** you are told as the chat tells you: a name, or *Someone* where you may not know it, with a sign for *away*, *busy* and *in a
-  call* beside it, and none for who is free. Whose chat status is invisible is not shown, and sees nobody meanwhile.
+  call* beside it, and none for who is free; it changes as their status does. Whose chat status is invisible is not shown, and sees nobody
+  meanwhile. You and somebody one of you blocked in the chat do not see each other.
+- **You are one person** there, however many tabs have the town: where you did something last.
 - **While you have an app open** over the town you stand at its house, or in its room if you opened it from there. Where you are seen in the houses too,
-  others so see which app you are in. If you chose the streets only, nobody sees you until you close it; then you are at that house's door.
+  others so see which app you are in. If you chose the streets only, nobody sees you until you close it, and then you are where you stood before. Still, who comes out of a
+  room is seen at its door, and who opens an app at a door they walked to stands there afterwards. A call you answer leaves you where you are.
 - **Behind the glass** of a room that is not open to you people are gray shapes, all alike, that are there and move. They have no name, are in no list and
   on no map, and cannot be chosen. In the back you are seen so yourself by who stands in the front without the app.
 - **Nothing is kept** of where anybody is. You are gone from the town as you close it, and when its window was hidden for a minute.
 
-They walk about as you do, each with their name over them, the nearest first. A name never stands over a door, a stop, another name or
-somebody else's head; who has no room for one is still in the list. Who stands in one spot with others is drawn beside them, and your own
+They walk about as you do, each with their name over them, the nearest first. A name never stands over a stop, another name or
+somebody else's head, and over a door only for who is chosen or under the pointer: where there is no room over the head it is beside it, under their feet, or higher up with a line down to
+them. Who has no room for one is still in the list. Who stands in one spot with others is drawn beside them, and your own
 figure has a ring at its feet while others are near, with a point the way you look. The small map has a dot for each.
 
 *People* under the small map, or O, says how many are here and lists them with how far and which way they are, the nearest first as it
 was opened: the fifty nearest at most, and how many more there are. Where nobody can be told of it says why. Where the small map is not shown it is in *More*.
-Choose one there, by their name or in the picture: two rings are at their feet, and their card has what can be done:
+Choose one there, by their name or in the picture: two rings are at their feet, and their card has what can be done. For who may be written to it has the username as well, as two people can have
+the same name. Whose connection is lost for a moment stays on it for some seconds:
 
 - **Wave**, which they are told.
 - **Walk with them**: you go where they go, until you walk yourself or choose *Stop walking with them*. Where they stand at a door that is open to you, or at a
   station of a room, you are asked whether to open the same; nothing opens by itself, and a door that is shut to you is not offered. The
-  question goes after a while, and as you walk on or into another place.
+  question goes after a while, and as you walk on or into another place. Opening a page over the town ends it, as does a door you go through yourself.
 - **Write to them** and **Call**, where you may see them in the chat: the shell's own chat and call.
 
 *Wave*, *Nod*, *Shrug* and *Point* at the top of the list are for all who are near. After *Point*, click a thing, a house or the ground, or
 press Enter for what is ahead: an arrow stands there for some seconds. At a door that is shut to you K knocks, and at a counter it
-rings the bell, whose flag goes up on the counter for who is in the room.
+rings the bell, whose flag goes up on the counter for who is in the room. Neither can be done again for some seconds, which it then says.
 
 What others do is told in a line, and to a screen reader after what was said last: what is meant for you, but the same
 from one person no more than once in 20 seconds, and what is for all only now and then, where nothing else is said.
@@ -264,7 +269,7 @@ somebody else.
 | Small map turns with the view | `THREE_MAP_ROTATE` | `Y` |
 | Sound | `THREE_SOUND` | `Y`: steps, doors, paper, a crate and a bell can be heard |
 | Others see you | `THREE_SHOWN` | `all`: in the streets and in the houses; `town`: in the streets only; `none`. Without it nobody does, and the town asks |
-| Your figure | `THREE_FIGURE` | Body, coat, skin, hair, hat and cloak, by the ids of `screen/threestatic/kits/figures.json`; empty: another look at each visit, made of nothing about you |
+| Your figure | `THREE_FIGURE` | Body, coat, skin, hair, hat and cloak, by the ids of `screen/threestatic/kits/figures.json`; empty: a look by chance, the same until you were away for half a day, made of nothing about you |
 | Start in the village | `SHELL_START_APP` | `village` |
 
 `THREE_VIEW` (`map` or `town`) is the page the user opened last, and `THREE_PATHS` has the ids of the paths that are on, with commas

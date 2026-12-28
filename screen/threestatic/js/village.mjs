@@ -51,6 +51,8 @@ const BEHIND = 14,
 const MOST = {high: 22, medium: 34}
 /** A page of the village itself, which is no app. */
 const VILLAGE = /^\/q?apps\/village(\/|$)/
+/** The page of a call, which is taken wherever the person is: it leaves them there. */
+const CALL = /^\/q?apps\/Comms\/Calls\/Call(\/|$)/
 /** The town's own streets, as the server names a place where others are; a room has the id of its house. */
 const STREET = "street"
 /** From so many on the browser may be asking for frames this seldom of itself. */
@@ -740,6 +742,8 @@ class Village {
     /** They went through a door. */
     cameElsewhere() {
         this.sounds.play("door")
+        // they are told while the person is still among them
+        this.others.leave(true)
         if (this.isPlaced) this.mingle()
         this.others.changedSpace()
         this.way.changedSpace()
@@ -858,14 +862,15 @@ class Village {
     }
     /** The page is at a path: the person is at that app's house. On the town's own page they stay where they are, in the street or in `room`,
      *  the house whose room the address names. A page that opens over a room leaves them there, whichever app it is of, and so does one where they
-     *  choose what they work in (`scope`, the line they came from); to the others they are at the house of that app. */
+     *  choose what they work in (`scope`, the line they came from); to the others they are at the house of that app. Whoever is seen in the streets
+     *  only stays in the street where they stood, or the door they come out at would say what they had open. */
     at(path, isTown, room = "") {
         const {state, world, walker, inside} = this,
             isFirst = !this.isPlaced,
             // a page of the village is no app that they are in
-            isApp = !isTown && !VILLAGE.test(path),
+            isApp = !isTown && !VILLAGE.test(path) && !CALL.test(path),
             wasOpen = state.screenOpen,
-            house = isTown || inside || this.entering || this.scope ? null : this.houseOfPath(path)
+            house = !isApp || inside || this.entering || this.scope ? null : this.houseOfPath(path)
         this.isPlaced = true
         this.keys.release()
         state.screenOpen = !isTown
@@ -876,9 +881,11 @@ class Village {
         }
         if (!isTown) state.pointed = null
         this.inApp = house ? house.id : null
+        // nobody is walked with behind a page
+        if (!isTown) this.others.leave(true, true)
         // before they are at that house
         this.presence.work(isApp)
-        if (house) {
+        if (house && this.presence.choice !== "town") {
             if (isFirst) {
                 const {at, heading, out} = this.placeOf(house.id)
                 walker.stand(at, heading)

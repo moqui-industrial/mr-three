@@ -13,9 +13,12 @@
  */
 // Where the others in a place are between two reports of them. They come some five times a second, or not at all while nobody moves, so each is
 // drawn a little behind, on the line between the two reports that moment falls between. Metres and radians; no page here.
+// The page of one who walks says where they are on its own beat, and the server tells of it on another: now and then a turn has nothing new
+// and the next has twice the way. So a person is drawn so far behind that one missing report is not noticed, and in the middle of where they
+// were half a turn before and after.
 
 /** How far behind a person is drawn, in milliseconds, and a veiled one, who is told of once a second. */
-export const BEHIND = {full: 250, veiled: 1100}
+export const BEHIND = {full: 500, veiled: 1100}
 /** Between two reports of one who moves. */
 const TURN = {full: 200, veiled: 1000}
 /** Who is farther from where they were than anybody goes meanwhile, in metres a second and in all, is set down there. */
@@ -48,8 +51,11 @@ export class Tracks {
                 last = spots.at(-1),
                 away = Math.hypot(next.x - last.x, next.z - last.z)
             if (!away && next.turn === last.turn && next.gait === last.gait) continue
-            // they stood until just now: nothing was told meanwhile
-            if (now - last.now > TURN[kind] * 1.5) spots.push({...last, now: now - TURN[kind]})
+            // they stood until just now: nothing was told meanwhile. Of one who walked so much was lost that they are drawn standing by
+            // now, and they go on from there
+            const isGoing = kind === "full" && (last.gait === 1 || last.gait === 2),
+                since = now - (isGoing ? BEHIND[kind] : TURN[kind])
+            if (last.now < since - (isGoing ? 0 : TURN[kind] / 2)) spots.push({...last, now: since})
             next.isCut = away > LEAP && away > (FASTEST * (now - last.now)) / 1000
             spots.push(next)
             while (spots.length > 2 && spots[1].now < now - BEHIND[kind] * 2) spots.shift()
@@ -59,9 +65,16 @@ export class Tracks {
     at(id, now) {
         const track = this.byId.get(id)
         if (!track) return null
-        const {kind, spots} = track,
-            then = now - BEHIND[kind],
-            index = spots.findIndex(spot => spot.now > then)
+        const then = now - BEHIND[track.kind],
+            spot = this.spotAt(track, then)
+        if (track.kind !== "full") return spot
+        const [from, to] = [-TURN.full / 2, TURN.full / 2].map(by => this.spotAt(track, then + by))
+        // not between where they were and where they are set down
+        if (Math.hypot(to.x - from.x, to.z - from.z) > LEAP) return spot
+        return {...spot, x: (from.x + to.x) / 2, z: (from.z + to.z) / 2, turn: turned(from.turn, to.turn, 0.5)}
+    }
+    spotAt({kind, spots}, then) {
+        const index = spots.findIndex(spot => spot.now > then)
         if (index < 1) {
             const {x, z, turn, gait} = index ? spots.at(-1) : spots[0],
                 // nobody walks on the spot, when no report of them comes
