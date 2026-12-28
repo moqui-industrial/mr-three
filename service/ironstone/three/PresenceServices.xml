@@ -40,6 +40,7 @@ along with this software (see the LICENSE.md file). If not, see
                 its zone.</description></parameter>
             <parameter name="says" type="Map"><description>By word: crosses, for one that is heard behind the glass, and seconds between two.</description></parameter>
             <parameter name="userIds" type="Boolean"/>
+            <parameter name="memberIds" type="Boolean"><description>In a meeting's place, where all are in one call and have each other's user ids by it.</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Presence.js').admit({place, name}))</script></actions>
     </service>

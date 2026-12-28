@@ -96,7 +96,8 @@ function finds(chatRoomId = BOUND) {
         errorMessages.length
             ? "refused"
             : [place.title, place.text, Array.from(place.people, ({name}) => name).join()].join("; "),
-        at?.admitted ? "admitted" : "out",
+        // who is in the call has everybody in it by their user, and is told so whose figure is whose
+        at?.admitted ? (at.memberIds === true ? "admitted" : "admitted, to nobody they know") : "out",
         door === "no town" ? door : door.chatRoomId ? `${door.title}, ${door.text}` : Object.keys(door).join(),
         Array.from(
             ask("venue/roomCalls", {chatRoomIdList: chatRoomId + ",NONE"}).jsonObject?.roomCallList || [],

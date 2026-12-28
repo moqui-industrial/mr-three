@@ -105,7 +105,9 @@ function admit({place, name}) {
         bounds: ground.bounds,
         zones: ground.zones,
         says: saysAt(ground),
-        userIds: true
+        userIds: true,
+        // whoever is in a meeting's place is in its call, which has everybody by their user: so a figure is found in it
+        memberIds: !!chatRoomId
     }
 }
 

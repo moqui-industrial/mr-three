@@ -137,6 +137,8 @@ feature(
                 ["bell"]
             )
             !("bell" in street.says)
+            // whose figure it is goes by the chat's own rule in the town
+            street.memberIds == false
         }
     }
 )
