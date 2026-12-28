@@ -125,9 +125,9 @@ function notStanding({kind, rows}, t) {
  * {id, kind ("station" or "character"), title, text, readings: [{key, text, href, open, state, note, since, rows: [{title, href}]}], unread ("asked" or
  * "failed" where nothing of what it reads is known, else ""), unchosen, acts: [{key, act, parameters, title, note, confirm}],
  * books: [{title, href}], slips: [{title, href}], links: [{title, href, isOut}], characters:
- * [{id, title}], isEmpty}; what isOut leads out of the apps, in a tab of its own. `since` is when it was read, where its text does not say that it is old.
+ * [{id, title}], isEmpty}, and of a character `ask` where the person can ask it, {agentId, state, other} (ask.mjs), else null; what isOut leads out of the apps, in a tab of its own. `since` is when it was read, where its text does not say that it is old.
  */
-export function cardOf(id, {room, view, readings = {}, stateOf, acts = []}, hrefOf, t = text => text) {
+export function cardOf(id, {room, view, readings = {}, stateOf, acts = [], scope}, hrefOf, t = text => text) {
     const linked = ({path, parameters}) => (path ? hrefOf(path, parameters) : ""),
         linkOf = ({label, title, path, parameters, url}) => ({
             title: label || title,
@@ -136,7 +136,17 @@ export function cardOf(id, {room, view, readings = {}, stateOf, acts = []}, href
         }),
         who = (view.characters || []).find(one => one.id === id),
         none = {readings: [], unread: "", unchosen: null, acts: [], books: [], slips: [], characters: [], isEmpty: false}
-    if (who) return {...none, id, kind: "character", title: who.title, text: who.text || "", links: (who.links || []).map(linkOf)}
+    if (who) {
+        // where they are asked: the place of a character is that of its station
+        const {agentId, other} = who.ask || {},
+            {facilityId, organizationPartyId} = scope || {},
+            ask = who.ask && {
+                agentId,
+                other: other && linkOf(other),
+                state: {house: view.house, station: who.station, facilityId, organizationPartyId}
+            }
+        return {...none, id, kind: "character", title: who.title, text: who.text || "", ask: ask || null, links: (who.links || []).map(linkOf)} // prettier-ignore
+    }
     const own = (view.stations || []).find(one => one.id === id)
     if (!own) return null
     const card = {

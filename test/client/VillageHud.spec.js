@@ -520,9 +520,12 @@ feature("the page names what is near as links, says where the person is, and doe
             press("Enter", chart)
             seen.travel = said()
             // the card of a thing, and back
+            // whom of the street they can ask is with the town
+            village.view = {...village.view, asks: {swallow: {agentId: "three-swallow"}}}
             village.look("swallow")
             await until(() => one(".m-three-told"))
             await tick()
+            seen.ask = one(".m-three-told .m-three-ask-one button").innerText.trim().split("\n").pop()
             seen.card = [one(".m-three-told h2").innerText.split("\n").pop(), all(".m-three-told a").map(link => link.getAttribute("href")), document.activeElement === one(".m-three-told")] // prettier-ignore
             moqui.back.pop({popups: false})
             await tick()
@@ -770,6 +773,7 @@ feature("the page names what is near as links, says where the person is, and doe
         seen.picked == "Market hall"
         assert.deepEqual(seen.travel, ["goTo proofyard", "goTo markethall", "act"])
         assert.deepEqual(seen.card, ["Brass Swallow", ["/qapps/village/Map", "/qapps/village/Directory"], true])
+        seen.ask == "Ask Brass Swallow"
         assert.deepEqual(seen.back, [true, true])
         assert.deepEqual(seen.held, ["face bargain", true, false])
         assert.deepEqual(seen.more, ["Paths", "Guided walks", "Shown over the town"])

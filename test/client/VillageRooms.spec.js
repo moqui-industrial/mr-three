@@ -123,6 +123,10 @@ spec({
                             station: "cashier",
                             title: "Counterfoil",
                             text: "The little book on its green ribbon.",
+                            ask: {
+                                agentId: "three-counterfoil",
+                                other: {title: "Invoices", path: "Accounting/Receivables/Invoices"}
+                            },
                             links: [{label: "My invoices", url: "/pub/Billing"}]
                         }
                     ]
@@ -646,6 +650,27 @@ feature(
                 village.look(null)
                 return seen
             })
+            // one of the cast is asked in Assist, which is told where; where it does not open the card says so, with the page to read instead
+            const ask = page.evaluate(async () => {
+                const opened = [],
+                    {assist} = moqui,
+                    seen = {}
+                assist.openAt = (agentId, {state}) => opened.push([agentId, state])
+                village.look("counterfoil")
+                await until(() => one(".m-three-ask-one"))
+                const button = one(".m-three-told .m-three-ask-one button")
+                seen.first = [button.innerText.trim(), all(".m-three-told a").length]
+                button.click()
+                await Vue.nextTick()
+                seen.opened = [opened, plain(".m-three-ask-one [role=status]")]
+                assist.openAt = () => false
+                button.click()
+                await Vue.nextTick()
+                seen.away = [plain(".m-three-ask-one [role=status]"), one(".m-three-ask-one a").getAttribute("href")]
+                delete assist.openAt
+                village.look(null)
+                return seen
+            })
             const bay = page.evaluate(async () => {
                 const {data} = village.inside,
                     told = () => plain(".m-three-inside").replace(/ (Also here|Books) .*/, ""),
@@ -701,9 +726,9 @@ feature(
                 village.look(null)
                 return seen
             })
-            return {card, covered, kept, bay, ...words()}
+            return {card, covered, kept, ask, bay, ...words()}
         },
-        then({card, covered, kept, bay, marks, unchosen, said, whole, known, things, close, spots}) {
+        then({card, covered, kept, ask, bay, marks, unchosen, said, whole, known, things, close, spots}) {
             // a name has the first count that waits, never a sum or an amount
             assert.deepEqual(marks, [[6, false, false], [2, false, false], [0, false, true], [2, false, false], [31, true, false], null]) // prettier-ignore
             assert.deepEqual(unchosen, {text: "Choose an organization", href: "/Accounting/Home"})
@@ -747,6 +772,12 @@ feature(
                 mouse: [null, "Accounting/Lists/billsReview?organizationPartyId=ORG"],
                 returned: true,
                 open: ["88,310.00 USD in the bank.", "Open Banking"]
+            })
+            assert.deepEqual(ask, {
+                first: ["Ask Counterfoil", 1],
+                // of the facility nothing is known here, and nothing is told
+                opened: [[["three-counterfoil", {house: "counting", station: "cashier", organizationPartyId: "ORG"}]], ""],
+                away: ["Assist is not available here now.", "/qapps/Accounting/Receivables/Invoices"]
             })
             const FAILED = "What waits could not be read."
             assert.deepEqual(bay, {

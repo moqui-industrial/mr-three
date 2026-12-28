@@ -414,21 +414,29 @@ feature("the directory lists the houses with what waits, and finds them by eithe
 
 feature("in the terminal each line of what waits is a link or a text of the cell itself, all that it draws of one", {
     when() {
-        const picker = membership(STAFF_ID, "BOSS_WAREHOUSE_PICK"),
+        // one who may use agents too
+        const groups = ["BOSS_WAREHOUSE_PICK", "AGENT_MCP_USERS"].map(group => membership(STAFF_ID, group)),
             {jsonObject} = as(STAFF, () => ask("Directory", {townWalk: "distribution"}))
-        picker.delete()
+        groups.forEach(group => group.delete())
         const {rows} = jsonObject.c.find(({id}) => id === "TownHouses"),
             [barn] = rows.map(({cells}) => cells).filter(([number]) => number === "12"),
             named = (node, id) => (node && typeof node === "object" ? (node.id === id ? node : Object.values(node).map(one => named(one, id)).find(Boolean)) : null), // prettier-ignore
-            stops = named(jsonObject, "TownPathStops").rows.map(({cells}) => cells)
+            stops = named(jsonObject, "TownPathStops").rows.map(({cells}) => cells),
+            cast = named(jsonObject, "TownAsk").rows.map(({cells: [who, where, link]}) => [
+                who,
+                where.text || where,
+                link.text,
+                link.url
+            ])
         return {
             waits: barn[4],
             stops,
+            cast,
             said: JSON.stringify(jsonObject),
             kinds: new Set(rows.flatMap(({cells}) => cells.flat().map(part => part.t || "string")))
         }
     },
-    then({waits, stops, said, kinds}) {
+    then({waits, stops, cast, said, kinds}) {
         // no facility is chosen yet, and the link leads to where it is
         waits.t == "link"
         waits.text == "Choose a facility"
@@ -442,6 +450,13 @@ feature("in the terminal each line of what waits is a link or a text of the cell
         JSON.stringify(stops[2][4]).includes("/apps/Warehouse/Home")
         !JSON.stringify(stops[2][4]).includes("container")
         !stops[0][4]
+        // whom of the cast they can ask, where each stands, and the link that the terminal takes for Assist
+        const asked = "/apps/village/Directory?townWalk=distribution&assistAgent=three-"
+        assert.deepEqual(cast, [
+            ["Brass Swallow", "At the map table by the gate", "Ask Brass Swallow", asked + "swallow"],
+            ["Hai Ikthiss", "At the reading desk by the Forum steps", "Ask Hai Ikthiss", asked + "hai-ikthiss"],
+            ["Tallystick", "Receiving barn · Warehouse, Receiving stand", "Ask Tallystick", asked + "tallystick"]
+        ])
         said.includes("Ridge terrace")
         said.includes("Full walk: Procurement, Improvement, Distribution, one after the other.")
         // where the town's own link to them leads (Town.qvue, stopsHref)

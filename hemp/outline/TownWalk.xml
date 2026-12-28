@@ -205,7 +205,8 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="code" file="screen/threestatic/js/hud.mjs"/>
         </element>
         <element id="ecard" kind="label" label="Card of a thing">
-            <shows>of the brass swallow and of the ceiba at the Forum steps: the name, one line, and links</shows>
+            <shows>of the brass swallow and of the ceiba at the Forum steps: the name, one line, Ask where the user can ask it
+                (outline/HouseRoom), and links</shows>
             <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
         </element>
     </section>

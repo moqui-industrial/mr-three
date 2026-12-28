@@ -47,7 +47,8 @@ spec({
     setupSpec() {
         login("john.doe")
         ec.artifactExecution.disableAuthz()
-        join({"finance.ar": [], "warehouse.pick": [], "sales.rep": []})
+        // two of them may use agents
+        join({"finance.ar": ["AGENT_MCP_USERS"], "warehouse.pick": ["AGENT_MCP_USERS"], "sales.rep": []})
         // the demo's shop, which is not published, with the public smithy beside its Billing
         store("mantle.public.PublicSiteApp", {
             siteId: SITE,
@@ -72,6 +73,11 @@ feature("a room holds what the app's own menu gives the person, and nothing in t
             station = id => room.stations.find(each => each.id === id)
         assert.deepEqual([room.title, room.appTitle, room.path], ["Counting house", "Accounting", "Accounting"])
         assert.deepEqual([room.zones, room.bays], [{front: true, back: "open"}, {close: "closed"}])
+        // whom they can ask there, and what to read where Assist does not open
+        assert.deepEqual(
+            room.characters.map(({id, ask}) => [id, ask]),
+            [["counterfoil", {agentId: "three-counterfoil", other: {title: "Invoices", path: "Accounting/Receivables/Invoices"}}]]
+        )
         assert.deepEqual(station("receivables"), {
             ...{id: "receivables", zone: "back", title: "Receivables desk"},
             books: [{name: "Receivables", title: "Receivables", path: "Accounting/Receivables"}],
@@ -124,6 +130,8 @@ feature("without the app there is the front of a room, and plain shapes behind t
             back = ({zone}) => zone !== "front"
         assert.deepEqual([answer.zones, answer.bays, answer.index], [{front: true, back: "closed"}, {}, []])
         !("path" in answer)
+        // it stands at the front, and reads an app that is not theirs
+        assert.deepEqual(answer.characters.map(({id, ask}) => [id, ask]), [["counterfoil", null]]) // prettier-ignore
         assert.deepEqual(answer.stations.map(({id, zone, readings}) => [id, zone, readings]), [["cashier", "front", []]]) // prettier-ignore
         // what is said of the back anywhere in its layout, and of its app
         const said = [
@@ -217,6 +225,9 @@ feature("the room as text has the same stations, sentences and books, each with 
         said.includes("/apps/Accounting/Receivables/Collections?organizationPartyId=BOSS_ACCT_ORG")
         // whose voices are in the 3D page alone (Village.md, Talking to who is near)
         said.includes("There is no sound here.")
+        // whom they can ask, by a link that the terminal takes for Assist
+        said.includes('"text":"Ask Counterfoil"')
+        said.includes("assistAgent=three-counterfoil")
         // a bay that is not theirs is not named, though they asked for it
         !/clos(e|ing)|payable/i.test(said.replace("The counter is closed.", ""))
     }

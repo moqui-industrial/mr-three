@@ -96,6 +96,13 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#av957" pin="7194651c"/>
             <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownPathStops"/>
         </element>
+        <element id="ecast" kind="table" label="Who can be asked">
+            <shows>each of the cast whom this user can ask, the two of the street first, with where it stands; without any there is no list</shows>
+            <response>as Ask on its card (outline/HouseRoom); or the room it stands in, as text</response>
+            <link type="designs" ref="story/GoToWork#axwuc" pin="1ff1633c"/>
+            <link type="designs" ref="story/GoToWork#av957" pin="7194651c"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownAsk"/>
+        </element>
         <element id="ewho0" kind="label" label="Who is here">
             <shows>who else is in the streets, by name, with who is away, busy or in a call; it changes by itself. It is there where the user is in that
                 place in the town in 3D and is seen there; else it says why it is empty, with the way to the choice</shows>

@@ -19,6 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/HouseRoom
 const town = ec.resource.script("component://mr-three/script/Town.js"),
     doors = ec.resource.script("component://mr-three/script/Doors.js"),
+    cast = ec.resource.script("component://mr-three/script/Cast.js"),
     {cut} = ec.resource.script("component://mr-three/script/RoomCut.js"),
     {ofApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js"),
     {say, number} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
@@ -205,12 +206,16 @@ function view(sri, house) {
         index,
         counters,
         characters: layout.characters.map(({id, station, title: name}) => {
-            const {text, pages: known = []} = cards.characters[id] || {}
+            const {text, pages: known = []} = cards.characters[id] || {},
+                asked = cast.askAt(house, id, () => isOpen),
+                other = asked?.fallback && find(asked.fallback.slice(app.length + 1))
             return {
                 id,
                 station: station || null,
                 title: name,
                 text: L(text) || "",
+                // how they are asked, and the page to read where Assist does not open
+                ask: asked && {agentId: asked.agentId, other: other ? {title: other.title, path: other.path} : null},
                 links: [
                     ...known
                         .map(find)
@@ -340,6 +345,7 @@ function text(room, {readings, scope, acts} = {}) {
             links: card?.links || []
         }
     }
+    const {facilityId, organizationPartyId} = scope || {}
     const characters = zone =>
             room.layout.characters.flatMap(({id, zone: of}) => (of === zone ? room.characters.filter(one => one.id === id) : [])),
         zones = room.layout.zones.filter(({title}) => title)
@@ -358,9 +364,15 @@ function text(room, {readings, scope, acts} = {}) {
                         room.layout.stations.find(each => each.id === one.id).kind === "index" ? {...one, books: room.index} : one
                     )
                 ),
-            ...characters(id).map(({title: name, text: said, links}) => ({
+            ...characters(id).map(({title: name, text: said, station: at, ask, links}) => ({
                 title: name,
                 text: said,
+                ask: ask && {
+                    agentId: ask.agentId,
+                    title: say("Ask ${name}", {name}),
+                    // what Assist is told of where they ask
+                    json: JSON.stringify({house: room.house, station: at, facilityId, organizationPartyId})
+                },
                 lines: [],
                 acts: [],
                 books: links.filter(({path}) => path).map(({label, path}) => ({title: label, path})),

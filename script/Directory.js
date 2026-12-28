@@ -227,6 +227,20 @@ function meetingRows(houses, names) {
     return [...own, ...others]
 }
 
+/** Whom the user can ask, each with where they stand and what Assist is told of it. */
+const castRows = (sri, view) =>
+    ec.resource
+        .script("component://mr-three/script/Cast.js")
+        .list(sri, view)
+        .map(({agentId, title, place, house, station}) => ({
+            askAgentId: agentId,
+            askTitle: title,
+            askPlace: place,
+            askHouse: house,
+            askText: ec.resource.expand("Ask ${name}", "", {name: title}),
+            askState: JSON.stringify({house, station})
+        }))
+
 /** The houses that fit the search, as rows of the list, and what is open beside them. find: text, part of a name; waiting, only
  *  houses where something waits. The paths of the business are there whole, and so is what stands in the street, whatever is searched for; hud is
  *  get#HudState's answer, and walk the guided walk that is read. */
@@ -287,6 +301,7 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
         own: ownRows(hud),
         isDayFailed: hud?.tracker?.isFailed || false,
         guided: guidedRows(sri, walk, view.names),
+        cast: castRows(sri, view),
         meetings: meetingRows(view.houses, view.names),
         street: [...(carts.size ? [{title: L("Handcarts"), lines: [...carts].map(streetLine)}] : []), ...streetRows(street)]
     }

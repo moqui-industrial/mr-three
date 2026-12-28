@@ -450,12 +450,16 @@
         if (control) follow(control)
     }, true) // prettier-ignore
 
-    // "Who is here" on the pages of text (screen/village/Directory.xml, Room.xml), which comes with the first of them
-    if (moqui.qvt && moqui.qvt.registerLate && root.Vue)
-        moqui.qvt.registerLate(
-            "m-three-who",
-            root.Vue.defineAsyncComponent(() => import(three.base() + "js/seen.mjs").then(({WhoIsHere}) => WhoIsHere))
-        )
+    // "Who is here" and "Ask" on the pages of text (screen/village/Directory.xml, Room.xml), which come with the first of them
+    if (moqui.qvt && moqui.qvt.registerLate && root.Vue) {
+        const late = (name, file, part) =>
+            moqui.qvt.registerLate(
+                name,
+                root.Vue.defineAsyncComponent(() => import(three.base() + "js/" + file).then(module => module[part]))
+            )
+        late("m-three-who", "seen.mjs", "WhoIsHere")
+        late("m-three-ask-one", "ask.mjs", "AskOne")
+    }
 
     // the shell mounts once its catalog is there, which this script does not wait for
     const started = Date.now()

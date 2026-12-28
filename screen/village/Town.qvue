@@ -242,6 +242,8 @@ along with this software (see the LICENSE.md file). If not, see
             <q-btn flat round dense icon="sym_o_close" :aria-label="t('Close')" @click="village.look(null)"></q-btn>
             <h2><q-icon :name="card.icon" size="1.3em"></q-icon>{{ card.names[0] }}</h2>
             <p v-if="card.text">{{ card.text }}</p>
+            <!-- hemp: mr-three:outline/HouseRoom#easks -->
+            <component v-if="card.ask" :is="parts.ask.AskOne" :agent="card.ask.agentId" :name="card.names[0]" :state="card.ask.state" :other="card.ask.other" @go="(event, href) => follow(event, href)"></component>
             <ul :class="{ 'is-long': card.isLong }"><li v-for="(link, at) in card.links" :key="at"><a v-if="link.isOut" :href="link.href" target="_blank" rel="noopener">{{ link.text }}<q-icon name="sym_o_open_in_new" size="1rem" class="q-ml-xs" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a>
                 <a v-else-if="link.href" :href="link.href" @click="follow($event, link.href, link.house)">{{ link.text }}<small v-if="saidOf(link)">{{ saidOf(link) }}</small></a>
                 <template v-if="link.act || (link.record && satchel)"><button v-if="link.act" type="button" class="m-town-do" :aria-disabled="busy ? 'true' : undefined" :aria-label="link.act.title + ': ' + link.text" @click="act(link.act, link.actHouse, $event)">{{ link.act.title }}</button>
@@ -428,7 +430,8 @@ module.exports = {
                 ? [{ text: this.t('Map'), href: this.hrefOf('village/Map') }, { text: this.t('Directory'), href: this.hrefOf('village/Directory') }, { text: this.t('Search') }]
                 : ['clockhouse', 'postloft'].map((id) => this.places.find((one) => one.id === id)).filter((one) => one && one.path)
                     .map((one) => ({ text: one.names.join(' · '), href: this.hrefOf(one.path), house: one.id }));
-            return { ...place, icon, text: this.t(text), links };
+            const asked = (this.village.view.asks || {})[place.id];
+            return { ...place, icon, text: this.t(text), ask: asked ? { agentId: asked.agentId, state: { station: place.id } } : null, links };
         }
     },
     watch: {
@@ -575,8 +578,8 @@ module.exports = {
         },
         loadParts() {
             const base = window.moqui.three.base() + 'js/';
-            return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map', 'pure/station', 'path-list', 'tracker', 'walks', 'acts', 'pure/street-words', 'people-page', 'seen', 'talk-page'].map((name) => import(base + name + '.mjs')))
-                .then(([labels, hud, basket, { keepView }, places, minimap, { nextPlace }, station, pathList, tracker, walks, acts, words, people, seen, talk]) => { this.parts = Vue.markRaw({ labels, hud, basket, keepView, places, minimap, nextPlace, station, pathList, tracker, walks, acts, words, people, seen, talk }); });
+            return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map', 'pure/station', 'path-list', 'tracker', 'walks', 'acts', 'pure/street-words', 'people-page', 'seen', 'talk-page', 'ask'].map((name) => import(base + name + '.mjs')))
+                .then(([labels, hud, basket, { keepView }, places, minimap, { nextPlace }, station, pathList, tracker, walks, acts, words, people, seen, talk, ask]) => { this.parts = Vue.markRaw({ labels, hud, basket, keepView, places, minimap, nextPlace, station, pathList, tracker, walks, acts, words, people, seen, talk, ask }); });
         },
 
         // ---- the town behind the page ----
