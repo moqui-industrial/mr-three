@@ -432,6 +432,8 @@ feature(
             const looks = heardThen()
             walker.keyboard.press("Escape")
             listens(walker)
+            // while a dialog fades the shell keeps the keys of the page
+            walker.waitFor(() => !document.querySelector(".q-dialog"))
             const turned = isOpen(walker)
             speaks(walker)
             // from somebody who is not in the town
