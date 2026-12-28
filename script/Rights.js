@@ -17,8 +17,9 @@ along with this software (see the LICENSE.md file). If not, see
 
 // hemp: mr-three:outline/MeetingRooms
 const {find} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
-    {OUTSIDE} = ec.resource.script("component://mr-three/script/Entry.js")
-const GROUP_MEMBER = "moqui.security.UserGroupMember",
+    {OUTSIDE, worksHere} = ec.resource.script("component://mr-three/script/Entry.js")
+const ACCOUNT = "moqui.security.UserAccount",
+    GROUP_MEMBER = "moqui.security.UserGroupMember",
     GROUP_PERMISSION = "moqui.security.UserGroupPermission",
     /** The group everybody is in, which has no rows of members. */
     EVERYBODY = "ALL_USERS"
@@ -49,9 +50,7 @@ function holders(permissionIds, userIds = null) {
     const groups = groupsWith(permissionIds)
     if (!groups.length || (userIds && !userIds.length)) return new Set()
     if (groups.includes(EVERYBODY))
-        return new Set(
-            userIds || Array.from(find("moqui.security.UserAccount").selectField("userId").list(), ({userId}) => userId)
-        )
+        return new Set(userIds || Array.from(find(ACCOUNT).selectField("userId").list(), ({userId}) => userId))
     const rows = current(GROUP_MEMBER, find =>
         (userIds ? find.condition("userId", "in", userIds) : find).condition("userGroupId", "in", groups)
     )
@@ -59,5 +58,15 @@ function holders(permissionIds, userIds = null) {
 }
 /** Those of userIds that are from outside, whatever else they may do here. */
 const outsideOf = userIds => holders(OUTSIDE, userIds)
+/** Those of userIds who are of the village's own people, with its grant or without: they work here and are not from outside. */
+function staffOf(userIds) {
+    if (!userIds.length) return new Set()
+    const outside = outsideOf(userIds)
+    return new Set(
+        Array.from(find(ACCOUNT).condition("userId", "in", userIds).list())
+            .filter(account => !outside.has(account.userId) && worksHere(personOf(account)))
+            .map(({userId}) => userId)
+    )
+}
 
-;({groupsWith, personOf, holders, outsideOf})
+;({groupsWith, personOf, holders, outsideOf, staffOf})

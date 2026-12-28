@@ -14,25 +14,26 @@ function isThemselves() {
     return !agentAtWork && !["token", "scoped"].includes(loginKeyKind)
 }
 
-// Asked for every user on every page, so the permission, which nearly nobody has, comes first. user: another account than the one signed in, as
-// personOf of script/Rights.js has it
-function mayEnter(user = ec.user) {
-    if (!user.userId || !user.hasPermission(ENTER)) return false
-    if (isOutside(user)) return false
-    // an administrator of a server that has no organization yet
+/** Whether somebody works for an organization of ours, or administers a server that may have none yet. A household is no place of work, also in a
+ *  request of it: who is at home here and nothing else is not of the village. user: as in mayEnter. */
+function worksHere(user = ec.user) {
     if (user.isInGroup("ADMIN")) return true
     const partyId = user.userAccount?.partyId
     if (!partyId) return false
     // Mantle's own answer to which organizations a person works in; it only reads, and must not count on the caller's grant
     const work = ec.service
-        .sync()
-        .name("mantle.party.PartyServices.get#PartyInternalOrgIds")
-        .parameters({partyId})
-        .disableAuthz()
-        .call()
-    // a household is no place of work: who is in one alone does not come in here
-    return ec.resource.script("component://mr-mantle/service/mantle/party/Households.js").inMode(work?.userOrgIds).length > 0
+            .sync()
+            .name("mantle.party.PartyServices.get#PartyInternalOrgIds")
+            .parameters({partyId})
+            .disableAuthz()
+            .call(),
+        {isHousehold} = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
+    return Array.from(work?.userOrgIds || []).some(id => !isHousehold(id))
 }
+
+// Asked for every user on every page, so the permission, which nearly nobody has, comes first. user: another account than the one signed in, as
+// personOf of script/Rights.js has it
+const mayEnter = (user = ec.user) => !!user.userId && user.hasPermission(ENTER) && !isOutside(user) && worksHere(user)
 
 /** Refuses who may not enter, worded and marked as the framework's own refusal of a screen (403 in a request). */
 function check(location) {
@@ -44,4 +45,4 @@ function check(location) {
     throw refusal
 }
 
-;({mayEnter, check, isOutside, isThemselves, ENTER, OUTSIDE})
+;({mayEnter, check, isOutside, worksHere, isThemselves, ENTER, OUTSIDE})

@@ -3,7 +3,7 @@
 // meet, and that it lets nobody in; and a knock. That a call starts and is joined is the framework's own test, and the page's side Venue's
 // (test/client). A meeting is put in the tables here as it is once it goes on.
 // Run: ./moq test mr-three --spec Meetings
-const {call, accountOf, join, signIn} = ec.resource.script("component://mr-three/test/BasketsLib.js"),
+const {call, accountOf, join, signIn, atHome} = ec.resource.script("component://mr-three/test/BasketsLib.js"),
     {roomOfLink, linkTo, endOf} = ec.resource.script("component://mr-three/script/Meetings.js")
 const HOST = "finance.ar",
     // of the chat room, and without the village's grant
@@ -614,14 +614,16 @@ feature(
 )
 
 feature(
-    "a knock is heard by who is in the meeting but by nobody from outside, tells who knocks nothing of it, adds nobody, and is answered once by one of them",
+    "a knock is heard by who is in the meeting but by nobody from outside or of a household alone, tells who knocks nothing of it, adds nobody, and is answered once by one of them",
     {
         when() {
             signIn("john.doe")
             ec.artifactExecution.disableAuthz()
-            // a customer in the call, which they join in the ordinary way, and an agent's voice
+            // a customer and a child of a household in the call, which they join in the ordinary way, and an agent's voice
+            atHome("THREE_SPEC_HOME")
             for (const [id, username, legTypeEnumId] of [
                 ["THREE_SPEC_GUEST", OUTSIDE, "CltWeb"],
+                ["THREE_SPEC_HOME", "THREE_SPEC_HOME", "CltWeb"],
                 ["THREE_SPEC_VOICE", LEFT, "CltAgent"]
             ]) {
                 // prettier-ignore
@@ -672,6 +674,7 @@ feature(
             ec.artifactExecution.disableAuthz()
             for (const entity of ["CallLeg", "CallParticipant", "CallSession"]) ec.entity.find("moqui.call." + entity).condition(OTHER).deleteAll() // prettier-ignore
             ec.entity.find(ROOM).condition({worldRoomId: "THREE_SPEC2"}).deleteAll()
+            for (const entity of ["CallLeg", "CallParticipant"]) ec.entity.find("moqui.call." + entity).condition({callParticipantId: "THREE_SPEC_HOME"}).deleteAll() // prettier-ignore
             return {heard, unheard, told: told.map(({userIds, message: {kind, name}}) => [userIds.join(), kind, name]), answers, words: words.map(({userIds, message: {kind, name, answer: word}}) => [userIds.join(), kind, name, word]), members: rowsOf(CHAT_MEMBER, {chatRoomId: BOUND}).length} // prettier-ignore
         },
         then({heard, unheard, told, answers, words, members}) {

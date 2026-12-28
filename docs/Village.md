@@ -290,8 +290,8 @@ The calls of these two are for who may enter the village alone: nobody is added 
   another page is open. If it begins while you are on another page a notice says so. A press on the line leads to the text, where you can answer.
 - **Other pages** open over the room, and *Back to the meeting* closes them. While you are in a meeting the town is closed; its page says so, with the way
   back to the meeting and out of it.
-- **Knock** at a door that is not yours, and who of ours is inside hears your name; people from outside who are in the call do not, nor does anybody who
-  has blocked you in the chat. They answer in a few words;
+- **Knock** at a door that is not yours, and who of ours is inside hears your name; people from outside who are in the call do not, nor does somebody who
+  is only in a household on this server, or who has blocked you in the chat. They answer in a few words;
   you are not told whether anybody is there. Nobody comes in by a knock: a member adds you to the chat room, in Chat. As they do, the door is yours at once, and says so.
 - **Merged into another call.** A host can make the call of a meeting one with another. The room closes and says so, and you are in the other call, by its window.
 

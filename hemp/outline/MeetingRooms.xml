@@ -43,7 +43,7 @@ along with this software (see the LICENSE.md file). If not, see
             <shows>at a closed door, whether or not somebody is inside</shows>
             <response>those of ours inside see who knocks, and answer with one of three sentences; whoever has the right adds the person in
                 Chat, as nobody comes into a chat room by a door, and then the door is theirs at once. People from outside in the call are not
-                told, nor who has blocked the one who knocks</response>
+                told, nor people who are only in a household here, nor who has blocked the one who knocks</response>
             <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#knock:post"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Directory.xml#knock:post"/>
