@@ -213,6 +213,28 @@ active, and say which on the card of each station. The sentences of outages, boo
 organization, name the active one themselves or say that they are over all of yours, and so do the notes of the handcarts and the doors. The
 Wheel mill reads all of your plants until you choose one in Manufacturing. Products is the whole catalog, and Commons and Comms are your own. Who works in no store reads so in the Market hall, and no number.
 
+### Who can be asked
+
+Seven of the cast answer questions in Assist, each about the pages of its own work. *Ask* is on their card, in the room as text, and in the
+directory under *Who can be asked*, which says where each stands. In a terminal it is a link that opens the Assist pane.
+
+| Who | Where | Reads |
+| --- | --- | --- |
+| **Tallystick** | Warehouse (house 12), at the receiving stand | Warehouse: receipts, putaway, packing |
+| **Survey Glass** | Insights (17), at the attention rack | Insights: its cards and dashboards |
+| **Touchmark** | Projects (16), at the proof bench | The code pages of Projects: what a merge request changes and what it waits for |
+| **Counterfoil** | Accounting (6), at the cashier's counter | Receivables and Payables: invoices, what was applied to them, bills on hold |
+| **Grok the Rock** | Customer Service (9), at the Help counter | Customer Service: cases, returns, warranty claims, articles |
+| **Brass Swallow** | In the street, at the map table by the gate | The directory: which house, what waits, which meeting room |
+| **Hai Ikthiss** | In the street, at the reading desk by the Forum steps | Search, requests, knowledge and tasks of Commons |
+
+- *Ask* opens a new conversation with that one. Some questions are offered above the line you write in; nothing is sent until you send it.
+- They read the pages as you do and see nothing that you may not. **They change nothing**: they name the page where something is done.
+- The conversation is yours alone, and is in the history of Assist as any other. They are not in Assist's list of agents.
+- *Ask* is there for who may use Assist's agents and has the app that is read. For anyone else the card is as it was, with its links. Where Assist does
+  not open, the card says so and has the page to read instead.
+- **An administrator turns one off** in System › LLM › Agents with *Disable*. It is then offered to nobody, and loading the data again leaves it off.
+
 ### Others in the town
 
 Who walks in the town at the same time can see each other, in the street and in a room. The town asks you once whether others may see you: in
@@ -573,6 +595,7 @@ themselves. What there is not, and what does not fit, is an error that names the
 | A look for a reading | A look of its kind in `js/pure/looks.mjs` (`looks-stack.mjs` and `looks-desk.mjs` for a `stack`, `looks-signs.mjs` for a balance, a trend, pegs, a tray and a bell), named by `look` in the layout. It draws the kind and the state and no number. `RoomPictures` with `--param rooms=looks-1` shows each in every state |
 | A counter | An entry of `counters` in the layout, and in the app's file its page in `sitePages` and the text of its station's card, by the station's id, in `counters`. The site is the setting `three@pass-site`, and the link is by https to that site's own host, which has to answer there |
 | A character | An entry of `characters` in the layout; its figure in `CAST` of `js/pure/cast.mjs`, by the entry's `build`; and in the app's file the text of its card and the sections it knows, by its id, in `characters` |
+| One that [can be asked](#who-can-be-asked) | A directory of `mod/cast` with its brief, `AGENT.md` (under 2,000 characters), and its `station.json`, whose members are at the top of `script/Cast.js`; and in `data/ThreeAgentData.xml` its agent, the four rules of what it may use and its questions. `Cast.spec` checks that these agree and that each screen the brief names is there and is one it may read |
 
 What such a file of an app holds is at the top of `service/ironstone/three/RoomSources.js`. An app is one of any component: its
 screen is extended where it is, as `screen-extend/tools/screen/System.xml` does.

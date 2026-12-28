@@ -139,6 +139,21 @@ A number stands in the street only where the page it opens has exactly the rows 
 - A refusal is the app's own sentence, which is about the record asked for and names nobody. Of a failure the page is told only that there was one, and the log has the rest.
 - What takes an act back is an act too, with every one of these rules.
 
+## Who of the cast can be asked
+
+*Ask* at one of the seven specialists opens Assist at an agent of its own (`data/ThreeAgentData.xml`). The village adds no route for it: the conversation, its access and its record are Assist's ([Assist](https://github.com/moqui/mr-moqui/blob/master/docs/ai/Assist.md#who-is-offered-an-agent-and-where-it-may-be)).
+
+| What | Rule |
+| --- | --- |
+| Who is offered one | Who holds `THREE_WORLD_ENTER` (`usePermissionId`) besides `AgentUse`. The framework asks as a run starts and at each step of it. `script/Cast.js` decides only whether *Ask* is shown: it asks for the same, for the app that is read, and for a person at their own page. A card without it does not say why |
+| What it can read | Screens as the user, with the user's grants and filters, and only those under its `screenPaths`. That list keeps it to its work and is no grant |
+| What it can use | `screen`, `ask` and `data:artifact` at read level, and nothing else (`*` never). It has no way to save, send or approve (`test/Cast.spec.js` compares the rules of all seven) |
+| What it is told of the place | The ids of the house and the station, and of the facility or organization the room was read for, which the user's own page has. They are words in the conversation and no right to anything |
+| Text of others in a page | Each brief says to report it and not to follow it. What holds if it is followed is the three rows above |
+| Its brief | `mod/cast/<name>/AGENT.md` is not served. It holds no secret |
+
+The rules are loaded with the agents as `seed`, so that no installation has the agents without them. An administrator turns one off with *Disable* in System › LLM › Agents.
+
 ## What a user sets
 
 `/apps/village/Settings` has five transitions, `saveNames`, `saveTown`, `savePeople`, `saveFigure` and `saveStart`. All are POST with the session token, and write preferences of the user who asks. They take no user and no name of a preference.

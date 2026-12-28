@@ -22,9 +22,9 @@ Inside the barn, its twin tells a warehouse worker how many receipts are waiting
 real Warehouse screen opens. A customer at the counting house sees their own invoices at the front counter.
 The staff ledger stays behind the privacy glass.
 
-Some of the furniture will talk. **Touchmark**, the proof stamp at the Smithy, is to be an Assist specialist you
-can ask about a change under review. It can tell you whether a check failed or whether one has yet to report.
-The characters take their places in the town first, and their conversations come later.
+Some of the furniture talks. **Touchmark**, the proof stamp at the Smithy, is an Assist specialist you can ask
+about a change under review. It can tell you whether a check failed or whether one has yet to report. Seven of
+them stand in the town, and each only reads ([docs/Village.md](docs/Village.md#who-can-be-asked)).
 Walking is optional. The directory takes you straight to the same desks, screens and specialists.
 
 ![Town plan of Millrace, north up: 23 numbered buildings around a square, the river to the east, the works round a walled yard behind the square to the north, and three paths of the business with numbered stops: procurement, improvement and distribution, joined into one full walk.](plan/millrace-plan.svg)

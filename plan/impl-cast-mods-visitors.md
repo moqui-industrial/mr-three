@@ -86,6 +86,17 @@ also brings the two street figures into the directory.
 
 Tallystick goes first through all of it, then the other six.
 
+***Built*, 11.2 and 11.3.** As planned, and in these points otherwise or more closely:
+
+- `script/Cast.js` has the framework's rule of who is offered an agent a second time, since no service answers it. It only decides what is shown.
+- Ask is one button, without a question in it: the questions are the agent's suggested prompts, which the drawer shows and fills in.
+- Hai's Ask needs Commons to be open, which he reads. The Swallow's needs the village alone. A character's goes with the app of its house.
+- Where Assist does not open, a character's card has the page to read instead (`fallback` in `station.json`). The two in the street have their links.
+- The plain HTML client and paper have no Ask, as they have no Assist.
+- The rules of what an agent may use are `seed`, so that an upgrade never brings the agents alone.
+- The figures make no sign of their own while one is asked.
+
+
 **Usable when:** from the station and from the directory the same person reaches the same specialist with a private answer. An agent whose
 permission is withdrawn ends at its next step. A screen outside its list tells it nothing. A paused run keeps its Constitution.
 
