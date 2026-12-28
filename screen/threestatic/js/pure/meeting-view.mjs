@@ -14,12 +14,13 @@
 // The rules of what a meeting shows in its room (meeting-stage.mjs), without a picture and without a page: who has a plaque and at which seat, what the
 // big screen has, what of it is in view and how large, which layer of a camera is worth receiving for that, how large the letters on a wall
 // are, and what opens as something is chosen. A meeting is js/meeting.mjs'.
+import {countOf} from "./meeting-roster.mjs"
 
 // ---- who sits where ----
 
-/** Whoever has no figure in the room has a plaque, and with too few seats for them the last one says how many more there are. Nobody changes their
- *  seat while they are there, but that somebody who speaks or has a hand up is seen: they take the seat of who has been silent the longest, and
- *  whoever speaks that of the last hand, where all the others have one up.
+/** Whoever has no figure in the room has a plaque, and with too few seats for them the last one says how many people more there are: a plaque is a leg's, and
+ *  who is there by two is still one of them. Nobody changes their seat while they are there, but that somebody who speaks or has a hand up is seen:
+ *  they take the seat of who has been silent the longest, and whoever speaks that of the last hand, where all the others have one up.
  *  Answers one entry a seat, {legId}, {more} or null. was: the answer before; spoke: by legId, when each was heard last. */
 export function seatsOf(people, count, {was = [], spoke = new Map(), hasFigure = person => !!person.figure} = {}) {
     const present = new Map(people.filter(person => !hasFigure(person)).map(person => [person.legId, person])),
@@ -38,7 +39,10 @@ export function seatsOf(people, count, {was = [], spoke = new Map(), hasFigure =
             .sort(({person: a}, {person: b}) => orderOf(b) - orderOf(a) || (spoke.get(a.legId) || 0) - (spoke.get(b.legId) || 0))[0] // prettier-ignore
         if (at) seats[at.index] = {legId}
     }
-    if (room < count) seats[count - 1] = {more: present.size - room}
+    if (room < count) {
+        taken = seated()
+        seats[count - 1] = {more: countOf([...present.values()].filter(({legId}) => !taken.has(legId)))}
+    }
     return seats
 }
 const weightOf = ({isSpeaking, hand, camera}) => (isSpeaking ? 3 : hand ? 2 : camera ? 1 : 0)
@@ -83,7 +87,8 @@ const rankOf = ({isSpeaking, hand}) => (isSpeaking ? 2 : hand ? 1 : 0)
 export function shownOn({title = "", stage, event}) {
     const {kind = "none", stream, address, title: name = ""} = stage || {}
     if (kind === "video") return stream ? {what: "picture", stream, isWhole: true} : {what: "wait"}
-    if (kind === "board") return address ? {what: "board", address, title: name} : {what: "wait"}
+    // who has not the app of the boards reads what it is called
+    if (kind === "board") return address ? {what: "board", address, title: name} : {what: "title", title: name, line: ""}
     if (kind === "follow") return {what: "follow", title: name}
     if (kind === "speaker" && stream) return {what: "picture", stream, isWhole: false}
     return {what: "title", title, line: event?.title || ""}

@@ -15,6 +15,8 @@
 // that says how it stands (the quill, the agenda, the sandglass, the pegs of the speakers, the notes). It draws what the room's layout has `places`
 // for, reads a Meeting (js/meeting.mjs) and changes nothing of it. A picture is drawn while it is in view, as often and as finely as it is seen, and
 // what is not in view is not wished for either. All of it is in the page as text too.
+
+// hemp: mr-three:outline/MeetingRooms
 import {THREE} from "./kit.mjs"
 import {geometryOf} from "./material.mjs"
 import {Plaques, Surface, TOKEN, Videos, hasPicture} from "./meeting-pictures.mjs"

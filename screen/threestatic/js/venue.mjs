@@ -16,6 +16,7 @@
 // the page goes back to where the person came from, the door of the town or any other screen. For who may not enter the village as well.
 import {Meeting} from "./meeting.mjs"
 import {returnBar} from "./hud.mjs"
+import {wishOfFlat} from "./pure/meeting-view.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 const VENUE = /^\/q?apps\/venue(\/|$)/
@@ -26,6 +27,10 @@ const pathOf = url => String(url || "").split(/[?#]/)[0]
 const base = () => shell()?.linkBasePath || "/qapps"
 export const venueUrl = chatRoomId => `${base()}/venue${chatRoomId ? "/" + encodeURIComponent(chatRoomId) : ""}`
 
+/** What the call's own window offers by which people and numbers outside the chat room are reached, or Assist listens: the venue's requests are none of these
+ *  (screen/venue.xml), so they are not offered while the meeting goes on here. They have no mark but their name. */
+const NOT_HERE = ["Add people", "Keypad", "Let Assist listen", "Stop Assist listening", "May ask Assist"]
+
 /** The style sheets, which who may enter the village has on every page (screen-extend/…/qapps.xml). */
 function dress() {
     for (const name of ["three-map", "three-world", "three-hud", "three-meet"])
@@ -35,6 +40,9 @@ function dress() {
             link.href = new URL(`../css/${name}.css`, import.meta.url)
             document.head.append(link)
         }
+    const style = document.createElement("style")
+    style.textContent = `body.m-meet-on .m-call :is(${NOT_HERE.map(name => `[aria-label="${CSS.escape(t(name))}"]`).join()}) { display: none; }`
+    document.head.append(style)
 }
 
 class Venue {
@@ -49,6 +57,7 @@ class Venue {
             over: null,
             bar: null,
             framed: false,
+            isFlat: false,
             wayBack: ""
         })
         this.listeners = new Set()
@@ -95,10 +104,12 @@ class Venue {
         if (this.isOn) this.close()
         Object.assign(this, {meeting, over: null, noRoom: "", backTo: last || ""})
         this.wayBack = t("Back to the meeting")
-        meeting.on((_, what) => (what === "over" ? this.ended() : null))
+        meeting.on((_, what) => (what === "over" ? this.ended() : this.wishAsText()))
         // it was left while it was joined
         if (!meeting.isLive) return this.ended()
+        document.body.classList.add("m-meet-on")
         this.quietWindow()
+        this.wishAsText()
         shell()?.addUrlListener(this.onUrl)
         // the town goes before there is another room
         window.moqui.three?.sync(here())
@@ -155,6 +166,7 @@ class Venue {
             if (isStill()) return
             this.room?.close()
             this.room = null
+            this.wishAsText()
             this.noRoom = err?.code === "webgl" ? t("This browser cannot draw the room, so here is the meeting as text.") : t("The room did not open, so here is the meeting as text.") // prettier-ignore
             this.sync(here())
             this.tell("room")
@@ -176,6 +188,19 @@ class Venue {
         } catch (err) {
             failed(err)
         }
+    }
+    /** What is shown lies large in the page (flat.mjs), or no more. */
+    setFlat(isFlat) {
+        this.isFlat = isFlat
+        this.room?.setFlat(isFlat)
+        this.wishAsText()
+    }
+    /** Without a room nobody's picture is anywhere in the page but what is opened flat, so nothing else is received. */
+    wishAsText() {
+        const {meeting, room, isFlat} = this
+        if (!meeting?.isLive || room) return
+        const {cameras, screen} = isFlat ? wishOfFlat(meeting) : {cameras: {}, screen: false}
+        meeting.want(cameras, {screen})
     }
     /** Something in the room was chosen: the page has what belongs to it. */
     chosen(what) {
@@ -233,10 +258,10 @@ class Venue {
         const list = shell()?.urlListeners,
             at = list ? list.indexOf(this.onUrl) : -1
         if (at >= 0) list.splice(at, 1)
-        this.framed = false
+        this.framed = this.isFlat = false
         this.bar?.update()
         this.putAway(false)
-        for (const name of ["m-three-on", "m-three-town", "m-page-framed"]) document.body.classList.remove(name)
+        for (const name of ["m-meet-on", "m-three-on", "m-three-town", "m-page-framed"]) document.body.classList.remove(name)
     }
 }
 

@@ -275,7 +275,9 @@ both. Two rooms are there for everybody who may enter the village, the Traveller
   window and *Leave*. Going out of the door leaves the meeting too, and you are back where you came from.
 - **What is shown** hangs on the wall. *Open flat* shows it large in the page. Somebody's page that is followed has *Open here*, which opens it as your own.
 - **Everybody in it has a name there.** Who is seen in the houses of the town is a figure; anybody else, and who is in the call from its ordinary window or a phone, has a plaque
-  at the table. You can choose this in the room.
+  at the table. You can choose this in the room. Click a figure or a plaque for that person's line in the text. Who is there by two windows has four letters
+  behind the name of each, *Ann · a3f2*, and is one of those the page counts.
+- **That it is recorded** is said in the text and by the red lamp over the screen, and in a line at the bottom while something lies flat over both or the text is away.
 - **Other pages** open over the room, and *Back to the meeting* closes them. While you are in a meeting the town is closed.
 - **Knock** at a door that is not yours, and who of ours is inside hears your name; people from outside who are in the call do not. They answer in a few words;
   you are not told whether anybody is there. Nobody comes in by a knock: a member adds you to the chat room, in Chat.
@@ -562,7 +564,8 @@ world (`world.actors`), which is before the picture is drawn. After it, as in `o
 
 The rules of all this are in `js/pure/meeting-view.mjs`. `MeetingStage` (`test/client/`) checks them, `Rooms` the layouts, and the acceptance spec
 `VenuePictures` draws each room with twelve people whose cameras move: `--param rooms=clockface` takes one of them, and
-`--param trades=all` shows the small room in the style of every house.
+`--param trades=all` shows the small room in the style of every house. `Venue` is a meeting of three browsers in a call of the server's own, with
+`--param shots=true` for its pictures.
 
 ### A thing with a card
 
@@ -585,14 +588,21 @@ the town, and its card is made in `js/pure/street-words.mjs` instead: it is offe
 | `script/Entry.js`, `script/Rights.js` | Who may enter the village; and the same of any account, read from the tables, for who is not the user of the request |
 | `screen/venue.xml`, `script/Meetings.js` | The requests of a meeting, each about one whose call the user may join; what the page is told of it |
 | `screen/venue.qvue`, `js/venue-page.mjs` | The page: the view before the meeting (`JoinView`, over the town as well), the meeting as text with its buttons, the list |
-| `js/meeting.mjs` | `Meeting`: the call as plain data with `on(listener)`, read from `moqui.call`; `join`, `want`, `hand`, `leave` |
+| `js/meeting.mjs`, `js/pure/meeting-roster.mjs` | `Meeting`: the call as plain data with `on(listener)`, read from `moqui.call`; `join`, `want`, `hand`, `leave`. Who is there, and whose figure is whose |
 | `js/venue.mjs` | `moqui.threeVenue`: the meeting this page is in, which outlives its page; it closes the town and leads back to it |
 | `js/venue-world.mjs` | The room behind the page: what `village.mjs` is for the town, with the same `inside.mjs`, `together.mjs` and `presence.mjs` |
 | `css/three-meet.css` | The styles, in the colors of the client |
 
 - Nothing of a meeting is kept here: who is in it, who may join and what is shown are the call's. A `WorldRoom` says only where a chat room meets.
-- The place where its people see each other is `three/meet.<chatRoomId>`. In it is who is in the call.
-- What is received of the others is what is in view: `want` is told of it with each picture, and of nothing while the page is hidden.
+- The place where its people see each other is `three/meet.<chatRoomId>`. In it is who is in the call, so the service answers `memberIds` for it: each
+  figure comes with the user it is of (`memberId`), and the plaque or the card over the head is theirs. Whether one may write to them is a `userId`, as in the town.
+- `people` has an entry for each leg of the call, not for each person: a second window or a phone is somebody of its own, with a seat, a picture and a hand of
+  its own. `count` is of persons, and so are the last plaque and the doors. A figure is the leg's whose `tab` it has, the four letters that a page gives
+  itself (`ownTab`); where one of the two has none it is one leg's of that user, and never of two.
+- What is received of the others is what is in view: `want` is told of it with each picture. While the page is hidden nothing is received, without a
+  room only what lies flat, and on a poor network a shared screen that is looked at and no camera, for which there are initials.
+- What the call's own window offers and the venue has no request for (adding people, a keypad, handing over, Assist) is not shown there while the meeting
+  goes on in 3D: `NOT_HERE` in `js/venue.mjs`.
 - A request that a page of a call makes and `venue.xml` does not name is refused there. A new one is named there and in `THREE_VENUE` of `data/ThreeSetupData.xml`.
 
 ### The page over the town

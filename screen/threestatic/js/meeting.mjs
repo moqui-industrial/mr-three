@@ -15,11 +15,11 @@
 // the page's own call store (moqui.call) into plain data by the names below, and told of as it changes. It keeps nothing of the meeting itself: who is
 // in it, who speaks and what is shown are the call's, and so is every right. Coming in is quiet: nobody is called, and no device is asked for.
 
+import {countOf, figuresOf, rosterOf} from "./pure/meeting-roster.mjs"
+
 const t = (text, values) => window.moqui.t(text, values)
 /** The transitions a call that is joined from here is taken part in by (screen/venue.xml). */
 export const THROUGH = "/apps/venue"
-/** A leg that brings something to look at, and nobody. */
-const SHOWS = ["screen", "browser"]
 /** What the stage of a call has, by what a room shows of it: another's browser is a picture as a shared screen is. */
 const KINDS = {screen: "video", browser: "video", board: "board", follow: "follow"}
 
@@ -34,18 +34,24 @@ export const stopped = stream => stream?.getTracks().forEach(track => track.stop
  * place: what the venue's screen says of the meeting (script/Meetings.js view); call: moqui.call, and watch: Vue's, which are the page's own where they are
  * not given. commsPath: where the user's Comms app is ("/qapps/Comms"), or "" for who has not that app and so no page of a board.
  *
- * It has {title, isLive, people: [{legId, name, isMe, isMuted, isSpeaking, hand, connection, camera, figure}], stage: {kind, by, stream, address, path,
- * title}, isRecorded, isCaptioned, event, notes, board}. hand is the number of a raised hand in the order they went up, true for one that has none yet, or 0;
- * camera a MediaStream or null; figure the id of who is there as a figure (figureOf) or null; kind "none", "video", "board", "follow" or "speaker".
+ * It has {title, isLive, count, people: [{legId, personId, name, called, tab, isMe, isOwn, isMuted, isSpeaking, hand, connection, camera, figure}], stage:
+ * {kind, by, stream, address, path, title}, isRecorded, isCaptioned, event, notes, board}. people is one entry a leg (pure/meeting-roster.mjs), and count how
+ * many people that are. hand is the number of a raised hand in the order they went up, true for one that has none yet, or 0; camera a MediaStream or null;
+ * figure the id of who is there as a figure (figures) or null; kind "none", "video", "board", "follow" or "speaker".
  */
 export class Meeting {
     constructor({place, call = window.moqui.call, watch = window.Vue.watch, commsPath = ""}) {
         Object.assign(this, {place, call, commsPath, listeners: new Set(), callSessionId: null, isOver: false, why: ""})
         Object.assign(this, {event: place.event || null, notes: place.notes || null, board: null})
         if (place.board) this.board = {title: place.board.title, url: place.board.url, address: place.board.url}
-        /** Which figure of the room somebody of an account is, or null: the room says so (venue-world.mjs). */
-        this.figureOf = () => null
+        /** The figures of the room, {others: [{id, userId, tab}], own: the person's own or null}, for whose they are: the room says so (venue-world.mjs). */
+        this.figures = () => ({others: [], own: null})
         this.follows = watch
+        // what each board that was shown is called, by its page
+        this.titles = {}
+        // nothing is received for a page that nobody looks at, and all of it again as somebody does
+        this.seen = () => this.wishNow()
+        document.addEventListener("visibilitychange", this.seen)
         this.read()
     }
     on(listener) {
@@ -65,11 +71,12 @@ export class Meeting {
         this.take(this.look(), false)
     }
     take(next, isTold = true) {
-        // the media server has not this page's leg, and the call does not have the person in it either: they left on another page of theirs. Without the
-        // second it may be a server that begins again, and the call comes back
+        // the media server has not this page's leg, and the call does not have it either: they left it on another page of theirs. Without the second it may
+        // be a server that begins again, and the call comes back
         if (next.isLive && this.call.state.error === "unknownLeg" && next.people.length && !next.people.some(({isMe}) => isMe))
             return this.call.hangUp("ended")
         Object.assign(this, next)
+        if (next.stage.kind === "board") this.askTitle(this.call.state.stage.wikiPageId)
         // it was gone into, and now this page is in it no more: left, ended for all, or taken out
         if (this.callSessionId && !this.isJoining && !this.isLive && !this.isOver) this.over()
         else if (isTold) this.tell()
@@ -90,7 +97,7 @@ export class Meeting {
         return {
             isLive,
             title: view?.roomName || this.place.title || "",
-            people: isLive ? this.peopleOf(view) : [],
+            ...(isLive ? this.peopleOf(view) : {people: [], count: 0}),
             stage: isLive ? this.stageOf() : {kind: "none", by: null, stream: null, address: null, path: null, title: ""},
             isRecorded: !!recording && recording.state !== "stopped",
             isCaptioned: isLive && !!state.captions.on,
@@ -103,43 +110,47 @@ export class Meeting {
     peopleOf(view) {
         const {call} = this,
             {state} = call,
-            known = new Set()
-        const people = (view?.participants || [])
-            .filter(({inCall}) => inCall)
-            .map(one => {
-                const legs = (one.legs || []).filter(({status, type}) => (!status || status === "answered") && !SHOWS.includes(type)),
-                    isMe = legs.some(({callLegId}) => callLegId === state.legId) || (!!one.userId && one.userId === call.me),
-                    // somebody on two devices is the one that is heard here
-                    leg = legs.find(({callLegId}) => callLegId === state.legId) || legs.find(({callLegId}) => state.remotes[callLegId]) || legs[0] // prettier-ignore
-                legs.forEach(({callLegId}) => known.add(callLegId))
-                return leg && this.personOf({legId: leg.callLegId, name: one.displayName, userId: one.userId, isMe})
-            })
-            .filter(Boolean)
+            roster = rosterOf(view, {myLegId: state.legId, me: call.me}, t),
+            known = new Set((view?.participants || []).flatMap(({legs}) => (legs || []).filter(({status}) => status !== "offered").map(({callLegId}) => callLegId))) // prettier-ignore
         // whose word comes after their voice
         for (const legId of Object.keys(state.remotes))
-            if (!known.has(legId) && !call.isScreenLeg(legId) && !call.isBrowserLeg?.(legId)) people.push(this.personOf({legId, name: call.nameOf(legId)})) // prettier-ignore
-        return people
+            if (!known.has(legId) && !call.isScreenLeg(legId) && !call.isBrowserLeg?.(legId)) roster.push({legId, personId: legId, userId: null, tab: "", isMe: false, isOwn: false, name: call.nameOf(legId) || t("Someone"), called: call.nameOf(legId) || ""}) // prettier-ignore
+        const {others, own} = this.figures(),
+            whose = figuresOf(roster, others, own),
+            isShareAlone = this.isShareAlone()
+        return {
+            count: countOf(roster),
+            people: roster.map(({userId, ...one}) => this.personOf({...one, figure: whose.get(one.legId) || null}, isShareAlone))
+        }
     }
-    personOf({legId, name, userId = null, isMe = false}) {
+    personOf(who, isShareAlone) {
         const {state} = this.call,
+            {legId, isMe} = who,
             remote = state.remotes[legId],
-            figure = this.figureOf({userId, isMe}) || null,
-            who = {legId, name: name || t("Someone"), isMe, isSpeaking: state.speaker === legId, figure}
+            one = {...who, isSpeaking: state.speaker === legId}
         if (isMe)
             return {
-                ...who,
+                ...one,
                 isMuted: !!(state.muted || state.listenOnly),
                 hand: state.hand ? state.handOrder || true : 0,
                 connection: state.phase === "reconnecting" ? "reconnecting" : "good",
                 camera: !state.cameraOff && hasPicture(state.localStream) ? state.localStream : null
             }
+        // the last picture of a camera that is not received is no picture of who is there
+        const isShown = !isShareAlone || state.stage.callLegId === legId
         return {
-            ...who,
+            ...one,
             isMuted: !!remote?.muted,
             hand: remote?.hand ? remote.handOrder || true : 0,
             connection: remote && !remote.connected ? "reconnecting" : "good",
-            camera: remote && !remote.cameraOff && hasPicture(remote.stream) ? remote.stream : null
+            camera: remote && isShown && !remote.cameraOff && hasPicture(remote.stream) ? remote.stream : null
         }
+    }
+    /** On a poor network what is shared comes alone, as long as somebody looks at it, here or in the call's own window (chooseLayers of moqui.call). */
+    isShareAlone() {
+        const {state, windowAway} = this.call,
+            {kind, callLegId} = state.stage || {}
+        return state.network?.level === "poor" && KINDS[kind] === "video" && !!callLegId && (!windowAway || !!this.isScreenWanted)
     }
     stageOf() {
         const {call, commsPath} = this,
@@ -154,7 +165,7 @@ export class Meeting {
         }
         if (kind === "board") {
             const named = {wikiPageId, callSessionId: this.callSessionId, callLegId: state.legId}
-            return {...none, kind, by, address: commsPath && wikiPageId ? `${commsPath}/Boards/Board?${new URLSearchParams(named)}` : null, title: t("Whiteboard")} // prettier-ignore
+            return {...none, kind, by, address: commsPath && wikiPageId ? `${commsPath}/Boards/Board?${new URLSearchParams(named)}` : null, title: this.titles[wikiPageId] || t("Whiteboard")} // prettier-ignore
         }
         if (kind === "follow") {
             // where they are is known once the user goes along with them
@@ -164,6 +175,20 @@ export class Meeting {
         const speaker = state.speaker && state.speaker !== state.legId && state.remotes[state.speaker]
         if (speaker && !speaker.cameraOff && hasPicture(speaker.stream)) return {...none, kind: "speaker", by: state.speaker, stream: speaker.stream} // prettier-ignore
         return none
+    }
+
+    /** What the board is called that is shown: the call knows, once, and it is told as it is there. */
+    async askTitle(wikiPageId) {
+        const {titles, callSessionId} = this
+        if (!wikiPageId || wikiPageId in titles) return
+        titles[wikiPageId] = ""
+        try {
+            const {shown = []} = await this.call.request("meetingBoards", {callSessionId}, "GET", true, THROUGH)
+            for (const {wikiPageId: id, title} of shown) titles[id] = String(title || "").split("/").pop() // prettier-ignore
+        } catch (err) {
+            console.warn("What the board is called is not known", err)
+        }
+        if (titles[wikiPageId] && this.isLive) this.take(this.look())
     }
 
     // ---- coming in and going ----
@@ -251,9 +276,21 @@ export class Meeting {
     want(cameras, {screen = false} = {}) {
         if (!this.isLive) return
         const {by, kind} = this.stage,
+            // one's own is received from nobody
+            isWanted = screen && kind === "video" && !!by && by !== this.call.state.legId,
             legs = Object.fromEntries(Object.entries(cameras).map(([legId, camera]) => [legId, {camera, screen: false}]))
-        if (screen && kind === "video" && by) legs[by] = {camera: legs[by]?.camera || "none", screen: true}
-        const key = JSON.stringify(legs)
+        if (isWanted) legs[by] = {camera: legs[by]?.camera || "none", screen: true}
+        this.wanting = legs
+        this.wishNow()
+        if (isWanted === !!this.isScreenWanted) return
+        this.isScreenWanted = isWanted
+        // on a poor network the cameras go for it, and come back after it
+        if (this.call.state.network?.level === "poor") this.take(this.look())
+    }
+    wishNow() {
+        if (!this.wanting) return
+        const legs = document.hidden ? {} : this.wanting,
+            key = JSON.stringify(legs)
         if (key === this.wanted) return
         this.wanted = key
         this.wish = this.wish || this.call.wish("room")
@@ -280,8 +317,9 @@ export class Meeting {
     /** It is not looked at any more; the call goes on where this page is in it. */
     close() {
         this.unwatch?.()
+        document.removeEventListener("visibilitychange", this.seen)
         if (this.wish) this.wish.end()
-        this.wish = null
+        this.wish = this.wanting = null
         this.listeners.clear()
     }
 }

@@ -406,7 +406,7 @@ export class Plaques {
             ink.fillRect(...inner)
             lay(ink, video, [video.videoWidth, video.videoHeight], inner, {isMirrored: isMe, least: 0.75})
         } else {
-            const text = person ? initialsOf(name) : `+${more}`
+            const text = person ? initialsOf(person.called || name) : `+${more}`
             ink.fillStyle = person ? BEHIND[[...String(name || "")].reduce((sum, letter) => sum + letter.codePointAt(0), 0) % BEHIND.length] : INK // prettier-ignore
             ink.fillRect(...inner)
             ink.fillStyle = PAPER
@@ -452,7 +452,7 @@ export class Plaques {
             this.dot(w / 2, h / 2, 102 * u)
             ink.fillStyle = isFirst ? LIT : PAPER
             this.dot(w / 2, h / 2, 88 * u)
-            const text = person ? initialsOf(person.name) : `+${more}`
+            const text = person ? initialsOf(person.called || person.name) : `+${more}`
             if (!hasLetters) {
                 if (isFirst) this.badge([w / 2, h / 2], 78 * u, LIT, NIGHT, "hand")
                 return

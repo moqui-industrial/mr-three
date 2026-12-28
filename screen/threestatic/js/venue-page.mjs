@@ -16,6 +16,7 @@
 // join view turns nothing on by itself and tells nobody: only "Join" joins. Styles: css/three-meet.css.
 // hemp: mr-three:outline/MeetingRooms
 import {arrangePeople} from "./pure/people.mjs"
+import {handsOf} from "./pure/meeting-view.mjs"
 import {project} from "./pure/places.mjs"
 import {stopped, THROUGH} from "./meeting.mjs"
 import {venue, venueUrl} from "./venue.mjs"
@@ -251,6 +252,8 @@ const MeetNames = {
 
 /** What a control has for itself: Enter does nothing else there. */
 const CONTROL = "a, button, input, select, textarea, [contenteditable], [role=listbox], [role=menu], [role=dialog]"
+/** The part of the text in which a station has what it shows, where that is not of its own name (mod/millrace/world/meeting.json). */
+const PARTS = {scribe: "kept", quill: "kept", sandglass: "agenda", plaque: "people"}
 const minutesLeft = thru => (thru ? Math.max(0, Math.ceil((thru - Date.now()) / 60000)) : null)
 
 /** The meeting the page is in, beside its room or in place of it. */
@@ -290,10 +293,8 @@ const MeetingView = {
         this.watchSize?.disconnect()
         window.removeEventListener("keydown", this.onKey)
         const {room} = venue
-        if (room) {
-            room.onFrame = null
-            room.setFlat(false)
-        }
+        if (room) room.onFrame = null
+        venue.setFlat(false)
     },
     computed: {
         call() {
@@ -306,8 +307,14 @@ const MeetingView = {
             return this.state.calls[this.state.current] || null
         },
         hands() {
-            const orderOf = ({hand}) => (hand === true ? Infinity : hand)
-            return this.look.people.filter(({hand}) => hand).sort((a, b) => orderOf(a) - orderOf(b))
+            return handsOf(this.look.people)
+        },
+        /** What is kept of the meeting, in the words of a line that is always in sight; "" while the text has it, or there is nothing. */
+        keptText() {
+            const isSeen = (this.isTextShown || !this.hasRoom) && !this.isFlat
+            if (isSeen) return ""
+            const isKept = this.transcript.isOn && t("What is said is kept as text.")
+            return [this.recording.isOn && t("This meeting is being recorded."), isKept].filter(Boolean).join(" ")
         },
         me() {
             return this.look.people.find(({isMe}) => isMe) || {}
@@ -360,11 +367,11 @@ const MeetingView = {
     methods: {
         t,
         read() {
-            const {title, isLive, people, stage, isRecorded, isCaptioned, phase, isListening, error} = this.meeting
+            const {title, isLive, people, count, stage, isRecorded, isCaptioned, phase, isListening, error} = this.meeting
             if (!isLive) return
             // a stream is no data of the page's
             const plain = {
-                ...{title, isRecorded, isCaptioned, phase, isListening, error},
+                ...{title, count, isRecorded, isCaptioned, phase, isListening, error},
                 people: people.map(({camera, ...person}) => ({...person, hasCamera: !!camera})),
                 stage: {...stage, stream: null, hasStream: !!stage.stream}
             }
@@ -404,22 +411,29 @@ const MeetingView = {
             if (what === "room") this.joinRoom()
             else if (what?.chosen) this.open(what.chosen)
         },
-        /** What was chosen in the room itself: its page, the same large, or its line in the text. */
-        open({opens}) {
-            if (opens?.flat) this.setFlat(true)
+        /** What was chosen in the room itself: its page, the same large, or its line in the text. what: the thing, or the station one stands at. */
+        open({what, opens}) {
+            if (opens?.flat && this.flat) this.setFlat(true)
             else if (opens?.path) this.follow()
             else if (opens?.url) this.go(opens.url)
-            else {
-                this.isTextShown = true
-                const {legId} = opens || {}
-                this.$nextTick(() =>
-                    (legId ? this.$el.querySelector(`[data-leg="${CSS.escape(legId)}"]`) : this.$refs.stage)?.focus()
-                )
-            }
+            else if (opens?.legId) this.readAt(`[data-leg="${CSS.escape(opens.legId)}"]`)
+            else this.readAt(`[data-part="${opens?.list || PARTS[what] || what}"]`)
+        },
+        /** The text is there, at that part of it; at what is on the screen where it has not that part by now. */
+        async readAt(selector) {
+            this.isTextShown = true
+            await this.$nextTick()
+            ;(this.$el.querySelector(selector) || this.$refs.stage)?.focus()
+        },
+        /** What is kept, with what one can say to it. */
+        async readKept() {
+            this.setFlat(false)
+            await this.$nextTick()
+            this.readAt("[data-part=kept]")
         },
         setFlat(isFlat) {
             this.isFlat = isFlat
-            venue.room?.setFlat(isFlat)
+            venue.setFlat(isFlat)
         },
         follow() {
             this.meeting.follow()
@@ -495,20 +509,20 @@ const MeetingView = {
         }
     },
     template: `
-<div class="m-meet" :class="{ 'has-room': hasRoom, 'has-text': isTextShown || !hasRoom }">
+<div class="m-meet" :class="{ 'has-room': hasRoom, 'has-text': isTextShown || !hasRoom, 'is-kept': !!keptText }">
     <h1 ref="heading" class="m-visually-hidden" tabindex="-1"><bdi>{{ look.title }}</bdi></h1>
-    <p class="m-visually-hidden" aria-live="polite">{{ news }}</p>
+    <p class="m-visually-hidden" aria-live="polite" data-flat-stays>{{ news }}</p>
     <meet-names v-if="hasRoom" ref="names"></meet-names>
     <section v-if="isTextShown || !hasRoom" ref="text" class="m-meet-text" data-three-controls :aria-label="t('The meeting as text')">
         <header><h2><bdi>{{ look.title }}</bdi></h2>
-            <p>{{ t('{count} inside', { count: look.people.length }) }}<template v-if="look.isCaptioned"> · {{ t('Captions are on') }}</template></p></header>
+            <p>{{ t('{count} inside', { count: look.count }) }}<template v-if="look.isCaptioned"> · {{ t('Captions are on') }}</template></p></header>
         <p v-if="noRoom" role="status">{{ noRoom }}</p>
         <p v-if="look.phase === 'reconnecting'" role="alert">{{ t('The connection was lost. It is being made again.') }}</p>
         <p v-if="look.error" role="alert">{{ look.error }}</p>
-        <div v-if="recording.isOn" class="m-meet-kept"><p>{{ recording.isOut ? t('This meeting is being recorded, without you.') : t('This meeting is being recorded.') }}</p>
+        <div v-if="recording.isOn" class="m-meet-kept" data-part="kept" tabindex="-1"><p>{{ recording.isOut ? t('This meeting is being recorded, without you.') : t('This meeting is being recorded.') }}</p>
             <q-btn v-if="recording.needsAck" outline dense no-caps :label="t('I agree')" :loading="busy === 'ackRecording'" @click="agree('ackRecording')"></q-btn>
             <q-btn v-if="!recording.isOut" flat dense no-caps :label="t('Without me')" :loading="busy === 'withdrawRecording'" @click="agree('withdrawRecording')"></q-btn></div>
-        <div v-if="transcript.isOn" class="m-meet-kept"><p>{{ t('What is said is kept as text.') }}</p>
+        <div v-if="transcript.isOn" class="m-meet-kept" data-part="kept" tabindex="-1"><p>{{ t('What is said is kept as text.') }}</p>
             <q-btn v-if="transcript.needsAck" outline dense no-caps :label="t('I agree')" :loading="busy === 'ackTranscript'" @click="agree('ackTranscript')"></q-btn>
             <q-btn flat dense no-caps :label="t('Without me')" :loading="busy === 'withdrawTranscript'" @click="agree('withdrawTranscript')"></q-btn></div>
 
@@ -520,20 +534,20 @@ const MeetingView = {
             <q-btn v-if="stage.follows" outline dense no-caps icon="sym_o_open_in_new" :label="t('Open here')" @click="follow"></q-btn>
             <a v-if="stage.href" :href="stage.href" @click="onLink($event, stage.href)">{{ t('Open its page') }}</a></div>
 
-        <template v-if="meeting.event"><h3>{{ t('Agenda') }}</h3>
+        <template v-if="meeting.event"><h3 data-part="agenda" tabindex="-1">{{ t('Agenda') }}</h3>
             <p><a :href="meeting.event.url" @click="onLink($event, meeting.event.url)"><bdi>{{ meeting.event.title }}</bdi></a></p>
             <p v-if="left !== null" role="timer">{{ left ? (left === 1 ? t('1 minute left') : t('{count} minutes left', { count: left })) : t('Its time is over') }}</p></template>
 
-        <template v-if="hands.length"><h3>{{ t('Who speaks next') }}</h3>
+        <template v-if="hands.length"><h3 data-part="order" tabindex="-1">{{ t('Who speaks next') }}</h3>
             <ol data-hands><li v-for="one in hands" :key="one.legId"><bdi>{{ one.name }}</bdi></li></ol></template>
 
-        <h3>{{ t('Who is here') }}</h3>
+        <h3 data-part="people" tabindex="-1">{{ t('Who is here') }}</h3>
         <ul data-roster><li v-for="one in look.people" :key="one.legId" :data-leg="one.legId" tabindex="-1" :class="{ 'is-speaking': one.isSpeaking }">
             <q-icon :name="one.isMuted ? 'sym_o_mic_off' : 'sym_o_mic'" size="1.1rem" aria-hidden="true"></q-icon><bdi>{{ one.name }}</bdi><span v-if="one.isMe"> {{ t('(you)') }}</span>
             <small>{{ [one.isSpeaking && t('speaks'), one.isMuted && t('microphone off'), one.hasCamera && t('camera on'), one.hand && t('hand raised'), one.connection === 'reconnecting' && t('connecting')].filter(Boolean).join(', ') }}</small></li></ul>
 
         <template v-if="links.length"><h3>{{ t('With it') }}</h3>
-            <ul><li v-for="link in links" :key="link.key"><a :href="link.url" @click="onLink($event, link.url)"><q-icon :name="link.icon" size="1.1rem" aria-hidden="true"></q-icon> {{ link.title }}</a></li></ul></template>
+            <ul><li v-for="link in links" :key="link.key"><a :data-part="link.key" :href="link.url" @click="onLink($event, link.url)"><q-icon :name="link.icon" size="1.1rem" aria-hidden="true"></q-icon> {{ link.title }}</a></li></ul></template>
 
         <fieldset v-if="hasRoom"><legend>{{ t('Are you seen in the room?') }}</legend>
             <label v-for="one in choices" :key="one.value"><input type="radio" name="MeetSeen" :value="one.value" :checked="(shown === 'all') === (one.value === 'all')" @change="setShown(one.value)"> {{ one.label }}</label>
@@ -541,6 +555,7 @@ const MeetingView = {
             <p v-if="trouble" role="alert">{{ trouble }}</p></fieldset>
     </section>
     <button v-if="action && hasRoom && !isFlat" type="button" class="m-meet-prompt" data-three-controls @click="action.run()"><kbd>Enter</kbd> {{ action.label }}</button>
+    <button v-if="keptText" type="button" class="m-meet-rec" data-three-controls data-flat-stays data-kept @click="readKept"><q-icon name="sym_o_fiber_manual_record" size="1.1rem" aria-hidden="true"></q-icon> {{ keptText }}</button>
     <div class="m-meet-bar" role="toolbar" data-three-controls data-flat-stays :aria-label="t('Your part in the meeting')">
         <q-btn round flat :icon="me.isMuted ? 'sym_o_mic_off' : 'sym_o_mic'" :loading="busy === 'mic'" :aria-pressed="me.isMuted ? 'false' : 'true'" :aria-label="t('Microphone')" :title="me.isMuted ? t('Turn the microphone on') : t('Turn the microphone off')" @click="mic"></q-btn>
         <q-btn round flat :icon="me.hasCamera ? 'sym_o_videocam' : 'sym_o_videocam_off'" :loading="busy === 'camera'" :aria-pressed="me.hasCamera ? 'true' : 'false'" :aria-label="t('Camera')" :title="me.hasCamera ? t('Turn the camera off') : t('Turn the camera on')" @click="camera"></q-btn>

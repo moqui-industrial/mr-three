@@ -1,5 +1,5 @@
 // A meeting in 3D as a page has it, over a made-up call and with no server: the view before it, which asks for no device and tells nobody; how it is
-// joined; what is read of the call for the room and the text (meeting.mjs); and the meeting doors of the town with what each says (meeting-doors.mjs).
+// joined; what is read of the call for the room and the text (meeting.mjs), a leg at a time; what the page has of it while something lies flat; and the meeting doors of the town with what each says (meeting-doors.mjs).
 // Two browsers in a real one are the acceptance suite's.
 const AT = "/files/component/mr-three/"
 let page
@@ -29,7 +29,8 @@ spec({
                 }
             const call = {
                 ...{state, me: "ANN", startCall: answered("start"), joinCall: answered("join")},
-                request: name => (asked.push([name]), Promise.resolve({})),
+                request: name => (asked.push([name]), Promise.resolve(name === "meetingBoards" ? {shown: [{wikiPageId: "PAGE", title: "Boards/Plan"}]} : {})), // prettier-ignore
+                wish: () => ({set: legs => (window.wished = legs), end() {}}),
                 watchRooms: () => () => {},
                 constraints: () => ({audio: true, video: true}),
                 isScreenLeg: legId => legId === "SCREEN",
@@ -44,14 +45,14 @@ spec({
             window.moqui = {call, t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? ""), request: url => (requests.push(url), Promise.resolve({json: {}}))} // prettier-ignore
             Object.defineProperty(navigator, "mediaDevices", {value: {getUserMedia: async wanted => (devices.push(Object.keys(wanted).filter(kind => wanted[kind]).join()), await window.prompted, (window.camera = document.createElement("canvas").captureStream())), enumerateDevices: async () => []}}) // prettier-ignore
             const js = at + "screen/threestatic/js/",
-                [{Meeting}, {JoinView, namedBy}, doors, layout, plan] = await Promise.all([
+                [{Meeting}, {JoinView, VenuePage, namedBy}, doors, layout, plan] = await Promise.all([
                     import(js + "meeting.mjs"),
                     import(js + "venue-page.mjs"),
                     import(js + "pure/meeting-doors.mjs"),
                     import(js + "pure/layout.mjs"),
                     fetch(at + "mod/millrace/world/exterior.json").then(answer => answer.json())
                 ])
-            Object.assign(window, {asked, devices, requests, answers, state, Meeting, namedBy, doors, layout, plan})
+            Object.assign(window, {asked, devices, requests, answers, state, Meeting, VenuePage, namedBy, doors, layout, plan})
             const next = () => new Promise(done => setTimeout(done))
             /** The view before a meeting, on the page: {root, press(text), told, end}. */
             window.openView = async place => {
@@ -208,7 +209,7 @@ feature(
                 Object.assign(state, {current: null, stage: {kind: null}, remotes: {}})
                 const meeting = new Meeting({place, commsPath: "/qapps/Comms"}),
                     told = []
-                meeting.figureOf = ({userId, isMe}) => (isMe ? "me" : userId === "BO" ? 7 : null)
+                meeting.figures = () => ({others: [{id: 7, userId: "BO"}], own: "me"})
                 await meeting.join()
                 meeting.on((_, what) => told.push(what))
                 state.calls = {CALL: {roomName: "Weekly review", participants: [one("Ann", "ANN", [leg("ME")]), one("Bo", "BO", [leg("BO"), leg("SCREEN", {type: "screen"})]), one("Guest", null, [leg("GUEST")]), one("Gone", "GONE", [leg("GONE", {status: "ended"})], false)]}} // prettier-ignore
@@ -225,6 +226,9 @@ feature(
                 state.remotes.BO.screen = stream
                 await shows({kind: "screen", callLegId: "BO"})
                 await shows({kind: "board", callLegId: "BO", wikiPageId: "PAGE"})
+                // what it is called comes a moment later
+                await new Promise(done => setTimeout(done))
+                const {title} = meeting.stage
                 await shows({kind: "follow", callLegId: "BO"})
                 const heard = told.length
                 // a sentence of the call's is read, and a code of its own is not
@@ -242,6 +246,7 @@ feature(
                 const out = {
                     people,
                     kinds,
+                    title,
                     isHeard: heard > 0,
                     errors,
                     last: told.at(-1),
@@ -252,7 +257,7 @@ feature(
                 return out
             }, place)
         },
-        then({people, kinds, isHeard, errors, last, why, left}) {
+        then({people, kinds, title, isHeard, errors, last, why, left}) {
             assert.deepEqual(people, [
                 ["ME", "Ann", true, true, 0, "good", false, "me"],
                 ["BO", "Bo", false, false, 2, "good", true, 7],
@@ -264,10 +269,158 @@ feature(
                 ["board", "BO", false, "/qapps/Comms/Boards/Board?wikiPageId=PAGE&callSessionId=CALL&callLegId=ME", null],
                 ["follow", "BO", false, null, null]
             ])
+            title === "Plan"
             isHeard === true
             assert.deepEqual(errors, ["", "No microphone or camera"])
             last === "over" && why === "ended"
             assert.deepEqual(left, [false, 0])
+        }
+    }
+)
+
+feature(
+    "each leg of a person is one there, told apart where there are two and counted once; a figure is whose tab it is; on a poor network a share leaves no camera; and nothing is received for a page nobody sees",
+    {
+        when() {
+            return page.evaluate(async place => {
+                const stream = {getVideoTracks: () => [{readyState: "live"}]},
+                    leg = (callLegId, more = {}) => ({callLegId, status: "answered", type: "web", ...more}),
+                    one = (displayName, userId, legs) => ({
+                        callParticipantId: "P" + userId,
+                        displayName,
+                        userId,
+                        inCall: true,
+                        legs
+                    }),
+                    remote = legId => [legId, {legId, stream, connected: true}]
+                Object.assign(answers, {join: {callSessionId: "CALL", callLegId: "ME"}})
+                Object.assign(state, {current: null, error: null, stage: {kind: null}, remotes: {}})
+                const meeting = new Meeting({place})
+                let others = []
+                meeting.figures = () => ({others, own: "me"})
+                await meeting.join()
+                const show = async participants => {
+                    state.remotes = Object.fromEntries(participants.flatMap(({legs}) => legs.map(({callLegId}) => callLegId)).filter(id => id !== "ME").map(remote)) // prettier-ignore
+                    state.calls = {CALL: {participants}}
+                    await Vue.nextTick()
+                    return meeting.people.map(({legId, name, isMe, isOwn, figure}) => [legId, name, isMe ? "me" : isOwn ? "own" : "", figure].join("|")) // prettier-ignore
+                }
+                const ann = one("Ann", "ANN", [leg("ME", {tab: "0a1b"}), leg("ME2", {tab: "77fe"})]),
+                    bo = one("Bo", "BO", [leg("BO1", {tab: "a3f2"}), leg("BO2", {tab: "9b7e"})]),
+                    cy = one("Cy", "CY", [leg("CY"), leg("CYTEL", {type: "pstn"})])
+                // both of him walk here, and the letters say which is which
+                others = [{id: 5, userId: "BO", tab: "9b7e"}, {id: 6, userId: "BO", tab: "a3f2"}, {id: 8, userId: "CY"}, {id: 9, userId: "ANN", tab: "77fe"}] // prettier-ignore
+                const both = await show([ann, bo, cy]),
+                    count = [meeting.count, meeting.people.length]
+                // one of him is here as a figure, of which nothing says which it is: it is one of them and not both
+                others = [{id: 5, userId: "BO"}]
+                const single = await show([one("Ann", "ANN", [leg("ME")]), bo])
+                // the letters of a third tab are of neither
+                others = [{id: 5, userId: "BO", tab: "0000"}]
+                const neither = await show([one("Ann", "ANN", [leg("ME")]), bo])
+                // on their way to another device, one of the two is there; and a view from before this page came has the user still
+                others = [{id: 5, userId: "BO"}]
+                const moving = await show([one("Ann", "ANN", [leg("OLD")]), one("Bo", "BO", [leg("BO1"), leg("BO2", {movedFromLegId: "BO1"})])]) // prettier-ignore
+                // ---- a share on a poor network ----
+                await show([one("Ann", "ANN", [leg("ME")]), one("Bo", "BO", [leg("BO1")]), cy])
+                const cameras = () => meeting.people.filter(({camera}) => camera).map(({legId}) => legId).join() // prettier-ignore
+                state.stage = {kind: "screen", callLegId: "BO1"}
+                state.network = {level: "poor"}
+                moqui.call.windowAway = true
+                await Vue.nextTick()
+                const poor = [cameras()]
+                for (const isInView of [true, false]) {
+                    meeting.want({CY: "low"}, {screen: isInView})
+                    poor.push(cameras())
+                }
+                // ---- nobody looks at the page ----
+                const seen = [wished]
+                for (const isHidden of [true, false]) {
+                    Object.defineProperty(document, "hidden", {configurable: true, value: isHidden})
+                    document.dispatchEvent(new Event("visibilitychange"))
+                    seen.push(wished)
+                }
+                delete document.hidden
+                // ---- this page's leg is gone, and their other tab is there ----
+                state.network = null
+                state.error = "unknownLeg"
+                await show([one("Ann", "ANN", [leg("ME", {status: "left"}), leg("ME2")])])
+                await Vue.nextTick()
+                const gone = [meeting.isLive, meeting.why]
+                meeting.close()
+                Object.assign(state, {error: null, stage: {kind: null}, remotes: {}})
+                return {both, count, single, neither, moving, poor, seen, gone}
+            }, place)
+        },
+        then({both, count, single, neither, moving, poor, seen, gone}) {
+            assert.deepEqual(both, ["ME|Ann · 0a1b|me|me", "ME2|Your tab 77fe|own|9", "BO1|Bo · a3f2||6", "BO2|Bo · 9b7e||5", "CY|Cy||8", "CYTEL|Cy (phone)||"]) // prettier-ignore
+            assert.deepEqual(count, [3, 6])
+            assert.deepEqual(single, ["ME|Ann|me|me", "BO1|Bo · a3f2||5", "BO2|Bo · 9b7e||"])
+            assert.deepEqual(neither, ["ME|Ann|me|me", "BO1|Bo · a3f2||", "BO2|Bo · 9b7e||"])
+            assert.deepEqual(moving.slice(0, 2), ["OLD|Ann|me|me", "BO2|Bo||5"])
+            assert.deepEqual(poor, ["BO1,CY,CYTEL", "BO1", "BO1,CY,CYTEL"])
+            const LOW = {CY: {camera: "low", screen: false}}
+            assert.deepEqual(seen, [LOW, {}, LOW])
+            assert.deepEqual(gone, [false, "ended"])
+        }
+    }
+)
+
+feature(
+    "what is chosen in the room leads to its part of the text; and that the meeting is recorded stays in sight while something lies flat over it, with the way to one's answer",
+    {
+        when() {
+            return page.evaluate(async place => {
+                const next = () => new Promise(done => setTimeout(done, 5)),
+                    {threeVenue: venue} = moqui,
+                    leg = callLegId => ({callLegId, status: "answered", type: "web"})
+                Object.assign(answers, {join: {callSessionId: "CALL", callLegId: "ME"}})
+                Object.assign(state, {current: null, hand: false, calls: {CALL: {participants: [{displayName: "Ann", userId: "ANN", inCall: true, legs: [leg("ME")]}, {displayName: "Bo", userId: "BO", inCall: true, legs: [leg("BO")]}]}}}) // prettier-ignore
+                state.remotes = {BO: {legId: "BO", connected: true, hand: true, handOrder: 1, screen: {getVideoTracks: () => []}}}
+                state.recordingOf = {CALL: {recording: {state: "recording", ackRequired: true}}}
+                state.stage = {kind: "screen", callLegId: "BO"}
+                const meeting = new Meeting({place})
+                await meeting.join()
+                venue.meeting = meeting
+                venue.wishAsText()
+                const root = document.getElementById("app"),
+                    app = Vue.createApp(VenuePage, {named: {chatRoomId: "ROOM"}})
+                app.config.warnHandler = () => {}
+                app.component("m-call-presentation", {template: "<div></div>"})
+                app.use(Quasar)
+                app.mount("#app")
+                // the part that shows what is flat comes with the page
+                for (let at = 0; at < 100 && !root.querySelector("[data-flat]"); at++) await next()
+                const focused = async what => {
+                    venue.chosen(what)
+                    await next()
+                    const {dataset, tagName} = document.activeElement
+                    return dataset.part || dataset.leg || tagName
+                }
+                const parts = []
+                for (const what of [{what: "plaque", opens: {list: "people"}}, {what: "order", opens: {list: "order"}}, {what: "plaque", opens: {legId: "BO"}}, {what: "scribe", opens: null}, {what: "notes", opens: null}]) parts.push(await focused(what)) // prettier-ignore
+                const kept = () => root.querySelector("[data-kept]"),
+                    rests = () => [".m-meet-text", "[aria-live]", ".m-meet-bar"].map(name => root.querySelector(name).inert),
+                    before = [!!kept(), wished]
+                await focused({what: "screen", opens: {flat: "video"}})
+                await next()
+                const flat = [!!root.querySelector(".m-three-flat"), kept()?.textContent.trim(), !!kept()?.inert, rests(), wished.BO?.screen] // prettier-ignore
+                kept()?.click()
+                await next()
+                await next()
+                const after = [!!root.querySelector(".m-three-flat"), !!kept(), document.activeElement.dataset.part, wished]
+                app.unmount()
+                venue.meeting = null
+                meeting.close()
+                Object.assign(state, {stage: {kind: null}, remotes: {}, recordingOf: {}})
+                return {parts, before, flat, after}
+            }, place)
+        },
+        then({parts, before, flat, after}) {
+            assert.deepEqual(parts, ["people", "order", "BO", "kept", "P"])
+            assert.deepEqual(before, [false, {}])
+            assert.deepEqual(flat, [true, "fiber_manual_record This meeting is being recorded.", false, [true, false, false], true]) // prettier-ignore
+            assert.deepEqual(after, [false, false, "kept", {}])
         }
     }
 )

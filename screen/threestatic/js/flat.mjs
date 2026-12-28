@@ -14,6 +14,8 @@
 // What is shown in a meeting, large and flat in the page instead of on the wall of its room ("Open flat"): the shared screen or the board with all that
 // the calls of the page can do with it (m-call-presentation), or whoever speaks. It covers its parent, whose other parts take no keys and no pointer
 // meanwhile but those marked data-flat-stays, such as the buttons of the call. Styles: css/three-flat.css.
+
+// hemp: mr-three:outline/MeetingRooms
 window.moqui.loadStylesheet?.("/threestatic/css/three-flat.css")
 
 const t = (text, values) => window.moqui.t(text, values)

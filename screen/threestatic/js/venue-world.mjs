@@ -17,13 +17,12 @@
 import {World} from "./world.mjs"
 import {Walker} from "./walker.mjs"
 import {Inside} from "./inside.mjs"
-import {Presence} from "./presence.mjs"
+import {MeetingStage} from "./meeting-stage.mjs"
+import {Presence, ownTab} from "./presence.mjs"
 import {Together} from "./together.mjs"
 import {walkingKeys} from "./keys.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
-/** Milliseconds between two looks at what the page wishes to receive while no picture is drawn. */
-const UNSEEN = 1000
 const VENUE = "/apps/venue"
 /** A target of the meeting itself among those of the room: its kind and what it is of, in one id. */
 const OF_MEETING = "meeting "
@@ -54,9 +53,6 @@ class MeetingRoom {
     pause() {}
     stop() {}
 }
-
-/** What the page has of the parts of the stage, which come with it, or null where they do not. */
-const stageOf = () => import("./meeting-stage.mjs").then(({MeetingStage}) => MeetingStage, () => null) // prettier-ignore
 
 /** Opens the room of a meeting that this page is in. Rejects where the browser cannot draw it. host: {level, isDark, onFailed(err), onLeave(), open(what)}. */
 export async function openRoom(meeting, host) {
@@ -131,6 +127,7 @@ export class VenueWorld {
         this.presence = new Presence({
             client: shell.notificationClient || null,
             ...{choice: this.choices.shown, figure: this.choices.figure},
+            tab: ownTab(),
             keep: choice => this.askShown(choice),
             chatStatus: () => window.moqui.chat?.state?.me?.status,
             spot: () => ({at: this.walker.at, heading: this.walker.heading, gait: this.walker.gait})
@@ -140,13 +137,13 @@ export class VenueWorld {
         this.others.meet(this.presence)
         this.world.actors.add(this.walker)
         this.world.followed = this.walker
-        meeting.figureOf = who => this.figureOf(who)
+        meeting.figures = () => this.figures()
         this.offs = [meeting.on(() => this.world.wake())]
         this.watch()
     }
     async build() {
-        const {world, walker, meeting} = this,
-            [inside, Stage] = await Promise.all([Inside.open(this, this.house), stageOf()])
+        const {world, walker} = this,
+            inside = await Inside.open(this, this.house)
         if (this.closed) {
             inside.close()
             throw new Error("The meeting was left")
@@ -155,17 +152,15 @@ export class VenueWorld {
         world.show(inside.space)
         walker.enter(inside.space, inside.space.entry.at, inside.space.entry.heading)
         world.look({distance: inside.fitAt(0).distance, yaw: 0}, true)
-        if (Stage) {
-            this.stage = Stage.make(world, inside.space)
-            const people = world.persons
-            // somebody who stands before a plaque is meant first, whichever is nearer
-            world.persons = ray => nearer(people(ray), this.pick(ray))
-        }
+        this.stage = MeetingStage.make(world, inside.space)
+        // it changes with the picture that is drawn next, and comes after those who walk, as what is over them goes along
+        world.actors.add({isOther: true, update: () => void this.showMeeting()})
+        const people = world.persons
+        // somebody who stands before a plaque is meant first, whichever is nearer
+        world.persons = ray => nearer(people(ray), this.pick(ray))
         inside.where(true)
         this.others.dress().then(() => this.others.wearOwn())
         this.presence.enter(this.house)
-        // as long as nobody looks at the page no picture is drawn, and nothing is received for one
-        this.timer = setInterval(() => document.hidden && meeting.want({}), UNSEEN)
         this.quiet()
         world.wake()
     }
@@ -189,17 +184,16 @@ export class VenueWorld {
         Object.assign(state, {at: walker.at, heading: walker.heading, yaw: world.rig.now.yaw})
         if (this.steered && world.rig.now.yaw !== this.steered.yaw) this.steer(this.steered.way, this.steered)
         this.where()
-        this.showMeeting(now)
         if (walker.moving !== state.moving) {
             state.moving = walker.moving
             this.tell("state")
         }
         if (this.onFrame) this.onFrame(now)
     }
-    /** Draws the meeting as it is, and asks for what of the people is in view. Without a stage there is their text, and nothing is received here. */
-    showMeeting(now) {
+    /** Has the meeting as it is in the picture, and asks for what of the people is in view. */
+    showMeeting(now = performance.now()) {
         const {stage, meeting, others, world, isFlat} = this
-        if (!stage || !meeting.isLive) return
+        if (this.closed || !meeting.isLive) return
         const placeOf = id => {
             const place = id === ME ? {x: this.walker.at[0], z: this.walker.at[1]} : others.placeOf(id)
             return place ? {gait: 0, ...place} : null
@@ -225,12 +219,15 @@ export class VenueWorld {
             this.world.wake()
         }
     }
-    /** The figure somebody of the call has in this room: by their account, where the server tells of it, and the person's own while others see them. */
-    figureOf({userId, isMe}) {
+    /** The figures of this room, for whose in the call they are: whoever is here is in it, so the server says of each which user it is (memberId,
+     *  Presence.js); and the person's own while others see them. */
+    figures() {
         const {presence} = this
-        if (presence.state !== "in") return null
-        if (isMe) return presence.shown ? ME : null
-        return (userId && presence.people.find(one => one.userId === userId)?.id) || null
+        if (presence.state !== "in") return {others: [], own: null}
+        return {
+            others: presence.people.map(({id, memberId, tab}) => ({id, userId: memberId, tab})),
+            own: presence.shown ? ME : null
+        }
     }
     /** Where others see the person from now on, "all" or "none". Resolves to why it was not kept, or "". */
     async setShown(shown) {
@@ -259,6 +256,11 @@ export class VenueWorld {
             target.kind === "person" && target.id.startsWith(OF_MEETING) ? target.id.slice(OF_MEETING.length).split(" ") : []
         if (what) this.takeUp(what, of)
         else if (!this.others.takes(target)) this.inside.choose(target, how)
+        else {
+            // somebody's figure leads where their plaque does
+            const person = this.meeting.people.find(({figure}) => figure === target.id)
+            if (person) this.host.open({what: "plaque", opens: {legId: person.legId}})
+        }
     }
     /** Something the meeting shows was chosen: what it leads to is the page's (venue-page.mjs). */
     takeUp(what, of) {
@@ -372,12 +374,12 @@ export class VenueWorld {
         if (this.closed) return
         this.closed = true
         clearTimeout(this.waiting)
-        clearInterval(this.timer)
-        this.meeting.figureOf = () => null
+        this.meeting.figures = () => ({others: [], own: null})
         this.meeting.read()
         this.meeting.want({})
         this.keys.end()
         this.offs.forEach(off => off())
+        // before the room it is in is given back
         if (this.stage) this.stage.dispose()
         this.presence.close()
         this.others.stop()

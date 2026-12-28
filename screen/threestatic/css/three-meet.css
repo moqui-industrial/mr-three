@@ -277,6 +277,27 @@
     min-width: 44px;
     min-height: 44px;
 }
+/* that it is recorded, where neither the text nor the lamp of the room is in sight */
+.m-meet-rec {
+    position: absolute;
+    left: 50%;
+    bottom: 74px;
+    z-index: 6;
+    max-width: calc(100% - 16px);
+    min-height: 32px;
+    padding: 5px 12px;
+    transform: translateX(-50%);
+    border: 1px solid var(--q-negative);
+    border-radius: 16px;
+    background: var(--m-panel-bg);
+    color: var(--m-text);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+.m-meet-rec > .q-icon {
+    color: var(--q-negative);
+}
 .m-meet-prompt {
     position: absolute;
     left: 50%;
@@ -290,6 +311,9 @@
     font: inherit;
     cursor: pointer;
 }
+.is-kept > .m-meet-prompt {
+    bottom: 116px;
+}
 .has-room.has-text > .m-meet-prompt {
     left: calc((100% - min(21rem, 42%)) / 2);
 }
@@ -300,13 +324,20 @@
     font: inherit;
     font-size: 0.8em;
 }
-.m-meet :is(a, button, li, p[tabindex]):focus-visible {
+.m-meet :is(a, button, li, [tabindex="-1"]):focus-visible {
     outline: 3px solid var(--q-primary);
     outline-offset: 1px;
 }
 /* the buttons lie over what is opened flat (three-flat.css), which ends above them */
 .m-meet > .m-three-flat {
     padding-bottom: 76px;
+}
+.m-meet.is-kept > .m-three-flat {
+    padding-bottom: 116px;
+}
+/* what the call's own window offers and the requests of the venue have not (NOT_HERE of js/venue.mjs) */
+body.m-meet-on :is(.m-call-actions, .m-call-assist, .m-call-assist-look) {
+    display: none;
 }
 body.m-meet-here .m-live-call {
     display: none;

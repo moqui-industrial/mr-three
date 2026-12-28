@@ -20,6 +20,8 @@ along with this software (see the LICENSE.md file). If not, see
     <link type="implements" artifact="screen:component://mr-three/screen/village/SettingsRooms.xml"/>
     <link type="implements" artifact="screen-extend:component://mr-three/screen-extend/basic-comms/screen/BasicComms/Calls/Call.xml"/>
     <link type="implements" artifact="screen-extend:component://mr-three/screen-extend/mr-boss/screen/Commons/Calendar/EventDetail.xml"/>
+    <link type="code" file="screen/threestatic/js/flat.mjs"/>
+    <link type="code" file="screen/threestatic/js/meeting-stage.mjs"/>
     <link type="code" file="script/Meetings.js"/>
     <link type="code" file="script/Rights.js"/>
     <link type="code" file="service/ironstone/three/MeetingAdmin.js"/>
