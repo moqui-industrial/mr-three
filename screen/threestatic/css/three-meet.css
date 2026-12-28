@@ -358,10 +358,6 @@
 body.m-page-framed.m-meet-says {
     --m-frame-bottom: calc(var(--m-meet-line, 32px) + 20px);
 }
-/* what the call's own window offers and the requests of the venue have not (NOT_HERE of js/venue.mjs) */
-body.m-meet-on :is(.m-call-actions, .m-call-assist, .m-call-assist-look) {
-    display: none;
-}
 body.m-meet-here .m-live-call {
     display: none;
 }

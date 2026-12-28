@@ -27,10 +27,6 @@ const pathOf = url => String(url || "").split(/[?#]/)[0]
 const base = () => shell()?.linkBasePath || "/qapps"
 export const venueUrl = chatRoomId => `${base()}/venue${chatRoomId ? "/" + encodeURIComponent(chatRoomId) : ""}`
 
-/** What the call's own window offers by which people and numbers outside the chat room are reached, or Assist listens: the venue's requests are none of these
- *  (screen/venue.xml), so they are not offered while the meeting goes on here. They have no mark but their name. */
-const NOT_HERE = ["Add people", "Keypad", "Let Assist listen", "Stop Assist listening", "May ask Assist"]
-
 /** That the meeting is recorded or kept as text, in sight while another page lies over the room and over all else that says so. A press leads to the
  *  meeting's text, where one answers it. update(text): "" for nothing to say. */
 function keptLine(onPress) {
@@ -100,9 +96,6 @@ function dress() {
             link.href = new URL(`../css/${name}.css`, import.meta.url)
             document.head.append(link)
         }
-    const style = document.createElement("style")
-    style.textContent = `body.m-meet-on .m-call :is(${NOT_HERE.map(name => `[aria-label="${CSS.escape(t(name))}"]`).join()}) { display: none; }`
-    document.head.append(style)
 }
 
 class Venue {
