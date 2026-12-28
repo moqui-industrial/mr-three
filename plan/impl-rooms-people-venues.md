@@ -8,7 +8,7 @@ is meant is in the [technical design](design-technical.md) and the [world design
 | Phase | Repositories | State |
 | --- | --- | --- |
 | [P6 Every room and the street](#p6-every-room-and-the-street) | mr-three, mr-boss, mr-mantle, mr-moqui | Built and reviewed December 27, 2026; not yet in a full run |
-| [P7 People](#p7-people) | mr-moqui, mr-three | |
+| [P7 People](#p7-people) | mr-moqui, mr-three | Built and reviewed December 27, 2026; not yet in a full run |
 | [P8 Meetings](#p8-meetings) | mr-moqui, mr-three | |
 | [P9 Sound and venues](#p9-sound-and-venues) | mr-moqui, mr-three | |
 
@@ -21,6 +21,10 @@ The owner decided on December 26 and 27, 2026:
   closed and will have to read them.
 - Layout E, the landmarks and all names are approved.
 - Free CC0 figures only.
+- A person sees others only where they are shown themself (P7).
+- Entering a meeting room or a venue opens a join view, with microphone and camera off; "Join" takes the person into the meeting, rings
+  nobody and puts nobody live (P8).
+- Nobody in a meeting is hidden: who has no figure there, by choice or as they joined elsewhere, has a plaque and stands in the roster (P8).
 - The test budgets stay at 12 s (server) and 10 s (browser). They are raised only with the owner's agreement and measured numbers.
 
 **What reading the code changed** against the phases as written in `impl-initial.md`
@@ -104,8 +108,33 @@ smooth movement, more looks from the free figures, the distant body and figures 
 people on the small map, talk and follow. Being shown (with place, only in town, not at all) is asked of each person first; until they
 answer they are not shown. External accounts are refused until P10.
 
-**Not in the approved plan, for the owner to confirm:** a person sees others only where they are shown themself. Someone who is not
-shown sees nobody there either, so nobody watches unseen; the page says so beside the setting.
+A person sees others only where they are shown themself. Someone who is not shown sees nobody there either, so nobody watches unseen;
+the page says so beside the setting.
+
+*Built, and where it is otherwise than planned* (how it works is in the [guide](../docs/Village.md#others-in-the-town), the framework's part in
+its guide [Comms, Rooms](https://github.com/moqui/mr-moqui/blob/master/docs/tools/Comms.md#rooms)):
+
+- *Positions have a state of their own beside the socket's queue (`room/latest.rs`), and what a place says is asked on workers of its own, so no
+  crowd of joins puts anybody out. A mark behind the glass and its person are told a second apart, both ways. Who watches the border can still
+  often tell whose mark it is.*
+- *One word crosses the glass, the bell of a counter, and it says of nobody who rang.*
+- *"In the streets only" shows nothing while any app is open, one without a house included. "In the streets and in the houses" shows the person at
+  the house of the app they have open, and the question says so.*
+- *Whether they are shown is set by the person alone, whichever way the preference is written: mr-moqui has `own-preference` in the conf for it.
+  An agent, a key, or an administrator who signed in as them can only choose that nobody sees them.*
+- *Who signed in as somebody else, and a presenter, are in no place. The framework's socket refuses them, as the admission service cannot tell.*
+- *A look is six ids of `kits/figures.json`, chosen in the settings, or drawn by random text the server keeps for the user until they are away for half a day. No word of a person's own goes to
+  others by it.*
+- *Everything about the others is in one menu, People (O): who is here or why nobody can be told of, signs to all, who sees the person, and
+  the way to the same as text. On a phone it is behind the compass, and in More where there is no small map.*
+- *A user is one person in a place, at the page they used last, and keeps their id there through a reload or a lost connection. Two with a block of the
+  chat between them are not told of each other. Who stands in a bay that others may not know of sees nobody who is not to know.*
+- *"In the streets only" leaves the figure in the street where it stood while an app is open, as the door it came out at would tell the app.*
+- *Not there: a sign that somebody has an app or the same page open, as a page says where its person stands and nothing of what they read, and with it the
+  opened screen offered to who walks along; a pose for reading, in a call and away, which the name's sign says; an answer to a knock; and sitting down
+  on a bench.*
+- *Added after the phase, with the owner's yes to the download: three more bodies of the same free pack, a jacket, a bearded one with a broad belt and a
+  hooded one. They are without weapons, and a hood takes no hat.*
 
 **Usable when:** two browsers see each other move; a changed script in a front room learns no name from the back; a lost app ends its
 back room within a minute; someone not shown is not sent at all; closing the last tab leaves nothing stored.

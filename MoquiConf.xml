@@ -7,6 +7,12 @@
         is there. pass-site is the public site of mr-pass (its siteId) whose pages the counters in the rooms open, each in a tab of its
         own: Billing at the cashier's, Smithy in the public smithy. With none, or one that is not published, no counter opens anything. -->
     <three locked-doors="show" pass-site=""/>
+    <!-- whether others see a person in the village is chosen by that person alone, whichever way the preference is set; that nobody sees them may
+        be chosen for them. How they look to these is theirs alone too -->
+    <user-facade><authz>
+        <own-preference name="THREE_SHOWN" others-may-set="none"/>
+        <own-preference name="THREE_FIGURE"/>
+    </authz></user-facade>
     <screen-facade>
         <!-- the engine's files (screen/threestatic/: the three.js build, the modules, the styles and the models), sent to anyone
             as every screen's files are: nothing private goes there -->
@@ -19,11 +25,19 @@
             <subscreens-item name="village" menu-title="Village" menu-index="98" location="component://mr-three/screen/village.xml"
                     menu-include="ec.resource.script('component://mr-three/script/Entry.js').mayEnter()"/>
         </screen>
+        <!-- who may be in a place of the village and whom they see there, for the rooms of people on the notification socket. It is asked as the
+            user of the socket, with their rights -->
+        <shell-providers>
+            <socket-room name="three" service="ironstone.three.PresenceServices.admit#Person"/>
+        </shell-providers>
     </screen-facade>
     <cache-list>
         <!-- what a person's baskets and the stations of a room said (service/ironstone/three/Kept.js), each for its source's own
             seconds, 600 at most, and as the last known answer while its source fails; bounded, as each change of person,
             organization, facility or right leaves the earlier answers behind -->
         <cache name="mr-three.doors" type="local" max-elements="10000" expire-time-live="3600"/>
+        <!-- how who leaves their look to chance looks for this while (script/Seen.js): random text by user, until they are away for half
+            a day -->
+        <cache name="mr-three.looks" type="local" max-elements="10000" expire-time-idle="43200"/>
     </cache-list>
 </moqui-conf>

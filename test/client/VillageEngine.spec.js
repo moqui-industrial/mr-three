@@ -6,7 +6,7 @@ spec({
     server: false,
     timeout: 60,
     setupSpec() {
-        page = browser.newPage({viewport: {width: 400, height: 300}})
+        page = browser.newPage({settleAfterAction: false, viewport: {width: 400, height: 300}})
         page.setContent(
             `<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "${AT}"}}</script></head><body><div class='m-layout-page' style='height:80px;overflow:auto'><h2>Orders</h2><form><input name='note'><i role='checkbox'></i></form><button>Find</button><p style='height:900px'></p><h3 id='Late'>Late orders</h3></div></body></html>`
         )
@@ -19,7 +19,7 @@ spec({
                 ask(String(what.url || what).replace(location.origin, "").replace(/^\/threestatic\//, at), options) // prettier-ignore
             const js = at + "js/"
             const [{World}, {THREE}, {walkingKeys}, {gaitOf}, palette] = await Promise.all([
-                ...["world", "kit", "keys", "figures"].map(name => import(js + name + ".mjs")),
+                ...["world", "kit", "keys", "pure/figures"].map(name => import(js + name + ".mjs")),
                 fetch(at + "kits/palette.json").then(answer => answer.json())
             ])
             // the frames wait here until they are asked for, 16 milliseconds apart

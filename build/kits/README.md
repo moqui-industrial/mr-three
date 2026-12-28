@@ -9,7 +9,7 @@ are not: they are kept in the framework's `target/three-art/<source id>/`.
 | --- | --- |
 | `street` | What stands outdoors and code does not make: two market stalls, a fence, a fountain and a well |
 | `furniture` | Tables, seats, shelves, books, rugs and lights, and goods: crates, barrels, sacks |
-| `people` | Two bodies and one for the distance, on one skeleton, with the clips they share |
+| `people` | Five bodies and one of each for the distance, on one skeleton, with the clips they share. Looks are made of them by [figures.json](../../screen/threestatic/kits/figures.json) |
 
 Houses, landmarks, trees, hedges, lanterns and carts are built in code, by `screen/threestatic/js/pure/`.
 
@@ -51,7 +51,8 @@ each color of the gradient becomes. The build stops at a cell or a color the tab
 `--sheet` after a change; in the `-back` sheet, magenta shows a face seen from behind.
 
 `islands` are rules for the connected pieces of a mesh that need other roles than their cells say: a rule matches by
-`has` (a cell it uses), `only` (its one cell), `triangles` and `box`, and then has a `recolor` or a `drop`.
+`has` (a cell it uses), `only` (its one cell), `triangles` and `box`, and then has a `recolor` or a `drop`. A `recolor`
+with `within`, a box, holds only for the triangles in that box, such as the hand of an arm.
 
 ## Write a piece
 
@@ -69,3 +70,4 @@ A piece stands on the ground at the middle of its footprint.
 
 A kit with `figures` has one skeleton (`rig`), its `clips`, and bodies made for that skeleton. A clip from another pack
 is `{ "source": ..., "file": ..., "clip": ... }`, and its joints must have the same names.
+`top` presses a figure's hair down to a height in metres, so that the hats of `js/pure/figures.mjs` fit over it.

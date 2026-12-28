@@ -14,7 +14,7 @@ spec({
     server: false,
     timeout: 60,
     setupSpec() {
-        page = browser.newPage()
+        page = browser.newPage({settleAfterAction: false})
         page.setContent(
             '<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "/files/component/mr-three/screen/threestatic/"}}</script></head><body></body></html>' // prettier-ignore
         )

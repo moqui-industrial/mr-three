@@ -248,7 +248,7 @@ feature(
 
 feature("the day desk has the events of today alone and none that is cancelled, and who may not approve has no approvals", {
     when() {
-        // first, so that the days below are days of their zone
+        // before a day is told: it begins in the person's own zone
         signIn("john.doe")
         const dayAt = days => ec.l10n.format(Number(ec.user.nowTimestamp) + days * 86400000, "yyyy-MM-dd"),
             events = [

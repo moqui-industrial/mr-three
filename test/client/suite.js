@@ -6,10 +6,12 @@ suite([
     "Rooms",
     "VillageBuilders",
     "VillageEngine",
+    "VillageFigures",
     "VillageHud",
     "VillageKits",
     "VillageLayout",
     "VillageMap",
+    "VillagePeople",
     "VillageRooms",
     "VillageStreet",
     "VillageWalk"

@@ -27,6 +27,10 @@ along with this software (see the LICENSE.md file). If not, see
         <a v-if="!refused" :href="hrefOf('village/Map')" @click="follow($event, hrefOf('village/Map'))">{{ t('Show the map') }}</a>
     </div>
     <template v-else>
+        <!-- hemp: mr-three:outline/VillageSettings#eseen -->
+        <!-- before all else of the town, for who comes to it by the keyboard -->
+        <component v-if="asksSeen && !notice" :is="parts.seen.SeenAsk" ref="ask" data-three-controls data-three-cover @choose="setShown" @later="askLater"></component>
+
         <!-- hemp: mr-three:outline/TownWalk#eline -->
         <nav v-if="hud === 'full'" class="m-three-line" data-three-controls data-three-cover :aria-label="t('Where you are')">
             <ol><li v-for="(part, at) in line" :key="part.id" :class="'is-' + part.id" :aria-current="at === line.length - 1 ? 'location' : undefined">
@@ -56,6 +60,9 @@ along with this software (see the LICENSE.md file). If not, see
                 <span v-if="place.stops.length" class="m-three-stops" aria-hidden="true"><span v-for="stop in place.stops" :key="stop.path + stop.number" v-bind="stop.look">{{ stop.number }}</span></span>
             </div>
         </nav>
+
+        <!-- hemp: mr-three:outline/TownWalk#efolk -->
+        <component v-if="folk" :is="parts.people.PeopleNames" ref="people" :all="folk.all" :chosen="folk.person ? folk.person.id : ''" @choose="chooseOne"></component>
 
         <button v-if="isSmall" type="button" class="m-three-compass" data-three-controls data-three-cover :aria-expanded="opened ? 'true' : 'false'" aria-controls="TownTools" :aria-label="[t('Small map and ways'), way && way.title + ', ' + way.words].filter(Boolean).join('. ')" @click="opened = !opened">
             <svg v-if="!opened" ref="compass" viewBox="-12 -12 24 24" aria-hidden="true"><path class="is-north" d="M0-9L3.4 0H-3.4Z"></path><path d="M0 9L-3.4 0H3.4Z"></path></svg>
@@ -108,6 +115,13 @@ along with this software (see the LICENSE.md file). If not, see
                         <component :is="parts.walks.WalkList" :walks="walks" :is-failed="walksFailed" :left="village.tour.left" @start="startWalk" @again="readWalks"></component>
                     </q-menu>
                 </button>
+                <!-- hemp: mr-three:outline/TownWalk#efolk, mr-three:outline/VillageSettings#eseen -->
+                <button v-if="folk" type="button" class="m-three-folks" aria-haspopup="dialog" :aria-expanded="folkShown ? 'true' : 'false'" aria-keyshortcuts="O" :aria-label="t('People') + '. ' + folk.text">
+                    <q-icon name="sym_o_group" size="1.15rem"></q-icon><span>{{ t('People') }}</span><span v-if="folk.isHere" class="m-three-count">{{ folk.count }}</span><q-icon class="m-three-go" name="sym_o_expand_more" size="1.2rem"></q-icon>
+                    <q-menu v-model="folkShown" anchor="bottom right" self="top right" :offset="[0, 8]" class="m-three-switches" role="dialog" :aria-label="t('People')">
+                        <component :is="parts.people.PeopleList" :others="folk" :is-inside="!!room" :text-href="whoHref" @choose="chooseOne" @gesture="gesture" @point="point" @see="setShown" @text="(event) => follow(event, whoHref)"></component>
+                    </q-menu>
+                </button>
             </section>
 
             <!-- hemp: mr-three:outline/TownWalk#eview -->
@@ -132,6 +146,11 @@ along with this software (see the LICENSE.md file). If not, see
                             <template v-if="!hasSmall && !tour">
                                 <q-item-label header>{{ t('Guided walks') }}</q-item-label>
                                 <component :is="parts.walks.WalkList" :walks="walks" :is-failed="walksFailed" :left="village.tour.left" @start="startWalk" @again="readWalks"></component>
+                                <q-separator></q-separator>
+                            </template>
+                            <template v-if="folk && !hasSmall">
+                                <q-item-label header>{{ t('People') }}</q-item-label>
+                                <component :is="parts.people.PeopleList" :others="folk" :is-inside="!!room" :text-href="whoHref" @choose="chooseOne" @gesture="gesture" @point="point" @see="setShown" @text="(event) => follow(event, whoHref)"></component>
                                 <q-separator></q-separator>
                             </template>
                             <template v-if="hud !== 'full' && !isSmall && !reduced">
@@ -159,8 +178,12 @@ along with this software (see the LICENSE.md file). If not, see
 
         <component v-if="notice" :is="parts.acts.ActNotice" ref="notice" :notice="notice" has-key data-three-controls data-three-cover @undo="(event) => act(null, '', event)" @close="village.acts.close()"></component>
 
+        <!-- hemp: mr-three:outline/TownWalk#efolk -->
+        <component v-if="folk && (note || folk.offer)" :is="parts.people.PeopleNote" :text="note ? note.text : ''" :offer="folk.offer" :style="{ '--m-card': cardHeight + 'px' }" @take="village.others.takeOffer()" @close="closeNote"></component>
+        <component v-if="folk && folk.person" :is="parts.people.PersonCard" ref="person" :person="folk.person" :is-inside="!!room" @take="(what) => village.others.take(what, folk.person.id)" @close="chooseOne('')"></component>
+
         <!-- hemp: mr-three:outline/TownWalk#estat -->
-        <section v-if="station" ref="card" class="m-three-station" data-three-controls data-three-cover tabindex="-1" aria-labelledby="TownStation">
+        <section v-else-if="station" ref="card" class="m-three-station" data-three-controls data-three-cover tabindex="-1" aria-labelledby="TownStation">
             <header>
                 <h2 id="TownStation">{{ station.title }}</h2>
                 <p v-if="scope" class="m-three-scope">{{ scope }}</p>
@@ -208,6 +231,12 @@ along with this software (see the LICENSE.md file). If not, see
                 <li v-if="card.more" class="m-three-soft">{{ t('and {count} more', { count: parts.basket.countText(card.more) }) }}</li></ul>
         </section>
 
+        <!-- what is chosen next is pointed at -->
+        <div v-else-if="folk && folk.isPointing" class="m-three-act" data-three-controls data-three-cover>
+            <button type="button" aria-keyshortcuts="Enter" @click="village.others.pointAt()"><span class="m-kbd" aria-hidden="true">Enter</span><span>{{ t('Point ahead') }}</span></button>
+            <button type="button" class="m-three-second" @click="village.others.startPointing(false)"><q-icon name="sym_o_close" size="1.2rem"></q-icon><span>{{ t('Cancel') }}</span></button>
+        </div>
+
         <!-- hemp: mr-three:outline/TownWalk#eacts -->
         <div v-else-if="entering" class="m-three-act" data-three-controls data-three-cover><q-spinner size="1.3em" class="q-ml-sm"></q-spinner><span class="m-three-no" role="status">{{ t('Going in…') }}</span></div>
         <div v-else-if="action && hud !== 'off'" class="m-three-act" data-three-controls data-three-cover>
@@ -215,7 +244,7 @@ along with this software (see the LICENSE.md file). If not, see
             <!-- the key by its name, as the shell's list of the keys has it: the message Enter is the verb in other apps, and says no key -->
             <button v-else type="button" :aria-keyshortcuts="enterActs ? 'Enter' : undefined" @click="village.act()"><span class="m-kbd" :style="{ visibility: enterActs ? null : 'hidden' }" aria-hidden="true">Enter</span><span>{{ action.label }}</span></button>
             <component v-if="acted && acted.mark" :is="basket" :house="acted" @go="(event, href) => follow(event, href, acted.id)"></component>
-            <button v-if="action.second" type="button" class="m-three-second" :aria-keyshortcuts="action.second.kind === 'in' ? 'G' : undefined" @click="village.actToo()"><q-icon :name="action.second.kind === 'in' ? 'sym_o_door_open' : 'sym_o_open_in_browser'" size="1.2rem"></q-icon><span>{{ action.second.label }}</span></button>
+            <button v-if="action.second" type="button" class="m-three-second" :aria-keyshortcuts="{ in: 'G', knock: 'K', ring: 'K' }[action.second.kind]" @click="village.actToo()"><q-icon :name="{ in: 'sym_o_door_open', knock: 'sym_o_front_hand', ring: 'sym_o_notifications' }[action.second.kind] || 'sym_o_open_in_browser'" size="1.2rem"></q-icon><span>{{ action.second.label }}</span></button>
             <a v-if="action.kind === 'map' && village.view.mapsPath" :href="hrefOf(village.view.mapsPath)" @click="follow($event, hrefOf(village.view.mapsPath))">{{ t('Maps') }}</a>
         </div>
 
@@ -275,6 +304,9 @@ module.exports = {
             own: null, ownStale: false, way: null, tracked: '', tour: null, walks: null, walksFailed: false, walksShown: false, walkHeight: 0,
             // what came of the last act and how much room its line takes, and which one is under way
             notice: null, saidHeight: 0, busy: '',
+            // the others where the person is, and who sees the person (readOthers of people-page.mjs), or null where nobody can be told of; what one of
+            // them did last; and isLater: whether they may be seen is not to be asked now
+            folk: null, folkShown: false, note: null, cardHeight: 0, isLater: false,
             hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null,
             // what is tried beside the numbers: whether one finger pans in place of turning, and whether there is a stick
             pans: false, hasStick: true };
@@ -323,6 +355,9 @@ module.exports = {
         day() { return (this.own && this.own.tracker && this.own.tracker.counts) || {}; },
         marks() { return { stale: 'sym_o_schedule', failed: 'sym_o_build', withheld: 'sym_o_lock' }; },
         scope() { const { facilityName, organizationName } = (this.room && this.room.scope) || {}; return facilityName || organizationName || ''; },
+        // asked while there is nothing else to look at
+        asksSeen() { return !!this.folk && this.folk.choice === '' && !this.isLater && this.hud !== 'off' && !this.room && !this.entering && !this.tour && !this.station && !this.card; },
+        whoHref() { return this.hrefOf(this.room ? 'village/Room' : 'village/Directory', this.room ? { house: this.room.house } : undefined) + '#TownWho'; },
         unchosen() { return this.room && this.parts.station.unchosenIn(Object.values(this.room.readings), this.hrefOf); },
         isSheet() { return !!this.station && this.isSmall; },
         // how wide each is that the shell has open at the right, by its own state: the tray, and Assist, which slides in
@@ -387,10 +422,27 @@ module.exports = {
         line() { this.$nextTick(() => this.measure()); },
         aside() { this.$nextTick(() => this.measure()); },
         hud() { this.$nextTick(() => { this.measure(); this.paint(); }); },
+        'folk.person.id'(id, before) { this.layer('person', id, () => this.chooseOne('')); this.$nextTick(() => { this.focusPerson(id, before); this.liftNote(); this.measure(); }); },
+        'folk.isPointing'(is) { this.layer('pointing', is, () => this.village.others.startPointing(false)); this.$nextTick(() => this.measure()); },
+        note() { this.holdFocus(); this.$nextTick(() => { this.liftNote(); this.measure(); }); },
+        'folk.offer.title'() { this.holdFocus(); this.$nextTick(() => { this.liftNote(); this.measure(); }); },
         isSmall() { this.opened = false; this.$nextTick(() => this.measure()); },
         named() { this.$nextTick(() => this.setNames()); },
         hasPaths(has) { if (!has) this.pathsShown = false; },
         own() { this.$nextTick(() => this.measure()); },
+        asksSeen(asks) {
+            if (!asks) {
+                this.holdFocus();
+                // where they went meanwhile is said at once
+                if (this.heldUntil === this.askedUntil) this.heldUntil = 0;
+            } else if (!this.village.wasAsked) {
+                // once in a visit of the village, as nothing moves the focus to it
+                this.village.wasAsked = true;
+                this.sayFirst(this.t('May others in the town see you? You can answer at the start of the town, or later under People.'));
+                this.askedUntil = this.heldUntil;
+            }
+            this.$nextTick(() => this.measure());
+        },
         // what was done is said here, and what was refused is an alert itself
         notice(notice) {
             const { acts } = this.village || {};
@@ -460,16 +512,19 @@ module.exports = {
     },
     methods: {
         t(text, values) { return window.moqui.t(text, values); },
-        say(text) { this.said = this.said === text ? text + '\u00a0' : text; },
+        say(text) {
+            this.said = this.said === text ? text + '\u00a0' : text;
+            this.readUntil = performance.now() + Math.max(READ, text.length * LETTER);
+        },
         // what is to be heard to its end before anything is said of the place
         sayFirst(text) {
             this.say(text);
-            this.heldUntil = performance.now() + Math.max(READ, text.length * LETTER);
+            this.heldUntil = this.readUntil;
         },
         loadParts() {
             const base = window.moqui.three.base() + 'js/';
-            return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map', 'pure/station', 'path-list', 'tracker', 'walks', 'acts', 'pure/street-words'].map((name) => import(base + name + '.mjs')))
-                .then(([labels, hud, basket, { keepView }, places, minimap, { nextPlace }, station, pathList, tracker, walks, acts, words]) => { this.parts = Vue.markRaw({ labels, hud, basket, keepView, places, minimap, nextPlace, station, pathList, tracker, walks, acts, words }); });
+            return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map', 'pure/station', 'path-list', 'tracker', 'walks', 'acts', 'pure/street-words', 'people-page', 'seen'].map((name) => import(base + name + '.mjs')))
+                .then(([labels, hud, basket, { keepView }, places, minimap, { nextPlace }, station, pathList, tracker, walks, acts, words, people, seen]) => { this.parts = Vue.markRaw({ labels, hud, basket, keepView, places, minimap, nextPlace, station, pathList, tracker, walks, acts, words, people, seen }); });
         },
 
         // ---- the town behind the page ----
@@ -497,6 +552,8 @@ module.exports = {
             this.readPaths();
             this.readStreet();
             this.readOwn();
+            this.isLater = !!window.moqui.three.store?.read().isSeenLater;
+            this.readFolk();
             this.readState();
             this.sort(true);
             this.entitle();
@@ -514,10 +571,11 @@ module.exports = {
             this.setNames();
             this.draw();
             this.announce();
+            if (village.others) village.others.tellUnsaid();
             // back from another screen, where the person left; someone who only arrives keeps the focus they have
             if (typeof village.left === 'string') { const { left } = village; village.left = null; if (!this.focusScope() && (!this.looking || !this.room)) this.focusName(left); }
             else if (this.room && this.isNowhere()) this.$refs.heading.focus({ preventScroll: true });
-            if (/[?&]measure=1\b/.test(location.search)) { village.world.restless = true; this.count(); this.counting = setInterval(() => this.count(), 1000); }
+            if (/[?&]measure=1\b/.test(location.search)) { village.world.restless = true; const [, people] = /[?&]people=(\d{1,2})\b/.exec(location.search) || []; if (people) village.people(+people); this.count(); this.counting = setInterval(() => this.count(), 1000); }
         },
         part() {
             const { village } = this;
@@ -528,19 +586,24 @@ module.exports = {
             village.world.restless = false;
             if (this.pans) this.setPans(false);
             this.hasStick = true;
-            if (!village.closed && village.strollers && village.strollers.length) village.people(0);
+            if (this.counting && !village.closed) village.people(0);
             for (const off of [this.off, this.offStick, this.offKeys, ...Object.values(this.layers)]) if (off) off();
             this.layers = {};
             if (this.labels) this.labels.dispose();
             if (this.covers) this.covers.disconnect();
             clearInterval(this.counting);
+            this.counting = null;
+            clearTimeout(this.noted);
+            clearTimeout(this.telling);
             clearTimeout(this.settling);
             clearTimeout(this.saying);
             this.off = this.offStick = this.offKeys = this.labels = this.village = null;
         },
         changed(what) {
+            if (what === 'said') { this.hearOthers(); return; }
+            if (what === 'people') { this.readFolk(); this.paint(); return; }
             if (this.village.steered) this.letGo(true);
-            if (what === 'space') { this.cameInto(); this.readOwn(); return; }
+            if (what === 'space') { this.cameInto(); this.readOwn(); this.readFolk(); return; }
             if (what === 'shut') this.say(this.t('There is no room to go into there.'));
             if (what === 'closed' && this.room) this.say(this.t('Not open to you'));
             if (what === 'pointed') { this.readState(); return; }
@@ -643,6 +706,9 @@ module.exports = {
             const { heading } = this.$refs, wasInHud = this.isWithin() || this.wasWithin, { house } = this.room || {};
             this.wasWithin = false;
             this.picked = this.over = this.pointed = this.told = '';
+            // what was done in the other place is over
+            this.note = null;
+            this.untold = '';
             this.from = null;
             this.readView();
             this.readState();
@@ -679,10 +745,10 @@ module.exports = {
             this.place();
             const now = performance.now();
             if (now - (this.paintedAt || 0) > 100) this.paint();
-            if (now - (this.sortedAt || 0) > 500) { this.sort(); this.readWay(); }
+            if (now - (this.sortedAt || 0) > 500) { this.sort(); this.readWay(); this.readFolk(); }
             // the last of it, when nothing is drawn any more
             clearTimeout(this.settling);
-            this.settling = setTimeout(() => { this.paint(); this.sort(); this.readWay(); }, 150);
+            this.settling = setTimeout(() => { this.paint(); this.sort(); this.readWay(); this.readFolk(); }, 150);
         },
 
         // ---- the names ----
@@ -738,6 +804,14 @@ module.exports = {
             // a room is seen whole and from above, so nothing of it is behind anybody's back
             if (this.room) this.labels.place(world.camera, { person: state.at, here: state.station || (state.portal && 'door-' + state.portal), asked, isWhole: true, finger: this.isTouch || this.isSmall, most: this.isSmall ? 5 : 20 });
             else this.labels.place(world.camera, { person: state.at, here: state.house, asked, houses: stage.houses, faded: world.rig && world.rig.faded, most: this.isSmall ? 4 : Math.min(9, 4 + Math.floor(this.labels.edge.width / 260)) });
+            this.placePeople(state, world, stage);
+        },
+        // after the names of the places, and never over a door: of the houses near by, or of the room
+        placePeople(state, world, stage) {
+            const { people } = this.$refs, { others, inside } = this.village;
+            if (!people || !this.folk || !this.folk.all.length) return;
+            const doors = inside ? inside.room.portals.map(({ at }) => at) : stage.houses.filter(({ doorAt }) => doorAt && Math.hypot(doorAt[0] - state.at[0], doorAt[doorAt.length - 1] - state.at[1]) < 40).map(({ doorAt }) => [doorAt[0], doorAt[doorAt.length - 1]]);
+            people.place({ others, edge: this.labels.edge, taken: [...this.labels.taken, ...doors.map((at) => this.labels.roomOf(world.camera, at, 1.2, 2.2)).filter(Boolean).map((room) => ({ ...room, isDoor: true }))], houses: inside ? [] : stage.houses, faded: (world.rig && world.rig.faded) || [], asked: others.over, most: this.isSmall ? 3 : 8 });
         },
         nameOf(id) { return this.$refs.names && this.$refs.names.querySelector('[data-place="' + id + '"] .m-three-label'); },
         // the line of where they work that they came from, or on a phone the button that opens the drawer with it
@@ -798,7 +872,7 @@ module.exports = {
         // Enter and the arrow keys are the town's again: the pointer leaves the focus on nothing it pressed, nor does walking by the keys
         letGo(all) {
             const { frame } = this.$refs, on = document.activeElement;
-            if (frame && on && on !== frame && frame.contains(on) && !on.closest('.m-three-told, .m-three-station' + (all ? '' : ', [aria-haspopup]'))) on.blur();
+            if (frame && on && on !== frame && frame.contains(on) && !on.closest('.m-three-told, .m-three-station' + (all ? '' : ', [aria-haspopup], .m-three-compass'))) on.blur();
         },
         onPointed(event) { if (event.detail) this.letGo(); },
         // where the person is and what waits there, once they stand and what was said first has been heard
@@ -837,7 +911,7 @@ module.exports = {
             const doing = (can, run) => () => (can() ? void run() : false);
             // the scope is its title in that list, as an app's is
             this.offKeys = keymap.registerScope('Village', [
-                { keys: 'Enter', action: 'act', label: this.t('Do what the prompt says'), run: (event) => (inControl(event) || !village.state.action ? false : void village.act()) },
+                { keys: 'Enter', action: 'act', label: this.t('Do what the prompt says'), run: (event) => (inControl(event) ? false : this.folk && this.folk.isPointing ? void village.others.pointAt() : !village.state.action ? false : void village.act()) },
                 // the village itself hears these while they are held down; here they are for the list of keys
                 { keys: 'Up', action: 'walk', label: this.t('Walk: the arrow keys or W A S D, with Shift to run'), run: () => false },
                 { keys: 'q', action: 'turnLeft', label: this.t('Turn left'), run: () => void village.turn(-1) },
@@ -851,6 +925,8 @@ module.exports = {
                 { keys: 'n', action: 'nextStop', label: this.t('Guided walk: the next stop'), run: doing(() => this.tour, () => (this.tour.isLast ? this.leaveWalk() : village.tour.next())) },
                 { keys: 'b', action: 'lastStop', label: this.t('Guided walk: the stop before'), run: doing(() => this.tour && !this.tour.isFirst, () => village.tour.back()) },
                 { keys: 't', action: 'tryStop', label: this.t('Guided walk: try it'), run: doing(() => this.tour && this.tour.try, () => this.open(this.tour.try)) },
+                { keys: 'o', action: 'people', label: this.t('People: who is here, wave and point'), when: () => !!this.folk, run: () => void this.showFolk() },
+                { keys: 'k', action: 'knock', label: this.t('Knock at a door that is shut, ring at a counter'), when: () => !!this.folk, run: doing(() => ['knock', 'ring'].includes(((village.state.action || {}).second || {}).kind), () => village.actToo()) },
                 { keys: 'z', action: 'undoAct', label: this.t('Undo what was just done'), run: (event) => (this.notice && this.notice.undo ? void this.act(null, '', event) : false) },
                 { keys: 'Tab', action: 'names', label: this.t('The names near you, the nearest first, and the boards'), run: () => false },
                 ...[1, 2, 3, 4, 5].map((at) => ({ keys: String(at), action: 'satchel' + at, label: at === 1 ? this.t('Open a record of your satchel: 1 to 5') : undefined, when: () => !!(this.satchel && this.satchel[at - 1]), run: () => this.open(this.satchel[at - 1]) }))
@@ -897,9 +973,58 @@ module.exports = {
         // what had the focus in a card or in the line of what was done may be gone with the next answer: it goes on in what is left of them
         holdFocus() {
             const on = document.activeElement;
-            if (!on || !on.closest || !on.closest('.m-three-told, .m-three-station, .m-town-notice') || (this.village && this.village.steered)) return;
+            if (!on || !on.closest || !on.closest('.m-three-told, .m-three-station, .m-town-notice, .m-three-note') || (this.village && this.village.steered)) return;
             this.$nextTick(() => { if (this.shown && this.isNowhere()) (this.undoButton() || this.$refs.card || this.$refs.heading).focus({ preventScroll: true }); });
         },
+
+        // ---- the others ----
+
+        readFolk() { const folk = this.parts.people.readOthers(this.village.others); this.folk = folk && Vue.markRaw(folk); if (!folk) this.folkShown = false; },
+        // the menu of who is here and who sees them, or away with it: by the small map, behind the compass on a phone, else among what is in More
+        async showFolk() {
+            if (!this.hasSmall) { this.moreShown = !this.moreShown; return; }
+            if (this.isSmall && !this.opened) { this.opened = true; await this.$nextTick(); }
+            this.folkShown = !this.folkShown;
+        },
+        closeFolk() { this.folkShown = this.moreShown = false; if (this.isSmall) this.opened = false; },
+        chooseOne(id) { this.byMenu = this.folkShown || this.moreShown; this.closeFolk(); this.village.others.choose(id); },
+        gesture(what) { this.closeFolk(); this.village.others.gesture(what); },
+        point() { this.closeFolk(); this.village.others.startPointing(); },
+        // whoever chose one of them in the menu goes on in the card, and from it back to the button of the menu, or on a phone to that of the drawer it is in
+        focusPerson(id, before) {
+            const { person, frame } = this.$refs;
+            if (id && this.byMenu && person) person.$el.focus({ preventScroll: true });
+            else if (!id && before && this.fromMenu && this.isNowhere() && !this.village.steered) ([...frame.querySelectorAll('.m-three-folks, .m-three-compass')].find((one) => one.offsetWidth) || this.$refs.heading).focus({ preventScroll: true });
+            this.fromMenu = !!id && this.byMenu;
+        },
+        // what the person did themselves is said at once, before what is said of the place. What somebody else did takes nobody's voice: what is
+        // meant for the person waits until what was said last is heard, and is told after it; the rest is said only where nothing else is
+        hearOthers() {
+            const { others } = this.village, { said: { text, how, isTheirs }, note } = others;
+            if (!isTheirs) this.sayFirst(text);
+            else if (how === 'first') { this.untold = text; this.tellNext(); }
+            else if (this.isQuiet() && !this.untold) this.say(text);
+            this.readFolk();
+            others.note = null;
+            // what is for all to see does not take the line from what is for the person
+            if (!note || (this.note && this.note.isMine && !note.isMine)) return;
+            this.note = note;
+            clearTimeout(this.noted);
+            this.noted = setTimeout(() => { this.note = null; }, this.parts.people.NOTED * 1000);
+        },
+        isQuiet() { return !(this.readUntil > performance.now()); },
+        tellNext() {
+            clearTimeout(this.telling);
+            if (!this.untold || !this.village) return;
+            // what is said of the place meanwhile has its time too, so each comes in its turn
+            if (!this.isQuiet()) { this.telling = setTimeout(() => this.tellNext(), this.readUntil - performance.now() + 20); return; }
+            const { untold } = this;
+            this.untold = '';
+            this.sayFirst(untold);
+        },
+        // with a card open the line is over the card
+        liftNote() { const card = this.$refs.frame.querySelector(':scope > .m-three-told'); this.cardHeight = card ? this.$refs.frame.getBoundingClientRect().bottom - card.getBoundingClientRect().top : 0; },
+        closeNote() { this.note = null; this.village.others.offer = null; this.readFolk(); },
 
         // ---- the guided walks ----
 
@@ -936,6 +1061,14 @@ module.exports = {
         setHud(how) { this.hud = how; this.keepChoice('THREE_HUD', 'hud', how); },
         setTurns(turns) { this.turns = turns; this.keepChoice('THREE_MAP_ROTATE', 'turns', turns); },
         setStill(still) { this.village.setStill(still); },
+        async setShown(shown) {
+            const text = await this.village.setShown(shown);
+            if (!this.shown || !this.village) return;
+            if (text) this.village.acts.tell({ text, isRefused: true });
+            else this.say(shown === 'none' ? this.t('Nobody sees you, and you see nobody.') : shown === 'town' ? this.t('Others see you in the streets, and you see them there.') : this.t('Others see you in the streets and in the houses, and you see them there.'));
+        },
+        // for this tab; the menu People has it meanwhile
+        askLater() { this.isLater = true; window.moqui.three.store.write({ isSeenLater: true }); },
         // their switches, or away with them: by the small map, behind the compass on a phone, else among what is in More
         async showPaths() {
             if (!this.hasSmall) { this.moreShown = !this.moreShown; return; }
@@ -999,7 +1132,7 @@ module.exports = {
             if (!small || !this.picture || !small.clientWidth) return;
             const size = small.clientWidth, ratio = Math.min(2, window.devicePixelRatio || 1), style = getComputedStyle(this.$refs.frame), color = (name) => style.getPropertyValue('--m-town-' + name).trim();
             if (small.width !== size * ratio) small.width = small.height = size * ratio;
-            this.parts.minimap.paint(small.getContext('2d'), this.picture, { town: this.room ? this.room.room : town, places: this.charted, marks: Object.fromEntries(this.named.map((place) => [place.id, place.mark || place.count])), person: state.at, heading: state.heading, trail: this.room || !this.village.laid ? null : { laid: this.village.laid, stops: this.village.stops, dark: this.dark }, led: this.village.way.line && this.way && !this.way.isHere ? { line: this.village.way.line, at: this.way.at } : null,
+            this.parts.minimap.paint(small.getContext('2d'), this.picture, { town: this.room ? this.room.room : town, places: this.charted, marks: Object.fromEntries(this.named.map((place) => [place.id, place.mark || place.count])), person: state.at, heading: state.heading, trail: this.room || !this.village.laid ? null : { laid: this.village.laid, stops: this.village.stops, dark: this.dark }, led: this.village.way.line && this.way && !this.way.isHere ? { line: this.village.way.line, at: this.way.at } : null, people: this.folk ? this.village.others.spots : [],
                 picked: this.picked || this.over, frame: this.frameOf(), size, ratio, colors: { paper: color('paper'), ink: color('ink'), straw: color('straw'), person: color('person'), dark: '#22302c', light: '#fffdf4', font: style.fontFamily } });
         },
         spotIn(event) {
@@ -1058,7 +1191,7 @@ module.exports = {
             const walk = this.$refs.tour && this.$refs.tour.$el;
             this.walkHeight = walk ? walk.offsetHeight : 0;
             // what is under the line of what was done moves with it, and is measured where it then is
-            const { notice } = this.$refs, said = notice ? notice.$el.offsetHeight + 8 : 0;
+            const { notice, ask } = this.$refs, line = notice || ask, said = line ? line.$el.offsetHeight + 8 : 0;
             if (said !== this.saidHeight) { this.saidHeight = said; this.$nextTick(() => this.measure()); }
             this.clear();
             this.place();

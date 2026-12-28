@@ -4,7 +4,7 @@ spec({
     server: false,
     timeout: 60,
     setupSpec() {
-        page = browser.newPage()
+        page = browser.newPage({settleAfterAction: false})
         page.setContent("<!doctype html><html><body></body></html>")
         page.addScript("/files/component/mr-three/test/client/WalkPage.js")
         page.evaluate(() => openWalk())

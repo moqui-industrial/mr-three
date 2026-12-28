@@ -1,0 +1,134 @@
+{
+  "about": "KayKit Adventurers 1.0, the texture inside Barbarian.glb: 8 by 4 cells, each darker downward. A carter with a beard and no hair.",
+  "grid": [8, 4],
+  "cells": {
+    "0,0": {
+      "role": "skinDark",
+      "stops": {
+        "#f8ccab": 5,
+        "#f7c5a2": 4,
+        "#f5b791": 4,
+        "#f2a87e": 3
+      },
+      "is": "face, ears, bare head"
+    },
+    "1,0": {
+      "role": "hairDark",
+      "stops": {
+        "#a8a29d": 6,
+        "#9d968f": 5,
+        "#8a7f78": 5,
+        "#6d605c": 4
+      },
+      "is": "beard, eyebrows"
+    },
+    "2,0": {
+      "role": "charcoal",
+      "stops": {
+        "#263236": 4,
+        "#1a2225": 4,
+        "#0c1011": 3,
+        "#000000": 3
+      },
+      "is": "eyes"
+    },
+    "0,1": {
+      "role": "ochre",
+      "stops": {
+        "#6084a3": 5,
+        "#54758f": 4,
+        "#44636f": 4,
+        "#3a5462": 3
+      },
+      "is": "shirt"
+    },
+    "1,1": {
+      "role": "ochre",
+      "stops": {
+        "#6084a3": 5,
+        "#54758f": 4,
+        "#44636f": 4,
+        "#3a5462": 3
+      },
+      "is": "sleeves"
+    },
+    "2,1": {
+      "role": "limewash",
+      "stops": {
+        "#f7f8f9": 5,
+        "#e1e6e8": 4,
+        "#c8d1d5": 4,
+        "#b3bfc5": 3
+      },
+      "is": "wraps and hem"
+    },
+    "3,0": {
+      "role": "brass",
+      "stops": {
+        "#aab8be": 5,
+        "#919da2": 4,
+        "#727c80": 4,
+        "#596064": 3
+      },
+      "is": "buckles"
+    },
+    "3,2": {
+      "role": "oakDark",
+      "stops": {
+        "#837265": 5,
+        "#74655a": 4,
+        "#605149": 4,
+        "#534741": 3
+      },
+      "is": "boots"
+    },
+    "6,0": {
+      "role": "oakDark",
+      "stops": {
+        "#b27052": 5,
+        "#a4624a": 4,
+        "#904f3c": 4,
+        "#7d3d2c": 3
+      },
+      "is": "apron, straps"
+    },
+    "7,0": {
+      "role": "oak",
+      "stops": {
+        "#837265": 5,
+        "#74655a": 4,
+        "#605149": 4,
+        "#534741": 3
+      },
+      "is": "collar"
+    },
+    "7,1": {
+      "role": "ink",
+      "stops": {
+        "#a8a29d": 5,
+        "#9d968f": 4,
+        "#8a7f78": 4,
+        "#6d605c": 3
+      },
+      "is": "breeches"
+    },
+    "7,2": {
+      "role": "skinDark",
+      "stops": {
+        "#a8a29d": 5,
+        "#9d968f": 4,
+        "#8a7f78": 4,
+        "#6d605c": 3
+      },
+      "is": "hands"
+    }
+  },
+  "islands": [
+    {
+      "is": "an eyebrow: drawn down in anger, which no neighbor should be",
+      "only": "1,0",
+      "triangles": 94,
+      "drop": true
+    }
+  ]
+}

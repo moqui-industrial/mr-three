@@ -10,7 +10,9 @@ paper, for administrators and the staff they choose: a map and a directory that 
 house, with each app opening over it. Three houses have a room to go into, the Receiving barn, the Counting house and the Proof yard,
 where each piece of furniture says what waits there and leads to its list. On the map, the small map and in the streets the paths of the
 business can be shown, from house to house with a number at each stop: procurement, improvement, distribution, and a full walk through
-all three.
+all three. Others who are in the town and chose to be seen are there as figures with their names, to wave to, point things out to
+and walk with. Each person is asked first, and sees others only where they are seen themselves; how one's own figure looks is chosen in
+Settings.
 
 What is here is recorded in these files:
 

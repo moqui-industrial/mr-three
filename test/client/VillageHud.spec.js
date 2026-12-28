@@ -7,7 +7,7 @@ spec({
     server: false,
     timeout: 60,
     setupSpec() {
-        page = browser.newPage({viewport: {width: 1280, height: 800}})
+        page = browser.newPage({settleAfterAction: false, viewport: {width: 1280, height: 800}})
         page.setContent(`<!doctype html><html><head><link rel="stylesheet" href="/libs/quasar/quasar.prod.css">
             <link rel="stylesheet" href="/libs/material-symbols/outlined.css"><link rel="stylesheet" href="/css/WebrootVue.qvt.css"><link rel="stylesheet" href="${AT}screen/threestatic/css/three-world.css"></head>
             <body class="m-three-on m-three-town" style="margin:0;background:#a0b174"><main class="q-page m-layout-page"><div id="app"></div></main></body></html>`)
@@ -401,7 +401,7 @@ feature("the page names what is near as links, says where the person is, and doe
             app.component("town-page", Object.assign(module.exports, {template: part("template")}))
             const root = app.mount("#app")
             const until = async (holds, tries = 200) => {
-                for (; tries && !holds(); tries--) await new Promise(done => soon(done, 5))
+                for (; tries && !holds(); tries--) await new Promise(done => soon(done))
                 return holds()
             }
             const one = selector => document.querySelector(selector),

@@ -434,6 +434,13 @@
         if (control) follow(control)
     }, true) // prettier-ignore
 
+    // "Who is here" on the pages of text (screen/village/Directory.xml, Room.xml), which comes with the first of them
+    if (moqui.qvt && moqui.qvt.registerLate && root.Vue)
+        moqui.qvt.registerLate(
+            "m-three-who",
+            root.Vue.defineAsyncComponent(() => import(three.base() + "js/seen.mjs").then(({WhoIsHere}) => WhoIsHere))
+        )
+
     // the shell mounts once its catalog is there, which this script does not wait for
     const started = Date.now()
     ;(function wait() {

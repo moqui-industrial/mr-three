@@ -51,8 +51,8 @@ function names() {
 /** What the user chose about the town in 3D: `view`, whether the village opens as the map or the town; `hud`, how much lies over the
  *  town; `still`, that nothing in it moves by itself; `walk`, that a long way is walked whole; `turns`, that the small map turns with
  *  the view; `door`, whether a door leads to the app or into the room, where there is one; `paths`, the paths of the business that are
- *  shown, as their ids; `sound`, that what they do is heard; `tour`, the guided walk they are on or left, with its stop ("distribution 3"). Settings, the
- *  map and the town's own page write them. */
+ *  shown, as their ids; `sound`, that what they do is heard; `tour`, the guided walk they are on or left, with its stop ("distribution 3"); `figure`, how they
+ *  look, or {chance} for by chance. Settings, the map and the town's own page write them. */
 function choices() {
     const paths = Array.from(layout().paths || [], ({id}) => id),
         // written by the shell too, with whatever text it is sent
@@ -74,6 +74,7 @@ function choices() {
         door: of("DOOR", ["app", "room"]),
         sound: of("SOUND", ["N", "Y"]) === "Y",
         tour: /^[\w-]{1,40} \d{1,2}$/.exec(ec.user.getPreference("THREE_TOUR") || "")?.[0] || "",
+        ...ec.resource.script("component://mr-three/script/Seen.js").chosen(),
         paths: paths.filter(id => chosen.has(id))
     }
 }

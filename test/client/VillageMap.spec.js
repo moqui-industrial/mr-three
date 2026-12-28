@@ -5,7 +5,7 @@ spec({
     server: false,
     timeout: 60,
     setupSpec() {
-        page = browser.newPage({viewport: {width: 768, height: 900}})
+        page = browser.newPage({settleAfterAction: false, viewport: {width: 768, height: 900}})
         page.allowProblems(/The village( map)? did not load/)
         page.setContent(`<!doctype html><html><head><link rel="stylesheet" href="/libs/quasar/quasar.prod.css"></head><body style="margin:0">
             <main class="q-page m-layout-page"><div id="app"></div></main></body></html>`)
@@ -515,7 +515,7 @@ feature(
                 app.component("town-map", Object.assign(module.exports, {template: part("template")}))
                 const root = app.mount("#app")
                 const until = async holds => {
-                    for (let tries = 0; tries < 200 && !holds(); tries++) await new Promise(done => soon(done, 5))
+                    for (let tries = 0; tries < 200 && !holds(); tries++) await new Promise(done => soon(done))
                 }
                 const one = selector => document.querySelector(selector),
                     all = selector => [...document.querySelectorAll(selector)],

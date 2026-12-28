@@ -1,0 +1,167 @@
+{
+  "about": "KayKit Adventurers 1.0, the texture inside Knight.glb: 8 by 4 cells, each darker downward. Without the helmet and the arms: a mason in a jacket.",
+  "grid": [8, 4],
+  "cells": {
+    "0,0": {
+      "role": "skinMid",
+      "stops": {
+        "#f8ccab": 5,
+        "#f7c5a2": 4,
+        "#f5b791": 4,
+        "#f2a87e": 3
+      },
+      "is": "face, ears"
+    },
+    "1,0": {
+      "role": "hairDark",
+      "stops": {
+        "#e7c597": 6,
+        "#dfb687": 5,
+        "#d7a877": 5,
+        "#cd9863": 4
+      },
+      "is": "hair"
+    },
+    "2,0": {
+      "role": "charcoal",
+      "stops": {
+        "#263236": 4,
+        "#1a2225": 4,
+        "#0c1011": 3,
+        "#000000": 3
+      },
+      "is": "eyes"
+    },
+    "0,1": {
+      "role": "limewash",
+      "stops": {
+        "#f06769": 5,
+        "#e24649": 4,
+        "#c7212a": 4,
+        "#7d1d3e": 3
+      },
+      "is": "kerchief at the neck"
+    },
+    "1,1": {
+      "role": "limewash",
+      "stops": {
+        "#f3f5f5": 5,
+        "#d3dadc": 4,
+        "#b3c0c3": 4,
+        "#8ea1a5": 3
+      },
+      "is": "badge on the chest"
+    },
+    "2,1": {
+      "role": "oakDark",
+      "stops": {
+        "#aab8be": 5,
+        "#919da2": 4,
+        "#727c80": 4,
+        "#596064": 3
+      },
+      "is": "belt"
+    },
+    "3,0": {
+      "role": "clothRed",
+      "stops": {
+        "#aab8be": 5,
+        "#919da2": 4,
+        "#727c80": 4,
+        "#596064": 3
+      },
+      "is": "jacket"
+    },
+    "4,0": {
+      "role": "straw",
+      "stops": {
+        "#596064": 5,
+        "#50575b": 4,
+        "#43494d": 4,
+        "#3c4246": 3
+      },
+      "is": "elbows"
+    },
+    "6,0": {
+      "role": "oakDark",
+      "stops": {
+        "#b27052": 5,
+        "#a4624a": 4,
+        "#904f3c": 4,
+        "#7d3d2c": 3
+      },
+      "is": "straps"
+    },
+    "7,0": {
+      "role": "limewash",
+      "stops": {
+        "#aab8be": 5,
+        "#919da2": 4,
+        "#727c80": 4,
+        "#596064": 3
+      },
+      "is": "trims"
+    },
+    "7,1": {
+      "role": "ink",
+      "stops": {
+        "#596064": 5,
+        "#50575b": 4,
+        "#43494d": 4,
+        "#3c4246": 3
+      },
+      "is": "breeches"
+    }
+  },
+  "islands": [
+    {
+      "is": "an eyebrow: drawn down in anger, which no neighbor should be",
+      "only": "1,0",
+      "triangles": 76,
+      "drop": true
+    },
+    {
+      "is": "a leg: boots, where the rest of this cell is the jacket",
+      "has": "3,0",
+      "box": [
+        [-0.4, -0.1, -0.4],
+        [0.4, 0.6, 0.4]
+      ],
+      "recolor": {
+        "3,0": "oakDark"
+      }
+    },
+    {
+      "is": "the left arm: a bare hand in place of the glove",
+      "has": "4,0",
+      "box": [
+        [0, 0.9, -0.3],
+        [1, 1.4, 0.3]
+      ],
+      "within": [
+        [0.75, 0.9, -0.3],
+        [1, 1.4, 0.3]
+      ],
+      "recolor": {
+        "3,0": "skinMid",
+        "7,0": "limewash"
+      }
+    },
+    {
+      "is": "the right arm, the same",
+      "has": "4,0",
+      "box": [
+        [-1, 0.9, -0.3],
+        [0, 1.4, 0.3]
+      ],
+      "within": [
+        [-1, 0.9, -0.3],
+        [-0.75, 1.4, 0.3]
+      ],
+      "recolor": {
+        "3,0": "skinMid",
+        "7,0": "limewash"
+      }
+    }
+  ]
+}

@@ -28,6 +28,8 @@ const inTown = page =>
 function enter(user, more) {
     const page = open(user, more)
     page.goto("/qapps/village/Town")
+    // on a phone the question who may see them lies over the houses until it is answered or put off
+    if (more) page.getByRole("button", {name: "Ask me later"}).click()
     inTown(page)
     // what waits has been read
     page.waitFor(() => Object.keys(moqui.three.village.baskets).length)

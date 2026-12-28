@@ -305,7 +305,11 @@ function paintLed(context, {line, at}, {toPixel}, size, colors) {
 /** Paints the small map: the picture of the town, the chosen paths and the markers over it. `colors` are {paper, ink, straw, person}; `marks` say
  *  what waits at a house (places.mjs, marksOf); `picked` is the id of a place with a ring; `trail` is what is chosen of the paths, {laid, stops
  *  (stopsAt), dark}, or null; `led` the way they are led, {line, at}, or null. */
-export function paint(context, picture, {town, places, marks, person, heading, picked, trail, led, frame, size, ratio, colors}) {
+export function paint(
+    context,
+    picture,
+    {town, places, marks, person, heading, picked, trail, led, people = [], frame, size, ratio, colors}
+) {
     const {scale, middle, turn} = frame,
         dot = (x, y, r, fill, line = 1.5) => {
             context.beginPath()
@@ -382,6 +386,13 @@ export function paint(context, picture, {town, places, marks, person, heading, p
         context.stroke()
         context.fillStyle = colors.dark
         context.fillText(text, x, y + 0.5)
+    }
+    // the others: smaller than what waits, and hollow, so they are told from it without a color
+    for (const spot of people) {
+        const [x, y] = frame.toPixel(spot)
+        if (!isSeen([x, y])) continue
+        dot(x, y, 3.4, colors.ink, 0)
+        dot(x, y, 1.7, colors.paper, 0)
     }
     const ring = places.find(({id}) => id === picked)
     if (ring) {

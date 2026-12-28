@@ -116,6 +116,14 @@ const means = (rule, island) =>
     (rule.box === undefined ||
         [0, 1, 2].every(axis => island.min[axis] >= rule.box[0][axis] && island.max[axis] <= rule.box[1][axis]))
 
+/** Whether the middle of a triangle is in a box, [[x, y, z], [x, y, z]]; without one it always is. */
+const isWithin = (part, corners, box) =>
+    box === undefined ||
+    [0, 1, 2].every(axis => {
+        const middle = corners.reduce((sum, vertex) => sum + part.position[vertex * 3 + axis], 0) / 3
+        return middle >= box[0][axis] && middle <= box[1][axis]
+    })
+
 /** The color at a corner's own coordinate, kept inside the triangle's cell. It is the same for all triangles there. */
 function cornerColor(part, vertex, cell, grid) {
     if (!part.image) return colorAt(part)
@@ -131,7 +139,8 @@ function cornerColor(part, vertex, cell, grid) {
  * is read at each corner by its own coordinate alone, so the two triangles of a wall agree where they meet and a
  * gradient down it stays level.
  * `recolor` maps a cell to another role for this piece, and `islands` are rules of its own, tried before the table's. A
- * rule's `recolor` holds for that island, and `drop` leaves the island out.
+ * rule's `recolor` holds for that island, or with `within` only for its triangles with their middle in that box, such as
+ * the hand of an arm; `drop` leaves the island out.
  */
 export function paint(part, table, {recolor = {}, islands = []} = {}) {
     const rules = [...islands, ...table.islands]
@@ -152,7 +161,8 @@ export function paint(part, table, {recolor = {}, islands = []} = {}) {
     kept.forEach(({corners, cell: key, island}, triangle) => {
         const cell = table.cells.get(key)
         if (!cell) throw new Error(`roles/${table.name}.json has no cell ${key}, used by ${part.name}`)
-        const {role, shift} = readRole(island.rule.recolor?.[key] ?? recolor[key] ?? cell.role)
+        const own = isWithin(part, corners, island.rule.within) ? island.rule.recolor?.[key] : undefined
+        const {role, shift} = readRole(own ?? recolor[key] ?? cell.role)
         corners.forEach((vertex, n) => {
             const rgb = cornerColor(part, vertex, key, table.grid)
             const stop = nearest(cell.stops, rgb)

@@ -430,7 +430,8 @@ the counters open ([§11](#11-screens-in-the-world)).
 
 A person's own state is [preferences](../docs/Village.md#settings): how houses are named, where a door leads, how much
 lies over the town, Still world, the walk, the small map, the paths of the business that are on, and the last page used.
-*Proposed* beside them: `THREE_AVATAR` (figure and colors), whether and how one is shown ([§13](#13-presence)),
+`THREE_FIGURE` has the look of their figure.
+*Proposed* beside them: whether and how one is shown ([§13](#13-presence)),
 `THREE_AUDIO`, `THREE_THEME`, and `THREE_MODS` for the optional mods a person has turned off or on. Where the figure stood is kept per tab, and the
 level of detail in the browser, since both belong to a device.
 
@@ -751,7 +752,7 @@ a `station.json` beside its brief. [Cast, bindings and limitations](design-world
 ## 13. Presence
 
 Seeing other people needs each browser to send its position and receive the others', several times a second. It comes
-with P7; today a person walks alone.
+with P7.
 
 - **A small general `room` family on `/notws`, in the framework** (N1). It is one more family beside `watch` and `form`,
   its templates, and any add-on can use it. mr-three needs no crate for it, so it runs on the packaged server, and the
@@ -759,9 +760,10 @@ with P7; today a person walks alone.
 - **It cannot crowd out a call.** Each member has a slot for the latest snapshot, and a new one replaces one not yet
   sent, so positions never fill the queue. A full queue drops presence-like frames anyway; only a notification that
   finds it full closes the socket, and a call survives that for a minute.
-- **Admission is a service's answer.** A service that the component names in the conf admits a socket to a room for a
-  minute at a time, and answers the name others see, the zone, and which zones the member sees in full. A person who
-  loses an app so stops receiving its back room within a minute.
+- **Admission is a service's answer.** A service that the component names in the conf admits a person to a place for a
+  minute at a time, and answers whether they are shown, how they look, and which zones they enter and see in full. A person who
+  loses an app so stops receiving its back room within a minute. The framework itself refuses who is not that person: an agent, a key
+  of one use, a presenter, an administrator who signed in as them.
 - **Rooms.** A presence room is a space of a world instance ([§8.4](#84-worlds)). The town's exterior is one
   room and each interior is one; each venue instance has its own. Joining a room of the town needs the world
   grant ([§9.1](#91-the-world-grant)); joining a venue's needs the right to join its call.
@@ -774,24 +776,31 @@ with P7; today a person walks alone.
 - **Two audiences in an interior.** Each member is in the front zone or the back zone, and the server admits a
   position in the back zone only from someone authorized for the app. A member authorized for the app receives
   everyone in full. Anyone else receives front-zone figures in full and back-zone figures veiled: a position and
-  a moving flag under an identifier that changes with each visit, at a lower rate, with no user, name, figure or
+  a moving flag under an identifier that changes at each crossing, at a lower rate, with no user, name, figure or
   status ([§9.3](#93-front-office-back-office-and-the-glass)).
-- **Being shown is a choice**, asked of each person at first: with their place, only as in town, or not shown. Someone
-  who is not shown is not sent at all, and can neither listen nor speak in a place ([§14.2](#142-distance-audio)).
+- **Being shown is a choice** of the person alone, asked at first: in the streets and in the houses, in the streets only, or nowhere.
+  With the first they are seen at the house of the app they have open; with the second nobody sees them while any app is open, and the figure stays where it stood. **Who is not
+  shown somewhere is told of nobody there**, nor is who stands in a zone of anybody who may not know of it, so nobody watches unseen, and can neither listen nor speak ([§14.2](#142-distance-audio)).
   Presence is never written to the database, never reported, and never counted per person.
-- **Identity.** Staff appear to each other under their display name. An external user (P10) appears to everyone as
+- **Identity.** Staff have the names the framework's own rule gives each viewer: in full within an organization, the username across
+  two, and none where they may not know it, which reads *Someone*. An external user (P10) appears to everyone as
   "Visitor" unless they turn on `THREE_SHOW_NAME` (*proposed*), which shows the name registered on their account. There
   is no other name to enter. A visitor sees staff as unnamed figures unless they share a call or a chat with them, as
   the framework's own rule for presence has it. The server writes the name into each record; a browser never supplies
   one, and a private visitor's user is not in the records others receive.
 - **Who moves the figure.** The browser does, and reports; the server relays. The server sets the identity (user,
-  display name, avatar from the user's preference), limits the rate and the size of what a browser sends, and refuses
+  name, and the look they chose, six ids of a fixed list), limits the rate and the size of what a browser sends, and refuses
   positions inside a zone that is closed to that user. Nothing of value depends on a position, so this is enough.
 - **Rates.** A browser reports while its figure moves and sends a heartbeat while it stands. The server sends each
   member about five snapshots of the room a second: a compact array per figure (id, x, z, heading, animation). Browsers
   interpolate between snapshots.
 - **Limits.** 50 figures shown per space, the nearest first, with a count of the rest; the same number as the media
-  server's legs per room. Far ones are the distant figure of [§15](#15-assets).
+  server's legs per room. Far ones are the crowd of [§15](#15-assets).
+- **Not there yet.** A sign that somebody has the same screen open: a member's frames say where they stand and nothing of what they read, so
+  the offer to who walks with somebody is of the door or the station they stand at. To sit down on a bench: a figure that is told to sit is drawn so,
+  and the walker has no such state.
+- **One user, one person.** However many tabs they have, others see them once, at the page used last, by an id that lasts a visit. Two with a block of
+  the chat between them do not see each other.
 - **Status.** Away, do not disturb and in-a-call show on the figure, from the `userStatus` pushes that chat already
   sends; one whose status is invisible is not shown.
 - **Cluster.** Nodes exchange a room's snapshots only when both have people in it, on a cluster topic of the family. On
@@ -911,9 +920,12 @@ since it has both a screen wall and a board wall; the other three come with P9.
   5. Writes the index (pieces, sizes, hashes) and the notices with each creator and license.
 - **A kit holds geometry and palette coordinates only.** The palette is one small image, drawn from `kits/palette.json`,
   that code-built and kit pieces share, so one file recolors the town and all scenery draws with one material.
-- **Kits.** `people` (two bodies and a distant one, with idle, walk, run, sit, wave and hold), `furniture`, and `street`
+- **Kits.** `people` (five bodies and a distant one of each, with idle, walk, run, sit, wave, hold, point and reach), `furniture`, and `street`
   (stalls, a fence, a fountain, a well, most of them Kenney's), which no scene uses yet. Figures are cloned with their
-  skeleton. A person will choose a body, colors and a hat or two with P7.
+  skeleton. A look is a body, a coat, skin, hair, a hat and a cloak
+  (`kits/figures.json`): the palette columns of the body are rewritten, and hats and cloaks are built in code. The nearest
+  few others are such figures, as many as the place leaves calls and triangles for; the rest are one crowd in one mesh, written anew for each
+  picture (`js/crowd.mjs`), with a third of the triangles for who is over 22 m away.
 - **Limits**, checked by the pipeline and by specs: 2,500 triangles for a house, 4,000 for a landmark, 6,000 for a near
   figure, 1,500 for a distant one, 500 for a prop unless its entry says why, one material, and 4 MB for all kits, which
   are committed.

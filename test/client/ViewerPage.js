@@ -13,7 +13,7 @@
     config.textContent = JSON.stringify({three: {base: "/none/", world: true}})
     document.body.append(config)
     moqui.webrootVue = {addUrlListener() {}, currentLinkUrl: "/qapps/village/Viewers"}
-    const parts = {}
+    const parts = (window.parts = {})
     moqui.qvt = {registerLate: (name, part) => (parts[name] = part)}
     window.warned = []
     console.warn = (...words) => warned.push(words.join(" "))
@@ -33,7 +33,7 @@
         return counted
     }
     window.until = async test => {
-        for (let at = 0; at < 1600 && !test(); at++) await wait(5)
+        for (let at = 0; at < 1600 && !test(); at++) await wait(0)
         return !!test()
     }
     // mounts viewers in place of those there: each as {el, view (the component), picture}

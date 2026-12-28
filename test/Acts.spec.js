@@ -121,7 +121,10 @@ spec({
                 ["mantle.request.RequestParty", {requestId: FREE_CASE}],
                 ["mantle.work.effort.WorkEffortParty", {workEffortId: FREE_ORDER}]
             ])
-                ec.entity.find(entity).condition({...key, roleTypeId: "Assignee"}).deleteAll()
+                ec.entity
+                    .find(entity)
+                    .condition({...key, roleTypeId: "Assignee"})
+                    .deleteAll()
         } finally {
             ec.artifactExecution.enableEntityEca()
         }
@@ -281,6 +284,11 @@ feature(
                 stop = parameters => act(DEVELOPER, "projects.act.stopTimer", parameters)
             // what the station has by now, and the act by a page of text, which keeps the way back itself
             signIn(DEVELOPER)
+            // on a Sunday evening the demo has this week as submitted, since it is Monday in UTC, and no timer starts in one that is
+            ec.entity
+                .find("mantle.work.time.Timesheet")
+                .condition({partyId: partyOf(DEVELOPER)})
+                .updateAll({statusId: "TmshInProcess"})
             const offered = [offersThere()],
                 started = byPage(DEVELOPER, "act", {act: "projects.act.startTimer", house: "proofyard", parameters: JSON.stringify({workEffortId: ITEM})}), // prettier-ignore
                 running = timersOf(DEVELOPER),

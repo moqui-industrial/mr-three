@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Who is seen in the village (Presence.js). The framework's rooms on the notification socket ask admit#Person of each person in a place,
+    again and again while they are there; what a person chose about it is store#Presence's. Neither reads a record of an app, nor writes where
+    somebody is. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="admit" noun="Person" authz-action="view" transaction="ignore" allow-remote="false">
+        <description>Whether the user may be in a place of the village, and how: the provider of the hook socket-room (MoquiConf.xml), called as the
+            user of the socket. A place that is not there for them is answered as one that does not exist. It is asked again
+            within a minute, so a right that is taken away ends then.</description>
+        <in-parameters>
+            <parameter name="place" required="true"><description>three/street, or three/ and the id of a house for the room behind its door.</description></parameter>
+            <parameter name="name"><description>The place without the provider's name.</description></parameter>
+            <parameter name="sessionPlaces" type="List"><description>The places the session has a page in; not used.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="admitted" type="Boolean"/>
+            <parameter name="shown" type="Boolean"><description>Whether they are shown there, and so see who else is: as they chose, and not while
+                their chat status is invisible.</description></parameter>
+            <parameter name="sees"><description>shown: they see others only where they are shown.</description></parameter>
+            <parameter name="figure" type="Map"><description>The look they chose, ids of threestatic/kits/figures.json; for by chance
+                only chance, the random text it is drawn by.</description></parameter>
+            <parameter name="status"><description>available, away, busy or call.</description></parameter>
+            <parameter name="bounds" type="List"><description>x and z of two corners, in metres.</description></parameter>
+            <parameter name="zones" type="List"><description>Maps of id, boxes, sees (full, veiled or none) and enters; the first that holds a place is
+                its zone.</description></parameter>
+            <parameter name="says" type="Map"><description>By word: crosses, for one that is heard behind the glass, and seconds between two.</description></parameter>
+            <parameter name="userIds" type="Boolean"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Presence.js').admit({place, name}))</script></actions>
+    </service>
+    <service verb="store" noun="Presence" authz-action="view">
+        <description>What the user chose about being seen (the preference THREE_SHOWN) and of their figure (THREE_FIGURE); what is not given stays. All
+            their pages are told, so it holds at once. An agent, and a key made for one use, can choose none for them and nothing else.</description>
+        <in-parameters>
+            <parameter name="shown"><description>all, with their place; town, in the streets alone; none.</description></parameter>
+            <parameter name="figure" type="Map"><description>The ids of a look by part, each of its list in threestatic/kits/figures.json; an empty one is by chance again.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="shown"/>
+            <parameter name="figure" type="Map"/>
+        </out-parameters>
+        <actions><script><![CDATA[
+            if (!ec.resource.script('component://mr-three/script/Entry.js').mayEnter()) {
+                ec.message.addError(ec.l10n.localize('You may not enter the village')); return }
+            ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Presence.js').store({shown, figure}) || {})
+        ]]></script></actions>
+    </service>
+</services>

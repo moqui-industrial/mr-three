@@ -6,7 +6,7 @@ spec({
     server: false,
     timeout: 60,
     setupSpec() {
-        page = browser.newPage()
+        page = browser.newPage({settleAfterAction: false})
         page.setContent("<!doctype html><html><body></body></html>")
         page.evaluate(async at => {
             const [words, data] = await Promise.all(["pure/street-words", "street-data"].map(name => import(`${at}${name}.mjs`)))

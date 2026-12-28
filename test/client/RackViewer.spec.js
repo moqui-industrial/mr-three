@@ -5,7 +5,7 @@ spec({
     server: false,
     timeout: 60,
     setupSpec() {
-        page = browser.newPage({viewport: {width: 420, height: 700}})
+        page = browser.newPage({settleAfterAction: false, viewport: {width: 420, height: 700}})
         // the engine asks for its library and its kits at the addresses of a server
         page.setContent(
             `<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "${AT}"}}</script></head>` +

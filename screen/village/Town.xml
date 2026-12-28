@@ -14,13 +14,13 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- The town in 3D. The town itself is drawn behind the shell (threestatic/js/three-boot.js, village.mjs), and this page is what lies
     over it (Town.qvue). It asks for the town and what waits where the map does (Map.xml). The terminal, the html client and paper show
-    the directory. -->
+    the directory. Its address names the room the person is in, so it is in no history of screens (history). -->
 <!-- hemp: mr-three:outline/TownWalk -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         require-authentication="true" default-menu-title="Town" default-menu-index="2" menu-image="sym_o_holiday_village" menu-image-type="icon"
         description="The village in 3D: walk to a house and open its app"
-        render-modes="vue,qvue,tui,html,html-print" server-static="vue,qvue">
+        render-modes="vue,qvue,tui,html,html-print" server-static="vue,qvue" history="false">
     <!-- what stands in the street for this user, as the map has it too: the handcarts, the job board, the day, the ridge and the signs -->
     <!-- hemp: mr-three:outline/TownStreet#ecart -->
     <transition name="street" method="get" read-only="true">
@@ -36,6 +36,25 @@ along with this software (see the LICENSE.md file). If not, see
             if (found) ec.web.sendJsonResponse(found)
             else ec.web.sendError(404, ec.l10n.localize('There is no room here'), null)
         ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- hemp: mr-three:outline/TownWalk#epeop -->
+    <!-- the zones of that room for the user, by which a service lets them be there (script/Doors.js asked, Presence.js): those that `room` has -->
+    <transition name="zones" method="get" read-only="true" begin-transaction="false">
+        <parameter name="house"/>
+        <actions><script>ec.web.sendJsonResponse({room: ec.resource.script('component://mr-three/script/Room.js').zonesOf(sri, house)})</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- who sees them there, which the page asks once, and reads again when it may have missed what they chose on another -->
+    <!-- hemp: mr-three:outline/VillageSettings#eseen -->
+    <transition name="seen" method="get" read-only="true" begin-transaction="false">
+        <actions><script>ec.web.sendJsonResponse({shown: ec.resource.script('component://mr-three/script/Seen.js').chosen().shown})</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- hemp: mr-three:outline/VillageSettings#eseen -->
+    <transition name="seen" method="post">
+        <parameter name="shown"/>
+        <service-call name="ironstone.three.PresenceServices.store#Presence" web-send-json-response="true" in-map="{shown:shown}"/>
         <default-response type="none"/>
     </transition>
     <!-- hemp: mr-three:outline/HouseRoom#esays -->

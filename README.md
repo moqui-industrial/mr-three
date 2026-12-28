@@ -67,6 +67,7 @@ The project is in design, and its documents are drafts. Three things run:
 - **The town in 3D**, at `/qapps/village/Town` and from *Walk* on the map: the same houses to walk among with a figure, by pointer,
   touch or keys. A house opens its app over the town; closing it leads back to the door. Some houses can be gone into, such as the
   Receiving barn and the Counting house: at each place in them a card says what waits there and leads to its list ([docs/Village.md](docs/Village.md#going-into-a-house)).
+  Who walks there at the same time sees each other, where each of them chose to be seen ([docs/Village.md](docs/Village.md#others-in-the-town)).
 
 The demo data loads `plan/` as the Knowledge space *Plans: mr-three*. THREE depends on
 [IronStone BOSS](https://github.com/moqui/mr-boss), whose apps it decorates, with
@@ -102,6 +103,7 @@ The acceptance specs run when asked, one at a time with `./moq accept mr-three -
 | `BoxTypeViewer`, `WarehouseRacks`, `PackingPlan`, `ProductSizeViewer` | Walks with the viewers, on the business screens they are on |
 | `VillageVisit`, `TownWalks`, `RoomWalks` | Walks on the map, in the town and in the rooms, by pointer and by keys |
 | `NewHire` | Someone new with ordinary rights follows the guided walk Distribution by the keyboard alone and opens each list it counts; one who may only look is refused a case |
+| `TownPeople` | The others in the town, with made-up people: listed and met by the keyboard, walked with, and a place pointed at |
 | `StreetWalk` | A sign and a usual amount from their pages into the town, and a handcart from its card to its list and back |
 | `SlingWalk` | A receipt entered and received in Warehouse shows in the sling of the barn; about two minutes of waiting |
 | `FramedCall` | The apps over the town, a room and the street with a call open |
@@ -120,6 +122,7 @@ Parameters are those of `moqui test-client`, which `./moq accept` does not take:
   the browser prints it.
 - `--param locale=de` shows its pages in German, with texts as long as a translation's where the server has the database of
   `LongTexts`, whose first lines say how to start it.
+- `--param people=50` puts made-up people into `TownPictures` and `RoomPictures`, and `--param gathered=true` all of them into view.
 - `RoomPictures`, `TownBuilt` and `BoxPictures` need no server: `target/debug/moqui test-client mr-three --acceptance --offline --spec RoomPictures`.
 
 The third command of the block above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in

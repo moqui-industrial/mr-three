@@ -13,10 +13,10 @@
  */
 /* The town's map (screen/village/Map.qvue): names on ink and limewash over the drawing, the card with the search, the zoom. Sizes of
    text are in rem, so they grow with the person's own; the places are worked out from the sizes the names then have. */
-:is(.m-town-map, .m-three-hud, .m-town-paths) { --m-town-paper:#fdf8ea; --m-town-ink:#22332f; --m-town-soft:#50635d; --m-town-line:rgba(34,51,47,.22); --m-town-shade:rgba(30,38,30,.28);
+:is(.m-town-map, .m-three-hud, .m-town-paths, .m-three-folk) { --m-town-paper:#fdf8ea; --m-town-ink:#22332f; --m-town-soft:#50635d; --m-town-line:rgba(34,51,47,.22); --m-town-shade:rgba(30,38,30,.28);
     --m-town-straw:#f0c869; --m-town-ground:#a0b174; --m-town-halo:rgba(253,248,234,.72); }
 .m-town-map { container-type:inline-size; position:relative; overflow:hidden; margin:-8px -8px 0; background:var(--m-town-ground); color:var(--m-town-ink); }
-.body--dark :is(.m-town-map, .m-three-hud, .m-town-paths) { --m-town-paper:#1f2b29; --m-town-ink:#f3ead6; --m-town-soft:#b9c3b6; --m-town-line:rgba(243,234,214,.24); --m-town-shade:rgba(0,0,0,.5);
+.body--dark :is(.m-town-map, .m-three-hud, .m-town-paths, .m-three-folk) { --m-town-paper:#1f2b29; --m-town-ink:#f3ead6; --m-town-soft:#b9c3b6; --m-town-line:rgba(243,234,214,.24); --m-town-shade:rgba(0,0,0,.5);
     --m-town-straw:#e3b95a; --m-town-ground:#525f4a; --m-town-halo:rgba(24,32,30,.7); }
 .m-town-message { display:grid; place-items:center; align-content:center; height:100%; gap:8px; }
 .m-town-message p { margin:0; padding:4px 12px; border-radius:6px; background:var(--m-town-paper); }
@@ -172,7 +172,7 @@ button.m-town-tool { border:0; background:none; font:inherit; font-size:.875rem;
    every stop, side by side and as large as the text of a page, which over the map would end where the map does. The names keep their cards,
    which the shell takes from everything, and are dark on light in every theme. */
 @media print {
-    :is(body, .body--dark) :is(.m-town-map, .m-three-hud, .m-town-paths) { --m-town-paper:#fff; --m-town-ink:#000; --m-town-soft:#444; --m-town-line:#888; --m-town-shade:transparent; --m-town-halo:#fff; }
+    :is(body, .body--dark) :is(.m-town-map, .m-three-hud, .m-town-paths, .m-three-folk) { --m-town-paper:#fff; --m-town-ink:#000; --m-town-soft:#444; --m-town-line:#888; --m-town-shade:transparent; --m-town-halo:#fff; }
     /* the shell's page is as high as the window, which of a tall one is a second sheet with nothing on it */
     :is(.q-layout, .q-page):has(.m-town-map) { min-height:0 !important; }
     .m-town-map { container-type:normal; display:flex; flex-direction:column; align-items:flex-start; gap:8px; height:auto !important; margin:0; overflow:visible; }
