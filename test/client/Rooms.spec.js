@@ -29,6 +29,7 @@ spec({
                 const js = at + "screen/threestatic/js/",
                     names = [
                         "pure/room",
+                        "pure/room-check",
                         "pure/camera",
                         "pure/fittings",
                         "pure/decorations",
@@ -49,7 +50,7 @@ spec({
                     ]
                 const ask = window.fetch
                 window.fetch = (what, options) => ask(String(what.url || what).replace(location.origin, "").replace(/^\/threestatic\//, at + "screen/threestatic/"), options) // prettier-ignore
-                const [room, camera, fittings, decorations, dressing, {CAST}, {LOOKS}, {standing}, {cardOf}, {TRADES}, {isProp}, {MOTIONS}, shell, {inksOf}, {readLayout}, guided, {RoomStage}, {THREE}] = await Promise.all(names.map(name => import(`${js}${name}.mjs`))), // prettier-ignore
+                const [room, check, camera, fittings, decorations, dressing, {CAST}, {LOOKS}, {standing}, {cardOf}, {TRADES}, {isProp}, {MOTIONS}, shell, {inksOf}, {readLayout}, guided, {RoomStage}, {THREE}] = await Promise.all(names.map(name => import(`${js}${name}.mjs`))), // prettier-ignore
                     layouts = await Promise.all(paths.map(async path => (await ask(at + path)).json())),
                     generator = await import(`${at}build/rooms.mjs`),
                     // the server's own, which needs nothing of it
@@ -78,7 +79,7 @@ spec({
                     const {floor, front, wall, legs, case: doors, fire, face} = TRADES[trade]
                     return floor ? [`floor ${floor[0]}`, `front ${front[0]}`, `wall ${wall[0]}`, `legs ${legs}`, `case ${doors}`, `fire ${fire}`, `face ${face}`] : [trade] // prettier-ignore
                 }
-                window.rooms = {fewest, waysOf, ...room, ...camera, ...fittings, ...decorations, ...dressing, CAST, LOOKS, standing, cardOf, TRADES, isProp, MOTIONS, ...shell, inksOf, readLayout, ...guided, ...generator, RoomStage, THREE, world, layouts, cut, copy: value => JSON.parse(JSON.stringify(value))} // prettier-ignore
+                window.rooms = {fewest, waysOf, ...room, ...check, ...camera, ...fittings, ...decorations, ...dressing, CAST, LOOKS, standing, cardOf, TRADES, isProp, MOTIONS, ...shell, inksOf, readLayout, ...guided, ...generator, RoomStage, THREE, world, layouts, cut, copy: value => JSON.parse(JSON.stringify(value))} // prettier-ignore
             },
             {at: "/files/component/mr-three/", paths: [...names.map(id => `${WORLD}${id}.json`), ...meeting]}
         )
@@ -306,7 +307,7 @@ feature(
     {
         when() {
             return page.evaluate(
-                texts => {
+                async texts => {
                     const {groups, houses, roles, venues, rows} = JSON.parse(texts)
                     const {
                         furnish,
@@ -326,23 +327,25 @@ feature(
                     const made = groups.map(([id, group]) => [id, written(furnish(houses.find(house => house.id === id), group))]) // prettier-ignore
                     // ---- the venues ----
                     const seatedAs = rows.map(([id, file]) => [id, written(seated(file))])
-                    const sound = venues.map(({id, world, room}) => checkVenue(id, world, room)),
+                    const sound = await Promise.all(venues.map(({id, world, room}) => checkVenue(id, world, room))),
                         venueOf = name => venues.find(({id}) => id === name),
                         /** What is wrong with a venue with one thing changed. */
-                        broken = (name, change) => {
+                        broken = async (name, change) => {
                             const {id, world, room} = copy(venueOf(name))
                             change({world, room})
-                            return checkVenue(id, world, room).join("; ")
+                            return (await checkVenue(id, world, room)).join("; ")
                         },
+                        of = (list, id) => list.find(one => one.id === id),
+                        seats = ({places}) => places.filter(({kind}) => kind === "plaque"),
                         thing = {zone: "room", shape: "crate", build: "sacks", face: "south"}
-                    const unsound = [
+                    const unsound = await Promise.all([
                         broken("summit", ({room}) => delete room.outside),
                         broken("summit", ({room}) => (room.outside = "moon")),
                         broken(
                             "summit",
                             ({room}) => (room.dressing = [{zone: "room", wall: "west", piece: "window", at: [5, 1]}])
                         ),
-                        broken("summit", ({room}) => (room.partitions = [{from: [4, 5], to: [10, 5]}])),
+                        broken("summit", ({room}) => (room.partitions = [{kind: "solid", line: [[4, 5], [10, 5]]}])), // prettier-ignore
                         broken("greathall", ({room}) => (room.high = 40)),
                         broken("summit", ({world}) => (world.world = "peak")),
                         broken("greathall", ({world}) => (world.seats = 47)),
@@ -362,8 +365,45 @@ feature(
                             } catch (err) {
                                 return err.message
                             }
-                        })()
-                    ]
+                        })(),
+                        // into the steps behind the last row
+                        broken("clifftheatre", ({room}) => delete room.within),
+                        broken("clifftheatre", ({room}) => (room.within = [12, 6])),
+                        broken("greathall", ({room}) => (seats(room)[0].at[0] = seats(room)[2].at[0] - 0.4)),
+                        broken("greathall", ({room}) =>
+                            room.places.forEach(place => place.kind === "screen" && (place.at[1] = 0.5))
+                        ),
+                        broken("greathall", ({room}) => (room.places = room.places.filter(({station}) => station !== "screen2"))),
+                        broken("summit", ({world, room}) => {
+                            room.places = room.places.filter(({kind}) => kind !== "plaque")
+                            world.seats = 0
+                        }),
+                        broken("summit", ({world}) => delete world.title),
+                        broken("clifftheatre", ({room}) => delete of(room.stations, "screen").high),
+                        broken("clifftheatre", ({room}) => (of(room.stations, "screen").high = 12)),
+                        broken("clifftheatre", ({room}) => (of(room.stations, "screen").wall = "up"))
+                    ])
+                    // ---- a screen over a stage is seen through by who speaks before it and looks at those who listen, and by who looks at all of it from behind ----
+                    const fadedIn = (room, {person, yaw, distance}) => {
+                        const rig = new rooms.Rig(),
+                            curve = rooms.curveOf(room),
+                            fit = rooms.fitOf(room.extent, {fov: 50, aspect: 1.6, yaw, curve}),
+                            view = {distance: distance || fit.distance, yaw},
+                            [x, z] = person
+                        Object.assign(rig, {curve, person: [x, 0, z], goal: {...view, target: distance ? [x, 0, z] : rooms.aimOf(room.extent, person, view, fit)}}) // prettier-ignore
+                        rig.setBlocks(rooms.blocksOfRoom(room))
+                        rig.step(0.016)
+                        return rig.faded.filter(id => id.startsWith("station screen")).map(id => id.slice(8)).join() // prettier-ignore
+                    }
+                    const seenThrough = ["greathall", "clifftheatre"].map(name => {
+                        const room = readRoom(venueOf(name).room),
+                            [{stand}] = room.stations,
+                            [{at}] = room.anchors
+                        return [
+                            [6, 9, 14, 20].every(distance => fadedIn(room, {person: stand, yaw: Math.PI, distance}).includes("screen")), // prettier-ignore
+                            ...[0, 1, 2, 3].map(turn => fadedIn(room, {person: at, yaw: (turn * Math.PI) / 2}))
+                        ]
+                    })
                     const faults = [],
                         build = ["desk", "counter", "table", "bench", "lectern", "wallboard", "cabinet", "shelf", "rack", "hearth"] // prettier-ignore
                     // the ways to build a thing differ by few words of its trade; what it is painted with is looked at as data
@@ -457,7 +497,7 @@ feature(
                                 return err.message
                             }
                         })
-                    return {made, faults, refused, slips, seatedAs, sound, unsound}
+                    return {made, faults, refused, slips, seatedAs, sound, unsound, seenThrough}
                 },
                 // as text: lists that lie so deep do not arrive
                 JSON.stringify({
@@ -469,12 +509,14 @@ feature(
                 })
             )
         },
-        then({made, faults, refused, slips, seatedAs, sound, unsound}) {
+        then({made, faults, refused, slips, seatedAs, sound, unsound, seenThrough}) {
             for (const [id, text] of seatedAs) assert.equal(text, files.read(`mod/venues/${id}/room.json`), `${id}: run node build/rooms.mjs`) // prettier-ignore
             assert.ok(venues.length >= 4 && rows.length >= 2)
             assert.deepEqual(sound, venues.map(() => [])) // prettier-ignore
-            const wrong = [/room: it is open to nothing/, /there is no moon/, /it hangs on a wall of an open room/, /partition/, /high/, /it is not called summit/, /it says 47 and has 48/, /capacity: 51/, /entry: there is no such anchor/, /seat 9: nobody can walk to it/, /row 1 is not in two halves/] // prettier-ignore
+            const wrong = [/room: it is open to nothing/, /there is no moon/, /it hangs on a wall of an open room/, /an open room has none/, /high/, /it is not called summit/, /it says 47 and has 48/, /capacity: 51/, /entry: there is no such anchor/, /seat 9: nobody can walk to it/, /row 1 is not in two halves/, /ground: at [\d., ]+ it is 0\.\d+ m high/, /within: it is not a point/, /seat 1: seat 3 is on it/, /screen: from seat \d+ it is behind seat/, /screen2: there is nothing on it/, /seats: it has none/, /title: /, /screen: it is drawn 7\.8 m high, and says 1\.9/, /screen: it is drawn 7\.8 m high, and says 12/, /screen: there is no wall up/] // prettier-ignore
+            assert.equal(unsound.length, wrong.length)
             wrong.forEach((pattern, at) => assert.match(unsound[at], pattern))
+            assert.deepEqual(seenThrough, [[true, "", "", "screen,screen2", ""], [true, "", "", "screen", ""]]) // prettier-ignore
             for (const [house, text] of made) assert.equal(text, files.read(`mod/millrace/world/${house}.json`), `${house}: run node build/rooms.mjs`) // prettier-ignore
             assert.deepEqual(faults, [])
             const wanted = [/do not fit along the walls/, /no furniture throne/, /no look cakes/, /need .* m more than it has/, /no station attic/, /a: 4 small things/, /a: .* called unicorn/, /a: 4 forms/, /b: it is 4 m wide/, /a: a motion has the place of the character tag/, /called moon/, /no trade circus/] // prettier-ignore
@@ -612,9 +654,13 @@ feature(
                         blocks = blocksOfRoom(room).filter(({id}) => !stage.solids.has(id))
                     stage.fade([`station ${station.id}`])
                     stage.update(0.016, {still: true})
-                    const faded = at()
+                    const faded = at(),
+                        // drawn after the plaques, or who is behind it would not be there
+                        orders = () => new Set(stage.solids.get(`station ${station.id}`).group.getObjectsByProperty("isMesh", true).map(({renderOrder, material}) => renderOrder > 3 && material.transparent)), // prettier-ignore
+                        ghosts = [...orders()]
                     stage.fade([])
                     stage.update(0.016, {still: true})
+                    ghosts.push(...orders())
                     // in a still world nothing moves; in another the comedy plays, ends, and the drawing rests
                     stage.perform()
                     const isStill = !stage.update(0.016, {still: true})
@@ -642,7 +688,7 @@ feature(
                     count(stage)
                     const {length} = stage.group.children
                     stage.dispose()
-                    answers.push({house: json.space, faults, calls, triangles, bare, full: kinds(), wanted: {book: view.stations.flatMap(({books}) => books).length + 24, decoration: Math.max(0, room.decorations.length - 1), counter: view.counters.length, character: room.characters.length}, moves: [room.motion?.build, stage.members.has("the motion")], sunk, blocks: blocks.map(({id}) => id), picks: [before > 0, faded, at() - before], isStill, seconds, plays, lit: lit === json.lights.length, low, left: [alive, stage.owned.size, stage.group.children.length], had: length > 10, timer: stage.motion.comedy}) // prettier-ignore
+                    answers.push({house: json.space, faults, calls, triangles, bare, full: kinds(), wanted: {book: view.stations.flatMap(({books}) => books).length + 24, decoration: Math.max(0, room.decorations.length - 1), counter: view.counters.length, character: room.characters.length}, moves: [room.motion?.build, stage.members.has("the motion")], sunk, blocks: blocks.map(({id}) => id), picks: [before > 0, faded, at() - before], ghosts, isStill, seconds, plays, lit: lit === json.lights.length, low, left: [alive, stage.owned.size, stage.group.children.length], had: length > 10, timer: stage.motion.comedy}) // prettier-ignore
                 }
                 return {answers}
             })
@@ -660,6 +706,7 @@ feature(
                 sunk,
                 blocks,
                 picks,
+                ghosts,
                 isStill,
                 seconds,
                 plays,
@@ -679,6 +726,7 @@ feature(
                 assert.deepEqual(sunk, ["south", "west"])
                 assert.deepEqual(blocks, [])
                 assert.deepEqual(picks, [true, 0, 0])
+                assert.deepEqual(ghosts, [true, false])
                 assert.ok(isStill && seconds > 1 && seconds < 8, `${house}: it moves for ${seconds} s`)
                 assert.deepEqual(plays, [false, true])
                 assert.ok(lit && had)

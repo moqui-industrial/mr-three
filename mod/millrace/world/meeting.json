@@ -19,8 +19,8 @@
         {"id": "entry", "at": [5.5, 8.4], "face": "north"}
     ],
     "stations": [
-        {"id": "screen", "zone": "room", "title": "Big screen", "shape": "board", "build": "screen-frame", "at": [4.1, 0.9], "size": [3.9, 1.3], "face": "south", "screens": []},
-        {"id": "board", "zone": "room", "title": "Board", "shape": "board", "build": "board-frame", "at": [9.4, 1.6], "size": [2.7, 2.7], "turned": [-45, 3.1, 0.6], "face": "south", "stand": [8.75, 3.75], "screens": []},
+        {"id": "screen", "zone": "room", "title": "Big screen", "shape": "board", "build": "screen-frame", "at": [4.1, 0.9], "size": [3.9, 1.3], "high": 3, "face": "south", "screens": []},
+        {"id": "board", "zone": "room", "title": "Board", "shape": "board", "build": "board-frame", "at": [9.4, 1.6], "size": [2.7, 2.7], "high": 2.6, "turned": [-45, 3.1, 0.6], "face": "south", "stand": [8.75, 3.75], "screens": []},
         {"id": "order", "zone": "room", "title": "Speaking order", "shape": "lectern", "build": "speakers-rail", "at": [0.95, 2.8], "size": [1.5, 2.1], "turned": [60, 2.3, 0.6], "face": "south", "stand": [2.2, 3.5], "screens": []},
         {"id": "agenda", "zone": "room", "title": "Agenda", "shape": "lectern", "build": "agenda-stand", "at": [0.65, 5.4], "size": [0.9, 1.7], "face": "east", "screens": []},
         {"id": "notes", "zone": "room", "title": "Notes desk", "shape": "desk", "build": "desk", "at": [10.35, 5.1], "size": [1.1, 2], "face": "west", "screens": [], "on": ["lamp"]},

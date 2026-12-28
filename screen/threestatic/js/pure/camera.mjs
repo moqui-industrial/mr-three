@@ -165,6 +165,9 @@ export function between(position, [x, y, z], blocks, margin = 0) {
     return blocks.filter(block => points.some(point => crosses(point, position, block, margin)))
 }
 
+/** Whether the camera is on the side of a block that `beyond` says ({axis, at, way}), where all of it is between the camera and the space. */
+const isBeyond = (position, {axis, at, way}, margin) => (position[axis] - at) * way > -margin
+
 /** So far before the person the ground is to be seen, in metres. */
 const GROUND = 5
 /** What of the blocks hides the ground before the person, up to that far or to the camera. */
@@ -368,7 +371,7 @@ export class Rig {
         this.position = [0, 0, 0]
         this.look = [0, 0, 0]
     }
-    /** What it keeps out of: {min, max, id?, isOpen?}; what has an id can be faded, and what is open is only seen past. */
+    /** What it keeps out of: {min, max, id?, isOpen?, beyond?}; what has an id can be faded, and what is open is only seen past. */
     setBlocks(blocks) {
         this.blocks = blocks
         this.nearAt = null
@@ -492,7 +495,7 @@ export class Rig {
         )
         return this.near
     }
-    /** What hides the one it follows, by its ids. One that is faded stays so until it is well out of the way. */
+    /** What hides the one it follows, or the space itself, by its ids. One that is faded stays so until it is well out of the way. */
     fades(blocks) {
         // whom the view was moved away from by half its distance is hardly in it, and hidden by nothing
         if (!this.person && Math.hypot(...this.away) > this.now.distance / 2) return []
@@ -500,7 +503,8 @@ export class Rig {
             named = blocks.filter(({id}) => id),
             hiding = (some, margin = 0) => [
                 ...between(this.position, target, some, margin),
-                ...before(this.position, target, some.filter(({isLow}) => isLow), margin) // prettier-ignore
+                ...before(this.position, target, some.filter(({isLow}) => isLow), margin), // prettier-ignore
+                ...some.filter(({beyond}) => beyond && isBeyond(this.position, beyond, margin))
             ],
             ids = new Set(hiding(named).map(({id}) => id))
         const held = named.filter(({id}) => !ids.has(id) && this.faded.includes(id))

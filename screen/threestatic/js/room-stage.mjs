@@ -50,8 +50,9 @@ export function lightRoom({hemisphere, sun, scene}, {dark, level, outside = "", 
     scene.fog = null
     return light
 }
-/** How much of what is faded is left to see. */
-const GHOST = 0.16
+/** How much of what is faded is left to see, and that it is drawn after all that is behind it: the plaques, or they would not be there. */
+const GHOST = 0.16,
+    LAST = 9
 const ADDITIVE = 2
 
 /** A lamp that lights what is around it. The library's build has no PointLight (build/three/main-entry.mjs), only the renderer that draws by
@@ -541,7 +542,8 @@ export class RoomStage {
             if (fade.seen !== fade.goal) moving = true
             const meshes = group.getObjectsByProperty("isMesh", true)
             if (fade.seen >= 1) {
-                for (const mesh of meshes) if (mesh.whole) Object.assign(mesh, {material: mesh.whole, whole: null})
+                for (const mesh of meshes)
+                    if (mesh.whole) Object.assign(mesh, {material: mesh.whole, whole: null, renderOrder: 0})
                 this.free(...(fade.materials || new Map()).values())
                 solid.fade = null
                 continue
@@ -555,6 +557,7 @@ export class RoomStage {
                     fade.materials.set(mesh.whole, thin)
                 }
                 mesh.material = fade.materials.get(mesh.whole)
+                mesh.renderOrder = LAST
                 mesh.material.opacity = fade.seen * (mesh.whole.transparent ? mesh.whole.opacity : 1)
             }
         }

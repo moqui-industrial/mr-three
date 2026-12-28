@@ -44,6 +44,7 @@
 //               from seat to seat, of straight rows, and from row to row; deep: of a seat; plaque: how large one is. The seats are taken from the
 //               front, and in a row from the aisle
 // The index cabinet and the settings cupboard stand at the right-hand wall of each room, with "settings": false for an app that has none.
+import {NEAR, cameraOf, curveOf} from "../screen/threestatic/js/pure/camera.mjs"
 import {CAST} from "../screen/threestatic/js/pure/cast.mjs"
 import {wideOf} from "../screen/threestatic/js/pure/dressing.mjs"
 import {buildFitting} from "../screen/threestatic/js/pure/fittings.mjs"
@@ -51,7 +52,10 @@ import {LOOKS} from "../screen/threestatic/js/pure/looks.mjs"
 import {MOTIONS} from "../screen/threestatic/js/pure/motions.mjs"
 import {isProp} from "../screen/threestatic/js/pure/props.mjs"
 import {reachFrom} from "../screen/threestatic/js/pure/layout.mjs"
-import {SHAPES, checkRoom, readRoom, roomGrid} from "../screen/threestatic/js/pure/room.mjs"
+import {loadOutside} from "../screen/threestatic/js/pure/outside.mjs"
+import {SHAPES, readRoom, roomGrid} from "../screen/threestatic/js/pure/room.mjs"
+import {checkRoom} from "../screen/threestatic/js/pure/room-check.mjs"
+import {buildFloor} from "../screen/threestatic/js/pure/room-shell.mjs"
 import {TRADES} from "../screen/threestatic/js/pure/trade-styles.mjs"
 
 export const GROUPS = "build/rooms/"
@@ -417,10 +421,12 @@ export function seated({rows, ...layout}) {
     return made
 }
 /** What is wrong with a venue besides its layout, a sentence each: `id` its folder, world and room what its two files say. */
-export function checkVenue(id, world, room) {
+export async function checkVenue(id, world, room) {
     const faults = checkRoom(room),
         seats = (room.places || []).filter(({kind}) => kind === "plaque")
     if (world.world !== id || room.space !== id) faults.push(`world: it is not called ${id}, as its folder is`)
+    if (!world.title) faults.push("title: the list of Meeting rooms has nothing to call it by")
+    if (!seats.length) faults.push("seats: it has none")
     if (world.seats !== seats.length) faults.push(`seats: it says ${world.seats} and has ${seats.length}`)
     if (!(world.capacity <= MOST_PEOPLE && world.capacity >= seats.length)) faults.push(`capacity: ${world.capacity} is less than its seats or more than a call holds`) // prettier-ignore
     if (!room.anchors?.some(({id: anchor}) => anchor === world.entry?.anchor)) faults.push("entry: there is no such anchor")
@@ -436,11 +442,81 @@ export function checkVenue(id, world, room) {
                 if (steps[row * grid.columns + column] >= 0 && Math.hypot(spot[0] - x, spot[1] - z) < BESIDE) isReached = true
             }
         if (!isReached) faults.push(`seat ${index + 1}: nobody can walk to it`)
+        const close = seats.findIndex((other, at) => at > index && Math.hypot(other.at[0] - x, other.at[2] - z) < APART)
+        if (close >= 0) faults.push(`seat ${index + 1}: seat ${close + 1} is on it`)
     })
-    return faults
+    return [...faults, ...unseen(read, seats), ...misjudged(read), ...uneven(read, await loadOutside(room.outside), grid, steps)]
 }
-/** Whoever is so near a seat, in metres, is at it. */
-const BESIDE = 1.4
+/** Whoever is so near a seat, in metres, is at it; and no two seats are nearer to each other. */
+const BESIDE = 1.4,
+    APART = 0.9
+/** As high as somebody who stands at a seat with a hat on, in metres; a plaque is lower. */
+const HAT = 2.2
+
+/** The screens and boards that have no picture, and the screens whose lower edge is behind a seat that is taken in the nearest view there is of who sits at a seat. */
+function unseen(room, seats) {
+    const isOn = (id, kind) => room.places.some(place => place.station === id && place.kind === kind)
+    const bare = room.stations.filter(({id}) => /^(screen|board)\d*$/.test(id) && !isOn(id, id.replace(/\d+$/, "")))
+    const hidden = room.places
+        .filter(({kind}) => kind === "screen")
+        .flatMap(({station, at: [sx, sy, sz]}) => {
+            for (const [
+                index,
+                {
+                    at: [x, , z]
+                }
+            ] of seats.entries()) {
+                const {position: eye} = cameraOf({target: [x, 0, z], distance: NEAR, yaw: Math.atan2(x - sx, z - sz), curve: curveOf(room)}), // prettier-ignore
+                    [dx, dz] = [sx - eye[0], sz - eye[2]]
+                const before = seats.findIndex(({at: [px, py, pz], size: [wide, high] = [1.08, 0.9]}) => {
+                    // where the line of sight passes it, as a part of the way, and how far beside it
+                    const part = ((px - eye[0]) * dx + (pz - eye[2]) * dz) / (dx * dx + dz * dz),
+                        beside = Math.hypot(eye[0] + dx * part - px, eye[2] + dz * part - pz)
+                    return part > 0 && part < 1 && beside < wide / 2 && eye[1] + (sy - eye[1]) * part < Math.max(HAT, py + high)
+                })
+                if (before >= 0) return [`${station}: from seat ${index + 1} it is behind seat ${before + 1}`]
+            }
+            return []
+        })
+    return [...bare.map(({id}) => `${id}: there is nothing on it`), ...hidden]
+}
+/** What is drawn much higher than it says: it would hide a person and not fade. */
+const misjudged = room =>
+    [...room.stations, ...room.furniture.filter(({shape}) => shape !== "seat")].flatMap(thing => {
+        const [, drawn] = buildFitting(thing, null, room.trade).mesh.bounds.max
+        // of its shape it may well be lower
+        return drawn > thing.top + 0.5 || (thing.top !== thing.high && drawn < thing.top - 0.5)
+            ? [`${thing.id || thing.build}: it is drawn ${drawn.toFixed(1)} m high, and says ${thing.top}`]
+            : []
+    })
+/** Where somebody can walk and the ground is not at their feet, but over or under them: nothing that walks knows a height. */
+function uneven(room, outside, {columns, rows, middle, cellOf}, steps) {
+    const {positions, indices} = buildFloor(room, outside),
+        heights = new Float32Array(columns * rows).fill(-Infinity)
+    for (let at = 0; at < indices.length; at += 3) {
+        const [a, b, c] = [0, 1, 2].map(corner => [0, 1, 2].map(axis => positions[indices[at + corner] * 3 + axis])),
+            turn = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+        // an upright one has no ground
+        if (Math.abs(turn) < 1e-9) continue
+        const [[left, top], [right, bottom]] = [Math.min, Math.max].map(of =>
+            cellOf([of(a[0], b[0], c[0]), of(a[2], b[2], c[2])])
+        )
+        for (let row = Math.max(0, top); row <= Math.min(rows - 1, bottom); row++)
+            for (let column = Math.max(0, left); column <= Math.min(columns - 1, right); column++) {
+                const [x, z] = middle(column, row),
+                    u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / turn,
+                    v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / turn
+                if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue
+                const high = u * a[1] + v * b[1] + (1 - u - v) * c[1]
+                // what is over a head is walked under
+                if (high < 2) heights[row * columns + column] = Math.max(heights[row * columns + column], high)
+            }
+    }
+    const off = [...heights.keys()].filter(cell => steps[cell] >= 0 && Math.abs(heights[cell]) > 0.1)
+    if (!off.length) return []
+    const [x, z] = middle(off[0] % columns, Math.floor(off[0] / columns))
+    return [`ground: at ${x}, ${z} it is ${heights[off[0]].toFixed(2)} m high, where one walks at 0 (${off.length} such places)`]
+}
 
 /** A layout as it is written: each thing on a line of its own. */
 export function written(layout) {
@@ -471,28 +547,29 @@ if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("/build/rooms.
         if (!isCheck) writeFileSync(at(file), made)
         else if (!existsSync(at(file)) || read(file) !== made) throw new Error(`${file} is not what ${from} gives: run node build/rooms.mjs`) // prettier-ignore
     }
-    const attempt = what => {
+    const attempt = async what => {
         try {
-            what()
+            await what()
         } catch (error) {
             console.error(error.message)
             process.exitCode = 1
         }
     }
     for (const name of listOf(GROUPS))
-        attempt(() => {
+        await attempt(() => {
             const space = name.replace(".json", ""),
                 house = houses.find(({id}) => id === space)
             if (!house?.app) throw new Error(`${space}: the town has no such house of an app`)
             keep(WORLD + name, GROUPS + name, written(furnish(house, JSON.parse(read(GROUPS + name)))))
         })
     for (const name of listOf(SEATED))
-        attempt(() => keep(`${VENUES}${name.replace(".json", "")}/room.json`, SEATED + name, written(seated(JSON.parse(read(SEATED + name)))))) // prettier-ignore
+        await attempt(() => keep(`${VENUES}${name.replace(".json", "")}/room.json`, SEATED + name, written(seated(JSON.parse(read(SEATED + name)))))) // prettier-ignore
     // and every venue, by hand or not
-    for (const id of readdirSync(at(VENUES)).sort())
-        attempt(() => {
+    const folders = readdirSync(at(VENUES), {withFileTypes: true}).filter(entry => entry.isDirectory())
+    for (const {name: id} of folders.sort((a, b) => (a.name < b.name ? -1 : 1)))
+        await attempt(async () => {
             const [world, room] = ["world", "room"].map(name => JSON.parse(read(`${VENUES}${id}/${name}.json`))),
-                faults = checkVenue(id, world, room)
+                faults = await checkVenue(id, world, room)
             if (faults.length) throw new Error(`${id}: ${faults.join("; ")}`)
         })
 }

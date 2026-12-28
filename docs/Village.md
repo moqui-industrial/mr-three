@@ -289,7 +289,7 @@ The calls of these two are for who may enter the village alone: nobody is added 
 - **Everybody in it has a name there.** Who is seen in the houses of the town is a figure; anybody else, and who is in the call from its ordinary window or a phone, has a plaque
   at the table. You can choose this in the room. Click a figure or a plaque for that person's line in the text. Who is there by two tabs has four letters
   behind the name of each, *Ann · a3f2*, and is one of those the page counts. In a large meeting you see 16 cameras at once (9 at *Medium*, 4 at *Low*): whoever speaks, whoever has a hand up,
-  and then those nearest to you. The others have their initials.
+  who spoke a moment ago, and then those nearest to you. Your own picture is not counted. The others have their initials.
 - **That it is recorded** is said in the text and by the red lamp over the screen, and in a line at the bottom while something lies flat over both, the text is away or
   another page is open. If it begins while you are on another page a notice says so. A press on the line leads to the text, where you can answer.
 - **Other pages** open over the room, and *Back to the meeting* closes them. While you are in a meeting the town is closed; its page says so, with the way
@@ -560,6 +560,8 @@ more, whose format is at the top of `js/pure/room.mjs`:
 | `outside` | What is seen around it, in place of nothing, and the light it gives by day and in the evening: `city`, `cloud`, `sea` or `park`, of `js/pure/outside.mjs` |
 | `open` | `true` for a room without walls, whose edge nobody walks over. It needs an `outside`, and nothing hangs in it |
 | `high` | How high its walls are where it is a hall, in metres |
+| `within` | How far the ground goes where it is no rectangle: a place and a radius. Nobody walks beyond it but to a door |
+| `high`, `wall` of a station | How high it is drawn where that is more than its shape says, and the wall it hangs on or stands in the place of. What is so high is looked through as it hides you, and with a `wall` also as the view comes from behind it, as that wall sinks |
 | `peaks` | How high something stands over a wall, for the camera to have it in the picture |
 
 A second screen is a station `screen2` with a `screen` of its own; it shows and offers what the first does. The ground is level wherever somebody stands or sits, as nothing that walks knows a
@@ -568,7 +570,8 @@ height, so screens hang high enough to be seen over the heads.
 **Rows of seats are made.** `build/venues/<venue>.json` is the layout with `rows` in it: how many there are, the seats of each, how far apart they are, the aisle, and for half rings the `arc`.
 `node build/rooms.mjs` makes `room.json` from it, with the benches and a plaque for each seat, in the order in which they are taken: from the front, and from the aisle outward. A venue without
 such a file, as the Clock-face room and the Summit table, is written by hand. `node build/rooms.mjs --check` reads all of them: that the layout is sound and is what its file gives,
-that the numbers of `world.json` are right, and that one can walk to every seat.
+that `world.json` has a title and its numbers are right, that one can walk to every seat and no two are on one another, that the ground is level wherever one can walk, that each screen
+and board has something on it and is as high as it says, and that no screen begins behind the head of somebody before you.
 
 What the places show is `MeetingStage` of `js/meeting-stage.mjs`. `MeetingStage.make(world, space)` draws it into a room, `update(meeting, now, level)`
 with each picture, and `dispose()` gives it back. It reads a meeting and changes nothing of it. Call `update` from an actor of the
@@ -576,8 +579,8 @@ world (`world.actors`), which is before the picture is drawn. After it, as in `o
 
 - `update` answers what the page wishes to receive: `cameras`, the layer of each person's camera, and `screen`. What is not in view is
   `none`. Hand it to the meeting each time, and wish for nothing while the page is hidden, when no picture is drawn.
-- At most 16 cameras are wished for at once, 9 at *Medium* and 4 at *Low* (`receivedOf`): whoever speaks, whoever has a hand up, then the largest in view. A plaque without its camera has the
-  initials.
+- At most 16 cameras are wished for at once, 9 at *Medium* and 4 at *Low* (`receivedOf`): whoever speaks, whoever has a hand up, who was received and spoke within the last 20 seconds, then the largest in view.
+  One's own is received from nobody and is always drawn. A plaque without its camera has the initials.
 - Whoever has no figure has a plaque, at a seat they keep. Where there are fewer seats than people the last plaque counts the rest, and
   whoever speaks or raises a hand takes the seat of who has been silent the longest. With `placeOf` in the options, those who have a figure
   have none, and six at most of those in view have a card over their head: whoever speaks and whoever has a hand up, also
@@ -659,7 +662,7 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/town-data.mjs`, `js/room-data.mjs` | What is asked: the plan and what waits, for the map and the town; a room and what it reads |
 | `js/street-data.mjs`, `js/street-list.mjs` | What stands in the street, asked for once the town is there; and as lists beside the map |
 | `js/inside.mjs` | The village while the user is in a room: doors, stations, where they are and what the prompt says |
-| `js/room-stage.mjs`, `js/pure/room.mjs` | How a room looks, and where one can walk in it |
+| `js/room-stage.mjs`, `js/pure/room.mjs`, `js/pure/room-check.mjs` | How a room looks, where one can walk in it, and what is wrong with a layout |
 | `js/meeting-stage.mjs`, `js/meeting-pictures.mjs`, `js/pure/meeting-view.mjs` | What a meeting shows in its room, the canvases it is drawn on, and the rules of it; `js/flat.mjs` shows it flat, `js/meeting-demo.mjs` makes one up |
 | `js/pure/station.mjs` | The card, the names, the place line and what is said of a station, worked out of the server's answer |
 | `js/labels.mjs`, `js/pure/places.mjs` | Where the names go, which are left out, how far and which way a place is |

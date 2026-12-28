@@ -28,7 +28,8 @@
 //               before it, screens: [the app's sections whose books it holds, or a page of one, "Receiving/Putaway"], create?: [names of
 //               quick-create entries, true for all that fit its screens], acts?: [what can be done at it, by the names of script/Acts.js], on?: [small things on it, of props.mjs]}. shape is one of SHAPES,
 //               build a function of fittings*.mjs. One that stands askew has turned: [degrees, wide, deep], how it stands on that ground and how
-//               large it is itself
+//               large it is itself. One that is drawn higher than its shape says has high, in metres; with a wall (north, east, south, west) it hangs
+//               there or stands in the wall's place, and is looked through as the view comes from behind it
 //   furniture   {zone, shape, build, at, size, face, round?}: what stands there and is no station. What is round leaves the corners of its ground free
 //   dressing    {zone, piece, at: [x, y, z], turn?}: what lies in nobody's way; with a `wall` (north, east, south, west) it hangs there, `at` being
 //               [how far along the room, how high]. piece is a function of dressing.mjs, or "lamp" on a wall. What only some have:
@@ -48,6 +49,7 @@
 //   outside     what lies around the room (outside.mjs), with a light of its own: "city", far below it at dusk, "cloud" below a summit, "sea" below
 //               a cliff, or "park" about a hall
 //   open        true for a room without walls: a rim, a drop or a parapet is around it, which nobody walks over. Nothing hangs there
+//   within      [x, z, radius]: the ground ends so far from there, but for what lies at a door
 //   high        how high the walls are, for a hall; 2.9 m without it
 //   peaks       [[x, y, z]]: what rises over the walls and is to be seen with the room
 //   counters    {id, station, app, path?}: a page of the public site, by its app there and a place in it: `sitePages` of the app's own file
@@ -58,7 +60,7 @@
 // `shapes: [{shape, at, size}]`, of a door into it where it is, and nothing else. A bay in a closed zone is not sent at all, its door neither; a bay
 // that is closed by itself is sent as such a zone. A layout cut that way is read, walked and drawn like any other. What the browser has no
 // use for is left out for everyone: kind, version, of, screens, create and acts.
-import {CELL, TURN, reachFrom} from "./layout.mjs"
+import {CELL, TURN} from "./layout.mjs"
 export {roomPlan} from "./room-plan.mjs"
 
 /** What a thing is from afar, and how high: all that is seen of it behind the glass. */
@@ -79,12 +81,12 @@ export const SHAPES = {
 export const KINDS = ["stack", "amount", "slips", "flag", "timeleft", "progress", "level", "model", "balance", "trend", "pegs", "tray", "bell"] // prettier-ignore
 /** What a meeting shows in its room. A screen and a board have a size. */
 export const PLACES = ["screen", "board", "plaque", "quill", "agenda", "sandglass", "order", "notes"]
-const OUTSIDE = ["city", "cloud", "sea", "park"]
-const ACCESS = ["front", "back", "bay"]
-const PARTITIONS = ["glass", "solid", "grille"]
+export const OUTSIDE = ["city", "cloud", "sea", "park"]
+export const ACCESS = ["front", "back", "bay"]
+export const PARTITIONS = ["glass", "solid", "grille"]
 /** Half a person, as the town has it, and half a partition. */
-const BODY = 0.4,
-    WALL = 0.1
+const BODY = 0.4
+export const WALL = 0.1
 /** How wide a door is, how far before it one stands, and how near one is at a station or at a door. */
 export const DOOR = 1.2
 const BEFORE = 1,
@@ -96,13 +98,14 @@ export const PARTITION = {low: 0.95, high: 1.75}
 const WAY = {south: [0, 1], east: [1, 0], north: [0, -1], west: [-1, 0]}
 const OPPOSITE = {south: "north", north: "south", east: "west", west: "east"}
 const boxOf = ([x, z], [wide, deep]) => ({min: [x - wide / 2, z - deep / 2], max: [x + wide / 2, z + deep / 2]})
-const areaBox = ([x, z, wide, deep]) => ({min: [x, z], max: [x + wide, z + deep]})
-const holds = ({min, max}, [x, z], margin = 0) =>
+export const areaBox = ([x, z, wide, deep]) => ({min: [x, z], max: [x + wide, z + deep]})
+export const holds = ({min, max}, [x, z], margin = 0) =>
     x >= min[0] - margin && x <= max[0] + margin && z >= min[1] - margin && z <= max[1] + margin
 /** The same of what is round in that box. */
 const holdsRound = ({min, max}, at, margin) =>
     Math.hypot(...at.map((value, axis) => (value - (min[axis] + max[axis]) / 2) / ((max[axis] - min[axis]) / 2 + margin))) <= 1
-const awayFrom = ({min, max}, [x, z]) => Math.hypot(Math.max(min[0] - x, 0, x - max[0]), Math.max(min[1] - z, 0, z - max[1]))
+export const awayFrom = ({min, max}, [x, z]) =>
+    Math.hypot(Math.max(min[0] - x, 0, x - max[0]), Math.max(min[1] - z, 0, z - max[1]))
 const radians = degrees => (degrees * Math.PI) / 180
 const from = ([x, z], side, by) => [x + WAY[side][0] * by, z + WAY[side][1] * by]
 /** A place in the frame of what stands at `at` and faces `turn`, in the room. */
@@ -123,6 +126,8 @@ function stood(thing) {
         width: width || (isAcross ? size[1] : size[0]),
         depth: depth || (isAcross ? size[0] : size[1]),
         high: SHAPES[shape] || 1,
+        // up to where it hides what is behind it
+        top: thing.high || SHAPES[shape] || 1,
         box: boxOf(at, size)
     }
 }
@@ -210,14 +215,18 @@ export function zoneAt(room, at) {
 }
 
 /** The characters that stand on the floor, and not on or at a station's furniture. */
-const standing = ({characters}) => characters.filter(({at}) => at[1] === 0)
+export const standing = ({characters}) => characters.filter(({at}) => at[1] === 0)
 
 /** The cells a person can stand on, as walkGrid (layout.mjs) has them for the town. Walls and doors are closed: a door is passed by its
- *  portal. closed: the zones this person may not enter. */
+ *  portal, and what lies outside of `within` is no ground. closed: the zones this person may not enter. */
 export function roomGrid(room, {closed = []} = {}) {
     const [wide, deep] = room.size,
         [columns, rows] = [wide, deep].map(length => Math.round(length / CELL)),
         blocked = new Uint8Array(columns * rows)
+    const [x, z, radius] = room.within || [0, 0, Infinity],
+        isOff = at =>
+            Math.hypot(at[0] - x, at[1] - z) > radius &&
+            !room.portals.some(door => Math.hypot(at[0] - door.at[0], at[1] - door.at[1]) < DOOR - 0.2)
     const middle = (column, row) => [(column + 0.5) * CELL, (row + 0.5) * CELL],
         cellOf = ([x, z]) => [Math.floor(x / CELL), Math.floor(z / CELL)],
         isFree = (column, row) => column >= 0 && row >= 0 && column < columns && row < rows && !blocked[row * columns + column]
@@ -230,12 +239,12 @@ export function roomGrid(room, {closed = []} = {}) {
         for (let column = 0; column < columns; column++) {
             const at = middle(column, row)
             const isWall = at[0] < BODY || at[1] < BODY || at[0] > wide - BODY || at[1] > deep - BODY
-            if (isWall || solid.some(({box, by, round}) => (round ? holdsRound : holds)(box, at, by)))
+            if (isWall || isOff(at) || solid.some(({box, by, round}) => (round ? holdsRound : holds)(box, at, by)))
                 blocked[row * columns + column] = 1
         }
     return {columns, rows, blocked, middle, cellOf, isFree}
 }
-const lineBox = ([a, b]) => ({
+export const lineBox = ([a, b]) => ({
     min: [0, 1].map(axis => Math.min(a[axis], b[axis])),
     max: [0, 1].map(axis => Math.max(a[axis], b[axis]))
 })
@@ -266,199 +275,22 @@ export function whereInRoom(room, at) {
     }
 }
 
+const beyond = (size, wall) => {
+    const [across, down] = WAY[wall]
+    return {axis: across ? 0 : 2, at: across + down > 0 ? size[across ? 0 : 1] : 0, way: across + down}
+}
 /** What can stand between a view and a person: the partitions and what is higher than a person's chest, by the id by which it fades
  *  (room-stage.mjs): "partition 0", "station <id>", "furniture 0". The camera looks down into a room and keeps out of nothing there, so
- *  each is only seen past. The outer walls are not among them: they sink where the view comes over them. */
+ *  each is only seen past. The outer walls are not among them: they sink where the view comes over them, and what has the wall of a side has
+ *  `beyond`, {axis, at, way}, the side of that wall on which the view is behind it. */
 export function blocksOfRoom(room) {
     const block = ({min, max}, top, id, by = 0) => ({id, isOpen: true, min: [min[0] - by, 0, min[1] - by], max: [max[0] + by, top, max[1] + by]}) // prettier-ignore
     return [
         ...room.partitions.map(({line}, at) => block(lineBox(line), PARTITION.high + 0.4, `partition ${at}`, WALL)),
-        ...room.stations.map(({box, high, id}) => block(box, high, `station ${id}`)),
-        ...room.furniture.map(({box, high}, at) => block(box, high, `furniture ${at}`))
+        ...room.stations.map(({box, top, id, wall}) => ({
+            ...block(box, top, `station ${id}`),
+            ...(wall ? {beyond: beyond(room.size, wall)} : {})
+        })),
+        ...room.furniture.map(({box, top}, at) => block(box, top, `furniture ${at}`))
     ].filter(({max}) => max[1] > 1.1)
-}
-
-const isNumber = value => typeof value === "number" && Number.isFinite(value)
-const isList = (value, count) => Array.isArray(value) && value.length === count && value.every(isNumber)
-const isSide = side => Object.hasOwn(TURN, side)
-const meet = (a, b, margin = -0.01) =>
-    a.min[0] < b.max[0] + margin && a.max[0] > b.min[0] - margin && a.min[1] < b.max[1] + margin && a.max[1] > b.min[1] - margin
-
-/** What is wrong with a layout, a sentence each; none for a good one. */
-export function checkRoom(json) {
-    const problems = [],
-        say = (id, text) => problems.push(`${id}: ${text}`)
-    if (!json.space || !json.title || !json.trade) say("room", "it has no space, title or trade")
-    if (!isList(json.size, 2)) say("room", "size is not a width and a depth")
-    if (!json.zones?.length) say("zones", "a room has one or more")
-    const seen = new Set()
-    for (const list of ["zones", "portals", "stations", "decorations", "characters", "anchors"])
-        for (const {id} of json[list] || []) {
-            // a door may be called as what it leads to, and a mark on a station as the station
-            const key = `${list} ${id}`
-            if (!id) say(list, "an entry has no id")
-            else if (seen.has(key)) say(id, "this id is there twice")
-            seen.add(key)
-        }
-    // one without a title is what a person has of what is closed to them
-    for (const list of ["zones", "stations", "characters"])
-        for (const {id, title} of json[list] || []) if (!title) say(id, "it has no title")
-    for (const {id, access} of json.zones || []) if (!ACCESS.includes(access)) say(id, `there is no access ${access}`)
-    for (const {id, zone, area} of [...(json.zones || []), ...(json.clear || [])])
-        if (!isList(area, 4)) say(id || zone, "area is not a corner, a width and a depth")
-    for (const {id, at} of [...(json.portals || []), ...(json.anchors || [])]) if (!isList(at, 2)) say(id, "at is not a point")
-    for (const {id, face} of json.anchors || []) if (!isSide(face)) say(id, `face ${face} is not a side`)
-    for (const {id, at, size} of json.characters || []) {
-        if (!isList(at, 3)) say(id, "at is not a place")
-        if (size && !isList(size, 2)) say(id, "size is not a width and a depth")
-    }
-    for (const {at} of json.lights || []) if (!isList(at, 3)) say("lights", "at is not a place")
-    for (const {piece, wall, at} of json.dressing || []) if (!isList(at, wall ? 2 : 3)) say(piece, "at is not a place")
-    const nameOf = thing => thing.id || thing.build || thing.shape
-    for (const thing of [...(json.stations || []), ...(json.furniture || [])]) {
-        if (!isList(thing.at, 2)) say(nameOf(thing), "at is not a point")
-        if (!isList(thing.size, 2)) say(nameOf(thing), "size is not a width and a depth")
-        if (!isSide(thing.face)) say(nameOf(thing), `face ${thing.face} is not a side`)
-        if (!SHAPES[thing.shape]) say(nameOf(thing), `there is no shape ${thing.shape}`)
-        if (thing.turned && !isList(thing.turned, 3)) say(nameOf(thing), "turned is not an angle, a width and a depth")
-    }
-    for (const {id, stand, screens, acts} of json.stations || []) {
-        if (stand && !isList(stand, 2)) say(id, "stand is not a point")
-        if (!Array.isArray(screens)) say(id, "screens is not a list")
-        if (acts && !(Array.isArray(acts) && acts.every(name => /^\w+\.act\.\w+$/.test(name)))) say(id, "acts is not a list of acts, app.act.what") // prettier-ignore
-    }
-    for (const {id, kind, reading, at} of json.decorations || []) {
-        if (!KINDS.includes(kind)) say(id, `there is no kind ${kind}`)
-        if (!reading) say(id, "it names no reading")
-        if (!isList(at, 3)) say(id, "at is not a place")
-    }
-    for (const {kind, line} of json.partitions || []) {
-        if (!PARTITIONS.includes(kind)) say("partitions", `there is no partition of kind ${kind}`)
-        if (
-            !Array.isArray(line) ||
-            line.length !== 2 ||
-            !line.every(at => isList(at, 2)) ||
-            (line[0][0] !== line[1][0] && line[0][1] !== line[1][1])
-        )
-            // prettier-ignore
-            say("partitions", "a line is not two points straight across or along the room")
-    }
-    for (const list of ["dressing", "lights", "characters", "clear"])
-        for (const thing of json[list] || [])
-            if (!(json.zones || []).some(({id}) => id === thing.zone))
-                say(thing.id || thing.piece || list, `there is no zone ${thing.zone}`)
-    // a character may stand by itself
-    for (const {
-        id,
-        station
-    } of [...(json.decorations || []), ...(json.counters || []), ...(json.characters || []).filter(one => one.station)]) // prettier-ignore
-        if (!(json.stations || []).some(one => one.id === station)) say(id, `there is no station ${station}`)
-    for (const {id, app} of json.counters || []) if (!app) say(id, "it names no app")
-    for (const {kind, station, at, size} of json.places || []) {
-        if (!PLACES.includes(kind)) say("places", `there is no place of the kind ${kind}`)
-        if (!isList(at, 3)) say("places", `at of a ${kind} is not a place`)
-        if (station && !(json.stations || []).some(({id}) => id === station)) say("places", `there is no station ${station}`)
-        if (["screen", "board"].includes(kind) && !isList(size, 2)) say("places", `a ${kind} has a width and a height`)
-    }
-    if (json.outside && !OUTSIDE.includes(json.outside)) say("room", `there is no ${json.outside} to lie around it`)
-    if (json.open) {
-        if (!json.outside) say("room", "it is open to nothing: it has no outside")
-        if (json.partitions?.length) say("partitions", "an open room has none")
-        for (const {piece} of (json.dressing || []).filter(({wall}) => wall)) say(piece, "it hangs on a wall of an open room")
-    }
-    if (json.high !== undefined && !(isNumber(json.high) && json.high >= 2.9 && json.high <= 12)) say("room", "its walls are 2.9 to 12 m high") // prettier-ignore
-    for (const peak of json.peaks || []) if (!isList(peak, 3)) say("peaks", "one is not a place")
-    if (json.motion) {
-        const {station, build, at} = json.motion
-        if (!isList(at, 3)) say("motion", "at is not a place")
-        if (!(json.stations || []).some(({id}) => id === station)) say("motion", `there is no station ${station}`)
-        if (!build) say("motion", "it has no name")
-    }
-    if (problems.length) return problems
-
-    const room = readRoom(json),
-        whole = areaBox([0, 0, ...room.size]),
-        within = (box, inner) => holds(box, inner.min, 0.001) && holds(box, inner.max, 0.001)
-    for (const zone of room.zones) {
-        const {id, box, access} = zone,
-            others = room.zones.filter(other => other !== zone && meet(box, other.box))
-        if (!within(whole, box)) say(id, "it lies outside the room")
-        // a bay is a part of the back, and no other zone of another
-        if (access !== "bay") others.filter(other => other.access !== "bay").forEach(other => say(id, `it lies over ${other.id}`))
-        else if (others.length !== 1 || others[0].access !== "back" || !within(others[0].box, box))
-            say(id, "it does not lie in a back zone")
-    }
-    for (const {line} of room.partitions) if (!within(whole, lineBox(line))) say("partitions", "one goes out of the room")
-    const things = [...room.stations, ...room.furniture, ...standing(room)]
-    for (const thing of things) {
-        const zone = room.zoneOf(thing.zone)
-        if (!zone) say(nameOf(thing), `there is no zone ${thing.zone}`)
-        else if (!within(zone.box, thing.box)) say(nameOf(thing), `it stands outside ${thing.zone}`)
-        else
-            for (const bay of room.bays)
-                if (bay.id !== thing.zone && meet(bay.box, thing.box)) say(nameOf(thing), `it stands in ${bay.id}`)
-        for (const other of things)
-            if (other !== thing && things.indexOf(thing) < things.indexOf(other) && meet(thing.box, other.box))
-                say(nameOf(thing), `it stands where ${nameOf(other)} stands`)
-        for (const {line} of room.partitions)
-            if (meet(lineBox(line), thing.box, WALL - 0.02)) say(nameOf(thing), "it stands in a partition")
-        for (const {zone: of, area} of json.clear || [])
-            if (of === thing.zone && meet(areaBox(area), thing.box))
-                say(nameOf(thing), "it stands on the ground that is to stay clear")
-    }
-    for (const {zone, area} of json.clear || [])
-        if (Math.min(area[2], area[3]) < 2) say(zone, "its clear ground is less than 2 m wide")
-    for (const [name, zone, [x, , z]] of [
-        ...room.characters.map(({id, zone, at}) => [id, zone, at]),
-        ...(json.lights || []).map(({zone, at}) => ["lights", zone, at])
-    ])
-        if (!holds(room.zoneOf(zone).box, [x, z])) say(name, `it is outside ${zone}`)
-    for (const {id, zone, stand} of room.stations)
-        if ((zoneAt(room, stand) || {}).id !== zone) say(id, `one stands outside ${zone} before it`)
-    for (const {id, at, station} of room.decorations) {
-        const {box} = room.stationOf(station)
-        if (awayFrom(box, [at[0], at[2]]) > 0.6) say(id, `it is not at ${station}`)
-    }
-    for (const {kind, station, at} of room.places) {
-        const away = station ? awayFrom(room.stationOf(station).box, [at[0], at[2]]) : 0
-        if (away > 0.6) say("places", `a ${kind} is not at ${station}`)
-        else if (!holds(whole, [at[0], at[2]])) say("places", `a ${kind} is outside the room`)
-    }
-    if (room.motion && awayFrom(room.stationOf(room.motion.station).box, [room.motion.at[0], room.motion.at[2]]) > 0.6)
-        say("motion", `it is not at ${room.motion.station}`)
-    for (const portal of room.portals) {
-        const {id, at, to, from: inside} = portal
-        if (!room.zoneOf(inside) || (to !== "exterior" && !room.zoneOf(to))) say(id, `it leads from ${inside} to ${to}`)
-        const isIn =
-            to === "exterior" || inside === "exterior"
-                ? [0, 1].some(axis => Math.abs(at[axis]) < 0.01 || Math.abs(at[axis] - room.size[axis]) < 0.01)
-                : room.partitions.some(({line}) => holds(lineBox(line), at, 0.01))
-        if (!isIn) say(id, "it is in no wall")
-    }
-    if (!room.portals.some(({to}) => to === "exterior")) say("portals", "no door leads to the street")
-
-    // every place of a zone can be reached on foot from the door that leads there
-    const grid = roomGrid(room),
-        isReached = (steps, at) => {
-            const [column, row] = grid.cellOf(at)
-            return grid.isFree(column, row) && steps[row * grid.columns + column] >= 0
-        }
-    const entry = room.anchors.find(({id}) => id === "entry"),
-        arrival = entry && zoneAt(room, entry.at)
-    if (!entry) say("anchors", "there is no entry to arrive at")
-    else if (!arrival) say("entry", "it lies in no zone")
-    for (const zone of room.zones) {
-        const door = room.portals.find(({from: inside, lands}) => inside === zone.id && lands) || room.portals.find(({from: inside}) => inside === zone.id) // prettier-ignore
-        if (!door) {
-            say(zone.id, "no door leads there")
-            continue
-        }
-        const steps = reachFrom(grid, door.stand)
-        for (const {id, stand} of room.portals.filter(({from: inside}) => inside === zone.id))
-            if (!isReached(steps, stand)) say(id, `no way leads there from ${door.id}`)
-        for (const {id, stand} of room.stations.filter(({zone: of}) => of === zone.id))
-            if (!isReached(steps, stand)) say(id, `no way leads there from ${door.id}`)
-        if (zone === arrival && !isReached(steps, entry.at)) say("entry", `no way leads there from ${door.id}`)
-    }
-    return problems
 }
