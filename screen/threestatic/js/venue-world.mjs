@@ -18,7 +18,7 @@ import {World} from "./world.mjs"
 import {Walker} from "./walker.mjs"
 import {Inside} from "./inside.mjs"
 import {MeetingStage} from "./meeting-stage.mjs"
-import {Presence, ownTab} from "./presence.mjs"
+import {Presence} from "./presence.mjs"
 import {Together} from "./together.mjs"
 import {walkingKeys} from "./keys.mjs"
 
@@ -127,7 +127,6 @@ export class VenueWorld {
         this.presence = new Presence({
             client: shell.notificationClient || null,
             ...{choice: this.choices.shown, figure: this.choices.figure},
-            tab: ownTab(),
             keep: choice => this.askShown(choice),
             chatStatus: () => window.moqui.chat?.state?.me?.status,
             spot: () => ({at: this.walker.at, heading: this.walker.heading, gait: this.walker.gait})

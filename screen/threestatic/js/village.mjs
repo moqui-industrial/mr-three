@@ -36,7 +36,7 @@ import {HudData} from "./tracker.mjs"
 import {Way} from "./way.mjs"
 import {Tour} from "./walks.mjs"
 import {Sounds} from "./sounds.mjs"
-import {Presence, ownTab} from "./presence.mjs"
+import {Presence} from "./presence.mjs"
 import {Together} from "./together.mjs"
 import {MeetingDoors} from "./meeting-doors.mjs"
 
@@ -200,7 +200,6 @@ class Village {
             client: shell.notificationClient || null,
             choice: choices.shown,
             figure: choices.figure,
-            tab: ownTab(),
             keep: shown => this.askShown(shown),
             chatStatus: () => window.moqui.chat?.state?.me?.status,
             spot: () => this.working || {at: this.walker.at, heading: this.walker.heading, gait: this.walker.gait}

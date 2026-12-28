@@ -30,40 +30,6 @@ const AGAIN = {gone: 2000, full: 60000}
 /** What the person chose is told to all their pages by this topic (PresenceServices store#Presence). */
 const CHOSEN = "ThreeSeen"
 
-/** Where the id of the browser's tab is while the tab loads another page, or this one again, and for how long: the server knows a figure again for as long. */
-const TAB = "moqui.three.tab",
-    TAB_FOR = 10000
-/**
- * The id of the tab a page is in: twelve random digits, the same as the page is loaded again, by which the server knows its figure as the one that
- * was here. It is taken from the tab's storage as the town opens, and what is older than some seconds is not used, so a copy of the open tab gets an id of its own. Without
- * storage it lasts as long as the page.
- */
-export function tabOf(page = window, now = Date.now) {
-    const keep = change => {
-        try {
-            return change(page.sessionStorage)
-        } catch (err) {
-            return null
-        }
-    }
-    const take = () =>
-        keep(store => {
-            const [id, at] = (store.getItem(TAB) || "").split(" ")
-            store.removeItem(TAB)
-            return Math.abs(now() - at) < TAB_FOR ? id : null
-        })
-    const kept = take(),
-        bytes = crypto.getRandomValues(new Uint8Array(6)),
-        id = /^[0-9a-f]{12}$/.test(kept) ? kept : [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join("")
-    page.addEventListener("pagehide", () => keep(store => store.setItem(TAB, id + " " + now())))
-    // one that comes back as it was left is there again
-    page.addEventListener("pageshow", ({persisted}) => persisted && take())
-    return id
-}
-let own = ""
-/** That of this page, for all the times the town is opened in it. */
-export const ownTab = () => (own = own || tabOf())
-
 const messageOf = ({message}) => {
     try {
         return (typeof message === "string" ? JSON.parse(message) : message) || {}
@@ -82,7 +48,7 @@ export const isShownIn = (choice, place, isAtWork = false) =>
  * client is the page's notification client, or null where there is none; spot() is where the person is, {at: [x, z] in metres, heading in radians,
  * gait: 0 stands, 1 walks, 2 runs, 3 sits}; choice is theirs, and keep(choice) has the server keep one, or asks for the one it has (choice.mjs);
  * chatStatus() is their own in the chat, where the page knows it; figure is the look they chose, {chance} for by chance; tab is the id of the browser's
- * tab (ownTab), which has a figure of its own.
+ * tab, which has a figure of its own: the page's own (moqui.tab), or "" where it has none, and then the newest page of the person is the one that is there.
  *
  * `state` is "off" (they are in no place, or chose not to be shown), "asked", "in", "away" (the page is hidden or the connection is lost) or
  * "refused", with the server's word in `why`: "elsewhere" where a tab that came later has its place. While it is "in": `place`; `shown`, false while the server shows them to nobody, for their chat status where `isInvisible`;
@@ -99,7 +65,7 @@ export class Presence {
         spot,
         choice = "",
         figure = {},
-        tab = "",
+        tab = window.moqui.tab?.id || "",
         keep = async () => this.choice,
         chatStatus = () => "",
         now = () => performance.now(),

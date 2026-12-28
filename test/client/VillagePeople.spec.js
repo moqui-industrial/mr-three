@@ -12,11 +12,11 @@ spec({
         page.addScript("/libs/vue/vue.global.prod.js")
         page.evaluate(async js => {
             window.moqui = {t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name])}
-            const [{Presence, tabOf}, seen] = await Promise.all(["presence", "seen"].map(name => import(js + name + ".mjs")))
-            Object.assign(window, {seen, tabOf})
+            const [{Presence}, seen] = await Promise.all(["presence", "seen"].map(name => import(js + name + ".mjs")))
+            Object.assign(window, {seen})
             // someone at a page: `sent` is what it said since it was last asked, `pass` lets time go by as the page's timer does. `kept` is what
             // the server has of their choice, and `asks` what it was asked about that: it comes to one, and answers it, with `answer`
-            window.someone = (choice, place = "street", tab = "") => {
+            window.someone = (choice, place = "street") => {
                 const listeners = {},
                     states = [],
                     it = {open: true, time: 1000, said: [], events: [], at: [1.234, -5], heading: -Math.PI / 2, gait: 0, kept: choice, asks: [], chat: undefined, doc: Object.assign(new EventTarget(), {hidden: false})} // prettier-ignore
@@ -27,7 +27,7 @@ spec({
                     onState: hear => (states.push(hear), () => states.splice(0))
                 }
                 const keep = value => new Promise((done, fail) => it.asks.push({value, done, fail}))
-                it.presence = new Presence({client: it.client, choice, tab, keep, chatStatus: () => it.chat, now: () => it.time, doc: it.doc, spot: () => ({at: it.at, heading: it.heading, gait: it.gait})}) // prettier-ignore
+                it.presence = new Presence({client: it.client, choice, keep, chatStatus: () => it.chat, now: () => it.time, doc: it.doc, spot: () => ({at: it.at, heading: it.heading, gait: it.gait})}) // prettier-ignore
                 clearInterval(it.presence.timer)
                 it.presence.on(({type, why}) => it.events.push(why === undefined ? type : type + " " + why))
                 Object.assign(it, {
@@ -71,18 +71,7 @@ feature(
             // metres to the centimetre and whole degrees, and no word of who they are; the family is the first member
             assert.deepEqual(is.join, [{room: "join", place: "three/street", at: [1.23, -5], turn: 270, no: 1}])
             assert.deepEqual(is.ownKeys, ["room"])
-            // the tab has an id that a page loaded again in it has too, and a copy of the tab has not
-            assert.deepEqual(is.tabs, {
-                join: "a3f20b11c9d8",
-                isRandom: true,
-                again: true,
-                held: null,
-                copy: false,
-                back: null,
-                late: false,
-                odd: true,
-                bare: true
-            })
+            assert.deepEqual(is.tabs, ["a3f20b11c9d8", null])
             assert.deepEqual(is.first, [])
             assert.deepEqual([is.early, is.walks], [0, [{room: "at", at: [2, 3], turn: 270, gait: 1}]])
             assert.deepEqual([is.quiet, is.beat], [0, 1])
@@ -122,31 +111,13 @@ feature(
     }
 )
 
-/** The id of a tab as its pages come and go. */
+/** The tab a page says it is in: the webroot's own id of it, and none where the page has none. */
 function tabsOf() {
-    const storeOf = (kept = {}) => ({kept, getItem: key => kept[key] ?? null, setItem: (key, value) => (kept[key] = value), removeItem: key => delete kept[key]}), // prettier-ignore
-        pageOf = sessionStorage => Object.assign(new EventTarget(), {sessionStorage}),
-        TAB = "moqui.three.tab",
-        [store, copied] = [storeOf(), storeOf()],
-        page = pageOf(store),
-        id = tabOf(page)
-    const held = store.getItem(TAB)
-    // a copy of the tab has what was in its storage as it was made
-    Object.assign(copied.kept, store.kept)
-    const copy = tabOf(pageOf(copied)) === id
-    page.dispatchEvent(new Event("pagehide"))
-    const again = tabOf(pageOf(storeOf({...store.kept}))) === id
-    page.dispatchEvent(Object.assign(new Event("pageshow"), {persisted: true}))
-    const isId = one => /^[0-9a-f]{12}$/.test(one)
-    return {
-        ...{join: someone("all", "street", "a3f20b11c9d8").sent()[0].tab, isRandom: isId(id), again, held, copy},
-        back: store.getItem(TAB),
-        // it was in a tab without the town for longer than a page takes to load
-        late: tabOf(pageOf(storeOf({[TAB]: id + " " + (Date.now() - 11000)}))) === id,
-        odd: isId(tabOf(pageOf(storeOf({[TAB]: "Administrator " + Date.now()})))),
-        // a browser that keeps nothing for the page
-        bare: isId(tabOf(pageOf({getItem() { throw new Error("denied") }}))) // prettier-ignore
-    }
+    const said = () => someone("all").sent()[0].tab ?? null
+    moqui.tab = {id: "a3f20b11c9d8", label: "a3f2"}
+    const out = [said()]
+    delete moqui.tab
+    return [...out, said()]
 }
 
 /** What a page says as its person walks, goes through doors and looks away, and as the connection and the choice come and go. */
