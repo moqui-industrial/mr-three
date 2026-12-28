@@ -92,7 +92,7 @@ Following a component's directories in [Practices-App-Dev](../../../../../docs/d
 | `component.xml` | Depends on `mr-boss` (and through it Mantle). PASS is optional: a counter without a site is closed |
 | `MoquiConf.xml` | The `<three>` settings (`locked-doors`, `pass-site`), the mounts of `threestatic` and of the village app, the cache of kept answers |
 | `screen/village.xml`, `screen/village/` | The village's app root and its pages: the map, the town, the directory, a room as text, the settings, samples of the viewers |
-| `screen/venue.xml` | *Proposed* (P8): the sibling screen for a meeting venue. Resolves the bound chat room and checks the signed-in user's right to join its call |
+| `screen/venue.xml` | The sibling screen for a meeting. Resolves the bound chat room and checks the signed-in user's right to join its call |
 | `screen/threestatic.xml`, `screen/threestatic/` | Static files, mounted without sign-in, so nothing private: `libs/` (the built bundle), `js/` (the engine's modules), `css/`, `kits/` |
 | `screen-extend/` | The boot scripts on `qapps.xml`, each app's sources on its root (`screen-extend/mr-boss/screen/<App>.xml`), the viewers in BOSS screens, the App List entry |
 | `script/` | What the screens and services share: entry, doors, the town, rooms and what is cut from them, the engine's version |
@@ -421,7 +421,7 @@ phase that uses it (*proposed*, package `ironstone.three`):
 | --- | --- |
 | `WorldSign` (P6) | A sign place bound by an administrator to a dashboard panel or a playlist: `spaceId`, `placeId`, `definitionId`, `panelId`, `title` |
 | `WorldSourceNormal` (P6) | The normal range an administrator sets for one reading, from which its levels are stepped: `sourceName`, `valueName`, scope fields, `lowValue`, `highValue` |
-| `WorldRoom` (P8) | A chat room bound to a place to meet: `chatRoomId`, then either `roomPlaceId` (a meeting room place in the town) or `worldId` (a venue to instantiate for it, [§14.3](#143-venues)), an optional `themeId`, and optionally the organization it is for. A place with no row has no meeting door |
+| `WorldRoom` | A chat room bound to a place to meet: `chatRoomId`, then `placeId` (a building of the town that gets a meeting door), `worldId` (a venue to instantiate for it, [§14.3](#143-venues)), or both. A building with no row has no meeting door |
 | `WorldModSetting` (P12) | Whether an installed mod is enabled, and its installation settings as JSON: `modId`, `enabled`, `settings` |
 | `WorldModState` (P12) | A small key-value store for mods that need no entity of their own: `modId`, `scopeEnumId` (world, space or user), `scopeId`, `stateKey`, `stateValue` (JSON, size-limited) |
 
@@ -810,23 +810,23 @@ with P7.
 
 ### 14.1 Meeting rooms
 
-- **A village meeting room is a chat room** (P8). `WorldRoom` binds a room place to a `ChatRoom`; its meeting is that
+- **A village meeting room is a chat room.** `WorldRoom` binds a room place to a `ChatRoom`; its meeting is that
   room's `CallSession`. Someone in Comms' Calls screen and someone who walked through the door are legs of the same call
   on the same media server. Who may enter is who may join that room's call today.
 - **Only bound rooms have doors.** A place with no `WorldRoom` row draws no bracket and no door. mr-three seeds the two
   general rooms; an administrator binds the rest.
-- **Kinds of room.** General rooms are chat rooms seeded by mr-three whose members are those with the world grant;
-  how a room open to "all users" treats external accounts today is *unverified*, so membership is explicit. A
-  building's front room is a room for that app's people. A room for an organization is offered to its members;
+- **Kinds of room.** General rooms are chat rooms seeded by mr-three whose members are those with the world grant:
+  membership is explicit, follows the grant, and the rooms are bound to a record, so an external account cannot read them.
+  A building's front room is a room for that app's people. A room for an organization is offered to its members;
   binding it to the organization's party record as a record room is the likely form (*unverified*).
 - **Walking in** joins the call (`org.moqui.call.CallServices.join#Call`, or starts it when nobody is there), with
-  microphone and camera off: a click on a door must not put someone live. Joining quietly exists; starting a room's call
-  rings every member, and a walk-in must not, which needs N4.
+  microphone and camera off: a click on a door must not put someone live. It first shows who is inside and the devices, and only *Join* joins.
+  Starting by a door rings nobody (`quiet`).
 - **Who is inside.** `get#Call` lists participants. Those with a figure in the room are shown where they stand; those
   who joined from 2D or by phone have a plaque and a roster entry, so nobody in the meeting is invisible. Everyone's
   camera picture shows, on the plaque or beside the figure.
-- **The door sign** shows free or in session and how many are inside, to people who may join. Live call state is pushed
-  only to participants today, so members need a push of it (N6).
+- **The door sign** shows free or in session and how many are inside, to people who may join, from `get#RoomCalls` and its push to members.
+  To others it is a shut door that says nothing of the call. They can knock: who is inside is told their name and answers in words, which lets nobody in.
 - **Encrypted meetings** work unchanged, since the browser decrypts a track before it plays it. Recording and captions
   follow the meeting's own rules.
 - **One call per page.** `moqui.call` holds a single call. Entering a meeting room leaves any ambient call, and

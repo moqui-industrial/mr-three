@@ -12,7 +12,8 @@ where each piece of furniture says what waits there and leads to its list. On th
 business can be shown, from house to house with a number at each stop: procurement, improvement, distribution, and a full walk through
 all three. Others who are in the town and chose to be seen are there as figures with their names, to wave to, point things out to
 and walk with. Each person is asked first, and sees others only where they are seen themselves; how one's own figure looks is chosen in
-Settings.
+Settings. A chat room can meet behind a door of the town or in a venue: its call with a room around it, where what is shared hangs on the wall and who joined from
+elsewhere has a plaque at the table. Whoever may join the call may enter, and sees who is inside before they do.
 
 What is here is recorded in these files:
 

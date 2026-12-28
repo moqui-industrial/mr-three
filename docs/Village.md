@@ -255,6 +255,30 @@ from one person no more than once in 20 seconds, and what is for all only now an
 HTML and paper have it not: who reads there is not in the town. Nor are agents, people from outside, and an administrator who signed in as
 somebody else.
 
+### Meetings
+
+A meeting in 3D is a chat room's call and nothing else. An administrator chooses where a chat room meets: behind a second door of a house, in a venue, or
+both. Two rooms are there for everybody who may enter the village, the Travellers' table at the gate and the Speakers' room at the Forum.
+
+- **A meeting door** is a narrow porch beside the door of its house. To who may join the room's call it says which meeting it is, and *Free* or *In session* with how
+  many are inside; then it stands ajar with a light behind it. To anybody else it is a shut door that says *Meeting room*, whatever goes on inside.
+- **Before you join** the door shows the meeting's name, who is inside, and your microphone and camera, both off until you turn one on, which is when the browser
+  asks for it. *Join* takes you in, or begins the meeting if nobody is there; nobody is rung. *Not now* leaves you where you are. Until you join you hear
+  nothing and nobody inside is told.
+- **Inside** you walk about, or stay with the text beside the room, which has all that the room shows: what is on the screen, who is there, who has a hand up and in
+  which order, the event it is about with the time left, the notes, the board and the chat room. At the bottom are your microphone, camera, hand, the call's own
+  window and *Leave*. Going out of the door leaves the meeting too, and you are back where you came from.
+- **What is shown** hangs on the wall. *Open flat* shows it large in the page. Somebody's page that is followed has *Open here*, which opens it as your own.
+- **Everybody in it has a name there.** Who is seen in the houses of the town is a figure; anybody else, and who is in the call from its ordinary window or a phone, has a plaque
+  at the table. You can choose this in the room.
+- **Other pages** open over the room, and *Back to the meeting* closes them. While you are in a meeting the town is closed.
+- **Knock** at a door that is not yours, and who is inside hears your name. They answer in a few words; you are not told whether anybody is there. Nobody
+  comes in by a knock: a member adds you to the chat room, in Chat.
+
+The same meetings are in the directory, at `/qapps/venue`, by *Join in 3D* on the window of a call and on an event of the calendar whose link leads to one. For that nobody needs the
+grant for the village: who may join the call may enter its room. Who may do neither gets the same answer for every address. People from outside, agents and
+who signed in as somebody else have no figure in it. In a browser that cannot draw, in a terminal and on paper the meeting is text.
+
 ### Settings
 
 `/qapps/village/Settings` keeps these for the user, on every device:
@@ -506,6 +530,22 @@ An object of the plan is drawn, named and answers by its `kind`, which stands in
 The links of a card are in `card` of `screen/village/Town.qvue`. What says something of the [street](#what-stands-at-a-stop) has no name over
 the town, and its card is made in `js/pure/street-words.mjs` instead: it is offered only to who it says something to.
 
+### A meeting
+
+| File | What it does |
+| --- | --- |
+| `screen/venue.xml`, `script/Meetings.js` | The requests of a meeting, each about one whose call the user may join; what the page is told of it |
+| `screen/venue.qvue`, `js/venue-page.mjs` | The page: the view before the meeting (`JoinView`, over the town as well), the meeting as text with its buttons, the list |
+| `js/meeting.mjs` | `Meeting`: the call as plain data with `on(listener)`, read from `moqui.call`; `join`, `want`, `hand`, `leave` |
+| `js/venue.mjs` | `moqui.threeVenue`: the meeting this page is in, which outlives its page; it closes the town and leads back to it |
+| `js/venue-world.mjs` | The room behind the page: what `village.mjs` is for the town, with the same `inside.mjs`, `together.mjs` and `presence.mjs` |
+| `css/three-meet.css` | The styles, in the colors of the client |
+
+- Nothing of a meeting is kept here: who is in it, who may join and what is shown are the call's. A `WorldRoom` says only where a chat room meets.
+- The place where its people see each other is `three/meet.<chatRoomId>`. In it is who is in the call.
+- What is received of the others is what is in view: `want` is told of it with each picture, and of nothing while the page is hidden.
+- A request that a page of a call makes and `venue.xml` does not name is refused there. A new one is named there and in `THREE_VENUE` of `data/ThreeSetupData.xml`.
+
 ### The page over the town
 
 The town is drawn on one canvas behind the shell, and stays while screens open and close over it. The page is ordinary HTML
@@ -535,6 +575,8 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/people-stage.mjs`, `js/crowd.mjs`, `js/pure/crowd.mjs` | How the others are drawn: the nearest as figures, as many as the place leaves room for, the rest as one crowd in two calls, plainer far off; who is behind the glass in one tone |
 | `js/figures.mjs`, `js/pure/figures.mjs` | A figure of a look, how it moves and what it can do; looks, hats and cloaks, the rings, and the signs left in a place |
 | `js/people-page.mjs` | The names over them, the list, the card and the line of what somebody does |
+| `js/meeting-doors.mjs`, `js/pure/meeting-doors.mjs` | The meeting doors of the street: which there are, where one stands at a house, what it says, and the knock |
+| `js/knocks.mjs` | A knock and its answer, on whatever page is open |
 | `js/people-demo.mjs` | Made-up people, for measuring and pictures |
 | `js/acts.mjs` | An act and what came of it, for the map and the town; `script/PageActs.js` is the same for the pages of text |
 | `js/sounds.mjs` | The sounds, each made of noise and tones when it is played |
