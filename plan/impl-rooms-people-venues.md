@@ -9,7 +9,7 @@ is meant is in the [technical design](design-technical.md) and the [world design
 | --- | --- | --- |
 | [P6 Every room and the street](#p6-every-room-and-the-street) | mr-three, mr-boss, mr-mantle, mr-moqui | Built and reviewed December 27, 2026; not yet in a full run |
 | [P7 People](#p7-people) | mr-moqui, mr-three | Built and reviewed December 27, 2026; not yet in a full run |
-| [P8 Meetings](#p8-meetings) | mr-moqui, mr-three | |
+| [P8 Meetings](#p8-meetings) | mr-moqui, mr-three | Built December 27, 2026, but for the tabs of a user as legs of their own; not yet in a full run |
 | [P9 Sound and venues](#p9-sound-and-venues) | mr-moqui, mr-three | |
 
 ## Decisions
@@ -164,6 +164,27 @@ back room within a minute; someone not shown is not sent at all; closing the las
 - "Join in 3D" on the call window, and on a calendar event whose link names a call. Mantle gets no new field.
 - Joining goes by the venue screen's own transitions, the calls' template with the right to join that call asked first, so someone without
   Comms can join.
+
+*Built, and where it is otherwise than planned* (how it works is in the guide, [Meetings](../docs/Village.md#meetings), [A room to meet
+in](../docs/Village.md#a-room-to-meet-in) and [A meeting](../docs/Village.md#a-meeting); the framework's part in [A room's
+meeting](https://github.com/moqui/mr-moqui/blob/master/docs/interfaces/WebRTC.md#a-rooms-meeting)):
+
+- *The right to a meeting is the right to join its call, asked in one place (`script/Meetings.js`) for the venue, its place, the doors and the
+  directory. The venue's screen names the requests of the call one by one. Those that reach people or numbers outside the chat room are not
+  among them, and the call's own window does not offer them while the meeting goes on in 3D.*
+- *The two general rooms are kept by a follower of the grant and a job, as a chat room has members and no rule. An account that cannot sign in for the
+  moment keeps its place in them. Who has `THREE_WORLD_ADMIN` moderates them.*
+- *A knock is told to people of ours in the meeting and to nobody from outside, and whoever knocks is not told whether anybody is there.*
+- *"Not now", or going elsewhere while one joins, leaves the call as soon as it has answered, with both devices off at once.*
+- *A figure is joined to its plaque by the user id, which the framework tells of everybody in a meeting's place and of nobody elsewhere without the chat's
+  rule (`memberIds`): the call has told these ids to the same people already. Without it somebody whom one may not write to had a figure and a plaque.*
+- *Seats, pictures and hands go by the leg of the call, and what is counted is persons. A figure finds its leg by the tab where both have one.*
+- *The stage is brought up to date before each picture and not after it, or every change would cost a second one. While the page is hidden nothing is
+  received, and on a poor network a shared screen leaves initials in place of the cameras, as the call receives no other video then.*
+- *That a meeting is recorded is said by a lamp in the room and in the text, and in a line of its own while something covers both.*
+- *Not there: a camera and a screen of one person received apart, as the media server takes one layer for a leg; the pictures inside a board, for who has not
+  the Comms app, which serves them; the laser and ink on the wall, which are where the screen lies flat; an end-to-end encrypted meeting in an app window of the
+  desktop client, which goes on in its main window, where the keys are.*
 
 **Usable when:** someone on the ordinary call page and someone who walked in see each other's faces in one meeting; a shared screen
 opens flat from the wall; a call member without the world grant enters the venue and not the town.

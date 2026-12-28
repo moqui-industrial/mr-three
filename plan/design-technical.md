@@ -827,7 +827,8 @@ with P7.
   Starting by a door rings nobody (`quiet`).
 - **Who is inside.** `get#Call` lists participants. Those with a figure in the room are shown where they stand; those
   who joined from 2D or by phone have a plaque and a roster entry, so nobody in the meeting is invisible. Everyone's
-  camera picture shows, on the plaque or over the figure.
+  camera picture shows, on the plaque or over the figure. Each leg of the call is one there, so a second window or a phone of a
+  person has its own; what is counted is persons.
 - **The door sign** shows free or in session and how many are inside, to people who may join, from `get#RoomCalls` and its push to members.
   To others it is a shut door that says nothing of the call. They can knock: who of ours is inside is told their name and answers in words, which lets nobody in.
 - **Encrypted meetings** work unchanged, since the browser decrypts a track before it plays it. Recording and captions
