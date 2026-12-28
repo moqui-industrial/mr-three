@@ -1,6 +1,7 @@
 // Offline page specs, on files of the component. No server.
 suite([
     "BoxViewer",
+    "Meeting",
     "PackViewer",
     "RackViewer",
     "Rooms",

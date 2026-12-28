@@ -530,6 +530,23 @@
         }
     }
 
+    // a knock at a meeting door is heard on any page, by whoever is in that meeting (knocks.mjs)
+    // hemp: mr-three:outline/MeetingRooms#eknoc
+    const config = doc.getElementById("moqui-config"),
+        started = Date.now()
+    const listen = client =>
+        client.registerListener("ThreeKnock", ({message}) => {
+            const {base} = JSON.parse(config.textContent).three
+            import(base + "js/knocks.mjs")
+                .then(({heard}) => heard(typeof message === "string" ? JSON.parse(message) : message))
+                .catch(err => tell("a knock was not shown", err))
+        })
+    ;(function wait() {
+        const client = moqui.webrootVue && moqui.webrootVue.notificationClient
+        if (client && config) listen(client)
+        else if (config && Date.now() - started < 30000) root.setTimeout(wait, 500)
+    })()
+
     qvt.registerLate("m-three-view", component)
     qvt.registerLate("m-three-figure", figure)
 })(globalThis)

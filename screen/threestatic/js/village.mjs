@@ -29,6 +29,7 @@ import {walkingKeys} from "./keys.mjs"
 import {Inside} from "./inside.mjs"
 import {addressOf, countText} from "./basket.mjs"
 import {SAYS, toldAt} from "./pure/street-words.mjs"
+import {KIND as MEETING_DOOR} from "./pure/meeting-doors.mjs"
 import {StreetData} from "./street-data.mjs"
 import {Acts} from "./acts.mjs"
 import {HudData} from "./tracker.mjs"
@@ -37,6 +38,7 @@ import {Tour} from "./walks.mjs"
 import {Sounds} from "./sounds.mjs"
 import {Presence} from "./presence.mjs"
 import {Together} from "./together.mjs"
+import {MeetingDoors} from "./meeting-doors.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 /** A person stands at a door or a thing when it is this near, in metres. */
@@ -49,8 +51,8 @@ const BEHIND = 14,
     SLOW = 40
 /** Milliseconds a frame may take, in the middle of a second's drawing, for a level to be kept. */
 const MOST = {high: 22, medium: 34}
-/** A page of the village itself, which is no app. */
-const VILLAGE = /^\/q?apps\/village(\/|$)/
+/** A page of the village itself or of its meetings, which is no app. */
+const VILLAGE = /^\/q?apps\/(village|venue)(\/|$)/
 /** The page of a call, which is taken wherever the person is: it leaves them there. */
 const CALL = /^\/q?apps\/Comms\/Calls\/Call(\/|$)/
 /** The town's own streets, as the server names a place where others are; a room has the id of its house. */
@@ -105,6 +107,9 @@ class Village {
         Object.assign(this, {three, shell, data, view, town, choices})
         this.baskets = {}
         this.standing = new StreetData({shell, base: three.townUrl(), changed: () => this.heardStreet()})
+        this.meetings = new MeetingDoors(this)
+        // the meeting whose door they look in at, for the page
+        this.meeting = ""
         // what is of the person's own: what is due, and what they do from here
         this.tracker = new HudData({shell, base: three.townUrl(), changed: () => !this.closed && this.tell("hud")})
         this.acts = new Acts({shell, changed: () => !this.closed && this.tell("acts"), stale: houses => this.readAnew(houses)})
@@ -249,6 +254,13 @@ class Village {
             this.judge()
         }).catch(err => report("the town's ornament", err))
     }
+    /** They go into a meeting: they stand at its door in the town meanwhile, and come out there. One that meets nowhere in the town leaves them where
+     *  they are. */
+    goInto(chatRoomId) {
+        const door = this.meetings.placed.find(one => one.isTheirs && one.chatRoomId === chatRoomId)
+        if (door && !this.inside) this.walker.stand(door.goal, door.out + Math.PI)
+        this.keep()
+    }
     /** What the camera keeps out of, and what fades when it is in the way. */
     block() {
         const {stage, town, trees} = this
@@ -319,12 +331,14 @@ class Village {
         const away = ({at, size}) =>
             Math.hypot(Math.max(0, Math.abs(at[0] - x) - size[0] / 2), Math.max(0, Math.abs(at[1] - z) - size[1] / 2))
         const thing = (this.town.objects || [])
-            .filter(object => THINGS[object.kind] && away(object) < REACH && this.says(object))
+            .filter(object => THINGS[object.kind] && !THINGS[object.kind].isDoor && away(object) < REACH && this.says(object))
             .sort((a, b) => away(a) - away(b))[0]
-        const house = door && this.byId.get(door)
+        const house = door && this.byId.get(door),
+            meeting = this.meetings.at(this.walker.at)
         let action = null
         const goIn = house && house.room && {kind: "in", house: door, label: t("Go in"), run: () => this.goIn(door)}
-        if (house && house.door === "open") {
+        if (meeting) action = this.meetings.actionOf(meeting)
+        else if (house && house.door === "open") {
             const app = state.names === "trade" ? house.title : house.appTitle,
                 open = {kind: "open", house: door, label: t("Open {app}", {app}), run: () => this.openApp(door)}
             // the door leads to the app or into the room, as the person chose, and the other way is offered second
@@ -476,6 +490,7 @@ class Village {
         else {
             if (standing.street && !standing.isRead) this.heardStreet()
             standing.load()
+            this.meetings.load()
         }
     }
     heardStreet() {
@@ -516,6 +531,7 @@ class Village {
         const anchor = town.anchors.find(one => one.id === id)
         if (anchor) return {at: anchor.at, heading: TURN[anchor.face]}
         const thing = (town.objects || []).find(one => one.id === id)
+        if (thing && thing.goal) return {at: thing.goal, heading: thing.out + Math.PI, out: thing.out}
         return thing && {at: [thing.at[0], thing.at[1] + thing.size[1] / 2 + 0.9], heading: Math.PI, out: 0}
     }
     gateTo(at) {
@@ -586,7 +602,7 @@ class Village {
             has = thing && this.says(thing) && THINGS[thing.kind]
         // what stands on the ridge is seen from where the person is
         if (!thing || !thing.y) this.goTo(id)
-        if (has) has.run(this, thing)
+        if (has && has.run) has.run(this, thing)
     }
     /** The card of a thing, or none. */
     look(id) {
@@ -990,6 +1006,7 @@ class Village {
         this.offs.forEach(off => off())
         this.data.stop()
         this.standing.stop()
+        this.meetings.close()
         this.tracker.stop()
         this.acts.stop()
         this.sounds.dispose()
@@ -1007,6 +1024,8 @@ const THINGS = {
     "map-table": {kind: "map", label: "Open the map", run: village => village.openMap()},
     swallow: {kind: "look", label: "Look at the brass swallow", run: (village, {id}) => village.look(id)},
     ceiba: {kind: "look", label: "Look at Hai Ikthiss", run: (village, {id}) => village.look(id)},
+    // one they may join is looked in at from wherever they are; before another they stand first, and knock there
+    [MEETING_DOOR]: {isDoor: true, run: ({meetings}, door) => door.isTheirs && meetings.look(door)},
     // their prompt is the title of the card
     ...Object.fromEntries(SAYS.map(kind => [kind, {kind: "look", run: (village, {id}) => village.look(id)}]))
 }

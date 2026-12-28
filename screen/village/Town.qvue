@@ -273,6 +273,10 @@ along with this software (see the LICENSE.md file). If not, see
             <p role="group" aria-label="Stick">Stick: <button v-for="how in ['shown', 'hidden']" :key="how" type="button" :aria-pressed="(how === 'shown') === hasStick ? 'true' : 'false'" @click="hasStick = how === 'shown'">{{ how }}</button></p>
         </section>
     </template>
+    <!-- hemp: mr-three:outline/MeetingRooms#ejoin -->
+    <!-- a meeting door was opened: they stand outside until they join -->
+    <q-dialog :model-value="!!meeting" aria-labelledby="MeetJoin" @hide="village && (village.meeting = '')" @update:model-value="(open) => { if (!open) meeting = null; }"><div class="m-three-meeting" tabindex="-1">
+        <component v-if="meeting" :is="meeting.view" :given="meeting.place" :level="2" @joined="meeting = null" @close="meeting = null"></component></div></q-dialog>
     <div class="m-visually-hidden" role="status" aria-live="polite">{{ said }}</div>
 </div></div></template>
 
@@ -308,6 +312,8 @@ module.exports = {
             // them did last; and isLater: whether they may be seen is not to be asked now
             folk: null, folkShown: false, note: null, cardHeight: 0, isLater: false,
             hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null,
+            // the meeting whose door they look in at: {view: JoinView of venue-page.mjs, place: what the venue's screen says of it}
+            meeting: null,
             // what is tried beside the numbers: whether one finger pans in place of turning, and whether there is a stick
             pans: false, hasStick: true };
     },
@@ -608,6 +614,8 @@ module.exports = {
             if (what === 'closed' && this.room) this.say(this.t('Not open to you'));
             if (what === 'pointed') { this.readState(); return; }
             if (what === 'view') { this.readView(); this.draw(); }
+            if (what === 'meetings') { if (!this.room) { this.readPlaces(); this.sort(true); } }
+            if (what === 'meeting') { this.openMeeting(this.village.meeting); return; }
             if (what === 'paths') this.readPaths();
             if (what === 'street') this.readStreet();
             if (what === 'readings') this.readRoom();
@@ -639,6 +647,15 @@ module.exports = {
         readPlaces() {
             const { view, town } = this.village;
             this.places = Vue.markRaw(this.parts.places.placesOf(town, view, this.t, (thing) => this.village.says(thing)));
+        },
+        async openMeeting(chatRoomId) {
+            try {
+                const { JoinView, readPlace } = await import(window.moqui.three.base() + 'js/venue-page.mjs'), place = await readPlace({ chatRoomId });
+                if (this.village && this.shown && this.village.meeting === chatRoomId && place.chatRoomId) this.meeting = Vue.markRaw({ view: JoinView, place });
+            } catch (err) {
+                console.info('The meeting was not opened', err);
+                this.sayFirst(err && err.status === 403 ? this.t('This meeting is not open to you any more.') : this.t('The meeting could not be asked for. Try again.'));
+            }
         },
         // what stands in the street, which may have been read before this page was there; a board that says something by now has its name
         readStreet() {
