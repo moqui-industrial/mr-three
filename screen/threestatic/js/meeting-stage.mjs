@@ -23,15 +23,16 @@ import {Plaques, Surface, TOKEN, Videos, hasPicture} from "./meeting-pictures.mj
 import {PEGS, buildAgenda, buildNotes, buildPegs, buildQuill, buildRecord, buildRecorded, buildSand, sandOf, sandUntil, tokensOf} from "./pure/meeting-things.mjs" // prettier-ignore
 import {
     READABLE,
+    RECEIVED,
     cardsOf,
     cornersOf,
-    greater,
     handsOf,
     isFacing,
     layerFor,
     marksOf,
     meets,
     opensOf,
+    receivedOf,
     seatsOf,
     seenAs,
     shownOn,
@@ -104,6 +105,8 @@ export class MeetingStage {
         // who is on a plaque by now, and who will be over their figure as soon as there is a picture
         this.faces = []
         this.awaited = []
+        // whose cameras are received by now
+        this.received = new Set()
         this.drawnAt = 0
         this.matrix = new THREE.Matrix4()
     }
@@ -130,19 +133,26 @@ export class MeetingStage {
         this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
         // the milliseconds until something of it is another picture by itself, or none
         this.next = Infinity
-        const cameras = Object.fromEntries(meeting.people.map(({legId}) => [legId, "none"]))
         for (const {legId, isSpeaking} of meeting.people) if (isSpeaking) this.spoke.set(legId, now)
         this.seat(placeOf)
-        for (const {person, seen} of [...this.faces, ...this.awaited]) if (person && seen) cameras[person.legId] = layerFor(seen.high * this.ratio) // prettier-ignore
-        let screen = false
+        const byLeg = new Map(meeting.people.map(person => [person.legId, person])),
+            // how high each is in view, whose picture is worth having
+            wished = new Map([...this.faces, ...this.awaited].filter(({person, seen}) => person && seen).map(({person, seen}) => [person.legId, seen.high])) // prettier-ignore
+        let screen = false,
+            speaker = null
         for (const wall of this.walls) {
             const {isSeen, high} = wall.look()
             if (wall.kind !== "screen" || !isSeen) continue
             const {kind, by} = meeting.stage || {}
             screen = kind === "video"
             // whoever speaks fills the wall, and is wished for before their picture is there
-            if (kind === "speaker" && by in cameras) cameras[by] = greater(cameras[by], layerFor(high * this.ratio))
+            if (kind !== "speaker" || !byLeg.has(by)) continue
+            speaker = by
+            wished.set(by, Math.max(wished.get(by) || 0, high))
         }
+        const all = [...wished].map(([legId, high]) => ({person: byLeg.get(legId), high}))
+        this.received = receivedOf(all, RECEIVED[this.level], {had: this.received, by: speaker})
+        const cameras = Object.fromEntries(meeting.people.map(({legId}) => [legId, this.received.has(legId) ? layerFor(wished.get(legId) * this.ratio) : "none"])) // prettier-ignore
         this.drawPlaques()
         for (const wall of this.walls) wall.draw()
         this.furnish()
@@ -257,7 +267,8 @@ export class MeetingStage {
             moving = []
         for (const {person, more, seen, cell} of this.faces) {
             if (!seen) continue
-            const one = person?.camera && this.videos.of(person.camera, now),
+            // the last picture of one that is not received is no picture of who is there
+            const one = person?.camera && this.received.has(person.legId) && this.videos.of(person.camera, now),
                 video = one && hasPicture(one.video) ? one.video : null,
                 {legId = "", name, isMuted, isSpeaking, hand, connection, isMe} = person || {},
                 {rim, sign, hasNumber} = marksOf(seen.wide, isSpeaking),

@@ -18,7 +18,7 @@ const AT = "/files/component/mr-three/screen/threestatic/",
     stages = (params.stage || "speaker,video,board,follow,none").split(",")
 
 feature(
-    "a room to meet in is drawn whole with twelve people whose cameras move, within the calls and triangles of a room, and gives all back",
+    "a room to meet in is drawn whole with as many people as come, whose cameras move, within the calls and triangles of a room, and gives all back",
     {
         when() {
             const page = browser.newPage({viewport: {width, height}, timeout: 60})
@@ -122,7 +122,7 @@ feature(
                             plan = room.readRoom(layout),
                             faults = []
                         const stage = await RoomStage.make(world, {room: plan, view: {stations: plan.stations.map(({id}) => ({id}))}, level, report: (part, err) => faults.push(`${id} ${part}: ${err.stack}`)}) // prettier-ignore
-                        const fit = camera.fitOf(plan.extent, {fov: world.camera.fov, aspect: innerWidth / innerHeight, yaw: (yaw * Math.PI) / 180, clear: {top: 0.08, bottom: 0.05, side: 0.02}}) // prettier-ignore
+                        const fit = camera.fitOf(plan.extent, {fov: world.camera.fov, aspect: innerWidth / innerHeight, yaw: (yaw * Math.PI) / 180, curve: camera.curveOf(plan), clear: {top: 0.08, bottom: 0.05, side: 0.02}}) // prettier-ignore
                         wall?.dispose()
                         meeting?.dispose()
                         crowd?.dispose()
@@ -136,7 +136,7 @@ feature(
                             town: plan,
                             stage,
                             blocks: room.blocksOfRoom(plan),
-                            curve: camera.INDOORS,
+                            curve: camera.curveOf(plan),
                             aim: at => (near ? [at[0], 0, at[1]] : camera.aimOf(plan.extent, at, world.rig.goal, fit))
                         }
                         world.show(space)
@@ -199,7 +199,7 @@ feature(
                     texts: JSON.stringify(ROOMS),
                     level: params.level || "high",
                     people: +(params.people || 12),
-                    cameras: +(params.cameras || 12)
+                    cameras: +(params.cameras || params.people || 12)
                 }
             )
             const answers = {}
@@ -220,14 +220,18 @@ feature(
             if (!params.trades)
                 for (const name of names) take(name, {dark: true, stage: stages[0], isThere: true}, `${name}-there-dark`)
             // what the page has loaded for all of these, before it is compressed
-            const loaded = page.evaluate(() =>
-                    performance.getEntriesByType("resource").reduce((sum, {decodedBodySize}) => sum + decodedBodySize, 0)
-                ),
+            const loaded = page.evaluate(() => {
+                    const files = performance.getEntriesByType("resource"),
+                        sizes = part => files.filter(({name}) => /\/outside-/.test(name) === part).map(({decodedBodySize}) => decodedBodySize) // prettier-ignore
+                    return sizes(false).reduce((sum, size) => sum + size, Math.max(0, ...sizes(true)))
+                }),
                 cost = page.evaluate(() => measure()),
                 left = page.evaluate(() => leave())
             return {answers, cost, left, loaded}
         },
         then({answers, cost, left, loaded}) {
+            // (RECEIVED of meeting-view.mjs)
+            const most = {high: 16, medium: 9, low: 4}[params.level || "high"]
             for (const [
                 view,
                 {
@@ -247,9 +251,12 @@ feature(
                 if (view.includes("-follow-") && width >= 1000) assert.deepEqual(words, ["Receivables", "Open here"])
                 assert.ok(calls > 10 && calls <= 120 && triangles <= 150000, `${view}: ${calls} calls, ${triangles} triangles`)
                 // a near view has few of them
-                if (!params.from) assert.ok(moving > 0 && videos >= moving, `${view}: ${videos} videos for ${moving} cameras`)
+                const wished = Object.values(wanted.cameras).filter(layer => layer !== "none").length
+                assert.ok(wished <= most, `${view}: ${wished} cameras are wished for`)
+                if (!params.from) assert.ok(moving > 0 && videos >= Math.min(moving, most) && videos <= most + 1, `${view}: ${videos} videos for ${moving} cameras`) // prettier-ignore
             }
-            log.warn(`loaded: ${Math.round(loaded / 1024)} KB`)
+            // what is around a room is loaded with that room alone
+            log.warn(`loaded for one: ${Math.round(loaded / 1024)} KB`)
             assert.ok(loaded > 300000 && loaded < 2 * 1024 * 1024, `${loaded} bytes`)
             log.warn(`the cameras: ${JSON.stringify(cost)}; left: ${JSON.stringify(left)}`)
             // the sheet of the plaques, the screen and the board

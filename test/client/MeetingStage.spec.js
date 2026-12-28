@@ -22,10 +22,10 @@ spec({
                     ["meeting-stage", "pure/meeting-view", "pure/room", "kit", "flat", "meeting-pictures"].map(name => import(`${at}screen/threestatic/js/${name}.mjs`)) // prettier-ignore
                 )
                 const things = await import(`${at}screen/threestatic/js/pure/meeting-things.mjs`)
-                const room = readRoom(JSON.parse(text))
+                const [room, hall] = JSON.parse(text).map(readRoom)
                 const person = (at, more = {}) => ({legId: "leg" + at, name: "Ann Number" + at, isMe: false, isMuted: false, isSpeaking: false, hand: 0, connection: "good", camera: null, figure: null, ...more}) // prettier-ignore
                 /** A room with its stage: `asked` has the streams of which a picture was asked for since it was last read, `boards` what the board was asked. */
-                const stand = () => {
+                const stand = (town = room) => {
                     const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200),
                         group = new THREE.Group(),
                         faded = new Set(),
@@ -43,7 +43,7 @@ spec({
                         return () => boards.watches--
                     }
                     const world = {camera, level: "high", still: false, followed: {at: [7.5, 10.9]}, wakes: 0, wake: () => world.wakes++, material: new THREE.MeshBasicMaterial()} // prettier-ignore
-                    const stage = MeetingStage.make(world, {town: room, stage: {group, isFaded: name => faded.has(name)}}, {t: String, board: boards}) // prettier-ignore
+                    const stage = MeetingStage.make(world, {town, stage: {group, isFaded: name => faded.has(name)}}, {t: String, board: boards}) // prettier-ignore
                     // a camera's picture is a canvas that is always another, but of a stream that is still
                     const films = new Map()
                     stage.videos.of = stream => {
@@ -58,14 +58,17 @@ spec({
                         camera.lookAt(...to)
                     }
                     look([7.5, 14, 19], [7.5, 0, 5.5])
-                    const it = {room, world, stage, group, faded, asked, boards, films, look, now: 1000, meeting: {title: "Weekly", isLive: true, people: [], stage: {kind: "none"}, event: null, notes: null, board: null}} // prettier-ignore
-                    it.pass = (ms, how) => stage.update(it.meeting, (it.now += ms), "high", how)
+                    const it = {room: town, world, stage, group, faded, asked, boards, films, look, now: 1000, meeting: {title: "Weekly", isLive: true, people: [], stage: {kind: "none"}, event: null, notes: null, board: null}} // prettier-ignore
+                    it.pass = (ms, how, level = "high") => stage.update(it.meeting, (it.now += ms), level, how)
                     it.read = () => asked.splice(0)
                     return it
                 }
-                window.meetings = {...view, ...things, person, stand, THREE, MeetingFlat, Videos, turns: async () => { for (let turn = 0; turn < 8; turn++) await null }} // prettier-ignore
+                window.meetings = {...view, ...things, person, stand, hall, THREE, MeetingFlat, Videos, turns: async () => { for (let turn = 0; turn < 8; turn++) await null }} // prettier-ignore
             },
-            {at: AT, text: files.read("mod/venues/clockface/room.json")}
+            {
+                at: AT,
+                text: JSON.stringify(["clockface", "greathall"].map(id => JSON.parse(files.read(`mod/venues/${id}/room.json`))))
+            }
         )
     },
     cleanupSpec() {
@@ -170,6 +173,61 @@ feature(
             assert.deepEqual(answers.spoken, ["leg0", "leg2"])
             assert.deepEqual(answers.over, [[true, true, 2], [false, false, 2], [false, false, 1]]) // prettier-ignore
             assert.deepEqual(answers.flat, [{cameras: {leg0: "none", leg1: "high", leg2: "none"}, screen: false}, 0])
+        }
+    }
+)
+
+feature(
+    "with more cameras in view than are received at once, whoever speaks and whoever has a hand up is among them, then the largest; the others have their initials; and a second screen offers what the first does",
+    {
+        when() {
+            return page.evaluate(() => {
+                const {hall, person, stand, receivedOf, offeredAt, opensOf} = meetings,
+                    it = stand(hall),
+                    answers = {},
+                    wished = ({cameras}) => Object.keys(cameras).filter(legId => cameras[legId] !== "none"),
+                    // the last of the seats is the farthest from the stage and the nearest to who looks
+                    camera = at => (at >= 20 || at === 2 || at === 5 ? {id: "c" + at} : null)
+                it.look([12.5, 19, 33], [12.5, 0, 8])
+                it.meeting.people = Array.from({length: 48}, (_, at) => person(at, {camera: camera(at), isSpeaking: at === 2, hand: at === 5 ? 1 : 0})) // prettier-ignore
+                answers.on = it.meeting.people.filter(({camera}) => camera).length
+                const {plaques} = it.stage,
+                    {draw} = plaques,
+                    films = new Set()
+                plaques.draw = (cell, who, video, what) => {
+                    if (video) films.add(who.person.legId)
+                    draw.call(plaques, cell, who, video, what)
+                }
+                const high = wished(it.pass(100))
+                answers.high = [high.length, high.includes("leg2"), high.includes("leg5"), it.stage.labels.length]
+                answers.asked = new Set(it.read()).size
+                answers.films = [films.size, [...films].every(legId => high.includes(legId))]
+                answers.levels = ["medium", "low"].map(level => wished(it.pass(100, {}, level)).length)
+                it.stage.dispose()
+                // ---- the rule: the largest, and one that has it already before one that is hardly larger ----
+                const of = (at, high, more) => ({person: person(at, {camera: {}, ...more}), high}),
+                    said = (all, most, how) => [...receivedOf(all, most, how)].map(legId => legId.slice(3)).join(" "),
+                    some = [of(0, 40), of(1, 60), of(2, 50), of(3, 90, {camera: null}), of(4, 10, {hand: 2}), of(5, 9, {hand: 1})]
+                answers.rule = [
+                    said(some, 4),
+                    said(some, 4, {had: new Set(["leg2"])}),
+                    said(some, 2, {by: "leg0"}),
+                    said(some, 6)
+                ]
+                // ---- the second screen ----
+                const stage = {kind: "video", by: "leg1"}
+                answers.second = ["screen", "screen2"].map(id => [offeredAt({stage}, id, String), opensOf({stage}, id)])
+                return answers
+            })
+        },
+        then({on, high, asked, films, levels, rule, second}) {
+            assert.equal(on, 30)
+            assert.deepEqual(high, [16, true, true, 48])
+            assert.deepEqual([asked, films], [16, [16, true]])
+            assert.deepEqual(levels, [9, 4])
+            assert.deepEqual(rule, ["5 4 1 2", "5 4 2 1", "0 5", "0 1 2 3 4 5"])
+            assert.deepEqual(second[0], ["Look at what is shown", {flat: "video"}])
+            assert.deepEqual(second[1], second[0])
         }
     }
 )

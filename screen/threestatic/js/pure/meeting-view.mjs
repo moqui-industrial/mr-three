@@ -79,6 +79,26 @@ export function cardsOf(all, most) {
 }
 const rankOf = ({isSpeaking, hand}) => (isSpeaking ? 2 : hand ? 1 : 0)
 
+// ---- whose camera is received ----
+
+/** So many cameras are received at once at most, by the level of detail: each of them is a video to decode. */
+export const RECEIVED = {high: 16, medium: 9, low: 4}
+/** Whose cameras are received, a Set of legIds, of all that are in view, {person, high} each, `high` in pixels: whoever fills the big screen (`by`) and whoever
+ *  speaks, then who has a hand up, then the largest; and where not all can be, nobody whose camera is not on. who is in `had`, the answer before, stays before another
+ *  who is hardly larger, so that nobody comes and goes with each step of the one who looks. */
+export function receivedOf(all, most, {had = new Set(), by = null} = {}) {
+    if (all.length <= most) return new Set(all.map(({person}) => person.legId))
+    const rank = ({person}) => (person.legId === by ? 3 : rankOf(person)),
+        size = ({person, high}) => high * (had.has(person.legId) ? 1.25 : 1)
+    return new Set(
+        all
+            .filter(({person}) => person.camera || person.legId === by)
+            .sort((a, b) => rank(b) - rank(a) || orderOf(a.person) - orderOf(b.person) || size(b) - size(a))
+            .slice(0, most)
+            .map(({person}) => person.legId)
+    )
+}
+
 // ---- what the big screen has ----
 
 /** What stands on the screens of the room, all of them the same: {what: "picture", stream, isWhole}, isWhole where nothing of it may be cut off;
@@ -97,8 +117,9 @@ export function shownOn({title = "", stage, event}) {
 /** What is opened as something of the room is chosen: {flat: "video" | "speaker" | "board"}, the same large and flat in the page (flat.mjs); {path} of an
  *  app or {url}; {legId}, somebody's card; {list: "people" | "order"}, everybody there or those with a hand up, as the page has them; or null, where a
  *  card says all there is. */
-export function opensOf({people = [], stage, event, notes, board}, kind, legId = "") {
-    const {kind: shown = "none", path} = stage || {}
+export function opensOf({people = [], stage, event, notes, board}, place, legId = "") {
+    const kind = kindOf(place),
+        {kind: shown = "none", path} = stage || {}
     if (kind === "plaque") return legId ? {legId} : {list: "people"}
     if (kind === "order") return handsOf(people).length ? {list: "order"} : null
     if (kind === "screen") {
@@ -110,8 +131,11 @@ export function opensOf({people = [], stage, event, notes, board}, kind, legId =
     return url ? {url} : null
 }
 
+/** What a place of the room is, by its id: a second one of a kind has a number after it ("screen2"), and shows and offers what the first does. */
+export const kindOf = station => String(station || "").replace(/\d+$/, "")
 /** What is offered to who stands at a place of the room, in words, or "" where the meeting has nothing there: a place that is empty promises nothing. */
-export function offeredAt({people = [], stage, event, notes, board, isRecorded, isKept}, station, t) {
+export function offeredAt({people = [], stage, event, notes, board, isRecorded, isKept}, place, t) {
+    const station = kindOf(place)
     const isShown = !!stage && !["none", "speaker"].includes(stage.kind)
     if (station === "screen") return isShown ? t("Look at what is shown") : stage?.kind === "speaker" ? t("Look at who speaks") : event ? t("Open the agenda") : "" // prettier-ignore
     if (station === "board") return board ? t("Open the board") : ""
@@ -157,8 +181,6 @@ export function isFacing([a, b, , d], eye) {
 }
 /** The least layer of a camera that is as sharp as a picture so many pixels high can show: they have 180, 360 and 720 lines. */
 export const layerFor = high => (high <= 190 ? "low" : high <= 420 ? "medium" : "high")
-export const LAYERS = ["none", "low", "medium", "high"]
-export const greater = (a, b) => (LAYERS.indexOf(a) > LAYERS.indexOf(b) ? a : b)
 
 /** How a picture [wide, high] is laid in a box [wide, high]: {from: [x, y, wide, high] of the picture, to: the same of the box}. It fills the box and is cut
  *  about its middle; but `isWhole` nothing of it is cut off, and of a camera that is held upright so much of the height is there as `least` says (1: all),

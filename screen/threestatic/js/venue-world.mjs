@@ -21,7 +21,7 @@ import {MeetingStage} from "./meeting-stage.mjs"
 import {Presence} from "./presence.mjs"
 import {Together} from "./together.mjs"
 import {walkingKeys} from "./keys.mjs"
-import {offeredAt, opensOf} from "./pure/meeting-view.mjs"
+import {kindOf, offeredAt, opensOf} from "./pure/meeting-view.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 const VENUE = "/apps/venue"
@@ -294,7 +294,7 @@ export class VenueWorld {
     }
     /** A place of the room that was chosen: what it has is in the text of the meeting. */
     look(id) {
-        if (id) this.host.open({what: id, of: "", opens: null})
+        if (id) this.host.open({what: kindOf(id), of: "", opens: null})
     }
     /** The door is offered once they have been away from it: whoever came in this moment, and presses Enter, does not mean to leave. */
     offersDoor(portal) {
@@ -306,7 +306,7 @@ export class VenueWorld {
         const label = offeredAt(this.meeting, id, t)
         if (!label) return null
         const opens = opensOf(this.meeting, id)
-        return {kind: "station", station: id, label, run: () => this.host.open({what: id, of: "", opens})}
+        return {kind: "station", station: id, label, run: () => this.host.open({what: kindOf(id), of: "", opens})}
     }
     act() {
         const {action} = this.state

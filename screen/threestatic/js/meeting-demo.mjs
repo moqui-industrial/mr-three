@@ -19,6 +19,9 @@ const NAMES = ["Ada Brook", "Ben Castle", "Cleo Dunn", "Dan Eady", "Eve Farrow",
     SHIRTS = ["#4C6F8F", "#A5503F", "#61825A", "#5C5470"],
     HAIRS = ["#3A2B24", "#B07A3F", "#222222", "#8C8C8C"]
 
+/** One of as many names as there are first and last ones to put together. */
+const nameOf = at => [at, at + (at >> 4) * 5].map((one, part) => NAMES[one % NAMES.length].split(" ")[part]).join(" ")
+
 /** Draws somebody at their desk, or with a phone in their hand where the picture is higher than wide, at a time in seconds. */
 function face(ink, [w, h], who, time) {
     const isUpright = h > w,
@@ -84,7 +87,7 @@ export class DemoMeeting {
         this.board = board
         this.people = Array.from({length: count}, (_, at) => ({
             legId: "leg" + at,
-            name: NAMES[at % NAMES.length],
+            name: nameOf(at),
             isMe: false,
             isMuted: at % 3 === 1,
             isSpeaking: at === 2,
