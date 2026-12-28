@@ -17,12 +17,13 @@ import {nameOf} from "./people.mjs"
 
 /** A leg that brings something to look at, and nobody. */
 const SHOWS = ["screen", "browser"]
-/** One that is a phone. */
-const PHONES = ["sipDevice", "pstn"]
+/** One that is a phone, and one that is a page of a browser: only a page can walk in a room. */
+const PHONES = ["sipDevice", "pstn"],
+    PAGES = ["web", "guest"]
 
 /**
- * Those who are in the call, {legId, personId, userId, tab, isMe, isOwn, name, called} each: isMe is this page's own leg and isOwn one of the user's others. tab, four
- * digits, tells the legs of one person apart where the call says it. myLegId: this page's leg; me: the user's id.
+ * Those who are in the call, {legId, personId, userId, tab, isMe, isOwn, isPage, name, called} each: isMe is this page's own leg and isOwn one of the user's others;
+ * isPage says that it is a browser's, and no phone or agent. tab, four digits, tells the legs of one person apart where the call says it. myLegId: this page's leg; me: the user's id.
  */
 export function rosterOf(view, {myLegId = null, me = null} = {}, t = text => text) {
     const all = view?.participants || [],
@@ -52,7 +53,8 @@ export function rosterOf(view, {myLegId = null, me = null} = {}, t = text => tex
                         userId: one.userId || null,
                         tab: tab || "",
                         isMe,
-                        isOwn
+                        isOwn,
+                        isPage: !type || PAGES.includes(type)
                     },
                     name: isPhone ? t("{name} (phone)", {name: called}) : nameOf({name: called, tab, isOwn}, t)
                 }
@@ -63,8 +65,8 @@ export function rosterOf(view, {myLegId = null, me = null} = {}, t = text => tex
 export const countOf = roster => new Set(roster.map(({personId, legId}) => personId || legId)).size
 
 /**
- * Which figure is whose, legId → the figure's id: people, each {legId, userId, tab, isMe}, and figures, each {id, userId, tab}, of the others in the place. By
- * the tab where both have one, and else by the user; a figure is one leg's and a leg has one. own: the id of the person's own, or null.
+ * Which figure is whose, legId → the figure's id: people, each {legId, userId, tab, isMe, isPage}, and figures, each {id, userId, tab}, of the others in the place. By
+ * the tab where both have one, and else by the user; a figure is one leg's and a leg has one. A phone has none. own: the id of the person's own, or null.
  */
 export function figuresOf(people, figures, own = null) {
     const all = new Map(),
@@ -74,7 +76,7 @@ export function figuresOf(people, figures, own = null) {
         free.delete(id)
     }
     for (const {legId, isMe} of people) if (isMe && own) all.set(legId, own)
-    const wanting = () => people.filter(({legId, userId, isMe}) => userId && !isMe && !all.has(legId)),
+    const wanting = () => people.filter(({legId, userId, isMe, isPage}) => userId && isPage && !isMe && !all.has(legId)),
         find = (userId, isIt) => [...free.values()].find(one => one.userId === userId && isIt(one))
     for (const {legId, userId, tab} of wanting()) {
         const found = tab && find(userId, one => one.tab === tab)

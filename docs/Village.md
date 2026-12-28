@@ -598,7 +598,8 @@ the town, and its card is made in `js/pure/street-words.mjs` instead: it is offe
   figure comes with the user it is of (`memberId`), and the plaque or the card over the head is theirs. Whether one may write to them is a `userId`, as in the town.
 - `people` has an entry for each leg of the call, not for each person: a second window or a phone is somebody of its own, with a seat, a picture and a hand of
   its own. `count` is of persons, and so are the last plaque and the doors. A figure is the leg's whose `tab` it has, the four letters that a page gives
-  itself (`ownTab`); where one of the two has none it is one leg's of that user, and never of two.
+  itself (`ownTab`); where one of the two has none it is one leg's of that user, and never of two. A phone or an agent walks nowhere and has none.
+- A leg whose page has gone from the call's media, as while it is loaded again, is shown as connecting and muted until the server ends it.
 - What is received of the others is what is in view: `want` is told of it with each picture. While the page is hidden nothing is received, without a
   room only what lies flat, and on a poor network a shared screen that is looked at and no camera, for which there are initials.
 - What the call's own window offers and the venue has no request for (adding people, a keypad, handing over, Assist) is not shown there while the meeting

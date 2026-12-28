@@ -64,12 +64,14 @@ const everybody = page =>
             seats = room.stage.seats.filter(Boolean).map(({legId}) => legId)
         return Object.fromEntries(meeting.people.map(({name, isMe, legId, figure}) => [name.split(" ")[0], [isMe && "me", figure && "figure", seats.includes(legId) && "plaque"].filter(Boolean).join("+")])) // prettier-ignore
     })
-/** Clicks what the camera has at a point of the room, {at: [x, y, z]} by one of its places. */
+/** Clicks what the camera has at a point of the room: over one of its places by its kind, or over the figure of a leg. */
 const clickPlace = (page, kind, up) =>
     page.evaluate(
         async ([kind, up]) => {
-            const {world, stage} = moqui.threeVenue.room,
-                [{at}] = stage.places[kind],
+            const {world, stage, others, meeting} = moqui.threeVenue.room,
+                figure = meeting.people.find(({legId}) => legId === kind)?.figure,
+                {x: aside, z} = figure ? others.placeOf(figure) : {},
+                at = figure ? [aside, 0, z] : stage.places[kind][0].at,
                 {project} = await import(new URL(moqui.config.three.base + "js/pure/places.mjs", location.href).href),
                 {x, y} = project([at[0], at[1] + up, at[2]], world.camera.matrixWorldInverse.elements, world.camera.projectionMatrix.elements, {width: innerWidth, height: innerHeight}), // prettier-ignore
                 canvas = document.querySelector(".m-three-canvas"),
@@ -116,9 +118,29 @@ feature(
                 rung = host.evaluate(() => [moqui.call.state.ringing.length, moqui.call.state.current])
             shoot(walker, "two")
             shoot(guest, "two-phone")
-            return {bound, outside, before, at, after: everyCall(), roster, card, walks: me(walker), rung}
+            // she steps aside, and a click on her leads to her line in the text
+            const leg = walker.evaluate(() => {
+                const {room, meeting} = moqui.threeVenue,
+                    {legId, figure} = meeting.people.find(({isMe}) => !isMe)
+                room.stood = room.others.placeOf(figure).x
+                return legId
+            })
+            guest.evaluate(() => {
+                const {room} = moqui.threeVenue,
+                    [x, z] = room.walker.at
+                room.goTo([x + 2, z])
+            })
+            walker.waitFor(leg => {
+                const {room, meeting} = moqui.threeVenue,
+                    {x, gait} = room.others.placeOf(meeting.people.find(({legId}) => legId === leg).figure)
+                return Math.abs(x - room.stood) > 1 && !gait
+            }, {arg: leg}) // prettier-ignore
+            clickPlace(walker, leg, 1)
+            const chosen = walker.waitFor(leg => document.activeElement?.dataset.leg === leg, {arg: leg})
+            return {bound, outside, before, at, after: everyCall(), roster, card, walks: me(walker), rung, chosen}
         },
-        then({bound, outside, before, at, after, roster, card, walks, rung}) {
+        then({bound, outside, before, at, after, roster, card, walks, rung, chosen}) {
+            chosen
             bound == ""
             outside == 403
             assert.deepEqual(before, [])

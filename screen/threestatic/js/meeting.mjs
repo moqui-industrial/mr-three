@@ -34,8 +34,8 @@ export const stopped = stream => stream?.getTracks().forEach(track => track.stop
  * place: what the venue's screen says of the meeting (script/Meetings.js view); call: moqui.call, and watch: Vue's, which are the page's own where they are
  * not given. commsPath: where the user's Comms app is ("/qapps/Comms"), or "" for who has not that app and so no page of a board.
  *
- * It has {title, isLive, count, people: [{legId, personId, name, called, tab, isMe, isOwn, isMuted, isSpeaking, hand, connection, camera, figure}], stage:
- * {kind, by, stream, address, path, title}, isRecorded, isCaptioned, event, notes, board}. people is one entry a leg (pure/meeting-roster.mjs), and count how
+ * It has {title, isLive, count, people: [{legId, personId, name, called, tab, isMe, isOwn, isPage, isMuted, isSpeaking, hand, connection, camera, figure}], stage:
+ * {kind, by, stream, address, path, title}, isRecorded, isKept, isCaptioned, event, notes, board}. people is one entry a leg (pure/meeting-roster.mjs), and count how
  * many people that are. hand is the number of a raised hand in the order they went up, true for one that has none yet, or 0; camera a MediaStream or null;
  * figure the id of who is there as a figure (figures) or null; kind "none", "video", "board", "follow" or "speaker".
  */
@@ -114,7 +114,7 @@ export class Meeting {
             known = new Set((view?.participants || []).flatMap(({legs}) => (legs || []).filter(({status}) => status !== "offered").map(({callLegId}) => callLegId))) // prettier-ignore
         // whose word comes after their voice
         for (const legId of Object.keys(state.remotes))
-            if (!known.has(legId) && !call.isScreenLeg(legId) && !call.isBrowserLeg?.(legId)) roster.push({legId, personId: legId, userId: null, tab: "", isMe: false, isOwn: false, name: call.nameOf(legId) || t("Someone"), called: call.nameOf(legId) || ""}) // prettier-ignore
+            if (!known.has(legId) && !call.isScreenLeg(legId) && !call.isBrowserLeg?.(legId)) roster.push({legId, personId: legId, userId: null, tab: "", isMe: false, isOwn: false, isPage: true, name: call.nameOf(legId) || t("Someone"), called: call.nameOf(legId) || ""}) // prettier-ignore
         const {others, own} = this.figures(),
             whose = figuresOf(roster, others, own),
             isShareAlone = this.isShareAlone()
@@ -137,12 +137,15 @@ export class Meeting {
                 camera: !state.cameraOff && hasPicture(state.localStream) ? state.localStream : null
             }
         // the last picture of a camera that is not received is no picture of who is there
-        const isShown = !isShareAlone || state.stage.callLegId === legId
+        const isShown = !isShareAlone || state.stage.callLegId === legId,
+            // their page has gone from the call's media and has its leg yet, as while it is loaded again: nobody hears or sees them. Of a phone or an agent
+            // the media server does not say it
+            isAway = remote ? !remote.connected : who.isPage && state.phase === "connected"
         return {
             ...one,
-            isMuted: !!remote?.muted,
+            isMuted: remote ? !!remote.muted : isAway,
             hand: remote?.hand ? remote.handOrder || true : 0,
-            connection: remote && !remote.connected ? "reconnecting" : "good",
+            connection: isAway ? "reconnecting" : "good",
             camera: remote && isShown && !remote.cameraOff && hasPicture(remote.stream) ? remote.stream : null
         }
     }

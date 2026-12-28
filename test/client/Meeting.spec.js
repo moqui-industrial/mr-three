@@ -307,7 +307,8 @@ feature(
                 }
                 const ann = one("Ann", "ANN", [leg("ME", {tab: "0a1b"}), leg("ME2", {tab: "77fe"})]),
                     bo = one("Bo", "BO", [leg("BO1", {tab: "a3f2"}), leg("BO2", {tab: "9b7e"})]),
-                    cy = one("Cy", "CY", [leg("CY"), leg("CYTEL", {type: "pstn"})])
+                    // a telephone walks nowhere, though it was there first
+                    cy = one("Cy", "CY", [leg("CYTEL", {type: "pstn"}), leg("CY")])
                 // both of him walk here, and the letters say which is which
                 others = [{id: 5, userId: "BO", tab: "9b7e"}, {id: 6, userId: "BO", tab: "a3f2"}, {id: 8, userId: "CY"}, {id: 9, userId: "ANN", tab: "77fe"}] // prettier-ignore
                 const both = await show([ann, bo, cy]),
@@ -333,6 +334,10 @@ feature(
                     meeting.want({CY: "low"}, {screen: isInView})
                     poor.push(cameras())
                 }
+                // ---- a leg whose page is gone from the media, as while it loads again; of a phone nothing says so ----
+                state.remotes = {}
+                await Vue.nextTick()
+                const lone = meeting.people.map(({legId, isMuted, connection}) => [legId, isMuted, connection].join())
                 // ---- nobody looks at the page ----
                 const seen = [wished]
                 for (const isHidden of [true, false]) {
@@ -349,16 +354,17 @@ feature(
                 const gone = [meeting.isLive, meeting.why]
                 meeting.close()
                 Object.assign(state, {error: null, stage: {kind: null}, remotes: {}})
-                return {both, count, single, neither, moving, poor, seen, gone}
+                return {both, count, single, neither, moving, poor, lone, seen, gone}
             }, place)
         },
-        then({both, count, single, neither, moving, poor, seen, gone}) {
-            assert.deepEqual(both, ["ME|Ann · 0a1b|me|me", "ME2|Your tab 77fe|own|9", "BO1|Bo · a3f2||6", "BO2|Bo · 9b7e||5", "CY|Cy||8", "CYTEL|Cy (phone)||"]) // prettier-ignore
+        then({both, count, single, neither, moving, poor, lone, seen, gone}) {
+            assert.deepEqual(both, ["ME|Ann · 0a1b|me|me", "ME2|Your tab 77fe|own|9", "BO1|Bo · a3f2||6", "BO2|Bo · 9b7e||5", "CYTEL|Cy (phone)||", "CY|Cy||8"]) // prettier-ignore
             assert.deepEqual(count, [3, 6])
             assert.deepEqual(single, ["ME|Ann|me|me", "BO1|Bo · a3f2||5", "BO2|Bo · 9b7e||"])
             assert.deepEqual(neither, ["ME|Ann|me|me", "BO1|Bo · a3f2||", "BO2|Bo · 9b7e||"])
             assert.deepEqual(moving.slice(0, 2), ["OLD|Ann|me|me", "BO2|Bo||5"])
-            assert.deepEqual(poor, ["BO1,CY,CYTEL", "BO1", "BO1,CY,CYTEL"])
+            assert.deepEqual(poor, ["BO1,CYTEL,CY", "BO1", "BO1,CYTEL,CY"])
+            assert.deepEqual(lone, ["ME,true,good", "BO1,true,reconnecting", "CYTEL,false,good", "CY,true,reconnecting"])
             const LOW = {CY: {camera: "low", screen: false}}
             assert.deepEqual(seen, [LOW, {}, LOW])
             assert.deepEqual(gone, [false, "ended"])

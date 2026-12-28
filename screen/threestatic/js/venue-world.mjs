@@ -24,8 +24,8 @@ import {walkingKeys} from "./keys.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 const VENUE = "/apps/venue"
-/** A target of the meeting itself among those of the room: its kind and what it is of, in one id. */
-const OF_MEETING = "meeting "
+/** The kind of a target that is the meeting's own, among those of the room and the figures: its id is what it is and whose, in one. */
+const OF_MEETING = "meeting"
 
 /** The room as RoomData has one of the town (room-data.mjs), from what the venue's screen said: nothing in it is read or waits. */
 class MeetingRoom {
@@ -252,8 +252,7 @@ export class VenueWorld {
         this.inside.goTo(where, how)
     }
     choose(target, how) {
-        const [what, of] =
-            target.kind === "person" && target.id.startsWith(OF_MEETING) ? target.id.slice(OF_MEETING.length).split(" ") : []
+        const [what, of] = target.kind === OF_MEETING ? target.id.split(" ") : []
         // a wall is part of its station, whose own shape is in front of what hangs on it
         const {picked} = this,
             isOn =
@@ -278,7 +277,7 @@ export class VenueWorld {
     pick(ray) {
         const found = this.meeting.isLive ? this.stage.pick(ray) : null
         this.picked = found
-        return found && {id: `${OF_MEETING}${found.kind} ${found.legId || ""}`, distance: found.distance}
+        return found && {kind: OF_MEETING, id: `${found.kind} ${found.legId || ""}`, distance: found.distance}
     }
     pointAt(target, at) {
         const next = target ? {...target, at} : null,

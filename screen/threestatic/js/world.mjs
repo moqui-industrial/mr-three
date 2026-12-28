@@ -620,7 +620,7 @@ export class World {
         }
         // somebody who stands before it is meant first
         const person = this.persons(ray)
-        if (person && person.distance < best) return {kind: "person", id: person.id}
+        if (person && person.distance < best) return {kind: person.kind || "person", id: person.id}
         const part = nearest && on.get(nearest.id)
         return part ? part.target : nearest
     }
