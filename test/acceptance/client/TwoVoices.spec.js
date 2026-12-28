@@ -110,6 +110,12 @@ const isHeard = ({packets, level}) => packets > 10 && level > 0.01
 const stateOf = page => page.evaluate(() => ({...moqui.three.village.voices.state}))
 const isOpen = page => stateOf(page).mic
 const stands = (page, at) => page.evaluate(at => void moqui.three.village.walker.stand(at, 0), at)
+/** Once the page draws the other where they went, about half a second after: by that it sets how loud they are. */
+const isDrawnAt = (page, z) =>
+    page.waitFor(
+        `(({others, presence: {people: [one]}}) => Math.abs((others.placeOf(one.id) || {}).z - ${z}) < 0.2)(moqui.three.village)`,
+        {timeout: 5}
+    )
 const listens = page =>
     page.waitFor(() => moqui.three.village.voices.state.listen && moqui.three.village.voices.state.state === "on")
 /** The key, which turns the microphone on where it is off. */
@@ -160,7 +166,7 @@ feature(
                 () => moqui.three.village.presence.people[0].speaks && moqui.three.village.voices.state.slots.some(Boolean)
             )
             const [near, own] = heardThen(),
-                at = z => (stands(hire, [0, z]), heardThen([walker])[0]),
+                at = z => (stands(hire, [0, z]), isDrawnAt(walker, z), heardThen([walker])[0]),
                 [middle, far, back] = [19, 27, 12].map(at)
             const signs = [walker, hire].map(page =>
                     page.evaluate(() => moqui.three.village.presence.people.map(({hears, speaks}) => [!!hears, !!speaks])[0])
