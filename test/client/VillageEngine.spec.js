@@ -316,7 +316,7 @@ feature("the world is drawn while something moves, and does what a pointer and t
                     const last = gaits[Math.max(0, at - 1)]
                     return Math.abs(idle + walk + run - 1) > 1e-9 || Math.abs(run - last.run) > 0.1 || Math.abs(seconds - last.seconds) > 0.2 // prettier-ignore
                 })
-            const canvases = document.querySelectorAll("canvas").length
+            const canvases = document.querySelectorAll("canvas[data-no-analytics]").length
             world.dispose()
             return {
                 ...{house, tower, gate, ground, faded, drag, pinch, near, fingers, lose, tap, steered, code, jumps: jumps.length},
@@ -378,7 +378,9 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
     when() {
         page.evaluate(at => {
             const node = document.createElement("script"),
-                log = (window.log = [])
+                log = (window.log = []),
+                // the page's look each time its recording was ended
+                ended = (window.ended = [])
             node.type = "application/json"
             node.id = "moqui-config"
             node.textContent = JSON.stringify({three: {base: at, world: true}})
@@ -388,6 +390,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             window.moqui = {
                 t: (text, values) => text.replace(/{(\w+)}/g, (_, name) => values[name]),
                 back: {push: () => () => {}},
+                rum: {endReplay: () => ended.push(classes())},
                 request: url => {
                     const name = url.replace("/qapps/village/", "").split("?")[0]
                     asked.push(name)
@@ -413,7 +416,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
                 field = frame.querySelector("input"),
                 button = frame.querySelector("button"),
                 put = target => target.dispatchEvent(new Event("input", {bubbles: true}))
-            const outside = [log.length, classes()]
+            const outside = [log.length, classes(), ended.length]
             // gone elsewhere before the town has come: the page is as if it had never been asked for
             go("/qapps/village/Town")
             const load = three.loading
@@ -433,7 +436,9 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             const focus = document.activeElement.textContent,
                 before = log.splice(0),
                 way = wayBack(),
-                bar = [!way.hidden]
+                bar = [!way.hidden],
+                // what of the town stands beside a page is not counted as the page's
+                beside = [...document.querySelectorAll("body > :is(button, canvas):not([data-no-analytics])")].length
             three.back()
             const back = log.splice(0)
             bar.push(way.hidden)
@@ -521,6 +526,13 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             const failed = [fail("/qapps/Sales"), fail("/qapps/village/Town")]
             console.error = error
             const end = classes()
+            // a page loaded anew with the town behind it: its recording ends before anything of the town is to be seen
+            ended.length = 0
+            three.store.write({on: true})
+            go("/qapps/Sales")
+            const anew = [...ended.splice(0), classes()]
+            three.store.write({on: false})
+            go("/qapps/AppList")
             // while the person is in a meeting the town is closed, and what lies behind the page and the way back are the meeting's: its frame stays
             const theirBar = Object.assign(document.createElement("button"), {className: "m-three-return"})
             document.body.append(theirBar)
@@ -533,11 +545,13 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             theirBar.remove()
             delete moqui.threeVenue
             document.body.className = ""
-            return {outside, early, town, screen, focus: [focus, ...named], before, back, bar, inField, asks, left, chosen, sent, texts, mine, theirs, failed, end, aside} // prettier-ignore
+            return {outside, anew, beside, early, town, screen, focus: [focus, ...named], before, back, bar, inField, asks, left, chosen, sent, texts, mine, theirs, failed, end, aside} // prettier-ignore
         })
     },
     then({
         outside,
+        anew,
+        beside,
         early,
         town,
         screen,
@@ -557,7 +571,9 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
         end,
         aside
     }) {
-        assert.deepEqual(outside, [0, ""])
+        assert.deepEqual(outside, [0, "", 0])
+        assert.deepEqual(anew, ["", "m-three-on m-page-framed m-three-returns"])
+        beside == 0
         assert.deepEqual(early, ["", false, false, null, 0, ""])
         town == "m-three-on m-three-town"
         assert.deepEqual(screen, ["m-three-on m-page-framed", 0])

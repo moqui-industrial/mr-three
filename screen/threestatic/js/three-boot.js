@@ -288,6 +288,9 @@
                 release()
                 return
             }
+            // the town is to be seen from here on, also behind a page that was loaded anew, whose address says nothing of it: no recording
+            // of the page goes on (docs/tools/Monitoring.md of the framework, Private paths)
+            if (moqui.rum && moqui.rum.endReplay) moqui.rum.endReplay()
             classes(isTown ? ["m-three-on", "m-three-town"] : ["m-three-on", "m-page-framed"])
             three.framed = !isTown
             unlisten()

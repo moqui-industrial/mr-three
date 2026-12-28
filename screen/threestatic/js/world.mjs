@@ -54,6 +54,8 @@ export class World {
         this.canvas = document.createElement("canvas")
         this.canvas.className = "m-three-canvas"
         this.canvas.setAttribute("aria-hidden", "true")
+        // beside a page that lies over it, what is pressed here is none of that page's: nothing is counted of it (js/WebrootRum.js)
+        this.canvas.dataset.noAnalytics = ""
         // asked for here, so a browser without it says so in one sentence and prints nothing
         const {antialias, shadow} = LEVELS[this.level],
             context = this.canvas.getContext("webgl2", {antialias, alpha: false, powerPreference: "high-performance"})
