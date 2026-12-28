@@ -14,7 +14,7 @@ is meant is in the [technical design](design-technical.md) and the [world design
 
 ## Decisions
 
-The owner decided on December 26 and 27, 2026:
+The owner decided from December 26 to 28, 2026:
 
 - P6 to P9 go on now, in place of the four-week use test.
 - The socket and call changes in mr-moqui go on master now. Each gets its own security review, since the review for 0.1.0 is not
@@ -31,6 +31,9 @@ The owner decided on December 26 and 27, 2026:
   label says nothing once the tab is closed (P8).
 - Listening and the microphone are two choices, both off at first, and nothing of the voices in a place is recorded, logged or kept. Each tab has its own, and is
   silent to one's own others (P9).
+- IronStone HOME is to have a world of its own, apart from the village, and children are welcome there. The village is the business's, and a guarded account (a child's) does not
+  enter it, also where the child works for the business. That is the village's rule (`script/Entry.js`). The places, the voices and the engine, which the
+  world of HOME can use as well, have none: each world says who comes in. Nothing of that world is planned yet.
 - The test budgets stay at 12 s (server) and 10 s (browser). They are raised only with the owner's agreement and measured numbers.
 
 **What reading the code changed** against the phases as written in `impl-initial.md`
