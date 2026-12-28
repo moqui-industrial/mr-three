@@ -7,7 +7,7 @@ spec({
     server: false,
     timeout: 30,
     setupSpec() {
-        page = browser.newPage()
+        page = browser.newPage({settleAfterAction: false})
         page.setContent("<!doctype html><html><body><div id='app'></div></body></html>")
         page.addScript("/libs/vue/vue.global.prod.js")
         page.evaluate(async js => {

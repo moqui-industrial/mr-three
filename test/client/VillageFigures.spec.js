@@ -8,7 +8,7 @@ spec({
     server: false,
     timeout: 30,
     setupSpec() {
-        page = browser.newPage()
+        page = browser.newPage({settleAfterAction: false})
         page.setContent("<!doctype html><html><body></body></html>")
         page.evaluate(async at => {
             const [figures, people, {uvAt, COLUMNS, ROLES}, choices] = await Promise.all([

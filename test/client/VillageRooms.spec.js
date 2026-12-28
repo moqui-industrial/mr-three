@@ -9,7 +9,7 @@ spec({
     server: false,
     timeout: 60,
     setupSpec() {
-        page = browser.newPage({viewport: {width: 1280, height: 800}})
+        page = browser.newPage({settleAfterAction: false, viewport: {width: 1280, height: 800}})
         // both stages and the figure are stand-ins, unless pictures are taken: building the real ones is what costs time here
         const js = AT + "screen/threestatic/js/",
             standIn = (file, name) => ({[js + file]: `data:text/javascript,export const ${name} = window.standIns.${name}`}),
