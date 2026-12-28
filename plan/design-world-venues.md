@@ -35,7 +35,7 @@ Meetings show faces. The same pieces furnish a building's meeting room and a ven
 | --- | --- | --- |
 | Roster plaques | Everyone's camera picture: over their figure, or at a seat for someone who is not there as one. Who speaks, whose hand is up and who is muted is marked on it | The call's participants and their video |
 | Big screen | What the presenter is sharing, described below | The call's stage |
-| Scribe's quill | A quill writing by itself at a small desk while the meeting is recorded or captioned. Still when it is not. While it is recorded a red lamp is lit over the big screen too. Also a line in the HUD's sound panel. | The call's recording state |
+| Scribe's quill | A quill writing by itself at a small desk while the meeting is recorded or captioned. Still when it is not. While it is recorded a red lamp is lit over the big screen too. Also a line of its own while something covers both. | The call's recording state |
 | Agenda lectern | The event's page or description. Opens the real page. | The calendar event bound to the room |
 | Sandglass | Sand running to the scheduled end, and a turned glass once it has passed | The event's end time |
 | Speaking order | A row of pegs by the stage. Raising a hand hangs the person's token, with their initials, on the next peg. | The call's raised hands. New: their order, kept for the length of the call |

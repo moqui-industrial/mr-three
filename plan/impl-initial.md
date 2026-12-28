@@ -109,7 +109,7 @@ file ([§5.3](#53-three-contracts-to-settle-first)); a no to that keeps the hand
 | C6 | **Kits hold geometry and palette coordinates only**, and the palette is a separate small image. The pipeline refuses a source whose archive has no CC0 text. | Textures inside kits; trust in a creator's name | One small image recolors the town. Quaternius, one of the three named creators, added a license on August 28 that forbids redistribution. |
 | C7 | **Each reading has its own refresh interval**, and one answer is shared per user and scope. The access gate is asked before a kept answer is given too, and a session narrowed for agents shares none. | Once a minute for everything | Several Home services run reports or scan open invoices. A room left open on a wall screen would run them all day. |
 | C8 | **Keep the `mod/` layout but leave scanning, enabling, patches and the frozen interface to P12.** | A mod scan in T1 | Only mr-three uses it until then, and each part adds entities, routes and tests. |
-| C9 | **Distance sound by volume alone at first**, through a WebAudio gain on iPhones, where a page cannot set an element's volume | WebAudio with panning | Sound played through WebAudio can escape a browser's echo canceller. Chrome on desktop now handles it, but Android, Safari and Firefox are untested, so panning waits for a loudspeaker test. |
+| C9 | **Distance sound by volume alone at first**, through a WebAudio gain on iPhones, where a page cannot set an element's volume | WebAudio with panning | Sound played through WebAudio can escape a browser's echo canceller. Chrome on desktop now handles it, but Android, Safari and Firefox are untested, so panning waits for a loudspeaker test. Built so in P9; the panel says that all in a space can hear. |
 | C10 | **Compute a real packing arrangement.** The MIT library `binpackingjs` was proposed; P4 has a packer of its own, `Packer.js`, and no library | Items drawn without a placement | Seeing whether it fits needs a placement. The label says "arrangement found" or "none found, may still fit". The library has no rule for support; the packer lets each piece down onto what is under it. |
 | C11 | **Turn on software WebGL for the test client only**, if P0 shows that it is needed | Unknown today | The test browser starts with the GPU off. The PDF engine shares those switches and must not get this one. |
 
@@ -699,19 +699,19 @@ This replaces the table of technical §20. N14 to N19 are new.
 
 | # | Need | Where | Phase it blocks | State today |
 | --- | --- | --- | --- | --- |
-| N1, N11 | A `room` family on `/notws` with a latest-value lane; short messages in it | mr-moqui | P7 | Missing. `watch` and `form`, added December 24, are templates |
+| N1, N11 | A `room` family on `/notws` with a latest-value lane; short messages in it | mr-moqui | P7 | **Built** (P7), and in it the voices of a place (P9) |
 | N2 | Now optional: a slot in the shell's root for a layer, and a "shell is ready" hook | mr-moqui | none; P3 is simpler with it | Missing. The header's plugin list works in the meantime |
 | N3 | Serve `.glb` as `model/gltf-binary` | mr-moqui | any release with models | **Built** (P0) |
-| N4, N6 | Start a room's call quietly and push its state to members; a space call with no log or status | mr-moqui | P8, P9 | Quiet joining exists; quiet starting does not |
-| N5 | Audio per publisher in the media server | mr-moqui | none | Missing; also frees bandwidth for cameras in large calls |
+| N4, N6 | Start a room's call quietly and push its state to members | mr-moqui | P8 | **Built** (P8). The space call that N4 also asked for is not one: the voices of a place are of the `room` family (P9) |
+| N5 | Audio by range in the media server | mr-moqui | none | Missing. The voices of a place end at the server where a space does, and within one all are sent, the nearest eight who talk; for calls it would also free bandwidth for cameras |
 | N7 | — | — | — | Dropped: a link in a small panel opens the page window, which is what THREE wants. mr-game still needs a screen without the shell |
 | N8 | Positions and sizes of locations and placed assets | mr-mantle | none; editing and true rack positions | Missing |
 | N9 | A 3D model as product content | mr-mantle | none; product model viewer | Missing: one enumeration row and serving checks |
 | N10 | Allowed frame origins, as a `pass` conf attribute | mr-pass | P10 | Missing; `preview-frame-origins` is the pattern |
 | N12 | An audience role for calls above 50 | mr-moqui | none | Missing |
-| N13 | Export the whiteboard's canvas drawing from its bundle | mr-moqui | none; live board walls | Boards are built; this one export is not |
+| N13 | Export the whiteboard's canvas drawing from its bundle | mr-moqui | none; live board walls | **Built** (P8) |
 | N14 | A framed page: a body class honored where `m-layout-open` is, in three places | mr-moqui | **P0a**, P3 | **Built** (P0): `body.m-page-framed` |
-| N15 | Hooks on `moqui.call`: volume per person, wanted video layer | mr-moqui | P8, P9 | Missing |
+| N15 | Hooks on `moqui.call`: volume per person, wanted video layer | mr-moqui | P8, P9 | **Built** (P8) |
 | N16 | Software WebGL switches for the test client | mr-moqui | none; drawn checks | **Built** (P0), since S7 found no WebGL there |
 | N17 | Small additions to app services. For P5: keys and states on Accounting's work rows, the latest open period, a not-ready count, work assigned to me in Warehouse. For P6: numbers on Manufacturing's measures, a list of firing alerts | mr-boss, mr-mantle, mr-moqui | P5, P6 | For P5 **built**; for P6 missing |
 | N18 | Open Assist at a chosen agent; agents offered per user | mr-moqui | P11 | The behavior exists inside the drawer only |

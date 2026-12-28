@@ -144,7 +144,7 @@ A room nobody has furnished by hand is to be generated: its stations come from t
 
 ## 4. Public life and navigation
 
-The map, the gate, the counters and the directory are there. So are the guided walks, and other people who chose to be seen. Meetings are too, behind doors of the town and in venues. The sound of others is still a plan.
+The map, the gate, the counters and the directory are there. So are the guided walks, and other people who chose to be seen. Meetings are too, behind doors of the town and in venues, and who is near can be talked to where the server has voices.
 
 **On the map.** The map is a mode of its own: it needs no 3D, opens any app in one click, and does not look like a game in an open office. Every house has its fixed place, its names, its door and what waits there, and a search finds it by either name. *Walk* leads from it into the town.
 
@@ -152,7 +152,7 @@ The map, the gate, the counters and the directory are there. So are the guided w
 
 **At a counter.** A PASS page opens in a tab of its own, and the village waits in the first. When visitors come it is to open in the framed window, wherever the site's policy allows framing. “Meet here” is to open the bound room if the viewer may join. A little counter bell is to offer the room or the real support/contact page. Ringing it also raises a small flag on the staff side of the pane, which tells anyone working there that a visitor is at the counter. The flag carries no name, and the bell cannot promise that a clerk is coming.
 
-**Under the arcade.** Two people can stand at the bench and hear each other if they choose to listen and speak. Anyone in the exterior space may receive their voices, and the sound panel says so. The street meeting door leads to a separate chat room with its own call. Room sign states are Available, In session, Unavailable and Private, using the call's state only for people allowed to read it. Bind a division building's bracket to that division’s chat room, with explicit membership. A six-seat ring suggests an ordinary meeting, a twelve-seat hall a larger one. Neither number caps the call: the roster has everyone.
+**Under the arcade.** Two people can stand at the bench and hear each other if they choose to listen and speak. Anyone in the streets may receive their voices, and *Talk* says so. The street meeting door leads to a separate chat room with its own call. Room sign states are Available, In session, Unavailable and Private, using the call's state only for people allowed to read it. Bind a division building's bracket to that division’s chat room, with explicit membership. A six-seat ring suggests an ordinary meeting, a twelve-seat hall a larger one. Neither number caps the call: the roster has everyone.
 
 **In a meeting.** Everyone's face shows: a camera picture beside each figure, or on a little desk plaque for someone who joined from the ordinary call screen. All are on one roster. An empty chair means a place to sit. It makes no claim about other chat-room members. Staff use registered names. An external user chooses “Visitor” or their registered real name for everyone. Bodies, colors and hats are cosmetic. Use text plus a small badge for away, do not disturb, in a call and speaking. The microphone and listening start independently, both off. Each enclosure has its own audio. Rooms and venues share one set of [meeting furniture](design-world-venues.md#meeting-furniture). [People and sound](design-technical.md#14-audio-and-meetings)
 
@@ -183,7 +183,7 @@ What belongs to the person rather than to a place sits in a heads-up display ove
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-All but Sound are there ([how they are used](../docs/Village.md#your-day-your-way-and-your-satchel)). Sound comes with the calls.
+All are there ([how they are used](../docs/Village.md#your-day-your-way-and-your-satchel)).
 
 | Element | Shows and does | Source |
 | --- | --- | --- |
@@ -196,12 +196,12 @@ All but Sound are there ([how they are used](../docs/Village.md#your-day-your-wa
 | Waypoint | The tracked item's name, direction and distance. A matching guide line lies on the ground to its door or station. | The item selected in the work tracker |
 | Work tracker | Three lines at most, overdue first, with counts. Selecting a line opens the item and tracks it. “More” opens the tray's Today, which stays the full list. | [Shell counts](../../../base/framework/service/org/moqui/ui/ShellServices.xml) (today, overdue, approvals, notifications, chat, email, calls) and mantle.work.WorkEffortServices.get#UserTodayItems |
 | Satchel | Up to five record slips the person pinned, on keys 1 to 5. A station that takes that kind of record is to offer “Open here”. No task needs it. | ironstone.shared.ChatterServices.get#RecordInfo. The pinned list is a preference of ids. |
-| Sound | Listening and microphone, the name of the sound space and who can hear in it, and whether the call is being recorded. | Presence and the call |
+| Talk | Listening and microphone, each with a switch, where one is and who can hear one there, how many listen, and why it is silent when it is. A line stays over everything while the microphone is on. | Presence and the voices of the place |
 
 - **It is ordinary page content over the canvas.** Text stays sharp, localized, focusable and readable by a screen reader.
 - **Nothing lives only in the HUD.** Each element is a short view of something the tray, the directory or the world also has.
 - **It shows the viewer's own information only**, as every reading does.
-- **It gets out of the way.** A person chooses everything, the small map and the prompt, or only the names. It hides while a framed window is open, except for the way back and later the sound.
+- **It gets out of the way.** A person chooses everything, the small map and the prompt, or only the names. It hides while a framed window is open, except for the way back.
 - **On a phone** the small map and the view buttons fold behind a compass, and a touch stick takes the lower corner. The compass carries the waypoint's arrow, the tracker is one line and the satchel a drawer.
 - **The theme pack styles it**, and mods are to fill its named slots.
 
@@ -303,4 +303,4 @@ An act in the world may travel, open a screen, start a draft, or change the pers
 
 ## 7. Handoff
 
-Built are the street, the map, the directory, the first HUD, the baskets, and the three furnished [interiors](design-world-interiors.md). P6 takes the generated rooms, the other kinds, the street readings, the acts, the guided walks and the rest of the HUD. P7 supplies people, veiled figures and the acts of working together. P8 supplies meetings and the first [venue](design-world-venues.md), P9 distance sound and the other three. Visitors and PASS pages in the framed window follow in P10, the conversations of the specialists in P11 and other components' mods in P12 ([plan](impl-initial.md#3-scope-and-order)). Speed on a phone, touch, and a screen reader that speaks are *unverified*.
+Built are the street and its readings, the map, the directory, the HUD, the baskets, a room in every house, the guided walks, people and what they do together, meetings and the [venues](design-world-venues.md), and the voices of who is near ([P6 to P9](impl-rooms-people-venues.md)). Visitors and PASS pages in the framed window follow in P10, the conversations of the specialists in P11 and other components' mods in P12 ([plan](impl-initial.md#3-scope-and-order)). Speed on a phone, touch, and a screen reader that speaks are *unverified*.

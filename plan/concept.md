@@ -147,7 +147,7 @@ What is simple enough to do as a game-like interaction is done in the 3D world. 
   village is never counted per person. Nobody is ever made to use it.
 - **Avatars and names.** People in the village see each other walking about. Staff appear under their names. An external
   user is "Visitor" unless they choose to show the real name registered with their account. There is no third choice.
-- **Distance audio.** Outdoors, people hear those near them, louder when closer.
+- **Distance audio.** Outdoors, people who choose to listen hear those near them who turned their microphone on, louder when closer. Nothing of it is recorded or kept.
 - **Enclosed spaces are separate for sound, completely.** A front office, a back office, a secured area and a
   meeting room each have their own. Nothing passes a wall, a door or the privacy glass, in either direction.
 - **Private audio in meeting rooms.** The village's meeting rooms are the system's existing ones, so someone who joined

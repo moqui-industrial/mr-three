@@ -12,8 +12,10 @@ where each piece of furniture says what waits there and leads to its list. On th
 business can be shown, from house to house with a number at each stop: procurement, improvement, distribution, and a full walk through
 all three. Others who are in the town and chose to be seen are there as figures with their names, to wave to, point things out to
 and walk with; who has the town open in two tabs is there twice. Each person is asked first, and sees others only where they are seen themselves; how one's own figure looks is chosen in
-Settings. A chat room can meet behind a door of the town or in a venue: its call with a room around it, where what is shared hangs on the wall and who joined from
-elsewhere has a plaque at the table. Whoever may join the call may enter, and sees who is inside before they do.
+Settings. Where the server has voices, those who are near can talk to each other: *Talk* has a switch to listen and one for the microphone, both off at first, and
+says that anybody in the same place can hear, as distance only turns a voice down. The streets and each part of a house are apart, and nothing of it is kept. A chat room can meet behind a door of the town or in a venue: its call with a room around it, where what is shared hangs on the wall and who joined from
+elsewhere has a plaque at the table. The venues are the Clock-face room for twelve, the Summit table for eight, and the Great hall and the Cliff theatre with 48 seats each;
+of a large meeting at most 16 cameras are received at once. Whoever may join the call may enter, and sees who is inside before they do.
 
 What is here is recorded in these files:
 

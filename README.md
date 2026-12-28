@@ -67,7 +67,8 @@ The project is in design, and its documents are drafts. Four things run:
 - **The town in 3D**, at `/qapps/village/Town` and from *Walk* on the map: the same houses to walk among with a figure, by pointer,
   touch or keys. A house opens its app over the town; closing it leads back to the door. Some houses can be gone into, such as the
   Receiving barn and the Counting house: at each place in them a card says what waits there and leads to its list ([docs/Village.md](docs/Village.md#going-into-a-house)).
-  Who walks there at the same time sees each other, where each of them chose to be seen ([docs/Village.md](docs/Village.md#others-in-the-town)).
+  Who walks there at the same time sees each other, where each of them chose to be seen ([docs/Village.md](docs/Village.md#others-in-the-town)),
+  and can talk to who is near where the server has voices ([docs/Village.md](docs/Village.md#talking-to-who-is-near)).
 - **Meetings in 3D**, at `/qapps/venue` and behind doors of the town: a chat room's call with a room around it, and the same as text beside it. Whoever may join
   the call may enter, with or without the village ([docs/Village.md](docs/Village.md#meetings)).
 
@@ -109,6 +110,8 @@ The acceptance specs run when asked, one at a time with `./moq accept mr-three -
 | `StreetWalk` | A sign and a usual amount from their pages into the town, and a handcart from its card to its list and back |
 | `SlingWalk` | A receipt entered and received in Warehouse shows in the sling of the barn; about two minutes of waiting |
 | `Venue` | A meeting of three browsers with made-up cameras: walked into without a ring, its shared screen and boards on the wall and flat, out by the door, over another page, loaded again, in two tabs of one person, and from the page of the call by *Join in 3D*; `--param shots=true` takes its pictures |
+| `TwoPeople` | Two people in the town, each in a browser: asked first, then seen; a mark behind the glass whatever a script asks for; a right that ends; two tabs of one; and nothing of it in the database or the log |
+| `TwoVoices` | Two people who talk there, with made-up microphones over the server's media: what each hears by distance, behind a door, after a block, a lost line or a call, and with a changed page; and nothing of it in the database or the log; two and a half minutes |
 | `FramedCall` | The apps over the town, a room and the street with a call open |
 | `CounterPages` | The pages of the public site behind the counters of the rooms, for a visitor and for a customer |
 | `BasketLists`, `RoomLists`, `StreetLists` | What each house, each station of a room and each thing in the street says, against the page it opens |

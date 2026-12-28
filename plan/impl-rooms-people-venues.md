@@ -10,7 +10,7 @@ is meant is in the [technical design](design-technical.md) and the [world design
 | [P6 Every room and the street](#p6-every-room-and-the-street) | mr-three, mr-boss, mr-mantle, mr-moqui | Built and reviewed December 27, 2026; not yet in a full run |
 | [P7 People](#p7-people) | mr-moqui, mr-three | Built and reviewed December 27, 2026; not yet in a full run |
 | [P8 Meetings](#p8-meetings) | mr-moqui, mr-three | Built December 28, 2026; not yet in a full run |
-| [P9 Sound and venues](#p9-sound-and-venues) | mr-moqui, mr-three | |
+| [P9 Sound and venues](#p9-sound-and-venues) | mr-moqui, mr-three | Built December 28, 2026; not yet in a full run |
 
 ## Decisions
 
@@ -29,6 +29,8 @@ The owner decided on December 26 and 27, 2026:
   P7), and in a meeting its own picture, microphone, hand and seat (P8). *Move to this device* stays beside it.
 - In the chat only what is live has the label: who is typing and who is in the room, one's own other tabs included. A message has none, as it is kept and the
   label says nothing once the tab is closed (P8).
+- Listening and the microphone are two choices, both off at first, and nothing of the voices in a place is recorded, logged or kept. Each tab has its own, and is
+  silent to one's own others (P9).
 - The test budgets stay at 12 s (server) and 10 s (browser). They are raised only with the owner's agreement and measured numbers.
 
 **What reading the code changed** against the phases as written in `impl-initial.md`
@@ -38,7 +40,8 @@ The owner decided on December 26 and 27, 2026:
 - `world-source` can already run a change. Acts need a mark that sets them apart from readings, and the mr-three side.
 - Holidays exist already (`mantle.work.ResourceServices.get#PartyCapacity`). No list of firing alerts exists.
 - The media server already sends each voice separately, so volume by distance works in the browser without N5.
-- `CallSession`, `CallParticipant` and `CallLeg` rows are kept. A street call has to delete its own, or it would record who was where.
+- `CallSession`, `CallParticipant` and `CallLeg` rows are kept. A street call would have to delete its own, or it would record who was where; so P9 has no call and
+  no row, as a deleted one is still in the database's log and its backups.
 - Away from the call page the call dock turns off all but one camera, so N15 is required for faces in P8, not optional.
 - The people kit already has a body for the distance.
 
@@ -204,13 +207,35 @@ opens flat from the wall; a call member without the world grant enters the venue
   receives every voice there. Someone not shown can neither listen nor speak.
 - **Summit table, Great hall, Cliff theatre**, for 50 people at most.
 
+*Built, and where it is otherwise than planned* (how it works is in the guide, [Talking to who is near](../docs/Village.md#talking-to-who-is-near); the framework's part in
+[Comms, Voices in a place](https://github.com/moqui/mr-moqui/blob/master/docs/tools/Comms.md#voices-in-a-place) and
+[WebRTC](https://github.com/moqui/mr-moqui/blob/master/docs/interfaces/WebRTC.md#voices-in-a-place)):
+
+- *There is no space call. The places of `/notws` say at each turn who may hear whom, and tell it to an engine of its own in the media server, on a thread of its own: no row, no
+  host, and no way for a recorder, captions, an agent or a phone to reach a voice. It fails closed: not known is silent.*
+- *A page has one connection for all places, through every door, with eight lines to hear on. Of those it may hear, the nearest eight who talk are sent; the page makes them louder or
+  quieter. A voice passes only between two who are each told of the other.*
+- *The microphone is turned on for one place by a press, and is off behind each door, as an app opens and as a call rings; it is on again by itself only after a lost connection that is back within ten
+  seconds. One microphone of a person is on at a time. Listening goes on by itself.*
+- *One server only: with another live member of a cluster there is no Talk. Two members that disagree about who left would be up to ten seconds of a listener
+  nobody sees; that is a step with a security review of its own.*
+- *50 people with a line in one space, and 100 lines on a server, which take 59% of a core of an M1 Pro when all talk. Linux was not measured.*
+- *The grounds are level, as the walk and the places know no height: what rises behind the last row is scenery. The Great hall stands in a park. The Cliff theatre's screen
+  stands over the stage, and is not the town's dome.*
+- *A layout can be `open`, have high walls (`high`) and lie in a city, clouds, a park or by the sea (`outside`). Rows of seats are made by `build/rooms.mjs`, whose `--check` reads every venue.
+  High screens are seen through from behind.*
+- *At most 16 cameras are received at once (9 at Medium, 4 at Low), as 48 are more than a browser decodes.*
+- *Not there: an audience beyond 50, a range kept by the server (N5), muffling, left and right, a sign of who talks just now, not hearing one person without a block, and voices for link
+  guests, agents and programs with a login key.*
+- *Left for people: two loudspeakers in one room, an iPhone, Safari and Firefox, and a network with TURN alone.*
+
 **Usable when:** two people outdoors fade with distance; nothing is heard through a door; a browser outside a place is refused its
 sound; an afternoon of walking leaves call histories empty.
 
 ## How the work runs
 
 - At most three agents at a time, in worktrees under `target/sec-wt`, one Rust build at a time. Agents run focused tests only.
-- After each phase: a review by other agents, with a separate security review for 6.4's acts, 7.1, 8.1 and the space call; the
+- After each phase: a review by other agents, with a separate security review for 6.4's acts, 7.1, 8.1 and the voices of P9; the
   findings fixed; pictures looked at; the plan, guides and attack-surface files updated; commits on master; and a report to the owner.
 - **Documents of mr-moqui that change:** `docs/security/Attack-Surface-{Routes,Comms,Cluster-Edge}.md`, `docs/tools/Comms.md`,
   `docs/interfaces/WebRTC.md`, `docs/Privacy.md`, `docs/ui/Qvt-Client.md`, and a line in `plans/Security-Review2.md` naming the commits
@@ -226,7 +251,7 @@ sound; an afternoon of walking leaves call histories empty.
   The time of each Home service is measured; dear ones are kept 5 to 10 minutes.
 - **P7:** Rust tests beside `form_tests.rs`, with a cluster of two members; a walk with two browsers; the town measured with 20 and
   50 people.
-- **P8 and P9:** two browsers with Chromium's fake camera and microphone, as `CallFlow` does; the media server's own tests; the rows left
-  after a space call are counted.
+- **P8 and P9:** two browsers with Chromium's fake camera and microphone, as `CallFlow` does; the media server's own tests; the rows of
+  calls are counted before and after people talked in the town.
 - **At the end:** the full run of the suites, which goes by all commits since the last one.
 - **Not possible on the build machine:** echo on real loudspeakers, an iPhone's volume, real phones, Safari and Firefox.

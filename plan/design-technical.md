@@ -292,15 +292,15 @@ decides its elements and layout; this section decides how it is built.
 
 - **DOM, not WebGL.** The HUD is the content of the town's page (`screen/village/Town.qvue`), over the canvas and under
   the shell header. Text is the shell's own: sharp, localized, focusable, read by a screen reader. Pointer events pass
-  through its empty areas to the world. Under a framed page only the way back remains, and later the sound panel.
+  through its empty areas to the world. Under a framed page only the way back remains.
 - **Names over the houses are ordinary links and buttons**, put over the canvas after each frame. The nearest come first
   in the order of the Tab key; where there is no room, an open house's name comes before a closed one's. Every move of
   the camera has a button. So keyboard and screen reader reach the doors without the directory (a screen reader that
   speaks is *unverified*).
 - **It does not fork the shell.** The header keeps the palette, tray, Assist and account. The work tracker shows three
-  lines and hands off to the tray's Today. The sound panel drives `moqui.call`. The scope pennant opens the app's own
+  lines and hands off to the tray's Today. *Talk* drives `moqui.voice`. The scope pennant opens the app's own
   scope selector.
-- **Elements and their data.** All but the sound panel are built, which comes with P9.
+- **Elements and their data.**
 
   | Element | Data | From |
   | --- | --- | --- |
@@ -311,7 +311,7 @@ decides its elements and layout; this section decides how it is built.
   | Station card | A station's readings, books, blank slips | The room as the server cut it ([§9.3](#93-front-office-back-office-and-the-glass)) |
   | Scope pennant | Active organization, facility | `TrackerServices.get#HudState`: the apps' own choice, and the page where each is made |
   | Work tracker, waypoint | Counts; the first items; the tracked item's place | `get#HudState`: Commons' today view over the apps' Today sources, kept five minutes and asked anew as `get#ShellCounts` pushes another count; the house that owns the item's route |
-  | Sound | Listening, microphone, the sound space's name and audience | Presence and `moqui.call` ([§14](#14-audio-and-meetings)) |
+  | Talk | Listening, microphone, the sound space's name and audience | Presence and `moqui.voice` ([§14.2](#142-distance-audio)) |
   | Satchel | Up to five record references | `THREE_SATCHEL`: a JSON list of `[entity, id]`; the title and the page are read as the person each time. No server store beyond the preference. *Proposed*: a station offers "open here" for a type it declares |
 
 - **How much is shown** is `THREE_HUD`: `full`, `minimal` or `off`, which leaves the names and the menu.
@@ -338,7 +338,7 @@ decides its elements and layout; this section decides how it is built.
   app does not admit. It asks the server for nothing of its own.
 - **Indoors** the same module draws the room's plan from its layout, and in a venue the seating plan (P8).
 - **Phones.** Below 600 px the small map is behind a compass button, the tracker one line, the satchel a drawer.
-- **Slots.** The HUD gets named slots (beside the tracker, above the satchel, in the sound panel) and the small map
+- **Slots.** The HUD gets named slots (beside the tracker, above the satchel, in *Talk*) and the small map
   extra marker layers; both are how a mod adds to it ([§17.2](#172-scripts)).
 - **Text twin.** Everything in the HUD is in the tray or the directory.
 
@@ -833,47 +833,42 @@ with P7.
   To others it is a shut door that says nothing of the call. They can knock: who of ours is inside is told their name and answers in words, which lets nobody in.
 - **Encrypted meetings** work unchanged, since the browser decrypts a track before it plays it. Recording and captions
   follow the meeting's own rules.
-- **One call per page.** `moqui.call` holds a single call. Entering a meeting room leaves any ambient call, and
-  leaving the room returns to it. A call taken from the header (a phone call, a direct call) does the same.
+- **One call per page.** `moqui.call` holds a single call. While one rings or goes on, the voices of the town are silent, and
+  who listened to them hears them again after it.
 
 ### 14.2 Distance audio
 
-- **Every enclosure is its own sound space, completely.** Distance audio comes with P9. The exterior has one audio-only
-  call. Each enclosure (a front office, a back office, a secured bay, a meeting room) has its own, joined only by those
-  inside it and so only by those allowed in. No audio is forwarded between calls, so nothing passes a wall, a door or
-  the glass in either direction; there is no muffling or partial sound to compute. Passing a door leaves one call and
-  joins the next, which is also what the one-call-per-page rule requires.
-- **A space call is a kind of its own** (N4). Only someone the server has in that place may join it. An ordinary call's
-  host is whoever starts it, and a host may record; on the street that would be the first passer-by. So a space call has
-  no host and cannot be recorded, captioned or transcribed. It writes no call log and does not set a person's status to
-  "in a call".
-- **Calls exist only while used.** An enclosure's call starts when the first person there turns sound on and ends
-  when the last leaves, so empty rooms cost nothing against the media server's limit of calls per node.
-- **Inside an enclosure** distance shapes volume as it does outdoors, except in a meeting room, where everyone
-  hears everyone as in any meeting.
-- **A person's choice.** Listening and the microphone are both off at first and are two choices. A figure shows whether
-  its person is listening and speaking.
-- **First form: volume alone.** The media server forwards every audio track in a call to every member. The browser sets
-  each track's volume from the distance between figures (full within 3 m, fading to silent at 15 m), on its audio
-  element, or through a WebAudio gain on an iPhone, where a page cannot set an element's volume. That needs a volume per
-  person on `moqui.call` (N15). There is no stereo pan: sound played through WebAudio can escape a browser's echo
-  canceller, so panning waits for a test with loudspeakers. Some Chromium versions also need a remote stream attached to
-  a muted media element before WebAudio plays it (*unverified*).
-- **What that means for privacy, stated in the UI.** In this form every member's browser receives every voice in
-  the space, and distance only sets the volume. A modified browser could hear the whole space. So ambient audio is
-  presented as "anyone in this place may hear you", and private talk belongs in a meeting room.
-- **Second form: in the media server** (later). With per-publisher audio subscription (N5), the server forwards a voice
-  only to those within range, from the positions it relays. That scales past a few dozen speakers and makes range a real
-  boundary.
-- **Limits.** 50 legs per call and 200 calls per node by default. Silence costs little (the browsers send discontinuous
-  audio), so the first form is fine for a village of tens.
+- **Every enclosure is its own sound space, completely.** All the streets are one. In a house each zone that a person may enter
+  (the front office, the back office, a secured bay) is one of its own. A meeting has none, as it has its call. Nothing passes a
+  wall, a door or the glass in either direction; there is no muffling or partial sound.
+- **It is no call.** The places of [§13](#13-presence) say at each turn, and with each step over a border, who may hear whom, by where the
+  *server* has everybody: both are shown, in one space, told of each other, with no block between them and in no call. An engine
+  of its own in the media server passes a voice on only then
+  ([WebRTC, Voices in a place](../../../../../docs/interfaces/WebRTC.md#voices-in-a-place)). So there is no host, and no way
+  for a recording, captions or an agent to reach a voice. There is no row, no line in the log and no status, as a space call that deletes its rows would still
+  leave them in the database's log and its backups.
+- **One connection a page**, from the first press to the last and through every door. A new one at each door would leave a trail of times at a TURN
+  server that logs, and more silence.
+- **A person's choice.** Listening and the microphone are both off at first and are two choices. Listening goes on by itself
+  behind a door; the microphone is on only for the space it was pressed in, and goes off as an app opens and as a call rings. A figure shows whether
+  its person listens and has the microphone on.
+- **Volume alone.** The server sends a page the eight nearest who talk. The browser sets each one's volume from the distance between figures
+  (full within 3 m, silent from 15 m), on its audio element, or through a WebAudio gain on an iPhone, where a page cannot set an
+  element's volume. There is no stereo pan: sound played through WebAudio can escape a browser's echo
+  canceller, so panning waits for a test with loudspeakers.
+- **What that means for privacy, stated in the UI.** Distance only sets the volume, and a modified browser can hear
+  the whole space. So the panel says "anybody in this place can hear you, however far away they stand", and private talk belongs in a meeting room.
+- **Limits.** 50 people with a line in one space and 100 lines on a server, both settings of the framework. There are voices on one server only: with another live
+  member of a cluster nothing offers them.
+- **Later: a range kept by the server** (N5). It has the positions, so it could leave out who is too far away. That
+  would make range a real boundary.
 
 ### 14.3 Venues
 
 A venue is a world of kind `venue` ([§8.4](#84-worlds)), instantiated for one chat room. Its meeting is that room's
 call, so everything in [§14.1](#141-meeting-rooms) holds: 2D and 3D participants are one meeting, and those without a
-figure have a plaque. [The atlas](design-world-venues.md) describes the four. The Clock-face room comes first, with P8,
-since it has both a screen wall and a board wall; the other three come with P9.
+figure have a plaque. [The atlas](design-world-venues.md) describes the four. All are built, the Clock-face room first,
+since it has both a screen wall and a board wall.
 
 - **Binding.** A `WorldRoom` row with a `worldId` in place of a room place. A door in the town bound to such a
   room travels to the venue. So does "Join in 3D", an `ext-action` mr-three adds to the call window and to a
@@ -899,6 +894,7 @@ since it has both a screen wall and a board wall; the other three come with P9.
   recording state, and the calendar event or `CallLink` bound to the room. The speaking order is the one new piece of
   state: a list kept in the presence room for the life of the call, never stored.
 - **Limits.** `max_legs_per_room` is 50 and there is no listen-only role, so a hall or theatre holds 50 in all.
+  At most 16 of their cameras are received at once (9 at Medium, 4 at Low): who speaks, who has a hand up, then the nearest.
   An audience beyond that needs a receive-only role and a higher limit for it (N12).
 - **The board.** A place of kind `board` binds to a [whiteboard](../../../../../docs/tools/Comms.md#whiteboards) of the
   room, which the framework has as a wiki page type with co-editing. The wall shows its saved picture first, and the live one while
@@ -934,7 +930,7 @@ since it has both a screen wall and a board wall; the other three come with P9.
   figure, 1,500 for a distant one, 500 for a prop unless its entry says why, one material, and 4 MB for all kits, which
   are committed.
 - **Serving.** `/threestatic/kits/<kit>.glb?v=<hash>` goes out as `model/gltf-binary` and is kept for a year.
-- **Sound**: the effects of the town are made in the browser (`js/sounds.mjs`), with no file. What P9 brings is `.mp3` or `.webm`, since `.ogg` is not served; the sources are in the
+- **Sound**: the effects of the town are made in the browser (`js/sounds.mjs`), with no file. One that has a file is `.mp3` or `.webm`, since `.ogg` is not served; the sources are in the
   [implementation plan](impl-initial.md#61-sources).
 - **With theme packs** ([§16](#16-theme-packs)) a kit belongs to a pack, whose `kits/<kit>.json` is the pipeline's piece
   list. Layouts never name a kit.
@@ -1176,10 +1172,8 @@ Under the two suites of [Build-Test](../../../../../docs/Build-Test.md). What ea
 - **Acceptance** (`test/acceptance/`, run only when asked or when changed): the walks through the town and the rooms by
   pointer and by keyboard; the viewers on their host screens; every basket and reading against the list it opens;
   pictures to judge by eye.
-- **To come with their phases:** two browsers for presence, with the veiled snapshot and a changed script in the front;
-  sign and room binding; a meeting with one person walking in; a venue that admits a call member without the world grant
-  and refuses a non-member with it, and to whose own page a closed screen returns; the small map's markers for a
-  front-office viewer. With mods: the scan finds a mod in another component and leaves out a broken one by name; only
+  Two browsers see each other walk, with a changed script in the front (`TwoPeople`), hear each other (`TwoVoices`), and meet (`Venue`).
+- **To come with mods:** the scan finds a mod in another component and leaves out a broken one by name; only
   `static/` is served; a source without a guarding screen is refused; a patch outside a slot is refused; lot assignment
   is stable; a generated room validates with and without a grouping file; a pack that fails the grayscale rule is
   caught.
@@ -1192,23 +1186,19 @@ What the framework, Mantle, BOSS and PASS must gain, where each stands and which
 THREE needs where the piece is small, and reusable where it can be. The libraries, art and engine stay in mr-three.
 
 Built are the needs of what is built: model files (N3), the framed page (N14), software WebGL for the test client (N16),
-the app services of the first three rooms (N17) and the access gate for readings (N19). N7, navigation inside an
+the app services of the first three rooms (N17) and the access gate for readings (N19); the `room` family with its short messages (N1, N11), and in it the
+voices of a place, which took the place of the space call of N4; a room's call started quietly and told to its members (N4, N6), a board painted onto a canvas (N13)
+and the hooks on `moqui.call` (N15). N7, navigation inside an
 embedded screen, is not needed: a link in a small panel opens the page window. What the others have to do:
 
 | # | Need | Shape | Done when |
 | --- | --- | --- | --- |
-| N1 | A `room` family on `/notws` | Admission by a named service, zones, a latest-value slot per member, a cluster topic ([§13](#13-presence)) | A full queue drops a snapshot and closes nothing; a back-zone member reaches a front-zone socket only veiled |
 | N2 | A slot for a layer in the shell's root, and a "shell is ready" hook | Optional; the boot script does without | — |
-| N4 | Starting a room's call quietly, and a space call | A parameter or a call kind of `org.moqui.call.CallServices.start#Call` | A walk-in starts or joins and no member's phone or browser rings; a space call has no host, log or recording |
-| N5 | Audio subscription per publisher | An audio "wanted" set beside the video one in `crates/moqui-rtc/src/sfu/peer.rs` | A subscriber stops receiving a publisher's audio when unsubscribed |
-| N6 | Call state for those who may join but have not | A push of started, ended and participant count to a room's members | A member not in the call sees the count change |
+| N5 | Audio by range in the media server | For the voices of a place: whom a page may hear is cut by distance in `crates/moqui-host/src/notws/room/voice.rs`, where it is only ordered by it today. For calls: an audio "wanted" set beside the video one in `crates/moqui-rtc/src/sfu/peer.rs` | Somebody out of range receives no packet of the voice |
 | N8 | Positions and sizes for facility locations and placed assets | A companion entity to `mantle.facility.FacilityLocation` in Mantle with position, size and rotation; the same for an asset's place in a facility | Defaults are generated from identifiers; edited values are kept |
 | N9 | A 3D model as product content | A `ProductContent` type for a glTF model in Mantle | A model is uploaded and served with the product's access rules |
 | N10 | PASS pages framed by the village | Allowed frame origins as a `pass` attribute, in the pattern of `preview-frame-origins` | A counter's page opens in the window for a named origin and refuses every other framer; sign-in, account security and payment pages refuse all |
-| N11 | Short messages in the `room` family | A typed frame beside positions, stamped with the sender, limited in size and rate, delivered by zone | A back-zone message reaches no front-zone socket; an oversize or too-frequent one is dropped without closing |
 | N12 | An audience in a call | A receive-only participant role beside Host, Member, Guest and Forward, with its own higher leg limit | An audience leg receives and cannot publish; the member limit is unchanged |
-| N13 | A live board wall | The whiteboard bundle exports its drawing onto a canvas it is given | A board place changes as the board is edited |
-| N15 | Hooks on `moqui.call` | A volume per person, the wanted video | A voice fades without another audio element; a screen out of view takes no video |
 | N17 | Small additions to app services, for the other rooms | Numbers on Manufacturing's measures, a list of firing alerts | Each reading has a key and a state |
 | N18 | Assist opened at a chosen agent; agents offered per user | A shell function, and a rule per agent | A specialist is in the list only of those it is offered to |
 | N19 | Acts behind the access gate | A change declared and guarded as a reading is | A user who may only view the app is refused |
@@ -1236,7 +1226,7 @@ December 26, 2026.
 | An external user is "Visitor" or their registered real name, by their own choice; nothing else | Decided November 17, 2026 ([§13](#13-presence)) |
 | Presence is a small general `room` family on `/notws` in the framework | mr-three has no crate (A4, [§13](#13-presence)) |
 | Presence is never stored, reported or counted, and being shown is a choice | B12 ([§13](#13-presence)) |
-| Enclosed spaces are separate sound spaces, and doors are portals that never open | No sound or sight through a doorway; one call per enclosure ([§12](#12-movement-camera-and-physics), [§14.2](#142-distance-audio)) |
+| Enclosed spaces are separate sound spaces, and doors are portals that never open | No sound or sight through a doorway; one sound space per enclosure ([§12](#12-movement-camera-and-physics), [§14.2](#142-distance-audio)) |
 | The village is a shell layer with the page as a window | Not a screen and not a render mode; real URLs and the whole shell keep working. The header stays as it is, and a `screen-extend` of `qapps.xml` brings THREE in (C3, [§7](#7-the-village-as-a-shell-layer)) |
 | Opening never waits for walking, and a door opens its app; "Go in" is second | B3, B5 ([§11](#11-screens-in-the-world)) |
 | The map in 2D is a mode of its own | B4 ([§7.3](#73-the-village-screen-and-the-directory)) |
@@ -1265,7 +1255,7 @@ December 26, 2026.
 | Each reading has its own interval, and an answer is shared per user and scope | The gate is asked before a kept answer; a session narrowed for agents shares none (C7, [§10](#10-functional-decorations)) |
 | Walking uses the walk grid; physics is for props, later, and loads only where they are | Keeps the first download small |
 | Meeting rooms are chat rooms and their calls | One meeting for 2D and 3D participants |
-| Distance audio starts in the browser, by volume alone, and is described honestly as audible to the whole space | Panning waits for a test with loudspeakers; the server form follows with N5 (C9, [§14.2](#142-distance-audio)) |
+| Distance audio is the browser's, by volume alone, and is described honestly as audible to the whole space | Panning waits for a test with loudspeakers; a range kept by the server is N5 (C9, [§14.2](#142-distance-audio)) |
 | PASS pages open in a new tab until the visitors' phase | A5 ([§11](#11-screens-in-the-world)) |
 | Houses and landmarks are built in code; people, furniture and goods are KayKit's | Kits hold geometry and palette coordinates only, and a source needs a CC0 text in its archive (A1, A2, C6, [§15](#15-assets)) |
 | The packing viewer computes a real arrangement | C10 ([§6.2](#62-first-viewers)) |
