@@ -5,7 +5,7 @@
 // Run: ./moq test mr-three --spec Meetings
 const {call, accountOf, join, signIn, atHome} = ec.resource.script("component://mr-three/test/BasketsLib.js"),
     {roomOfLink, linkTo, endOf} = ec.resource.script("component://mr-three/script/Meetings.js"),
-    {outsideOf} = ec.resource.script("component://mr-three/script/Rights.js")
+    {outsideOf, staffOf} = ec.resource.script("component://mr-three/script/Rights.js")
 const HOST = "finance.ar",
     // of the chat room, and without the village's grant
     MEMBER = "finance.approve",
@@ -201,7 +201,7 @@ feature(
                     .list()
             )
             memberships.forEach(each => each.delete())
-            people.inNoGroup = [of(MEMBER), Array.from(outsideOf([HOST, MEMBER].map(idOf)))]
+            people.inNoGroup = [of(MEMBER), Array.from(outsideOf([HOST, MEMBER].map(idOf))), Array.from(staffOf([HOST, MEMBER].map(idOf)))] // prettier-ignore
             memberships.forEach(each => ec.entity.makeValue(GROUP_MEMBER).setAll(each.getMap()).create())
             // the host of the call took them out of it
             const removed = make("moqui.call.CallParticipant", {callParticipantId: "THREE_SPEC_OUT", callSessionId: CALL, userId: idOf(MEMBER), roleEnumId: "CprMember", admissionStatusId: "CasRevoked"}) // prettier-ignore
@@ -232,7 +232,7 @@ feature(
                 outside: [...OUT, "no town", ""],
                 agent: [...OUT, "house", ""],
                 madeOutside: [...OUT, "no town", ""],
-                inNoGroup: [[...OUT, "no town", ""], [idOf(MEMBER)]],
+                inNoGroup: [[...OUT, "no town", ""], [idOf(MEMBER)], [idOf(HOST)]],
                 removed: [...OUT, "no town", ""]
             })
             assert.deepEqual([unbound, nobody].map(found => found.filter((_, at) => at !== 2)), [["refused", "out", ""], ["refused", "out", ""]]) // prettier-ignore
@@ -463,8 +463,7 @@ feature(
             // a child who works here too
             make("moqui.security.UserGroup", {userGroupId: GUARDED})
             make("moqui.security.UserGroupPermission", {userGroupPermissionId: GUARDED, userGroupId: GUARDED, userPermissionId: "GUARDED_ACCOUNT", fromDate: ec.user.nowTimestamp}) // prettier-ignore
-            const {staffOf} = ec.resource.script("component://mr-three/script/Rights.js"),
-                hears = () => staffOf([userId]).size === 1,
+            const hears = () => staffOf([userId]).size === 1,
                 heard = hears(),
                 child = ec.entity.makeValue(GROUP_MEMBER).setAll({userGroupId: GUARDED, userId, fromDate: ec.user.nowTimestamp}).setSequencedIdPrimary().create(), // prettier-ignore
                 guarded = [isIn(), heard, hears(), ...as(MEMBER, () => [finds(TABLE)[0], finds(BOUND)[0].split(";")[0]])]

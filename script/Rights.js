@@ -69,7 +69,7 @@ function outsideOf(userIds) {
 /** Those of userIds who are of the village's own people, with its grant or without: they work here, are not from outside and no guarded account. */
 function staffOf(userIds) {
     if (!userIds.length) return new Set()
-    const keptOut = holders(KEPT_OUT, userIds)
+    const keptOut = new Set([...holders(KEPT_OUT, userIds), ...outsideOf(userIds)])
     return new Set(
         Array.from(find(ACCOUNT).condition("userId", "in", userIds).list())
             .filter(account => !keptOut.has(account.userId) && worksHere(personOf(account)))
