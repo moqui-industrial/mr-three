@@ -46,6 +46,7 @@ body.m-three-town .m-assist-canvas { background:var(--m-page-bg); }
 
 .m-three-wait { left:50%; top:40%; display:flex; align-items:center; gap:10px; padding:10px 12px 10px 16px; transform:translateX(-50%); white-space:nowrap; }
 .m-three-wait p { margin:0; }
+.m-three-wait:has([data-back]) { flex-wrap:wrap; justify-content:center; width:min(26rem, calc(100% - 24px)); white-space:normal; } .m-three-wait:has([data-back]) > p { flex:1 0 100%; overflow-wrap:anywhere; }
 .m-three-wait a { padding:6px 8px; border-radius:8px; text-decoration:underline !important; }
 
 .m-three-line { left:12px; top:12px; max-width:calc(100% - 260px); padding:3px 6px; border-radius:10px; }

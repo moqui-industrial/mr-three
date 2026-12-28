@@ -530,6 +530,45 @@
         }
     }
 
+    // "Join in 3D" at a call (screen-extend/…/Calls/Call.xml) is offered where its chat room meets in 3D and the call is the user's, and not on the page
+    // of that meeting: the venue's screen answers for the rooms asked about that are both. A room is asked about again after a minute
+    const meets = root.Vue && root.Vue.reactive({}),
+        askedAt = {}
+    const ask = chatRoomId => {
+        if (Date.now() - (askedAt[chatRoomId] || 0) < 60000) return
+        askedAt[chatRoomId] = Date.now()
+        moqui
+            .request("/apps/venue/roomCalls?" + new URLSearchParams({chatRoomIdList: chatRoomId}))
+            .then(
+                ({json}) => (meets[chatRoomId] = ((json && json.roomCallList) || []).some(one => one.chatRoomId === chatRoomId))
+            )
+            .catch(err => tell("whether a call has a room in 3D is not known", err))
+    }
+    if (moqui.ext && moqui.ext.offer && meets)
+        moqui.ext.offer("three.joinMeeting", ({chatRoomId, status}) => {
+            if (!chatRoomId || status === "ended") return false
+            ask(chatRoomId)
+            const {threeVenue} = moqui
+            return !!meets[chatRoomId] && !(threeVenue && threeVenue.isOn && threeVenue.meeting.place.chatRoomId === chatRoomId)
+        })
+
+    // a knock at a meeting door is heard on any page, by whoever is in that meeting (knocks.mjs)
+    // hemp: mr-three:outline/MeetingRooms#eknoc
+    const config = doc.getElementById("moqui-config"),
+        started = Date.now()
+    const listen = client =>
+        client.registerListener("ThreeKnock", ({message}) => {
+            const {base} = JSON.parse(config.textContent).three
+            import(base + "js/knocks.mjs")
+                .then(({heard}) => heard(typeof message === "string" ? JSON.parse(message) : message))
+                .catch(err => tell("a knock was not shown", err))
+        })
+    ;(function wait() {
+        const client = moqui.webrootVue && moqui.webrootVue.notificationClient
+        if (client && config) listen(client)
+        else if (config && Date.now() - started < 30000) root.setTimeout(wait, 500)
+    })()
+
     qvt.registerLate("m-three-view", component)
     qvt.registerLate("m-three-figure", figure)
 })(globalThis)

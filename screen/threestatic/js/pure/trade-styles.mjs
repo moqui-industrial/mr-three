@@ -418,6 +418,26 @@ export const TRADES = {
         ...{legs: "iron", case: "leaves", fire: "stove", face: "slate"},
         hangs: ["stars", "window", "rules", "stars"],
         stands: ["globe", "crates"]
+    },
+    // behind the dial of a great clock: slate and iron, and brass where a hand goes
+    belfry: {
+        floor: ["flags", ["roofSlate", 2.2], ["roofSlate", 2.9], 1.2],
+        front: ["bricks", ["roofSlate", 3], ["roofSlate", 2.4], 0.6],
+        wall: ["masoned", {low: ["stone", 1.8], high: ["stone", 2.6], beam: ["iron", 3.8], rail: ["brass", 5], stones: [0.2, 0.5, 0.9]}], // prettier-ignore
+        carpet: {field: ["clothBlue", 2.6], border: ["brass", 5], inner: ["clothBlue", 3.8]},
+        partition: ["iron", 4],
+        door: ["brass", 4],
+        plan: ["ochre", 2.4],
+        wood: ["oak", 4.6],
+        dark: ["iron", 3.6],
+        drawer: ["oak", 5.4],
+        paint: ["doorBlue", 4.4],
+        cloth: ["clothBlue", 3.2],
+        metal: ["brass", 5.6],
+        shade: ["brass", 5],
+        ...{legs: "iron", case: "leaves", fire: "stove", face: "slate"},
+        hangs: ["window", "gauges", "clock"],
+        stands: ["plant", "globe"]
     }
 }
 /** The style of a room; that of the counting house for a trade that has none. */

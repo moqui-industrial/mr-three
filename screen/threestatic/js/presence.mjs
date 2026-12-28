@@ -47,11 +47,13 @@ export const isShownIn = (choice, place, isAtWork = false) =>
 /**
  * client is the page's notification client, or null where there is none; spot() is where the person is, {at: [x, z] in metres, heading in radians,
  * gait: 0 stands, 1 walks, 2 runs, 3 sits}; choice is theirs, and keep(choice) has the server keep one, or asks for the one it has (choice.mjs);
- * chatStatus() is their own in the chat, where the page knows it; figure is the look they chose, {chance} for by chance.
+ * chatStatus() is their own in the chat, where the page knows it; figure is the look they chose, {chance} for by chance; tab is the id of the browser's
+ * tab, which has a figure of its own: the page's own (moqui.tab), or "" where it has none, and then the newest page of the person is the one that is there.
  *
  * `state` is "off" (they are in no place, or chose not to be shown), "asked", "in", "away" (the page is hidden or the connection is lost) or
- * "refused". While it is "in": `place`; `shown`, false while the server shows them to nobody, for their chat status where `isInvisible`;
- * `people`, each {id, name or null, figure, status, userId?}; `marks`, the ids of those behind a glass, of whom nothing else is known; and
+ * "refused", with the server's word in `why`: "elsewhere" where a tab that came later has its place. While it is "in": `place`; `shown`, false while the server shows them to nobody, for their chat status where `isInvisible`;
+ * `people`, each {id, name or null, figure, status, userId?, memberId? the user in a meeting's place, which is no leave to write to them, tab? where the page is told of more than one tab of theirs, own? for one of the person's
+ * own other tabs}; `tab`, what tells this one apart from those; `marks`, the ids of those behind a glass, of whom nothing else is known; and
  * `more`, how many are there besides. Where each is, is at(id, now).
  *
  * A listener is given {type: "joined" | "people" | "snap" | "say" | "left", ...the frame's own}, and {type: "chosen", shown, figure} as they chose
@@ -63,6 +65,7 @@ export class Presence {
         spot,
         choice = "",
         figure = {},
+        tab = window.moqui.tab?.id || "",
         keep = async () => this.choice,
         chatStatus = () => "",
         now = () => performance.now(),
@@ -73,6 +76,7 @@ export class Presence {
             spot,
             choice,
             figure,
+            ownTab: tab,
             chatStatus,
             now,
             doc,
@@ -110,7 +114,18 @@ export class Presence {
             }
     }
     empty(state) {
-        Object.assign(this, {state, place: "", me: null, shown: false, full: [], veiled: [], more: 0, sent: null, rejoinAt: 0})
+        Object.assign(this, {
+            state,
+            place: "",
+            me: null,
+            tab: "",
+            shown: false,
+            full: [],
+            veiled: [],
+            more: 0,
+            sent: null,
+            rejoinAt: 0
+        })
         this.byId = new Map()
         this.tracks.clear()
     }
@@ -189,8 +204,9 @@ export class Presence {
     }
     /** Asks for the place with where they are; the last one asked for is the one that is answered. */
     ask() {
-        const {gait, ...spot} = this.spotNow()
-        if (!this.send({room: "join", place: "three/" + this.wanted, ...spot, no: ++this.number})) return false
+        const {gait, ...spot} = this.spotNow(),
+            of = this.ownTab ? {tab: this.ownTab} : {}
+        if (!this.send({room: "join", place: "three/" + this.wanted, ...spot, no: ++this.number, ...of})) return false
         // that said where they are, as one who stands
         this.sent = {text: JSON.stringify({...spot, gait: 0}), now: this.now()}
         return true
@@ -223,6 +239,7 @@ export class Presence {
         const wasThere = this.state === "in",
             {place} = this
         this.empty(state)
+        this.why = why || ""
         if (wasThere || why) this.tell({type: "left", place, why})
     }
     isLongHidden() {
@@ -280,10 +297,19 @@ export class Presence {
         this.renew()
     }
     joined(message) {
-        const {place, no, me, full, veiled, shown, people} = message
+        const {place, no, me, tab, full, veiled, shown, people} = message
         // an answer to a place that was left meanwhile, or to an earlier time in this one
         if (!this.isThere() || no !== this.number || place !== "three/" + this.wanted) return
-        Object.assign(this, {state: "in", place, me, full: full || [], veiled: veiled || [], shown: !!shown, more: 0})
+        Object.assign(this, {
+            state: "in",
+            place,
+            me,
+            tab: tab || "",
+            full: full || [],
+            veiled: veiled || [],
+            shown: !!shown,
+            more: 0
+        })
         this.isInvisible = !shown && (this.isInvisible || this.chatStatus() === "invisible")
         this.byId = new Map((people || []).map(person => [person.id, person]))
         // where each is comes with the next word, for whom there is one; who is still there is where they were until then

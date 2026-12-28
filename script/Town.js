@@ -4,6 +4,7 @@
 // hemp: mr-three:outline/TownDirectory
 const WORLD = "millrace"
 const LAYOUT = "component://mr-three/mod/millrace/world/exterior.json"
+const VENUES = "component://mr-three/mod/venues"
 const PALETTE = "component://mr-three/screen/threestatic/kits/palette.json"
 const VILLAGE = "component://mr-three/screen/village.xml"
 /** How much of a preference that is a list is read. */
@@ -35,6 +36,25 @@ function room(house) {
     const location = `component://mr-three/mod/${WORLD}/world/${house}.json`
     return ec.resource.getLocationReference(location).exists ? kept(location) : null
 }
+/** The room of a meeting as it is written, `{json}`, or null where there is none: a venue's by its id, else the small one behind the meeting door of
+ *  a house, which is furnished as that house is. */
+function meetingRoom({worldId, placeId}) {
+    const location = `component://mr-three/mod/${worldId ? `venues/${worldId}/room` : `${WORLD}/world/meeting`}.json`
+    if ((worldId && !venues().some(venue => venue.worldId === worldId)) || !ec.resource.getLocationReference(location).exists)
+        return null
+    const {json} = kept(location),
+        trade = !worldId && placeId && room(placeId)?.json.trade
+    return {json: trade ? {...json, trade} : json}
+}
+/** The colors that what is drawn is made of. */
+const roles = () => kept(PALETTE).json.roles
+/** The venues there are, each with its title: a directory of mod/venues with a world.json. */
+const venues = () =>
+    Array.from(ec.resource.getLocationReference(VENUES).directoryEntries || [])
+        .map(entry => String(entry.fileName))
+        .filter(name => ec.resource.getLocationReference(`${VENUES}/${name}/world.json`).exists)
+        .sort()
+        .map(worldId => ({worldId, title: L(kept(`${VENUES}/${worldId}/world.json`).json.title) || worldId}))
 /** What of a house's room is there for someone: "whole" with its app, "front" without it where the room has one, or null. */
 function roomFor(house, door) {
     const zones = door === "garden" ? null : room(house)?.json.zones
@@ -124,7 +144,7 @@ function view(sri) {
     )
     plan.houses = plan.houses.map(house => {
         if (!gardens.has(house.id)) return house
-        const {title, app, component, emblem, landmark, build, ahead, ...lot} = house
+        const {title, meeting, app, component, emblem, landmark, build, ahead, ...lot} = house
         return lot
     })
     return {
@@ -144,4 +164,4 @@ function view(sri) {
     }
 }
 
-;({layout, room, view, names, choices, nameOf, doorWords, timeOf, shutIn})
+;({layout, room, meetingRoom, venues, roles, view, names, choices, nameOf, doorWords, timeOf, shutIn})

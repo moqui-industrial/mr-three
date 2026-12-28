@@ -64,11 +64,9 @@ export class Inside {
         this.answered = new Promise((done, fail) => {
             this.hear = what => (what === "room" ? done() : what === "readings" || what === "stale" || fail(Object.assign(new Error("No room " + house), {code: what}))) // prettier-ignore
         })
-        this.data = new RoomData({
-            shell: village.shell,
-            house,
-            changed: what => (this.space ? this.heard(what) : this.hear(what))
-        })
+        const changed = what => (this.space ? this.heard(what) : this.hear(what))
+        // the room of a meeting is known before it is gone into (venue-world.mjs)
+        this.data = village.roomData ? village.roomData(changed) : new RoomData({shell: village.shell, house, changed})
     }
     async build() {
         const {village, data} = this,
@@ -206,10 +204,13 @@ export class Inside {
     offer() {
         const {village, room} = this,
             {state} = village,
-            portal = state.portal && room.portalOf(state.portal),
+            // the room of a meeting says of itself when its door is offered, and what there is at a station (venue-world.mjs)
+            isDoorOffered = village.offersDoor ? village.offersDoor(state.portal) : true,
+            portal = state.portal && isDoorOffered && room.portalOf(state.portal),
             station = state.station && room.stationOf(state.station)
         let action = null
-        if (portal) {
+        if (!portal && station && village.offerAt) action = village.offerAt(station)
+        else if (portal) {
             const {id, to} = portal,
                 zone = room.zoneOf(to),
                 isShut = zone && this.isShut(zone)

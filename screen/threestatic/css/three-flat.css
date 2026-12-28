@@ -1,0 +1,22 @@
+/*
+ * This software is in the public domain under CC0 1.0 Universal plus a
+ * Grant of Patent License.
+ *
+ * To the extent possible under law, the author(s) have dedicated all
+ * copyright and related and neighboring rights to this software to the
+ * public domain worldwide. This software is distributed without any
+ * warranty.
+ *
+ * You should have received a copy of the CC0 Public Domain Dedication
+ * along with this software (see the LICENSE.md file). If not, see
+ * <http://creativecommons.org/publicdomain/zero/1.0/>.
+ */
+/* What is shown in a meeting, large and flat over its room (js/flat.mjs). It is a page of its own to read and write on, in the colors of the client. */
+.m-three-flat { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; gap:8px; padding:8px 12px 12px; overflow:hidden; background:var(--m-panel-bg); color:var(--m-text); pointer-events:auto; }
+.m-three-flat > header { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
+.m-three-flat h2 { flex:1 1 10rem; min-width:0; margin:0; overflow-wrap:anywhere; font-size:1.15rem; font-weight:600; line-height:1.35; letter-spacing:0; outline:none; }
+.m-three-flat .q-btn { min-height:40px; }
+.m-three-flat-page { flex:1; min-height:0; overflow:auto; }
+.m-three-flat-one { position:relative; flex:1; min-height:0; overflow:hidden; display:grid; place-items:center; border-radius:8px; background:#0e1620; color:#f7f1e1; }
+.m-three-flat-one video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+@media (forced-colors:active) { .m-three-flat { border:1px solid CanvasText; } }

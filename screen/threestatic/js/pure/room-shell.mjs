@@ -20,6 +20,7 @@ import {meshOf, randomOf} from "./mesh.mjs"
 import {masonry} from "./parts.mjs"
 import {DOOR, PARTITION} from "./room.mjs"
 import {hang, wideOf} from "./dressing.mjs"
+import {drawTower} from "./city.mjs"
 import {tradeOf} from "./trade-styles.mjs"
 
 export const WALLS = {foot: 0.42, high: 2.9, thick: 0.3}
@@ -28,11 +29,20 @@ export const SIDES = ["north", "east", "south", "west"]
 const SUN = [60 / 62, -70 / 62]
 
 /** Draws in the frame of one outer wall: x along it from left to right as one sees it from inside, y up, z into the room. */
-export function onSide(mesh, [wide, deep], side, draw) {
-    const at = {north: [wide / 2, 0], south: [wide / 2, deep], west: [0, deep / 2], east: [wide, deep / 2]}[side],
-        turn = {north: TURN.south, south: TURN.north, west: TURN.east, east: TURN.west}[side],
-        long = side === "north" || side === "south" ? wide : deep
+export function onSide(mesh, size, side, draw) {
+    const {at, turn, long} = frameOf(size, side)
     return mesh.at(at[0], 0, at[1], turn, () => draw(long))
+}
+const frameOf = ([wide, deep], side) => ({
+    at: {north: [wide / 2, 0], south: [wide / 2, deep], west: [0, deep / 2], east: [wide, deep / 2]}[side],
+    turn: {north: TURN.south, south: TURN.north, west: TURN.east, east: TURN.west}[side],
+    long: side === "north" || side === "south" ? wide : deep
+})
+/** Where on the ground a piece hangs that a layout has on a wall, `along` as it says it, and how it is turned. */
+export function hungAt(size, side, along) {
+    const {at, turn} = frameOf(size, side),
+        by = alongSide(size, side, along)
+    return {at: [at[0] + Math.cos(turn) * by, at[1] - Math.sin(turn) * by], turn}
 }
 /** How far along a wall a place is that a layout gives by its x, or its z for a wall to the east or west. */
 const alongSide = ([wide, deep], side, at) =>
@@ -207,6 +217,7 @@ export function buildFloor(room) {
     return meshOf(mesh => {
         // the slab the room stands on, whose joints show between boards and flags
         mesh.box(wide / 2, -0.5, deep / 2, wide + 2 * out, 0.49, deep + 2 * out, ["oakDark", 2], {faces: {top: ["oakDark", 3]}})
+        if (room.outside === "city") mesh.group(() => drawTower(mesh, room.size, randomOf("the tower")))
         const style = tradeOf(room.trade),
             lay = FLOORS[room.trade] || (style.floor ? (...how) => plainFloor(style, ...how) : FLOORS.counting)
         // a bay lies on the floor of the zone around it, on boards of its own; what is closed has a floor of one tone (buildVeiledFloor)

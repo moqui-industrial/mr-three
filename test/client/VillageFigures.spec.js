@@ -113,7 +113,14 @@ feature(
                 later: [0, ["bell"]],
                 elsewhere: ["", 2],
                 changed: [["Bo", "away"]],
-                gone: [0, 0, ""]
+                gone: [0, 0, ""],
+                // who is there in two tabs is told apart, and the person's own other tab is none of the other people
+                tabs: {
+                    names: ["Ann Baker · 9b7e", "Your tab a3f2", "Bo"],
+                    count: "2 other people are here. You are here in another tab too, and this one is c0de",
+                    offers: ["wave", "follow"],
+                    says: "Your tab a3f2 waves to you"
+                }
             })
         }
     }
@@ -235,6 +242,20 @@ function others() {
     seen.changed = all.all.map(({name, status}) => [name, status])
     all.hear({type: "left", place: "three/counting", why: "refused"}, 0)
     seen.gone = [all.count, all.veiled.size, all.place]
+    const mine = new people.People(),
+        three = [
+            {id: "a", name: "Ann Baker", tab: "9b7e", userId: "ANN"},
+            {id: "m", name: null, tab: "a3f2", own: true},
+            {id: "b", name: "Bo"}
+        ]
+    mine.hear({type: "joined", place: "three/street", me: "ME", tab: "c0de", shown: true, people: three}, 0)
+    mine.hear({type: "snap", place: "three/street", at: three.map(({id}) => [id])}, 0)
+    seen.tabs = {
+        names: mine.all.map(person => people.nameOf(person, t)),
+        count: people.countText(mine, t),
+        offers: offers(mine.roster.get("m")),
+        says: people.saidOf({what: "wave", from: "m", to: "ME"}, mine, t)
+    }
     return seen
 }
 

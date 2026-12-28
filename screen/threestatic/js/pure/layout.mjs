@@ -272,13 +272,13 @@ export function checkLayout(layout) {
         districts = new Set(town.districts.map(({id}) => id)),
         paved = town.squares || []
     for (const {id, width} of town.streets) if (!(width >= LANE)) say(id, `a street of ${width} m is narrower than ${LANE} m`)
-    // what belongs to one house alone
-    const taken = {number: new Map(), emblem: new Map(), app: new Map()}
+    // what belongs to one house alone, the name of the room behind its meeting door too: any of them can have one
+    const taken = {number: new Map(), emblem: new Map(), app: new Map(), meeting: new Map()}
     for (const house of town.houses)
         for (const [name, by] of Object.entries(taken)) {
             const value = house[name]
             if (!value) {
-                if (name !== "app") say(house.id, `it has no ${name}`)
+                if (name !== "app") say(house.id, `it has no ${name}${name === "meeting" ? " room's name" : ""}`)
             } else if (by.has(value)) say(house.id, `${name} ${value} is ${by.get(value)}'s`)
             else by.set(value, house.id)
         }

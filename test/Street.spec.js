@@ -304,8 +304,10 @@ feature("what is usual of a pile goes with its reading, the narrowest that fits,
 feature("bills to pay that are overdue have the red tag of their cart and a list of their own", {
     when() {
         const organizationPartyId = "BOSS_ACCT_ORG",
-            invoiceId = "BOSS_ACCT_BILL_DUE",
-            count = queue => call("mantle.account.InvoiceServices.find#Payables", {organizationPartyId, queue}).recordsCount
+            payables = queue => call("mantle.account.InvoiceServices.find#Payables", {organizationPartyId, queue}),
+            count = queue => payables(queue).recordsCount,
+            // one that is unpaid now: a payment run of another spec may have paid any
+            {invoiceId} = payables("approved").records[0]
         // the source alone
         const cartOf = () => {
             ec.cache.getCache("mr-three.doors").clear()

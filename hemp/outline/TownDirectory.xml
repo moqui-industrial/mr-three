@@ -55,6 +55,7 @@ along with this software (see the LICENSE.md file). If not, see
                 on the map, and nothing opens</response>
             <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
             <link type="designs" ref="story/GoToWork#a4rbf" pin="50768959"/>
+            <link type="code" file="screen/threestatic/js/path-list.mjs"/>
         </element>
         <element id="eplin" kind="label" label="Lines of the paths">
             <shows>for each path that is on, the way from stop to stop in the order of the work, in its color, its dashes

@@ -1,0 +1,50 @@
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The page of a meeting in 3D (venue.xml). All of it is in threestatic/js/venue-page.mjs, which comes with the first meeting; this says which one the
+    address names. It is there for who may not enter the village as well, so it needs nothing of the town's. -->
+<!-- hemp: mr-three:outline/MeetingRooms#epage -->
+<template><div class="m-page-fill">
+    <component v-if="page" :is="page" :named="named"></component>
+    <p v-else-if="failed" role="alert">{{ t('The meeting did not open.') }} <a :href="$root.currentLinkUrl" @click.prevent="load">{{ t('Try again') }}</a></p>
+    <div v-else class="q-pa-md" role="status"><q-spinner size="1.6em"></q-spinner> {{ t('One moment…') }}</div>
+</div></template>
+<script>
+module.exports = {
+    name: 'ThreeVenueScreen',
+    // the address says which meeting: this page stays as it changes
+    mqFollowsParameters: true,
+    data() { return { page: null, namedBy: null, failed: false, url: this.$root.currentLinkUrl || window.location.href }; },
+    created() {
+        this.onUrl = (url) => { if (/^\/q?apps\/venue(\/|\?|$)/.test(url)) this.url = url; };
+        this.$root.addUrlListener(this.onUrl);
+        this.load();
+    },
+    beforeUnmount() {
+        const { urlListeners } = this.$root, at = urlListeners.indexOf(this.onUrl);
+        if (at >= 0) urlListeners.splice(at, 1);
+    },
+    computed: {
+        named() { return this.namedBy(this.url); }
+    },
+    methods: {
+        t(text, values) { return window.moqui.t(text, values); },
+        load() {
+            this.failed = false;
+            const { base } = JSON.parse(document.getElementById('moqui-config').textContent).three;
+            import(base + 'js/venue-page.mjs').then(({ VenuePage, namedBy }) => { this.namedBy = namedBy; this.page = window.Vue.markRaw(VenuePage); },
+                (err) => { console.error('The meeting did not open', err); this.failed = true; });
+        }
+    }
+};
+</script>

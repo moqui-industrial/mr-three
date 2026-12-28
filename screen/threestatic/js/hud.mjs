@@ -19,13 +19,15 @@ const t = (text, values) => window.moqui.t(text, values)
 
 /** The button that closes the screen over the town: beside the frame's left corner, or a bar under the page where it fills a phone. What the
  *  shell opens beside or over a page (a call, the tray, Assist, a window) comes from the right, so it is never under that.
- *  three-boot.js makes it once, with the first screen that is framed. */
+ *  three-boot.js makes it once, with the first screen that is framed; venue.mjs has one of its own, which says so (wayBack), without a shell. */
 export function returnBar(three, shell = window.moqui.webrootVue) {
     const button = document.createElement("button"),
         icon = document.createElement("span"),
         text = document.createElement("span")
     button.type = "button"
     button.className = "m-three-return"
+    // where it is a bar at the foot, as on a phone, what of a call lies over a page stands above it (webroot js/WebrootCall.js)
+    button.dataset.pageFoot = ""
     icon.className = "m-three-return-icon"
     icon.setAttribute("aria-hidden", "true")
     button.append(icon, text)
@@ -49,8 +51,9 @@ export function returnBar(three, shell = window.moqui.webrootVue) {
     const update = () => {
         const isOpen = !!three.framed
         button.hidden = !isOpen
-        button.title = text.textContent = three.room ? t("Back to the room") : t("Back to the town")
-        document.body.classList.toggle("m-three-returns", isOpen)
+        button.title = text.textContent = three.wayBack || (three.room ? t("Back to the room") : t("Back to the town"))
+        // the town has one and a meeting has one, and only one of them is there at a time
+        document.body.classList.toggle("m-three-returns", !!document.querySelector(".m-three-return:not([hidden])"))
         watch.disconnect()
         // the room of both too, as a canvas comes and goes
         if (isOpen) for (const one of document.querySelectorAll("#m-canvas, .m-layout-page")) watch.observe(one)

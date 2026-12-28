@@ -130,12 +130,13 @@ export class Together {
         }, this.patience)
         this.missed.set(id, {person, timer})
     }
-    gone({id, name}) {
-        const {chosen, followed, people} = this
+    gone(person) {
+        const {id} = person,
+            {chosen, followed, people} = this
         if (id === chosen) {
             this.choose("")
             // who is walked with is told of below, and whoever left the place themselves knows
-            if (id !== followed && people.place) this.tellGone(name)
+            if (id !== followed && people.place) this.tellGone(nameOf(person, t))
         }
         if (id === followed) this.lost()
     }

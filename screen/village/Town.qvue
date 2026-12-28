@@ -22,7 +22,10 @@ along with this software (see the LICENSE.md file). If not, see
 <template><div class="m-page-fill"><div ref="frame" class="m-three-hud" :class="{ 'is-small': isSmall, 'is-touch': isTouch, 'is-ready': ready, 'is-inside': room, 'is-sheet': isSheet, 'is-led': tour }" :style="{ height: height + 'px', '--m-walk': walkHeight + 'px', '--m-said': saidHeight + 'px' }" @click="onPointed">
     <h1 ref="heading" class="m-visually-hidden" tabindex="-1">{{ room ? room.names.join(' · ') : title }}</h1>
     <div v-if="!ready" class="m-three-wait" data-three-controls>
-        <template v-if="missing"><p role="alert">{{ refused ? t('The village is not open to you.') : t('The town did not open.') }}</p></template>
+        <template v-if="closedBy"><p role="status">{{ t('You are in the meeting {title}, and the town is closed meanwhile.', { title: closedBy }) }}</p>
+            <q-btn unelevated dense no-caps color="primary" class="q-px-sm" :label="t('Back to the meeting')" data-back @click="meetingOf().show()"></q-btn>
+            <q-btn outline dense no-caps class="q-px-sm" :label="t('Leave')" data-leave @click="meetingOf().leave()"></q-btn></template>
+        <template v-else-if="missing"><p role="alert">{{ refused ? t('The village is not open to you.') : t('The town did not open.') }}</p></template>
         <template v-else><q-spinner size="1.6em"></q-spinner><span role="status">{{ t('Opening the town…') }}</span></template>
         <a v-if="!refused" :href="hrefOf('village/Map')" @click="follow($event, hrefOf('village/Map'))">{{ t('Show the map') }}</a>
     </div>
@@ -117,7 +120,7 @@ along with this software (see the LICENSE.md file). If not, see
                 </button>
                 <!-- hemp: mr-three:outline/TownWalk#efolk, mr-three:outline/VillageSettings#eseen -->
                 <button v-if="folk" type="button" class="m-three-folks" aria-haspopup="dialog" :aria-expanded="folkShown ? 'true' : 'false'" aria-keyshortcuts="O" :aria-label="t('People') + '. ' + folk.text">
-                    <q-icon name="sym_o_group" size="1.15rem"></q-icon><span>{{ t('People') }}</span><span v-if="folk.isHere" class="m-three-count">{{ folk.count }}</span><q-icon class="m-three-go" name="sym_o_expand_more" size="1.2rem"></q-icon>
+                    <q-icon name="sym_o_group" size="1.15rem"></q-icon><span>{{ t('People') }}</span><span v-if="folk.isHere" class="m-three-count">{{ folk.others }}</span><q-icon class="m-three-go" name="sym_o_expand_more" size="1.2rem"></q-icon>
                     <q-menu v-model="folkShown" anchor="bottom right" self="top right" :offset="[0, 8]" class="m-three-switches" role="dialog" :aria-label="t('People')">
                         <component :is="parts.people.PeopleList" :others="folk" :is-inside="!!room" :text-href="whoHref" @choose="chooseOne" @gesture="gesture" @point="point" @see="setShown" @text="(event) => follow(event, whoHref)"></component>
                     </q-menu>
@@ -273,6 +276,10 @@ along with this software (see the LICENSE.md file). If not, see
             <p role="group" aria-label="Stick">Stick: <button v-for="how in ['shown', 'hidden']" :key="how" type="button" :aria-pressed="(how === 'shown') === hasStick ? 'true' : 'false'" @click="hasStick = how === 'shown'">{{ how }}</button></p>
         </section>
     </template>
+    <!-- hemp: mr-three:outline/MeetingRooms#ejoin -->
+    <!-- a meeting door was opened: they stand outside until they join -->
+    <q-dialog :model-value="!!meeting" aria-labelledby="MeetJoin" @hide="village && (village.meeting = '')" @update:model-value="(open) => { if (!open) meeting = null; }"><div class="m-three-meeting" tabindex="-1">
+        <component v-if="meeting" :is="meeting.view" :given="meeting.place" :level="2" @joined="meeting = null" @close="meeting = null"></component></div></q-dialog>
     <div class="m-visually-hidden" role="status" aria-live="polite">{{ said }}</div>
 </div></div></template>
 
@@ -290,7 +297,9 @@ module.exports = {
     // the address says which room: this page stays as it changes
     mqFollowsParameters: true,
     data() {
-        return { ready: false, missing: false, refused: false, height: 480, isSmall: false, isTouch: false, opened: false, title: this.t('Town'),
+        return { ready: false, missing: false, refused: false,
+            // the title of the meeting in 3D the person is in, while which there is no town (threestatic/js/venue.mjs)
+            closedBy: '', height: 480, isSmall: false, isTouch: false, opened: false, title: this.t('Town'),
             places: [], order: [], ways: {}, baskets: [], stale: false, asOf: '',
             state: { house: null, street: null, district: null, zone: null, station: null, portal: null }, action: null,
             // the room the person is in: {house, names, room, view, readings, stateOf, scope}; the house they are on their way into; what the pointer is over there
@@ -308,6 +317,8 @@ module.exports = {
             // them did last; and isLater: whether they may be seen is not to be asked now
             folk: null, folkShown: false, note: null, cardHeight: 0, isLater: false,
             hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null,
+            // the meeting whose door they look in at: {view: JoinView of venue-page.mjs, place: what the venue's screen says of it}
+            meeting: null,
             // what is tried beside the numbers: whether one finger pans in place of turning, and whether there is a stick
             pans: false, hasStick: true };
     },
@@ -494,6 +505,8 @@ module.exports = {
         this.offTitle = this.$root.$watch(() => (this.$root.navHistoryList || [])[0], () => this.entitle());
         this.onThree = () => this.join();
         three.listeners.add(this.onThree);
+        const venue = this.meetingOf();
+        if (venue) this.offVenue = venue.on(() => this.join());
         // the bare address of the village says neither map nor town: this page does
         three.sync(this.$root.currentLinkUrl || location.pathname);
         this.join();
@@ -502,6 +515,7 @@ module.exports = {
         this.shown = false;
         const three = window.moqui.three;
         if (three) three.listeners.delete(this.onThree);
+        if (this.offVenue) this.offVenue();
         this.part();
         if (this.offTitle) this.offTitle();
         this.touch.removeEventListener('change', this.onTouch);
@@ -529,9 +543,12 @@ module.exports = {
 
         // ---- the town behind the page ----
 
+        // moqui.threeVenue, once the page has been in a meeting
+        meetingOf() { return window.moqui.threeVenue; },
         // the village is there, or is not any more
         async join() {
-            const three = window.moqui.three;
+            const three = window.moqui.three, { isOn, meeting } = this.meetingOf() || {};
+            this.closedBy = isOn ? meeting.title || this.t('Meeting') : '';
             if (this.village && this.village !== three.village) this.part();
             this.missing = !!three.failed && !three.village && !three.loading;
             this.refused = !!three.refused;
@@ -608,6 +625,8 @@ module.exports = {
             if (what === 'closed' && this.room) this.say(this.t('Not open to you'));
             if (what === 'pointed') { this.readState(); return; }
             if (what === 'view') { this.readView(); this.draw(); }
+            if (what === 'meetings') { if (!this.room) { this.readPlaces(); this.sort(true); } }
+            if (what === 'meeting') { this.openMeeting(this.village.meeting); return; }
             if (what === 'paths') this.readPaths();
             if (what === 'street') this.readStreet();
             if (what === 'readings') this.readRoom();
@@ -639,6 +658,15 @@ module.exports = {
         readPlaces() {
             const { view, town } = this.village;
             this.places = Vue.markRaw(this.parts.places.placesOf(town, view, this.t, (thing) => this.village.says(thing)));
+        },
+        async openMeeting(chatRoomId) {
+            try {
+                const { JoinView, readPlace } = await import(window.moqui.three.base() + 'js/venue-page.mjs'), place = await readPlace({ chatRoomId });
+                if (this.village && this.shown && this.village.meeting === chatRoomId && place.chatRoomId) this.meeting = Vue.markRaw({ view: JoinView, place });
+            } catch (err) {
+                console.info('The meeting was not opened', err);
+                this.sayFirst(err && err.status === 403 ? this.t('This meeting is not open to you any more.') : this.t('The meeting could not be asked for. Try again.'));
+            }
         },
         // what stands in the street, which may have been read before this page was there; a board that says something by now has its name
         readStreet() {
@@ -926,7 +954,7 @@ module.exports = {
                 { keys: 'b', action: 'lastStop', label: this.t('Guided walk: the stop before'), run: doing(() => this.tour && !this.tour.isFirst, () => village.tour.back()) },
                 { keys: 't', action: 'tryStop', label: this.t('Guided walk: try it'), run: doing(() => this.tour && this.tour.try, () => this.open(this.tour.try)) },
                 { keys: 'o', action: 'people', label: this.t('People: who is here, wave and point'), when: () => !!this.folk, run: () => void this.showFolk() },
-                { keys: 'k', action: 'knock', label: this.t('Knock at a door that is shut, ring at a counter'), when: () => !!this.folk, run: doing(() => ['knock', 'ring'].includes(((village.state.action || {}).second || {}).kind), () => village.actToo()) },
+                { keys: 'k', action: 'knock', label: this.t('Knock at a door that is shut, ring at a counter'), when: () => !!this.folk || !!village.meetings.placed.length, run: () => village.knock() },
                 { keys: 'z', action: 'undoAct', label: this.t('Undo what was just done'), run: (event) => (this.notice && this.notice.undo ? void this.act(null, '', event) : false) },
                 { keys: 'Tab', action: 'names', label: this.t('The names near you, the nearest first, and the boards'), run: () => false },
                 ...[1, 2, 3, 4, 5].map((at) => ({ keys: String(at), action: 'satchel' + at, label: at === 1 ? this.t('Open a record of your satchel: 1 to 5') : undefined, when: () => !!(this.satchel && this.satchel[at - 1]), run: () => this.open(this.satchel[at - 1]) }))

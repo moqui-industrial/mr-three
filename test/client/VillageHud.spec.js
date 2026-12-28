@@ -329,6 +329,8 @@ feature("the page names what is near as links, says where the person is, and doe
                 view,
                 town,
                 baskets: {},
+                // a door of a meeting is knocked at too
+                meetings: {placed: [{house: "scales"}]},
                 data: {stale: false, get isOld() { return this.stale }, asOf: "", read: call("read")}, // prettier-ignore
                 world: {rig: {faded: []}},
                 state,
@@ -337,7 +339,7 @@ feature("the page names what is near as links, says where the person is, and doe
                     targets: []
                 },
                 on: fn => (listeners.add(fn), () => listeners.delete(fn)),
-                ...Object.fromEntries(["visit", "turn", "zoom", "face", "act", "openMap", "leave", "setStill", "steer", "people"].map(name => [name, call(name)])), // prettier-ignore
+                ...Object.fromEntries(["visit", "turn", "zoom", "face", "act", "openMap", "leave", "setStill", "steer", "people", "knock"].map(name => [name, call(name)])), // prettier-ignore
                 goTo: (to, more) => {
                     call("goTo")(to, ...(more ? [more] : []))
                     if (typeof to === "string") set({house: to, at: town.houseOf(to).step, district: town.houseOf(to).district})
@@ -472,7 +474,7 @@ feature("the page names what is near as links, says where the person is, and doe
                 tick = () => Vue.nextTick()
             calls.length = 0
             // the keys do what the buttons do; Enter on a link or a button is its own, and the prompt then does not promise it
-            for (const key of ["Enter", "q", "e", "+", "-", "m"]) press(key)
+            for (const key of ["Enter", "q", "e", "+", "-", "m", "k"]) press(key)
             press("Enter", labelOf("bargain"))
             one("[aria-label='Turn left']").click()
             one(".m-three-act button").click()
@@ -724,11 +726,12 @@ feature("the page names what is near as links, says where the person is, and doe
             "zoom 0.7142857142857143",
             "zoom 1.4",
             "openMap",
+            "knock",
             "turn -1",
             "act"
         ])
         assert.deepEqual(seen.prompt, ["Open Warehouse 3", true, "Enter Open Warehouse 3", true])
-        seen.listed == 14
+        seen.listed == 15
         seen.closed == "Seal house, Admin: not open to you"
         assert.deepEqual(seen.visits, ["visit bargain", "goTo seal"])
         seen.pressed

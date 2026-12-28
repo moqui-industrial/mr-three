@@ -9,7 +9,7 @@ is meant is in the [technical design](design-technical.md) and the [world design
 | --- | --- | --- |
 | [P6 Every room and the street](#p6-every-room-and-the-street) | mr-three, mr-boss, mr-mantle, mr-moqui | Built and reviewed December 27, 2026; not yet in a full run |
 | [P7 People](#p7-people) | mr-moqui, mr-three | Built and reviewed December 27, 2026; not yet in a full run |
-| [P8 Meetings](#p8-meetings) | mr-moqui, mr-three | |
+| [P8 Meetings](#p8-meetings) | mr-moqui, mr-three | Built December 28, 2026; not yet in a full run |
 | [P9 Sound and venues](#p9-sound-and-venues) | mr-moqui, mr-three | |
 
 ## Decisions
@@ -25,6 +25,10 @@ The owner decided on December 26 and 27, 2026:
 - Entering a meeting room or a venue opens a join view, with microphone and camera off; "Join" takes the person into the meeting, rings
   nobody and puts nobody live (P8).
 - Nobody in a meeting is hidden: who has no figure there, by choice or as they joined elsewhere, has a plaque and stands in the roster (P8).
+- Each tab is somebody of its own, with the first four characters of its random id as a label where two of one user are seen: a figure in the town (built after
+  P7), and in a meeting its own picture, microphone, hand and seat (P8). *Move to this device* stays beside it.
+- In the chat only what is live has the label: who is typing and who is in the room, one's own other tabs included. A message has none, as it is kept and the
+  label says nothing once the tab is closed (P8).
 - The test budgets stay at 12 s (server) and 10 s (browser). They are raised only with the owner's agreement and measured numbers.
 
 **What reading the code changed** against the phases as written in `impl-initial.md`
@@ -127,7 +131,8 @@ its guide [Comms, Rooms](https://github.com/moqui/mr-moqui/blob/master/docs/tool
   others by it.*
 - *Everything about the others is in one menu, People (O): who is here or why nobody can be told of, signs to all, who sees the person, and
   the way to the same as text. On a phone it is behind the compass, and in More where there is no small map.*
-- *A user is one person in a place, at the page they used last, and keeps their id there through a reload or a lost connection. Two with a block of the
+- *Each tab of a user is a person in a place, with a label where somebody sees two of them, and keeps its id there through a reload or a lost connection (asked for
+  by the owner after the phase; at first a user was one person at the page used last). Two with a block of the
   chat between them are not told of each other. Who stands in a bay that others may not know of sees nobody who is not to know.*
 - *"In the streets only" leaves the figure in the street where it stood while an app is open, as the door it came out at would tell the app.*
 - *Not there: a sign that somebody has an app or the same page open, as a page says where its person stands and nothing of what they read, and with it the
@@ -153,12 +158,38 @@ back room within a minute; someone not shown is not sent at all; closing the las
 
 **8.2 In mr-three**
 
-- `WorldRoom` with its settings page, door signs and knocking, two seeded general rooms, `world.json`, and `/qapps/venue/<chatRoomId>`.
+- `WorldRoom` with its settings page, door signs and knocking, two seeded general rooms, `world.json`, and `/qapps/venue?chatRoomId=<id>`.
 - The **Clock-face room**: screen wall, board wall, plaques with camera pictures (only those in view, small layers), "Open here" for a
   followed screen, and the furniture: quill, agenda, sandglass, speaking order, notes desk.
 - "Join in 3D" on the call window, and on a calendar event whose link names a call. Mantle gets no new field.
-- To settle first: joining a call goes through Comms' transitions, so someone without Comms cannot join. The venue screen gets its own,
-  guarded by the right to join that call.
+- Joining goes by the venue screen's own transitions, the calls' template with the right to join that call asked first, so someone without
+  Comms can join.
+
+*Built, and where it is otherwise than planned* (how it works is in the guide, [Meetings](../docs/Village.md#meetings), [A room to meet
+in](../docs/Village.md#a-room-to-meet-in) and [A meeting](../docs/Village.md#a-meeting); the framework's part in [A room's
+meeting](https://github.com/moqui/mr-moqui/blob/master/docs/interfaces/WebRTC.md#a-rooms-meeting)):
+
+- *The right to a meeting is the right to join its call, asked in one place (`script/Meetings.js`) for the venue, its place, the doors and the
+  directory. The venue's screen names the requests of the call one by one. Those that reach people or numbers outside the chat room are not
+  among them, and the call's own window does not offer them while the meeting goes on in 3D.*
+- *The two general rooms are kept by a follower of the grant and a job, as a chat room has members and no rule. An account that cannot sign in for the
+  moment keeps its place in them. Who has `THREE_WORLD_ADMIN` moderates them.*
+- *A knock is told to people of ours in the meeting and to nobody from outside, and whoever knocks is not told whether anybody is there.*
+- *"Not now", or going elsewhere while one joins, leaves the call as soon as it has answered, with both devices off at once.*
+- *A figure is joined to its plaque by the user id, which the framework tells of everybody in a meeting's place and of nobody elsewhere without the chat's
+  rule (`memberIds`): the call has told these ids to the same people already. Without it somebody whom one may not write to had a figure and a plaque.*
+- *Seats, pictures and hands go by the leg of the call, and what is counted is persons. A figure finds its leg by the tab where both have one.*
+- *The stage is brought up to date before each picture and not after it, or every change would cost a second one. While the page is hidden nothing is
+  received, and on a poor network a shared screen leaves initials in place of the cameras, as the call receives no other video then.*
+- *That a meeting is recorded is said by a lamp in the room and in the text, and in a line of its own while something covers both, another page too.*
+- *Each browser tab is somebody of its own in a meeting, with one id for the town, meetings, calls and the chat (`moqui.tab`). The view before the meeting asks who is in it by
+  another tab whether this one comes in too or in its place. The server says which leg is the asking tab's, so the page keeps no note of a meeting over a reload; the note
+  was good for two minutes and the tab's id is for ten seconds, so who comes back to the page later is told of a page without a connection instead.*
+- *One's own other tab is silent until asked for, with the control beside its name in the text.*
+- *What the venue has no request for is said as the call is joined, and the call's window leaves it out by itself (`without`).*
+- *Not there: a camera and a screen of one person received apart, as the media server takes one layer for a leg; the pictures inside a board, for who has not
+  the Comms app, which serves them; the laser and ink on the wall, which are where the screen lies flat; an end-to-end encrypted meeting in an app window of the
+  desktop client, which goes on in its main window, where the keys are.*
 
 **Usable when:** someone on the ordinary call page and someone who walked in see each other's faces in one meeting; a shared screen
 opens flat from the wall; a call member without the world grant enters the venue and not the town.

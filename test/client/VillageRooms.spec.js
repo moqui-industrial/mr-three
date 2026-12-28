@@ -1450,6 +1450,15 @@ feature("someone without the app has the front alone, and the door to the staff 
             await until(() => !one(".m-three-person") && document.activeElement !== document.body)
             seen.people.small.push(plain(".m-three-note"), document.activeElement.className)
             over.isSmall = false
+            // the person's own other tab is none of the other people, and is called what it is as it goes
+            hear({type: "people", in: [{id: "b", name: null, figure: {}, tab: "a3f2", own: true}], out: []})
+            hear({type: "snap", at: [["b"]], veiled: [], more: 0})
+            village.others.choose("b")
+            await until(() => one(".m-three-person"))
+            seen.people.own = [plain(".m-three-count"), plain(".m-three-person h2")]
+            hear({type: "people", in: [], out: ["b"]})
+            await until(() => !one(".m-three-person"))
+            seen.people.own.push(plain(".m-three-note"))
             village.others.meet(village.presence)
             await until(() => !one(".m-three-count"))
             // the counter is a page of its own
@@ -1529,6 +1538,7 @@ feature("someone without the app has the front alone, and the door to the staff 
                     0,
                     "unfollow"
                 ],
+                own: ["0", "Your tab a3f2", "Your tab a3f2 is not here any more"],
                 small: ["Ann Baker waves to you", "Someone is not here any more", "m-three-compass"],
                 done: [["wave a", "knock 7.6,11", "point 6,12", "follow b", "unfollow b"], ["ANN"]] // prettier-ignore
             },

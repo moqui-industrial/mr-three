@@ -31,7 +31,7 @@ const OVER = 1.92
 export const NOTED = 6
 
 /** What the page shows of the others, by now: null without a connection by which anybody could be told of. isHere: the person is among them, and
- *  otherwise `text` says why nobody is told of. choice: where they are seen, "" for not chosen yet; made-up people have none. */
+ *  otherwise `text` says why nobody is told of. others: how many of `count` are not the person's own other tabs. choice: where they are seen, "" for not chosen yet; made-up people have none. */
 export function readOthers(others) {
     const {presence} = others || {}
     if (!presence || presence.client === null) return null
@@ -60,7 +60,7 @@ export function readOthers(others) {
             all.find(({id}) => id === chosen) ||
             (missed && {id: chosen, name: nameOf(missed.person, t), status: null, isMissed: true})
     return {
-        ...{all, isHere, count, followed, isPointing, choice: presence.choice},
+        ...{all, isHere, count, others: count - people.own, followed, isPointing, choice: presence.choice},
         text: why ? why.text : countText(people, t),
         offer: offer && {title: offer.title},
         person: person

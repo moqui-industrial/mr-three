@@ -31,7 +31,9 @@ export const THINGS = {
         text: "The old ceiba that shades the reading desk. A good place to talk something over."
     },
     "job-board": {title: "Job board", icon: "sym_o_assignment", isBoard: true},
-    "notice-board": {title: "Notice board", icon: "sym_o_campaign", isBoard: true}
+    "notice-board": {title: "Notice board", icon: "sym_o_campaign", isBoard: true},
+    // it has the names of its meeting (meeting-doors.mjs), and no card
+    "meeting-door": {title: "Meeting room", icon: "sym_o_meeting_room"}
 }
 
 /** The names of a house as the person wants them: both, its trade's or its app's. */
@@ -57,7 +59,7 @@ export function placesOf(town, view, t = text => text, says = ({kind}) => !THING
         : []
     const things = town.objects
         .filter(object => THINGS[object.kind] && says(object))
-        .map(({id, kind, at}) => ({id, kind: "thing", thing: kind, isBoard: !!THINGS[kind].isBoard, names: [t(THINGS[kind].title)], door: "none", at, goal: at})) // prettier-ignore
+        .map(({id, kind, at, goal = at, names = [t(THINGS[kind].title)]}) => ({id, kind: "thing", thing: kind, isBoard: !!THINGS[kind].isBoard, names, door: "none", at, goal})) // prettier-ignore
     return [...houses, ...works, ...things]
 }
 

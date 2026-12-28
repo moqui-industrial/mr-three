@@ -92,7 +92,7 @@ Following a component's directories in [Practices-App-Dev](../../../../../docs/d
 | `component.xml` | Depends on `mr-boss` (and through it Mantle). PASS is optional: a counter without a site is closed |
 | `MoquiConf.xml` | The `<three>` settings (`locked-doors`, `pass-site`), the mounts of `threestatic` and of the village app, the cache of kept answers |
 | `screen/village.xml`, `screen/village/` | The village's app root and its pages: the map, the town, the directory, a room as text, the settings, samples of the viewers |
-| `screen/venue.xml` | *Proposed* (P8): the sibling screen for a meeting venue. Resolves the bound chat room and checks the signed-in user's right to join its call |
+| `screen/venue.xml` | The sibling screen for a meeting. Resolves the bound chat room and checks the signed-in user's right to join its call |
 | `screen/threestatic.xml`, `screen/threestatic/` | Static files, mounted without sign-in, so nothing private: `libs/` (the built bundle), `js/` (the engine's modules), `css/`, `kits/` |
 | `screen-extend/` | The boot scripts on `qapps.xml`, each app's sources on its root (`screen-extend/mr-boss/screen/<App>.xml`), the viewers in BOSS screens, the App List entry |
 | `script/` | What the screens and services share: entry, doors, the town, rooms and what is cut from them, the engine's version |
@@ -249,7 +249,7 @@ need a second implementation. So the world sits behind the shell, and the shell 
 - **A screen is its URL.** Opening a door, a book or a sign calls the root's `setUrl` with the real path
   (`/qapps/Accounting/Receivables`). The page loads into the window exactly as it does without mr-three. Closing it
   returns to the active world's own page: the town at `/qapps/village/Town`, a room of it at the same address with
-  `?room=<house>`, and later a venue at `/qapps/venue/<chatRoomId>`.
+  `?room=<house>`, and later a venue at `/qapps/venue?chatRoomId=<id>`.
 - **So everything in the shell still works** in world mode: the palette, quick create, the tray (Today, Chat,
   Notifications), the Assist drawer and its screen context, floats, the live call window, the browser's back
   button, a link pasted to a colleague.
@@ -397,6 +397,8 @@ In short:
   buildings that arrive later, the works wall, objects, the paths of the business and views. A house has a room when there is a
   document of its id. A wall is a line from corner to corner with its arches and the ids of the houses behind it, and `ridge` is the
   z of the ridge's foot, beyond which nobody walks.
+- **Places.** A room to meet in says in `places` where its meeting shows something: the screen, the board, a plaque at each
+  seat and the furniture ([§14.3](#143-venues)). A venue's layouts are in `mod/venues/<world>/`.
 - **Slots**, areas where another mod's patch may add a station or a decoration, are added with mods
   ([§17.3](#173-lots-slots-and-generated-rooms)), and meeting rooms with [§14.1](#141-meeting-rooms).
 
@@ -421,7 +423,7 @@ phase that uses it (*proposed*, package `ironstone.three`):
 | --- | --- |
 | `WorldSign` (P6) | A sign place bound by an administrator to a dashboard panel or a playlist: `spaceId`, `placeId`, `definitionId`, `panelId`, `title` |
 | `WorldSourceNormal` (P6) | The normal range an administrator sets for one reading, from which its levels are stepped: `sourceName`, `valueName`, scope fields, `lowValue`, `highValue` |
-| `WorldRoom` (P8) | A chat room bound to a place to meet: `chatRoomId`, then either `roomPlaceId` (a meeting room place in the town) or `worldId` (a venue to instantiate for it, [§14.3](#143-venues)), an optional `themeId`, and optionally the organization it is for. A place with no row has no meeting door |
+| `WorldRoom` | A chat room bound to a place to meet: `chatRoomId`, then `placeId` (a building of the town that gets a meeting door), `worldId` (a venue to instantiate for it, [§14.3](#143-venues)), or both. A building with no row has no meeting door |
 | `WorldModSetting` (P12) | Whether an installed mod is enabled, and its installation settings as JSON: `modId`, `enabled`, `settings` |
 | `WorldModState` (P12) | A small key-value store for mods that need no entity of their own: `modId`, `scopeEnumId` (world, space or user), `scopeId`, `stateKey`, `stateValue` (JSON, size-limited) |
 
@@ -463,7 +465,7 @@ its layouts. With the first venue (P8) a world is declared by a `world.json` bes
 - **The engine holds one world at a time**, on one canvas. The street stays as it is while a person is in a room, so
   stepping out is immediate; a room is given back on leaving. Entering another world disposes the scene and keeps the
   kits and the libraries, and `enter` then takes the world and the instance.
-- **A world's URL.** `/qapps/village/Town` is the town. `/qapps/venue/<chatRoomId>` is a venue instance. The two sibling
+- **A world's URL.** `/qapps/village/Town` is the town. `/qapps/venue?chatRoomId=<id>` is a venue instance. The two sibling
   screens share the page window, HUD and directory components. The active world supplies their data.
 - **Presence and sound are keyed by world instance and space**, so two meetings in the same venue template
   never see or hear each other.
@@ -799,7 +801,7 @@ with P7.
 - **Not there yet.** A sign that somebody has the same screen open: a member's frames say where they stand and nothing of what they read, so
   the offer to who walks with somebody is of the door or the station they stand at. To sit down on a bench: a figure that is told to sit is drawn so,
   and the walker has no such state.
-- **One user, one person.** However many tabs they have, others see them once, at the page used last, by an id that lasts a visit. Two with a block of
+- **One tab, one figure.** Each tab of a user is there by itself, by an id that lasts a visit, and has the first four characters of its random id as a label where somebody sees two of them. Two with a block of
   the chat between them do not see each other.
 - **Status.** Away, do not disturb and in-a-call show on the figure, from the `userStatus` pushes that chat already
   sends; one whose status is invisible is not shown.
@@ -810,23 +812,25 @@ with P7.
 
 ### 14.1 Meeting rooms
 
-- **A village meeting room is a chat room** (P8). `WorldRoom` binds a room place to a `ChatRoom`; its meeting is that
+- **A village meeting room is a chat room.** `WorldRoom` binds a room place to a `ChatRoom`; its meeting is that
   room's `CallSession`. Someone in Comms' Calls screen and someone who walked through the door are legs of the same call
   on the same media server. Who may enter is who may join that room's call today.
 - **Only bound rooms have doors.** A place with no `WorldRoom` row draws no bracket and no door. mr-three seeds the two
   general rooms; an administrator binds the rest.
-- **Kinds of room.** General rooms are chat rooms seeded by mr-three whose members are those with the world grant;
-  how a room open to "all users" treats external accounts today is *unverified*, so membership is explicit. A
-  building's front room is a room for that app's people. A room for an organization is offered to its members;
+- **Kinds of room.** General rooms are chat rooms seeded by mr-three whose members are those with the world grant:
+  membership is explicit, follows the grant, and the rooms are bound to a record, so an external account cannot read them. The village's
+  administrators moderate them.
+  A building's front room is a room for that app's people. A room for an organization is offered to its members;
   binding it to the organization's party record as a record room is the likely form (*unverified*).
 - **Walking in** joins the call (`org.moqui.call.CallServices.join#Call`, or starts it when nobody is there), with
-  microphone and camera off: a click on a door must not put someone live. Joining quietly exists; starting a room's call
-  rings every member, and a walk-in must not, which needs N4.
+  microphone and camera off: a click on a door must not put someone live. It first shows who is inside and the devices, and only *Join* joins.
+  Starting by a door rings nobody (`quiet`).
 - **Who is inside.** `get#Call` lists participants. Those with a figure in the room are shown where they stand; those
   who joined from 2D or by phone have a plaque and a roster entry, so nobody in the meeting is invisible. Everyone's
-  camera picture shows, on the plaque or beside the figure.
-- **The door sign** shows free or in session and how many are inside, to people who may join. Live call state is pushed
-  only to participants today, so members need a push of it (N6).
+  camera picture shows, on the plaque or over the figure. Each leg of the call is one there, so a second window or a phone of a
+  person has its own; what is counted is persons.
+- **The door sign** shows free or in session and how many are inside, to people who may join, from `get#RoomCalls` and its push to members.
+  To others it is a shut door that says nothing of the call. They can knock: who of ours is inside is told their name and answers in words, which lets nobody in.
 - **Encrypted meetings** work unchanged, since the browser decrypts a track before it plays it. Recording and captions
   follow the meeting's own rules.
 - **One call per page.** `moqui.call` holds a single call. Entering a meeting room leaves any ambient call, and
@@ -880,7 +884,7 @@ since it has both a screen wall and a board wall; the other three come with P9.
   call page, shown in the venue as a plaque.
 - **Sound** is a meeting room's: everyone hears everyone. A venue goes on drawing while a page lies over it.
 - **The big screen follows the call's stage.** A place of kind `screen` shows what the stage has: a shared screen or
-  browser as a video texture, a whiteboard as its picture, a followed screen as a card with "Open here". With an empty
+  browser as video, painted onto a canvas, a whiteboard as its picture, a followed screen as a card with "Open here". With an empty
   stage it shows the active speaker's camera, else a title card drawn to a canvas. All screen places of a venue show the
   same.
   - The browser already receives the track as a call member. A shared screen has one encoding, so there is no smaller
@@ -897,8 +901,8 @@ since it has both a screen wall and a board wall; the other three come with P9.
 - **Limits.** `max_legs_per_room` is 50 and there is no listen-only role, so a hall or theatre holds 50 in all.
   An audience beyond that needs a receive-only role and a higher limit for it (N12).
 - **The board.** A place of kind `board` binds to a [whiteboard](../../../../../docs/tools/Comms.md#whiteboards) of the
-  room, which the framework has as a wiki page type with co-editing. The wall shows its saved picture first. A live wall
-  needs the bundle to export the drawing of a board onto a canvas it is given (N13); it is then a `CanvasTexture`.
+  room, which the framework has as a wiki page type with co-editing. The wall shows its saved picture first, and the live one while
+  somebody is near and looks at it. The bundle paints a board onto a canvas it is given (N13), which is a `CanvasTexture`.
   Editing is in the page window, and drawing on the wall itself is a later step.
 - **The dome** of the town shows nothing. A town-wide presentation is given in the cliff theatre, to people who chose
   it.

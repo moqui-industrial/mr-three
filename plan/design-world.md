@@ -115,7 +115,7 @@ The [building register](design-world-buildings.md) uses the numbers on the plan.
 
 **Three door looks.** A street door a person may use has its shutters open and its door painted in the trade color. A door they may not use has its shutters closed and a plain door. It is quiet, not barred. It says “Not open to you”, and never why, or who could open it. A lock is drawn only on a secured area inside a building the person is already in. So a warehouse worker sees one open house and a calm street, not a row of padlocks. An installation may have gardens in place of shuttered houses.
 
-**Meeting doors.** A lantern bracket on the **street side** is to mark a separate meeting-room door, on those buildings where an administrator has bound a room, and on no other. The Travellers’ table and Speakers’ room, the two general ones, are to be bound from the start. A meeting too large for a room goes to a [venue](design-world-venues.md).
+**Meeting doors.** A lantern bracket on the **street side** marks a separate meeting-room door, on those buildings where an administrator has bound a room, and on no other. The Travellers’ table and Speakers’ room, the two general ones, are bound from the start. A meeting too large for a room goes to a [venue](design-world-venues.md).
 
 There is one village per installation, with one configured PASS site for its counters. Organization banners, room membership and app readings follow the viewer’s active scope. The [world grant](design-technical.md#91-the-world-grant) admits someone to the street and the front offices. A counter opens the configured site's PASS page, in a tab of its own for as long as the village is for staff alone. Accounts, invitations, publication and repository policy decide what the person can read there. Without such a site the counter is closed. The back door uses the staff app grant. A station holds the sections of the viewer's own menu, and one with none of them is plain furniture to that person. A house without a front office has only its street door, which is shuttered for someone who may not use the app. A garden is not in the directory.
 
@@ -144,7 +144,7 @@ A room nobody has furnished by hand is to be generated: its stations come from t
 
 ## 4. Public life and navigation
 
-The map, the gate, the counters and the directory are there. So are the guided walks, and other people who chose to be seen. Meetings and the sound of others are still a plan.
+The map, the gate, the counters and the directory are there. So are the guided walks, and other people who chose to be seen. Meetings are too, behind doors of the town and in venues. The sound of others is still a plan.
 
 **On the map.** The map is a mode of its own: it needs no 3D, opens any app in one click, and does not look like a game in an open office. Every house has its fixed place, its names, its door and what waits there, and a search finds it by either name. *Walk* leads from it into the town.
 
@@ -280,7 +280,7 @@ These come with the other rooms and the meetings, except for the blank slips, wh
 | Fitting | Binding and destination |
 | --- | --- |
 | Personal approvals bell on the clock-house desk | The shell’s viewer-level approvals count lifts the clapper. A single tap on selection opens the approvals section of Commons/Notifications. Keep an app-specific approvals bell scoped to its own topics. [Shell counts](../../../base/framework/service/org/moqui/ui/ShellServices.xml) · [Approvals list](../../mr-boss/screen/Commons/Notifications.xml) |
-| Room sign beside each meeting door | Bind the room to its chat room and read org.moqui.call.CallServices.get#Call as an eligible member. Show state and participant count only if returned for this viewer. Select the real room/call. A change of the state is to be pushed to the room's members. [Meeting bindings](design-technical.md#14-audio-and-meetings) |
+| Room sign beside each meeting door | Bind the room to its chat room and read org.moqui.call.CallServices.get#RoomCalls as an eligible member. Show state and participant count only if returned for this viewer. A change of the state is pushed to the room’s members. [Meeting bindings](design-technical.md#14-audio-and-meetings) |
 | Blank slip on a station | One slip for each quick-create entry the app's root offers this viewer. Selecting it opens the real create screen. [Quick create](../../../base/framework/service/org/moqui/ui/ShellServices.xml) |
 | Counter flag behind the pane | Raised for a minute when the public bell is rung, for anyone in the back office. Presence only. |
 

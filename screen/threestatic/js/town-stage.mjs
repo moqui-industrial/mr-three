@@ -22,7 +22,8 @@ import {distanceTo} from "./pure/layout.mjs"
 import {handsAt} from "./pure/landmarks.mjs"
 import {markOf} from "./pure/map.mjs"
 import {buildTree} from "./pure/nature.mjs"
-import {joined} from "./pure/mesh.mjs"
+import {drawDoor} from "./pure/meeting-doors.mjs"
+import {joined, meshOf} from "./pure/mesh.mjs"
 import {placeTrees, treesAround} from "./pure/planting.mjs"
 import {buildRibbon} from "./pure/ribbon.mjs"
 import {
@@ -519,6 +520,19 @@ export class TownStage {
             sling.load = load && this.add(load, {to: sling.pan, name: "load"})
             if (load) sling.load.position.y = sling.foot
         }
+        this.world.wake()
+    }
+    /** The meeting doors, as placeDoors of pure/meeting-doors.mjs has them. */
+    setMeetings(doors) {
+        const old = this.meetings,
+            mesh = meshOf(whole =>
+                doors.forEach(door => whole.at(door.at[0], 0, door.at[1], door.turn, () => drawDoor(whole, door)))
+            ),
+            arrays = mesh.triangles ? mesh : null
+        this.meetings = arrays && this.add(arrays, {name: "meetings"})
+        this.drop(old)
+        this.targets = this.targets.filter(({isMeeting}) => !isMeeting)
+        for (const {id, at: [x, z]} of doors) this.targets.push({kind: "thing", id, isMeeting: true, box: box3({min: [x - 0.7, 0, z - 0.7], max: [x + 0.7, 2.8, z + 0.7]})}) // prettier-ignore
         this.world.wake()
     }
     /** These houses, trees and things, and no others, let what is behind them be seen through them. */

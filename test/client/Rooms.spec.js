@@ -1,5 +1,5 @@
-// The rooms behind the doors, each that a house of the plan has (mod/millrace/world/<house>.json): their format and its check, the ground one
-// walks on, what a closed zone keeps, the decorations in every state, the rooms that build/rooms.mjs makes, and as few rooms as have among them
+// The rooms behind the doors, each that a house of the plan has (mod/millrace/world/<house>.json), the small one to meet in (meeting.json) and those of
+// the venues (mod/venues/<venue>/room.json): their format and its check, the ground one walks on, what a closed zone keeps, the decorations in every state, the rooms that build/rooms.mjs makes, and as few rooms as have among them
 // every way to build one, each built once by js/room-stage.mjs with all that is asked of it; and the guided walks, whose stations are of these
 // rooms. No server and no drawing: that what a layout names of the apps is there is RoomLayouts' (test/), how they look RoomPictures' (the
 // acceptance suite), and who is in them the village's (VillageRooms).
@@ -7,6 +7,8 @@ const WORLD = "mod/millrace/world/",
     houses = JSON.parse(files.read(WORLD + "exterior.json")).houses.filter(({app}) => app),
     written = files.list(WORLD, "\\.json$").map(path => path.slice(WORLD.length, -5)),
     names = houses.map(({id}) => id).filter(id => written.includes(id)),
+    // the rooms one meets in, which are no house's
+    meeting = [WORLD + "meeting.json", ...files.list("mod/venues", "room\\.json$")],
     walks = files.list("mod/millrace/walks", "\\.json$").map(path => JSON.parse(files.read(path))),
     groups = files.list("build/rooms", "\\.json$").map(path => [path.split("/").pop().slice(0, -5), JSON.parse(files.read(path))])
 let page
@@ -19,7 +21,7 @@ spec({
             '<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "/files/component/mr-three/screen/threestatic/"}}</script></head><body></body></html>' // prettier-ignore
         )
         page.evaluate(
-            async ({at, houses}) => {
+            async ({at, paths}) => {
                 const js = at + "screen/threestatic/js/",
                     names = [
                         "pure/room",
@@ -44,7 +46,7 @@ spec({
                 const ask = window.fetch
                 window.fetch = (what, options) => ask(String(what.url || what).replace(location.origin, "").replace(/^\/threestatic\//, at + "screen/threestatic/"), options) // prettier-ignore
                 const [room, camera, fittings, decorations, dressing, {CAST}, {LOOKS}, {standing}, {cardOf}, {TRADES}, {isProp}, {MOTIONS}, shell, {inksOf}, {readLayout}, guided, {RoomStage}, {THREE}] = await Promise.all(names.map(name => import(`${js}${name}.mjs`))), // prettier-ignore
-                    layouts = await Promise.all(houses.map(async id => (await ask(`${at}mod/millrace/world/${id}.json`)).json())),
+                    layouts = await Promise.all(paths.map(async path => (await ask(at + path)).json())),
                     generator = await import(`${at}build/rooms.mjs`),
                     // the server's own, which needs nothing of it
                     {cut} = (0, eval)(await (await ask(at + "script/RoomCut.js")).text())
@@ -74,7 +76,7 @@ spec({
                 }
                 window.rooms = {fewest, waysOf, ...room, ...camera, ...fittings, ...decorations, ...dressing, CAST, LOOKS, standing, cardOf, TRADES, isProp, MOTIONS, ...shell, inksOf, readLayout, ...guided, ...generator, RoomStage, THREE, world, layouts, cut, copy: value => JSON.parse(JSON.stringify(value))} // prettier-ignore
             },
-            {at: "/files/component/mr-three/", houses: names}
+            {at: "/files/component/mr-three/", paths: [...names.map(id => `${WORLD}${id}.json`), ...meeting]}
         )
     }
 })
@@ -259,8 +261,8 @@ feature(
                 ["stops: a walk has two at least", "path: there is no path none"]
             ])
             // and no layout lies there that no house has
-            assert.deepEqual(names.concat("exterior").sort(), written.sort())
-            assert.deepEqual(sound, names.map(() => [])) // prettier-ignore
+            assert.deepEqual(names.concat("exterior", "meeting").sort(), written.sort())
+            assert.deepEqual(sound, [...names, ...meeting].map(() => [])) // prettier-ignore
             const wanted = [
                 /payables: it stands outside back/,
                 /it stands where (home|ledger) stands/,
@@ -483,7 +485,8 @@ feature(
                     waysOf = ({trade, zones, motion, counters = []}) =>
                         [...rooms.waysOf(trade), ...zones.map(({access}) => access), motion ? "moves" : "rests", ...(counters.length ? ["counters"] : [])] // prettier-ignore
                 for (const json of rooms.fewest(
-                    layouts.slice().sort((a, b) => full(b) - full(a)),
+                    // a room one meets in has no shelf of books; how one looks is VenuePictures' (the acceptance suite)
+                    layouts.filter(({places}) => !places).sort((a, b) => full(b) - full(a)),
                     waysOf
                 )) {
                     const room = readRoom(json),
