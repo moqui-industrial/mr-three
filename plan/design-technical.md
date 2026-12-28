@@ -779,8 +779,8 @@ with P7.
   a moving flag under an identifier that changes at each crossing, at a lower rate, with no user, name, figure or
   status ([§9.3](#93-front-office-back-office-and-the-glass)).
 - **Being shown is a choice** of the person alone, asked at first: in the streets and in the houses, in the streets only, or nowhere.
-  With the first they are seen at the house of the app they have open; with the second nobody sees them while any app is open. **Who is not
-  shown somewhere is told of nobody there**, so nobody watches unseen, and can neither listen nor speak ([§14.2](#142-distance-audio)).
+  With the first they are seen at the house of the app they have open; with the second nobody sees them while any app is open, and the figure stays where it stood. **Who is not
+  shown somewhere is told of nobody there**, nor is who stands in a zone of anybody who may not know of it, so nobody watches unseen, and can neither listen nor speak ([§14.2](#142-distance-audio)).
   Presence is never written to the database, never reported, and never counted per person.
 - **Identity.** Staff have the names the framework's own rule gives each viewer: in full within an organization, the username across
   two, and none where they may not know it, which reads *Someone*. An external user (P10) appears to everyone as
@@ -799,6 +799,8 @@ with P7.
 - **Not there yet.** A sign that somebody has the same screen open: a member's frames say where they stand and nothing of what they read, so
   the offer to who walks with somebody is of the door or the station they stand at. To sit down on a bench: a figure that is told to sit is drawn so,
   and the walker has no such state.
+- **One user, one person.** However many tabs they have, others see them once, at the page used last, by an id that lasts a visit. Two with a block of
+  the chat between them do not see each other.
 - **Status.** Away, do not disturb and in-a-call show on the figure, from the `userStatus` pushes that chat already
   sends; one whose status is invisible is not shown.
 - **Cluster.** Nodes exchange a room's snapshots only when both have people in it, on a cluster topic of the family. On

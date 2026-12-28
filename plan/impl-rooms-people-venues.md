@@ -120,11 +120,15 @@ its guide [Comms, Rooms](https://github.com/moqui/mr-moqui/blob/master/docs/tool
 - *Whether they are shown is set by the person alone, whichever way the preference is written: mr-moqui has `own-preference` in the conf for it.
   An agent, a key, or an administrator who signed in as them can only choose that nobody sees them.*
 - *Who signed in as somebody else, and a presenter, are in no place. The framework's socket refuses them, as the admission service cannot tell.*
-- *A look is six ids of `kits/figures.json`, chosen in the settings, or made of the random id of the visit. No word of a person's own goes to
+- *A look is six ids of `kits/figures.json`, chosen in the settings, or drawn by random text the server keeps for the user until they are away for half a day. No word of a person's own goes to
   others by it.*
 - *Everything about the others is in one menu, People (O): who is here or why nobody can be told of, signs to all, who sees the person, and
   the way to the same as text. On a phone it is behind the compass, and in More where there is no small map.*
-- *Not there: a sign that somebody has the same page open, as a page says where its person stands and nothing of what they read; sitting down
+- *A user is one person in a place, at the page they used last, and keeps their id there through a reload or a lost connection. Two with a block of the
+  chat between them are not told of each other. Who stands in a bay that others may not know of sees nobody who is not to know.*
+- *"In the streets only" leaves the figure in the street where it stood while an app is open, as the door it came out at would tell the app.*
+- *Not there: a sign that somebody has an app or the same page open, as a page says where its person stands and nothing of what they read, and with it the
+  opened screen offered to who walks along; a pose for reading, in a call and away, which the name's sign says; an answer to a knock; sitting down
   on a bench; and more bodies from the free kits, which wait for the owner's yes to the download.*
 
 **Usable when:** two browsers see each other move; a changed script in a front room learns no name from the back; a lost app ends its

@@ -144,7 +144,7 @@ A room nobody has furnished by hand is to be generated: its stations come from t
 
 ## 4. Public life and navigation
 
-The map, the gate, the counters and the directory are there. So are the guided walks. Meetings, the sound of others and other people are still a plan.
+The map, the gate, the counters and the directory are there. So are the guided walks, and other people who chose to be seen. Meetings and the sound of others are still a plan.
 
 **On the map.** The map is a mode of its own: it needs no 3D, opens any app in one click, and does not look like a game in an open office. Every house has its fixed place, its names, its door and what waits there, and a search finds it by either name. *Walk* leads from it into the town.
 
@@ -156,7 +156,7 @@ The map, the gate, the counters and the directory are there. So are the guided w
 
 **In a meeting.** Everyone's face shows: a camera picture beside each figure, or on a little desk plaque for someone who joined from the ordinary call screen. All are on one roster. An empty chair means a place to sit. It makes no claim about other chat-room members. Staff use registered names. An external user chooses “Visitor” or their registered real name for everyone. Bodies, colors and hats are cosmetic. Use text plus a small badge for away, do not disturb, in a call and speaking. The microphone and listening start independently, both off. Each enclosure has its own audio. Rooms and venues share one set of [meeting furniture](design-world-venues.md#meeting-furniture). [People and sound](design-technical.md#14-audio-and-meetings)
 
-**Working together.** Four small acts need no meeting. *Point* drops a marker on an object that others in the same zone see for a few seconds. *Follow me* walks a colleague's figure beside yours and offers their window the screen you open, if they may open it. *Knock* asks the people in a room to let you join. A few emotes (wave, nod, shrug) say the rest. None of them carries business data. A person who does not want to be seen at their place, or at all, is not shown ([the promise](concept.md#7-people-sound-and-meetings)).
+**Working together.** Four small acts need no meeting. *Point* drops a marker on an object that others in the same zone see for a few seconds. *Walk with them* takes your figure where a colleague goes, and offers the door or the station they stand at, if it is open to you. *Knock*, at a door that is shut to you, is heard by who is in the room. A few emotes (wave, nod, shrug) say the rest. None of them carries business data. To come: the screen a colleague opens is offered to who walks with them, which needs a sign that somebody has an app open, and an answer to a knock. A person who does not want to be seen at their place, or at all, is not shown ([the promise](concept.md#7-people-sound-and-meetings)).
 
 **On the square and on the ridge.** The Commons clock has a large readable face and a row of seven ceramic day tiles. Personal events are to appear only on the viewer's near label or inside the clock house. The square notice board is for explicitly shared dashboard panels or visible Commons items, each with its title, source and time. On the ridge a narrow terrace is to hold the town's few global readings, each drawn only for a viewer entitled to it: the banner of the active organization, a period hourglass, and a beacon basket for administrators ([street readings](#on-the-street)). The dome is the sky and the far limit and carries no system-health information. An event with a presentation is held in the [cliff theatre](design-world-venues.md#the-four-venues), whose audience chose to be there.
 
@@ -209,14 +209,14 @@ All but Sound are there ([how they are used](../docs/Village.md#your-day-your-wa
 
 | | |
 | --- | --- |
-| Shows | The person and their heading. Landmarks by their signs. Each street door as open to them or shuttered. What waits at a door, as a number or a dot. The paths of the business that are on, with the numbers of their stops where there is room. The waypoint and its line. To come: meeting rooms in session that they may join, and people they receive in full, as dots. Names are for the full map only. |
+| Shows | The person and their heading. Landmarks by their signs. Each street door as open to them or shuttered. What waits at a door, as a number or a dot. The paths of the business that are on, with the numbers of their stops where there is room. The waypoint and its line. People they are told of in full, as dots. To come: meeting rooms in session that they may join. Names are for the full map only. |
 | Never shows | A veiled figure, anything behind the pane for a front-office viewer, or another person's readings. |
 | Use | Select a place to travel there. Zoom from about 40 m across to the whole town. North stays up, or the map turns with the camera, as the person prefers. |
 | Indoors | The room plan: stations, doors, the line of the pane, and a blank back zone for someone standing in the front. |
 | In a venue | The seating plan, with the stage and who is speaking. |
 | As text | The names over the town, nearest first, and the directory. |
 
-A few personal things stay in the world. The **guide line** is a line of dots from the figure to the tracked item. To come: a **messenger pigeon** lands near the figure when a notification arrives, and selecting it opens the notification. With reduced motion it is a badge on the work tracker and nothing flies. The figure's **pose** says reading (a window is open), in a call or away, to those who may see the figure in full. [HUD design](design-technical.md#75-the-hud-and-the-minimap)
+A few personal things stay in the world. The **guide line** is a line of dots from the figure to the tracked item. To come: a **messenger pigeon** lands near the figure when a notification arrives, and selecting it opens the notification. With reduced motion it is a badge on the work tracker and nothing flies. The name over a figure has a sign for away, busy and in a call; a **pose** that says so, and one for reading (a window is open), are to come. [HUD design](design-technical.md#75-the-hud-and-the-minimap)
 
 ## 5. The village NPCs
 
