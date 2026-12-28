@@ -85,6 +85,7 @@ The demo data loads `plan/` as the Knowledge space *Plans: mr-three*. THREE depe
   together.
 - [Implementation plan](plan/impl-initial.md): the phases, what the spike found, and the open decisions.
 - [Rooms, people, meetings, sound and venues](plan/impl-rooms-people-venues.md): the plan of the phases P6 to P9.
+- [The cast, mods and visitors](plan/impl-cast-mods-visitors.md): the plan of the phases P10 to P13.
 - `hemp/`: why THREE exists, its stories, requirements and outlines, for Dev AIDE.
 - [The village](docs/Village.md): its map, town and directory: the keys, the settings, and how to add a house or what waits at one.
 - [Viewers](docs/Viewers.md): the viewers in use, and how a component puts one on a screen.
