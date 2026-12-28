@@ -35,7 +35,7 @@ export class People {
         this.clear()
     }
     clear() {
-        Object.assign(this, {place: "", me: "", isShown: false, more: 0})
+        Object.assign(this, {place: "", me: "", tab: "", isShown: false, more: 0})
         // who they are, by the id they have for this visit; the ids of those there is a place for by now; and of those only told to be there
         this.roster = new Map()
         this.seen = new Set()
@@ -50,7 +50,7 @@ export class People {
         if (type === "joined") {
             // the same place again, as what the person may see there changed: who is there stays
             if (place !== this.place || frame.me !== this.me) this.clear()
-            Object.assign(this, {place, me: frame.me, isShown: !!frame.shown})
+            Object.assign(this, {place, me: frame.me, tab: frame.tab || "", isShown: !!frame.shown})
             this.roster = new Map()
             this.come(frame.people)
             this.forget()
@@ -77,7 +77,7 @@ export class People {
         return type === "say" ? this.heard(frame, now) : ""
     }
     come(people) {
-        for (const {id, name, username, figure, status, userId} of people || []) if (id !== this.me) this.roster.set(id, {id, name: name || "", username: username || "", figure: figure || {}, status: status || "available", userId: userId || ""}) // prettier-ignore
+        for (const {id, name, username, figure, status, userId, tab, own} of people || []) if (id !== this.me) this.roster.set(id, {id, name: name || "", username: username || "", figure: figure || {}, status: status || "available", userId: userId || "", tab: tab || "", isOwn: !!own}) // prettier-ignore
     }
     /** What nobody does any more who is gone. */
     forget() {
@@ -107,14 +107,23 @@ export class People {
         for (const id of this.seen) if (this.roster.has(id)) count++
         return count
     }
+    /** How many of these are the person's own, in other tabs. */
+    get own() {
+        return this.all.filter(({isOwn}) => isOwn).length
+    }
     /** How many are only told to be there, behind the glass. */
     get behind() {
         return this.veiled.size
     }
 }
 
-/** A person as they are called: by the server's name for them, or as somebody. */
-export const nameOf = (person, t = text => text) => (person && person.name) || t("Someone")
+/** A person as they are called: by the server's name for them, or as somebody. One who is there in more than one tab has the letters of the tab after
+ *  the name, and the person's own other tabs are called by these. */
+export function nameOf(person, t = text => text) {
+    const {name, tab, isOwn} = person || {}
+    if (isOwn) return tab ? t("Your tab {tab}", {tab}) : t("Your other tab")
+    return name ? (tab ? `${name} · ${tab}` : name) : t("Someone")
+}
 
 /** What can be done with a person: of `chat` and `call` only what the server allows, which it says by their `userId`. hasChat, hasCall: the
  *  viewer's own shell has them. A person behind the glass is no person here. */
@@ -181,12 +190,20 @@ export class Hearsay {
     }
 }
 
-/** How many are there, as the page says it: "3 other people are here", with those who are only told to be there. */
-export function countText({count, more, behind}, t) {
-    const all = count + more,
+/** How many are there, as the page says it: "3 other people are here", with those who are only told to be there. The person's own other tabs are no
+ *  other people; where there are some, tab is what the others see this one by. */
+export function countText({count, more, behind, own = 0, tab = ""}, t) {
+    const all = count - own + more,
         said = !all ? t("Nobody else is here") : all === 1 ? t("1 other person is here") : t("{count} other people are here", {count: all}) // prettier-ignore
-    return [said, behindText(behind, t)].filter(Boolean).join(". ")
+    return [said, ownText({own, tab}, t), behindText(behind, t)].filter(Boolean).join(". ")
 }
+/** That the person is there in other tabs as well, or "". */
+export const ownText = ({own = 0, tab = ""}, t) =>
+    !own
+        ? ""
+        : own === 1
+          ? t("You are here in another tab too, and this one is {tab}", {tab})
+          : t("You are here in {count} other tabs too, and this one is {tab}", {count: own, tab})
 /** Of how many the page knows no more than that they are there, or "" for none. */
 export const behindText = (count, t) =>
     !count ? "" : count === 1 ? t("Somebody is behind the glass") : t("{count} are behind the glass", {count})

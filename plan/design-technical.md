@@ -799,7 +799,7 @@ with P7.
 - **Not there yet.** A sign that somebody has the same screen open: a member's frames say where they stand and nothing of what they read, so
   the offer to who walks with somebody is of the door or the station they stand at. To sit down on a bench: a figure that is told to sit is drawn so,
   and the walker has no such state.
-- **One user, one person.** However many tabs they have, others see them once, at the page used last, by an id that lasts a visit. Two with a block of
+- **One tab, one figure.** Each tab of a user is there by itself, by an id that lasts a visit, and has the first four characters of its random id as a label where somebody sees two of them. Two with a block of
   the chat between them do not see each other.
 - **Status.** Away, do not disturb and in-a-call show on the figure, from the `userStatus` pushes that chat already
   sends; one whose status is invisible is not shown.

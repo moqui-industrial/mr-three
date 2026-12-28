@@ -15,7 +15,7 @@
 // nobody can be told of there, and "Who is here" on the pages of text (the directory and a room). All of it is of the presence of the village
 // behind the page (presence.mjs).
 import {isShownIn} from "./presence.mjs"
-import {STATUSES, behindText, countText, nameOf} from "./pure/people.mjs"
+import {STATUSES, behindText, countText, nameOf, ownText} from "./pure/people.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 
@@ -38,7 +38,8 @@ export function whyNobody(place, presence) {
         return none(place === "street" ? t("You are not in the streets now, so nobody sees you there and you see nobody.") : t("You are not in this house now, so nobody sees you there and you see nobody.")) // prettier-ignore
     if (!isShownIn(presence.choice, place, presence.isAtWork)) return none(t("Nobody sees you here, so you see nobody."), false)
     if (presence.state === "away" && !presence.isOpen()) return none(t("Not connected. Trying again."))
-    if (presence.state === "refused") return none(t("Who is here cannot be told now."))
+    if (presence.state === "refused")
+        return none(presence.why === "elsewhere" ? t("Another tab of yours took the place of this one, as there may be no more than four: this one is not seen and sees nobody until you go to another place or load the page again.") : t("Who is here cannot be told now.")) // prettier-ignore
     if (presence.state !== "in") return none(t("Looking who is here…"))
     if (!presence.shown)
         return presence.isInvisible ? none(t("Your chat status is invisible, so nobody sees you and you see nobody.")) : none(t("Nobody sees you here, so you see nobody."), false) // prettier-ignore
@@ -49,13 +50,18 @@ export function whyNobody(place, presence) {
 export function whoIn(place, presence) {
     const why = whyNobody(place, presence)
     if (why) return {people: [], notes: [why.text], isChosen: why.isChosen}
-    const {more, marks} = presence,
+    const {more, marks, tab} = presence,
+        own = presence.people.filter(person => person.own).length,
         people = presence.people
-            .map(({id, name, status}) => ({id, name: nameOf({name}, t), state: STATUSES[status] ? t(STATUSES[status].text) : ""}))
+            .map(({id, name, status, tab, own}) => ({
+                id,
+                name: nameOf({name, tab, isOwn: own}, t),
+                state: STATUSES[status] ? t(STATUSES[status].text) : ""
+            }))
             .sort((a, b) => a.name.localeCompare(b.name)),
         // a list says itself how many it has
         notes = people.length
-            ? [more && t("and {count} more", {count: more}), behindText(marks.length, t)]
+            ? [more && t("and {count} more", {count: more}), ownText({own, tab}, t), behindText(marks.length, t)]
             : [countText({count: 0, more, behind: marks.length}, t)]
     return {people, notes: notes.filter(Boolean), isChosen: true}
 }

@@ -220,7 +220,11 @@ the settings; it holds at once on every page you have open.
 - **Who they are** you are told as the chat tells you: a name, or *Someone* where you may not know it, with a sign for *away*, *busy* and *in a
   call* beside it, and none for who is free; it changes as their status does. Whose chat status is invisible is not shown, and sees nobody
   meanwhile. You and somebody one of you blocked in the chat do not see each other.
-- **You are one person** there, however many tabs have the town: where you did something last.
+- **Each tab is there by itself.** With the town open in two tabs or windows you have two figures, each where that tab has it, and each tab shows the
+  other as *Your tab a3f2*. Others who see both have four characters after your name to tell them apart, such as *John Doe · a3f2*; who sees one of them
+  sees your name alone. *People* says which one a tab is. The characters stay as you load the page again, if that takes less than ten seconds. A tab that was hidden for a minute is gone from
+  the town, as below. In one place you can have four (on each server, where there are several); with a fifth, the one that came
+  there first is seen no more, and *People* in it says so.
 - **While you have an app open** over the town you stand at its house, or in its room if you opened it from there. Where you are seen in the houses too,
   others so see which app you are in. If you chose the streets only, nobody sees you until you close it, and then you are where you stood before. Still, who comes out of a
   room is seen at its door, and who opens an app at a door they walked to stands there afterwards. A call you answer leaves you where you are.

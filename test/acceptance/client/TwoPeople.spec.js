@@ -91,7 +91,7 @@ feature("each is asked first and sees nobody until then; then they see each othe
         const spot = () => {
             const {presence} = moqui.three.village,
                 at = presence.at(presence.people[0].id)
-            return at && Math.abs(at.z - 30) < 0.1 ? [at.x, at.z] : null
+            return at && Math.abs(at.z - 30) < 0.1 ? [Math.round(at.x), Math.round(at.z)] : null
         }
         const stood = walker.waitFor(spot)
         // on foot from there: it is seen on the way, between two reports of it
@@ -197,6 +197,72 @@ feature(
             assert.deepEqual(glass, [[], 1])
             rights == 2
             seconds < 62
+        }
+    }
+)
+
+feature(
+    "each tab of one person has a figure of its own, told apart by the letters of the tab for them and for others, and the same as it loads again",
+    {
+        when() {
+            const second = browser.newPage({user: WALKER.username, viewport: {width: 1280, height: 860}, timeout: 30})
+            second.allowProblems(/userPhoto\?userId=|GPU stall|GL Driver/)
+            enter(walker)
+            enter(porter)
+            // she chose for all her pages before
+            enter(second)
+            stands(walker, [-2, 10])
+            stands(second, [2, 10])
+            const both = page => page.waitFor(() => {
+            const {people, tab} = moqui.three.village.presence
+            return people.length === 2 && people.some(one => one.tab) ? {tab, people: people.map(({name, tab, own}) => ({name, tab, own}))} : null
+        }) // prettier-ignore
+            const [first, other, his] = [both(walker), both(second), both(porter)]
+            // where they stand is where each tab has them, to a tenth of a metre
+            const spotOf = page => page.evaluate(() => moqui.three.village.walker.at.map(part => Math.round(part * 10) / 10)),
+                spots = {[first.tab]: spotOf(walker), [other.tab]: spotOf(second)},
+                apart = porter.evaluate(spots => void (window.spots = spots), spots) || porter.waitFor(() => {
+                    const {presence} = moqui.three.village,
+                        is = Object.fromEntries(presence.people.map(({id, tab}) => [tab, presence.at(id)])),
+                        near = ([tab, [x, z]]) => is[tab] && Math.hypot(is[tab].x - x, is[tab].z - z) < 0.15
+                    return Object.entries(window.spots).every(near)
+                }) // prettier-ignore
+            const shown = page => {
+                page.keyboard.press("o")
+                page.waitFor(() => document.querySelectorAll(".m-three-folk li button").length === 2)
+                if (params.shots) page.screenshot(page === porter ? "tabs-his" : "tabs-hers")
+                const told = page.evaluate(() => ({
+                    text: document.querySelector(".m-three-folk p").textContent,
+                    names: [...document.querySelectorAll(".m-three-folk li b")].map(one => one.textContent).sort()
+                }))
+                page.keyboard.press("Escape")
+                return told
+            }
+            const words = [shown(walker), shown(porter)]
+            enter(second)
+            const again = both(second).tab
+            second.close()
+            porter.waitFor(() => moqui.three.village.presence.people.length === 1)
+            const last = porter.evaluate(() => moqui.three.village.presence.people.map(({name, tab}) => [name, tab || ""]))
+            return {first, other, his, spots, apart, words, again, last}
+        },
+        then({first, other, his, spots, apart, words, again, last}) {
+            const [a, b] = [first.tab, other.tab],
+                areLabels = /^[0-9a-f]{4} [0-9a-f]{4}$/.test(`${a} ${b}`)
+            areLabels == true
+            a != b
+            first.people.some(one => one.own && one.tab === b)
+            other.people.some(one => one.own && one.tab === a)
+            assert.deepEqual(first.people.filter(one => !one.own).map(({name}) => name), [PORTER.name]) // prettier-ignore
+            assert.deepEqual(his.people.map(({name, tab, own}) => [name, tab, !!own]).sort(), [a, b].sort().map(tab => [WALKER.name, tab, false])) // prettier-ignore
+            apart
+            Math.hypot(spots[a][0] - spots[b][0], spots[a][1] - spots[b][1]) > 1
+            assert.deepEqual(words, [
+            {text: `1 other person is here. You are here in another tab too, and this one is ${a}`, names: [PORTER.name, `Your tab ${b}`].sort()},
+            {text: "2 other people are here", names: [a, b].map(tab => `${WALKER.name} · ${tab}`).sort()}
+        ]) // prettier-ignore
+            again == b
+            assert.deepEqual(last, [[WALKER.name, ""]])
         }
     }
 )

@@ -25,6 +25,10 @@ The owner decided on December 26 and 27, 2026:
 - Entering a meeting room or a venue opens a join view, with microphone and camera off; "Join" takes the person into the meeting, rings
   nobody and puts nobody live (P8).
 - Nobody in a meeting is hidden: who has no figure there, by choice or as they joined elsewhere, has a plaque and stands in the roster (P8).
+- Each tab is somebody of its own, with the first four characters of its random id as a label where two of one user are seen: a figure in the town (built after
+  P7), and in a meeting its own picture, microphone, hand and seat (P8). *Move to this device* stays beside it.
+- In the chat only what is live has the label: who is typing and who is in the room, one's own other tabs included. A message has none, as it is kept and the
+  label says nothing once the tab is closed (P8).
 - The test budgets stay at 12 s (server) and 10 s (browser). They are raised only with the owner's agreement and measured numbers.
 
 **What reading the code changed** against the phases as written in `impl-initial.md`
@@ -127,7 +131,8 @@ its guide [Comms, Rooms](https://github.com/moqui/mr-moqui/blob/master/docs/tool
   others by it.*
 - *Everything about the others is in one menu, People (O): who is here or why nobody can be told of, signs to all, who sees the person, and
   the way to the same as text. On a phone it is behind the compass, and in More where there is no small map.*
-- *A user is one person in a place, at the page they used last, and keeps their id there through a reload or a lost connection. Two with a block of the
+- *Each tab of a user is a person in a place, with a label where somebody sees two of them, and keeps its id there through a reload or a lost connection (asked for
+  by the owner after the phase; at first a user was one person at the page used last). Two with a block of the
   chat between them are not told of each other. Who stands in a bay that others may not know of sees nobody who is not to know.*
 - *"In the streets only" leaves the figure in the street where it stood while an app is open, as the door it came out at would tell the app.*
 - *Not there: a sign that somebody has an app or the same page open, as a page says where its person stands and nothing of what they read, and with it the

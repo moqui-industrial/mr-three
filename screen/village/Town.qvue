@@ -117,7 +117,7 @@ along with this software (see the LICENSE.md file). If not, see
                 </button>
                 <!-- hemp: mr-three:outline/TownWalk#efolk, mr-three:outline/VillageSettings#eseen -->
                 <button v-if="folk" type="button" class="m-three-folks" aria-haspopup="dialog" :aria-expanded="folkShown ? 'true' : 'false'" aria-keyshortcuts="O" :aria-label="t('People') + '. ' + folk.text">
-                    <q-icon name="sym_o_group" size="1.15rem"></q-icon><span>{{ t('People') }}</span><span v-if="folk.isHere" class="m-three-count">{{ folk.count }}</span><q-icon class="m-three-go" name="sym_o_expand_more" size="1.2rem"></q-icon>
+                    <q-icon name="sym_o_group" size="1.15rem"></q-icon><span>{{ t('People') }}</span><span v-if="folk.isHere" class="m-three-count">{{ folk.others }}</span><q-icon class="m-three-go" name="sym_o_expand_more" size="1.2rem"></q-icon>
                     <q-menu v-model="folkShown" anchor="bottom right" self="top right" :offset="[0, 8]" class="m-three-switches" role="dialog" :aria-label="t('People')">
                         <component :is="parts.people.PeopleList" :others="folk" :is-inside="!!room" :text-href="whoHref" @choose="chooseOne" @gesture="gesture" @point="point" @see="setShown" @text="(event) => follow(event, whoHref)"></component>
                     </q-menu>
