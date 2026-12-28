@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- Where chat rooms meet in 3D, said by an administrator of the village (MeetingAdmin.js), who is in the two rooms that are everybody's
+    (MeetingMembers.js), and a knock at a meeting door (MeetingKnocks.js). Who may come in is no service's: script/Meetings.js, which asks for the right to
+    join the chat room's call. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="get" noun="MeetingRooms" authz-action="view">
+        <description>Which chat rooms meet where, and what there is to choose: the user's own chat rooms of several people, each with who comes in through
+            its door, the houses and the venues. For an administrator of the village, who learns of a room they are not in neither its name nor
+            how many are in it.</description>
+        <out-parameters>
+            <parameter name="meetings" type="List"/>
+            <parameter name="rooms" type="List"/>
+            <parameter name="places" type="List"/>
+            <parameter name="venues" type="List"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/MeetingAdmin.js').list())</script></actions>
+    </service>
+    <service verb="store" noun="MeetingRoom">
+        <description>Has a chat room meet behind the meeting door of a house, in a venue, or in a venue behind such a door. A chat room meets in one place, and
+            a house has one meeting door. Nobody becomes a member of the chat room by it.</description>
+        <in-parameters>
+            <parameter name="worldRoomId"/>
+            <parameter name="chatRoomId" required="true"/>
+            <parameter name="placeId"><description>The house; none for a venue that has no door in the town.</description></parameter>
+            <parameter name="worldId"><description>The venue; the small room behind the door when empty.</description></parameter>
+            <parameter name="notesPage"><description>A wiki page the user may read.</description></parameter>
+            <parameter name="boardPage"><description>A wiki page of a board, likewise.</description></parameter>
+        </in-parameters>
+        <out-parameters><parameter name="worldRoomId"/></out-parameters>
+        <actions><script>worldRoomId = ec.resource.script('component://mr-three/service/ironstone/three/MeetingAdmin.js').store(context)</script></actions>
+    </service>
+    <service verb="delete" noun="MeetingRoom">
+        <description>The chat room meets there no more. In Chat it stays as it is.</description>
+        <in-parameters><parameter name="worldRoomId"/></in-parameters>
+        <actions><script>ec.resource.script('component://mr-three/service/ironstone/three/MeetingAdmin.js').end(context)</script></actions>
+    </service>
+
+    <service verb="keep" noun="GeneralMembers" authenticate="anonymous-all" allow-remote="false" transaction-timeout="600">
+        <description>Internal: has the members of the Travellers' table and the Speakers' room be who may enter the village. It runs after each change of
+            a grant that opens or shuts it, for the person it is of (MeetingRooms.eecas.xml), and as a job for all, for what changes with no such row: a
+            date that passes, and an organization that somebody works in no more.</description>
+        <in-parameters><parameter name="userIds" type="List"><description>Whether these are; everybody when empty.</description></parameter></in-parameters>
+        <out-parameters>
+            <parameter name="added" type="Integer"/>
+            <parameter name="removed" type="Integer"/>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/MeetingMembers.js').keep({userIds}))</script></actions>
+    </service>
+
+    <service verb="check" noun="GeneralMember" authenticate="anonymous-all" allow-remote="false">
+        <description>Internal: whether an account may be in the Travellers' table and the Speakers' room, which is whether it may enter the village.</description>
+        <in-parameters><parameter name="userId" required="true"/></in-parameters>
+        <out-parameters><parameter name="isAllowed" type="Boolean"/></out-parameters>
+        <actions><script>isAllowed = ec.resource.script('component://mr-three/service/ironstone/three/MeetingMembers.js').isAllowed(userId)</script></actions>
+    </service>
+
+    <service verb="knock" noun="MeetingDoor" authz-action="view" allow-remote="false">
+        <description>Knocks at the meeting door of a house: who is in the meeting hears of it with the user's name. The user is told only that they
+            knocked, and never whether there is a meeting; a door is knocked at once in ten seconds.</description>
+        <in-parameters><parameter name="house" required="true"/></in-parameters>
+        <out-parameters><parameter name="text"/></out-parameters>
+        <actions><script>text = ec.resource.script('component://mr-three/service/ironstone/three/MeetingKnocks.js').knock({house})</script></actions>
+    </service>
+    <service verb="answer" noun="Knock" authz-action="view" allow-remote="false">
+        <description>Answers a knock in one of a few words, by who is in the meeting, within five minutes of it. Nobody comes in by it: whoever may add
+            members to the chat room does that in Chat.</description>
+        <in-parameters>
+            <parameter name="chatRoomId" required="true"/>
+            <parameter name="knockId" required="true"/>
+            <parameter name="answer" required="true"><description>moment, soon or busy.</description></parameter>
+        </in-parameters>
+        <actions><script>ec.resource.script('component://mr-three/service/ironstone/three/MeetingKnocks.js').answer({chatRoomId, knockId, answer})</script></actions>
+    </service>
+</services>

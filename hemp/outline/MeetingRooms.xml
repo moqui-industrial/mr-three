@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<screen-outline title="Meeting rooms and venues" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
+    <description>A meeting in 3D is the call of a chat room, seen from a room of the town or a venue. Whoever may join that call may
+        come in, whether or not they may enter the village; nobody else learns that there is one.</description>
+    <link type="implements" artifact="screen:component://mr-three/screen/venue.xml"/>
+    <link type="implements" artifact="screen:component://mr-three/screen/village/SettingsRooms.xml"/>
+    <link type="implements" artifact="screen-extend:component://mr-three/screen-extend/basic-comms/screen/BasicComms/Calls/Call.xml"/>
+    <link type="implements" artifact="screen-extend:component://mr-three/screen-extend/mr-boss/screen/Commons/Calendar/EventDetail.xml"/>
+    <link type="code" file="script/Meetings.js"/>
+    <link type="code" file="service/ironstone/three/MeetingAdmin.js"/>
+    <link type="code" file="service/ironstone/three/MeetingMembers.js"/>
+    <section id="stown" title="In the town">
+        <element id="edoor" kind="link" label="Meeting door">
+            <shows>beside the door of a house, a lantern and a sign: the name of the room, and whether it is free or in session and
+                how many are inside, to who may join; to anyone else a closed door with "Meeting room". A house that no chat room meets
+                at has none</shows>
+            <interaction>one stands at it and opens it</interaction>
+            <response>the join view</response>
+            <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#meetings:get"/>
+        </element>
+        <element id="eknoc" kind="button" label="Knock">
+            <shows>at a closed door, whether or not somebody is inside</shows>
+            <response>those inside see who knocks, and answer with one of three sentences; whoever has the right adds the person in
+                Chat, as nobody comes into a chat room by a door</response>
+            <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#knock:post"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Directory.xml#knock:post"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/venue.xml#answerKnock:post"/>
+            <link type="code" file="service/ironstone/three/MeetingKnocks.js"/>
+        </element>
+        <element id="elist" kind="label" label="Meeting rooms in the directory">
+            <shows>every meeting of the user's, where it is and how it stands, and the closed doors</shows>
+            <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownMeetingRooms"/>
+        </element>
+    </section>
+    <section id="sjoin" title="Join view">
+        <element id="eview" kind="label" label="Before the door opens">
+            <shows>the name of the room, who is inside, microphone and camera, both off, and Join and Not now</shows>
+            <interaction>a device is asked of the browser when it is turned on and not before, and then chosen and tried</interaction>
+            <response>until Join nobody inside is told, and nothing is heard. Join comes in quietly, or begins the meeting: nobody is
+                called</response>
+            <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
+            <link type="designs" ref="story/MeetInTown#ard5b" pin="a1c917eb"/>
+        </element>
+        <element id="ejoin" kind="link" label="Join in 3D">
+            <shows>on the window of a call, and on an event whose own link leads to a meeting that has a place in 3D</shows>
+            <response>the join view</response>
+            <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
+        </element>
+    </section>
+    <section id="sroom" title="In the meeting">
+        <element id="epage" kind="label" label="The meeting as text">
+            <shows>who is there by the names of the call, whether or not they have a figure, their microphones and hands in the order
+                they went up; what is shown and by whom, with its page; what the meeting is about and the time it has left; the notes
+                and the board, for who may read them</shows>
+            <response>everything the picture shows, for the keyboard, a screen reader, a phone, and where there is no 3D</response>
+            <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
+        </element>
+        <element id="eleav" kind="button" label="Leave">
+            <response>out of the call, and back at the door in the town or at the page one came from</response>
+            <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
+        </element>
+    </section>
+    <section id="sbind" title="Where a chat room meets">
+        <element id="ebind" kind="field" label="Have a chat room meet">
+            <shows>the administrator's own chat rooms of several people, each with who will come in by it</shows>
+            <interaction>a door, a venue or both are chosen, and a page for the notes and a board if there are any</interaction>
+            <response>the door is there; nobody became a member of the chat room</response>
+            <link type="designs" ref="story/SetUpTown#amrbd" pin="2a8fa303"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/SettingsRooms.xml#storeRoom:post"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/SettingsRooms.xml#deleteRoom:post"/>
+        </element>
+    </section>
+</screen-outline>

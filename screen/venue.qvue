@@ -1,0 +1,4 @@
+<template><div class="m-page-fill"></div></template>
+<script>
+export default {}
+</script>

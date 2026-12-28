@@ -201,6 +201,32 @@ function streetRows(street) {
     ].filter(({lines}) => lines.length)
 }
 
+/** The meeting rooms, as lines: those of the user with how each stands, whatever door they are behind or none, and at every other meeting door of a
+ *  house that is there for them that there is one. */
+function meetingRows(houses, names) {
+    const meetings = ec.resource.script("component://mr-three/script/Meetings.js"),
+        houseOf = id => houses.find(house => house.id === id && house.door !== "garden"),
+        at = id => (houseOf(id) ? town.nameOf(houseOf(id), names) : "")
+    const own = meetings.mine().map(({chatRoomId, title, place, house, text}) => ({
+        meetingTitle: title,
+        meetingPlace: [at(house), place].filter((part, index, all) => part && all.indexOf(part) === index).join(", "),
+        meetingState: text,
+        meetingRoom: {chatRoomId},
+        meetingKnock: null
+    }))
+    const others = meetings
+        .doors(id => !!houseOf(id))
+        .filter(({chatRoomId}) => !chatRoomId)
+        .map(({house}) => ({
+            meetingTitle: L("Meeting room"),
+            meetingPlace: at(house),
+            meetingState: L("Closed"),
+            meetingRoom: null,
+            meetingKnock: {house}
+        }))
+    return [...own, ...others]
+}
+
 /** The houses that fit the search, as rows of the list, and what is open beside them. find: text, part of a name; waiting, only
  *  houses where something waits. The paths of the business are there whole, and so is what stands in the street, whatever is searched for; hud is
  *  get#HudState's answer, and walk the guided walk that is read. */
@@ -261,6 +287,7 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
         own: ownRows(hud),
         isDayFailed: hud?.tracker?.isFailed || false,
         guided: guidedRows(sri, walk, view.names),
+        meetings: meetingRows(view.houses, view.names),
         street: [...(carts.size ? [{title: L("Handcarts"), lines: [...carts].map(streetLine)}] : []), ...streetRows(street)]
     }
 }

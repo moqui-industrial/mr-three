@@ -3,11 +3,20 @@
 // grant. It opens nothing by itself: the artifact grant is still needed (data/ThreeSetupData.xml).
 // hemp: mr-three:outline/VillageSettings
 
+/** Whether the user is from outside, whatever else they may do here. */
+const isOutside = () => ec.user.hasPermission("EXTERNAL_USER") || ec.user.hasPermission("PROJECT_CLIENT")
+
+/** Whether it is the person at their own page: no agent that works for them, and no key of theirs that was made for one use. */
+function isThemselves() {
+    const {agentAtWork, loginKeyKind} = ec.user
+    return !agentAtWork && !["token", "scoped"].includes(loginKeyKind)
+}
+
 // Asked for every user on every page, so the permission, which nearly nobody has, comes first
 function mayEnter() {
     const user = ec.user
     if (!user.userId || !user.hasPermission("THREE_WORLD_ENTER")) return false
-    if (user.hasPermission("EXTERNAL_USER") || user.hasPermission("PROJECT_CLIENT")) return false
+    if (isOutside()) return false
     // an administrator of a server that has no organization yet
     if (user.isInGroup("ADMIN")) return true
     const partyId = user.userAccount?.partyId
@@ -32,4 +41,4 @@ function check(location) {
     throw refusal
 }
 
-;({mayEnter, check})
+;({mayEnter, check, isOutside, isThemselves})

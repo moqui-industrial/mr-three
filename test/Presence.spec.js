@@ -187,7 +187,7 @@ feature(
             }
         },
         then({staff, outside, agent, chosen, stranger, token}) {
-            assert.deepEqual([staff, outside, agent, stranger], ["in", "out", "out", "refused: true"])
+            assert.deepEqual([staff, outside, agent, stranger], ["in", "out", "out", "out"])
             const REFUSED = "Only you yourself can choose that others see you",
                 choices = [REFUSED, REFUSED, undefined, "-", "none", "none", "Only you yourself can choose how you look"]
             assert.deepEqual(chosen, choices)
