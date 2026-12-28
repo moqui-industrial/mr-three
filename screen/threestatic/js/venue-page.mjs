@@ -19,7 +19,7 @@ import {arrangePeople} from "./pure/people.mjs"
 import {handsOf} from "./pure/meeting-view.mjs"
 import {project} from "./pure/places.mjs"
 import {hasMoved, stopped, THROUGH} from "./meeting.mjs"
-import {venue, venueUrl} from "./venue.mjs"
+import {namedBy, venue, venueUrl} from "./venue.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 const callOf = () => window.moqui.call
@@ -668,24 +668,7 @@ const MeetingList = {
 </section>`
 }
 
-/** Which meeting an address of the venue names, {chatRoomId}, {callSessionId} or {} for the list, as the server reads it (script/Meetings.js check): one
- *  address is one meeting, so a longer path, or a path and a parameter that are not the same, is of none ({isMissing}). */
-export function namedBy(url) {
-    const {pathname, searchParams} = new URL(url, location.origin),
-        [first = "", ...more] = (/\/venue\/(.*)$/.exec(pathname)?.[1] || "").split("/").filter(Boolean),
-        inPath = decoded(first),
-        [chatRoomId, callSessionId] = ["chatRoomId", "callSessionId"].map(name => searchParams.get(name))
-    if (more.length || inPath === null || (inPath && chatRoomId && chatRoomId !== inPath)) return {isMissing: true}
-    const id = inPath || chatRoomId
-    return {...(id ? {chatRoomId: id} : {}), ...(callSessionId ? {callSessionId} : {})}
-}
-const decoded = text => {
-    try {
-        return decodeURIComponent(text)
-    } catch (err) {
-        return null
-    }
-}
+export {namedBy}
 
 /** The page of the venue (screen/venue.qvue): the meeting it is in, the view before it, or the list. named: what namedBy says of its address. */
 export const VenuePage = {

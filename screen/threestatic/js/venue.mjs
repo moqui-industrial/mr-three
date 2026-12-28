@@ -25,7 +25,29 @@ const here = () => shell()?.currentLinkUrl || location.pathname + location.searc
 const pathOf = url => String(url || "").split(/[?#]/)[0]
 /** The app of the page, "/qapps" or below it. */
 const base = () => shell()?.linkBasePath || "/qapps"
-export const venueUrl = chatRoomId => `${base()}/venue${chatRoomId ? "/" + encodeURIComponent(chatRoomId) : ""}`
+/** The page of a meeting, or of the list of them. The room is a parameter, as the server names it too (script/Meetings.js addressOf); an address that
+ *  has it in its path leads to the same page. */
+export const venueUrl = chatRoomId => `${base()}/venue${chatRoomId ? "?chatRoomId=" + encodeURIComponent(chatRoomId) : ""}`
+/** Which meeting an address of the venue names, {chatRoomId}, {callSessionId} or {} for the list, as the server reads it (script/Meetings.js check): one
+ *  address is one meeting, so a longer path, or a path and a parameter that are not the same, is of none ({isMissing}). */
+export function namedBy(url) {
+    const {pathname, searchParams} = new URL(url, location.origin),
+        [first = "", ...more] = (/\/venue\/(.*)$/.exec(pathname)?.[1] || "").split("/").filter(Boolean),
+        inPath = decoded(first),
+        [chatRoomId, callSessionId] = ["chatRoomId", "callSessionId"].map(name => searchParams.get(name))
+    if (more.length || inPath === null || (inPath && chatRoomId && chatRoomId !== inPath)) return {isMissing: true}
+    const id = inPath || chatRoomId
+    return {...(id ? {chatRoomId: id} : {}), ...(callSessionId ? {callSessionId} : {})}
+}
+const decoded = text => {
+    try {
+        return decodeURIComponent(text)
+    } catch (err) {
+        return null
+    }
+}
+/** The page of that call in the app of its own, which begins with what comes before joining. */
+const isPageOf = (url, callSessionId) => /\/Calls\/Call$/.test(pathOf(url)) && new URL(url, location.origin).searchParams.get("callSessionId") === callSessionId // prettier-ignore
 
 /** That the meeting is recorded or kept as text, in sight while another page lies over the room and over all else that says so. A press leads to the
  *  meeting's text, where one answers it. update(text): "" for nothing to say. */
@@ -143,9 +165,13 @@ class Venue {
         this.draw()
     }
     show() {
-        const url = venueUrl(this.meeting.place.chatRoomId)
-        if (pathOf(here()) === url) this.sync(here())
-        else shell()?.setUrl(url)
+        const url = here()
+        if (this.isPage(url)) this.sync(url)
+        else shell()?.setUrl(venueUrl(this.meeting.place.chatRoomId))
+    }
+    /** Whether an address is the page of the meeting this page is in. */
+    isPage(url) {
+        return VENUE.test(pathOf(url)) && namedBy(url).chatRoomId === this.meeting.place.chatRoomId
     }
     /** The call's own window waits as a button, for what is asked there alone and for who prefers it: what it does not show is not received for it. */
     quietWindow() {
@@ -251,8 +277,7 @@ class Venue {
     /** The page and the room agree: the venue's own page lies clear over the room, any other is framed over it. */
     sync(url) {
         if (!this.isOn) return
-        const path = pathOf(url),
-            isVenue = path === venueUrl(this.meeting.place.chatRoomId) || path === `/apps/venue/${this.meeting.place.chatRoomId}`,
+        const isVenue = this.isPage(url),
             isDrawn = !!this.room
         this.framed = !isVenue
         // a page over the meeting has its frame also where no room is drawn, as the way back stands beside it

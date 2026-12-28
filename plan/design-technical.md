@@ -249,7 +249,7 @@ need a second implementation. So the world sits behind the shell, and the shell 
 - **A screen is its URL.** Opening a door, a book or a sign calls the root's `setUrl` with the real path
   (`/qapps/Accounting/Receivables`). The page loads into the window exactly as it does without mr-three. Closing it
   returns to the active world's own page: the town at `/qapps/village/Town`, a room of it at the same address with
-  `?room=<house>`, and later a venue at `/qapps/venue/<chatRoomId>`.
+  `?room=<house>`, and later a venue at `/qapps/venue?chatRoomId=<id>`.
 - **So everything in the shell still works** in world mode: the palette, quick create, the tray (Today, Chat,
   Notifications), the Assist drawer and its screen context, floats, the live call window, the browser's back
   button, a link pasted to a colleague.
@@ -465,7 +465,7 @@ its layouts. With the first venue (P8) a world is declared by a `world.json` bes
 - **The engine holds one world at a time**, on one canvas. The street stays as it is while a person is in a room, so
   stepping out is immediate; a room is given back on leaving. Entering another world disposes the scene and keeps the
   kits and the libraries, and `enter` then takes the world and the instance.
-- **A world's URL.** `/qapps/village/Town` is the town. `/qapps/venue/<chatRoomId>` is a venue instance. The two sibling
+- **A world's URL.** `/qapps/village/Town` is the town. `/qapps/venue?chatRoomId=<id>` is a venue instance. The two sibling
   screens share the page window, HUD and directory components. The active world supplies their data.
 - **Presence and sound are keyed by world instance and space**, so two meetings in the same venue template
   never see or hear each other.

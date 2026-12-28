@@ -710,7 +710,8 @@ feature(
         },
         then({found, led, about, after, left, page, series}) {
             assert.deepEqual(found, [BOUND, BOUND, BOUND, BOUND, "", "", "", ""])
-            assert.deepEqual(led, [`/qapps/venue/${BOUND}`, null])
+            // the room is a parameter, whose value the trace of requests leaves out, and no part of the path
+            assert.deepEqual(led, [`/qapps/venue?chatRoomId=${BOUND}`, null])
             about.title == "Buyers' week"
             left == 20
             // one of a series, whose row has the end of its first day

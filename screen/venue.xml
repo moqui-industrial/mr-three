@@ -12,7 +12,7 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- A meeting in 3D, at /qapps/venue/<chatRoomId>: the room behind a meeting door of the town, or a venue. The meeting is the chat room's call and
+<!-- A meeting in 3D, at /qapps/venue?chatRoomId=<id>, or with the id in the path: the room behind a meeting door of the town, or a venue. The meeting is the chat room's call and
     nothing else, so the right to it is that call's (script/Meetings.js): each request is about a meeting whose call the user may join, or is
     refused in the same words as one there is none of; who is in the call already does their part in it until they are out of it. The village's grant is not asked for, and nothing here leads into the village. The page
     (venue.qvue) says the meeting as text and by the keyboard, with the picture behind it; the terminal, the html client and paper show the text.

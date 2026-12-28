@@ -223,8 +223,10 @@ function roomOfLink(url) {
 /** The address in 3D of the meeting an event's link leads to, or null where it is not the user's or has no place there. */
 function linkTo(url) {
     const meeting = meetingOf({chatRoomId: roomOfLink(url)})
-    return meeting && `/qapps/venue/${encodeURIComponent(meeting.row.chatRoomId)}`
+    return meeting && addressOf(meeting.row.chatRoomId)
 }
+/** The address of a meeting's page. The room is a parameter and not in the path: the trace of requests keeps a path whole, and of a parameter its name. */
+const addressOf = chatRoomId => `/qapps/venue?chatRoomId=${encodeURIComponent(chatRoomId)}`
 
 /** The event of the user's calendar that this meeting is for now, {title, url, thru}, or null: one that has begun or begins within a quarter of an
  *  hour, whose own link leads to this meeting. It is asked of the app that has their calendar, as that app. */
@@ -350,5 +352,6 @@ const titled = json =>
     endOf,
     roomOfLink,
     linkTo,
+    addressOf,
     stateText
 })

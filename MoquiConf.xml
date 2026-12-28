@@ -24,7 +24,7 @@
         <screen location="component://webroot/screen/webroot/apps.xml">
             <subscreens-item name="village" menu-title="Village" menu-index="98" location="component://mr-three/screen/village.xml"
                     menu-include="ec.resource.script('component://mr-three/script/Entry.js').mayEnter()"/>
-            <!-- a meeting in 3D (screen/venue.xml), at /qapps/venue/<chatRoomId>, for who may join the call of that chat room and nobody else -->
+            <!-- a meeting in 3D (screen/venue.xml), at /qapps/venue?chatRoomId=, for who may join the call of that chat room and nobody else -->
             <subscreens-item name="venue" menu-title="Meeting" location="component://mr-three/screen/venue.xml" menu-include="false"/>
         </screen>
         <!-- who may be in a place of the village or in a meeting in 3D and whom they see there, for the rooms of people on the notification socket. It is asked as the

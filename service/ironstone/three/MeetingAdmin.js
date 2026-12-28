@@ -18,7 +18,7 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/MeetingRooms
 const {find, checkedCall: call} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
     {check} = ec.resource.script("component://mr-three/service/ironstone/three/StreetAdmin.js"),
-    {ROOM, GENERAL} = ec.resource.script("component://mr-three/script/Meetings.js"),
+    {ROOM, GENERAL, addressOf} = ec.resource.script("component://mr-three/script/Meetings.js"),
     {outsideOf} = ec.resource.script("component://mr-three/script/Rights.js"),
     town = ec.resource.script("component://mr-three/script/Town.js")
 const MEMBER = "moqui.chat.ChatRoomMember",
@@ -97,7 +97,7 @@ function list() {
                 worldTitle: worldId
                     ? venues.find(venue => venue.worldId === worldId)?.title || worldId
                     : L("The small room behind the door"),
-                address: `/qapps/venue/${encodeURIComponent(chatRoomId)}`
+                address: addressOf(chatRoomId)
             }
         }).sort((a, b) => a.placeTitle.localeCompare(b.placeTitle)),
         rooms: Array.from(own.values(), optionOf),

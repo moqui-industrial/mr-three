@@ -158,7 +158,7 @@ back room within a minute; someone not shown is not sent at all; closing the las
 
 **8.2 In mr-three**
 
-- `WorldRoom` with its settings page, door signs and knocking, two seeded general rooms, `world.json`, and `/qapps/venue/<chatRoomId>`.
+- `WorldRoom` with its settings page, door signs and knocking, two seeded general rooms, `world.json`, and `/qapps/venue?chatRoomId=<id>`.
 - The **Clock-face room**: screen wall, board wall, plaques with camera pictures (only those in view, small layers), "Open here" for a
   followed screen, and the furniture: quill, agenda, sandglass, speaking order, notes desk.
 - "Join in 3D" on the call window, and on a calendar event whose link names a call. Mantle gets no new field.
