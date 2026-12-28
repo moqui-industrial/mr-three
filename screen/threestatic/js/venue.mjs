@@ -58,7 +58,7 @@ function keptLine(onPress) {
         {classList, style} = document.body
     button.type = "button"
     button.className = "m-meet-rec is-over"
-    button.dataset.keptOver = ""
+    button.dataset.keptOver = button.dataset.pageFoot = ""
     icon.className = "q-icon material-symbols-outlined"
     icon.setAttribute("aria-hidden", "true")
     icon.textContent = "fiber_manual_record"
@@ -192,7 +192,7 @@ class Venue {
     putAway(isAway) {
         const {floats, call} = window.moqui
         document.body.classList.toggle("m-meet-here", isAway)
-        if (!floats?.canFloat()) call.setWindowAway?.(isAway)
+        call.setWindowAway?.(isAway && !floats?.canFloat(), "venue")
     }
     openWindow() {
         const {floats, call} = window.moqui,
@@ -301,10 +301,12 @@ class Venue {
     }
     /** The call is over for this page: by the person themselves, or for all, or they were taken out of it. */
     ended() {
-        const {meeting, backTo, framed} = this,
-            {place, why, callSessionId} = meeting
+        const {meeting, framed} = this,
+            {place, why, callSessionId} = meeting,
+            // not to the page of the call they are done with, which would ask them to join it again: to its chat room
+            backTo = isPageOf(this.backTo || "/", callSessionId) ? place.chatUrl || "" : this.backTo
         this.close()
-        this.over = {chatRoomId: place.chatRoomId, title: meeting.title, backTo, callSessionId}
+        this.over = {chatRoomId: place.chatRoomId, title: meeting.title, backTo, callSessionId, why}
         // the town is there again, behind what lies over it
         window.moqui.three?.sync(here())
         if (why === "left") {
@@ -317,7 +319,9 @@ class Venue {
                     message =
                         meeting.why === "moved"
                             ? t("The meeting {title} goes on where you moved it to.", {title})
-                            : t("You are not in the meeting {title} any more.", {title})
+                            : meeting.why === "merged"
+                              ? t("The meeting {title} was made one with another call, which you are in.", {title})
+                              : t("You are not in the meeting {title} any more.", {title})
                 window.moqui.notifyMessages?.([{type: "info", message}])
             }, 500)
         this.tell("over")

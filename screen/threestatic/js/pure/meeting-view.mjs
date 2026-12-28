@@ -110,6 +110,18 @@ export function opensOf({people = [], stage, event, notes, board}, kind, legId =
     return url ? {url} : null
 }
 
+/** What is offered to who stands at a place of the room, in words, or "" where the meeting has nothing there: a place that is empty promises nothing. */
+export function offeredAt({people = [], stage, event, notes, board, isRecorded, isKept}, station, t) {
+    const isShown = !!stage && !["none", "speaker"].includes(stage.kind)
+    if (station === "screen") return isShown ? t("Look at what is shown") : stage?.kind === "speaker" ? t("Look at who speaks") : event ? t("Open the agenda") : "" // prettier-ignore
+    if (station === "board") return board ? t("Open the board") : ""
+    if (station === "order") return handsOf(people).length ? t("See who speaks next") : ""
+    if (station === "agenda") return event ? t("Open the agenda") : ""
+    if (station === "notes") return notes ? t("Open the notes") : ""
+    if (station === "scribe") return isRecorded || isKept ? t("See what is kept of the meeting") : ""
+    return ""
+}
+
 /** What the page wishes to receive while the stage lies flat over the room: what is flat, as large as it comes, and nothing of what it covers. */
 export const wishOfFlat = ({people, stage}) => {
     const {kind, by} = stage || {}

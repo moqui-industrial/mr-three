@@ -108,7 +108,7 @@ The acceptance specs run when asked, one at a time with `./moq accept mr-three -
 | `TownPeople` | The others in the town, with made-up people: listed and met by the keyboard, walked with, and a place pointed at |
 | `StreetWalk` | A sign and a usual amount from their pages into the town, and a handcart from its card to its list and back |
 | `SlingWalk` | A receipt entered and received in Warehouse shows in the sling of the barn; about two minutes of waiting |
-| `Venue` | A meeting of three browsers with made-up cameras: walked into without a ring, its shared screen and boards on the wall and flat, out by the door, over another page, loaded again, and in two tabs of one person; `--param shots=true` takes its pictures |
+| `Venue` | A meeting of three browsers with made-up cameras: walked into without a ring, its shared screen and boards on the wall and flat, out by the door, over another page, loaded again, in two tabs of one person, and from the page of the call by *Join in 3D*; `--param shots=true` takes its pictures |
 | `FramedCall` | The apps over the town, a room and the street with a call open |
 | `CounterPages` | The pages of the public site behind the counters of the rooms, for a visitor and for a customer |
 | `BasketLists`, `RoomLists`, `StreetLists` | What each house, each station of a room and each thing in the street says, against the page it opens |

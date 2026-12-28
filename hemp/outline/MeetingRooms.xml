@@ -71,7 +71,7 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="code" file="screen/threestatic/js/venue-page.mjs"/>
         </element>
         <element id="ejoin" kind="link" label="Join in 3D">
-            <shows>on the window of a call, and on an event whose own link leads to a meeting that has a place in 3D</shows>
+            <shows>at a call whose chat room meets in 3D, before it is joined, on its page and in the menu of its window, and on an event whose own link leads to a meeting that has a place in 3D</shows>
             <response>the join view</response>
             <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
         </element>
@@ -86,7 +86,8 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="code" file="screen/threestatic/js/venue-page.mjs"/>
         </element>
         <element id="eleav" kind="button" label="Leave">
-            <response>out of the call, and back at the door in the town or at the page one came from</response>
+            <response>out of the call, and back at the door in the town or at the page one came from; in the chat room where that was the page of
+                the call. No microphone or camera is on after it</response>
             <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
         </element>
     </section>

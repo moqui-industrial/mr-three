@@ -260,8 +260,6 @@ body.m-three-town .m-assist-canvas { background:var(--m-page-bg); }
 .m-three-return-icon { width:16px; height:16px; background:linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat; transform:rotate(45deg); }
 @media (max-width:599.98px) {
     body.m-three-returns.m-page-framed { --m-frame-bottom:calc(48px + env(safe-area-inset-bottom, 0px)); }
-    /* the small window of a call lies over the page's corner, and not over the way back */
-    body.m-three-returns.m-page-framed .q-page-sticky:has(.m-live-call) { bottom:var(--m-frame-bottom); }
     .m-three-return { inset:auto 0 0; display:flex; justify-content:center; gap:10px; width:auto; height:calc(48px + env(safe-area-inset-bottom, 0px)); padding-bottom:env(safe-area-inset-bottom, 0px); border-top:1px solid var(--m-border); border-radius:0; box-shadow:none; }
     .m-three-keep { inset:auto 6px env(safe-area-inset-bottom, 0px) auto; width:48px; height:48px; background:none; box-shadow:none; } .m-three-keep[aria-pressed=true]::after { right:7px; top:8px; }
     .m-three-return > span:last-child { position:static; width:auto; height:auto; clip-path:none; }

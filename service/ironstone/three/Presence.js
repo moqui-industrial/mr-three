@@ -12,7 +12,7 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 */
 // Who is seen in the village, by whom and how (PresenceServices.xml): what the framework's rooms are answered for a person in a place, and what
-// the person chose. Where somebody is, is in no answer of this and is written nowhere.
+// the person chose. Where somebody is, is in no answer of this and is written nowhere; that they were in a meeting is kept by its call, as of every call.
 
 // hemp: mr-three:outline/TownWalk
 const seen = ec.resource.script("component://mr-three/script/Seen.js"),

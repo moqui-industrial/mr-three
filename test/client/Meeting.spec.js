@@ -8,7 +8,9 @@ spec({
     timeout: 60,
     setupSpec() {
         page = browser.newPage({settleAfterAction: false})
-        page.setContent('<!doctype html><html><body><div id="app"></div></body></html>')
+        page.setContent(
+            `<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "${AT}screen/threestatic/"}}</script></head><body><div id="app"></div></body></html>` // prettier-ignore
+        )
         for (const src of ["/libs/vue/vue.global.prod.js", "/libs/quasar/quasar.umd.prod.js"]) page.addScript(src)
         page.evaluate(async at => {
             const asked = [],
@@ -51,6 +53,9 @@ spec({
             const requests = []
             window.moqui = {call, t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? ""), request: (url, {params} = {}) => (requests.push(url), params && sent.push([url, params]), Promise.resolve({json: {}})), notifyMessages: ([{message}]) => sent.push(message)} // prettier-ignore
             Object.defineProperty(navigator, "mediaDevices", {value: {getUserMedia: async wanted => (devices.push(Object.keys(wanted).filter(kind => wanted[kind]).join()), await window.prompted, (window.camera = document.createElement("canvas").captureStream())), enumerateDevices: async () => []}}) // prettier-ignore
+            // three.js is asked for by its own address
+            const ask = window.fetch
+            window.fetch = (what, options) => ask(String(what.url || what).replace(location.origin, "").replace(/^\/threestatic\//, at + "screen/threestatic/"), options) // prettier-ignore
             const js = at + "screen/threestatic/js/",
                 [{Meeting}, {JoinView, VenuePage, namedBy, readPlace}, doors, layout, plan] = await Promise.all([
                     import(js + "meeting.mjs"),
@@ -467,7 +472,7 @@ feature(
                 }
                 venue.tell("room")
                 document.activeElement.blur()
-                dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", cancelable: true}))
+                for (const repeat of [false, true]) dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", cancelable: true, repeat})) // prettier-ignore
                 await focused({what: "screen", opens: {flat: "video"}})
                 await next()
                 const pressed = [text().ariaPressed]
@@ -648,6 +653,185 @@ feature(
             assert.deepEqual(faults, [])
             assert.deepEqual(others, {names: ["Meeting room"], isOn: false, isTheirs: false, title: ""})
             assert.deepEqual(theirs, {names: ["Weekly review", "In session, 2 inside"], isOn: true, isTheirs: true, title: "Weekly review"}) // prettier-ignore
+        }
+    }
+)
+
+feature(
+    "who leaves is back where they came from, but not on the page of the call they left, which asks to join it; both forms of its address are the meeting's page; and a call made one with another is said to go on",
+    {
+        when() {
+            return page.evaluate(async place => {
+                const {threeVenue: venue} = moqui,
+                    went = [],
+                    tick = () => new Promise(done => setTimeout(done, 5)),
+                    history = [],
+                    shell = {currentLinkUrl: "/qapps/Comms/Home", linkBasePath: "/qapps", setUrl: url => went.push(url), addUrlListener() {}, urlListeners: [], get navHistoryList() { return history.map(pathWithParams => ({pathWithParams})) }} // prettier-ignore
+                moqui.webrootVue = shell
+                Object.assign(answers, {join: {callSessionId: "CALL", callLegId: "ME"}})
+                Object.assign(state, {current: null, mergedTo: {}, calls: {CALL: {participants: []}}})
+                const inAndOut = async (from, out) => {
+                    history.splice(0, 9, from)
+                    await venue.join({...place, chatUrl: "/qapps/Comms/Chat?chatRoomId=ROOM"})
+                    went.length = 0
+                    venue.framed = false
+                    await out()
+                    await tick()
+                    return went.splice(0)
+                }
+                const leave = () => venue.leave(),
+                    CALL = "/qapps/Comms/Calls/Call?callSessionId="
+                const back = [await inAndOut(CALL + "CALL", leave), await inAndOut(CALL + "OTHER", leave), await inAndOut("/qapps/village/Town", leave)] // prettier-ignore
+                // ---- where it is, by either form ----
+                await inAndOut("/qapps/village/Town", async () => {})
+                const isOver = ["/qapps/venue/ROOM", "/qapps/venue?chatRoomId=ROOM", "/apps/venue/ROOM", "/qapps/venue?chatRoomId=OTHER", "/qapps/venue", "/qapps/Comms/Home"].map(url => (venue.sync(url), venue.framed)) // prettier-ignore
+                shell.currentLinkUrl = "/qapps/Comms/Home"
+                venue.show()
+                const shown = went.splice(0)
+                // ---- its call becomes part of another ----
+                const root = document.getElementById("app"),
+                    app = Vue.createApp(VenuePage, {named: {chatRoomId: "ROOM"}})
+                app.config.warnHandler = () => {}
+                app.use(Quasar)
+                app.mount("#app")
+                await tick()
+                venue.sync("/qapps/venue?chatRoomId=ROOM")
+                state.mergedTo.CALL = "OTHER"
+                state.current = "OTHER"
+                await tick()
+                const said = root.querySelector("[role=alert]")?.textContent
+                app.unmount()
+                Object.assign(state, {current: null, mergedTo: {}})
+                delete moqui.webrootVue
+                return {back, isOver, shown, said}
+            }, place)
+        },
+        then({back, isOver, shown, said}) {
+            assert.deepEqual(back, [["/qapps/Comms/Chat?chatRoomId=ROOM"], ["/qapps/Comms/Calls/Call?callSessionId=OTHER"], ["/qapps/village/Town"]]) // prettier-ignore
+            assert.deepEqual(isOver, [false, false, false, true, true, true])
+            assert.deepEqual(shown, ["/qapps/venue?chatRoomId=ROOM"])
+            assert.match(said || "", /made one with another call, which goes on, and you are in it/)
+        }
+    }
+)
+
+feature(
+    "the door of the room is offered once they have been away from it, and a place of it while the meeting has something there, which opens as by a click",
+    {
+        when() {
+            return page.evaluate(async () => {
+                const [{VenueWorld}, {Inside}] = await Promise.all(["venue-world.mjs", "inside.mjs"].map(name => import(js + name))),
+                    opened = [],
+                    meeting = {people: [], stage: {kind: "none"}, event: null, notes: null, board: null},
+                    room = {portalOf: () => ({id: "door", to: "exterior", at: [0, 0]}), stationOf: id => ({id, title: id}), zoneOf: () => null, counters: []} // prettier-ignore
+                const world = Object.assign(Object.create(VenueWorld.prototype), {meeting, state: {}, tell() {}, others: {people: {}}, host: {open: what => opened.push(what)}}) // prettier-ignore
+                const offered = (portal, station) => {
+                    Object.assign(world.state, {portal, station})
+                    Inside.prototype.offer.call({village: world, room, isShut: () => false})
+                    return world.state.action?.label || ""
+                }
+                const door = [offered("door", null), offered(null, null), offered("door", null)]
+                const PLACES = ["screen", "board", "order", "agenda", "notes", "scribe"],
+                    all = () => PLACES.map(id => offered(null, id)),
+                    none = all()
+                Object.assign(meeting, {people: [{legId: "BO", hand: 1}], stage: {kind: "video"}, event: {url: "/e"}, notes: {url: "/n"}, board: {url: "/b"}, isKept: true}) // prettier-ignore
+                const some = all()
+                for (const id of PLACES) offered(null, id), world.act()
+                return {door, none, some, opened: opened.map(({opens}) => Object.entries(opens || {}).join())}
+            })
+        },
+        then({door, none, some, opened}) {
+            assert.deepEqual(door, ["", "", "Go out"])
+            assert.deepEqual(none, ["", "", "", "", "", ""])
+            assert.deepEqual(some, ["Look at what is shown", "Open the board", "See who speaks next", "Open the agenda", "Open the notes", "See what is kept of the meeting"]) // prettier-ignore
+            assert.deepEqual(opened, ["flat,video", "url,/b", "list,order", "url,/e", "url,/n", ""])
+        }
+    }
+)
+
+feature("who knocked and is let into the chat room is told so and has the door at once; K knocks at a door as Enter does", {
+    when() {
+        return page.evaluate(async () => {
+            const {MeetingDoors, knockOf} = await import(js + "meeting-doors.mjs"),
+                {request} = moqui,
+                reads = []
+            let hear = null,
+                isMember = false
+            moqui.webrootVue = {notificationClient: {registerListener: (topic, listener) => ((hear = {topic, listener}), () => (hear = null))}} // prettier-ignore
+            moqui.request = async url => {
+                reads.push(url.split("/").pop())
+                return {json: /knock$/.test(url) ? {text: "You knock."} : {doors: [{house: "scales", ...(isMember ? {chatRoomId: "ROOM", title: "Weekly review"} : {})}]}} // prettier-ignore
+            }
+            sent.length = 0
+            const at = new MeetingDoors({three: {townUrl: () => "/t"}, shell: {}})
+            at.show = () => {}
+            const settle = ms => new Promise(done => setTimeout(done, ms))
+            await at.load()
+            await at.knock({house: "scales"})
+            await at.load()
+            const {topic} = hear
+            hear.listener({message: JSON.stringify({kind: "room", action: "settings"})})
+            isMember = true
+            for (let push = 0; push < 2; push++) hear.listener({message: JSON.stringify({kind: "room", action: "joined", chatRoomId: "ROOM"})}) // prettier-ignore
+            await settle(450)
+            at.close()
+            const keys = [{kind: "knock"}, {kind: "closed", second: {kind: "ring"}}, {kind: "open"}, null].map(
+                action => knockOf(action)?.kind || ""
+            )
+            Object.assign(moqui, {request})
+            delete moqui.webrootVue
+            return {topic, reads, said: sent.splice(0), isHeard: !!hear, keys}
+        })
+    },
+    then({topic, reads, said, isHeard, keys}) {
+        topic == "chatUser:ANN"
+        assert.deepEqual(reads, ["meetings", "knock", "meetings"])
+        assert.deepEqual(said, ["You knock.", "You can go in now: Weekly review"])
+        isHeard == false
+        assert.deepEqual(keys, ["knock", "ring", "", ""])
+    }
+})
+
+feature(
+    "Join in 3D is offered at a call whose room meets in 3D for this user, which is asked once, and not at one that ended or in that meeting itself",
+    {
+        when() {
+            return page.evaluate(async js => {
+                const {request, threeVenue} = moqui,
+                    [answered, offers] = [[], {}]
+                Object.assign(moqui, {
+                    qvt: {registerLate() {}},
+                    ext: {offer: (name, test) => (offers[name] = test)},
+                    request: async url => (
+                        answered.push(url), {json: {roomCallList: url.endsWith("=ROOM") ? [{chatRoomId: "ROOM"}] : []}}
+                    )
+                })
+                const script = Object.assign(document.createElement("script"), {src: js + "three-view.js"})
+                await new Promise(done => ((script.onload = done), document.head.append(script)))
+                const isOffered = offers["three.joinMeeting"],
+                    items = [{chatRoomId: "ROOM"}, {chatRoomId: "PLAIN"}, {chatRoomId: "ROOM", status: "ended"}, {}],
+                    all = () => items.map(isOffered)
+                const first = all()
+                await new Promise(done => setTimeout(done))
+                const then = all()
+                const inside = ["ROOM", "OTHER"].map(chatRoomId => {
+                    moqui.threeVenue = {isOn: true, meeting: {place: {chatRoomId}}}
+                    return isOffered(items[0])
+                })
+                Object.assign(moqui, {request, threeVenue})
+                delete moqui.qvt
+                delete moqui.ext
+                return {first, then, inside, answered}
+            }, AT + "screen/threestatic/js/")
+        },
+        then({first, then, inside, answered}) {
+            assert.deepEqual(first, [false, false, false, false])
+            assert.deepEqual(then, [true, false, false, false])
+            assert.deepEqual(inside, [false, true])
+            assert.deepEqual(
+                answered,
+                ["ROOM", "PLAIN"].map(id => "/apps/venue/roomCalls?chatRoomIdList=" + id)
+            )
         }
     }
 )

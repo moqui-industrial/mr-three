@@ -136,15 +136,27 @@
     position: absolute;
     left: 0;
     top: 0;
-    max-width: 11rem;
     padding: 2px 8px;
-    overflow: hidden;
     border-radius: 6px;
     background: var(--m-panel-bg);
     color: var(--m-text);
     font-size: 0.8rem;
+}
+.m-meet-over bdi {
+    display: block;
+    max-width: 10rem;
+    overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+/* down to whose it is, where it stands higher */
+.m-meet-over > span > i {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 2px;
+    height: var(--m-meet-stem, 0);
+    background: var(--m-panel-bg);
 }
 .m-meet-over > .is-out {
     visibility: hidden;
@@ -281,6 +293,11 @@
     min-width: 44px;
     min-height: 44px;
 }
+/* what is on, of the microphone, the camera, the hand and the text: by a ring as well as by its colour */
+.m-meet-bar [aria-pressed="true"] {
+    background: color-mix(in srgb, var(--q-primary) 20%, transparent);
+    box-shadow: inset 0 0 0 2px var(--q-primary);
+}
 /* that it is recorded, where neither the text nor the lamp of the room is in sight. As wide as its words, or as there is room; --m-meet-line is its height, by
    which what it would cover ends above it */
 .m-meet-rec {
@@ -383,8 +400,7 @@ body.m-three-town .m-meet-page {
     }
     .has-room.has-text > .m-meet-prompt {
         left: 50%;
-        bottom: auto;
-        top: 8px;
+        bottom: calc(68px + var(--m-meet-below, 0px) + 10px);
     }
     .m-meet-bar {
         gap: 0;
@@ -407,5 +423,9 @@ body.m-three-town .m-meet-page {
     .has-room > .m-meet-text,
     .m-meet-over > span {
         border: 1px solid CanvasText;
+    }
+    .m-meet-bar [aria-pressed="true"] {
+        outline: 3px solid Highlight;
+        outline-offset: -3px;
     }
 }

@@ -26,6 +26,8 @@ export function returnBar(three, shell = window.moqui.webrootVue) {
         text = document.createElement("span")
     button.type = "button"
     button.className = "m-three-return"
+    // where it is a bar at the foot, as on a phone, what of a call lies over a page stands above it (webroot js/WebrootCall.js)
+    button.dataset.pageFoot = ""
     icon.className = "m-three-return-icon"
     icon.setAttribute("aria-hidden", "true")
     button.append(icon, text)

@@ -92,11 +92,13 @@ export class Meeting {
         this.isOver = true
         this.tell("over")
     }
-    /** Why the page is in it no more: "left", "moved" or "ended". The call says that it moved in a message of its own, which may come after its end: so
+    /** Why the page is in it no more: "left", "moved", "merged" (the call was made one with another, in which this page is now) or "ended". The call says that it moved in a message of its own, which may come after its end: so
      *  this is asked when it is said, and not kept. */
     get why() {
         if (!this.isOver) return ""
-        return this.isLeft ? "left" : hasMoved(this.callSessionId, this.call) ? "moved" : "ended"
+        if (this.isLeft) return "left"
+        if (this.call.state.mergedTo?.[this.callSessionId]) return "merged"
+        return hasMoved(this.callSessionId, this.call) ? "moved" : "ended"
     }
 
     /** What is kept of it, in the words of a line that is in sight wherever the person looks; "" where nothing is. */

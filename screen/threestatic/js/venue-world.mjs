@@ -21,6 +21,7 @@ import {MeetingStage} from "./meeting-stage.mjs"
 import {Presence} from "./presence.mjs"
 import {Together} from "./together.mjs"
 import {walkingKeys} from "./keys.mjs"
+import {offeredAt, opensOf} from "./pure/meeting-view.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 const VENUE = "/apps/venue"
@@ -137,7 +138,13 @@ export class VenueWorld {
         this.world.actors.add(this.walker)
         this.world.followed = this.walker
         meeting.figures = () => this.figures()
-        this.offs = [meeting.on(() => this.world.wake())]
+        this.offs = [
+            meeting.on(() => {
+                this.world.wake()
+                // what there is at the place where they stand
+                this.inside?.offer()
+            })
+        ]
         this.watch()
     }
     async build() {
@@ -285,9 +292,21 @@ export class VenueWorld {
         this.state.pointed = next
         this.tell("pointed")
     }
-    /** A station of the room: what it has is in the text of the meeting. */
+    /** A place of the room that was chosen: what it has is in the text of the meeting. */
     look(id) {
         if (id) this.host.open({what: id, of: "", opens: null})
+    }
+    /** The door is offered once they have been away from it: whoever came in this moment, and presses Enter, does not mean to leave. */
+    offersDoor(portal) {
+        if (!portal) this.hasWalked = true
+        return !!this.hasWalked
+    }
+    /** What a place of the room has by now, which is opened from there as by a click on it; null where there is nothing. */
+    offerAt({id}) {
+        const label = offeredAt(this.meeting, id, t)
+        if (!label) return null
+        const opens = opensOf(this.meeting, id)
+        return {kind: "station", station: id, label, run: () => this.host.open({what: id, of: "", opens})}
     }
     act() {
         const {action} = this.state

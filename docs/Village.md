@@ -269,7 +269,8 @@ The calls of these two are for who may enter the village alone: nobody is added 
 - **A meeting door** is a narrow porch beside the door of its house. To who may join the room's call it says which meeting it is, and *Free* or *In session* with how
   many are inside; then it stands ajar with a light behind it. To anybody else it is a shut door that says *Meeting room*, whatever goes on inside.
 - **Before you join** the door shows the meeting's name, who is inside, and your microphone and camera, both off until you turn one on, which is when the browser
-  asks for it. *Join* takes you in, or begins the meeting if nobody is there; nobody is rung. *Not now* leaves you where you are, also
+  asks for it. *Join* takes you in, or begins the meeting if nobody is there; nobody is rung. To have the others come, call the chat room from
+  its own page in Chat: that rings those who are not there yet. *Not now* leaves you where you are, also
   while you are joining: your microphone and camera are off at once. Until you join you hear nothing and nobody inside is told.
   If you load the page of your meeting again you are still inside for a minute or two, without sound or picture. The page says so: *Go in again*, or *Not now* to leave.
 - **Two tabs in one meeting.** If you are in the meeting already in another tab or on another device, the view says so and you choose: *Come in here too*, and you are
@@ -279,7 +280,8 @@ The calls of these two are for who may enter the village alone: nobody is added 
   you once. *Leave* in one of them leaves the other inside. Four tabs of one person can be in a meeting.
 - **Inside** you walk about, or stay with the text beside the room, which has all that the room shows: what is on the screen, who is there, who has a hand up and in
   which order, the event it is about with the time left, the notes, the board and the chat room. At the bottom are your microphone, camera, hand, the call's own
-  window and *Leave*. Going out of the door leaves the meeting too, and you are back where you came from.
+  window and *Leave*. Going out of the door leaves the meeting too, and you are back where you came from, or in the chat room if that was the page of the
+  call. The door is offered once you have been away from it. At a place of the room Enter opens what is there, as a click does; one with nothing on it offers nothing.
 - **What is shown** hangs on the wall. *Open flat*, or a click on the wall, shows it large in the page; Esc or *The meeting as text* leads back. Somebody's page that is followed has *Open here*, which opens it as your own.
 - **Everybody in it has a name there.** Who is seen in the houses of the town is a figure; anybody else, and who is in the call from its ordinary window or a phone, has a plaque
   at the table. You can choose this in the room. Click a figure or a plaque for that person's line in the text. Who is there by two tabs has four letters
@@ -293,7 +295,11 @@ The calls of these two are for who may enter the village alone: nobody is added 
   you are not told whether anybody is there. Nobody comes in by a knock: a member adds you to the chat room, in Chat. As they do, the door is yours at once, and says so.
 - **Merged into another call.** A host can make the call of a meeting one with another. The room closes and says so, and you are in the other call, by its window.
 
-The same meetings are in the directory, at `/qapps/venue`, by *Join in 3D* on the window of a call and on an event of the calendar whose link leads to one. For that nobody needs the
+What a visit leaves: the chat room has a line that its call began and ended, with who began it. Everybody who was in it has the meeting in their call history. The
+call itself keeps who was in it, from when until when, as every call does, and no job deletes that. Where in the room somebody stood is kept nowhere.
+
+The same meetings are in the directory, at `/qapps/venue`, by *Join in 3D* at a call (before you join it, on its page and in the menu of its window) whose chat room meets in 3D, and on an event of the calendar
+whose link leads to one. The address of a meeting is `/qapps/venue?chatRoomId=<id>`; with the id in the path, `/qapps/venue/<id>`, it is the same page. For that nobody needs the
 grant for the village: who may join the call may enter its room. Who may do neither gets the same answer for every address. People from outside, agents and
 who signed in as somebody else have no figure in it. In a browser that cannot draw, in a terminal and on paper the meeting is text.
 
@@ -604,6 +610,7 @@ the town, and its card is made in `js/pure/street-words.mjs` instead: it is offe
 | `js/venue-world.mjs` | The room behind the page: what `village.mjs` is for the town, with the same `inside.mjs`, `together.mjs` and `presence.mjs` |
 | `css/three-meet.css` | The styles, in the colors of the client |
 
+- "Join in 3D" is an `ext-action` of the Call screen that `js/three-view.js` speaks for (`moqui.ext.offer`): it asks `roomCalls` of the venue whether the room is one.
 - Nothing of a meeting is kept here: who is in it, who may join and what is shown are the call's. A `WorldRoom` says only where a chat room meets.
 - The place where its people see each other is `three/meet.<chatRoomId>`. In it is who is in the call, so the service answers `memberIds` for it: each
   figure comes with the user it is of (`memberId`), and the plaque or the card over the head is theirs. Whether one may write to them is a `userId`, as in the town.

@@ -297,6 +297,17 @@ const MeetNames = {
                 // its own name stands on its upper edge
                 return {x: left - rect.left, y: top - rect.top + 6, width: Math.max(...xs) - left, height: Math.max(...ys) - top - 6}
             }) // prettier-ignore
+            // and none on what is shown on the wall, as far as it is before the eye
+            for (const {surface} of stage?.walls || [])
+                surface.places.forEach(({corners}, at) => {
+                    if (!["picture", "board"].includes(String(surface.drawn).split(" ")[0]) || !surface.meshes[at].visible) return
+                    const points = corners.map(pointAt),
+                        [xs, ys] = ["x", "y"].map(axis => points.map(point => point[axis]))
+                    if (points.every(({deep}) => deep > 0.5)) cameras.push({x: Math.min(...xs) - rect.left, y: Math.min(...ys) - rect.top, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys)}) // prettier-ignore
+                })
+            // nor under what is offered
+            const prompt = this.$el.parentElement?.querySelector(".m-meet-prompt")?.getBoundingClientRect()
+            if (prompt) cameras.push({x: prompt.left - rect.left, y: prompt.top - rect.top, width: prompt.width, height: prompt.height}) // prettier-ignore
             const items = all.map(({legId, at}, index) => {
                 const {x, y, deep} = pointAt(at),
                     element = elements[index]
@@ -306,11 +317,13 @@ const MeetNames = {
             for (const {id, element} of items) {
                 const spot = now[id]
                 element?.classList.toggle("is-out", !spot)
+                // a name that is not over its head has a line down to it
+                element?.style.setProperty("--m-meet-stem", Math.max(0, Math.round(spot?.stem || 0)) + "px")
                 if (spot && element) element.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px) translate(-50%, -100%)` // prettier-ignore
             }
         }
     },
-    template: `<div class="m-meet-over" aria-hidden="true"><span v-for="one in all" :key="one.legId" class="is-out"><bdi>{{ one.name }}</bdi></span></div>`
+    template: `<div class="m-meet-over" aria-hidden="true"><span v-for="one in all" :key="one.legId" class="is-out"><bdi>{{ one.name }}</bdi><i></i></span></div>`
 }
 
 /** What a control has for itself: Enter does nothing else there. */
@@ -467,7 +480,12 @@ const MeetingView = {
             this.noRoom = venue.noRoom
             this.hasRoom = !!room
             if (!room) return
-            this.offRoom = room.on((_, what) => what === "action" && (this.action = room.state.action))
+            this.offRoom = room.on((_, what) => {
+                if (what !== "action") return
+                this.action = room.state.action
+                // the names make room for it
+                this.$nextTick(() => room.world.wake())
+            })
             this.action = room.state.action
             room.onFrame = () => this.$refs.names?.place(room)
             this.$nextTick(() => this.cover())
@@ -519,7 +537,8 @@ const MeetingView = {
         key(event) {
             const {target, key} = event
             if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || this.isFlat) return
-            if (key === "Enter" && this.action && !target.closest?.(CONTROL)) {
+            // one press is one answer: a key that is held down says nothing more
+            if (key === "Enter" && !event.repeat && this.action && !target.closest?.(CONTROL)) {
                 event.preventDefault()
                 this.action.run()
             }
@@ -573,6 +592,8 @@ const MeetingView = {
                 isBeside = text && text.width < rect.width * 0.7,
                 line = this.$refs.kept?.offsetHeight || 0
             this.$el.style.setProperty("--m-meet-line", line + "px")
+            // of a text below the room, by which what is offered stands above it
+            this.$el.style.setProperty("--m-meet-below", (text && !isBeside ? Math.round(text.height) : 0) + "px")
             room.cover({
                 beside: [Math.round(rect.left), Math.round(innerWidth - (isBeside ? text.left : rect.right))],
                 top: Math.round(rect.top),
@@ -629,10 +650,10 @@ const MeetingView = {
     </section>
     <button v-if="action && hasRoom && !isFlat" type="button" class="m-meet-prompt" data-three-controls @click="action.run()"><kbd>Enter</kbd> {{ action.label }}</button>
     <button v-if="keptText" ref="kept" type="button" class="m-meet-rec" data-three-controls data-flat-stays data-kept @click="readKept"><q-icon name="sym_o_fiber_manual_record" size="1.1rem" aria-hidden="true"></q-icon> {{ keptText }}</button>
-    <div class="m-meet-bar" role="toolbar" data-three-controls data-flat-stays :aria-label="t('Your part in the meeting')">
+    <div class="m-meet-bar" role="toolbar" data-page-foot data-three-controls data-flat-stays :aria-label="t('Your part in the meeting')">
         <q-btn round flat :icon="me.isMuted ? 'sym_o_mic_off' : 'sym_o_mic'" :loading="busy === 'mic'" :aria-pressed="me.isMuted ? 'false' : 'true'" :aria-label="t('Microphone')" :title="me.isMuted ? t('Turn the microphone on') : t('Turn the microphone off')" @click="mic"></q-btn>
         <q-btn round flat :icon="me.hasCamera ? 'sym_o_videocam' : 'sym_o_videocam_off'" :loading="busy === 'camera'" :aria-pressed="me.hasCamera ? 'true' : 'false'" :aria-label="t('Camera')" :title="me.hasCamera ? t('Turn the camera off') : t('Turn the camera on')" @click="camera"></q-btn>
-        <q-btn round flat icon="sym_o_back_hand" :aria-pressed="state.hand ? 'true' : 'false'" :aria-label="t('Raise your hand')" :title="state.hand ? t('Lower your hand') : t('Raise your hand')" @click="hand"></q-btn>
+        <q-btn round flat :icon="state.hand ? 'sym_o_front_hand' : 'sym_o_back_hand'" :aria-pressed="state.hand ? 'true' : 'false'" :aria-label="t('Raise your hand')" :title="state.hand ? t('Lower your hand') : t('Raise your hand')" @click="hand"></q-btn>
         <q-btn v-if="hasRoom" round flat icon="sym_o_notes" :aria-pressed="isTextShown && !isFlat ? 'true' : 'false'" :aria-label="t('The meeting as text')" :title="t('The meeting as text')" @click="toggleText"></q-btn>
         <q-btn round flat icon="sym_o_picture_in_picture" :aria-label="t('Call window')" :title="t('Call window')" @click="openWindow"></q-btn>
         <q-btn unelevated no-caps color="negative" icon="sym_o_logout" :label="t('Leave')" data-leave @click="leave"></q-btn>
@@ -693,8 +714,11 @@ export const VenuePage = {
         title() {
             return this.place?.title || ""
         },
-        hasMoved() {
-            return hasMoved(this.over?.callSessionId)
+        gone() {
+            const {over} = this
+            if (hasMoved(over?.callSessionId)) return t("You moved this meeting to another tab or device, and it goes on there.")
+            if (over?.why === "merged") return t("This meeting was made one with another call, which goes on, and you are in it: its window is on this page.") // prettier-ignore
+            return t("You are not in this meeting any more: it ended, or you left it elsewhere.")
         }
     },
     methods: {
@@ -753,7 +777,7 @@ export const VenuePage = {
 <div class="m-meet-page">
     <meeting-view v-if="isIn"></meeting-view>
     <section v-else-if="over" class="m-meet-join"><h1 ref="over" tabindex="-1"><bdi>{{ over.title }}</bdi></h1>
-        <p role="alert">{{ hasMoved ? t('You moved this meeting to another tab or device, and it goes on there.') : t('You are not in this meeting any more: it ended, or you left it elsewhere.') }}</p>
+        <p role="alert">{{ gone }}</p>
         <div class="m-meet-acts"><q-btn unelevated no-caps color="primary" :label="t('Back')" @click="back"></q-btn><q-btn flat no-caps :label="t('Look again')" @click="load"></q-btn></div></section>
     <join-view v-else-if="place" :key="place.chatRoomId" :given="place" @joined="joined" @close="back"></join-view>
     <meeting-list v-else-if="list" :meetings="list.meetings || []" :is-missing="!!list.isMissing"></meeting-list>
