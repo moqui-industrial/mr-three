@@ -18,12 +18,14 @@ spec({
             const answers = {}
             const answered =
                 name =>
-                (id, how = {}) => {
+                async (id, how = {}) => {
                     asked.push([name, typeof id === "object" ? id.chatRoomId : id, how.through, how.listenOnly, !!how.stream])
+                    // on a slow line
+                    await window.late
                     const {callSessionId = null, callLegId = null, ...refusal} = answers[name] || {}
                     if (callLegId)
                         Object.assign(state, {current: callSessionId, legId: callLegId, phase: "connected", listenOnly: true})
-                    return Promise.resolve({callSessionId, callLegId, ...refusal})
+                    return {callSessionId, callLegId, ...refusal}
                 }
             const call = {
                 ...{state, me: "ANN", startCall: answered("start"), joinCall: answered("join")},
@@ -35,20 +37,33 @@ spec({
                 nameOf: () => "Bo",
                 loadRecording: () => {},
                 loadCaptions: () => {},
-                leave: () => Promise.resolve((state.current = null))
+                leave: async () => (asked.push(["leave"]), (state.current = null)),
+                hangUp: () => (state.current = null)
             }
             const requests = []
             window.moqui = {call, t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? ""), request: url => (requests.push(url), Promise.resolve({json: {}}))} // prettier-ignore
-            Object.defineProperty(navigator, "mediaDevices", {value: {getUserMedia: async wanted => (devices.push(Object.keys(wanted).filter(kind => wanted[kind]).join()), (window.camera = document.createElement("canvas").captureStream())), enumerateDevices: async () => []}}) // prettier-ignore
+            Object.defineProperty(navigator, "mediaDevices", {value: {getUserMedia: async wanted => (devices.push(Object.keys(wanted).filter(kind => wanted[kind]).join()), await window.prompted, (window.camera = document.createElement("canvas").captureStream())), enumerateDevices: async () => []}}) // prettier-ignore
             const js = at + "screen/threestatic/js/",
-                [{Meeting}, {JoinView}, doors, layout, plan] = await Promise.all([
+                [{Meeting}, {JoinView, namedBy}, doors, layout, plan] = await Promise.all([
                     import(js + "meeting.mjs"),
                     import(js + "venue-page.mjs"),
                     import(js + "pure/meeting-doors.mjs"),
                     import(js + "pure/layout.mjs"),
                     fetch(at + "mod/millrace/world/exterior.json").then(answer => answer.json())
                 ])
-            Object.assign(window, {asked, devices, requests, answers, state, Meeting, JoinView, doors, layout, plan})
+            Object.assign(window, {asked, devices, requests, answers, state, Meeting, namedBy, doors, layout, plan})
+            const next = () => new Promise(done => setTimeout(done))
+            /** The view before a meeting, on the page: {root, press(text), told, end}. */
+            window.openView = async place => {
+                const told = [],
+                    root = document.getElementById("app"),
+                    app = Vue.createApp(JoinView, {given: place, onClose: () => told.push("close"), onJoined: () => told.push("joined")}) // prettier-ignore
+                app.use(Quasar)
+                app.mount("#app")
+                await next()
+                const press = text => ([...root.querySelectorAll("button")].find(one => one.textContent.includes(text)).click(), next()) // prettier-ignore
+                return {root, told, press, end: () => app.unmount()}
+            }
         }, AT)
     }
 })
@@ -65,26 +80,13 @@ feature(
     {
         when() {
             return page.evaluate(async place => {
-                const told = [],
-                    next = () => new Promise(done => setTimeout(done)),
-                    app = Vue.createApp(JoinView, {
-                        given: place,
-                        onClose: () => told.push("close"),
-                        onJoined: () => told.push("joined")
-                    })
-                app.use(Quasar)
-                app.mount("#app")
-                await next()
-                const root = document.getElementById("app"),
-                button = text => [...root.querySelectorAll("button")].find(one => one.textContent.includes(text)),
-                text = root.textContent,
-                before = {asked: asked.length, devices: devices.length, current: state.current, requests: requests.filter(url => !/recordingState|captionState/.test(url)).length} // prettier-ignore
-                button("Camera off").click()
-                await next()
+                const {root, told, press, end} = await openView(place),
+                    text = root.textContent,
+                    before = {asked: asked.length, devices: devices.length, current: state.current, requests: requests.filter(url => !/recordingState|captionState/.test(url)).length} // prettier-ignore
+                await press("Camera off")
                 const turned = [...devices, camera.getTracks()[0].readyState]
-                button("Not now").click()
-                await next()
-                app.unmount()
+                await press("Not now")
+                end()
                 return {text, before, turned, told, after: [asked.length, state.current, camera.getTracks()[0].readyState]}
             }, place)
         },
@@ -96,6 +98,58 @@ feature(
             assert.deepEqual(turned, ["video", "live"])
             assert.deepEqual(told, ["close"])
             assert.deepEqual(after, [0, null, "ended"])
+        }
+    }
+)
+
+feature(
+    "who goes away while they are joining is not in the meeting, and what they turned on is off at once; a camera the browser gives after Join is off, as the view says",
+    {
+        when() {
+            return page.evaluate(async place => {
+                const hold = name => {
+                    let release
+                    window[name] = new Promise(done => (release = done))
+                    return async () => (release(), await new Promise(done => setTimeout(done, 5)))
+                }
+                Object.assign(answers, {join: {callSessionId: "CALL", callLegId: "ME"}})
+                const out = []
+                // by the button, and by going elsewhere as the browser's Back does
+                for (const isByButton of [true, false]) {
+                    asked.length = 0
+                    const {told, press, end} = await openView(place),
+                        answer = hold("late")
+                    await press("Camera off")
+                    await press("Join")
+                    if (isByButton) await press("Not now")
+                    else end()
+                    const off = camera.getTracks()[0].readyState
+                    await answer()
+                    out.push([asked.map(([name]) => name).join(), off, state.current, moqui.threeVenue.isOn, told.join()])
+                    if (isByButton) end()
+                }
+                answers.join = {reasonCode: "callFull"}
+                const {root, press, end} = await openView(place),
+                    answer = hold("late"),
+                    give = hold("prompted")
+                await press("Camera off")
+                await press("Join")
+                await give()
+                await answer()
+                const late = [camera.getTracks()[0].readyState, ...["Camera off", "The meeting is full."].map(text => root.textContent.includes(text))] // prettier-ignore
+                end()
+                delete answers.join
+                window.late = window.prompted = null
+                return {out, late}
+            }, place)
+        },
+        then({out, late}) {
+            const LEFT = ["callState,join,leave", "ended", null, false]
+            assert.deepEqual(out, [
+                [...LEFT, "close"],
+                [...LEFT, ""]
+            ])
+            assert.deepEqual(late, ["ended", true, true])
         }
     }
 )
@@ -173,12 +227,23 @@ feature(
                 await shows({kind: "board", callLegId: "BO", wikiPageId: "PAGE"})
                 await shows({kind: "follow", callLegId: "BO"})
                 const heard = told.length
-                state.current = null
+                // a sentence of the call's is read, and a code of its own is not
+                const errors = []
+                for (const error of ["unknownLeg", "No microphone or camera"]) {
+                    state.error = error
+                    await Vue.nextTick()
+                    errors.push(meeting.error)
+                }
+                // the server has neither their leg nor them in the call: they left on another page
+                state.error = "unknownLeg"
+                state.calls = {CALL: {participants: [one("Bo", "BO", [leg("BO")])]}}
+                await Vue.nextTick()
                 await Vue.nextTick()
                 const out = {
                     people,
                     kinds,
                     isHeard: heard > 0,
+                    errors,
                     last: told.at(-1),
                     why: meeting.why,
                     left: [meeting.isLive, meeting.people.length]
@@ -187,7 +252,7 @@ feature(
                 return out
             }, place)
         },
-        then({people, kinds, isHeard, last, why, left}) {
+        then({people, kinds, isHeard, errors, last, why, left}) {
             assert.deepEqual(people, [
                 ["ME", "Ann", true, true, 0, "good", false, "me"],
                 ["BO", "Bo", false, false, 2, "good", true, 7],
@@ -200,6 +265,7 @@ feature(
                 ["follow", "BO", false, null, null]
             ])
             isHeard === true
+            assert.deepEqual(errors, ["", "No microphone or camera"])
             last === "over" && why === "ended"
             assert.deepEqual(left, [false, 0])
         }
@@ -238,3 +304,13 @@ feature(
         }
     }
 )
+
+feature("an address of the venue is of one meeting, as the server has it: a longer one, or one that says two, is of none", {
+    when() {
+        return page.evaluate(() => ({named: ["", "/", "/A", "/A/?callSessionId=C", "?chatRoomId=A", "?callSessionId=C", "/A%2FB", "/A?chatRoomId=A", "/A/x", "/A?chatRoomId=B", "/%"].map(rest => Object.entries(namedBy("https://town.example/qapps/venue" + rest)).join(" "))})) // prettier-ignore
+    },
+    then({named}) {
+        const [A, C, NONE] = ["chatRoomId,A", "callSessionId,C", "isMissing,true"]
+        assert.deepEqual(named, ["", "", A, `${A} ${C}`, A, C, "chatRoomId,A/B", A, NONE, NONE, NONE])
+    }
+})

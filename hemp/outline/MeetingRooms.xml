@@ -55,7 +55,7 @@ along with this software (see the LICENSE.md file). If not, see
             <shows>the name of the room, who is inside, microphone and camera, both off, and Join and Not now</shows>
             <interaction>a device is asked of the browser when it is turned on and not before, and then chosen and tried</interaction>
             <response>until Join nobody inside is told, and nothing is heard. Join comes in quietly, or begins the meeting: nobody is
-                called</response>
+                called. Not now, or going elsewhere, while one joins leaves one outside, with both devices off at once</response>
             <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
             <link type="designs" ref="story/MeetInTown#ard5b" pin="a1c917eb"/>
         </element>

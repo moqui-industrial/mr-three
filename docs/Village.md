@@ -264,8 +264,8 @@ both. Two rooms are there for everybody who may enter the village, the Traveller
 - **A meeting door** is a narrow porch beside the door of its house. To who may join the room's call it says which meeting it is, and *Free* or *In session* with how
   many are inside; then it stands ajar with a light behind it. To anybody else it is a shut door that says *Meeting room*, whatever goes on inside.
 - **Before you join** the door shows the meeting's name, who is inside, and your microphone and camera, both off until you turn one on, which is when the browser
-  asks for it. *Join* takes you in, or begins the meeting if nobody is there; nobody is rung. *Not now* leaves you where you are. Until you join you hear
-  nothing and nobody inside is told.
+  asks for it. *Join* takes you in, or begins the meeting if nobody is there; nobody is rung. *Not now* leaves you where you are, also
+  while you are joining: your microphone and camera are off at once. Until you join you hear nothing and nobody inside is told.
 - **Inside** you walk about, or stay with the text beside the room, which has all that the room shows: what is on the screen, who is there, who has a hand up and in
   which order, the event it is about with the time left, the notes, the board and the chat room. At the bottom are your microphone, camera, hand, the call's own
   window and *Leave*. Going out of the door leaves the meeting too, and you are back where you came from.

@@ -41,6 +41,7 @@ class Venue {
     constructor() {
         Object.assign(this, {
             meeting: null,
+            coming: null,
             room: null,
             noRoom: "",
             opened: null,
@@ -71,17 +72,22 @@ class Venue {
     }
 
     /** Joins the meeting of `place` (what the venue's screen says of it) and shows its page. stream: what the person turned on in the join view, or null.
-     *  Rejects with words for the person where it cannot be joined, and then nothing has changed. */
-    async join(place, {stream = null} = {}) {
+     *  Rejects with words for the person where it cannot be joined, and with the reason of `signal`, an AbortSignal, where they thought better of it; then
+     *  nothing has changed. */
+    async join(place, {stream = null, signal = null} = {}) {
         const {chatRoomId, chatUrl} = place
+        // out of the one they thought better of, which can be the same
+        await this.coming
         if (this.isOn && this.meeting.place.chatRoomId === chatRoomId) return this.show()
         const meeting = new Meeting({place, commsPath: chatUrl ? pathOf(chatUrl).replace(/\/Chat$/, "") : ""}),
             // a venue is in no history, so the last page there is where they come from
             last = (shell()?.navHistoryList || [])
                 .map(({pathWithParams}) => pathWithParams)
                 .find(url => url && !VENUE.test(pathOf(url)))
+        const coming = meeting.join({stream, signal})
+        this.coming = coming.catch(() => {})
         try {
-            await meeting.join({stream})
+            await coming
         } catch (err) {
             meeting.close()
             throw err

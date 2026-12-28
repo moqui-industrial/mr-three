@@ -17,7 +17,7 @@
 // hemp: mr-three:outline/MeetingRooms
 import {arrangePeople} from "./pure/people.mjs"
 import {project} from "./pure/places.mjs"
-import {THROUGH} from "./meeting.mjs"
+import {stopped, THROUGH} from "./meeting.mjs"
 import {venue, venueUrl} from "./venue.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
@@ -27,14 +27,14 @@ const ask = (name, params, how = {}) =>
 /** What the venue's screen says of a meeting, by its room or its call; rejects with status 403 for one that is not the person's. */
 export const readPlace = named => ask("place", named)
 
-const stopped = stream => stream?.getTracks().forEach(track => track.stop())
 const DEVICES = {
     audio: {kind: "audioinput", setting: "audioIn", tracks: "getAudioTracks"},
     video: {kind: "videoinput", setting: "videoIn", tracks: "getVideoTracks"}
 }
 
 /** Before a meeting: which it is, who is inside, and the person's own microphone and camera, both off until they turn one on, which is when the browser asks.
- *  `join(place, {stream})` of venue.mjs does the rest; `close` is emitted for "Not now", and `joined` once they are in. */
+ *  `join(place, {stream, signal})` of venue.mjs does the rest; `close` is emitted for "Not now", and `joined` once they are in. Whoever goes away from the
+ *  view while they come in, by "Not now", by the browser's own Back or by closing it, is not in the meeting. */
 // hemp: mr-three:outline/MeetingRooms#ejoin
 export const JoinView = {
     name: "ThreeJoinView",
@@ -53,6 +53,7 @@ export const JoinView = {
     },
     beforeUnmount() {
         this.isGone = true
+        this.joiner?.abort()
         this.unwatch()
         // what they turned on and did not take along
         stopped(this.stream)
@@ -109,14 +110,15 @@ export const JoinView = {
             this.trouble = ""
             try {
                 const stream = await media.getUserMedia({audio: false, video: false, [what]: callOf().constraints(true)[what]})
-                if (this.isGone) return stopped(stream)
+                // it came after Join, which goes on without it
+                if (this.isGone || this.joining) return stopped(stream)
                 this.off(what)
                 this.stream = this.stream || new MediaStream()
                 stream[tracks]().forEach(track => this.stream.addTrack(track))
                 this.has[what] = true
+                this.chosen[what] = stream[tracks]()[0]?.getSettings?.().deviceId || this.chosen[what]
                 const devices = await media.enumerateDevices()
                 this.lists[what] = devices.filter(({kind, deviceId}) => kind === DEVICES[what].kind && deviceId).map(({deviceId, label}, at) => ({value: deviceId, label: label || `${at + 1}`})) // prettier-ignore
-                this.chosen[what] = this.stream[tracks]()[0]?.getSettings?.().deviceId || this.chosen[what]
             } catch (err) {
                 this.off(what)
                 this.trouble = err?.name === "NotAllowedError" ? t("The browser does not let this page use it. You can join without.") : t("It could not be turned on. You can join without.") // prettier-ignore
@@ -152,19 +154,26 @@ export const JoinView = {
             this.joining = true
             this.trouble = ""
             const {stream} = this,
-                // a microphone or a camera of a stream without any is none
-                taken = stream?.getTracks().length ? stream : null
+                // a microphone or a camera of a stream without any is none; the call they are in already has its own
+                taken = stream?.getTracks().length && !this.isIn ? stream : null,
+                {signal} = (this.joiner = new AbortController())
+            if (!taken) stopped(stream)
             this.stream = null
             try {
-                await venue.join(this.place, {stream: taken})
+                await venue.join(this.place, {stream: taken, signal})
                 this.$emit("joined")
             } catch (err) {
                 stopped(taken)
                 this.has = {audio: false, video: false}
-                this.trouble = err?.message || t("The meeting could not be joined. Try again.")
+                if (!signal.aborted) this.trouble = err?.message || t("The meeting could not be joined. Try again.")
             } finally {
                 this.joining = false
+                this.joiner = null
             }
+        },
+        notNow() {
+            this.joiner?.abort()
+            this.$emit("close")
         }
     },
     template: `
@@ -194,7 +203,7 @@ export const JoinView = {
     </template>
     <div class="m-meet-acts">
         <q-btn v-if="!refused" unelevated no-caps color="primary" data-join :loading="joining" :label="isIn ? t('Go in') : t('Join')" @click="join"></q-btn>
-        <q-btn flat no-caps :label="t('Not now')" @click="$emit('close')"></q-btn>
+        <q-btn flat no-caps :label="t('Not now')" @click="notNow"></q-btn>
     </div>
 </section>`
 }
@@ -544,6 +553,9 @@ const MeetingView = {
 </div>`
 }
 
+/** What there is instead of a meeting that is not there for the person: those that are. */
+const missing = () => readPlace({}).then(({meetings}) => ({isMissing: true, meetings: meetings || []}), () => ({isMissing: true, meetings: []})) // prettier-ignore
+
 /** The person's meetings in 3D, where the address names none of them. */
 // hemp: mr-three:outline/MeetingRooms#elist
 const MeetingList = {
@@ -568,7 +580,26 @@ const MeetingList = {
 </section>`
 }
 
-/** The page of the venue (screen/venue.qvue): the meeting it is in, the view before it, or the list. named: {chatRoomId} or {callSessionId}, or {}. */
+/** Which meeting an address of the venue names, {chatRoomId}, {callSessionId} or {} for the list, as the server reads it (script/Meetings.js check): one
+ *  address is one meeting, so a longer path, or a path and a parameter that are not the same, is of none ({isMissing}). */
+export function namedBy(url) {
+    const {pathname, searchParams} = new URL(url, location.origin),
+        [first = "", ...more] = (/\/venue\/(.*)$/.exec(pathname)?.[1] || "").split("/").filter(Boolean),
+        inPath = decoded(first),
+        [chatRoomId, callSessionId] = ["chatRoomId", "callSessionId"].map(name => searchParams.get(name))
+    if (more.length || inPath === null || (inPath && chatRoomId && chatRoomId !== inPath)) return {isMissing: true}
+    const id = inPath || chatRoomId
+    return {...(id ? {chatRoomId: id} : {}), ...(callSessionId ? {callSessionId} : {})}
+}
+const decoded = text => {
+    try {
+        return decodeURIComponent(text)
+    } catch (err) {
+        return null
+    }
+}
+
+/** The page of the venue (screen/venue.qvue): the meeting it is in, the view before it, or the list. named: what namedBy says of its address. */
 export const VenuePage = {
     name: "ThreeVenue",
     components: {JoinView, MeetingView, MeetingList},
@@ -608,15 +639,14 @@ export const VenuePage = {
             }
             this.place = this.list = null
             try {
-                const answer = await readPlace(this.named)
+                const answer = this.named.isMissing ? await missing() : await readPlace(this.named)
                 if (turn !== this.turn) return
                 if (answer.chatRoomId) this.place = answer
                 else this.list = answer
             } catch (err) {
                 if (turn !== this.turn) return
                 // it is not theirs, or there is none: the same words for both, and what is theirs
-                if (err?.status === 403 || err?.status === 404)
-                    this.list = await readPlace({}).then(({meetings}) => ({isMissing: true, meetings: meetings || []}), () => ({isMissing: true, meetings: []})) // prettier-ignore
+                if (err?.status === 403 || err?.status === 404) this.list = await missing()
                 else this.failed = true
             }
         },

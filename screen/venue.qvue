@@ -24,7 +24,7 @@ module.exports = {
     name: 'ThreeVenueScreen',
     // the address says which meeting: this page stays as it changes
     mqFollowsParameters: true,
-    data() { return { page: null, failed: false, url: this.$root.currentLinkUrl || window.location.href }; },
+    data() { return { page: null, namedBy: null, failed: false, url: this.$root.currentLinkUrl || window.location.href }; },
     created() {
         this.onUrl = (url) => { if (/^\/q?apps\/venue(\/|\?|$)/.test(url)) this.url = url; };
         this.$root.addUrlListener(this.onUrl);
@@ -35,19 +35,14 @@ module.exports = {
         if (at >= 0) urlListeners.splice(at, 1);
     },
     computed: {
-        named() {
-            const { pathname, searchParams } = new URL(this.url, window.location.origin);
-            const extra = (/\/venue\/([^/]+)/.exec(pathname) || [])[1];
-            const chatRoomId = extra ? decodeURIComponent(extra) : searchParams.get('chatRoomId'), callSessionId = searchParams.get('callSessionId');
-            return { ...(chatRoomId ? { chatRoomId } : {}), ...(callSessionId ? { callSessionId } : {}) };
-        }
+        named() { return this.namedBy(this.url); }
     },
     methods: {
         t(text, values) { return window.moqui.t(text, values); },
         load() {
             this.failed = false;
             const { base } = JSON.parse(document.getElementById('moqui-config').textContent).three;
-            import(base + 'js/venue-page.mjs').then(({ VenuePage }) => { this.page = window.Vue.markRaw(VenuePage); },
+            import(base + 'js/venue-page.mjs').then(({ VenuePage, namedBy }) => { this.namedBy = namedBy; this.page = window.Vue.markRaw(VenuePage); },
                 (err) => { console.error('The meeting did not open', err); this.failed = true; });
         }
     }

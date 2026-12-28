@@ -225,7 +225,7 @@ A meeting in 3D is the call of a chat room, and the right to it is the right to 
 
 **A knock** (`Town/knock`, `Directory/knock`, POST, for who may enter the village) is told to the people of ours in that meeting, with the name of who knocks, on the topic `ThreeKnock`, and is kept in no table. An account from outside may be in the call by the ordinary way, and is not told: it learns by no knock that there is a village, nor who stands in it. The answer to the one outside is the same whether somebody is inside, nobody is, or there is no such door; that somebody is inside they learn when one of them answers. A person can knock at one door once in 10 seconds. Only somebody in the meeting can answer, once and within five minutes, with one of three sentences. Nobody becomes a member by it.
 
-**In the browser** nothing asks for a microphone or a camera before the user turns it on. Before *Join* the page is in no call and in no place.
+**In the browser** nothing asks for a microphone or a camera before the user turns it on. Before *Join* the page is in no call and in no place. Who goes away from the view while they are joining has their devices off at once, and leaves the call as soon as it has answered.
 
 ## What an administrator of the village sets
 

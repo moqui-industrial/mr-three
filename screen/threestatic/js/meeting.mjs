@@ -28,6 +28,8 @@ const hasPicture = stream => !!stream && stream.getVideoTracks().some(track => t
 /** Why somebody did not come in, in words they can do something with. */
 export class NotJoined extends Error {}
 
+export const stopped = stream => stream?.getTracks().forEach(track => track.stop())
+
 /**
  * place: what the venue's screen says of the meeting (script/Meetings.js view); call: moqui.call, and watch: Vue's, which are the page's own where they are
  * not given. commsPath: where the user's Comms app is ("/qapps/Comms"), or "" for who has not that app and so no page of a board.
@@ -63,6 +65,10 @@ export class Meeting {
         this.take(this.look(), false)
     }
     take(next, isTold = true) {
+        // the media server has not this page's leg, and the call does not have the person in it either: they left on another page of theirs. Without the
+        // second it may be a server that begins again, and the call comes back
+        if (next.isLive && this.call.state.error === "unknownLeg" && next.people.length && !next.people.some(({isMe}) => isMe))
+            return this.call.hangUp("ended")
         Object.assign(this, next)
         // it was gone into, and now this page is in it no more: left, ended for all, or taken out
         if (this.callSessionId && !this.isJoining && !this.isLive && !this.isOver) this.over()
@@ -91,7 +97,7 @@ export class Meeting {
             // the connection of this page, for the sentence that says so
             phase: isLive ? state.phase : "idle",
             isListening: isLive && !!state.listenOnly,
-            error: isLive ? state.error || "" : ""
+            error: isLive ? inWords(state.error) : ""
         }
     }
     peopleOf(view) {
@@ -168,25 +174,42 @@ export class Meeting {
         return !!callSessionId && this.call.state.current === callSessionId
     }
     /** Into the call that goes on, or into one that begins so, quietly. stream: what the person turned on before, or null; nothing is asked of the
-     *  browser here. Two who come at once are in one: the second is told of the first's. */
-    async join({stream = null} = {}) {
+     *  browser here. Two who come at once are in one: the second is told of the first's. signal: an AbortSignal for who thinks better of it before they
+     *  are in. What they turned on is off at once then, and it rejects with the signal's reason when they are out again, which is once the call has
+     *  answered. */
+    async join({stream = null, signal = null} = {}) {
         const {call, place} = this,
-            options = {through: THROUGH, listenOnly: true, ...(stream ? {stream} : {})}
+            options = {through: THROUGH, listenOnly: true, ...(stream ? {stream} : {})},
+            before = call.state.current,
+            off = () => stopped(stream)
         this.isJoining = true
+        signal?.addEventListener("abort", off, {once: true})
         try {
+            signal?.throwIfAborted()
             if (this.isIn) this.callSessionId = place.callSessionId
             else {
-                let id = place.callSessionId || (await this.begin(options))
-                // it ended meanwhile
-                if (id && !(await this.enter(id, options))) id = await this.begin(options).then(next => next && this.enter(next, options).then(isIn => isIn && next)) // prettier-ignore
+                const id = place.callSessionId || (await this.begin(options, signal))
+                // where it ended meanwhile they begin another
+                if (id && !(await this.enter(id, options, signal))) {
+                    const next = await this.begin(options, signal)
+                    if (next) await this.enter(next, options, signal)
+                }
             }
             if (call.state.current !== this.callSessionId || !this.callSessionId)
                 throw new NotJoined(t("The meeting could not be joined. Try again."))
         } catch (err) {
+            const {callSessionId} = this
             this.callSessionId = null
+            if (signal?.aborted) {
+                off()
+                // one who was in the call before stays in it
+                if (callSessionId && callSessionId !== before && call.state.current === callSessionId) await call.leave().catch(err => console.warn("Not left as it was joined", err)) // prettier-ignore
+                throw signal.reason
+            }
             throw err instanceof NotJoined ? err : new NotJoined(saidBy(err), {cause: err})
         } finally {
             this.isJoining = false
+            signal?.removeEventListener("abort", off)
         }
         // both are told to everybody in the call, wherever they are
         call.loadRecording(this.callSessionId)
@@ -200,25 +223,26 @@ export class Meeting {
         return this
     }
     /** Begins the call of the room; answers the one that goes on already, or null where this page is in the new one. */
-    async begin(options) {
+    async begin(options, signal) {
         const {call, place} = this,
             {callSessionId, callLegId, reasonCode, errors} = await call.startCall({chatRoomId: place.chatRoomId, video: true, ...(place.isE2ee ? {requireE2ee: true} : {})}, options) // prettier-ignore
+        if (callLegId) this.callSessionId = callSessionId
+        signal?.throwIfAborted()
         if (reasonCode === "callActive" && callSessionId) return callSessionId
         if (!callSessionId || !callLegId)
             throw new NotJoined(errors || WHY[reasonCode]?.() || t("The meeting could not begin. Try again."))
-        this.callSessionId = callSessionId
         return null
     }
     /** False for a call that is over. */
-    async enter(callSessionId, options) {
+    async enter(callSessionId, options, signal) {
         const {call} = this
         // whether it is encrypted is known before, as this page makes its keys for it
         await call.request("callState", {callSessionId}, "GET", true, THROUGH)
+        signal?.throwIfAborted()
         const {callLegId, reasonCode, errors} = await call.joinCall(callSessionId, options)
-        if (callLegId) {
-            this.callSessionId = callSessionId
-            return true
-        }
+        if (callLegId) this.callSessionId = callSessionId
+        signal?.throwIfAborted()
+        if (callLegId) return true
         if (["ended", "callEnded", "notFound"].includes(reasonCode)) return false
         throw new NotJoined(errors || WHY[reasonCode]?.() || t("The meeting could not be joined. Try again."))
     }
@@ -273,5 +297,8 @@ const WHY = {
     elsewhere: () => t("The meeting opens in the main window."),
     offline: () => t("There is no connection to the server.")
 }
+/** What the call says of its connection, where it says it in words. A code of its own (unknownLeg) is for nobody to read: the call mends that by itself, or
+ *  it is over (take), and the page says which. */
+const inWords = error => (/^[a-z]\w*$/i.test(error || "") ? WHY[error]?.() || "" : error || "")
 const saidBy = err =>
     err?.status === 403 ? t("This meeting is not open to you any more.") : t("The meeting could not be joined. Try again.")
