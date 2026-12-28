@@ -17,14 +17,17 @@
 // what is not in view is not wished for either. All of it is in the page as text too.
 import {THREE} from "./kit.mjs"
 import {geometryOf} from "./material.mjs"
-import {Plaques, Surface, Videos, hasPicture} from "./meeting-pictures.mjs"
-import {buildAgenda, buildNotes, buildOrder, buildQuill, buildRecord, buildSand, sandOf} from "./pure/meeting-things.mjs"
+import {Plaques, Surface, TOKEN, Videos, hasPicture} from "./meeting-pictures.mjs"
+import {PEGS, buildAgenda, buildNotes, buildPegs, buildQuill, buildRecord, buildRecorded, buildSand, sandOf, sandUntil, tokensOf} from "./pure/meeting-things.mjs" // prettier-ignore
 import {
+    READABLE,
+    cardsOf,
     cornersOf,
     greater,
     handsOf,
     isFacing,
     layerFor,
+    marksOf,
     meets,
     opensOf,
     seatsOf,
@@ -38,10 +41,14 @@ const PACE = {high: [66, 90], medium: [100, 140], low: [200, 280]},
     STILL = 1000
 /** How large the sheet of the plaques is and how wide the picture of a wall, by the level. */
 const FINE = {high: [1, 1024], medium: [1, 1024], low: [0.5, 512]}
-/** So many cards over figures at most, besides the plaques at the seats; the nearest to the camera have one. */
+/** So many cards over figures at most, besides the plaques at the seats: whose, says cardsOf. */
 const MOST = 6
-/** A plaque's width where the layout does not say it, and its shape; and that of the card over a figure. */
-const PLAQUE = {wide: 1.08, share: 212 / 256, over: 0.86}
+/** A plaque's width where the layout does not say it, and its shape; and that of the card over a figure, with a camera's picture and without one. */
+const PLAQUE = {wide: 1.08, share: 212 / 256, over: 0.86, mark: 0.56}
+/** A moving picture is drawn again so many milliseconds early, since the pictures of a page come by steps; and one of a browser that does not tell of
+ *  its frames is looked at again after so many at the least. */
+const EARLY = 4,
+    BLIND = 60
 /** How high a card is over the ground whose person stands there or sits, in metres: over any hat. */
 const OVER = [2, 1.6]
 /** Whoever is so near a board has it live, in metres; it is given up so many milliseconds after they went. */
@@ -68,15 +75,28 @@ export class MeetingStage {
         this.group = new THREE.Group()
         this.group.name = "meeting"
         stage.group.add(this.group)
-        this.videos = new Videos()
+        this.videos = new Videos(one => this.heard(one))
+        // another picture of what is here is there than the last one that was drawn has
+        const changed = (this.changed = () => (this.isChanged = true))
         const of = kind => (room.places || []).filter(place => place.kind === kind)
         this.places = Object.fromEntries(["screen", "board", "plaque", "quill", "agenda", "sandglass", "order", "notes"].map(kind => [kind, of(kind)])) // prettier-ignore
+        // lit from within, as a lamp is
+        this.bright = new THREE.MeshBasicMaterial({map: world.texture || null})
+        // over the upper right corner of a screen
+        this.places.recorded = this.places.screen.map(place => {
+            const [, , [x, y, z]] = cornersOf(place),
+                {turn = 0, station} = place
+            return {at: [x - 0.4 * Math.cos(turn), y + 0.2, z + 0.4 * Math.sin(turn)], turn, station}
+        })
         const [scale, wide] = FINE[this.level] || FINE.high
         this.walls = ["screen", "board"].filter(kind => this.places[kind].length).map(kind => new Wall(kind, this, wide))
         this.seats = []
         this.spoke = new Map()
         this.plaques = null
-        if (this.places.plaque.length) this.plaques = new Plaques(this.places.plaque.length + MOST, {group: this.group, scale})
+        // the cells of the sheet: the seats, the cards over figures, and the tokens of the rail
+        this.first = this.places.plaque.length + MOST
+        this.tokens = []
+        if (this.places.plaque.length) this.plaques = new Plaques(this.first + (this.places.order.length && PEGS.count), {group: this.group, scale, changed}) // prettier-ignore
         // the things of the furniture by their kind: {holder, meshes, key}
         this.things = new Map()
         // who is on a plaque by now, and who will be over their figure as soon as there is a picture
@@ -90,15 +110,15 @@ export class MeetingStage {
      * Draws the meeting as it is at a time (performance.now()) and answers what it wishes to receive for that, {cameras: {[legId]: "none" | "low" |
      * "medium" | "high"}, screen: whether the shared screen is in view}, for Meeting.want. placeOf(figure) → {x, z, gait} where somebody who is
      * there as a figure is by now (PeopleStage): their picture is over them; without it they have a plaque as the others do. isFlat: what is
-     * shown lies over the room in the page (flat.mjs), so nothing is drawn here.
+     * shown lies over the room in the page (flat.mjs), so nothing is drawn here. It is called before a picture is drawn, by an actor of the
+     * world: what it changes is in that picture then. Called after one, it asks for another as something changed.
      */
     update(meeting, now = performance.now(), level = this.level, {placeOf = null, isFlat = false} = {}) {
         if (this.isDone) return {cameras: {}, screen: false}
         this.level = PACE[level] ? level : "high"
-        this.meeting = meeting
-        this.now = now
+        Object.assign(this, {meeting, now, isChanged: false, readAt: performance.now()})
+        this.rest()
         if (isFlat) {
-            clearTimeout(this.timer)
             for (const wall of this.walls) wall.hide()
             this.videos.tidy(now, 0)
             return wishOfFlat(meeting)
@@ -126,7 +146,15 @@ export class MeetingStage {
         this.furnish()
         this.videos.tidy(now)
         this.wakeIn(this.next)
+        if (this.isChanged) this.show()
         return {cameras, screen}
+    }
+    /** What changed has to be in a picture: one more is asked for, unless this update was made for one that is drawn just after it. */
+    show() {
+        const {world} = this,
+            {frames} = world
+        clearTimeout(this.showing)
+        this.showing = setTimeout(() => world.frames === frames && !this.isDone && world.wake())
     }
     /** How many pixels of the device one of the window is, as this level draws them. */
     get ratio() {
@@ -144,16 +172,34 @@ export class MeetingStage {
     }
     /** One more picture in so many milliseconds, unless one comes before. */
     wakeIn(ms) {
+        const at = performance.now() + Math.max(0, ms)
+        if (at >= this.wakesAt || this.isDone) return
+        this.rest()
+        this.wakesAt = at
+        this.timer = setTimeout(() => this.world.wake(), at - performance.now())
+    }
+    rest() {
         clearTimeout(this.timer)
-        if (ms < Infinity && !this.isDone) this.timer = setTimeout(() => this.world.wake(), Math.max(0, ms))
+        this.wakesAt = Infinity
     }
     soon(ms) {
         this.next = Math.min(this.next, ms)
     }
+    /** Another frame of a stream than the one that is shown is worth a picture, but not before a time. Nothing is drawn for one that stands still. */
+    follow(one, frame, dueAt) {
+        one.dueAt = Math.min(one.followedAt === this.now ? one.dueAt : Infinity, dueAt)
+        one.followedAt = this.now
+        if (one.isAlways) this.soon(Math.max(BLIND, dueAt - this.now))
+        else if (one.frame !== frame) this.soon(dueAt - this.now)
+    }
+    /** A stream that is shown has another frame. */
+    heard(one) {
+        if (one.followedAt === this.now) this.wakeIn(one.dueAt - this.now - (performance.now() - this.readAt))
+    }
 
     // ---- the plaques ----
 
-    /** Where the plaques are and who is on them: at the seats who has no figure, over the figure of who has one and shows a camera. */
+    /** Where the plaques are and who is on them: at the seats who has no figure, over the figures those of cardsOf, and on the rail whose hand is up. */
     seat(placeOf) {
         const {plaques, meeting, places, world} = this
         if (!plaques) return
@@ -176,52 +222,61 @@ export class MeetingStage {
             const place = places.plaque[index]
             return {person: byLeg.get(seat.legId), more: seat.more, corners: facing(place.at, place.size?.[0] || PLAQUE.wide)}
         })
+        const see = (face, station) => {
+            const view = this.viewOf(face.corners, station)
+            return {...face, seen: view.isSeen ? view : null}
+        }
         const {x: ex, z: ez} = world.camera.position,
             over = [...at]
-                .map(([legId, spot]) => ({person: byLeg.get(legId), spot, away: Math.hypot(spot.x - ex, spot.z - ez)}))
-                .filter(({person}) => !person.isMe)
-                .sort((a, b) => a.away - b.away)
-                .slice(0, MOST)
-                .map(({person, spot: {x, z, gait}}) => ({
-                    person,
-                    isOver: true,
-                    corners: facing([x, OVER[gait === 3 ? 1 : 0], z], PLAQUE.over)
-                }))
-        for (const face of [...seated, ...over])
-            if (face) {
-                const view = this.viewOf(face.corners)
-                face.seen = view.isSeen ? view : null
-            }
-        // only a camera has a card there, and it is wished for before its picture comes
-        this.awaited = over.filter(({person}) => !person.camera)
-        this.faces = [...seated, ...over.filter(({person}) => person.camera)]
-        plaques.place(this.faces.map(face => face && face.corners))
+                .map(([legId, {x, z, gait}]) => {
+                    const person = byLeg.get(legId),
+                        corners = facing([x, OVER[gait === 3 ? 1 : 0], z], person.camera ? PLAQUE.over : PLAQUE.mark)
+                    return see({person, isOver: true, away: Math.hypot(x - ex, z - ez), corners})
+                })
+                .filter(({person, seen}) => seen && !person.isMe),
+            {cards, awaited} = cardsOf(over, MOST)
+        this.awaited = awaited
+        const [rail] = places.order
+        this.tokens = (rail ? tokensOf(handsOf(meeting.people), rail) : []).map((token, index) => ({...see({...token, corners: facing(token.at, token.wide)}, rail.station), cell: this.first + index})) // prettier-ignore
+        this.faces = [...seated.map(face => face && see(face)), ...cards]
         this.faces.forEach((face, index) => face && (face.cell = index))
         this.faces = this.faces.filter(Boolean)
+        const all = Array.from({length: plaques.most}, () => null)
+        for (const {cell, corners} of this.faces) all[cell] = corners
+        for (const {cell, corners, seen} of this.tokens) if (seen) all[cell] = corners
+        plaques.place(all)
     }
     /** Draws the cells that are another picture by now: at once where who is on them changed, with the pace of the level where a camera moves. */
     drawPlaques() {
         const {plaques, now} = this
         if (!plaques) return
         const pace = this.isStill ? STILL : (PACE[this.level] || PACE.high)[1],
-            isDue = now - this.drawnAt >= pace
-        let isMoving = false
+            isDue = now - this.drawnAt >= pace - EARLY,
+            moving = []
         for (const {person, more, seen, cell} of this.faces) {
             if (!seen) continue
             const one = person?.camera && this.videos.of(person.camera, now),
                 video = one && hasPicture(one.video) ? one.video : null,
                 {legId = "", name, isMuted, isSpeaking, hand, connection, isMe} = person || {},
-                what = [legId, name, more, !!isMuted, !!isSpeaking, !!hand, connection, !!isMe, !!video].join()
-            isMoving ||= !!one
-            const isOther = plaques.drawn[cell] !== what,
-                isFresh = video && isDue && (one.isFresh || one.isAlways)
-            if (!isOther && !isFresh) continue
-            if (one) one.isFresh = false
-            plaques.draw(cell, {person, more}, video, what)
+                {rim, sign, hasNumber} = marksOf(seen.wide, isSpeaking),
+                what = [legId, name, more, !!isMuted, !!isSpeaking, hand || 0, connection, !!isMe, !!video, rim, sign, hasNumber].join(), // prettier-ignore
+                film = plaques.films[cell],
+                isOther = plaques.drawn[cell] !== what || (video && film?.one !== one),
+                isNewer = !isOther && video && isDue && film.frame !== one.frame
+            if (one) moving.push([one, cell, !!video])
+            if (!isOther && !isNewer) continue
+            if (isNewer) this.drawnAt = now
+            plaques.films[cell] = video && {one, frame: one.frame}
+            plaques.draw(cell, {person, more, wide: seen.wide}, video, what)
         }
-        if (isDue) this.drawnAt = now
+        for (const [one, cell, isThere] of moving) this.follow(one, isThere ? plaques.films[cell].frame : one.frame, isThere ? this.drawnAt + pace : now) // prettier-ignore
+        for (const token of this.tokens) {
+            const {person, more, isFirst, seen, cell} = token,
+                hasLetters = !!seen && seen.wide * TOKEN >= READABLE * 0.8,
+                what = ["token", person?.legId, person?.name, more, isFirst, hasLetters].join()
+            if (seen && plaques.drawn[cell] !== what) plaques.token(cell, token, hasLetters, what)
+        }
         plaques.send()
-        if (isMoving) this.soon(pace - (now - this.drawnAt))
     }
     /** Who is on a plaque and where, for the names of the page: [{legId, name, more, at: [x, y, z]}], over its middle. */
     get labels() {
@@ -237,17 +292,18 @@ export class MeetingStage {
 
     furnish() {
         const {meeting, now} = this,
-            {isRecorded, isCaptioned, event, notes, people} = meeting,
+            {isRecorded, isCaptioned, event, notes} = meeting,
             isWritten = !!(isRecorded || isCaptioned),
-            hands = handsOf(people).length,
             // the end is a time of the clock and not of the page
-            sand = sandOf(event?.thru ? +new Date(event.thru) - Date.now() : null)
+            left = event?.thru ? +new Date(event.thru) - Date.now() : null,
+            sand = sandOf(left)
         this.thing("agenda", !!event, () => buildAgenda(!!event))
         this.thing("notes", !!notes, () => buildNotes(!!notes))
-        this.thing("order", hands, () => buildOrder(hands))
+        this.thing("order", true, buildPegs)
+        this.thing("recorded", !!isRecorded, () => (isRecorded ? buildRecorded() : null), {material: this.bright})
         this.thing("sandglass", sand, () => (sand === null ? null : buildSand(sand)))
-        this.thing("quill", isWritten, () => buildRecord(isWritten), true)
-        if (sand) this.soon(30000)
+        this.thing("quill", isWritten, () => buildRecord(isWritten), {hasPen: true})
+        if (sand) this.soon(sandUntil(left) + 20)
         const quill = this.things.get("quill")
         if (!quill) return
         const {pen} = quill
@@ -266,7 +322,7 @@ export class MeetingStage {
         if (isMoving) this.soon(time < writes ? 50 : every - time)
     }
     /** Puts what a kind of thing is by now at its places; key: what it depends on. */
-    thing(kind, key, build, hasPen = false) {
+    thing(kind, key, build, {hasPen = false, material} = {}) {
         const places = this.places[kind]
         if (!places.length) return
         let one = this.things.get(kind)
@@ -292,15 +348,15 @@ export class MeetingStage {
         const arrays = build()
         one.meshes = arrays
             ? one.holders.map(holder => {
-                  const mesh = this.meshOf(arrays)
+                  const mesh = this.meshOf(arrays, material)
                   holder.add(mesh)
                   return mesh
               })
             : []
-        this.world.wake()
+        this.changed()
     }
-    meshOf(arrays) {
-        const mesh = new THREE.Mesh(geometryOf(arrays), this.stage.material || this.world.material)
+    meshOf(arrays, material = this.stage.material || this.world.material) {
+        const mesh = new THREE.Mesh(geometryOf(arrays), material)
         mesh.castShadow = mesh.receiveShadow = true
         return mesh
     }
@@ -317,7 +373,8 @@ export class MeetingStage {
      *  what choosing it leads to (opensOf); or null. */
     pick(ray) {
         const listOf = point => (Array.isArray(point) ? point : [point.x, point.y, point.z]),
-            line = {origin: listOf(ray.origin), direction: listOf(ray.direction)}
+            [origin, direction] = [ray.origin, ray.direction].map(point => new THREE.Vector3(...listOf(point))),
+            line = {origin: origin.toArray(), direction: direction.normalize().toArray()}
         let best = null
         const take = (distance, what) => {
             if (distance !== null && (!best || distance < best.distance)) best = {...what, distance}
@@ -327,8 +384,7 @@ export class MeetingStage {
                 if (surface.meshes[at].visible) take(meets(corners, line), {kind, station, legId: ""})
             })
         for (const {person, corners} of this.faces) take(meets(corners, line), {kind: "plaque", station: "", legId: person?.legId || ""}) // prettier-ignore
-        const [origin, direction] = [line.origin, line.direction].map(list => new THREE.Vector3(...list)),
-            sight = new THREE.Raycaster(origin, direction.normalize()).ray,
+        const sight = new THREE.Raycaster(origin, direction).ray,
             [box, hit] = [new THREE.Box3(), new THREE.Vector3()]
         for (const [kind, reach] of Object.entries(AROUND))
             for (const {at, station = ""} of this.places[kind]) {
@@ -342,7 +398,8 @@ export class MeetingStage {
     dispose() {
         if (this.isDone) return
         this.isDone = true
-        clearTimeout(this.timer)
+        this.rest()
+        clearTimeout(this.showing)
         for (const wall of this.walls) wall.dispose()
         this.plaques?.dispose()
         for (const {holders, meshes, pen} of this.things.values()) {
@@ -350,6 +407,7 @@ export class MeetingStage {
             for (const holder of holders) holder.parent?.remove(holder)
         }
         this.things.clear()
+        this.bright.dispose()
         this.videos.dispose()
         this.group.parent?.remove(this.group)
         this.meeting = null
@@ -360,7 +418,9 @@ export class MeetingStage {
 class Wall {
     constructor(kind, stage, wide) {
         Object.assign(this, {kind, stage, view: {isSeen: false, wide: 0, high: 0}, seenSince: 0, drawnAt: -Infinity})
-        this.surface = new Surface(stage.places[kind], {group: stage.group, wide})
+        this.surface = new Surface(stage.places[kind], {group: stage.group, wide, changed: stage.changed})
+        // the stream that is on it and which frame of it
+        this.film = null
         this.shared = new Shared(stage)
     }
     /** Where the camera has it best. */
@@ -368,7 +428,7 @@ class Wall {
         const {stage, surface} = this
         const views = surface.places.map(({corners, station}, at) => {
             const isThrough = !!station && !!stage.stage.isFaded?.(`station ${station}`)
-            surface.meshes[at].visible = !isThrough
+            surface.show(at, !isThrough)
             return stage.viewOf(corners, station)
         })
         const seen = views.filter(({isSeen}) => isSeen)
@@ -400,15 +460,20 @@ class Wall {
         if (shown.what === "picture") {
             const one = videos.of(shown.stream, now),
                 pace = stage.isStill ? STILL : PACE[stage.level][0],
-                {video} = one,
-                isThere = hasPicture(video),
-                isDue = now - this.drawnAt >= pace - 4
-            if (isThere && isDue && (one.isFresh || one.isAlways || surface.drawn !== "picture")) {
-                one.isFresh = false
+                {video} = one
+            if (!hasPicture(video)) {
+                this.card({sign: "screen"})
+                stage.follow(one, one.frame, now)
+                return
+            }
+            // somebody else, or something else, is there at once
+            const isOther = surface.drawn !== "picture" || this.film.one !== one
+            if (isOther || (this.film.frame !== one.frame && now - this.drawnAt >= pace - EARLY)) {
+                this.film = {one, frame: one.frame}
                 this.drawnAt = now
                 surface.picture(video, [video.videoWidth, video.videoHeight], {what: "picture", isWhole: shown.isWhole})
-            } else if (!isThere) this.card({sign: "screen"})
-            stage.soon(Math.max(10, pace - (now - this.drawnAt)))
+            }
+            stage.follow(one, this.film.frame, this.drawnAt + pace)
             return
         }
         if (shown.what === "board") {

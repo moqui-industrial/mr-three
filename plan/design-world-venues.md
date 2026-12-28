@@ -9,7 +9,7 @@ A meeting room in a Millrace building is for a few people who are already there.
 | Venue | Seats | The place | Good for |
 | --- | ---: | --- | --- |
 | **Summit table** | 6–8 | A round stone table on a mountain summit above a floor of cloud, with a low cairn and one standing slab for a screen. The horizon curves. Wind moves a prayer-flag line and nothing else. | A decision among a few people |
-| **Clock-face room** | 10–12 | The room behind the glass dial of a great clock tower at dusk. The numerals read backwards across the floor and a city's lights lie far below. The screen and the board stand at its two sides, turned to the table. | A team's weekly meeting, a review |
+| **Clock-face room** | 10–12 | The room behind the glass dial of a great clock tower at dusk. The numerals read backwards on the glass, and their shadows lie the right way round across the floor. A city's lights lie far below. The screen and the board stand at its two sides, turned to the table. | A team's weekly meeting, a review |
 | **Great hall** | To the call's limit | A hammer-beam hall with long benches, a low stage and two big screens above it. Tall windows, banners in the organization's colors. | An all-hands, a training session |
 | **Cliff theatre** | To the call's limit | An open-air theatre cut into a cliff over the sea. The stage has the horizon behind it and the dome above is the screen. | A launch, a public event |
 
@@ -33,12 +33,12 @@ Meetings show faces. The same pieces furnish a building's meeting room and a ven
 
 | Piece | Shows | Source |
 | --- | --- | --- |
-| Roster plaques | Everyone's camera picture: over their figure, or at a seat for someone who is not there as one | The call's participants and their video |
+| Roster plaques | Everyone's camera picture: over their figure, or at a seat for someone who is not there as one. Who speaks, whose hand is up and who is muted is marked on it | The call's participants and their video |
 | Big screen | What the presenter is sharing, described below | The call's stage |
-| Scribe's quill | A quill writing by itself at a small desk while the meeting is recorded or captioned. Still when it is not. Also a line in the HUD's sound panel. | The call's recording state |
+| Scribe's quill | A quill writing by itself at a small desk while the meeting is recorded or captioned. Still when it is not. While it is recorded a red lamp is lit over the big screen too. Also a line in the HUD's sound panel. | The call's recording state |
 | Agenda lectern | The event's page or description. Opens the real page. | The calendar event bound to the room |
 | Sandglass | Sand running to the scheduled end, and a turned glass once it has passed | The event's end time |
-| Speaking order | A row of pegs by the stage. Raising a hand hangs the person's token on the next peg. | The call's raised hands. New: their order, kept for the length of the call |
+| Speaking order | A row of pegs by the stage. Raising a hand hangs the person's token, with their initials, on the next peg. | The call's raised hands. New: their order, kept for the length of the call |
 | Notes desk | The meeting's notes page, opened for co-editing in the framed window | A Knowledge page bound to the room |
 | Board wall | A whiteboard, described below | A board of the room |
 

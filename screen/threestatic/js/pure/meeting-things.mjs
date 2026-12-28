@@ -19,7 +19,7 @@ import {LEAN, leaning, sheet} from "./marks.mjs"
 import {buildDecoration} from "./decorations.mjs"
 import {meshOf} from "./mesh.mjs"
 
-/** The pegs of the speakers' rail: how many, and how far apart. Of more hands than these the last one says that there are more. */
+/** The pegs of the speakers' rail: how many, and how far apart. Of more hands than these the last one says how many more there are. */
 export const PEGS = {count: 6, pitch: 0.36}
 /** Milliseconds before the end from which a sandglass runs: the whole of it is an hour. */
 const HOUR = 3600000
@@ -67,6 +67,8 @@ const FLAT = Math.PI / 2 - 0.36
 /** In how many steps the sand runs, and in which one it is with so many milliseconds left; null without an end, 0 after it. */
 export const SANDS = 12
 export const sandOf = left => (left === null ? null : left <= 0 ? 0 : Math.max(1, Math.min(SANDS, Math.ceil((left / HOUR) * SANDS)))) // prettier-ignore
+/** The milliseconds until it is in the next step, with so many left of them all. */
+export const sandUntil = left => Math.min(HOUR, left - ((sandOf(left) - 1) * HOUR) / SANDS)
 /** The sandglass at one of these steps: it runs, or it lies on its side once the end has passed. */
 export const buildSand = step =>
     step > 0
@@ -78,32 +80,50 @@ export const buildSand = step =>
               })
           })
 
-/** The pegs with a token on each that is taken, from the left in the order in which the hands went up; the first one is held out. */
-export const buildOrder = count =>
+/** The bare pegs. */
+export const buildPegs = () =>
     meshOf(mesh => {
-        const {count: most, pitch} = PEGS
-        for (let at = 0; at < most; at++) {
-            const x = (at - (most - 1) / 2) * pitch,
-                isTaken = at < count
+        for (let at = 0; at < PEGS.count; at++) {
+            const x = pegAt(at)
             mesh.beam([x, 0, 0], [x, 0.03, 0.16], 0.045, 0.045, ["brass", 5], flat)
-            if (!isTaken) continue
-            leaning(
-                mesh,
-                [x, -0.2, at ? 0.12 : 0.17],
-                () => {
-                    const size = at ? 0.13 : 0.17
-                    mesh.translate(0, 0.16, 0)
-                    plate(mesh, size, 0.04, ["brass", 5.8], {side: ["brass", 3.6]})
-                    mesh.translate(0, 0, 0.04)
-                    plate(mesh, size * 0.76, 0.01, at ? ["paper", 6] : ["clothRed", 5])
-                    // more hands than pegs: the last one has a cross
-                    const bars = at === most - 1 && count > most ? [0, Math.PI / 2] : []
-                    for (const turn of bars) mesh.group(() => mesh.rotateZ(turn).box(0, -0.08, 0.014, 0.035, 0.16, 0.012, ["ink", 2])) // prettier-ignore
-                },
-                LEAN * 0.5
-            )
         }
     })
+const pegAt = at => (at - (PEGS.count - 1) / 2) * PEGS.pitch
+/** The token of each hand that is up, from the left in their order: {person, more, isFirst, at, wide}, `at` the middle of its lower edge in the room for the
+ *  rail's place, and how wide. The next to speak has the largest, held out; the last one stands for all there is no peg for. */
+export function tokensOf(hands, {at: [x, y, z], turn = 0}) {
+    const {count} = PEGS,
+        isMore = hands.length > count,
+        [sin, cos] = [Math.sin(turn), Math.cos(turn)]
+    return hands.slice(0, count).map((person, index) => {
+        const isLast = isMore && index === count - 1,
+            [along, out, wide] = [pegAt(index), index ? 0.3 : 0.38, index ? 0.45 : 0.56]
+        return {
+            person: isLast ? null : person,
+            more: isLast ? hands.length - count + 1 : 0,
+            isFirst: !index,
+            at: [x + along * cos + out * sin, y - wide * 0.62, z - along * sin + out * cos],
+            wide
+        }
+    })
+}
+/** What is over the big screen while the meeting is recorded: a red lamp in a dark ring. */
+export const buildRecorded = () =>
+    meshOf(mesh =>
+        leaning(
+            mesh,
+            [0, 0, 0],
+            () => {
+                mesh.box(0, -0.12, -0.02, 0.1, 0.2, 0.06, ["iron", 3])
+                mesh.translate(0, 0.27, 0)
+                plate(mesh, 0.28, 0.06, ["ink", 1], {sides: 20, side: ["iron", 3]})
+                mesh.group(() => mesh.translate(0, 0, 0.06).ring(0.22, 0.28, 0.03, 20, ["paper", 6.4], {skip: "back"}))
+                mesh.translate(0, 0, 0.06)
+                plate(mesh, 0.15, 0.05, ["clothRed", 4.2], {sides: 18, side: ["clothRed", 3]})
+            },
+            LEAN * 0.45
+        )
+    )
 /** The meeting's notes: an open book with writing and a ribbon, or a closed one where no page is bound to the room. */
 export const buildNotes = hasNotes =>
     meshOf(mesh => {

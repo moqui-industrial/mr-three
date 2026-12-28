@@ -129,7 +129,8 @@ feature(
                         persons = crowd = null
                         const roster = Array.from({length: people}, (_, at) => ({name: "Person " + (at + 1)})),
                             ids = isThere ? gather(plan, people, roster) : []
-                        meeting = new DemoMeeting({figures: ids, count: people, cameras, stage: shown, board: {title: "Plan of the yard", address: "/b", url: "/b"}}) // prettier-ignore
+                        // once whoever speaks, and so the big screen, has the upright picture of a phone
+                        meeting = new DemoMeeting({figures: ids, count: people, cameras, upright: isThere ? [2] : [4], stage: shown, board: {title: "Plan of the yard", address: "/b", url: "/b"}}) // prettier-ignore
                         const space = {
                             id,
                             town: plan,

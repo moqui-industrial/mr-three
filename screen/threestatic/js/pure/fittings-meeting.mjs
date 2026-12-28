@@ -118,7 +118,7 @@ export const MEETING = {
             mesh.box(width * 0.32, 0.03, 0.1, 0.24, 0.07, 0.09, ["oakDark", 4.6], {faces: {bottom: ["limewash", 5]}})
         })
     },
-    /** A rail with pegs on two posts: whoever raises a hand has a token on the next one. The pegs are ORDER's (meeting-things.mjs). */
+    /** A rail with pegs on two posts: whoever raises a hand has a token on the next one. The pegs and the tokens are meeting-things.mjs'. */
     "speakers-rail"(mesh, {width, trade}) {
         for (const side of [-1, 1]) {
             mesh.box(side * (width / 2 - 0.1), 0, 0, 0.12, 1.5, 0.12, trade.dark, low)

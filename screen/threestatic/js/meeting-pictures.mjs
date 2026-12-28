@@ -15,7 +15,7 @@
 // the plaques, so that twelve moving cameras are one call and one upload. What is on them and when is meeting-stage.mjs' and pure/meeting-view.mjs'.
 import {THREE} from "./kit.mjs"
 import {geometryOf} from "./material.mjs"
-import {cornersOf, initialsOf, lettersOf} from "./pure/meeting-view.mjs"
+import {NUMBER, cornersOf, initialsOf, laidIn, lettersOf, marksOf} from "./pure/meeting-view.mjs"
 
 const INK = "#1C2733",
     NIGHT = "#0E1620",
@@ -42,7 +42,9 @@ function textureOf(canvas) {
 
 /** The streams that are drawn, each by a video element of its own that nobody sees or hears. */
 export class Videos {
-    constructor() {
+    /** heard(one): that a stream has another frame. */
+    constructor(heard = () => {}) {
+        this.heard = heard
         this.byStream = new Map()
         // Safari plays none that is not in the page
         this.box = document.createElement("div")
@@ -51,12 +53,13 @@ export class Videos {
         this.box.style = "position: fixed; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none"
         document.body.append(this.box)
     }
-    /** The element of a stream and whether it has a frame that was not drawn yet; it plays from the first time it is asked for. */
+    /** A stream as {video, frame, isAlways, usedAt}: its element, which plays from the first time it is asked for, and the number of the frame it has by now, by
+     *  which each who shows it knows whether that is another. isAlways: the browser does not tell of a frame, and each look counts as one. */
     of(stream, now) {
         let one = this.byStream.get(stream)
         if (!one) {
             const video = document.createElement("video")
-            one = {video, isFresh: false}
+            one = {video, frame: 0, isAlways: !video.requestVideoFrameCallback}
             Object.assign(video, {
                 muted: true,
                 autoplay: true,
@@ -66,21 +69,32 @@ export class Videos {
             })
             this.box.append(video)
             const heard = () => {
-                one.isFresh = true
-                if (one.video.srcObject && video.requestVideoFrameCallback) video.requestVideoFrameCallback(heard)
+                if (!video.srcObject) return
+                one.frame++
+                this.heard(one)
             }
-            if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(heard)
-            else one.isAlways = true
+            const next = () => {
+                heard()
+                if (video.srcObject) video.requestVideoFrameCallback(next)
+            }
+            video.addEventListener("loadeddata", heard, {once: true})
+            if (!one.isAlways) video.requestVideoFrameCallback(next)
             // one that is stopped by the browser stays on its last frame
             video.play?.().catch(() => {})
             this.byStream.set(stream, one)
         }
+        if (one.isAlways && one.usedAt !== now) one.frame++
         one.usedAt = now
         return one
     }
-    /** Gives back those that were not asked for in so many milliseconds. */
+    /** Gives back those that were not asked for in so many milliseconds, and the others when that is so of them, also where no picture is drawn meanwhile. */
     tidy(now, after = 2000) {
-        for (const [stream, one] of this.byStream) if (now - one.usedAt > after) this.end(stream)
+        clearTimeout(this.timer)
+        let first = Infinity
+        for (const [stream, one] of this.byStream)
+            if (now - one.usedAt > after) this.end(stream)
+            else if (one.usedAt < now) first = Math.min(first, one.usedAt)
+        if (first < Infinity) this.timer = setTimeout(() => this.tidy(first + after + 1, after), first + after + 1 - now)
     }
     end(stream) {
         const {video} = this.byStream.get(stream)
@@ -90,24 +104,21 @@ export class Videos {
         video.remove()
     }
     dispose() {
+        clearTimeout(this.timer)
         for (const stream of [...this.byStream.keys()]) this.end(stream)
         this.box.remove()
     }
 }
 export const hasPicture = video => video.readyState >= 2 && video.videoWidth > 0
 
-/** Draws a picture in a box, whole with a border where it is of another shape, or filling the box and cut at its edges. */
-function lay(ink, source, [sw, sh], [x, y, w, h], {isWhole = false, isMirrored = false} = {}) {
-    const scale = (isWhole ? Math.min : Math.max)(w / sw, h / sh),
-        [dw, dh] = [sw * scale, sh * scale]
+/** Draws a picture in a box (laidIn). */
+function lay(ink, source, size, [x, y, w, h], {isMirrored = false, ...how} = {}) {
+    const {from, to} = laidIn(size, [w, h], how)
     ink.save()
-    ink.beginPath()
-    ink.rect(x, y, w, h)
-    ink.clip()
     ink.imageSmoothingQuality = "high"
     ink.translate(x + w / 2, y + h / 2)
     if (isMirrored) ink.scale(-1, 1)
-    ink.drawImage(source, -dw / 2, -dh / 2, dw, dh)
+    ink.drawImage(source, ...from, to[0] - w / 2, to[1] - h / 2, to[2], to[3])
     ink.restore()
 }
 
@@ -115,8 +126,10 @@ function lay(ink, source, [sw, sh], [x, y, w, h], {isWhole = false, isMirrored =
 
 /** The big screen or the board: a flat piece at each of its places, all with the one picture. */
 export class Surface {
-    constructor(places, {group, wide = 1024}) {
+    /** changed(): that another picture is on it. */
+    constructor(places, {group, wide = 1024, changed = () => {}}) {
         const [w, h] = places[0].size
+        this.changed = changed
         this.places = places.map(place => ({...place, corners: cornersOf(place)}))
         this.metres = w
         this.canvas = canvasOf(wide, Math.round((wide * h) / w))
@@ -144,6 +157,7 @@ export class Surface {
     done(what) {
         this.drawn = what
         this.texture.needsUpdate = true
+        this.changed()
     }
     fill(color) {
         this.ink.fillStyle = color
@@ -239,8 +253,12 @@ export class Surface {
         SIGNS[name]({ink, at, line, box})
         ink.restore()
     }
-    set isVisible(isVisible) {
-        for (const mesh of this.meshes) mesh.visible = isVisible
+    /** Whether the piece at one of its places is there. */
+    show(at, isShown) {
+        const mesh = this.meshes[at]
+        if (mesh.visible === isShown) return
+        mesh.visible = isShown
+        this.changed()
     }
     dispose() {
         for (const mesh of this.meshes) {
@@ -291,16 +309,19 @@ const SIGNS = {
 
 // ---- the plaques ----
 
-/** A plaque on the sheet, in pixels, and how much smaller at low detail. */
+/** A plaque on the sheet, in pixels. */
 const CELL = [256, 212],
     COLUMNS = 4
+/** How high the letters of a token are, in parts of its cell's width. */
+export const TOKEN = 0.38
 /** What is behind the letters of who has no camera on: told apart by the letters, not by these. */
 const BEHIND = ["#2F4A63", "#587E70", "#8A4A3C", "#6B4A2E", "#4C6F8F", "#5C5470"]
 
-/** All plaques of a room: a sheet of cells, and a flat piece for each that is there, which turns to the camera. */
+/** All plaques of a room, and the tokens of the speakers' rail: a sheet of cells, and a flat piece for each that is there, which turns to the camera. */
 export class Plaques {
-    constructor(most, {group, scale = 1}) {
-        this.most = most
+    /** changed(): that one is another or elsewhere. */
+    constructor(most, {group, scale = 1, changed = () => {}}) {
+        Object.assign(this, {most, changed})
         this.cell = CELL.map(value => Math.round(value * scale))
         const rows = Math.ceil(most / COLUMNS)
         this.canvas = canvasOf(this.cell[0] * COLUMNS, this.cell[1] * rows)
@@ -323,6 +344,8 @@ export class Plaques {
         this.mesh.renderOrder = 3
         group.add(this.mesh)
         this.drawn = Array.from({length: most}, () => "")
+        // the stream and its frame that a cell has: {one, frame}
+        this.films = []
         this.placed = ""
     }
     /** Where each plaque is: its four corners, or null for a cell that is not shown. */
@@ -337,22 +360,33 @@ export class Plaques {
                 position.setXYZ(at * 4 + corner, ...(all[at] ? all[at][corner] : [0, 0, 0]))
         position.needsUpdate = true
         this.mesh.visible = all.some(Boolean)
+        this.changed()
     }
-    /** Draws a cell: a person's, with their camera picture by `video` or without, or how many more there are. */
-    draw(at, {person, more}, video, what) {
+    /** Has a cell drawn anew, on its own part of the sheet: draw({ink, w, h, u}), u a pixel of the full size. */
+    cellAt(at, what, draw) {
         const {ink, cell} = this,
-            [w, h] = cell,
-            [x, y] = [(at % COLUMNS) * w, Math.floor(at / COLUMNS) * h],
-            u = w / CELL[0]
+            [w, h] = cell
         ink.save()
-        ink.translate(x, y)
+        ink.translate((at % COLUMNS) * w, Math.floor(at / COLUMNS) * h)
         ink.clearRect(0, 0, w, h)
         ink.beginPath()
         ink.rect(0, 0, w, h)
         ink.clip()
+        draw({ink, w, h, u: w / CELL[0]})
+        ink.restore()
+        this.drawn[at] = what
+        this.isStale = true
+    }
+    /** Draws a cell: a person's, with their camera picture by `video` or without, or how many more there are; as it is seen so many pixels wide. */
+    draw(at, {person, more, wide = CELL[0]}, video, what) {
+        this.cellAt(at, what, paper => this.plaque(paper, {person, more, wide}, video))
+    }
+    plaque({ink, w, h, u}, {person, more, wide}, video) {
         const {isSpeaking, isMuted, hand, connection, name, isMe} = person || {},
             // who speaks has a broad bright frame, the others a narrow one
-            rim = (isSpeaking ? 15 : 7) * u,
+            marks = marksOf(wide, isSpeaking),
+            rim = marks.rim * w,
+            radius = marks.sign * w,
             inner = [rim + 5 * u, rim + 5 * u, w - 2 * (rim + 5 * u), h - 2 * (rim + 5 * u)]
         ink.fillStyle = isSpeaking ? LIT : BRASS
         ink.beginPath()
@@ -367,16 +401,22 @@ export class Plaques {
         ink.roundRect(...inner, 12 * u)
         ink.clip()
         const isAway = ["reconnecting", "poor", "lost"].includes(connection)
-        if (video) lay(ink, video, [video.videoWidth, video.videoHeight], inner, {isMirrored: isMe})
-        else {
+        if (video) {
+            ink.fillStyle = NIGHT
+            ink.fillRect(...inner)
+            lay(ink, video, [video.videoWidth, video.videoHeight], inner, {isMirrored: isMe, least: 0.75})
+        } else {
             const text = person ? initialsOf(name) : `+${more}`
             ink.fillStyle = person ? BEHIND[[...String(name || "")].reduce((sum, letter) => sum + letter.codePointAt(0), 0) % BEHIND.length] : INK // prettier-ignore
             ink.fillRect(...inner)
             ink.fillStyle = PAPER
             ink.textAlign = "center"
             ink.textBaseline = "middle"
-            ink.font = `600 ${Math.round((text.length > 2 ? 86 : 112) * u)}px ${FONT}`
-            ink.fillText(text, w / 2, h / 2 + 6 * u)
+            // below the signs, where those are large
+            const low = isMuted || hand ? Math.max(0, 2 * radius - 0.27 * w) : 0,
+                size = Math.min((text.length > 2 ? 86 : 112) * u, (inner[3] - low) * 0.8)
+            ink.font = `600 ${Math.round(size)}px ${FONT}`
+            ink.fillText(text, w / 2, (h + low) / 2 + 6 * u)
         }
         if (isAway) {
             // seen through a veil, with three dots
@@ -386,12 +426,45 @@ export class Plaques {
             for (const dot of [-1, 0, 1]) this.dot(w / 2 + dot * 36 * u, h / 2, 12 * u)
         }
         ink.restore()
-        if (isMuted) this.badge([w - 38 * u, h - 38 * u], 30 * u, NIGHT, PAPER, "mute")
-        if (hand) this.badge([40 * u, 40 * u], 36 * u, LIT, NIGHT, "hand")
-        ink.restore()
-        this.drawn[at] = what
-        this.isStale = true
+        // both above, where no plaque that is nearer lies over them
+        const edge = radius + 4 * u
+        if (isMuted) this.badge([w - edge, edge], radius, NIGHT, PAPER, "mute")
+        if (!hand) return
+        const number = marks.hasNumber && typeof hand === "number" ? String(hand) : ""
+        if (number) {
+            ink.font = `700 ${Math.round(radius * NUMBER)}px ${FONT}`
+            const long = ink.measureText(number).width
+            ink.fillStyle = LIT
+            ink.beginPath()
+            ink.roundRect(edge - radius, edge - radius, 2 * radius + long + 0.4 * radius, 2 * radius, radius)
+            ink.fill()
+            ink.fillStyle = NIGHT
+            ink.textAlign = "left"
+            ink.textBaseline = "middle"
+            ink.fillText(number, edge + 0.85 * radius, edge + 0.08 * radius)
+        }
+        this.badge([edge, edge], radius, LIT, NIGHT, "hand")
     }
+    /** Draws a cell: the round token of somebody who wants to speak, with their letters where these can be read, or how many more do. */
+    token(at, {person, more, isFirst}, hasLetters, what) {
+        this.cellAt(at, what, ({ink, w, h, u}) => {
+            ink.fillStyle = isFirst ? NIGHT : BRASS
+            this.dot(w / 2, h / 2, 102 * u)
+            ink.fillStyle = isFirst ? LIT : PAPER
+            this.dot(w / 2, h / 2, 88 * u)
+            const text = person ? initialsOf(person.name) : `+${more}`
+            if (!hasLetters) {
+                if (isFirst) this.badge([w / 2, h / 2], 78 * u, LIT, NIGHT, "hand")
+                return
+            }
+            ink.fillStyle = NIGHT
+            ink.textAlign = "center"
+            ink.textBaseline = "middle"
+            ink.font = `700 ${Math.round(TOKEN * w * (text.length > 2 ? 0.8 : 1))}px ${FONT}`
+            ink.fillText(text, w / 2, h / 2 + 6 * u)
+        })
+    }
+    /** A disc. */
     dot(x, y, radius) {
         this.ink.beginPath()
         this.ink.arc(x, y, radius, 0, 7)
@@ -435,6 +508,7 @@ export class Plaques {
         if (!this.isStale) return
         this.isStale = false
         this.texture.needsUpdate = true
+        this.changed()
     }
     dispose() {
         this.mesh.geometry.dispose()

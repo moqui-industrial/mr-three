@@ -16,13 +16,15 @@
 const NAMES = ["Ada Brook", "Ben Castle", "Cleo Dunn", "Dan Eady", "Eve Farrow", "Finn Gale", "Gwen Hart", "Hal Ives", "Ivy Jago", "Jon Kerr", "Kit Lowe", "Lena Moor", "Max Nye", "Nell Orme", "Otto Pell", "Pia Quill"], // prettier-ignore
     BACKS = ["#8FA9A0", "#C9A27E", "#7D8FA8", "#B7A6C4", "#A9B58A", "#C28E86"],
     SKINS = ["#E9BF9C", "#B9825B", "#7A4F37", "#D9A884"],
+    SHIRTS = ["#4C6F8F", "#A5503F", "#61825A", "#5C5470"],
     HAIRS = ["#3A2B24", "#B07A3F", "#222222", "#8C8C8C"]
 
-/** Draws somebody at their desk, at a time in seconds. */
+/** Draws somebody at their desk, or with a phone in their hand where the picture is higher than wide, at a time in seconds. */
 function face(ink, [w, h], who, time) {
-    const x = w * (0.5 + Math.sin(time * 0.9 + who) * 0.06),
-        y = h * (0.47 + Math.sin(time * 1.7 + who * 2) * 0.02),
-        size = h * 0.27,
+    const isUpright = h > w,
+        x = w * (0.5 + Math.sin(time * 0.9 + who) * 0.06),
+        y = h * ((isUpright ? 0.3 : 0.47) + Math.sin(time * 1.7 + who * 2) * 0.02),
+        size = Math.min(w * 0.42, h * 0.27),
         oval = (cx, cy, rx, ry, color) => {
             ink.fillStyle = color
             ink.beginPath()
@@ -33,7 +35,11 @@ function face(ink, [w, h], who, time) {
     ink.fillRect(0, 0, w, h)
     ink.fillStyle = "rgba(255, 255, 255, 0.35)"
     ink.fillRect(w * (0.08 + (who % 3) * 0.28), h * 0.08, w * 0.24, h * 0.42)
-    oval(x, h * 1.06, size * 1.7, size * 1.35, ["#4C6F8F", "#A5503F", "#61825A", "#5C5470"][who % 4])
+    if (isUpright) {
+        ink.fillStyle = SHIRTS[who % 4]
+        ink.fillRect(0, y + size * 1.9, w, h)
+    }
+    oval(x, isUpright ? y + size * 2 : h * 1.06, size * 1.7, size * (isUpright ? 1 : 1.35), SHIRTS[who % 4])
     oval(x, y - size * 0.22, size * 0.92, size * 1.08, HAIRS[(who * 3) % HAIRS.length])
     oval(x, y, size * 0.78, size * 0.98, SKINS[(who * 5) % SKINS.length])
     for (const side of [-1, 1]) oval(x + side * size * 0.3, y - size * 0.08, size * 0.085, size * (Math.sin(time + who * 3) > 0.97 ? 0.015 : 0.11), "#1C2733") // prettier-ignore
@@ -56,10 +62,12 @@ function sheet(ink, [w, h], time) {
 }
 
 export class DemoMeeting {
-    /** count: how many people; cameras: how many of them have one on; stage: "none", "video", "board", "follow" or "speaker". */
+    /** count: how many people; cameras: how many of them have one on, and upright: who of them, by number, on a phone; stage: "none", "video", "board",
+     *  "follow" or "speaker". */
     constructor({
         count = 12,
         cameras = count,
+        upright = [4],
         stage = "none",
         figures = [],
         isWritten = true,
@@ -82,7 +90,7 @@ export class DemoMeeting {
             isSpeaking: at === 2,
             hand: at === 5 ? 1 : at === 8 ? 2 : 0,
             connection: at === 9 ? "reconnecting" : "good",
-            camera: at < cameras ? this.film(size, (ink, time) => face(ink, size, at, time)) : null,
+            camera: at < cameras ? this.camera(upright.includes(at) ? [...size].reverse() : size, at) : null,
             figure: figures[at] || null
         }))
         this.show(stage)
@@ -100,6 +108,9 @@ export class DemoMeeting {
             path: kind === "follow" ? "/qapps/Accounting/Receivables" : null,
             title: {board: "Sketch of the yard", follow: "Receivables"}[kind] || ""
         }
+    }
+    camera(size, at) {
+        return this.film(size, (ink, time) => face(ink, size, at, time))
     }
     /** A stream of a canvas on which something moves. */
     film([wide, high], draw) {

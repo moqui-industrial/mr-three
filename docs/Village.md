@@ -500,25 +500,31 @@ members more, whose format is at the top of `js/pure/room.mjs`:
 
 | Member | What it says |
 | --- | --- |
-| `places` | Where the meeting shows something: `screen`, `board`, a `plaque` at each seat, `quill`, `agenda`, `sandglass`, `order` (the pegs of who wants to speak) and `notes`. One that names a `station` stands on it, and goes when it is looked through |
+| `places` | Where the meeting shows something: `screen`, `board`, a `plaque` at each seat, `quill`, `agenda`, `sandglass`, `order` (the rail with the tokens of who wants to speak) and `notes`. One that names a `station` stands on it, and goes when it is looked through |
 | `turned` | A station that stands aslant: its degrees, and its own width and depth |
 | `outside` | What is seen over the walls, in place of nothing: `city` |
 | `peaks` | How high something stands over a wall, for the camera to have it in the picture |
 
 What the places show is `MeetingStage` of `js/meeting-stage.mjs`. `MeetingStage.make(world, space)` draws it into a room, `update(meeting, now, level)`
-with each picture, and `dispose()` gives it back. It reads a meeting and changes nothing of it.
+with each picture, and `dispose()` gives it back. It reads a meeting and changes nothing of it. Call `update` from an actor of the
+world (`world.actors`), which is before the picture is drawn. After it, as in `onFrame`, each change takes one picture more.
 
 - `update` answers what the page wishes to receive: `cameras`, the layer of each person's camera, and `screen`. What is not in view is
   `none`. Hand it to the meeting each time, and wish for nothing while the page is hidden, when no picture is drawn.
 - Whoever has no figure has a plaque, at a seat they keep. Where there are fewer seats than people the last plaque counts the rest, and
-  whoever speaks takes the seat of who has been silent the longest. With `placeOf` in the options, those who have a figure have none; the six nearest
-  with a camera on have its picture over their head.
-- All plaques are one texture and one call. A cell of it is drawn again as the camera brings a picture, at most 11 times a second, 7 at
-  *Medium* and 4 at *Low*, and once a second in a still world.
+  whoever speaks or raises a hand takes the seat of who has been silent the longest. With `placeOf` in the options, those who have a figure
+  have none, and six at most of those in view have a card over their head: whoever speaks and whoever has a hand up, also
+  without a camera, and then the nearest whose camera is on.
+- The tokens on the rail have the letters of who wants to speak, the next one from the left and larger. Over the big screen a red lamp
+  is lit while the meeting is recorded.
+- All plaques and tokens are one texture and one call. A cell of it is drawn again as the camera brings a picture, at most 11 times a second, 7 at
+  *Medium* and 4 at *Low*, and once a second in a still world. A stream that stands still costs no picture.
+- A camera fills its box. One that is held upright is shown whole on the screen, and on a plaque from near its top.
 - A board is painted once somebody has looked at it for a moment. It is live for who stands within 5 m of it, and comes down as soon as
   they may not read it.
 - Letters on a wall are as large as they have to be to be read in the window as it is, or are left out.
-- `pick(ray)` answers what of the meeting a click is on, and in `opens` what that leads to: somebody's card, a page, or `flat`. `labels`
+- `pick(ray)` answers what of the meeting a click is on, and in `opens` what that leads to: somebody's card (`legId`), a page (`path`, `url`), `flat`, or the page's `list`, which is
+  `people` for the last plaque and `order` for the rail. `labels`
   has the names for the plaques.
 - `MeetingFlat` of `js/flat.mjs` is that: what is shown, large in the page over the room, with what the call can do with it. Meanwhile
   `update` is called with `isFlat`. What beside it keeps its keys, such as the buttons of the call, is marked `data-flat-stays`.

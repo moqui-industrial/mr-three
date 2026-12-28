@@ -18,7 +18,8 @@
 // ---- who sits where ----
 
 /** Whoever has no figure in the room has a plaque, and with too few seats for them the last one says how many more there are. Nobody changes their
- *  seat while they are there, but that somebody who speaks is seen: they take the seat of who has been silent the longest.
+ *  seat while they are there, but that somebody who speaks or has a hand up is seen: they take the seat of who has been silent the longest, and
+ *  whoever speaks that of the last hand, where all the others have one up.
  *  Answers one entry a seat, {legId}, {more} or null. was: the answer before; spoke: by legId, when each was heard last. */
 export function seatsOf(people, count, {was = [], spoke = new Map(), hasFigure = person => !!person.figure} = {}) {
     const present = new Map(people.filter(person => !hasFigure(person)).map(person => [person.legId, person])),
@@ -27,20 +28,20 @@ export function seatsOf(people, count, {was = [], spoke = new Map(), hasFigure =
         seated = () => new Set(seats.flatMap(seat => (seat?.legId ? [seat.legId] : [])))
     let taken = seated()
     // those who are heard or seen come first where not all have a seat
-    const waiting = [...present.values()].filter(({legId}) => !taken.has(legId)).sort((a, b) => weightOf(b) - weightOf(a))
+    const waiting = [...present.values()].filter(({legId}) => !taken.has(legId)).sort((a, b) => weightOf(b) - weightOf(a) || orderOf(a) - orderOf(b)) // prettier-ignore
     for (let at = 0; at < room && waiting.length; at++) if (!seats[at]) seats[at] = {legId: waiting.shift().legId}
     taken = seated()
-    for (const {legId} of waiting.filter(({isSpeaking}) => isSpeaking)) {
+    for (const {legId, isSpeaking} of waiting.filter(({isSpeaking, hand}) => isSpeaking || hand)) {
         const at = seats
             .map((seat, index) => ({index, person: seat?.legId && present.get(seat.legId)}))
-            .filter(({person}) => person && !person.isSpeaking)
-            .sort((a, b) => (spoke.get(a.person.legId) || 0) - (spoke.get(b.person.legId) || 0))[0]
+            .filter(({person}) => person && !person.isSpeaking && (isSpeaking || !person.hand))
+            .sort(({person: a}, {person: b}) => orderOf(b) - orderOf(a) || (spoke.get(a.legId) || 0) - (spoke.get(b.legId) || 0))[0] // prettier-ignore
         if (at) seats[at.index] = {legId}
     }
     if (room < count) seats[count - 1] = {more: present.size - room}
     return seats
 }
-const weightOf = ({isSpeaking, hand, camera}) => (isSpeaking ? 4 : 0) + (hand ? 2 : 0) + (camera ? 1 : 0)
+const weightOf = ({isSpeaking, hand, camera}) => (isSpeaking ? 3 : hand ? 2 : camera ? 1 : 0)
 
 /** The first letters of a name, two at most: "Ann Lee" has AL, "John" J. */
 export function initialsOf(name) {
@@ -54,8 +55,25 @@ export function initialsOf(name) {
 
 /** The hands that are up, in the order in which they went up. */
 export const handsOf = people => people.filter(({hand}) => hand).sort((a, b) => orderOf(a) - orderOf(b))
-/** The number of a hand, the lowest first; one that has none yet comes last. */
-const orderOf = ({hand}) => (typeof hand === "number" && hand > 0 ? hand : Infinity)
+/** The number of a hand, the lowest first; one that has none yet comes after those, and who has none up last. */
+const orderOf = ({hand}) => (typeof hand === "number" && hand > 0 ? hand : hand ? 1e6 : 1e7)
+
+/** Who has a card over their figure, of all that are in view, {person, away} each: whoever speaks and whoever has a hand up first, also without a camera,
+ *  and then the nearest whose camera is on; `most` at most. Answers {cards, awaited}, awaited those before the last of them who have no picture: it
+ *  may be on its way. */
+export function cardsOf(all, most) {
+    const ranked = [...all].sort((a, b) => rankOf(b.person) - rankOf(a.person) || orderOf(a.person) - orderOf(b.person) || a.away - b.away), // prettier-ignore
+        cards = [],
+        awaited = []
+    for (const one of ranked) {
+        if (cards.length === most) break
+        const {camera} = one.person
+        if (camera || rankOf(one.person)) cards.push(one)
+        if (!camera) awaited.push(one)
+    }
+    return {cards, awaited}
+}
+const rankOf = ({isSpeaking, hand}) => (isSpeaking ? 2 : hand ? 1 : 0)
 
 // ---- what the big screen has ----
 
@@ -72,10 +90,12 @@ export function shownOn({title = "", stage, event}) {
 }
 
 /** What is opened as something of the room is chosen: {flat: "video" | "speaker" | "board"}, the same large and flat in the page (flat.mjs); {path} of an
- *  app or {url}; {legId}, somebody's card; or null, where a card says all there is. */
-export function opensOf({stage, event, notes, board}, kind, legId = "") {
+ *  app or {url}; {legId}, somebody's card; {list: "people" | "order"}, everybody there or those with a hand up, as the page has them; or null, where a
+ *  card says all there is. */
+export function opensOf({people = [], stage, event, notes, board}, kind, legId = "") {
     const {kind: shown = "none", path} = stage || {}
-    if (kind === "plaque") return legId ? {legId} : null
+    if (kind === "plaque") return legId ? {legId} : {list: "people"}
+    if (kind === "order") return handsOf(people).length ? {list: "order"} : null
     if (kind === "screen") {
         if (shown === "follow") return path ? {path} : null
         if (shown === "none") return event?.url ? {url: event.url} : null
@@ -122,6 +142,32 @@ export function isFacing([a, b, , d], eye) {
 export const layerFor = high => (high <= 190 ? "low" : high <= 420 ? "medium" : "high")
 export const LAYERS = ["none", "low", "medium", "high"]
 export const greater = (a, b) => (LAYERS.indexOf(a) > LAYERS.indexOf(b) ? a : b)
+
+/** How a picture [wide, high] is laid in a box [wide, high]: {from: [x, y, wide, high] of the picture, to: the same of the box}. It fills the box and is cut
+ *  about its middle; but `isWhole` nothing of it is cut off, and of a camera that is held upright so much of the height is there as `least` says (1: all),
+ *  beginning near its top, since a face is above the middle of it. */
+export function laidIn([sw, sh], [w, h], {isWhole = false, least = 1} = {}) {
+    const isUpright = sh > sw,
+        // the part of its height that is seen
+        part = isWhole ? 1 : Math.max(isUpright ? least : 0, Math.min(1, (h / w) * (sw / sh))),
+        high = sh * part,
+        scale = Math.min(h / high, isWhole || isUpright ? w / sw : Infinity),
+        wide = Math.min(sw, w / scale),
+        [dw, dh] = [wide * scale, high * scale]
+    return {
+        from: [(sw - wide) / 2, (sh - high) * (isUpright ? 0.2 : 0.5), wide, high],
+        to: [(w - dw) / 2, (h - dh) / 2, dw, dh]
+    }
+}
+/** How broad the frame of a plaque is and the radius of its signs, in parts of its width, for one so many pixels wide in the window: as they were drawn, and
+ *  on a small one so much more that they are still seen. hasNumber: whether the number of a hand can be read on it. */
+export function marksOf(wide, isSpeaking = false) {
+    const of = (usual, least, most) => Math.round(Math.min(most, Math.max(usual, least / Math.max(1, wide))) * 128) / 128,
+        sign = of(0.13, 5, 0.2)
+    return {rim: isSpeaking ? of(0.06, 3, 0.14) : of(0.028, 1, 0.05), sign, hasNumber: sign * wide * NUMBER >= READABLE}
+}
+/** How high the number beside a hand is, in parts of the sign's radius. */
+export const NUMBER = 1.5
 
 // ---- letters on a wall ----
 

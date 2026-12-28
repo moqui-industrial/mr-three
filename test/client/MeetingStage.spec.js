@@ -1,6 +1,6 @@
 // What a meeting shows in its room (js/meeting-stage.mjs with its rules in js/pure/meeting-view.mjs) and flat in the page (js/flat.mjs), over a meeting, a
-// board and a camera that are made up here: that nobody is left out, that what is not in view is neither wished for nor drawn, when a board is live
-// and that it is taken down, what a choice opens, and that all is given back. No server and no drawing to the window: how it looks and what it costs is
+// board and a camera that are made up here: that nobody is left out, that what is not in view is neither wished for nor drawn, that a picture is asked for
+// where something changed and for nothing else, when a board is live and that it is taken down, what a choice opens, and that all is given back. No server and no drawing to the window: how it looks and what it costs is
 // VenuePictures' (the acceptance suite), and what a meeting is told by the call Meetings'.
 const AT = "/files/component/mr-three/"
 let page
@@ -21,6 +21,7 @@ spec({
                 const [{MeetingStage}, view, {readRoom}, {THREE}, {MeetingFlat}, {Videos}] = await Promise.all(
                     ["meeting-stage", "pure/meeting-view", "pure/room", "kit", "flat", "meeting-pictures"].map(name => import(`${at}screen/threestatic/js/${name}.mjs`)) // prettier-ignore
                 )
+                const things = await import(`${at}screen/threestatic/js/pure/meeting-things.mjs`)
                 const room = readRoom(JSON.parse(text))
                 const person = (at, more = {}) => ({legId: "leg" + at, name: "Ann Number" + at, isMe: false, isMuted: false, isSpeaking: false, hand: 0, connection: "good", camera: null, figure: null, ...more}) // prettier-ignore
                 /** A room with its stage: `asked` has the streams of which a picture was asked for since it was last read, `boards` what the board was asked. */
@@ -43,22 +44,26 @@ spec({
                     }
                     const world = {camera, level: "high", still: false, followed: {at: [7.5, 10.9]}, wakes: 0, wake: () => world.wakes++, material: new THREE.MeshBasicMaterial()} // prettier-ignore
                     const stage = MeetingStage.make(world, {town: room, stage: {group, isFaded: name => faded.has(name)}}, {t: String, board: boards}) // prettier-ignore
-                    // a camera's picture is a canvas that is always another
+                    // a camera's picture is a canvas that is always another, but of a stream that is still
+                    const films = new Map()
                     stage.videos.of = stream => {
                         asked.push(stream.id)
-                        return {video: Object.assign(document.createElement("canvas"), {width: 32, height: 18, videoWidth: 32, videoHeight: 18, readyState: 4}), isFresh: true} // prettier-ignore
+                        if (!films.has(stream.id)) films.set(stream.id, {id: stream.id, frame: 0, video: Object.assign(document.createElement("canvas"), {width: 32, height: 18, videoWidth: 32, videoHeight: 18, readyState: 4})}) // prettier-ignore
+                        const film = films.get(stream.id)
+                        if (!stream.isStill) film.frame++
+                        return film
                     }
                     const look = (from, to) => {
                         camera.position.set(...from)
                         camera.lookAt(...to)
                     }
                     look([7.5, 14, 19], [7.5, 0, 5.5])
-                    const it = {room, world, stage, group, faded, asked, boards, look, now: 1000, meeting: {title: "Weekly", isLive: true, people: [], stage: {kind: "none"}, event: null, notes: null, board: null}} // prettier-ignore
+                    const it = {room, world, stage, group, faded, asked, boards, films, look, now: 1000, meeting: {title: "Weekly", isLive: true, people: [], stage: {kind: "none"}, event: null, notes: null, board: null}} // prettier-ignore
                     it.pass = (ms, how) => stage.update(it.meeting, (it.now += ms), "high", how)
                     it.read = () => asked.splice(0)
                     return it
                 }
-                window.meetings = {...view, person, stand, THREE, MeetingFlat, Videos, turns: async () => { for (let turn = 0; turn < 8; turn++) await null }} // prettier-ignore
+                window.meetings = {...view, ...things, person, stand, THREE, MeetingFlat, Videos, turns: async () => { for (let turn = 0; turn < 8; turn++) await null }} // prettier-ignore
             },
             {at: AT, text: files.read("mod/venues/clockface/room.json")}
         )
@@ -83,7 +88,11 @@ feature(
                     spoke = new Map([["leg0", 50], ["leg1", 10], ["leg2", 30]]), // prettier-ignore
                     loud = seatsOf(all.slice(0, 5).map(one => (one.legId === "leg4" ? {...one, isSpeaking: true} : one)), 4, {was: full, spoke}), // prettier-ignore
                     gone = seatsOf([all[0], all[4]], 4, {was: loud})
-                const seats = [first, full, loud, gone].map(legs)
+                // a hand that goes up beyond the seats, and then somebody speaks while all who sit have one up
+                const raised = (...who) => all.map((one, at) => ({...one, hand: who.indexOf(at) + 1})),
+                    hands = seatsOf(raised(6, 7), 4, {was: loud, spoke}),
+                    crowded = seatsOf(raised(6, 7, 3).map(one => (one.legId === "leg1" ? {...one, isSpeaking: true} : one)), 4, {was: seatsOf(raised(6, 7, 3), 4, {was: hands, spoke}), spoke: new Map([["leg3", 60]])}) // prettier-ignore
+                const seats = [first, full, loud, gone, hands, crowded].map(legs)
                 // ---- what is in view ----
                 const it = stand(),
                     stream = id => ({id}),
@@ -113,6 +122,11 @@ feature(
                 const placeOf = figure => ({f0: {x: 6, z: 9}, f1: {x: 9, z: 9}})[figure] || null
                 const beside = it.pass(100, {placeOf})
                 answers.beside = [Object.values(beside.cameras), it.stage.labels.map(({legId}) => legId).sort()]
+                // whoever speaks has one without a camera too, and nobody whom the camera does not see
+                it.meeting.people[0].isSpeaking = true
+                const behind = figure => (figure === "f1" ? {x: 7.5, z: 40} : placeOf(figure))
+                it.pass(100, {placeOf: behind})
+                answers.spoken = it.stage.labels.map(({legId}) => legId).sort()
                 it.read()
                 it.meeting.stage = {kind: "speaker", by: "leg1", stream: stream("c1")}
                 answers.flat = [it.pass(100, {isFlat: true}), it.read().length]
@@ -140,21 +154,11 @@ feature(
                 it.pass(16)
                 answers.over.push(shown())
                 it.stage.dispose()
-                // a stream plays while it is drawn, and its element goes soon after
-                const videos = new meetings.Videos(),
-                    playing = () => document.querySelectorAll("video").length
-                videos.of(new MediaStream(), 0)
-                answers.videos = [playing()]
-                for (const now of [1500, 2500]) {
-                    videos.tidy(now)
-                    answers.videos.push(playing())
-                }
-                videos.dispose()
                 return {seats, answers}
             })
         },
         then({seats, answers}) {
-            assert.deepEqual(seats, ["0 1 2 ", "0 1 2 +2", "0 4 2 +2", "0 4  "])
+            assert.deepEqual(seats, ["0 1 2 ", "0 1 2 +2", "0 4 2 +2", "0 4  ", "0 6 7 +5", "1 6 7 +5"])
             assert.deepEqual(answers.seen, [[12, true], 7])
             assert.deepEqual(answers.away, [[0, false], 0])
             assert.deepEqual([answers.behind, answers.faded], [[false, false], [false, false]]) // prettier-ignore
@@ -163,8 +167,8 @@ feature(
                 ["low", "low", "low"],
                 ["leg1", "leg2"]
             ])
+            assert.deepEqual(answers.spoken, ["leg0", "leg2"])
             assert.deepEqual(answers.over, [[true, true, 2], [false, false, 2], [false, false, 1]]) // prettier-ignore
-            assert.deepEqual(answers.videos, [1, 1, 0])
             assert.deepEqual(answers.flat, [{cameras: {leg0: "none", leg1: "high", leg2: "none"}, screen: false}, 0])
         }
     }
@@ -263,6 +267,126 @@ feature(
             for (const [at, scale] of [[1, 45], [2, 200]]) assert.ok(letters[at].size * scale >= 10 && letters[at].lines.length <= 2) // prettier-ignore
             assert.deepEqual(end, [true, 0, 0, 1, 0, 0])
             assert.deepEqual(after, {cameras: {}, screen: false})
+        }
+    }
+)
+
+feature(
+    "a picture is drawn for what changed and for another frame, and for nothing that stands still; what is no longer shown is given back without one; and what is small, upright or beyond the seats is told",
+    {
+        when() {
+            return page.evaluate(() => {
+                const {person, stand, Videos, cardsOf, laidIn, marksOf, opensOf, tokensOf} = meetings,
+                    it = stand(),
+                    {stage, world, films} = it,
+                    [wall] = stage.walls,
+                    stream = (id, isStill = true) => ({id, isStill}),
+                    answers = {},
+                    // the clocks of the page are set by hand
+                    {setTimeout: later} = window,
+                    due = []
+                window.setTimeout = (run, ms = 0) => due.push({run, ms})
+                /** How many pictures are asked for by what is due at once. */
+                const asked = () => {
+                    const before = world.wakes
+                    for (const {run, ms} of due.splice(0)) if (!ms) run()
+                    return world.wakes - before
+                }
+                try {
+                    world.frames = 1
+                    it.meeting.people = [person(0), person(1, {camera: stream("c1")})]
+                    it.meeting.stage = {kind: "video", by: "leg0", stream: stream("shared")}
+                    it.pass(1000)
+                    // drawn after this update, or not: then what it changed waits for a picture
+                    answers.after = [asked()]
+                    it.pass(1000)
+                    answers.after.push(asked())
+                    it.meeting.people[0].isMuted = true
+                    it.pass(16)
+                    answers.after.push(asked())
+                    it.meeting.people[0].isMuted = false
+                    it.pass(16)
+                    world.frames++
+                    answers.after.push(asked())
+                    // nothing moves, for a while; and then there is a frame
+                    it.pass(16)
+                    answers.still = [stage.wakesAt === Infinity]
+                    const {drawnAt} = wall
+                    it.pass(16)
+                    const shared = films.get("shared")
+                    shared.frame++
+                    stage.heard(shared)
+                    answers.still.push(stage.wakesAt - performance.now() < 100, wall.drawnAt === drawnAt)
+                    it.pass(16)
+                    answers.still.push(wall.drawnAt === it.now)
+                    // another speaks whose camera stands still, and which a plaque has shown already
+                    it.meeting.stage = {kind: "speaker", by: "leg1", stream: it.meeting.people[1].camera}
+                    it.pass(16)
+                    answers.other = wall.film.one.id
+                    it.meeting.isRecorded = true
+                    it.pass(16)
+                    answers.recorded = [stage.things.get("recorded").meshes.length]
+                    it.meeting.isRecorded = false
+                    it.pass(16)
+                    answers.recorded.push(stage.things.get("recorded").meshes.length)
+                    // the glass is looked at again as the end comes
+                    it.meeting.event = {title: "Weekly", thru: Date.now() + 1000}
+                    it.pass(16)
+                    answers.sand = [stage.things.get("sandglass").key, Math.round((stage.wakesAt - performance.now()) / 1000)]
+                    stage.dispose()
+                    // a stream plays while it is drawn, and its element goes soon after, with no picture between
+                    const videos = new Videos(),
+                        playing = () => document.querySelectorAll("video").length
+                    videos.of(new MediaStream(), 0)
+                    due.length = 0
+                    videos.tidy(100)
+                    answers.videos = [playing(), due.length, due[0]?.ms]
+                    due[0]?.run()
+                    answers.videos.push(playing())
+                    videos.dispose()
+                } finally {
+                    window.setTimeout = later
+                }
+                // ---- who has a card, when not all can ----
+                const of = (at, away, more) => ({person: person(at, more), away}),
+                camera = {id: "c"},
+                some = cardsOf([of(0, 1), of(1, 2), of(2, 3, {camera}), of(3, 4, {camera}), of(4, 9, {hand: 1}), of(5, 8, {isSpeaking: true}), of(6, 5)], 4) // prettier-ignore
+                answers.cards = [some.cards, some.awaited].map(list => list.map(({person: {legId}}) => legId.slice(3)).join(" "))
+                // ---- a face at a quarter of the height of an upright picture; and one that is wide ----
+                answers.laid = [laidIn([360, 640], [1024, 576]), laidIn([360, 640], [236, 192], {least: 0.75}), laidIn([640, 360], [236, 192], {least: 0.75}), laidIn([1000, 500], [100, 100], {isWhole: true})].map(({from, to}) => [from, to].map(list => list.map(Math.round))) // prettier-ignore
+                // ---- a plaque on a phone ----
+                answers.marks = [true, false].map(isSpeaking => {
+                    const {rim, sign, hasNumber} = marksOf(23, isSpeaking)
+                    return [rim * 23, sign * 23, hasNumber]
+                })
+                // ---- the hands ----
+                const hands = Array.from({length: 8}, (_, at) => person(at, {hand: at + 1}))
+                answers.tokens = tokensOf(hands, {at: [0, 1, 0]}).map(({person: one, more}) => one?.legId.slice(3) || "+" + more).join(" ") // prettier-ignore
+                answers.lists = [
+                    opensOf({people: hands}, "order"),
+                    opensOf({people: []}, "order"),
+                    opensOf({people: hands}, "plaque")
+                ]
+                return answers
+            })
+        },
+        then({after, still, other, recorded, sand, videos, cards, laid, marks, tokens, lists}) {
+            assert.deepEqual(after, [1, 0, 1, 0])
+            assert.deepEqual(still, [true, true, true, true])
+            assert.equal(other, "c1")
+            assert.deepEqual(recorded, [1, 0])
+            assert.deepEqual(sand, [1, 1])
+            assert.deepEqual(videos, [1, 1, 1901, 0])
+            assert.deepEqual(cards, ["5 4 2 3", "5 4 0 1"])
+            const [upright, small, wide, whole] = laid
+            assert.deepEqual(upright, [[0, 0, 360, 640], [350, 0, 324, 576]]) // prettier-ignore
+            assert.deepEqual(small, [[0, 32, 360, 480], [46, 0, 144, 192]]) // prettier-ignore
+            assert.deepEqual(wide, [[99, 0, 443, 360], [0, 0, 236, 192]]) // prettier-ignore
+            assert.deepEqual(whole, [[0, 0, 1000, 500], [0, 25, 100, 50]]) // prettier-ignore
+            const [loud, quiet] = marks
+            assert.ok(loud[0] >= 2.9 && loud[0] > 2 * quiet[0] && loud[1] >= 4.5 && !loud[2], JSON.stringify(marks))
+            assert.equal(tokens, "0 1 2 3 4 +3")
+            assert.deepEqual(lists, [{list: "order"}, null, {list: "people"}])
         }
     }
 )
