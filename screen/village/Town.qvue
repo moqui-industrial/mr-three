@@ -19,7 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
     out without a page is in js/pure/places.mjs, station.mjs and minimap.mjs; the styles are css/three-world.css, and three-map.css for
     what the map has too. -->
 <!-- hemp: mr-three:outline/TownWalk#sover -->
-<template><div class="m-page-fill"><div ref="frame" class="m-three-hud" :class="{ 'is-small': isSmall, 'is-touch': isTouch, 'is-ready': ready, 'is-inside': room, 'is-sheet': isSheet, 'is-led': tour }" :style="{ height: height + 'px', '--m-walk': walkHeight + 'px', '--m-said': saidHeight + 'px' }" @click="onPointed">
+<template><div class="m-page-fill"><div ref="frame" class="m-three-hud" :class="{ 'is-small': isSmall, 'is-touch': isTouch, 'is-ready': ready, 'is-inside': room, 'is-sheet': isSheet, 'is-led': tour }" :style="{ height: height - micHeight + 'px', '--m-walk': walkHeight + 'px', '--m-said': saidHeight + 'px' }" @click="onPointed">
     <h1 ref="heading" class="m-visually-hidden" tabindex="-1">{{ room ? room.names.join(' · ') : title }}</h1>
     <div v-if="!ready" class="m-three-wait" data-three-controls>
         <template v-if="closedBy"><p role="status">{{ t('You are in the meeting {title}, and the town is closed meanwhile.', { title: closedBy }) }}</p>
@@ -125,6 +125,13 @@ along with this software (see the LICENSE.md file). If not, see
                         <component :is="parts.people.PeopleList" :others="folk" :is-inside="!!room" :text-href="whoHref" @choose="chooseOne" @gesture="gesture" @point="point" @see="setShown" @text="(event) => follow(event, whoHref)"></component>
                     </q-menu>
                 </button>
+                <!-- hemp: mr-three:outline/TownWalk#etalk -->
+                <button v-if="talk" type="button" class="m-three-folks m-three-talk" aria-haspopup="dialog" :aria-expanded="talkShown ? 'true' : 'false'" :aria-label="t('Talk') + '. ' + talk.label" @click="isSmall && showTalk()">
+                    <q-icon :name="talk.icon" size="1.15rem"></q-icon><span>{{ t('Talk') }}</span><q-icon class="m-three-go" name="sym_o_expand_more" size="1.2rem"></q-icon>
+                    <q-menu v-if="!isSmall" v-model="talkShown" anchor="bottom right" self="top right" :offset="[0, 8]" class="m-three-switches m-three-talks" role="dialog" :aria-label="t('Talk')">
+                        <component :is="parts.talk.TalkPanel" :talk="talk" :has-keys="!isTouch" @listen="village.voices.listen()" @speak="village.voices.speak()" @read="village.voices.isRead = true"></component>
+                    </q-menu>
+                </button>
             </section>
 
             <!-- hemp: mr-three:outline/TownWalk#eview -->
@@ -140,6 +147,12 @@ along with this software (see the LICENSE.md file). If not, see
                     <q-tooltip>{{ t('More') }}</q-tooltip>
                     <q-menu v-model="moreShown" anchor="top right" self="bottom right" @before-show="readMore">
                         <q-list class="m-three-more">
+                            <!-- first, so that what is said of it is seen as this opens -->
+                            <template v-if="talk && !hasSmall">
+                                <q-item-label header>{{ t('Talk') }}</q-item-label>
+                                <component :is="parts.talk.TalkPanel" :talk="talk" :has-keys="!isTouch" @listen="village.voices.listen()" @speak="village.voices.speak()" @read="village.voices.isRead = true"></component>
+                                <q-separator></q-separator>
+                            </template>
                             <template v-if="hasPaths && !hasSmall">
                                 <q-item-label header>{{ t('Paths') }}</q-item-label>
                                 <component :is="parts.pathList.PathList" compact :paths="paths" :chosen="chosen" :lengths="lengths" :dark="dark" @toggle="togglePath"></component>
@@ -182,7 +195,7 @@ along with this software (see the LICENSE.md file). If not, see
         <component v-if="notice" :is="parts.acts.ActNotice" ref="notice" :notice="notice" has-key data-three-controls data-three-cover @undo="(event) => act(null, '', event)" @close="village.acts.close()"></component>
 
         <!-- hemp: mr-three:outline/TownWalk#efolk -->
-        <component v-if="folk && (note || folk.offer)" :is="parts.people.PeopleNote" :text="note ? note.text : ''" :offer="folk.offer" :style="{ '--m-card': cardHeight + 'px' }" @take="village.others.takeOffer()" @close="closeNote"></component>
+        <component v-if="folk && (note || folk.offer)" :is="parts.people.PeopleNote" :text="note ? note.text : ''" :icon="note ? note.icon : ''" :offer="folk.offer" :style="{ '--m-card': cardHeight + 'px' }" @take="village.others.takeOffer()" @close="closeNote"></component>
         <component v-if="folk && folk.person" :is="parts.people.PersonCard" ref="person" :person="folk.person" :is-inside="!!room" @take="(what) => village.others.take(what, folk.person.id)" @close="chooseOne('')"></component>
 
         <!-- hemp: mr-three:outline/TownWalk#estat -->
@@ -264,6 +277,12 @@ along with this software (see the LICENSE.md file). If not, see
         <div v-else-if="unchosen && !station" class="m-three-stale" data-three-controls data-three-cover><q-icon name="sym_o_help" size="1.2em"></q-icon>
             <q-btn flat dense no-caps :href="unchosen.href" :label="unchosen.text" @click="follow($event, unchosen.href)"></q-btn></div>
 
+        <!-- on a phone a sheet over the lower part of the window -->
+        <q-dialog v-if="talk && isSmall" v-model="talkShown" position="bottom" :aria-label="t('Talk')" @hide="leftTalk"><div class="m-three-sheet" tabindex="-1" >
+            <component :is="parts.talk.TalkPanel" :talk="talk" has-title @listen="village.voices.listen()" @speak="village.voices.speak()" @read="village.voices.isRead = true" @close="talkShown = false"></component></div></q-dialog>
+        <!-- over the whole page, what the shell opens over the town included -->
+        <teleport to="body"><component v-if="talk && talk.open" :is="parts.talk.MicLine" ref="mic" :text="talk.open" :keys="micKeys" @off="turnOff"></component></teleport>
+
         <!-- for the checks on other machines (?measure=1): not part of what a person sees, and so in English -->
         <section v-if="numbers" class="m-three-numbers" data-three-controls data-three-cover aria-label="Measure">
             <!-- folded on a phone, where they would lie over what is tried -->
@@ -315,7 +334,10 @@ module.exports = {
             notice: null, saidHeight: 0, busy: '',
             // the others where the person is, and who sees the person (readOthers of people-page.mjs), or null where nobody can be told of; what one of
             // them did last; and isLater: whether they may be seen is not to be asked now
-            folk: null, folkShown: false, note: null, cardHeight: 0, isLater: false,
+            folk: null, folkShown: false,
+            // talking to who is near (readTalk of talk-page.mjs), or null where there are no voices; and how much of the window the line takes that says
+            // that the microphone is on
+            talk: null, talkShown: false, micHeight: 0, note: null, cardHeight: 0, isLater: false,
             hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null,
             // the meeting whose door they look in at: {view: JoinView of venue-page.mjs, place: what the venue's screen says of it}
             meeting: null,
@@ -324,6 +346,8 @@ module.exports = {
     },
     computed: {
         basket() { return this.parts.basket.Basket; },
+        // the key that turns the microphone off from anywhere, as it is on this machine
+        micKeys() { const { keymap } = window.moqui; return this.isTouch || this.isSmall || !keymap ? undefined : keymap.format(this.parts.talk.OFF_KEYS); },
         // the places as they are shown, nearest first
         named() {
             if (!this.places.length) return [];
@@ -402,6 +426,12 @@ module.exports = {
     },
     watch: {
         turns() { this.paint(); },
+        // what lies over the town stands over that line
+        // the drawers, dialogs and notices of the shell end over the line too (css/three-hud.css)
+        micHeight(height) { this.liftShell(height); },
+        'talk.open'() { this.$nextTick(() => this.liftMic()); },
+        // nothing is heard while they look in at a meeting, which has a voice of its own
+        meeting(meeting) { if (this.village) this.village.voices.rest(!!meeting); },
         reach(reach) { this.store({ reach }); this.paint(); },
         picked() { this.paint(); },
         opened(open) { if (!open) this.pathsShown = false; this.layer('opened', open, () => { this.opened = false; }); this.$nextTick(() => { this.measure(); this.paint(); }); },
@@ -437,7 +467,7 @@ module.exports = {
         'folk.isPointing'(is) { this.layer('pointing', is, () => this.village.others.startPointing(false)); this.$nextTick(() => this.measure()); },
         note() { this.holdFocus(); this.$nextTick(() => { this.liftNote(); this.measure(); }); },
         'folk.offer.title'() { this.holdFocus(); this.$nextTick(() => { this.liftNote(); this.measure(); }); },
-        isSmall() { this.opened = false; this.$nextTick(() => this.measure()); },
+        isSmall() { this.opened = this.talkShown = false; this.$nextTick(() => this.measure()); },
         named() { this.$nextTick(() => this.setNames()); },
         hasPaths(has) { if (!has) this.pathsShown = false; },
         own() { this.$nextTick(() => this.measure()); },
@@ -517,6 +547,7 @@ module.exports = {
         if (three) three.listeners.delete(this.onThree);
         if (this.offVenue) this.offVenue();
         this.part();
+        this.liftShell(0);
         if (this.offTitle) this.offTitle();
         this.touch.removeEventListener('change', this.onTouch);
         window.removeEventListener('resize', this.onResize);
@@ -537,8 +568,8 @@ module.exports = {
         },
         loadParts() {
             const base = window.moqui.three.base() + 'js/';
-            return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map', 'pure/station', 'path-list', 'tracker', 'walks', 'acts', 'pure/street-words', 'people-page', 'seen'].map((name) => import(base + name + '.mjs')))
-                .then(([labels, hud, basket, { keepView }, places, minimap, { nextPlace }, station, pathList, tracker, walks, acts, words, people, seen]) => { this.parts = Vue.markRaw({ labels, hud, basket, keepView, places, minimap, nextPlace, station, pathList, tracker, walks, acts, words, people, seen }); });
+            return Promise.all(['labels', 'hud', 'basket', 'town-data', 'pure/places', 'pure/minimap', 'pure/map', 'pure/station', 'path-list', 'tracker', 'walks', 'acts', 'pure/street-words', 'people-page', 'seen', 'talk-page'].map((name) => import(base + name + '.mjs')))
+                .then(([labels, hud, basket, { keepView }, places, minimap, { nextPlace }, station, pathList, tracker, walks, acts, words, people, seen, talk]) => { this.parts = Vue.markRaw({ labels, hud, basket, keepView, places, minimap, nextPlace, station, pathList, tracker, walks, acts, words, people, seen, talk }); });
         },
 
         // ---- the town behind the page ----
@@ -571,6 +602,7 @@ module.exports = {
             this.readOwn();
             this.isLater = !!window.moqui.three.store?.read().isSeenLater;
             this.readFolk();
+            this.readTalk();
             this.readState();
             this.sort(true);
             this.entitle();
@@ -602,6 +634,7 @@ module.exports = {
             // what the measurements put into the town goes with them
             village.world.restless = false;
             if (this.pans) this.setPans(false);
+            if (this.meeting) village.voices.rest(false);
             this.hasStick = true;
             if (this.counting && !village.closed) village.people(0);
             for (const off of [this.off, this.offStick, this.offKeys, ...Object.values(this.layers)]) if (off) off();
@@ -618,9 +651,10 @@ module.exports = {
         },
         changed(what) {
             if (what === 'said') { this.hearOthers(); return; }
-            if (what === 'people') { this.readFolk(); this.paint(); return; }
+            if (what === 'people') { this.readFolk(); this.readTalk(); this.paint(); return; }
+            if (what === 'voices') { this.readTalk(); return; }
             if (this.village.steered) this.letGo(true);
-            if (what === 'space') { this.cameInto(); this.readOwn(); this.readFolk(); return; }
+            if (what === 'space') { this.cameInto(); this.readOwn(); this.readFolk(); this.readTalk(); return; }
             if (what === 'shut') this.say(this.t('There is no room to go into there.'));
             if (what === 'closed' && this.room) this.say(this.t('Not open to you'));
             if (what === 'pointed') { this.readState(); return; }
@@ -954,6 +988,10 @@ module.exports = {
                 { keys: 'b', action: 'lastStop', label: this.t('Guided walk: the stop before'), run: doing(() => this.tour && !this.tour.isFirst, () => village.tour.back()) },
                 { keys: 't', action: 'tryStop', label: this.t('Guided walk: try it'), run: doing(() => this.tour && this.tour.try, () => this.open(this.tour.try)) },
                 { keys: 'o', action: 'people', label: this.t('People: who is here, wave and point'), when: () => !!this.folk, run: () => void this.showFolk() },
+                { keys: 'l', action: 'listen', label: this.t('Talk: hear who is near, or no longer'), when: () => !!this.talk, run: (event) => void (event.repeat || this.talkBy('listen', this.talk.listen.isOn)) },
+                { keys: 'v', action: 'speak', label: this.t('Talk: your microphone on or off'), when: () => !!this.talk, run: (event) => void (event.repeat || this.talkBy('speak', this.talk.mic.isOn || this.talk.mic.isAsking)) },
+                // in a field and in a dialog too, where V is a letter and the line's own button is out of reach
+                { keys: this.parts.talk.OFF_KEYS, action: 'micOff', label: this.t('Talk: your microphone off, also in a field and in a dialog'), when: () => !!this.talk, run: doing(() => this.talk.open, () => village.voices.speak(false)) },
                 { keys: 'k', action: 'knock', label: this.t('Knock at a door that is shut, ring at a counter'), when: () => !!this.folk || !!village.meetings.placed.length, run: () => village.knock() },
                 { keys: 'z', action: 'undoAct', label: this.t('Undo what was just done'), run: (event) => (this.notice && this.notice.undo ? void this.act(null, '', event) : false) },
                 { keys: 'Tab', action: 'names', label: this.t('The names near you, the nearest first, and the boards'), run: () => false },
@@ -1016,6 +1054,40 @@ module.exports = {
         },
         closeFolk() { this.folkShown = this.moreShown = false; if (this.isSmall) this.opened = false; },
         chooseOne(id) { this.byMenu = this.folkShown || this.moreShown; this.closeFolk(); this.village.others.choose(id); },
+        readTalk() {
+            // what was written of it and is no longer so
+            if (this.note && this.note.holds && !this.note.holds()) this.note = null;
+            const talk = this.parts.talk.readTalk(this.village);
+            if (JSON.stringify(talk) !== JSON.stringify(this.talk)) this.talk = talk && Vue.markRaw(talk);
+            if (!talk) this.talkShown = false;
+        },
+        // the two switches with what is said before them, or away with them: by the small map, on a phone in a sheet, else among what is in More
+        async showTalk() {
+            if (!this.hasSmall) { this.moreShown = !this.moreShown; return; }
+            if (this.isSmall) { this.opened = false; await this.$nextTick(); }
+            this.talkShown = !this.talkShown;
+        },
+        leftTalk() { if (this.isNowhere() && !this.village.steered) (this.$refs.frame.querySelector('.m-three-compass') || this.$refs.heading).focus({ preventScroll: true }); },
+        // in the press itself, or the browser gives nothing. Nothing is turned on by a key before what is said of it was there to be read
+        talkBy(what, isOn) {
+            const { voices } = this.village;
+            if (isOn || voices.isRead) voices[what]();
+            else this.showTalk();
+        },
+        turnOff(event) {
+            this.village.voices.speak(false);
+            if (!event.detail) this.$nextTick(() => { if (this.isNowhere()) this.$refs.heading.focus({ preventScroll: true }); });
+        },
+        liftMic() {
+            const { mic } = this.$refs, height = mic ? mic.$el.offsetHeight + 14 : 0;
+            if (height === this.micHeight) return;
+            this.micHeight = height;
+            this.$nextTick(() => { this.measure(); this.paint(); });
+        },
+        liftShell(height) {
+            document.body.classList.toggle('m-three-speaks', height > 0);
+            document.body.style.setProperty('--m-three-mic', height + 'px');
+        },
         gesture(what) { this.closeFolk(); this.village.others.gesture(what); },
         point() { this.closeFolk(); this.village.others.startPointing(); },
         // whoever chose one of them in the menu goes on in the card, and from it back to the button of the menu, or on a phone to that of the drawer it is in
@@ -1205,6 +1277,7 @@ module.exports = {
             if (!this.isSeen()) return;
             this.height = Math.max(240, Math.round(window.moqui.contentHeight(frame, 240)));
             this.isSmall = frame.clientWidth < 600 || this.height < 420;
+            this.liftMic();
             this.$nextTick(() => { this.measure(); this.paint(); });
         },
         // not while an Assist canvas has the page's place, which hides this one: all stays as it was measured, and the observer tells when it is back

@@ -105,8 +105,9 @@ along with this software (see the LICENSE.md file). If not, see
                 </row-col>
             </widgets></section-iterate></container-row>
         </widgets></section>
-        <!-- of the person themselves in the town in 3D, so there is none in a terminal, in plain HTML or on paper -->
+        <!-- of the person themselves in the town in 3D, so there is none in a terminal, in plain HTML or on paper, but a line that says so -->
         <render-mode><text type="qvt"><![CDATA[<m-three-who place="street"></m-three-who>]]></text><text type="tui" template="false">[]</text></render-mode>
+        <label type="p" text="Who is here is shown in the app in a browser. There is no sound here." condition="sri.getRenderMode() !== 'qvt'"/>
         <label type="p" id="TownWaitsFailed" text="What waits could not be read. Open the directory again to try." condition="townWaitsFailure"/>
         <!-- hemp: mr-three:outline/TownDirectory#exvvv -->
         <form-list name="TownHouses" list="townRows.houses" paginate="false">

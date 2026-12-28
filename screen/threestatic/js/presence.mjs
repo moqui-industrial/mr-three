@@ -52,6 +52,7 @@ export const isShownIn = (choice, place, isAtWork = false) =>
  *
  * `state` is "off" (they are in no place, or chose not to be shown), "asked", "in", "away" (the page is hidden or the connection is lost) or
  * "refused", with the server's word in `why`: "elsewhere" where a tab that came later has its place. While it is "in": `place`; `shown`, false while the server shows them to nobody, for their chat status where `isInvisible`;
+ * `voice`, whether those there can talk to each other (voices.mjs);
  * `people`, each {id, name or null, figure, status, userId?, memberId? the user in a meeting's place, which is no leave to write to them, tab? where the page is told of more than one tab of theirs, own? for one of the person's
  * own other tabs}; `tab`, what tells this one apart from those; `marks`, the ids of those behind a glass, of whom nothing else is known; and
  * `more`, how many are there besides. Where each is, is at(id, now).
@@ -120,6 +121,7 @@ export class Presence {
             me: null,
             tab: "",
             shown: false,
+            voice: false,
             full: [],
             veiled: [],
             more: 0,
@@ -297,7 +299,7 @@ export class Presence {
         this.renew()
     }
     joined(message) {
-        const {place, no, me, tab, full, veiled, shown, people} = message
+        const {place, no, me, tab, full, veiled, shown, voice, people} = message
         // an answer to a place that was left meanwhile, or to an earlier time in this one
         if (!this.isThere() || no !== this.number || place !== "three/" + this.wanted) return
         Object.assign(this, {
@@ -308,6 +310,7 @@ export class Presence {
             full: full || [],
             veiled: veiled || [],
             shown: !!shown,
+            voice: !!voice,
             more: 0
         })
         this.isInvisible = !shown && (this.isInvisible || this.chatStatus() === "invisible")

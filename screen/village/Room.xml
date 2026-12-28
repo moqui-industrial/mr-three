@@ -92,6 +92,7 @@ along with this software (see the LICENSE.md file). If not, see
             </widgets></section>
             <label type="p" text="What waits here could not be read. Open the room again to try." condition="houseStateFailure || houseBayFailure"/>
             <render-mode><text type="qvt"><![CDATA[<m-three-who place="${WebUtilities.encodeHtml(house)}"></m-three-who>]]></text><text type="tui" template="false">[]</text></render-mode>
+            <label type="p" text="Who is here is shown in the app in a browser. There is no sound here." condition="sri.getRenderMode() !== 'qvt'"/>
             <label type="p" text="You see the front of the house. What is behind the glass is not open to you." condition="houseRoom.zones.back === 'closed'"/>
             <section-iterate name="RoomZones" list="houseZones" entry="houseZone"><widgets><container-box>
                 <!-- not the box's own title, which is no heading, or not one between the two others -->

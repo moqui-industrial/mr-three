@@ -182,6 +182,24 @@ People who are in the village at the same time can see each other walk there. Th
 - A person with an app open over the town stands at the house of that app, in the street, or in its room where they opened it there. Who chose `all` is seen there, by who sees them in the street, and so are the apps they go to one after the other; the question and the settings say so. The page of one who chose `town` leaves the street while an app is open, and says nothing of where they are. As the app is closed they are where they stood before, and not at its door. What they open at a door they walked to, and a room they come out of, can be told by where they stand.
 - A bay behind the glass is a zone of its own to the rooms, though the user is not told of it by `Town/zones`: `admit#Person` adds it, so nobody in it is counted among those behind the glass.
 
+### Who can talk to whom
+
+Where the framework has voices, people in one place can talk to each other
+([Rooms](https://github.com/moqui/mr-moqui/blob/master/docs/tools/Comms.md#rooms), and Call media in
+[Attack-Surface-Comms.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Comms.md)). THREE adds no
+media, socket or route: it says which zones have a `sound`, and the framework decides who hears whom.
+
+- `admit#Person` gives a `sound` to the streets and, in a room, to each zone the user may enter, by the zone's own id. So the
+  front, the back and each bay are apart: a customer's side of a counter is not heard behind it. A zone the user may not enter, a
+  bay they are not told of and the place of a meeting have none (`test/Presence.spec.js`, `test/Meetings.spec.js`).
+- Whoever is in the same zone with their figure shown can listen, however far away they stand. Distance is only a volume in the
+  listener's own browser, and a changed page plays all it is sent, eight voices at most. The page says so before both switches,
+  always, and makes no promise by distance.
+- Others are told that somebody listens and that their microphone is on, so nobody listens unseen; of those behind the glass,
+  nothing.
+- Neither choice is kept, in the browser or on the server, and there is no setting for them. The page tells the server no volume
+  and no distance.
+
 ### What the page does with the others
 
 Who is sent what is decided by the server alone, whatever a changed page does. The page as delivered keeps to these:
@@ -192,6 +210,10 @@ Who is sent what is decided by the server alone, whatever a changed page does. T
 - Whoever is walked with, only a door that is open to the user is offered, by the doors the server sent this user, and only when they agree.
 - What others do takes nobody's voice or room: it is said after what the page says itself, the same act of one person to the user no more than once in 20 seconds (a knock and the bell each time the server lets one through, 5 and 10 seconds apart), one for all no more than once in two minutes and with 15 seconds between any two (6 for *Point*) (`Hearsay` in `js/pure/people.mjs`), and only the last six signs are drawn.
 - Nobody's name, place or act is stored in the browser.
+- The microphone is asked for by a press alone, and the first time in a visit a key only opens what is said of it. While it is on,
+  a line over the whole page says so and who can hear it. It goes off as the user crosses into another zone or
+  chooses to be seen nowhere, before the server answers, and as a page opens over the town, where that line would not be. After a lost
+  connection it goes on again within ten seconds at most; the line stays and says so, and turns that off too.
 - `?measure=1&people=20` shows made-up people. The user is in no place meanwhile, and nothing is sent.
 
 ## Meetings

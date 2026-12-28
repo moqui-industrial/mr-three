@@ -17,6 +17,7 @@
 // Styles: css/three-hud.css.
 // hemp: mr-three:outline/TownWalk#efolk
 import {crosses} from "./pure/camera.mjs"
+import {signsOf} from "./pure/earshot.mjs"
 import {GESTURES, STATUSES, arrangePeople, countText, nameOf} from "./pure/people.mjs"
 import {project, saidMetres, wayTo} from "./pure/places.mjs"
 import {choices, whyNobody} from "./seen.mjs"
@@ -49,6 +50,7 @@ export function readOthers(others) {
                 act = people.acts.get(person.id)
             return {
                 ...{id: person.id, name: nameOf(person, t), status: STATUSES[person.status] || null, metres, way},
+                signs: signsOf(person),
                 does: (act && (GESTURES.find(({what}) => what === act.what) || (act.what === "point" && POINT))) || null
             }
         })
@@ -58,7 +60,7 @@ export function readOthers(others) {
         // one who is waited for keeps their card
         person =
             all.find(({id}) => id === chosen) ||
-            (missed && {id: chosen, name: nameOf(missed.person, t), status: null, isMissed: true})
+            (missed && {id: chosen, name: nameOf(missed.person, t), status: null, signs: [], isMissed: true})
     return {
         ...{all, isHere, count, others: count - people.own, followed, isPointing, choice: presence.choice},
         text: why ? why.text : countText(people, t),
@@ -76,6 +78,9 @@ export function whereabouts({status, metres, way, isMissed}, isInside) {
     const far = isInside ? Math.round(metres) : saidMetres(metres)
     return [status && t(status.text), !far ? t("beside you") : far === 1 ? t("1 metre") : t("{count} metres", {count: far}), far && t(way)].filter(Boolean).join(", ") // prettier-ignore
 }
+
+/** That somebody listens and that they have the microphone on (pure/earshot.mjs), with what else is said of them. */
+const signs = one => `<small v-if="${one}.signs.length" class="m-three-signs"><span v-for="sign in ${one}.signs" :key="sign.what" :data-sign="sign.what"><q-icon :name="sign.icon" size="1.1rem"></q-icon>{{ t(sign.text) }}</span></small>` // prettier-ignore
 
 /** The names over the others. place() puts them there after each picture that is drawn, clear of what `taken` has. */
 export const PeopleNames = {
@@ -140,7 +145,7 @@ export const PeopleNames = {
     template: `
 <div class="m-three-people" aria-hidden="true">
     <button v-for="one in near" :key="one.id" type="button" tabindex="-1" class="m-three-who is-out" :class="{ 'is-chosen': one.id === chosen }" :data-person="one.id" data-three-controls @click="$emit('choose', one.id)">
-        <q-icon v-if="one.does" class="m-three-does" :name="one.does.icon" size="1.1rem"></q-icon><span dir="auto">{{ one.name }}</span><q-icon v-if="one.status" :name="one.status.icon" size="1rem"></q-icon></button>
+        <q-icon v-if="one.does" class="m-three-does" :name="one.does.icon" size="1.1rem"></q-icon><span dir="auto">{{ one.name }}</span><q-icon v-if="one.status" :name="one.status.icon" size="1rem"></q-icon><q-icon v-for="sign in one.signs" :key="sign.what" :name="sign.icon" size="1rem"></q-icon></button>
 </div>`
 }
 
@@ -179,7 +184,7 @@ export const PeopleList = {
         <button type="button" @click="$emit('point')"><q-icon :name="POINT.icon" size="1.25rem"></q-icon><span>{{ t('Point') }}</span></button>
     </div>
     <ul v-if="shown.length"><li v-for="one in shown" :key="one.id"><button type="button" @click="$emit('choose', one.id)">
-        <q-icon :name="one.status ? one.status.icon : 'sym_o_person'" size="1.2rem"></q-icon><span><b><bdi>{{ one.name }}</bdi></b><small>{{ whereabouts(one, isInside) }}</small></span></button></li>
+        <q-icon :name="one.status ? one.status.icon : 'sym_o_person'" size="1.2rem"></q-icon><span><b><bdi>{{ one.name }}</bdi></b><small>{{ whereabouts(one, isInside) }}</small>${signs("one")}</span></button></li>
         <li v-if="more > 0" class="m-three-soft">{{ t('and {count} more', { count: more }) }}</li></ul>
     <fieldset v-if="typeof others.choice === 'string'"><legend>{{ t('Others see you') }}</legend>
         <label v-for="one in choices()" :key="one.value"><input type="radio" name="TownSeen" :value="one.value" :checked="others.choice === one.value" @change="$emit('see', one.value)"><span>{{ one.label }}<small v-if="one.note">{{ one.note }}</small></span></label></fieldset>
@@ -197,7 +202,7 @@ export const PersonCard = {
 <section class="m-three-told m-three-person" data-three-controls data-three-cover tabindex="-1" :aria-label="person.name">
     <q-btn flat round dense icon="sym_o_close" :aria-label="t('Close')" @click="$emit('close')"></q-btn>
     <h2><q-icon :name="person.status ? person.status.icon : 'sym_o_person'" size="1.3em"></q-icon><bdi>{{ person.name }}</bdi><small v-if="person.username" class="m-three-username"><bdi>{{ person.username }}</bdi></small></h2>
-    <p>{{ whereabouts(person, isInside) }}</p>
+    <p>{{ whereabouts(person, isInside) }}${signs("person")}</p>
     <ul><li v-for="one in person.offers" :key="one.what === 'unfollow' ? 'follow' : one.what"><button type="button" :data-do="one.what" @click="$emit('take', one.what)"><q-icon :name="one.icon" size="1.2rem" class="q-mr-xs"></q-icon>{{ t(one.title) }}</button></li></ul>
 </section>`
 }
@@ -205,12 +210,12 @@ export const PersonCard = {
 /** What somebody did, which the page says in its live region too, and what is offered of the one that is walked with. */
 export const PeopleNote = {
     name: "ThreePeopleNote",
-    props: {text: {type: String, default: ""}, offer: {type: Object, default: null}},
+    props: {text: {type: String, default: ""}, icon: {type: String, default: ""}, offer: {type: Object, default: null}},
     emits: ["take", "close"],
     methods: {t},
     template: `
 <div class="m-three-note" data-three-controls data-three-cover>
-    <q-icon :name="offer ? 'sym_o_directions_walk' : 'sym_o_person'" size="1.25em"></q-icon>
+    <q-icon :name="offer ? 'sym_o_directions_walk' : icon || 'sym_o_person'" size="1.25em"></q-icon>
     <button v-if="offer" type="button" class="m-town-do" @click="$emit('take')">{{ offer.title }}</button><span v-else>{{ text }}</span>
     <q-btn flat round dense size="sm" icon="sym_o_close" :aria-label="t('Close')" @click="$emit('close')"></q-btn>
 </div>`

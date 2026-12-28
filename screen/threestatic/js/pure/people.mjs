@@ -77,7 +77,7 @@ export class People {
         return type === "say" ? this.heard(frame, now) : ""
     }
     come(people) {
-        for (const {id, name, username, figure, status, userId, tab, own} of people || []) if (id !== this.me) this.roster.set(id, {id, name: name || "", username: username || "", figure: figure || {}, status: status || "available", userId: userId || "", tab: tab || "", isOwn: !!own}) // prettier-ignore
+        for (const {id, name, username, figure, status, userId, tab, own, hears, speaks} of people || []) if (id !== this.me) this.roster.set(id, {id, name: name || "", username: username || "", figure: figure || {}, status: status || "available", userId: userId || "", tab: tab || "", isOwn: !!own, hears: !!hears, speaks: !!speaks}) // prettier-ignore
     }
     /** What nobody does any more who is gone. */
     forget() {

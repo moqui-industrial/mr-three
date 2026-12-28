@@ -239,8 +239,8 @@ spec({
                     await until(() => !world.request)
                     return [...village.beside, ...(world.stirred === stirred ? [] : ["stirred"])].join()
                 },
-                press: (key, element = document.activeElement || document.body) => {
-                    const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true})
+                press: (key, element = document.activeElement || document.body, held = {}) => {
+                    const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...held})
                     element.dispatchEvent(event)
                     return moqui.keymap.handle(event)
                 }
@@ -1166,7 +1166,7 @@ feature(
 )
 
 feature(
-    "nothing is said of where a person walks until they choose to be seen; then of the street, and of a room as they come into it",
+    "nothing is said of where a person walks until they choose to be seen; then of the street, and of a room as they come into it; and where the server has voices nothing is turned on by a key before what is said of it was there to be read, and the microphone goes off as a page opens",
     {
         when() {
             return page.evaluate(async () => {
@@ -1207,6 +1207,39 @@ feature(
                 await Vue.nextTick()
                 const {isHere, text, choice} = root.$refs.page.folk,
                     others = [isHere, text, choice]
+                // the page offers to talk once the server says that there are voices, here made-up ones
+                const {voices} = village,
+                    pressed = [],
+                    listeners = new Set(),
+                    state = {state: "off", why: "asked", listen: false, mic: false, micWhy: "", isSilent: false, slots: []}
+                voices.voice = {state, volumes() {}, rest() {}, close() {},
+                    hush: () => wire.frames.push({room: "hush"}),
+                    on: listener => (listeners.add(listener), () => listeners.delete(listener)),
+                    speak: async mic => (pressed.push(mic), Object.assign(state, {mic}), {ok: true, why: ""})} // prettier-ignore
+                const talk = [!!one(".m-three-talk")]
+                wire.tell({room: "joined", place: "three/counting", no: village.presence.number, me: 1, voice: true, full: ["front", "back"], veiled: [], shown: true, people: [{id: 7, name: "Ann Lee", status: "call"}]}) // prettier-ignore
+                await until(() => one(".m-three-talk"))
+                const {height} = root.$refs.page
+                press("v", document.body)
+                await until(() => one(".m-three-talking"))
+                talk.push([...pressed], voices.isRead)
+                press("v", document.body)
+                await until(() => one("body > .m-three-mic") && one(".m-three-hud").offsetHeight < height)
+                talk.push([...pressed], plain(".m-three-mic > span"))
+                await until(() => root.$refs.page.said.includes("Anybody"))
+                // what the shell has at the bottom ends over the line, and in a dialog, which keeps the focus, a key turns the microphone off
+                const shell = document.createElement("div")
+                shell.innerHTML = `<div class="q-page-sticky fixed-right m-tray-sticky"></div><aside class="q-drawer fixed"></aside>
+                    <div class="q-dialog fullscreen" aria-modal="true"><div class="q-dialog__inner fixed-full"><input></div></div>`
+                document.body.append(shell)
+                const under = () => [...shell.querySelectorAll(".m-tray-sticky, .q-drawer, .q-dialog__inner")].filter(part => part.getBoundingClientRect().bottom > one(".m-three-mic").getBoundingClientRect().top).length // prettier-ignore
+                await until(() => !under())
+                press("v", shell.querySelector("input"))
+                const typed = [...pressed]
+                press("M", shell.querySelector("input"), {ctrlKey: true, shiftKey: true})
+                talk.push([typed, [...pressed]])
+                state.mic = true
+                shell.remove()
                 // a page of the room's own app leaves them in it, and with another app they are at the house of that
                 const apps = []
                 for (const url of ["Accounting", "village/Settings", "Sales", "village/Town?room=counting"]) {
@@ -1215,6 +1248,7 @@ feature(
                     const [join] = wire.frames.filter(({room}) => room === "join")
                     if (join) apps.push(join.at.map((part, index) => Math.abs(part - village.town.houseOf("bargain").step[index]) < 0.1).join()) // prettier-ignore
                     apps.push(...said())
+                    if (url === "Accounting") talk.push([...pressed], !!one(".m-three-mic"))
                 }
                 await until(() => root.$refs.page && root.$refs.page.village)
                 // who walked with somebody has told them so before they are out of the door
@@ -1275,6 +1309,7 @@ feature(
                     street,
                     room,
                     others,
+                    talk,
                     apps,
                     out,
                     app,
@@ -1298,13 +1333,14 @@ feature(
                 street: [["join three/street"], ["/apps/village/Town/seen", {shown: "all"}]],
                 room: ["leave", "join three/counting"],
                 others: [true, "1 other person is here", "all"],
-                apps: ["true,true", "leave", "join three/street", "false,false", "leave", "join three/counting"],
-                out: ["", "leave", "join three/street"],
+                talk: [false, [], true, [true], "Your microphone is on. Anybody in the Front office of the Counting house can hear you.", [[true], [true, false]], [true, false, false], false], // prettier-ignore
+                apps: ["true,true", "hush", "leave", "join three/street", "false,false", "hush", "leave", "join three/counting"],
+                out: ["", "hush", "leave", "join three/street"],
                 app: ["leave"],
                 stays: ["bargain", true, "", "You walk alone again", null, 0],
                 closed: ["join three/street"],
                 none: ["leave"],
-                after: []
+                after: ["hush"]
             })
         }
     }
