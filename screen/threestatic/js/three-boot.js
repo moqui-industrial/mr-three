@@ -253,11 +253,27 @@
             three.changed()
             if (away && wasTown && vm()) vm().setUrl(linkBase() + "/AppList")
         },
+        /** One place is drawn at a time: while the person is in a meeting (venue.mjs) the town is closed, and it is there again where
+         *  they left it as the meeting is over. */
+        aside(path) {
+            three.path = path
+            if (three.village) {
+                three.village.goInto(moqui.threeVenue.meeting.place.chatRoomId)
+                three.village.close()
+                three.village = null
+                three.changed()
+            }
+            release()
+        },
         // the page and the place agree: the town's own page shows the town alone, any other screen is framed over it
         sync(url) {
             const path = String(url || "").split(/[?#]/)[0],
                 isTown = TOWN.test(path)
             if (!path || UNDECIDED.test(path)) return
+            if (moqui.threeVenue && moqui.threeVenue.isOn) {
+                three.aside(path)
+                return
+            }
             const isOther = path !== three.path,
                 wasTown = three.isTown(three.path)
             three.path = path
