@@ -816,7 +816,8 @@ with P7.
 - **Only bound rooms have doors.** A place with no `WorldRoom` row draws no bracket and no door. mr-three seeds the two
   general rooms; an administrator binds the rest.
 - **Kinds of room.** General rooms are chat rooms seeded by mr-three whose members are those with the world grant:
-  membership is explicit, follows the grant, and the rooms are bound to a record, so an external account cannot read them.
+  membership is explicit, follows the grant, and the rooms are bound to a record, so an external account cannot read them. The village's
+  administrators moderate them.
   A building's front room is a room for that app's people. A room for an organization is offered to its members;
   binding it to the organization's party record as a record room is the likely form (*unverified*).
 - **Walking in** joins the call (`org.moqui.call.CallServices.join#Call`, or starts it when nobody is there), with
@@ -826,7 +827,7 @@ with P7.
   who joined from 2D or by phone have a plaque and a roster entry, so nobody in the meeting is invisible. Everyone's
   camera picture shows, on the plaque or beside the figure.
 - **The door sign** shows free or in session and how many are inside, to people who may join, from `get#RoomCalls` and its push to members.
-  To others it is a shut door that says nothing of the call. They can knock: who is inside is told their name and answers in words, which lets nobody in.
+  To others it is a shut door that says nothing of the call. They can knock: who of ours is inside is told their name and answers in words, which lets nobody in.
 - **Encrypted meetings** work unchanged, since the browser decrypts a track before it plays it. Recording and captions
   follow the meeting's own rules.
 - **One call per page.** `moqui.call` holds a single call. Entering a meeting room leaves any ambient call, and

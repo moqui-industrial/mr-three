@@ -258,7 +258,8 @@ somebody else.
 ### Meetings
 
 A meeting in 3D is a chat room's call and nothing else. An administrator chooses where a chat room meets: behind a second door of a house, in a venue, or
-both. Two rooms are there for everybody who may enter the village, the Travellers' table at the gate and the Speakers' room at the Forum.
+both. Two rooms are there for everybody who may enter the village, the Travellers' table at the gate and the Speakers' room at the Forum. Who has the permission
+`THREE_WORLD_ADMIN` moderates these two in Chat: takes somebody out, or a message away. That goes with the permission, so it is given and taken there and not in Chat.
 
 - **A meeting door** is a narrow porch beside the door of its house. To who may join the room's call it says which meeting it is, and *Free* or *In session* with how
   many are inside; then it stands ajar with a light behind it. To anybody else it is a shut door that says *Meeting room*, whatever goes on inside.
@@ -272,8 +273,8 @@ both. Two rooms are there for everybody who may enter the village, the Traveller
 - **Everybody in it has a name there.** Who is seen in the houses of the town is a figure; anybody else, and who is in the call from its ordinary window or a phone, has a plaque
   at the table. You can choose this in the room.
 - **Other pages** open over the room, and *Back to the meeting* closes them. While you are in a meeting the town is closed.
-- **Knock** at a door that is not yours, and who is inside hears your name. They answer in a few words; you are not told whether anybody is there. Nobody
-  comes in by a knock: a member adds you to the chat room, in Chat.
+- **Knock** at a door that is not yours, and who of ours is inside hears your name; people from outside who are in the call do not. They answer in a few words;
+  you are not told whether anybody is there. Nobody comes in by a knock: a member adds you to the chat room, in Chat.
 
 The same meetings are in the directory, at `/qapps/venue`, by *Join in 3D* on the window of a call and on an event of the calendar whose link leads to one. For that nobody needs the
 grant for the village: who may join the call may enter its room. Who may do neither gets the same answer for every address. People from outside, agents and
@@ -303,13 +304,15 @@ steps, as nobody walks. A system set to reduce motion has the still world, whate
 is chosen. Any other world rests by itself: where you did nothing for about 20 seconds, the wheel, the river and the clouds slow down and
 stop, and the next thing you do lets them go on. What changes meanwhile is still shown, such as the time on the clock or what waits.
 
-Who has the permission `THREE_WORLD_ADMIN` sets two things more, for everybody, on pages of their own beside the settings:
+Who has the permission `THREE_WORLD_ADMIN` sets three things more, for everybody, on pages of their own beside the settings:
 
 - **Signs**: a place of the town, a panel of a dashboard that has a single number, a title, and from when until when it is up. Each person sees
   the number as they may read the dashboard, and nothing where they may not.
 - **Usual amounts**: from how many to how many of something is usual, a million at most, everywhere, or for one facility or organization where the pile is counted
   in one, as Warehouse's and Accounting's are. A pile of it, on a handcart or in a room, is then small below that, usual within it and high
   above. Where nothing is said a pile is small up to 4 and high from 20 on.
+- **Meeting rooms**: which of the chat rooms you are in meets behind which door, in which venue, with which pages for notes and board. The page says who comes in by it,
+  and how many in the chat room are from outside: they join by the ordinary call. It adds nobody to a chat room.
 
 *Detail on this device* is kept in the browser and not for the user: `high`, `medium` or `low`, measured when the town first opens.
 
@@ -534,6 +537,7 @@ the town, and its card is made in `js/pure/street-words.mjs` instead: it is offe
 
 | File | What it does |
 | --- | --- |
+| `script/Entry.js`, `script/Rights.js` | Who may enter the village; and the same of any account, read from the tables, for who is not the user of the request |
 | `screen/venue.xml`, `script/Meetings.js` | The requests of a meeting, each about one whose call the user may join; what the page is told of it |
 | `screen/venue.qvue`, `js/venue-page.mjs` | The page: the view before the meeting (`JoinView`, over the town as well), the meeting as text with its buttons, the list |
 | `js/meeting.mjs` | `Meeting`: the call as plain data with `on(listener)`, read from `moqui.call`; `join`, `want`, `hand`, `leave` |

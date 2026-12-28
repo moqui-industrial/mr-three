@@ -110,7 +110,7 @@ const GENERAL = ["THREE_TRAVELLERS", "THREE_SPEAKERS"]
 let had = []
 spec({
     setupSpec() {
-        login("john.doe")
+        signIn("john.doe")
         ec.artifactExecution.disableAuthz()
         had = rowsOf(GROUP_MEMBER, {userGroupId: "THREE_WORLD_USERS"}).map(({userId}) => userId)
         // another spec of the run may have let them into the village
@@ -138,7 +138,7 @@ spec({
     },
     // the specs of a run share a database
     cleanupSpec() {
-        login("john.doe")
+        signIn("john.doe")
         ec.artifactExecution.disableAuthz()
         for (const [entity, condition] of [
             ["moqui.call.CallUserLog", {callSessionId: CALL}],
@@ -256,7 +256,7 @@ feature(
             const TABLE = "THREE_TRAVELLERS",
                 userId = idOf(MEMBER),
                 isIn = () => (rowsOf(CHAT_MEMBER, {chatRoomId: TABLE, userId}).some(({leftDate}) => !leftDate) ? "in" : "out")
-            login("john.doe")
+            signIn("john.doe")
             ec.artifactExecution.disableAuthz()
             const add = username => {
                 try {
@@ -280,23 +280,105 @@ feature(
             grant.set("thruDate", new Date(Number(ec.user.nowTimestamp) + 60000))
             grant.update()
             const planned = isIn()
+            // where somebody is, shared with the room, is not told to who is out of it
+            const {shareId} = as(HOST, () => (ec.artifactExecution.disableAuthz(), call(CHAT.replace("ChatServices", "ChatLocationServices") + "send#LiveLocation", {chatRoomId: TABLE, thruDate: new Date(Number(ec.user.nowTimestamp) + 3600000)}))) // prettier-ignore
+            signIn("john.doe")
+            ec.artifactExecution.disableAuthz()
+            const reached = () => rowsOf("moqui.maps.LocationShareAudience", {locationShareId: shareId, userId}).map(({revokedDate}) => (revokedDate ? "out" : "in")).join(), // prettier-ignore
+                shared = [reached()]
             const past = later(120000, () => [as(MEMBER, () => finds(TABLE)[0]), isIn(), call(THREE + "MeetingServices.keep#GeneralMembers", {}).removed > 0, isIn()]) // prettier-ignore
+            shared.push(reached())
             // who left by themselves is not brought back
             grant.set("thruDate", null)
             grant.update()
             const again = isIn()
             as(MEMBER, () => (ec.artifactExecution.disableAuthz(), call(CHAT + "remove#Member", {chatRoomId: TABLE})))
-            login("john.doe")
+            signIn("john.doe")
             ec.artifactExecution.disableAuthz()
             const stays = [isIn(), call(THREE + "MeetingServices.keep#GeneralMembers", {}).added, isIn()]
             grant.delete()
-            return {before, given, door, madeOutside, back, planned, past, again, stays}
+            return {before, given, door, madeOutside, back, planned, shared, past, again, stays}
         },
-        then({before, given, door, madeOutside, back, planned, past, again, stays}) {
+        then({before, given, door, madeOutside, back, planned, shared, past, again, stays}) {
             assert.deepEqual(before, ["out", "refused", "refused", "out"])
             assert.deepEqual([given, door, madeOutside, back, planned], ["in", "Travellers’ table; Free; ", "out", "in", "in"]) // prettier-ignore
             assert.deepEqual(past, ["refused", "in", true, "out"])
+            assert.deepEqual(shared, ["in", "out"])
             assert.deepEqual([again, stays], ["in", ["out", 0, "out"]])
+        }
+    }
+)
+
+feature(
+    "the two general rooms follow the grant of who cannot sign in now as well, and what fails for one person keeps nobody else; an administrator of the village moderates there",
+    {
+        when() {
+            signIn("john.doe")
+            ec.artifactExecution.disableAuthz()
+            const userId = idOf(MEMBER),
+                rows = () => rowsOf(CHAT_MEMBER, {chatRoomId: "THREE_TRAVELLERS", userId}),
+                role = () =>
+                    rows()
+                        .map(({leftDate, roleEnumId}) => (leftDate ? "out" : roleEnumId))
+                        .join(),
+                account = fields => ec.entity.find("moqui.security.UserAccount").condition({userId}).updateAll(fields),
+                member = (userGroupId, fields = {}) => ec.entity.makeValue(GROUP_MEMBER).setAll({userGroupId, userId, fromDate: ec.user.nowTimestamp, ...fields}).setSequencedIdPrimary().create(), // prettier-ignore
+                keep = userIds => call(THREE + "MeetingServices.keep#GeneralMembers", {userIds})
+            // the spec before this had them leave by themselves
+            ec.entity.find(CHAT_MEMBER).condition("chatRoomId", "in", GENERAL).condition({userId}).deleteAll()
+            const was = accountOf(MEMBER)
+            try {
+                const said = {}
+                account({requirePasswordChange: "Y"})
+                const grant = member("THREE_WORLD_USERS")
+                said.newcomer = role()
+                // locked for some minutes, by whoever guessed at their password
+                account({disabled: "Y", disabledDateTime: ec.user.nowTimestamp})
+                keep([userId])
+                said.locked = role()
+                for (const [name, closed, open] of [
+                    ["disabled", {disabled: "Y", disabledDateTime: null}, {disabled: "N"}],
+                    ["ended", {terminateDate: new Date(Number(ec.user.nowTimestamp) - 1000)}, {terminateDate: null}]
+                ]) {
+                    account(closed)
+                    // one who cannot be asked about comes first
+                    keep([{no: "id"}, userId])
+                    said[name] = role()
+                    account(open)
+                    // with no user, as the job runs
+                    ec.user.logoutUser()
+                    keep([userId])
+                    said[name] += " " + role()
+                    signIn("john.doe")
+                    ec.artifactExecution.disableAuthz()
+                }
+                const admin = member("ADMIN")
+                said.admin = role()
+                admin.delete()
+                said.noAdmin = role()
+                grant.delete()
+                said.taken = role()
+                // a grant that everybody has from tomorrow on
+                make("moqui.security.UserGroupPermission", {userGroupPermissionId: "THREE_SPEC_ALL", userGroupId: "ALL_USERS", userPermissionId: "THREE_WORLD_ENTER", fromDate: new Date(Number(ec.user.nowTimestamp) + 86400000)}) // prettier-ignore
+                later(90000000, () => keep([userId]))
+                said.everybody = role()
+                return said
+            } finally {
+                ec.entity.find("moqui.security.UserGroupPermission").condition({userGroupPermissionId: "THREE_SPEC_ALL"}).deleteAll() // prettier-ignore
+                account({requirePasswordChange: was.requirePasswordChange, disabled: was.disabled, disabledDateTime: null, terminateDate: was.terminateDate}) // prettier-ignore
+            }
+        },
+        then(said) {
+            assert.deepEqual(said, {
+                newcomer: "CmrMember",
+                locked: "CmrMember",
+                disabled: "out CmrMember",
+                ended: "out CmrMember",
+                admin: "CmrModerator",
+                noAdmin: "CmrMember",
+                taken: "out",
+                everybody: "CmrMember"
+            })
         }
     }
 )
@@ -305,7 +387,7 @@ feature(
     "an administrator has chat rooms of several people they are in meet at one door each, and nobody becomes a member by it",
     {
         when() {
-            login("john.doe")
+            signIn("john.doe")
             ec.artifactExecution.disableAuthz()
             const STORE = THREE + "MeetingServices.store#MeetingRoom",
                 store = given => {
@@ -326,6 +408,10 @@ feature(
                 make("moqui.chat.ChatRoom", {chatRoomId, roomTypeEnumId, roomName: "Mine", lastEventSeq: 0})
                 make(CHAT_MEMBER, {chatRoomId, userId, chatActorId, roleEnumId: "CmrOwner", joinedDate: ec.user.nowTimestamp})
             }
+            const whoComes = () => Array.from(call(THREE + "MeetingServices.get#MeetingRooms", {}).rooms).find(({chatRoomId}) => chatRoomId === "THREE_SPEC_MINE").who, // prettier-ignore
+                outside = make(CHAT_MEMBER, {chatRoomId: "THREE_SPEC_MINE", userId: idOf(OUTSIDE), chatActorId: call(CHAT + "get#LocalActors", {userIdList: [idOf(OUTSIDE)]}).actorMap[idOf(OUTSIDE)], roleEnumId: "CmrMember", joinedDate: ec.user.nowTimestamp}), // prettier-ignore
+                withOutside = whoComes()
+            outside.delete()
             const {meetings, rooms} = call(THREE + "MeetingServices.get#MeetingRooms", {}),
                 other = Array.from(meetings).find(({chatRoomId}) => chatRoomId === BOUND),
                 mine = Array.from(rooms).filter(({chatRoomId}) => /SPEC/.test(chatRoomId))
@@ -357,14 +443,17 @@ feature(
             return {
                 told: [other.roomTitle, other.who],
                 mine: mine.map(({chatRoomId, who}) => [chatRoomId, who]),
+                withOutside,
                 answers,
                 kept,
                 barred
             }
         },
-        then({told, mine, answers, kept, barred}) {
+        then({told, mine, withOutside, answers, kept, barred}) {
             assert.deepEqual(told, ["A chat room you are not in", "The people in that chat room"])
             assert.deepEqual(mine, [["THREE_SPEC_MINE", "The one person in this chat room. Any of them may add others in Chat."]])
+            withOutside ==
+                "The one person of ours in this chat room. One from outside joins by the ordinary call. Any of them may add others in Chat."
             assert.deepEqual(answers, [
                 "Choose a chat room of several people that you are in",
                 "Choose a chat room of several people that you are in",
@@ -387,9 +476,20 @@ feature(
 )
 
 feature(
-    "a knock is heard by who is in the meeting, tells who knocks nothing of it, adds nobody, and is answered once by one of them",
+    "a knock is heard by who is in the meeting but by nobody from outside, tells who knocks nothing of it, adds nobody, and is answered once by one of them",
     {
         when() {
+            signIn("john.doe")
+            ec.artifactExecution.disableAuthz()
+            // a customer in the call, which they join in the ordinary way, and an agent's voice
+            for (const [id, username, legTypeEnumId] of [
+                ["THREE_SPEC_GUEST", OUTSIDE, "CltWeb"],
+                ["THREE_SPEC_VOICE", LEFT, "CltAgent"]
+            ]) {
+                // prettier-ignore
+                make("moqui.call.CallParticipant", {callParticipantId: id, callSessionId: CALL, userId: idOf(username), roleEnumId: "CprMember", admissionStatusId: "CasAdmitted"}) // prettier-ignore
+                make("moqui.call.CallLeg", {callLegId: id, callSessionId: CALL, callParticipantId: id, legTypeEnumId, statusId: "ClsAnswered"}) // prettier-ignore
+            }
             const knock = house => as(NEIGHBOR, () => ask("village/Town/knock", {house}, "post").jsonObject.text)
             const heard = []
             const told = sent(() => {

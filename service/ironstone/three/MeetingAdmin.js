@@ -19,6 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
 const {find, checkedCall: call} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
     {check} = ec.resource.script("component://mr-three/service/ironstone/three/StreetAdmin.js"),
     {ROOM, GENERAL} = ec.resource.script("component://mr-three/script/Meetings.js"),
+    {outsideOf} = ec.resource.script("component://mr-three/script/Rights.js"),
     town = ec.resource.script("component://mr-three/script/Town.js")
 const MEMBER = "moqui.chat.ChatRoomMember",
     WHAT = "the meeting rooms of the town"
@@ -44,11 +45,29 @@ function rooms() {
     return new Map(Array.from(list, room => [room.chatRoomId, room]))
 }
 
-/** Who comes in through the door of a room, in words. */
+/** Who comes in through the door of a room, in words. People from outside do not, though they are in the chat room and in its call. */
 function whoEnters({chatRoomId, roomTypeEnumId, visibilityEnumId}) {
     if (GENERAL.includes(chatRoomId)) return L("Everybody who may enter the village, and nobody from outside")
-    const count = find(MEMBER).condition({chatRoomId, leftDate: null}).condition("userId", "not-equals", null).count(),
-        members = count === 1 ? L("The one person in this chat room.") : say("The ${count} people in this chat room.", {count})
+    const rows = find(MEMBER).condition({chatRoomId, leftDate: null}).condition("userId", "not-equals", null).list(),
+        ids = Array.from(rows)
+            .filter(({roleEnumId}) => roleEnumId !== "CmrAgent")
+            .map(({userId}) => userId),
+        outside = outsideOf(ids).size,
+        count = ids.length - outside,
+        members = [
+            count === 1
+                ? outside
+                    ? L("The one person of ours in this chat room.")
+                    : L("The one person in this chat room.")
+                : say(outside ? "The ${count} people of ours in this chat room." : "The ${count} people in this chat room.", {
+                      count
+                  }),
+            outside === 1
+                ? L("One from outside joins by the ordinary call.")
+                : outside && say("${count} from outside join by the ordinary call.", {count: outside})
+        ]
+            .filter(Boolean)
+            .join(" ")
     if (visibilityEnumId === "CrvUsers" || (!visibilityEnumId && roomTypeEnumId === "CrtPublic"))
         return `${members} ${L("Anyone in the organization may join it in Chat.")}`
     if (visibilityEnumId === "CrvRecord" || (!visibilityEnumId && roomTypeEnumId === "CrtRecord"))

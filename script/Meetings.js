@@ -72,6 +72,8 @@ function meetingOf({chatRoomId, callSessionId}) {
     return (row && open([row])[0]) || null
 }
 
+/** The kinds of leg that are an agent's voice, and its browser. */
+const AGENTS = ["CltAgent", "CltBrowser"]
 /** The people of the call that goes on in a room, by the server's own knowledge: for who may not ask themselves. */
 function inside(chatRoomId) {
     const session = find("moqui.call.CallSession")
@@ -82,7 +84,7 @@ function inside(chatRoomId) {
         .list()[0]
     if (!session) return []
     const legs = find("moqui.call.CallLeg").condition({callSessionId: session.callSessionId, statusId: "ClsAnswered"}).list(),
-        ids = Array.from(legs, ({callParticipantId}) => callParticipantId)
+        ids = Array.from(legs).filter(({legTypeEnumId}) => !AGENTS.includes(legTypeEnumId)).map(({callParticipantId}) => callParticipantId) // prettier-ignore
     if (!ids.length) return []
     return Array.from(find("moqui.call.CallParticipant").condition("callParticipantId", "in", ids).list(), ({userId}) => userId).filter(Boolean) // prettier-ignore
 }

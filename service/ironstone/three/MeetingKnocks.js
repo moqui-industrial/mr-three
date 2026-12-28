@@ -11,13 +11,15 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 */
-// A knock at a meeting door, for who may enter the village and not that meeting. Those inside hear who it is, and answer in words; the one outside
-// learns that somebody is inside when one of them answers, and not before. It is told to their open pages alone and kept in no table: for five
-// minutes the server knows who knocked where, so that an answer goes to nobody else.
+// A knock at a meeting door, for who may enter the village and not that meeting. Those of ours who are inside hear who it is, and answer in words. People
+// from outside may be in the call, and hear nothing: the village and who stands in it are not for them. The one at the door learns that somebody is
+// inside when one of them answers, and not before. It is told to their open pages alone and kept in no table: for five minutes the server knows who
+// knocked where, so that an answer goes to nobody else.
 
 // hemp: mr-three:outline/MeetingRooms#eknoc
 const {find} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
     {ROOM, meetingOf, isAsked, inside} = ec.resource.script("component://mr-three/script/Meetings.js"),
+    {outsideOf} = ec.resource.script("component://mr-three/script/Rights.js"),
     town = ec.resource.script("component://mr-three/script/Town.js")
 const TOPIC = "ThreeKnock"
 /** Milliseconds between two knocks of a person at one door, and in which one is answered. */
@@ -46,7 +48,9 @@ function knock({house}) {
     knocks().put(key, {at: now, knockId})
     if (!row) return said
     knocks().put(knockId, {at: now, userId, house, chatRoomId: row.chatRoomId})
-    const userIds = inside(row.chatRoomId).filter(id => id !== userId)
+    const others = inside(row.chatRoomId).filter(id => id !== userId),
+        outside = outsideOf(others),
+        userIds = others.filter(id => !outside.has(id))
     if (userIds.length) send(userIds, {kind: "knock", chatRoomId: row.chatRoomId, knockId, name: nameOf(userAccount)})
     return said
 }

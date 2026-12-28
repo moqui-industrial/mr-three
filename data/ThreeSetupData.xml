@@ -27,7 +27,8 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.UserGroup userGroupId="THREE_WORLD_USERS" description="Village: may enter (staff only)"/>
     <moqui.security.UserPermission userPermissionId="THREE_WORLD_ENTER" description="Village: enter it"/>
     <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_USERS_ENTER" userGroupId="THREE_WORLD_USERS" userPermissionId="THREE_WORLD_ENTER" fromDate="0"/>
-    <!-- who puts up the signs of the town and says what is usual of its piles (StreetServices); those services ask for it themselves -->
+    <!-- who puts up the signs of the town and says what is usual of its piles (StreetServices) and where chat rooms meet (MeetingServices), which ask for
+        it themselves; they moderate the two general rooms -->
     <moqui.security.UserPermission userPermissionId="THREE_WORLD_ADMIN" description="Village: its signs, usual amounts and meeting rooms, for everybody"/>
     <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_ADMIN_ADMIN" userGroupId="ADMIN" userPermissionId="THREE_WORLD_ADMIN" fromDate="0"/>
     <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_ADMIN_ENTER" userGroupId="ADMIN" userPermissionId="THREE_WORLD_ENTER" fromDate="0"/>

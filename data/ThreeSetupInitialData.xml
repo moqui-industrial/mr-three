@@ -26,8 +26,8 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.ArtifactAuthzFilter artifactAuthzId="THREE_WORLD_ADMIN" entityFilterSetId="MANTLE_ACTIVE_ORG"/>
 
     <!-- The two rooms that are everybody's who may enter the village, rooms of the chat like any other: an administrator may have others meet at
-        their doors. Bound to a record, so that the chat keeps everybody from outside out of them; who is in them follows the grant
-        (service/ironstone/three/MeetingMembers.js). -->
+        their doors. Bound to a record, so that the chat keeps everybody from outside out of them; who is in them follows the grant,
+        and who moderates them THREE_WORLD_ADMIN (service/ironstone/three/MeetingMembers.js). -->
     <moqui.chat.ChatRoom chatRoomId="THREE_TRAVELLERS" roomTypeEnumId="CrtRecord" visibilityEnumId="CrvMembers" roomName="Travellers’ table"
             topic="The table by the gate of the village, for everybody who may enter it" recordEntityName="ironstone.three.WorldRoom" recordId="THREE_TRAVELLERS"
             lastEventSeq="0"/>

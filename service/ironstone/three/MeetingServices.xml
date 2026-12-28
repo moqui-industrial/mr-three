@@ -48,23 +48,17 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.resource.script('component://mr-three/service/ironstone/three/MeetingAdmin.js').end(context)</script></actions>
     </service>
 
-    <service verb="keep" noun="GeneralMembers" authenticate="anonymous-all" allow-remote="false" transaction-timeout="600">
+    <service verb="keep" noun="GeneralMembers" authenticate="anonymous-all" allow-remote="false" transaction="ignore">
         <description>Internal: has the members of the Travellers' table and the Speakers' room be who may enter the village. It runs after each change of
             a grant that opens or shuts it, for the person it is of (MeetingRooms.eecas.xml), and as a job for all, for what changes with no such row: a
-            date that passes, and an organization that somebody works in no more.</description>
+            date that passes, and an organization that somebody works in no more. Each person in a transaction of their own: what fails for one is
+            logged, and the rest are kept. Nobody has to be able to sign in for it.</description>
         <in-parameters><parameter name="userIds" type="List"><description>Whether these are; everybody when empty.</description></parameter></in-parameters>
         <out-parameters>
             <parameter name="added" type="Integer"/>
             <parameter name="removed" type="Integer"/>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/MeetingMembers.js').keep({userIds}))</script></actions>
-    </service>
-
-    <service verb="check" noun="GeneralMember" authenticate="anonymous-all" allow-remote="false">
-        <description>Internal: whether an account may be in the Travellers' table and the Speakers' room, which is whether it may enter the village.</description>
-        <in-parameters><parameter name="userId" required="true"/></in-parameters>
-        <out-parameters><parameter name="isAllowed" type="Boolean"/></out-parameters>
-        <actions><script>isAllowed = ec.resource.script('component://mr-three/service/ironstone/three/MeetingMembers.js').isAllowed(userId)</script></actions>
     </service>
 
     <service verb="knock" noun="MeetingDoor" authz-action="view" allow-remote="false">

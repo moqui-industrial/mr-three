@@ -3,8 +3,10 @@
 // grant. It opens nothing by itself: the artifact grant is still needed (data/ThreeSetupData.xml).
 // hemp: mr-three:outline/VillageSettings
 
-/** Whether the user is from outside, whatever else they may do here. */
-const isOutside = (rights = ec.user) => rights.hasPermission("EXTERNAL_USER") || rights.hasPermission("PROJECT_CLIENT")
+/** The permission that opens it, and those that shut it: of who is from outside, whatever else they may do here. */
+const ENTER = "THREE_WORLD_ENTER",
+    OUTSIDE = ["EXTERNAL_USER", "PROJECT_CLIENT"]
+const isOutside = (user = ec.user) => OUTSIDE.some(id => user.hasPermission(id))
 
 /** Whether it is the person at their own page: no agent that works for them, and no key of theirs that was made for one use. */
 function isThemselves() {
@@ -12,14 +14,13 @@ function isThemselves() {
     return !agentAtWork && !["token", "scoped"].includes(loginKeyKind)
 }
 
-// Asked for every user on every page, so the permission, which nearly nobody has, comes first. rights: who says what the user may, where it is not to
-// be what the cache has (MeetingMembers.js)
-function mayEnter(rights = ec.user) {
-    const user = ec.user
-    if (!user.userId || !rights.hasPermission("THREE_WORLD_ENTER")) return false
-    if (isOutside(rights)) return false
+// Asked for every user on every page, so the permission, which nearly nobody has, comes first. user: another account than the one signed in, as
+// personOf of script/Rights.js has it
+function mayEnter(user = ec.user) {
+    if (!user.userId || !user.hasPermission(ENTER)) return false
+    if (isOutside(user)) return false
     // an administrator of a server that has no organization yet
-    if (rights.isInGroup("ADMIN")) return true
+    if (user.isInGroup("ADMIN")) return true
     const partyId = user.userAccount?.partyId
     if (!partyId) return false
     // Mantle's own answer to which organizations a person works in; it only reads, and must not count on the caller's grant
@@ -42,4 +43,4 @@ function check(location) {
     throw refusal
 }
 
-;({mayEnter, check, isOutside, isThemselves})
+;({mayEnter, check, isOutside, isThemselves, ENTER, OUTSIDE})

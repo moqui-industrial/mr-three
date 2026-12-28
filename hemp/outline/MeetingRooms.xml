@@ -21,6 +21,7 @@ along with this software (see the LICENSE.md file). If not, see
     <link type="implements" artifact="screen-extend:component://mr-three/screen-extend/basic-comms/screen/BasicComms/Calls/Call.xml"/>
     <link type="implements" artifact="screen-extend:component://mr-three/screen-extend/mr-boss/screen/Commons/Calendar/EventDetail.xml"/>
     <link type="code" file="script/Meetings.js"/>
+    <link type="code" file="script/Rights.js"/>
     <link type="code" file="service/ironstone/three/MeetingAdmin.js"/>
     <link type="code" file="service/ironstone/three/MeetingMembers.js"/>
     <section id="stown" title="In the town">
@@ -35,8 +36,8 @@ along with this software (see the LICENSE.md file). If not, see
         </element>
         <element id="eknoc" kind="button" label="Knock">
             <shows>at a closed door, whether or not somebody is inside</shows>
-            <response>those inside see who knocks, and answer with one of three sentences; whoever has the right adds the person in
-                Chat, as nobody comes into a chat room by a door</response>
+            <response>those of ours inside see who knocks, and answer with one of three sentences; whoever has the right adds the person in
+                Chat, as nobody comes into a chat room by a door. People from outside in the call are not told</response>
             <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#knock:post"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Directory.xml#knock:post"/>
@@ -79,7 +80,7 @@ along with this software (see the LICENSE.md file). If not, see
     </section>
     <section id="sbind" title="Where a chat room meets">
         <element id="ebind" kind="field" label="Have a chat room meet">
-            <shows>the administrator's own chat rooms of several people, each with who will come in by it</shows>
+            <shows>the administrator's own chat rooms of several people, each with who will come in by it, and how many from outside will not</shows>
             <interaction>a door, a venue or both are chosen, and a page for the notes and a board if there are any</interaction>
             <response>the door is there; nobody became a member of the chat room</response>
             <link type="designs" ref="story/SetUpTown#amrbd" pin="2a8fa303"/>

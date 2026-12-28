@@ -14,103 +14,91 @@ along with this software (see the LICENSE.md file). If not, see
 // Who is in the two rooms that are everybody's who may enter the village: the Travellers' table and the Speakers' room. They are ordinary rooms of the
 // chat, whose members are kept as the grant is: who gets it is in, who loses it is out of the room and of its call. Both are bound to a record,
 // so the chat itself lets nobody from outside read or join them, a member neither. Who leaves one by themselves stays out until a member adds
-// them again.
+// them again. Their moderators are the administrators of the village. All this is read from the tables, as nobody has to be able to sign in for it.
 
 // hemp: mr-three:outline/MeetingRooms
 const {find} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
-    {GENERAL} = ec.resource.script("component://mr-three/script/Meetings.js")
+    {GENERAL} = ec.resource.script("component://mr-three/script/Meetings.js"),
+    {mayEnter, ENTER, OUTSIDE} = ec.resource.script("component://mr-three/script/Entry.js"),
+    {groupsWith, personOf, holders} = ec.resource.script("component://mr-three/script/Rights.js")
 const CHAT = "org.moqui.chat.ChatServices.",
     MEMBER = "moqui.chat.ChatRoomMember",
-    ACCOUNT = "moqui.security.UserAccount",
-    GROUP_MEMBER = "moqui.security.UserGroupMember",
-    GROUP_PERMISSION = "moqui.security.UserGroupPermission"
-/** What opens the village and what shuts it (script/Entry.js). */
-const OPENS = "THREE_WORLD_ENTER",
-    SHUTS = ["EXTERNAL_USER", "PROJECT_CLIENT"],
-    EVERYBODY = "ALL_USERS"
+    ACCOUNT = "moqui.security.UserAccount"
+/** Who has this permission moderates the two rooms. */
+const MODERATE = "THREE_WORLD_ADMIN"
 /** The group whose members enter without an organization of ours (Entry.js). */
 const ADMIN = "ADMIN"
 
 const ask = (service, parameters) => ec.service.sync().name(service).parameters(parameters).disableAuthz().call() || {}
-const accountOf = userId => find(ACCOUNT).condition("userId", userId).one()
 
-/** The rows that hold now, read from the table: a change is followed at its commit, when the cache can still have those from before it. */
-const current = (entity, ask) =>
-    Array.from(ask(find(entity)).conditionDate("fromDate", "thruDate", ec.user.nowTimestamp).useCache(false).list())
-/** What a person may, by those. */
-function rightsOf(userId) {
-    const groups = current(GROUP_MEMBER, find => find.condition("userId", userId)).map(({userGroupId}) => userGroupId)
-    return {
-        isInGroup: userGroupId => groups.includes(userGroupId),
-        hasPermission: userPermissionId => groupsWith([userPermissionId]).some(id => groups.includes(id))
-    }
+/** Whether an account is closed for good: turned off, or past its end. One that is locked for some minutes after wrong passwords, or that has to
+ *  change its password first, is somebody's as before. */
+const isClosed = ({disabled, disabledDateTime, terminateDate}) =>
+    (disabled === "Y" && !disabledDateTime) || (!!terminateDate && Number(terminateDate) < Number(ec.user.nowTimestamp))
+
+/** What somebody is in the two rooms by what they may now, or null for who may not enter the village. */
+function roleOf(userId) {
+    const account = find(ACCOUNT).condition({userId}).one()
+    if (!account || isClosed(account)) return null
+    const person = personOf(account)
+    if (!mayEnter(person)) return null
+    return person.hasPermission(MODERATE) ? "CmrModerator" : "CmrMember"
 }
 
-/** The village's own answer for a person, asked as them. An account that is turned off enters nothing. */
-function mayEnter({userId, username, disabled}) {
-    if (!username || disabled === "Y") return false
-    const rights = rightsOf(userId)
-    return ec.artifactExecution.runAsLogin(username, () =>
-        ec.resource.script("component://mr-three/script/Entry.js").mayEnter(rights)
-    )
-}
-
-const isAllowed = userId => {
-    const account = accountOf(userId)
-    return !!account && mayEnter(account)
-}
-
-/** The groups that give one of the permissions. */
-const groupsWith = permissionIds =>
-    current(GROUP_PERMISSION, find => find.condition("userPermissionId", "in", permissionIds)).map(({userGroupId}) => userGroupId)
-/** The accounts that may have the grant: those of the groups that give it. */
-function granted() {
-    const groups = groupsWith([OPENS]),
-        accounts = find(ACCOUNT).condition(ec.entity.conditionFactory.makeCondition("disabled", "not-equals", "Y", true))
-    if (!groups.length) return []
-    if (groups.includes(EVERYBODY)) return Array.from(accounts.list(), ({userId}) => userId)
-    return current(GROUP_MEMBER, find => find.condition("userGroupId", "in", groups)).map(({userId}) => userId)
-}
-
-/** Has the members of the two rooms be who may enter the village: all of them, or whether those of userIds are. */
+/** Has the members of the two rooms be who may enter the village: all of them, or whether those of userIds are. What fails for one of them is logged,
+ *  and the rest are kept. */
 function keep({userIds} = {}) {
     const rooms = Array.from(
-        find("moqui.chat.ChatRoom").condition("chatRoomId", "in", GENERAL).condition("archivedDate", null).list()
-    )
-    if (!rooms.length) return {added: 0, removed: 0}
+            find("moqui.chat.ChatRoom").condition("chatRoomId", "in", GENERAL).condition("archivedDate", null).list()
+        ),
+        done = {added: 0, removed: 0}
+    if (!rooms.length) return done
     const rows = Array.from(find(MEMBER).condition("chatRoomId", "in", GENERAL).condition("userId", "not-equals", null).list()),
         asked = userIds
             ? Array.from(userIds)
-            : [...granted(), ...rows.filter(({leftDate}) => !leftDate).map(({userId}) => userId)]
-    let [added, removed] = [0, 0]
-    for (const userId of new Set(asked)) {
-        const account = accountOf(userId)
-        if (!account) continue
-        const isIn = mayEnter(account)
-        for (const room of rooms) {
-            const {chatRoomId} = room,
-                row = rows.find(one => one.userId === userId && one.chatRoomId === chatRoomId)
-            if (isIn && (!row || (row.leftDate && isEnded(row)))) {
-                join(room, userId)
-                added++
-            } else if (!isIn && row && !row.leftDate) {
-                leave(chatRoomId, userId)
-                removed++
+            : [...holders([ENTER]), ...rows.filter(({leftDate}) => !leftDate).map(({userId}) => userId)]
+    ec.message.pushErrors()
+    for (const userId of new Set(asked))
+        try {
+            const role = roleOf(userId)
+            for (const {chatRoomId} of rooms) {
+                const row = rows.find(one => one.userId === userId && one.chatRoomId === chatRoomId),
+                    [name, change] = changeOf(role, row)
+                if (!change) continue
+                ec.transaction.runRequireNew(null, `Error keeping ${userId} in ${chatRoomId}`, () => {
+                    change(chatRoomId, userId, role)
+                    if (ec.message.hasError()) throw new Error(ec.message.getErrorsString())
+                })
+                if (name) done[name]++
             }
+        } catch (error) {
+            ec.logger.error(
+                `Whether user ${userId} is in the rooms of everybody in the village was not kept: ${error?.message || error}`
+            )
+            ec.message.clearErrors()
         }
-    }
-    return {added, removed}
+    ec.message.popErrors()
+    return done
+}
+/** What is to be done for somebody of that role who has that row or none, with what it counts as. */
+function changeOf(role, row) {
+    const isIn = !!row && !row.leftDate
+    if (role && (!row || (row.leftDate && isEnded(row)))) return ["added", join]
+    if (!role && isIn) return ["removed", leave]
+    // an owner or an agent, whom only the chat can have made one, stays that
+    if (role && isIn && row.roleEnumId !== role && ["CmrMember", "CmrModerator"].includes(row.roleEnumId)) return ["", setRole]
+    return []
 }
 
 /** Whether somebody is out because their grant ended: this says so on their row, where the chat has who took them out. */
 const isEnded = ({userId, removedByUserId}) => removedByUserId === userId
 
 /** A person comes in as the chat has one join by a link (ChatInvites.js admit): add#Member would need a member who adds them. */
-function join({chatRoomId}, userId) {
+function join(chatRoomId, userId, roleEnumId) {
     // the room is held, so two that come at once are numbered one after the other
     const {lastEventSeq} = find("moqui.chat.ChatRoom").condition("chatRoomId", chatRoomId).forUpdate(true).one(),
         now = ec.user.nowTimestamp,
-        fields = {leftDate: null, joinedDate: now, roleEnumId: "CmrMember", removedByUserId: null, addedByUserId: null},
+        fields = {leftDate: null, joinedDate: now, roleEnumId, removedByUserId: null, addedByUserId: null},
         row = find(MEMBER).condition({chatRoomId, userId}).forUpdate(true).one()
     if (row && !row.leftDate) return
     if (row) {
@@ -137,7 +125,7 @@ function join({chatRoomId}, userId) {
         chatRoomId,
         eventTypeEnumId: "CetMembership",
         senderUserId: userId,
-        content: {action: "join", userId, roleEnumId: "CmrMember", byUserId: null},
+        content: {action: "join", userId, roleEnumId, byUserId: null},
         noUserChanges: true
     })
     if (ec.message.hasError()) return
@@ -150,22 +138,42 @@ function join({chatRoomId}, userId) {
                 changeKind: "membership",
                 chatRoomId,
                 eventSeq,
-                change: {member: true, roleEnumId: "CmrMember", action: "joined", byUserId: null},
+                change: {member: true, roleEnumId, action: "joined", byUserId: null},
                 pushMessage: {kind: "room", action: "joined", chatRoomId}
             }
         ]
     })
 }
 
+/** A member is a moderator from now on or none any more, as the chat has it (set#MemberRole). */
+function setRole(chatRoomId, userId, roleEnumId) {
+    if (!find(MEMBER).condition({chatRoomId, userId, leftDate: null}).updateAll({roleEnumId})) return
+    const {changeSeqMap} = ask(CHAT + "append#Event", {
+        chatRoomId,
+        eventTypeEnumId: "CetMembership",
+        senderUserId: userId,
+        content: {action: "role", userId, roleEnumId, byUserId: null, automatic: true}
+    })
+    if (ec.message.hasError()) return
+    push(userId, {action: "role", chatRoomId, changeSeq: changeSeqMap?.[userId] ?? null})
+}
+const push = (userId, message) =>
+    ask(CHAT + "push#Signal", {topic: "chatUser:" + userId, userIdList: [userId], message: {kind: "room", ...message}})
+
 /** A person goes as the chat has a member taken out (remove#Member, which only a moderator or they themselves may call): out of the room, of its call that
- *  goes on and of its boards, and their pages hear of it. */
+ *  goes on, of its boards and of the live locations others share in it, and their pages hear of it. */
 function leave(chatRoomId, userId) {
-    find(MEMBER).condition({chatRoomId, userId}).updateAll({leftDate: ec.user.nowTimestamp, removedByUserId: userId})
-    ec.service
-        .special()
-        .name("org.moqui.call.CallServices.leave#RoomCalls")
-        .parameters({chatRoomId, userId, removed: true})
-        .registerOnCommit()
+    const isOut = find(MEMBER)
+        .condition({chatRoomId, userId, leftDate: null})
+        .updateAll({leftDate: ec.user.nowTimestamp, removedByUserId: userId})
+    if (!isOut) return
+    const after = (name, more = {}) =>
+        ec.service
+            .special()
+            .name(name)
+            .parameters({chatRoomId, userId, ...more})
+    after("org.moqui.chat.ChatLocationServices.revoke#LiveAudience").runOnCommit()
+    after("org.moqui.call.CallServices.leave#RoomCalls", {removed: true}).registerOnCommit()
     if (ec.factory.hasFeature("collab")) ask("org.moqui.resource.CollabServices.recheck#MeetingBoards", {chatRoomId})
     const {changeSeqMap} = ask(CHAT + "append#Event", {
         chatRoomId,
@@ -174,11 +182,7 @@ function leave(chatRoomId, userId) {
         content: {action: "leave", userId, byUserId: null}
     })
     if (ec.message.hasError()) return
-    ask(CHAT + "push#Signal", {
-        topic: "chatUser:" + userId,
-        userIdList: [userId],
-        message: {kind: "room", action: "left", chatRoomId, changeSeq: changeSeqMap?.[userId] ?? null}
-    })
+    push(userId, {action: "left", chatRoomId, changeSeq: changeSeqMap?.[userId] ?? null})
     ask(CHAT + "publish#ChatCounts", {userIdList: [userId]})
 }
 
@@ -187,15 +191,15 @@ function leave(chatRoomId, userId) {
 function checkEntry({chatRoomId, userId, leftDate, originalValue}) {
     if (!GENERAL.includes(chatRoomId) || leftDate) return
     if (originalValue && !originalValue.leftDate && originalValue.userId === userId) return
-    // asked by a service, whose own code alone may ask as somebody else
-    if (userId && ask("ironstone.three.MeetingServices.check#GeneralMember", {userId}).isAllowed) return
+    if (userId && roleOf(userId)) return
     throw new Error(ec.l10n.localize("This room is for those who may enter the village"))
 }
 
-/** Whether a change of a group's members or permissions may be one of who enters the village. */
+/** Whether a change of a group's members or permissions may be one of who enters the village or moderates there. */
 function concerns({userGroupId, userPermissionId}) {
-    if (userPermissionId) return [OPENS, ...SHUTS].includes(userPermissionId)
-    return userGroupId === ADMIN || groupsWith([OPENS, ...SHUTS]).includes(userGroupId)
+    const asked = [ENTER, MODERATE, ...OUTSIDE]
+    if (userPermissionId) return asked.includes(userPermissionId)
+    return userGroupId === ADMIN || groupsWith(asked).includes(userGroupId)
 }
 /** As soon as such a change is kept the rooms follow it, in a transaction of their own: they never stop it. */
 function follow({userId, ...change}) {
@@ -207,4 +211,4 @@ function follow({userId, ...change}) {
         .runOnCommit()
 }
 
-;({keep, isAllowed, checkEntry, follow})
+;({keep, checkEntry, follow})
