@@ -31,7 +31,7 @@ Sections: [1 summary](#1-summary) · [2 for approval](#2-for-your-approval) · [
 - Layouts, theme packs and mods as separate kinds of data, and a text directory as the twin of the world.
 - The world grant, the privacy glass enforced by the server, and meeting rooms as the existing calls.
 
-**Four things had to change before anything was built on them,** and they are done; only acts get their guard with P6 (N19):
+**Four things had to change before anything was built on them,** and they are done:
 
 1. **The camera could not see what the atlas relies on.** At the designed 50° pitch, with an ordinary 50° lens, the clock
    and the skyline came into the frame only from so far back that the figure was a speck
@@ -131,15 +131,15 @@ Q4, Q7 and Q8 are answered too; Q3, Q9 and Q10 can wait for later phases ([§9](
 | --- | --- | --- | --- | --- | --- |
 | P0 Spike | Yes or no on every unproven point; the art route chosen from a picture | before T0 | mr-three, mr-moqui (N3, N14, N16, N19) | M | Built and measured on the Mac on December 26, 2026 ([results](#p0-results)); the art route is chosen, Linux and Android wait for another machine |
 | P1 Foundation | The component, library build, `m-three-view`, box type viewer | T0, part of T2 | mr-three | M | Built on December 26, 2026 ([what was built](#p1--foundation)) |
-| P2 The town on paper | Exterior layout, map mode, directory, doors, the world grant, the access gate, the seven baskets that are ready | part of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p2--the-town-on-paper)); the generated plan waits for your approval |
-| P3 The town | World mode, houses, camera, figure, first HUD | rest of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p3--the-town)); its look, landmarks and names wait for your approval, the speed test needs people |
+| P2 The town on paper | Exterior layout, map mode, directory, doors, the world grant, the access gate, the seven baskets that are ready | part of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p2--the-town-on-paper)); the plan is approved, as layout E |
+| P3 The town | World mode, houses, camera, figure, first HUD | rest of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p3--the-town)); its look, landmarks and names are approved, the speed test needs people |
 | P4 Viewers | Warehouse racks, product size, packing | rest of T2 | mr-three; mr-boss, mr-mantle (the reads) | M | Built on December 26, 2026 ([what was built](#p4--viewers)) |
 | P5 Three rooms | Receiving barn, counting house, proof yard; the station card; the other baskets | first half of T3 | mr-three; mr-boss, mr-mantle, mr-moqui (N17) | L | Built on December 26, 2026 ([what was built](#p5--three-rooms)) |
 | **Use test** | Four weeks of voluntary use before P6 | | | | Left out: on December 26, 2026 you decided to go on |
-| P6 Every room and the street | Generated rooms, remaining kinds, signs, handcarts on the paths, rest of the HUD, guided walks | second half of T3 | mr-three; mr-boss, mr-moqui (N17) | L | [Plan of its own](impl-rooms-people-venues.md) |
-| P7 People | Presence rooms, figures of others, point, follow, the glass | T4 | mr-moqui (N1, N11), mr-three | L | [Plan of its own](impl-rooms-people-venues.md) |
-| P8 Meetings | Bound meeting rooms, the first venue with big screen and board | part of T5 | mr-moqui (N4, N6, N13, N15), mr-three | M | [Plan of its own](impl-rooms-people-venues.md) |
-| P9 Sound and venues | Distance sound; the other three venues | rest of T5 | mr-moqui (N4, N15), mr-three | M | [Plan of its own](impl-rooms-people-venues.md) |
+| P6 Every room and the street | Generated rooms, remaining kinds, signs, handcarts on the paths, rest of the HUD, guided walks | second half of T3 | mr-three; mr-boss, mr-moqui (N17) | L | Built on December 27, 2026, by a [plan of its own](impl-rooms-people-venues.md) |
+| P7 People | Presence rooms, figures of others, point, follow, the glass | T4 | mr-moqui (N1, N11), mr-three | L | Built on December 27, 2026, by a [plan of its own](impl-rooms-people-venues.md) |
+| P8 Meetings | Bound meeting rooms, the first venue with big screen and board | part of T5 | mr-moqui (N4, N6, N13, N15), mr-three | M | Built on December 28, 2026, by a [plan of its own](impl-rooms-people-venues.md) |
+| P9 Sound and venues | Distance sound; the other three venues | rest of T5 | mr-moqui (N4, N15), mr-three | M | Built on December 28, 2026, by a [plan of its own](impl-rooms-people-venues.md) |
 | P10 Visitors | Front counters with PASS pages in the window; external users | T6 | mr-pass (N10), mr-three | M | |
 | P11 The cast speaks | The seven specialists answer through Assist | Later in the design | mr-moqui (N18), mr-three | M | |
 | P12 Mods opened | Scanning, enabling, lots, patches, interface version 1, an example mod | T7 | mr-three | L | |
@@ -632,7 +632,7 @@ walks are `RoomWalks`, `RoomLists` and `RoomPictures` in `test/acceptance/`.
   (`CounterPages`).
 - **Not tried:** a real phone, another browser than Chromium, a screen reader that speaks.
 
-**Then the use test** of [§13](#13-verification), and your decision.
+The use test of [§13](#13-verification) was to follow; you decided to go on without it.
 
 ### P6 — Every room and the street
 
@@ -713,9 +713,9 @@ This replaces the table of technical §20. N14 to N19 are new.
 | N14 | A framed page: a body class honored where `m-layout-open` is, in three places | mr-moqui | **P0a**, P3 | **Built** (P0): `body.m-page-framed` |
 | N15 | Hooks on `moqui.call`: volume per person, wanted video layer | mr-moqui | P8, P9 | **Built** (P8) |
 | N16 | Software WebGL switches for the test client | mr-moqui | none; drawn checks | **Built** (P0), since S7 found no WebGL there |
-| N17 | Small additions to app services. For P5: keys and states on Accounting's work rows, the latest open period, a not-ready count, work assigned to me in Warehouse. For P6: numbers on Manufacturing's measures, a list of firing alerts | mr-boss, mr-mantle, mr-moqui | P5, P6 | For P5 **built**; for P6 missing |
+| N17 | Small additions to app services. For P5: keys and states on Accounting's work rows, the latest open period, a not-ready count, work assigned to me in Warehouse. For P6: numbers on Manufacturing's measures, a list of firing alerts | mr-boss, mr-mantle, mr-moqui | P5, P6 | **Built** (P5, P6) |
 | N18 | Open Assist at a chosen agent; agents offered per user | mr-moqui | P11 | The behavior exists inside the drawer only |
-| N19 | A `world-source` provider kind in `shell-providers`: a name, a service and the screen that guards it, for readings and acts | mr-moqui | **P0d**, P2 | **Built** (P0) for readings; acts come with P6 |
+| N19 | A `world-source` provider kind in `shell-providers`: a name, a service and the screen that guards it, for readings and acts | mr-moqui | **P0d**, P2 | **Built**: readings (P0), acts (P6) |
 
 ## 9. Decisions and open questions
 
