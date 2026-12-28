@@ -111,7 +111,12 @@ export function build([wide, deep], {dark = false} = {}) {
     // on the south it comes up to the path, which goes down into it
     for (let at = 0; at < 64; at++) {
         const part = at / 64
-        puff(random.around(0, 1.1), 11 + part * 19, random.between(2, 3) + part * 1.5, (1 - part) * 9 + random.around(0, 0.5))
+        puff(
+            random.around(0, 0.6 + part * 0.5),
+            11 + part * 19,
+            random.between(2, 3) + part * 1.5,
+            (1 - part) * 9 + random.around(0, 0.5)
+        )
     }
     // the snow on the south of the summit, from where nobody walks any more, and in it the path by which everybody came
     const [rim, ...down] = flanks([wide, deep]),
