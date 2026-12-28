@@ -19,7 +19,8 @@ function mayEnter() {
         .parameters({partyId})
         .disableAuthz()
         .call()
-    return Array.from(work?.userOrgIds || []).length > 0
+    // a household is no place of work: who is in one alone does not come in here
+    return ec.resource.script("component://mr-mantle/service/mantle/party/Households.js").inMode(work?.userOrgIds).length > 0
 }
 
 /** Refuses who may not enter, worded and marked as the framework's own refusal of a screen (403 in a request). */
