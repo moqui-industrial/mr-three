@@ -146,7 +146,8 @@ What is simple enough to do as a game-like interaction is done in the 3D world. 
   are shown with their place, only as being in town, or not at all. Where someone is or walks is never stored or reported.
   The browser reports nothing of what anyone does in the village: no clicks, times, errors or recordings. The server traces
   requests for the village's pages as it does for every page, to find faults. A trace can name the account and the time, and
-  is deleted with the others. The village makes no count of anyone's use. Nobody is ever made to use it.
+  is deleted with the others. A session's visit has the first page it asked for, here without the room or the meeting, and is kept as every
+  visit is. The village makes no count of anyone's use. Nobody is ever made to use it.
 - **Avatars and names.** People in the village see each other walking about. Staff appear under their names. An external
   user is "Visitor" unless they choose to show the real name registered with their account. There is no third choice.
 - **Distance audio.** Outdoors, people who choose to listen hear those near them who turned their microphone on, louder when closer. Nothing of it is recorded or kept.

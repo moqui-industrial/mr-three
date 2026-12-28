@@ -259,10 +259,12 @@ the settings; it holds at once on every page you have open.
 - **Nothing is kept** of where anybody is. You are gone from the town as you close it, and when its window was hidden for a minute.
 - **Your browser reports nothing** of what you do in the town or at a meeting in 3D: no clicks, times, errors or recordings, also where your
   administrator has these on for other pages. A recording of the screen that was running stops as you come in, and does not go on
-  until a page is loaded anew. The town makes no count of anyone's use.
+  until a page is loaded anew without the town behind it. The town makes no count of anyone's use.
 - **The server traces requests** for the town's pages as it does for every page, to find faults. A trace can name your account and the time.
   Traces are kept 7 days and errors 90, unless your administrator changed that. The address of a meeting is recorded without its id. With
   `query-values` of `telemetry` set to record every value, a trace can also name the room asked for.
+- **A session's visit** has the first page it asked for and the one that led there. Where that was in the town or at a meeting it has no more than
+  that page: not which room or meeting. Visits are kept until your administrator sets for how many days.
 
 They walk about as you do, each with their name over them, the nearest first. A name never stands over a stop, another name or
 somebody else's head, and over a door only for who is chosen or under the pointer: where there is no room over the head it is beside it, under their feet, or higher up with a line down to
