@@ -41,16 +41,22 @@ export const MeetingFlat = {
         for (const one of this.stilled) one.inert = true
         this.$refs.heading.focus()
         this.play()
+        // Esc closes it wherever the focus is, as in the buttons of the call, once nothing of the shell's in front of it has taken the key; so does a phone's Back
+        this.offBack = window.moqui.back?.push(() => this.$emit("close"), this.$el)
     },
     updated() {
         this.play()
     },
     beforeUnmount() {
         this.off?.()
+        this.offBack?.()
         for (const one of this.stilled || []) one.inert = false
         const {video} = this.$refs
         if (video) video.srcObject = null
-        if (this.before?.isConnected) this.before.focus({preventScroll: true})
+        // not away from who is at the buttons beside it
+        const {activeElement} = document,
+            isHere = activeElement === document.body || this.$el.contains(activeElement)
+        if (isHere && this.before?.isConnected) this.before.focus({preventScroll: true})
     },
     methods: {
         t,

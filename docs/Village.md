@@ -273,7 +273,7 @@ both. Two rooms are there for everybody who may enter the village, the Traveller
 - **Inside** you walk about, or stay with the text beside the room, which has all that the room shows: what is on the screen, who is there, who has a hand up and in
   which order, the event it is about with the time left, the notes, the board and the chat room. At the bottom are your microphone, camera, hand, the call's own
   window and *Leave*. Going out of the door leaves the meeting too, and you are back where you came from.
-- **What is shown** hangs on the wall. *Open flat*, or a click on the wall, shows it large in the page. Somebody's page that is followed has *Open here*, which opens it as your own.
+- **What is shown** hangs on the wall. *Open flat*, or a click on the wall, shows it large in the page; Esc or *The meeting as text* leads back. Somebody's page that is followed has *Open here*, which opens it as your own.
 - **Everybody in it has a name there.** Who is seen in the houses of the town is a figure; anybody else, and who is in the call from its ordinary window or a phone, has a plaque
   at the table. You can choose this in the room. Click a figure or a plaque for that person's line in the text. Who is there by two windows has four letters
   behind the name of each, *Ann · a3f2*, and is one of those the page counts.

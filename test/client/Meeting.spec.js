@@ -373,7 +373,7 @@ feature(
 )
 
 feature(
-    "what is chosen in the room leads to its part of the text; and that the meeting is recorded stays in sight while something lies flat over it, with the way to one's answer",
+    "what is chosen in the room leads to its part of the text, and Enter does what is offered there; and that the meeting is recorded stays in sight while something lies flat over it, with the way to one's answer",
     {
         when() {
             return page.evaluate(async place => {
@@ -415,14 +415,33 @@ feature(
                 await next()
                 await next()
                 const after = [!!root.querySelector(".m-three-flat"), !!kept(), document.activeElement.dataset.part, wished]
+                // ---- with a room: Enter does what is offered where one stands, and the button of the text leads out of what lies flat to it ----
+                let acted = 0
+                const text = () => root.querySelector('.m-meet-bar [aria-label="The meeting as text"]')
+                venue.room = {
+                    state: {action: {label: "Go out", run: () => acted++}},
+                    on: () => () => {},
+                    cover() {},
+                    setFlat() {}
+                }
+                venue.tell("room")
+                document.activeElement.blur()
+                dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", cancelable: true}))
+                await focused({what: "screen", opens: {flat: "video"}})
+                await next()
+                const pressed = [text().ariaPressed]
+                text().click()
+                await next()
+                pressed.push(text().ariaPressed, !!root.querySelector(".m-three-flat"), !!root.querySelector(".m-meet-text"))
+                venue.room = null
                 app.unmount()
                 venue.meeting = null
                 meeting.close()
                 Object.assign(state, {stage: {kind: null}, remotes: {}, recordingOf: {}})
-                return {parts, before, flat, after}
+                return {parts, before, flat, after, acted, pressed}
             }, place)
         },
-        then({parts, before, flat, after}) {
+        then({parts, before, flat, after, acted, pressed}) {
             assert.deepEqual(parts, ["people", "order", "BO", "kept", "P"])
             assert.deepEqual(before, [false, {}])
             assert.deepEqual(flat, [true, "fiber_manual_record This meeting is being recorded.", false, [true, false, false], true]) // prettier-ignore

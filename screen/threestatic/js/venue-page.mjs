@@ -375,9 +375,9 @@ const MeetingView = {
                 people: people.map(({camera, ...person}) => ({...person, hasCamera: !!camera})),
                 stage: {...stage, stream: null, hasStream: !!stage.stream}
             }
-            const key = JSON.stringify(plain)
-            if (key === this.key) return
-            this.key = key
+            const text = JSON.stringify(plain)
+            if (text === this.lookText) return
+            this.lookText = text
             if (this.look) this.tellOf(this.look, plain)
             this.look = plain
         },
@@ -424,6 +424,11 @@ const MeetingView = {
             this.isTextShown = true
             await this.$nextTick()
             ;(this.$el.querySelector(selector) || this.$refs.stage)?.focus()
+        },
+        /** The text beside the room, or none; from what lies flat over both it leads to it. */
+        toggleText() {
+            this.isTextShown = this.isFlat || !this.isTextShown
+            if (this.isFlat) this.setFlat(false)
         },
         /** What is kept, with what one can say to it. */
         async readKept() {
@@ -560,7 +565,7 @@ const MeetingView = {
         <q-btn round flat :icon="me.isMuted ? 'sym_o_mic_off' : 'sym_o_mic'" :loading="busy === 'mic'" :aria-pressed="me.isMuted ? 'false' : 'true'" :aria-label="t('Microphone')" :title="me.isMuted ? t('Turn the microphone on') : t('Turn the microphone off')" @click="mic"></q-btn>
         <q-btn round flat :icon="me.hasCamera ? 'sym_o_videocam' : 'sym_o_videocam_off'" :loading="busy === 'camera'" :aria-pressed="me.hasCamera ? 'true' : 'false'" :aria-label="t('Camera')" :title="me.hasCamera ? t('Turn the camera off') : t('Turn the camera on')" @click="camera"></q-btn>
         <q-btn round flat icon="sym_o_back_hand" :aria-pressed="state.hand ? 'true' : 'false'" :aria-label="t('Raise your hand')" :title="state.hand ? t('Lower your hand') : t('Raise your hand')" @click="hand"></q-btn>
-        <q-btn v-if="hasRoom" round flat icon="sym_o_notes" :aria-pressed="isTextShown ? 'true' : 'false'" :aria-label="t('The meeting as text')" :title="t('The meeting as text')" @click="isTextShown = !isTextShown"></q-btn>
+        <q-btn v-if="hasRoom" round flat icon="sym_o_notes" :aria-pressed="isTextShown && !isFlat ? 'true' : 'false'" :aria-label="t('The meeting as text')" :title="t('The meeting as text')" @click="toggleText"></q-btn>
         <q-btn round flat icon="sym_o_picture_in_picture" :aria-label="t('Call window')" :title="t('Call window')" @click="openWindow"></q-btn>
         <q-btn unelevated no-caps color="negative" icon="sym_o_logout" :label="t('Leave')" data-leave @click="leave"></q-btn>
     </div>

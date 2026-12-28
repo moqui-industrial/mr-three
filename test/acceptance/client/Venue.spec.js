@@ -370,7 +370,8 @@ feature(
             wait(walker, 800)
             shoot(walker, "board-wall")
             // by the key where one stands it is in the text, with its page
-            walker.evaluate(() => void moqui.threeVenue.room.act())
+            walker.evaluate(() => void document.activeElement.blur())
+            walker.keyboard.press("Enter")
             const focused = walker.waitFor(() => document.activeElement?.dataset.part === "board" && document.activeElement.getAttribute("href")) // prettier-ignore
             const calls = everyCall().length
             for (const page of [walker, guest, host]) page.evaluate(() => moqui.call.leave())
