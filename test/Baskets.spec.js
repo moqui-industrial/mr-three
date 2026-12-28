@@ -36,6 +36,16 @@ spec({
         ec.artifactExecution.disableAuthz()
         store("moqui.security.UserGroup", {userGroupId: CLERKS, description: "Spec"})
         join(PEOPLE)
+        // another component's spec in the same database may have left orders to approve in their store: none waits before these
+        ec.artifactExecution.disableEntityEca()
+        try {
+            ec.entity
+                .find("mantle.order.OrderHeader")
+                .condition({productStoreId: "POPC_DEFAULT", statusId: "OrderPlaced"})
+                .updateAll({statusId: "OrderApproved"})
+        } finally {
+            ec.artifactExecution.enableEntityEca()
+        }
         giveRetailWork("BOSS_WH_PICK")
         // one more to approve, in a store of the other organization
         store("mantle.order.OrderHeader", {

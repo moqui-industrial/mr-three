@@ -97,7 +97,7 @@ along with this software (see the LICENSE.md file). If not, see
     <widgets>
         <container-row><row-col lg="6" md="8">
             <container-box><box-header title="Names"/><box-body>
-                <form-single name="TownNames" transition="saveNames" map="settings">
+                <form-single name="TownNames" transition="saveNames" background-submit="true" map="settings">
                     <field name="townNames"><default-field title="Name a house by"><radio>
                         <option key="both" text="${ec.l10n.localize('Both names')}${example.both}"/>
                         <option key="trade" text="${ec.l10n.localize('Its trade')}${example.trade}"/>
@@ -107,7 +107,7 @@ along with this software (see the LICENSE.md file). If not, see
                 </form-single>
             </box-body></container-box>
             <container-box><box-header title="The town in 3D"/><box-body>
-                <form-single name="TownWalk" transition="saveTown" map="settings">
+                <form-single name="TownWalk" transition="saveTown" background-submit="true" map="settings">
                     <field name="townDoor"><default-field title="A door leads"><radio>
                         <option key="app" text="To the app"/>
                         <option key="room" text="Into the room behind it, where there is one"/>
@@ -170,7 +170,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <label type="p" text="Whoever sees you in the village sees you so. Nothing of your account chooses it for you." style="text-caption m-muted q-mb-none"/>
             </box-body></container-box>
             <container-box><box-header title="Start"/><box-body>
-                <form-single name="TownStart" transition="saveStart" map="settings">
+                <form-single name="TownStart" transition="saveStart" background-submit="true" map="settings">
                     <field name="startHere"><default-field title="When the apps open"><check>
                         <option key="Y" text="Start in the village"/></check></default-field></field>
                     <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
