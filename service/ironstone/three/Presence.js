@@ -45,12 +45,14 @@ function statusOf() {
     return myStatus.inCall ? "call" : myStatus.status === "dnd" ? "busy" : myStatus.presence === "away" ? "away" : "available"
 }
 
-/** The ground of a place and its zones as the framework has them, or null for one that is not there for the person. */
+/** The ground of a place and its zones as the framework has them, or null for one that is not there for the person. A zone with a `sound` is one whose
+ *  people can talk to each other, if they turn that on: the streets, and in a room each zone they may enter for itself, so nothing is heard from the front to
+ *  the back or through a door. */
 function groundOf(name) {
     if (name === STREET) {
         const {min, max} = town.layout().extent,
             bounds = [...min, ...max]
-        return {bounds, zones: [{id: STREET, boxes: [bounds], sees: "full", enters: true}], hasFront: false}
+        return {bounds, zones: [{id: STREET, boxes: [bounds], sees: "full", enters: true, sound: STREET}], hasFront: false}
     }
     // only a house of the plan is asked for
     const file = town.room(name),
@@ -63,14 +65,14 @@ function groundOf(name) {
     return {
         bounds: [0, 0, ...found.size],
         zones: [...untold, ...found.zones].map(({id, area: [x, z, wide, deep], sees, enters}) => ({
-            ...{id, sees, enters},
+            ...{id, sees, enters, ...(enters ? {sound: id} : {})},
             boxes: [[x, z, x + wide, z + deep]]
         })),
         hasFront: found.zones.some(({access}) => access === "front")
     }
 }
 
-/** The ground of a meeting, all of it one zone, or null where the person is not in it: the right is that of the chat room's call
+/** The ground of a meeting, all of it one zone, without a sound as it has its call, or null where the person is not in it: the right is that of the chat room's call
  *  (script/Meetings.js), and whoever stands there is in that call, by whose names everybody in it is known. */
 function meetingGround(chatRoomId) {
     const meeting = meetingOf({chatRoomId})

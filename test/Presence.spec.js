@@ -27,9 +27,9 @@ function as(username, run) {
     }
 }
 const admit = place => call(ADMIT, {place: "three/" + place})
-/** Each zone with how those in it are seen, and a "+" where the person may enter it. */
+/** Each zone with how those in it are seen, a "+" where the person may enter it, and its sound where it has one. */
 const zonesIn = ({admitted, zones}) =>
-    admitted ? Array.from(zones, ({id, sees, enters}) => id + " " + sees + (enters ? "+" : "")).join() : "none"
+    admitted ? Array.from(zones, ({id, sees, enters, sound}) => id + " " + sees + (enters ? "+" : "") + (sound === undefined ? "" : " " + sound)).join() : "none" // prettier-ignore
 const choose = (preferenceKey, preferenceValue) => ec.user.setPreference(preferenceKey, preferenceValue)
 /** With one membership more, or none of them, for as long as run takes. */
 function member(username, userGroupId, run) {
@@ -85,7 +85,7 @@ spec({
 })
 
 feature(
-    "each person is in the zones that are theirs: the front for all, the back for who has the app, a bay for who may enter it, and no place that is not there for them",
+    "each person is in the zones that are theirs: the front for all, the back for who has the app, a bay for who may enter it, and no place that is not there for them; each zone they may enter has a sound of its own, and no other has one",
     {
         when() {
             const HOUSES = ["street", "counting", "barn", "guild", "gatehouse", "none", "../exterior"],
@@ -116,12 +116,12 @@ feature(
             // another spec of the run may have given her two apps more
             seen[CLOSER].splice(2, 2)
             assert.deepEqual(seen, {
-                [CLERK]: ["street full+", "close none,back full+,front full+", "none", "none", ...none],
-                [CLOSER]: ["street full+", "close full+,back full+,front full+", ...none],
-                [PICKER]: ["street full+", "close none,back veiled,front full+", "back full+", "none", ...none]
+                [CLERK]: ["street full+ street", "close none,back full+ back,front full+ front", "none", "none", ...none],
+                [CLOSER]: ["street full+ street", "close full+ close,back full+ back,front full+ front", ...none],
+                [PICKER]: ["street full+ street", "close none,back veiled,front full+ front", "back full+ back", "none", ...none]
             })
             bare == "none"
-            assert.deepEqual(without, ["close none,back veiled,front full+", "street full+"])
+            assert.deepEqual(without, ["close none,back veiled,front full+ front", "street full+ street"])
             // the bay before the back it is in, in metres
             assert.deepEqual(
                 [bounds, zones.map(({boxes}) => boxes)],
