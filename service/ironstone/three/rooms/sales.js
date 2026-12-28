@@ -38,7 +38,11 @@ const counted = (name, parameters) => (asked, isAnew) => {
     const {asOf, counts} = homeOf(asked, isAnew)
     return counts[name] != null && {asOf, value: counts[name], parameters}
 }
-const yesterday = () => ec.l10n.format(Number(ec.user.nowTimestamp) - 86400000, "yyyy-MM-dd")
+// the day before the person's own today, as Sales' Home counts it (a day of the clocks' change is not 24 hours)
+const yesterday = () => {
+    const today = Date.parse(ec.l10n.format(ec.user.nowTimestamp, "yyyy-MM-dd"))
+    return ec.l10n.format(today - 86400000, "yyyy-MM-dd", null, "UTC")
+}
 // The first of the person's deals as the slips on the board, the soonest to close first
 function myOpportunities(asked) {
     const {opportunityList, opportunityListCount} = probe("mantle.sales.OpportunityServices.find#Opportunities", {
