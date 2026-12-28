@@ -211,8 +211,9 @@ Who is sent what is decided by the server alone, whatever a changed page does. T
 - What others do takes nobody's voice or room: it is said after what the page says itself, the same act of one person to the user no more than once in 20 seconds (a knock and the bell each time the server lets one through, 5 and 10 seconds apart), one for all no more than once in two minutes and with 15 seconds between any two (6 for *Point*) (`Hearsay` in `js/pure/people.mjs`), and only the last six signs are drawn.
 - Nobody's name, place or act is stored in the browser.
 - The microphone is asked for by a press alone, and the first time in a visit a key only opens what is said of it. While it is on,
-  a line over the whole page says so and who can hear it. It goes off as the user crosses into another zone, before the server is
-  told, and as a page opens over the town, where that line would not be.
+  a line over the whole page says so and who can hear it. It goes off as the user crosses into another zone or
+  chooses to be seen nowhere, before the server answers, and as a page opens over the town, where that line would not be. After a lost
+  connection it goes on again within ten seconds at most; the line stays and says so, and turns that off too.
 - `?measure=1&people=20` shows made-up people. The user is in no place meanwhile, and nothing is sent.
 
 ## Meetings

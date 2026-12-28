@@ -239,8 +239,8 @@ spec({
                     await until(() => !world.request)
                     return [...village.beside, ...(world.stirred === stirred ? [] : ["stirred"])].join()
                 },
-                press: (key, element = document.activeElement || document.body) => {
-                    const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true})
+                press: (key, element = document.activeElement || document.body, held = {}) => {
+                    const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...held})
                     element.dispatchEvent(event)
                     return moqui.keymap.handle(event)
                 }
@@ -1227,6 +1227,19 @@ feature(
                 await until(() => one("body > .m-three-mic") && one(".m-three-hud").offsetHeight < height)
                 talk.push([...pressed], plain(".m-three-mic > span"))
                 await until(() => root.$refs.page.said.includes("Anybody"))
+                // what the shell has at the bottom ends over the line, and in a dialog, which keeps the focus, a key turns the microphone off
+                const shell = document.createElement("div")
+                shell.innerHTML = `<div class="q-page-sticky fixed-right m-tray-sticky"></div><aside class="q-drawer fixed"></aside>
+                    <div class="q-dialog fullscreen" aria-modal="true"><div class="q-dialog__inner fixed-full"><input></div></div>`
+                document.body.append(shell)
+                const under = () => [...shell.querySelectorAll(".m-tray-sticky, .q-drawer, .q-dialog__inner")].filter(part => part.getBoundingClientRect().bottom > one(".m-three-mic").getBoundingClientRect().top).length // prettier-ignore
+                await until(() => !under())
+                press("v", shell.querySelector("input"))
+                const typed = [...pressed]
+                press("M", shell.querySelector("input"), {ctrlKey: true, shiftKey: true})
+                talk.push([typed, [...pressed]])
+                state.mic = true
+                shell.remove()
                 // a page of the room's own app leaves them in it, and with another app they are at the house of that
                 const apps = []
                 for (const url of ["Accounting", "village/Settings", "Sales", "village/Town?room=counting"]) {
@@ -1320,7 +1333,7 @@ feature(
                 street: [["join three/street"], ["/apps/village/Town/seen", {shown: "all"}]],
                 room: ["leave", "join three/counting"],
                 others: [true, "1 other person is here", "all"],
-                talk: [false, [], true, [true], "Your microphone is on. Anybody in the Front office of the Counting house can hear you.", [true, false], false], // prettier-ignore
+                talk: [false, [], true, [true], "Your microphone is on. Anybody in the Front office of the Counting house can hear you.", [[true], [true, false]], [true, false, false], false], // prettier-ignore
                 apps: ["true,true", "hush", "leave", "join three/street", "false,false", "hush", "leave", "join three/counting"],
                 out: ["", "hush", "leave", "join three/street"],
                 app: ["leave"],

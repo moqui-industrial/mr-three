@@ -278,10 +278,10 @@ along with this software (see the LICENSE.md file). If not, see
             <q-btn flat dense no-caps :href="unchosen.href" :label="unchosen.text" @click="follow($event, unchosen.href)"></q-btn></div>
 
         <!-- on a phone a sheet over the lower part of the window -->
-        <q-dialog v-if="talk && isSmall" v-model="talkShown" position="bottom" :aria-label="t('Talk')" @hide="leftTalk"><div class="m-three-sheet" tabindex="-1" :style="{ paddingBottom: micHeight + 'px' }">
+        <q-dialog v-if="talk && isSmall" v-model="talkShown" position="bottom" :aria-label="t('Talk')" @hide="leftTalk"><div class="m-three-sheet" tabindex="-1" >
             <component :is="parts.talk.TalkPanel" :talk="talk" has-title @listen="village.voices.listen()" @speak="village.voices.speak()" @read="village.voices.isRead = true" @close="talkShown = false"></component></div></q-dialog>
         <!-- over the whole page, what the shell opens over the town included -->
-        <teleport to="body"><component v-if="talk && talk.open" :is="parts.talk.MicLine" ref="mic" :text="talk.open" @off="turnOff"></component></teleport>
+        <teleport to="body"><component v-if="talk && talk.open" :is="parts.talk.MicLine" ref="mic" :text="talk.open" :keys="micKeys" @off="turnOff"></component></teleport>
 
         <!-- for the checks on other machines (?measure=1): not part of what a person sees, and so in English -->
         <section v-if="numbers" class="m-three-numbers" data-three-controls data-three-cover aria-label="Measure">
@@ -346,6 +346,8 @@ module.exports = {
     },
     computed: {
         basket() { return this.parts.basket.Basket; },
+        // the key that turns the microphone off from anywhere, as it is on this machine
+        micKeys() { const { keymap } = window.moqui; return this.isTouch || this.isSmall || !keymap ? undefined : keymap.format(this.parts.talk.OFF_KEYS); },
         // the places as they are shown, nearest first
         named() {
             if (!this.places.length) return [];
@@ -425,6 +427,8 @@ module.exports = {
     watch: {
         turns() { this.paint(); },
         // what lies over the town stands over that line
+        // the drawers, dialogs and notices of the shell end over the line too (css/three-hud.css)
+        micHeight(height) { this.liftShell(height); },
         'talk.open'() { this.$nextTick(() => this.liftMic()); },
         // nothing is heard while they look in at a meeting, which has a voice of its own
         meeting(meeting) { if (this.village) this.village.voices.rest(!!meeting); },
@@ -543,6 +547,7 @@ module.exports = {
         if (three) three.listeners.delete(this.onThree);
         if (this.offVenue) this.offVenue();
         this.part();
+        this.liftShell(0);
         if (this.offTitle) this.offTitle();
         this.touch.removeEventListener('change', this.onTouch);
         window.removeEventListener('resize', this.onResize);
@@ -985,6 +990,8 @@ module.exports = {
                 { keys: 'o', action: 'people', label: this.t('People: who is here, wave and point'), when: () => !!this.folk, run: () => void this.showFolk() },
                 { keys: 'l', action: 'listen', label: this.t('Talk: hear who is near, or no longer'), when: () => !!this.talk, run: (event) => void (event.repeat || this.talkBy('listen', this.talk.listen.isOn)) },
                 { keys: 'v', action: 'speak', label: this.t('Talk: your microphone on or off'), when: () => !!this.talk, run: (event) => void (event.repeat || this.talkBy('speak', this.talk.mic.isOn || this.talk.mic.isAsking)) },
+                // in a field and in a dialog too, where V is a letter and the line's own button is out of reach
+                { keys: this.parts.talk.OFF_KEYS, action: 'micOff', label: this.t('Talk: your microphone off, also in a field and in a dialog'), when: () => !!this.talk, run: doing(() => this.talk.open, () => village.voices.speak(false)) },
                 { keys: 'k', action: 'knock', label: this.t('Knock at a door that is shut, ring at a counter'), when: () => !!this.folk || !!village.meetings.placed.length, run: () => village.knock() },
                 { keys: 'z', action: 'undoAct', label: this.t('Undo what was just done'), run: (event) => (this.notice && this.notice.undo ? void this.act(null, '', event) : false) },
                 { keys: 'Tab', action: 'names', label: this.t('The names near you, the nearest first, and the boards'), run: () => false },
@@ -1047,7 +1054,13 @@ module.exports = {
         },
         closeFolk() { this.folkShown = this.moreShown = false; if (this.isSmall) this.opened = false; },
         chooseOne(id) { this.byMenu = this.folkShown || this.moreShown; this.closeFolk(); this.village.others.choose(id); },
-        readTalk() { const talk = this.parts.talk.readTalk(this.village); if (JSON.stringify(talk) !== JSON.stringify(this.talk)) this.talk = talk && Vue.markRaw(talk); if (!talk) this.talkShown = false; },
+        readTalk() {
+            // what was written of it and is no longer so
+            if (this.note && this.note.holds && !this.note.holds()) this.note = null;
+            const talk = this.parts.talk.readTalk(this.village);
+            if (JSON.stringify(talk) !== JSON.stringify(this.talk)) this.talk = talk && Vue.markRaw(talk);
+            if (!talk) this.talkShown = false;
+        },
         // the two switches with what is said before them, or away with them: by the small map, on a phone in a sheet, else among what is in More
         async showTalk() {
             if (!this.hasSmall) { this.moreShown = !this.moreShown; return; }
@@ -1070,6 +1083,10 @@ module.exports = {
             if (height === this.micHeight) return;
             this.micHeight = height;
             this.$nextTick(() => { this.measure(); this.paint(); });
+        },
+        liftShell(height) {
+            document.body.classList.toggle('m-three-speaks', height > 0);
+            document.body.style.setProperty('--m-three-mic', height + 'px');
         },
         gesture(what) { this.closeFolk(); this.village.others.gesture(what); },
         point() { this.closeFolk(); this.village.others.startPointing(); },

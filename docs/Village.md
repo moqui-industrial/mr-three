@@ -36,6 +36,7 @@ house, or use the arrow keys. A long way is cut short, unless *Walk all the way*
 | P | The paths of the business: which of them are shown |
 | O | The other people here |
 | L, V | Talk: hear who is near, and your own microphone. The first press in a visit opens *Talk* |
+| Ctrl or Cmd with Shift and M | Your microphone off, also while you write in a field or have a dialog open |
 | K | Knock at a door that is shut to you, a meeting door too, or ring the bell of a counter |
 | 1 to 5 | Open a record of the satchel |
 | N, B, T | On a guided walk: the next stop, the stop before, and the page to try |
@@ -269,7 +270,8 @@ again with the next visit:
 - **Listen** (L): you hear who has the microphone on near you, in full within three metres and no more from fifteen metres on. It
   goes on by itself through every door.
 - **Microphone** (V): you are heard. While it is on a line at the bottom says so and who can hear you, over everything the page
-  has, with *Turn off*; it cannot be put away.
+  has, with *Turn off*; it cannot be put away. The chat, Assist and dialogs end over it. In a dialog the keyboard does not reach
+  *Turn off*: Ctrl+Shift+M (Cmd+Shift+M) turns the microphone off from anywhere.
 
 The first time in a visit both keys open *Talk* and turn nothing on, as what is said there comes before the switches:
 
@@ -284,10 +286,10 @@ The first time in a visit both keys open *Talk* and turn nothing on, as what is 
   *Talk* counts them. Who talks just now is not shown.
 
 The microphone goes off by itself, and only you turn it on again: as you go through a door or into another part of a house, as you
-open a page or look in at a meeting, as a call rings, as the page is hidden, as you turn it on in another tab, and as the
-microphone or what you listen with is unplugged. *Talk* says which it was. After a lost connection it is on again if that is back
-within ten seconds. While a call rings or goes on you hear nobody in the town, and then you do again. With an app open over the
-town you go on hearing who is near where you stand, if others see you there.
+open a page or look in at a meeting, as you choose to be seen nowhere, as a call rings, as the page is hidden, as you turn it on
+in another tab, and as the microphone or what you listen with is unplugged. *Talk* says which it was. After a lost connection it is on again if that is back
+within ten seconds; until then the line at the bottom says so, and *Turn off* there, the switch and V end it. While a call
+rings or goes on you hear nobody in the town, and then you do again. With an app open over the town you go on hearing who is near where you stand, if others see you there.
 
 There is no sound in the directory, in a room as text, in a terminal and on paper. How it works is in *Talking in a place* of
 mr-moqui's `docs/ui/Qvt-Client.md` and in Rooms of its `docs/tools/Comms.md`.
@@ -471,7 +473,8 @@ The framework's rooms of people (Rooms in mr-moqui's `docs/tools/Comms.md`) carr
   here.
 - `js/voices.mjs` is the page's side of that: `Village.voices`. It has mr-moqui's `moqui.voice` once `joined` says that there are
   voices, gives it how loud each of the others is ten times a second while one of them has the microphone on (`volumeAt` in
-  `js/pure/earshot.mjs`), and calls `hush()` before the server is told that the person is in another part of the place.
+  `js/pure/earshot.mjs`), and calls `hush()` before the server is told that the person is in another part of the
+  place or is seen nowhere.
   `js/talk-page.mjs` is the panel and the line at the bottom, and `js/pure/earshot.mjs` has the words. Who hears whom is the
   server's.
 

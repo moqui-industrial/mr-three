@@ -58,13 +58,15 @@ export function countText(people, t) {
 
 export const whereText = ({house, zone}, t) =>
     !house ? t("In the streets") : zone ? t("In the {zone} of the {house}", {zone, house}) : t("In the {house}", {house})
-/** The line that stays while the microphone is on. */
+/** The line that stays while the microphone is on, and while it is to go on again by itself. */
 export const openText = ({house, zone}, t) =>
     !house
         ? t("Your microphone is on. Anybody in the streets can hear you.")
         : zone
           ? t("Your microphone is on. Anybody in the {zone} of the {house} can hear you.", {zone, house})
           : t("Your microphone is on. Anybody in the {house} can hear you.", {house})
+export const returnText = t =>
+    t("The connection was lost. Your microphone goes on again by itself if it is back within ten seconds.")
 
 // ---- why it is silent, by the codes of moqui.voice (docs/ui/Qvt-Client.md of mr-moqui, Talking in a place) ----
 
@@ -94,6 +96,18 @@ const OFF = {
     hidden: "Your microphone went off as this page was hidden.",
     device: "Your microphone went off, as it or what you listen with was unplugged or changed.",
     app: "Your microphone went off as you opened a page.",
+    notShown: "Your microphone went off, as nobody sees you here.",
+    noSound: "Your microphone went off, as there is no sound where you are now.",
+    later: "Your microphone went off, as there is no sound here just now.",
+    unknown: "Your microphone went off."
+}
+/** Why the microphone that was on is off, or "" where it is off because they want it so. */
+export const offText = (why, t) => (why ? t(OFF[why] || OFF.unknown) : "")
+
+const STAYED = {
+    call: "A call comes first, so your microphone stayed off.",
+    rest: "Your microphone stays off while you look in at a meeting.",
+    hidden: "This page was hidden, so your microphone stayed off.",
     refused: "Your browser does not let this page use the microphone. You can allow it in the browser's settings for this page.",
     noDevice: "The microphone was not found. Which one is used is chosen in the settings of calls.",
     moved: "You were in another place before the microphone was on, so it stayed off.",
@@ -101,5 +115,5 @@ const OFF = {
     noSound: "There is no sound where you are now, so your microphone stayed off.",
     later: "There is no sound here just now, so your microphone stayed off."
 }
-/** Why the microphone is off though the person turned it on, or "" where it is off because they want it so. */
-export const offText = (why, t) => (why ? t(OFF[why] || OFF.later) : "")
+/** Why the microphone did not go on though the person pressed for it. */
+export const stayedText = (why, t) => t(STAYED[why] || STAYED.later)

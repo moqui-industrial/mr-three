@@ -494,7 +494,26 @@ feature(
         when() {
             return page.evaluate(talkingTo)
         },
-        then({curve, none, off, heard, held, idle, silent, crossed, unread, counted, turned, app, refused, resting, over}) {
+        then({
+            curve,
+            none,
+            off,
+            heard,
+            held,
+            idle,
+            silent,
+            crossed,
+            unread,
+            counted,
+            turned,
+            app,
+            refused,
+            resting,
+            lost,
+            gone,
+            nowhere,
+            over
+        }) {
             assert.deepEqual(curve, [1, 1, 1, 0.25, 0, 0, 0])
             assert.deepEqual(none, [0, null, null])
             assert.deepEqual(off, [1, "sym_o_hearing_disabled", false, false, "In the Front office of the Counting house"])
@@ -533,7 +552,29 @@ feature(
             ])
             assert.deepEqual(app, [["speak false"], "Your microphone went off as you opened a page.", true, "Nobody walks. Your microphone went off as you opened a page."]) // prettier-ignore
             assert.deepEqual(refused, ["Turning on…", "Your browser does not let this page use the microphone. You can allow it in the browser's settings for this page.", true]) // prettier-ignore
-            assert.deepEqual(resting, ["rest true", "rest false"])
+            // also where they looked in at a meeting before there were voices
+            assert.deepEqual(resting, ["rest true", "rest false", "rest true", "rest false"])
+            // a line that was lost: it is said to come back, the switch and the line are there to turn it off, and what was written goes as it is on
+            const RETURNS = "The connection was lost. Your microphone goes on again by itself if it is back within ten seconds."
+            assert.deepEqual(lost, {
+                said: [RETURNS, "Your microphone is on. Anybody in the streets can hear you."],
+                panel: [true, RETURNS, RETURNS, "sym_o_mic"],
+                off: ["speak false", "Your microphone is off", ""],
+                late: "The connection was lost, and your microphone went off with it.",
+                holds: [true, false]
+            })
+            // each reason in the words for one that was on, and for one that did not go on
+            assert.deepEqual(gone, [
+                ["Your microphone went off for a call.", "A call comes first, so your microphone stayed off."],
+                ["Your microphone went off, as nobody sees you here.", "Who is not seen here is not heard, so your microphone stayed off."],
+                ["Your microphone went off, as there is no sound where you are now.", "There is no sound where you are now, so your microphone stayed off."],
+                ["Your microphone went off.", ""]
+            ]) // prettier-ignore
+            // before the server answers, and also as they turn invisible in the chat
+            assert.deepEqual(
+                nowhere,
+                Array(2).fill([["leave", "hush notShown"], "Your microphone went off, as nobody sees you here."])
+            )
             assert.deepEqual(over, [["close"], false, null])
         }
     }
@@ -557,25 +598,28 @@ async function talkingTo() {
         state,
         on: listener => (listeners.add(listener), () => listeners.delete(listener)),
         volumes: given => void (volumes = given),
-        hush: () => (log.push("hush"), state.mic && change({mic: false, micWhy: "door"})),
+        hush: (why = "door") => (
+            log.push(why === "door" ? "hush" : "hush " + why), state.mic && change({mic: false, micWhy: why})
+        ),
         rest: is => log.push("rest " + is),
         close: () => log.push("close"),
         listen: async isOn => (change({listen: isOn, state: isOn ? "on" : "off", why: isOn ? "" : "asked"}), {ok: isOn, why: ""}),
         speak: isOn => {
             log.push("speak " + isOn)
-            if (!isOn) change({mic: false, micWhy: ""})
+            if (!isOn) change({mic: false, micWhy: "", isReturning: false})
             return new Promise(done => (answer = why => (change({mic: !why}), done({ok: !why, why}))))
         }
     }
     window.moqui.voice = {open: () => voice}
     const rooms = [{id: "back", title: "Staff room"}, {id: "front", title: "Front office"}],
         told = [],
-        others = {presence, people: new People(), unsaid: "", placeOf: id => drawn[id], tell: (text, {isTheirs} = {}) => told.push(text) && (written = !!isTheirs)}, // prettier-ignore
+        others = {presence, people: new People(), unsaid: "", placeOf: id => drawn[id], tell: (text, {isTheirs, holds} = {}) => (told.push(text), (written = !!isTheirs), (stays = holds))}, // prettier-ignore
         // the front lies from z 11 on
         drawn = {5: {x: 3, z: 12}, 6: {x: 2, z: 12}, 8: {x: 0, z: 10.9}, 4: {x: 1, z: 12}, 10: {x: 1, z: 12}},
         village = {presence, others, walker: {at: [0, 12]}, world: {held: false}, working: null, tell() {},
             inside: {house: "counting", view: {title: "Counting house"}, room: {zones: rooms}, zoneAt: (room, [, z]) => rooms[z < 11 ? 0 : 1]}} // prettier-ignore
-    let written = false
+    let written = false,
+        stays
     const settle = async () => {
         for (let turn = 0; turn < 10; turn++) await null
     }
@@ -586,6 +630,7 @@ async function talkingTo() {
         seen = {curve: [0, 2, 3, 9, 15, 16, NaN].map(earshot.volumeAt)}
     presence.spot = () => (voices.look(), village.working || {at: village.walker.at, heading: 0, gait: 0})
     // no voices on this server, and then some
+    voices.rest(true)
     ann.joined()
     await settle()
     seen.none = [asked, read()]
@@ -595,6 +640,9 @@ async function talkingTo() {
     ann.joined({voice: true, people})
     ann.joined({voice: true, people})
     await settle()
+    const early = log.splice(0)
+    voices.rest(false)
+    early.push(...log.splice(0))
     const first = read()
     seen.off = [asked, first.icon, first.listen.isOn, first.mic.isOn, first.where]
     await voices.listen()
@@ -671,7 +719,54 @@ async function talkingTo() {
     log.length = 0
     voices.rest(true)
     voices.rest(false)
-    seen.resting = log.splice(0)
+    seen.resting = [...early, ...log.splice(0)]
+    // the line is lost and comes back; is lost and they turn it off; and is lost for good
+    const lose = () => change({state: "wait", why: "later", mic: false, micWhy: "lost", isReturning: true})
+    await turnOn("")
+    told.length = 0
+    lose()
+    seen.lost = {panel: [read().mic.isOn, read().mic.note, read().open, read().icon]}
+    change({state: "on", why: "", mic: true, micWhy: "", isReturning: false})
+    seen.lost.said = told.splice(0)
+    lose()
+    log.length = 0
+    voices.speak()
+    seen.lost.off = [...log.splice(0), told.at(-1), read().open]
+    await turnOn("")
+    lose()
+    change({isReturning: false})
+    await settle()
+    seen.lost.late = told.at(-1)
+    const holds = stays
+    seen.lost.holds = [holds()]
+    change({state: "on", why: ""})
+    await turnOn("")
+    seen.lost.holds.push(holds())
+    seen.gone = []
+    for (const why of ["call", "notShown", "noSound", ""]) {
+        change({mic: false, micWhy: why})
+        await settle()
+        const words = [read().mic.note]
+        if (why) await turnOn(why)
+        words.push(why && read().mic.note)
+        seen.gone.push(words)
+        await turnOn("")
+    }
+    // seen nowhere, by their choice and by their chat status
+    seen.nowhere = []
+    ann.client.send = frame => log.push(frame.room)
+    for (const hide of [() => presence.choose("none"), () => presence.hearStatus({self: true, status: "invisible"})]) {
+        log.length = 0
+        hide()
+        const did = log.slice(0, 2)
+        await settle()
+        seen.nowhere.push([did, read().mic.note])
+        presence.choose("all")
+        ann.joined({voice: true, people})
+        await turnOn("")
+    }
+    ann.client.send = send
+    log.length = 0
     // another server is there now, so there are no voices any more
     ann.joined({people})
     seen.none.push(read())

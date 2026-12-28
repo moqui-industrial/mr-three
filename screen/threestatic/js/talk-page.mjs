@@ -21,17 +21,17 @@ const t = (text, values) => window.moqui.t(text, values)
 const LOOKS = {silent: "sym_o_hearing_disabled", hears: "sym_o_hearing", speaks: "sym_o_mic"}
 
 /** What the page shows of it, by now: null where there are no voices. listen and mic: {isOn, note: what comes of it, or why nothing does}; open: the
- *  line for while the microphone is on, or "". */
+ *  line for while the microphone is on or goes on again by itself, or "". */
 export function readTalk({voices, others}) {
     if (!voices || !voices.isOffered) return null
-    const {state, isAsking, whereText, waitText, offText, openText} = voices,
-        {listen, mic} = state,
+    const {state, isAsking, whereText, waitText, offText, lineText} = voices,
+        {listen, mic, isReturning} = state,
         // a door is no reason to show another shape for a second
         hears = listen && !state.isSilent && (state.state !== "wait" || state.why === "crossing"),
         isHere = !!others.people.place && others.people.isShown
     return {
-        icon: LOOKS[mic ? "speaks" : hears ? "hears" : "silent"],
-        label: mic ? t("Your microphone is on") : listen ? waitText || t("You hear who is near") : t("You hear nobody, and nobody hears you"), // prettier-ignore
+        icon: LOOKS[lineText ? "speaks" : hears ? "hears" : "silent"],
+        label: mic ? t("Your microphone is on") : isReturning ? lineText : listen ? waitText || t("You hear who is near") : t("You hear nobody, and nobody hears you"), // prettier-ignore
         where: whereText,
         count: isHere ? countText(voices.cards, t) : "",
         listen: {
@@ -39,11 +39,18 @@ export function readTalk({voices, others}) {
             note: !listen ? t("You hear nobody") : waitText || t("You hear who is near, the nearer the louder")
         },
         mic: {
-            isOn: mic,
+            // the choice holds while a lost line may come back, and the switch takes it back
+            isOn: mic || !!isReturning,
             isAsking,
-            note: mic ? t("You can be heard") : isAsking ? t("Turning on…") : offText || t("Nobody hears you")
+            note: mic
+                ? t("You can be heard")
+                : isReturning
+                  ? lineText
+                  : isAsking
+                    ? t("Turning on…")
+                    : offText || t("Nobody hears you")
         },
-        open: mic ? openText : ""
+        open: lineText
     }
 }
 
@@ -86,14 +93,24 @@ export const TalkPanel = {
 </div>`
 }
 
+/** The key that turns the microphone off from anywhere on the page: V does nothing in a field and in a dialog, which also keeps the focus from the
+ *  button of the line. */
+export const OFF_KEYS = "Mod+Shift+M"
+
 /** That the microphone is on, over everything the page has, for as long as it is. */
 export const MicLine = {
     name: "ThreeMicLine",
-    props: {text: {type: String, required: true}},
+    // keys: OFF_KEYS as this machine has them, where there is a keyboard
+    props: {text: {type: String, required: true}, keys: String},
     emits: ["off"],
+    computed: {
+        aria() {
+            return this.keys ? OFF_KEYS.replace("Mod", this.keys.startsWith("Ctrl") ? "Control" : "Meta") : undefined
+        }
+    },
     methods: {t},
     template: `
 <div class="m-three-mic" role="group" :aria-label="t('Microphone')">
-    <q-icon name="sym_o_mic" size="1.35rem"></q-icon><span>{{ text }}</span><button type="button" @click="$emit('off', $event)">{{ t('Turn off') }}</button>
+    <q-icon name="sym_o_mic" size="1.35rem"></q-icon><span>{{ text }}</span><button type="button" :aria-keyshortcuts="aria" @click="$emit('off', $event)">{{ t('Turn off') }}<span v-if="keys" class="m-kbd" aria-hidden="true">{{ keys }}</span></button>
 </div>`
 }

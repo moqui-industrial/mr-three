@@ -16,7 +16,7 @@
 // Who hears whom is the server's. Listening and the microphone are two choices, both off at first, and neither is kept anywhere. The page reads `state`
 // as it is told "voices" (talk-page.mjs).
 // hemp: mr-three:outline/TownWalk#etalk
-import {offText, openText, volumesOf, waitText, whereText} from "./pure/earshot.mjs"
+import {offText, openText, returnText, stayedText, volumesOf, waitText, whereText} from "./pure/earshot.mjs"
 import {whyNobody} from "./seen.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
@@ -24,7 +24,7 @@ const t = (text, values) => window.moqui.t(text, values)
 const TICK = 100
 /** So long somebody hears nobody before that is said: a line that was lost has mostly another by then. */
 const PATIENCE = 3000
-const OFF = {state: "off", why: "none", listen: false, mic: false, micWhy: "", isSilent: false, slots: []}
+const OFF = {state: "off", why: "none", listen: false, mic: false, micWhy: "", isReturning: false, isSilent: false, slots: []}
 /** What is not as they wanted it is also written, for who does not hear the page (tell of together.mjs). */
 const WRITTEN = {isTheirs: true, isMine: true}
 /** What says how they are heard, which comes with the first place that has voices. */
@@ -37,20 +37,28 @@ export class Voices {
             // whether there are voices for this page, by the server's last word; and whether the person has seen what is said of them
             isOffered: false,
             isRead: false,
-            // the microphone was asked for and there is no answer yet; and why it is off, where moqui.voice does not know
+            // they look in at a meeting
+            isResting: false,
+            // the microphone was asked for and there is no answer yet; why it went off, where moqui.voice does not know; and why it did not go on
             isAsking: false,
             micWhy: "",
+            stayWhy: "",
             press: 0,
             untold: ""
         })
         this.ground = this.groundNow()
-        this.offs = [village.presence.on(({type}) => this.hear(type))]
+        this.offs = [village.presence.on(({type, why}) => this.hear(type, why))]
     }
     /** moqui.voice's own, or that nothing is on. */
     get state() {
         return this.voice ? this.voice.state : OFF
     }
-    hear(type) {
+    /** Whether the microphone is on, or goes on without another press: what turns it off ends that too. */
+    get isOpen() {
+        const {mic, isReturning} = this.state
+        return mic || !!isReturning || this.isAsking
+    }
+    hear(type, why) {
         const {presence} = this.village
         if (type === "joined") {
             this.isOffered = !!this.voice && presence.voice
@@ -58,7 +66,13 @@ export class Voices {
             this.changedHere()
         } else if (type === "snap") {
             if (this.timer) this.turnUp()
-        } else if (type === "people" || type === "left") this.changedHere()
+        } else if (type === "people") this.changedHere()
+        else if (type === "left" || type === "chosen") {
+            // by a door they are elsewhere, which is said first. Else they are not to be seen here any more, before the server knows
+            this.look()
+            if (this.voice && this.isOpen && (type === "left" ? !why : !presence.isWanted())) this.voice.hush("notShown")
+            this.changedHere()
+        }
     }
     async open() {
         if (this.opening) return
@@ -71,6 +85,7 @@ export class Voices {
             this.voice = window.moqui.voice.open({client: presence.client})
             if (!this.voice) return
             this.offs.push(this.voice.on((state, was) => this.changed(state, was)))
+            if (this.isResting) this.voice.rest(true)
             this.isOffered = presence.voice
             this.changedHere()
         } catch (err) {
@@ -138,7 +153,7 @@ export class Voices {
         const ground = this.groundNow()
         if (ground === this.ground) return
         this.ground = ground
-        this.micWhy = ""
+        this.micWhy = this.stayWhy = ""
         if (this.voice) this.voice.hush()
         this.village.tell("voices")
     }
@@ -164,7 +179,13 @@ export class Voices {
     }
     /** Why the microphone is off though they turned it on, or "". */
     get offText() {
-        return offText(this.state.mic || this.isAsking ? "" : this.micWhy || this.state.micWhy, t)
+        if (this.isOpen) return ""
+        return this.stayWhy ? stayedText(this.stayWhy, t) : offText(this.micWhy || this.state.micWhy, t)
+    }
+    /** What stands over the page while the microphone is on, or goes on again by itself; else "". */
+    get lineText() {
+        const {mic, isReturning} = this.state
+        return mic ? this.openText : isReturning ? returnText(t) : ""
     }
 
     // ---- what the person does, each in the press itself: the browser lets nothing play, and gives no microphone, after it ----
@@ -180,9 +201,9 @@ export class Voices {
         }
         const {ok} = await asked
         if (this.closed || !this.state.listen) return
-        this.say(ok ? t("You hear who is near") : this.waitText, ok ? {} : WRITTEN)
+        this.say(ok ? t("You hear who is near") : this.waitText, ok ? {} : this.ofWait)
     }
-    async speak(isOn = !(this.state.mic || this.isAsking)) {
+    async speak(isOn = !this.isOpen) {
         const {voice} = this
         if (!voice) return
         if (!isOn) {
@@ -191,21 +212,21 @@ export class Voices {
             return
         }
         const press = ++this.press
-        Object.assign(this, {isAsking: true, micWhy: ""})
+        Object.assign(this, {isAsking: true, micWhy: "", stayWhy: ""})
         const asked = voice.speak(true)
         this.village.tell("voices")
         const {ok, why} = await asked
         // it was turned off meanwhile
         if (this.closed || press !== this.press) return
-        Object.assign(this, {isAsking: false, micWhy: ok ? "" : why})
+        Object.assign(this, {isAsking: false, stayWhy: ok ? "" : why})
         this.village.tell("voices")
-        this.say(ok ? this.openText : offText(why, t), ok ? {} : WRITTEN)
+        this.say(ok ? this.openText : stayedText(why, t), ok ? {} : this.ofMic)
     }
     /** Off by the page itself, for a reason of its own or because they want it so. */
     turnOff(micWhy = "") {
-        const wasOn = this.state.mic || this.isAsking
+        const wasOn = this.isOpen
         this.press++
-        Object.assign(this, {isAsking: false, isOwn: true})
+        Object.assign(this, {isAsking: false, stayWhy: "", isOwn: true})
         if (this.voice) this.voice.speak(false)
         this.isOwn = false
         if (wasOn || !micWhy) this.micWhy = micWhy
@@ -219,19 +240,29 @@ export class Voices {
     }
     /** They look in at a meeting, or no longer. */
     rest(isResting) {
+        this.isResting = isResting
         if (this.voice) this.voice.rest(isResting)
     }
 
     // ---- what is done to them ----
 
     changed(state, was) {
-        if (state.mic) this.micWhy = ""
-        if (was.mic && !state.mic && !this.isOwn) this.tellOf(offText(state.micWhy || "later", t))
-        // a line that was lost came back
-        if (!was.mic && state.mic && !this.isAsking) this.say(this.openText)
+        const isOn = state.mic || state.isReturning
+        if (isOn) this.micWhy = this.stayWhy = ""
+        if ((was.mic || was.isReturning) && !isOn) {
+            if (!this.isOwn) {
+                if (!state.micWhy) this.micWhy = "unknown"
+                this.tellOf(this.offText)
+            }
+        }
+        // a line that was lost, and that came back; the page has it over everything
+        else if (isOn && state.mic !== was.mic && !this.isAsking) this.say(this.lineText)
         clearTimeout(this.missing)
         if (state.listen && state.state === "wait" && ["later", "notShown"].includes(state.why))
-            this.missing = setTimeout(() => this.say(this.waitText, {...WRITTEN, how: "aside"}), PATIENCE)
+            this.missing = setTimeout(() => {
+                // that is said already of a line that was lost with the microphone on
+                if (!this.state.isReturning) this.say(this.waitText, {...this.ofWait, how: "aside"})
+            }, PATIENCE)
         this.changedHere()
     }
     /** It is written too, once what else changes with it is on the page, and once the page is looked at. */
@@ -244,7 +275,14 @@ export class Voices {
         const {untold} = this
         if (!untold || this.closed || this.doc.hidden) return
         this.untold = ""
-        this.say(untold, WRITTEN)
+        this.say(untold, this.ofMic)
+    }
+    /** What is written goes as it is no longer so: that they hear nobody, or that the microphone is off. */
+    get ofWait() {
+        return {...WRITTEN, holds: () => !!this.waitText}
+    }
+    get ofMic() {
+        return {...WRITTEN, holds: () => !this.isOpen}
     }
     say(text, how) {
         const icon = this.state.mic ? "sym_o_mic" : "sym_o_mic_off"
