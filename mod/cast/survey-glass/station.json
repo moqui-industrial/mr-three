@@ -1,0 +1,8 @@
+{
+    "version": 1,
+    "id": "survey-glass",
+    "agentId": "three-survey-glass",
+    "at": {"space": "survey", "character": "surveyglass"},
+    "app": "Insights",
+    "fallback": "Insights/Home"
+}

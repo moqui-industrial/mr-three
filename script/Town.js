@@ -160,6 +160,8 @@ function view(sri) {
         choices: choices(),
         districts: file.json.districts.map(({id, title}) => ({id, title: L(title)})),
         houses,
+        // whom of the cast in the street they can ask, by the id of its thing
+        asks: ec.resource.script("component://mr-three/script/Cast.js").inStreet(app => apps.open.has(app)),
         mapsPath: apps.open.has(MAPS) ? MAPS : null,
         otherApps: Array.from(apps.open.values())
             .filter(item => !housed.has(item.name) && item.name !== MAPS && item.location !== VILLAGE)
@@ -167,4 +169,4 @@ function view(sri) {
     }
 }
 
-;({layout, room, meetingRoom, venues, roles, view, names, choices, nameOf, doorWords, timeOf, shutIn})
+;({kept, layout, room, meetingRoom, venues, roles, view, names, choices, nameOf, doorWords, timeOf, shutIn})

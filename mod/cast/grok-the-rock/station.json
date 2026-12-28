@@ -1,0 +1,8 @@
+{
+    "version": 1,
+    "id": "grok-the-rock",
+    "agentId": "three-grok-the-rock",
+    "at": {"space": "mending", "character": "grok"},
+    "app": "CustomerService",
+    "fallback": "CustomerService/Cases/Cases"
+}
