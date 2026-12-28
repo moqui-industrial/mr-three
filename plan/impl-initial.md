@@ -754,7 +754,7 @@ The concept and the designs say what these decisions and the findings of [§10](
 | # | Question | Recommendation | Needed by |
 | --- | --- | --- | --- |
 | Q3 | Is the PASS site on the village's host, or on its own? | Support both: personal pages in the window on one host, a new tab on two | P10 |
-| Q9 | Spanish and Chinese texts while THREE is outside a release series? | Write texts so they can be translated, and translate at P13. Keep trade names as proper names; the app name beside them is translated | P13 |
+| Q9 | Spanish and Chinese texts: when? (Asked while THREE was outside a release series; it is in 0.1.0 since December 28, 2026, and has none yet) | Write texts so they can be translated, and translate at P13. Keep trade names as proper names; the app name beside them is translated | P13 |
 | Q10 | Do external visitors also hold `EXTERNAL_USER`? | Yes, though it costs something the concept promises. It hides other users' presence, and it withholds every agent permission, so visitors could not ask the five specialists who stand where visitors go; those would only open screens for them. Letting a visitor ask one chosen agent needs a rule of its own in the framework. A no shows visitors the staff's presence | P10; until then the town's presence refuses external accounts |
 
 ## 10. Findings

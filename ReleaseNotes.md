@@ -1,10 +1,11 @@
 # IronStone THREE Release Notes
 
-## No Release Yet
+## Release 0.1.0 - Not Yet Released
 
-IronStone THREE is not in the 0.1 release series of [MR Moqui](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md).
+IronStone THREE 0.1.0 is the first release of the 3D add-on, released with [MR Moqui
+0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md).
 It is a design with its first parts built: 3D in business screens, and a market town, Millrace, to walk through to reach
-them. Warehouse shows its box types to scale beside a person, a facility's racks by stock, holds and open work, and how to
+them. Its texts are in English only. Warehouse shows its box types to scale beside a person, a facility's racks by stock, holds and open work, and how to
 pack a shipment step by step; Product 360 shows a product's size beside something everyone knows. The town is there on
 paper, for administrators and the staff they choose: a map and a directory that open the apps and show what waits in each. The same town can be walked in 3D, from house to
 house, with each app opening over it. Every house has a room to go into,
@@ -17,7 +18,7 @@ says that anybody in the same place can hear, as distance only turns a voice dow
 elsewhere has a plaque at the table. The venues are the Clock-face room for twelve, the Summit table for eight, and the Great hall and the Cliff theatre with 48 seats each;
 of a large meeting at most 16 cameras are received at once. Whoever may join the call may enter, and sees who is inside before they do.
 
-What is here is recorded in these files:
+What this release includes is recorded in these files:
 
 - [README.md](README.md): a walk through Millrace, 3D at the workbench, themes and mods, and its
   [state](README.md#state)

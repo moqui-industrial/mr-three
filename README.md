@@ -1,10 +1,12 @@
 # IronStone THREE
 
-> **In design (before 0.1.0).** THREE is a design with its first parts built: this repository has the plans, the
-> characters' briefs, viewers of boxes, racks, packing and product sizes in the business screens, and the town as a
-> map, a directory and in 3D. [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the IronStone suites it will build on are in early development and not ready for production: their data model changes
-> without migrations and a security review is under way, so they run on development machines only, with no real
-> data. The full notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
+> **Being built, and not ready for production (before 0.1.0).** THREE is a design with its first
+> parts built: this repository has the plans, the characters' briefs, viewers of boxes, racks, packing and product sizes
+> in the business screens, the town as a map, a directory and in 3D, and meetings in 3D.
+> [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the IronStone suites it builds on are in early development:
+> their data model changes without migrations, and a security review is under way, which has not read THREE yet. Run them
+> only on development machines, with no real data or credentials, and not exposed to the internet. The full
+> notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
 
 IronStone THREE (*Three-d Hosted-Roleplay Enterprise Ensuite*) is a three.js add-on for
 [MR Moqui](https://github.com/moqui/mr-moqui), the Moqui framework in Rust. It brings 3D into business screens where
@@ -48,7 +50,7 @@ big screen for the app being shown.
 
 ## State
 
-The project is in design, and its documents are drafts. Four things run:
+The first parts are built and the rest is design, whose documents are drafts. Four things run:
 
 - **The viewers**, for everyone who may read the screens they are on, each with the same facts as text. `/qapps/village/Viewers`
   shows them on samples.
@@ -90,6 +92,15 @@ The demo data loads `plan/` as the Knowledge space *Plans: mr-three*. THREE depe
 - [Viewers](docs/Viewers.md): the viewers in use, and how a component puts one on a screen.
 - [Kits](build/kits/README.md): how the CC0 art becomes the committed `.glb` files.
 - [Attack surface](docs/security/Attack-Surface-Apps-THREE.md): what the component serves and to whom.
+
+## Get it
+
+In an [mr-moqui](https://github.com/moqui/mr-moqui#quick-start) checkout:
+
+```sh
+./moq component-get mr-three   # With mr-boss and mr-mantle, which it depends on
+./moq component-get mr-pass    # Optional: the pages behind the counters of the town
+```
 
 ## Tests
 
