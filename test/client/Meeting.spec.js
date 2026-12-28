@@ -14,25 +14,31 @@ spec({
             const asked = [],
                 sent = [],
                 devices = [],
-                state = Vue.reactive({current: null, legId: null, calls: {}, remotes: {}, stage: {kind: null}, recordingOf: {}, captions: {}, roomCalls: {}, settings: {}, speaker: null}) // prettier-ignore
+                state = Vue.reactive({current: null, legId: null, calls: {}, remotes: {}, stage: {kind: null}, recordingOf: {}, captions: {}, roomCalls: {}, settings: {}, speaker: null, volumes: {}, lobbies: []}) // prettier-ignore
             /** What a room's call answers, by the method: changed by what is tried. */
             const answers = {}
             const answered =
                 name =>
                 async (id, how = {}) => {
-                    asked.push([name, typeof id === "object" ? id.chatRoomId : id, how.through, how.listenOnly, !!how.stream])
+                    asked.push([name, typeof id === "object" ? id.chatRoomId : id, how.through, how.listenOnly, !!how.stream, ...(how.fromLegId ? [how.fromLegId] : [])]) // prettier-ignore
+                    window.without = how.without
                     // on a slow line
                     await window.late
+                    // it leaves the leg it was given, and this page is in nothing by it
+                    if (how.signal?.aborted) return {reasonCode: "aborted"}
                     const {callSessionId = null, callLegId = null, ...refusal} = answers[name] || {}
                     if (callLegId)
                         Object.assign(state, {current: callSessionId, legId: callLegId, phase: "connected", listenOnly: true})
                     return {callSessionId, callLegId, ...refusal}
                 }
             const call = {
-                ...{state, me: "ANN", startCall: answered("start"), joinCall: answered("join")},
+                ...{state, me: "ANN", startCall: answered("start"), joinCall: answered("join"), moveHere: answered("move")},
                 request: name => (asked.push([name]), Promise.resolve(name === "meetingBoards" ? {shown: [{wikiPageId: "PAGE", title: "Boards/Plan"}]} : {})), // prettier-ignore
                 wish: () => ({set: legs => (window.wished = legs), end() {}}),
                 watchRooms: () => () => {},
+                showLobby: id => (state.lobbies.push(id), () => state.lobbies.splice(state.lobbies.indexOf(id), 1)),
+                volumeOf: legId => state.volumes[legId] || 0,
+                setVolume: (legId, volume) => (state.volumes[legId] = volume),
                 constraints: () => ({audio: true, video: true}),
                 isScreenLeg: legId => legId === "SCREEN",
                 isBrowserLeg: () => false,
@@ -46,7 +52,7 @@ spec({
             window.moqui = {call, t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? ""), request: (url, {params} = {}) => (requests.push(url), params && sent.push([url, params]), Promise.resolve({json: {}})), notifyMessages: ([{message}]) => sent.push(message)} // prettier-ignore
             Object.defineProperty(navigator, "mediaDevices", {value: {getUserMedia: async wanted => (devices.push(Object.keys(wanted).filter(kind => wanted[kind]).join()), await window.prompted, (window.camera = document.createElement("canvas").captureStream())), enumerateDevices: async () => []}}) // prettier-ignore
             const js = at + "screen/threestatic/js/",
-                [{Meeting}, {JoinView, VenuePage, namedBy}, doors, layout, plan] = await Promise.all([
+                [{Meeting}, {JoinView, VenuePage, namedBy, readPlace}, doors, layout, plan] = await Promise.all([
                     import(js + "meeting.mjs"),
                     import(js + "venue-page.mjs"),
                     import(js + "pure/meeting-doors.mjs"),
@@ -64,6 +70,7 @@ spec({
                 Meeting,
                 VenuePage,
                 namedBy,
+                readPlace,
                 doors,
                 layout,
                 plan
@@ -160,7 +167,7 @@ feature(
             }, place)
         },
         then({out, late}) {
-            const LEFT = ["callState,join,leave", "ended", null, false]
+            const LEFT = ["callState,join", "ended", null, false]
             assert.deepEqual(out, [
                 [...LEFT, "close"],
                 [...LEFT, ""]
@@ -197,17 +204,19 @@ feature(
                         {start: {callSessionId: "CALL", reasonCode: "callActive"}, join: LEG},
                         {callSessionId: null}
                     ),
-                    full: await run({join: {reasonCode: "callFull"}})
+                    full: await run({join: {reasonCode: "callFull"}}),
+                    without: without.includes("addParticipant")
                 }
             }, place)
         },
-        then({joins, begins, second, full}) {
+        then({joins, begins, second, full, without}) {
             const join = ["join", "CALL", "/apps/venue", true, false],
                 start = ["start", "ROOM", "/apps/venue", true, false]
             assert.deepEqual(joins, {asked: [["callState"], join], said: "", isLive: true, id: "CALL"})
             assert.deepEqual(begins, {asked: [start], said: "", isLive: true, id: "CALL"})
             assert.deepEqual(second, {asked: [start, ["callState"], join], said: "", isLive: true, id: "CALL"})
             assert.deepEqual(full, {asked: [["callState"], join], said: "The meeting is full.", isLive: false, id: null})
+            !!without
         }
     }
 )
@@ -265,9 +274,17 @@ feature(
                     isHeard: heard > 0,
                     errors,
                     last: told.at(-1),
-                    why: meeting.why,
+                    why: [
+                        meeting.why,
+                        ...["ELSE", "CALL"].map(callSessionId => {
+                            // that it moved to another tab is told after its end, or before it
+                            state.movedAway = {callSessionId}
+                            return meeting.why
+                        })
+                    ],
                     left: [meeting.isLive, meeting.people.length]
                 }
+                state.movedAway = null
                 meeting.close()
                 return out
             }, place)
@@ -287,7 +304,8 @@ feature(
             title === "Plan"
             isHeard === true
             assert.deepEqual(errors, ["", "No microphone or camera"])
-            last === "over" && why === "ended"
+            last === "over"
+            assert.deepEqual(why, ["ended", "ended", "moved"])
             assert.deepEqual(left, [false, 0])
         }
     }
@@ -327,7 +345,14 @@ feature(
                 // both of him walk here, and the letters say which is which
                 others = [{id: 5, userId: "BO", tab: "9b7e"}, {id: 6, userId: "BO", tab: "a3f2"}, {id: 8, userId: "CY"}, {id: 9, userId: "ANN", tab: "77fe"}] // prettier-ignore
                 const both = await show([ann, bo, cy]),
-                    count = [meeting.count, meeting.people.length]
+                    count = [meeting.count, meeting.people.length],
+                    // her other tab is silent here until she asks for it, and nobody else is said to be
+                    heard = () => meeting.people.map(({isHeard}) => (isHeard === undefined ? "" : String(isHeard))).join(),
+                    sound = [heard()]
+                meeting.hear("ME2", true)
+                await Vue.nextTick()
+                sound.push(heard())
+                meeting.hear("ME2", false)
                 // one of him is here as a figure, of which nothing says which it is: it is one of them and not both
                 others = [{id: 5, userId: "BO"}]
                 const single = await show([one("Ann", "ANN", [leg("ME")]), bo])
@@ -369,12 +394,13 @@ feature(
                 const gone = [meeting.isLive, meeting.why]
                 meeting.close()
                 Object.assign(state, {error: null, stage: {kind: null}, remotes: {}})
-                return {both, count, single, neither, moving, poor, lone, seen, gone}
+                return {both, count, sound, single, neither, moving, poor, lone, seen, gone}
             }, place)
         },
-        then({both, count, single, neither, moving, poor, lone, seen, gone}) {
+        then({both, count, sound, single, neither, moving, poor, lone, seen, gone}) {
             assert.deepEqual(both, ["ME|Ann · 0a1b|me|me", "ME2|Your tab 77fe|own|9", "BO1|Bo · a3f2||6", "BO2|Bo · 9b7e||5", "CYTEL|Cy (phone)||", "CY|Cy||8"]) // prettier-ignore
             assert.deepEqual(count, [3, 6])
+            assert.deepEqual(sound, [",false,,,,", ",true,,,,"])
             assert.deepEqual(single, ["ME|Ann|me|me", "BO1|Bo · a3f2||5", "BO2|Bo · 9b7e||"])
             assert.deepEqual(neither, ["ME|Ann|me|me", "BO1|Bo · a3f2||", "BO2|Bo · 9b7e||"])
             assert.deepEqual(moving.slice(0, 2), ["OLD|Ann|me|me", "BO2|Bo||5"])
@@ -525,50 +551,70 @@ feature(
 )
 
 feature(
-    "who loads the page of their meeting again is told that they are still in it, and Not now leaves; one who is in it by another window is told so, and stays",
+    "who is in the meeting already is told by what: this tab before it was loaded again, which Not now takes out; another tab, beside which one may come in or whose place one may take; or a page that is gone",
     {
         when() {
             return page.evaluate(async place => {
-                const {threeVenue: venue} = moqui,
-                    inIt = {...place, people: [{name: "Ann", isMe: true}, {name: "Bo"}]},
-                    noteOf = ({root}) => root.querySelector(".m-meet-note").textContent,
-                    labelOf = ({root}) => root.querySelector("[data-join]").textContent.trim()
-                Object.assign(answers, {join: {callSessionId: "CALL", callLegId: "ME"}})
+                const leg = (callLegId, more = {}) => ({callLegId, tab: null, isLive: true, isHere: false, ...more}),
+                    said = ({root}) => [...root.querySelectorAll(".m-meet-acts button")].map(({textContent}) => textContent.trim()).concat(root.querySelector(".m-meet-note").textContent.split(/[.,:]/)[0]), // prettier-ignore
+                    inIt = legs => openView({...place, legs, people: [{name: "Ann", isMe: true}, {name: "Bo"}]})
                 Object.assign(state, {current: null, calls: {}})
-                moqui.call.generation = 3
-                await venue.join(place)
-                dispatchEvent(new Event("pagehide"))
-                venue.close()
-                state.current = null
-                // the page that comes next, and one after it
-                const read = async at => {
-                    delete moqui.threeVenue
-                    const {venue: next} = await import(js + "venue.mjs?" + at)
-                    return next.before
-                }
-                const before = [await read(1), await read(2)]
-                moqui.threeVenue = venue
-                venue.before = before[0]
-                sent.length = 0
-                const out = []
-                for (const one of [inIt, inIt, place]) {
-                    const view = await openView(one)
-                    out.push([labelOf(view), noteOf(view)])
+                const out = {}
+                for (const [name, legs] of Object.entries({
+                    here: [leg("OLD", {isHere: true})],
+                    other: [leg("TAB1")],
+                    others: [leg("TAB1", {tab: "a3f2"}), leg("TAB2", {tab: "9b7e"})],
+                    gone: [leg("OLD", {isLive: false})],
+                    none: []
+                })) {
+                    sent.length = 0
+                    const view = await inIt(legs),
+                        bar = [...state.lobbies]
+                    out[name] = {said: said(view), bar}
                     await view.press("Not now")
                     view.end()
-                    out.at(-1).push(...sent.splice(0))
+                    out[name].left = sent.filter(([url]) => /leaveCall/.test(url)).map(([, params]) => params)
+                    out[name].after = state.lobbies.length
                 }
-                return {before, out}
+                // ---- what they choose is asked for, and the fifth is told why not ----
+                const chosen = async (text, answer) => {
+                    asked.length = 0
+                    Object.assign(state, {current: null})
+                    Object.assign(answers, {join: answer, move: answer})
+                    const view = await inIt([leg("TAB1")])
+                    await view.press(text)
+                    await new Promise(done => setTimeout(done, 5))
+                    const {told, root} = view,
+                        trouble = root.querySelector(".m-meet-join > [role=alert]")?.textContent ?? null
+                    view.end()
+                    moqui.threeVenue.close()
+                    return [asked.at(-1), told.join(), trouble]
+                }
+                const IN = {callSessionId: "CALL", callLegId: "ME"}
+                out.chosen = [await chosen("Come in here too", IN), await chosen("Move the meeting here", IN), await chosen("Come in here too", {reasonCode: "tooManyTabs", errors: "Four"})] // prettier-ignore
+                Object.assign(state, {current: null})
+                // ---- which tab this is goes in the request, and in no address ----
+                moqui.tab = {id: "a3f20b11c9d8", label: "a3f2"}
+                sent.length = requests.length = 0
+                await readPlace({chatRoomId: "ROOM"})
+                delete moqui.tab
+                out.asks = [requests[0], sent[0][1]]
+                return out
             }, place)
         },
-        then({before, out}) {
-            const leg = {callSessionId: "CALL", callLegId: "ME", generation: 3}
-            assert.deepEqual(before, [leg, null])
-            assert.deepEqual(out, [
-                ["Go in again", "You are still in this meeting from before this page was loaded again: the others see you there.", ["/apps/venue/leaveCall", leg]], // prettier-ignore
-                ["Join", "You are in this meeting already, in another window or on another device."],
-                ["Join", "Until you join nobody in the meeting is told, and you hear nothing of it."]
+        then({here, other, others, gone, none, chosen, asks}) {
+            assert.deepEqual(here, {said: ["Go in again", "Not now", "You are still in this meeting from before this page was loaded again"], bar: ["CALL"], left: [{callSessionId: "CALL", callLegId: "OLD"}], after: 0}) // prettier-ignore
+            const ELSEWHERE = "You are in this meeting already"
+            assert.deepEqual(other, {said: ["Come in here too", "Move the meeting here", "Not now", ELSEWHERE], bar: ["CALL"], left: [], after: 0}) // prettier-ignore
+            assert.deepEqual(others.said, ["Come in here too", "Move here from tab a3f2", "Move here from tab 9b7e", "Not now", ELSEWHERE]) // prettier-ignore
+            assert.deepEqual([gone.said, gone.left], [["Join", "Not now", ELSEWHERE], []])
+            assert.deepEqual(none.said, ["Join", "Not now", "Until you join nobody in the meeting is told"])
+            assert.deepEqual(chosen, [
+                [["join", "CALL", "/apps/venue", true, false], "joined", null],
+                [["move", "CALL", "/apps/venue", true, false, "TAB1"], "joined", null],
+                [["join", "CALL", "/apps/venue", true, false], "", "You are in this meeting in four tabs already. Leave it in one of them first, or move it here."] // prettier-ignore
             ])
+            assert.deepEqual(asks, ["/apps/venue/place", {chatRoomId: "ROOM", tab: "a3f20b11c9d8"}])
         }
     }
 )

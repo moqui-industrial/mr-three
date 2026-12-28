@@ -228,13 +228,42 @@ feature(
                 // what the call's services do in their turn is theirs to do from here too; no call begins without a server for its media
                 began = as(HOST, () => ask("venue/startCall", {chatRoomId: "THREE_SPEAKERS"}, "post").errorMessages.join()),
                 joined = as(MEMBER, () => ["joinCall", "leaveCall"].map(name => ask("venue/" + name, {callSessionId: CALL}, "post"))).map(({jsonObject, errorMessages}) => [!!jsonObject?.callLegId, errorMessages.join()]), // prettier-ignore
+                // the page is told which leg of theirs is the tab's that asks, and the id of no tab
+                [TAB, NEXT] = ["a3f20b11c9d8", "9b7e00c1d2e3"],
+                ownOf = tab => {
+                    const {jsonObject, output} = ask("venue/place", {chatRoomId: BOUND, tab}, "post")
+                    return [...Array.from(jsonObject.legs, ({tab, isHere, isLive}) => [tab, isHere, isLive].join()).sort(), String(output).includes(TAB)] // prettier-ignore
+                },
+                tabs = as(MEMBER, () => {
+                    const out = []
+                    for (const tab of [TAB, NEXT]) {
+                        ask("venue/joinCall", {callSessionId: CALL, tab}, "post")
+                        out.push(ownOf(TAB), ownOf(NEXT))
+                    }
+                    for (const {callLegId} of Array.from(ask("venue/place", {chatRoomId: BOUND}).jsonObject.legs)) ask("venue/leaveCall", {callSessionId: CALL, callLegId}, "post") // prettier-ignore
+                    return [...out, ownOf(TAB)]
+                }),
+                // each thing a call's window has a control for is a request of this screen, or is named as one it has not
+                script = path => ec.resource.getLocationText("component://" + path, false),
+                [, list] = /export const WITHOUT = \[([^\]]*)\]/.exec(script("mr-three/screen/threestatic/js/meeting.mjs")),
+                without = Array.from(list.matchAll(/"(\w+)"/g), ([, name]) => name),
+                needed = new Set(Array.from(script("webroot/screen/webroot/js/WebrootCall.js").matchAll(/(?:\b(?:call|this)\.|[^.\w])has\(\\?['"](\w+)/g), ([, name]) => name)), // prettier-ignore
+                unsaid = Array.from(needed).filter(name => all.includes(name) === without.includes(name)),
                 // the page itself says the same whatever was asked for
                 pages = as(NEIGHBOR, () => [BOUND, UNBOUND, "NONE"].map(id => ask("venue/" + id).output.replaceAll(id, "ID")))
-            return {all, free, hidden, crossed, outside, state, began, joined, isSame: new Set(pages).size === 1, isSaid: pages[0].includes("There is no meeting in 3D here for you.")} // prettier-ignore
+            return {all, free, hidden, crossed, outside, state, began, joined, tabs, needs: [needed.size > 10, unsaid], isSame: new Set(pages).size === 1, isSaid: pages[0].includes("There is no meeting in 3D here for you.")} // prettier-ignore
         },
-        then({all, free, hidden, crossed, outside, state, began, joined, isSame, isSaid}) {
+        then({all, free, hidden, crossed, outside, state, began, joined, tabs, needs, isSame, isSaid}) {
             all.length > 20
-            assert.deepEqual(free, [["place", "roomCalls", "capabilities"], []])
+            assert.deepEqual(tabs, [
+                [",true,false", false],
+                [",false,false", false],
+                ["9b7e,false,false", "a3f2,true,false", false],
+                ["9b7e,true,false", "a3f2,false,false", false],
+                [false]
+            ])
+            assert.deepEqual(needs, [true, []])
+            assert.deepEqual(free, [["place", "place", "roomCalls", "capabilities"], []])
             assert.deepEqual(hidden, [[], [], [], []])
             assert.deepEqual(crossed, [[], [], []])
             assert.deepEqual(outside, [[], []])

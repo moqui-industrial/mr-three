@@ -210,6 +210,10 @@
 .m-meet-text li > span {
     margin-inline-start: 0.35em;
 }
+/* the sound of one's own other tab */
+.m-meet-text li > .q-btn {
+    float: inline-end;
+}
 .m-meet-text li small {
     display: block;
     padding-inline-start: 1.4rem;

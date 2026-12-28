@@ -210,6 +210,7 @@ A meeting in 3D is the call of a chat room, and the right to it is the right to 
 
 - A request names a meeting by `chatRoomId` (or the path), by `callSessionId`, or by both, which must be of one meeting. Without one there are only `place`, which lists the user's own meetings, `roomCalls`, which leaves out every room that is not one of them, and `capabilities`.
 - `startCall` is the screen's own. It takes the chat room and nobody to call, and is always `quiet`: it rings nobody, and nobody has missed a call.
+- `place` answers by GET, and by POST for a page that says which browser tab it is in (`tab`, the random digits of `moqui.tab`, in the body and so in no address). With it the user is told which of their own legs in the call is that tab's (`legs`: the leg's id, the first four digits of the tab where they have two, whether a page is connected by it). Of anybody else's legs it says nothing, and the digits of a tab are only compared: no answer has them whole.
 - The other call transitions are the framework's (`template/CallTransitions.xml`), taken in by name, those of a host among them, who admits, removes and records from here as well: each asks for that part of the user's in the call. Those that call somebody, answer or decline, start Assist or set preferences are not among them.
 - The transitions of the call check the user's part in it again. `test/Meetings.spec.js` reads the list of transitions from the screen and asks each one as somebody who may not join.
 
@@ -228,7 +229,7 @@ A meeting in 3D is the call of a chat room, and the right to it is the right to 
 
 **A knock** (`Town/knock`, `Directory/knock`, POST, for who may enter the village) is told to the people of ours in that meeting, with the name of who knocks, on the topic `ThreeKnock`, and is kept in no table. An account from outside may be in the call by the ordinary way, and is not told: it learns by no knock that there is a village, nor who stands in it. The answer to the one outside is the same whether somebody is inside, nobody is, or there is no such door; that somebody is inside they learn when one of them answers. A person can knock at one door once in 10 seconds. Only somebody in the meeting can answer, once and within five minutes, with one of three sentences. Nobody becomes a member by it.
 
-**In the browser** nothing asks for a microphone or a camera before the user turns it on. Before *Join* the page is in no call and in no place. Who goes away from the view while they are joining has their devices off at once, and leaves the call as soon as it has answered.
+**In the browser** nothing asks for a microphone or a camera before the user turns it on. Before *Join* the page is in no call and in no place. Who goes away from the view while they are joining has their devices off at once, and leaves the call as soon as it has answered. A second tab of a user comes in only by *Come in here too* or *Move the meeting here*, with the microphone and the camera off. Everybody in the meeting is then told by the call that this user is there with two tabs, and the first four digits of each.
 
 ## What an administrator of the village sets
 

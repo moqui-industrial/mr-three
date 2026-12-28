@@ -271,12 +271,17 @@ both. Two rooms are there for everybody who may enter the village, the Traveller
   asks for it. *Join* takes you in, or begins the meeting if nobody is there; nobody is rung. *Not now* leaves you where you are, also
   while you are joining: your microphone and camera are off at once. Until you join you hear nothing and nobody inside is told.
   If you load the page of your meeting again you are still inside for a minute or two, without sound or picture. The page says so: *Go in again*, or *Not now* to leave.
+- **Two tabs in one meeting.** If you are in the meeting already in another tab or on another device, the view says so and you choose: *Come in here too*, and you are
+  there twice, or *Move the meeting here*, and the other leaves it. There twice, you have two figures or two places at the table, each with a camera, a microphone and a
+  hand of its own; both begin with the microphone and the camera off. Others see *Ann · a3f2* and *Ann · 9b7e*, and you see the other one as *Your tab a3f2*, by the same four
+  letters as in the town, in the chat and in every call. Your own other tab is silent until you press *Hear this tab* beside its name in the text, as two on one computer howl. The page counts
+  you once. *Leave* in one of them leaves the other inside. Four tabs of one person can be in a meeting.
 - **Inside** you walk about, or stay with the text beside the room, which has all that the room shows: what is on the screen, who is there, who has a hand up and in
   which order, the event it is about with the time left, the notes, the board and the chat room. At the bottom are your microphone, camera, hand, the call's own
   window and *Leave*. Going out of the door leaves the meeting too, and you are back where you came from.
 - **What is shown** hangs on the wall. *Open flat*, or a click on the wall, shows it large in the page; Esc or *The meeting as text* leads back. Somebody's page that is followed has *Open here*, which opens it as your own.
 - **Everybody in it has a name there.** Who is seen in the houses of the town is a figure; anybody else, and who is in the call from its ordinary window or a phone, has a plaque
-  at the table. You can choose this in the room. Click a figure or a plaque for that person's line in the text. Who is there by two windows has four letters
+  at the table. You can choose this in the room. Click a figure or a plaque for that person's line in the text. Who is there by two tabs has four letters
   behind the name of each, *Ann · a3f2*, and is one of those the page counts.
 - **That it is recorded** is said in the text and by the red lamp over the screen, and in a line at the bottom while something lies flat over both, the text is away or
   another page is open. If it begins while you are on another page a notice says so. A press on the line leads to the text, where you can answer.
@@ -591,7 +596,7 @@ the town, and its card is made in `js/pure/street-words.mjs` instead: it is offe
 | `script/Entry.js`, `script/Rights.js` | Who may enter the village; and the same of any account, read from the tables, for who is not the user of the request |
 | `screen/venue.xml`, `script/Meetings.js` | The requests of a meeting, each about one whose call the user may join; what the page is told of it |
 | `screen/venue.qvue`, `js/venue-page.mjs` | The page: the view before the meeting (`JoinView`, over the town as well), the meeting as text with its buttons, the list |
-| `js/meeting.mjs`, `js/pure/meeting-roster.mjs` | `Meeting`: the call as plain data with `on(listener)`, read from `moqui.call`; `join`, `want`, `hand`, `leave`. Who is there, and whose figure is whose |
+| `js/meeting.mjs`, `js/pure/meeting-roster.mjs` | `Meeting`: the call as plain data with `on(listener)`, read from `moqui.call`; `join`, `want`, `hear`, `hand`, `leave`. Who is there, and whose figure is whose |
 | `js/venue.mjs` | `moqui.threeVenue`: the meeting this page is in, which outlives its page; it closes the town and leads back to it, and says over any other page what is kept |
 | `js/venue-world.mjs` | The room behind the page: what `village.mjs` is for the town, with the same `inside.mjs`, `together.mjs` and `presence.mjs` |
 | `css/three-meet.css` | The styles, in the colors of the client |
@@ -600,13 +605,17 @@ the town, and its card is made in `js/pure/street-words.mjs` instead: it is offe
 - The place where its people see each other is `three/meet.<chatRoomId>`. In it is who is in the call, so the service answers `memberIds` for it: each
   figure comes with the user it is of (`memberId`), and the plaque or the card over the head is theirs. Whether one may write to them is a `userId`, as in the town.
 - `people` has an entry for each leg of the call, not for each person: a second window or a phone is somebody of its own, with a seat, a picture and a hand of
-  its own. `count` is of persons, and so are the last plaque and the doors. A figure is the leg's whose `tab` it has, the four letters that a page gives
-  itself (`ownTab`); where one of the two has none it is one leg's of that user, and never of two. A phone or an agent walks nowhere and has none.
+  its own. `count` is of persons, and so are the last plaque and the doors. A figure is the leg's whose `tab` it has, the four letters of `moqui.tab`, which the presence and the call both have from
+  the page: its whole id goes to the server in a frame of the socket or in a request's body, and never into an address; where one of the two has none it is one leg's of that user, and never of two. A phone or an agent walks nowhere and has none.
 - A leg whose page has gone from the call's media, as while it is loaded again, is shown as connecting and muted until the server ends it.
 - What is received of the others is what is in view: `want` is told of it with each picture. While the page is hidden nothing is received, without a
   room only what lies flat, and on a poor network a shared screen that is looked at and no camera, for which there are initials.
-- What the call's own window offers and the venue has no request for (adding people, a keypad, handing over, Assist) is not shown there while the meeting
-  goes on in 3D: `NOT_HERE` in `js/venue.mjs`.
+- What the call's own window offers and the venue has no request for (adding people, a keypad, handing over, Assist, saving the transcript) is named in `WITHOUT` of
+  `js/meeting.mjs`, which goes with each join (`without` of `moqui.call.join`), and the window does not offer it. `Meetings.spec.js` finds a control of the window whose
+  request is neither in `venue.xml` nor in that list.
+- `place` tells the page by what the user is in the call (`legs`): whether a page is connected by it, and which is the asking tab's own from before it was loaded
+  again. It is asked by POST, as the tab's id is part of the question. The page keeps no note of its own for it.
+- While the view before a meeting is open the shell's bar *You are in a call* is not over it (`moqui.call.showLobby`), as the view says the same.
 - A request that a page of a call makes and `venue.xml` does not name is refused there. A new one is named there and in `THREE_VENUE` of `data/ThreeSetupData.xml`.
 
 ### The page over the town

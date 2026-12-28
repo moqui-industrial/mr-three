@@ -31,20 +31,24 @@ const hasPicture = stream => !!stream && stream.getVideoTracks().some(track => t
 /** Why somebody did not come in, in words they can do something with. */
 export class NotJoined extends Error {}
 
+/** Whether a call that this page was in went to another tab or device of the user's. */
+export const hasMoved = (callSessionId, call = window.moqui.call) =>
+    !!callSessionId && call.state.movedAway?.callSessionId === callSessionId
+
 export const stopped = stream => stream?.getTracks().forEach(track => track.stop())
 
 /**
  * place: what the venue's screen says of the meeting (script/Meetings.js view); call: moqui.call, and watch: Vue's, which are the page's own where they are
  * not given. commsPath: where the user's Comms app is ("/qapps/Comms"), or "" for who has not that app and so no page of a board.
  *
- * It has {title, isLive, count, people: [{legId, personId, name, called, tab, isMe, isOwn, isPage, isMuted, isSpeaking, hand, connection, camera, figure}], stage:
+ * It has {title, isLive, count, people: [{legId, personId, name, called, tab, isMe, isOwn, isPage, isHeard, isMuted, isSpeaking, hand, connection, camera, figure}], stage:
  * {kind, by, stream, address, path, title}, isRecorded, isKept, isCaptioned, event, notes, board}. people is one entry a leg (pure/meeting-roster.mjs), and count how
- * many people that are. hand is the number of a raised hand in the order they went up, true for one that has none yet, or 0; camera a MediaStream or null;
+ * many people that are. isHeard is of the user's own other tabs, which are silent here until it is asked for (hear). hand is the number of a raised hand in the order they went up, true for one that has none yet, or 0; camera a MediaStream or null;
  * figure the id of who is there as a figure (figures) or null; kind "none", "video", "board", "follow" or "speaker".
  */
 export class Meeting {
     constructor({place, call = window.moqui.call, watch = window.Vue.watch, commsPath = ""}) {
-        Object.assign(this, {place, call, commsPath, listeners: new Set(), callSessionId: null, isOver: false, why: ""})
+        Object.assign(this, {place, call, commsPath, listeners: new Set(), callSessionId: null, isOver: false})
         Object.assign(this, {event: place.event || null, notes: place.notes || null, board: null})
         if (place.board) this.board = {title: place.board.title, url: place.board.url, address: place.board.url}
         /** The figures of the room, {others: [{id, userId, tab}], own: the person's own or null}, for whose they are: the room says so (venue-world.mjs). */
@@ -86,8 +90,13 @@ export class Meeting {
     }
     over() {
         this.isOver = true
-        this.why = this.isLeft ? "left" : "ended"
         this.tell("over")
+    }
+    /** Why the page is in it no more: "left", "moved" or "ended". The call says that it moved in a message of its own, which may come after its end: so
+     *  this is asked when it is said, and not kept. */
+    get why() {
+        if (!this.isOver) return ""
+        return this.isLeft ? "left" : hasMoved(this.callSessionId, this.call) ? "moved" : "ended"
     }
 
     /** What is kept of it, in the words of a line that is in sight wherever the person looks; "" where nothing is. */
@@ -140,7 +149,7 @@ export class Meeting {
         const {state} = this.call,
             {legId, isMe} = who,
             remote = state.remotes[legId],
-            one = {...who, isSpeaking: state.speaker === legId}
+            one = {...who, isSpeaking: state.speaker === legId, ...(who.isOwn ? {isHeard: this.call.volumeOf(legId) > 0} : {})}
         if (isMe)
             return {
                 ...one,
@@ -215,19 +224,19 @@ export class Meeting {
         return !!callSessionId && this.call.state.current === callSessionId
     }
     /** Into the call that goes on, or into one that begins so, quietly. stream: what the person turned on before, or null; nothing is asked of the
-     *  browser here. Two who come at once are in one: the second is told of the first's. signal: an AbortSignal for who thinks better of it before they
-     *  are in. What they turned on is off at once then, and it rejects with the signal's reason when they are out again, which is once the call has
-     *  answered. */
-    async join({stream = null, signal = null} = {}) {
+     *  browser here. Two who come at once are in one: the second is told of the first's. In it with another tab already, this one is there beside it, or
+     *  in its place where from names its leg. signal: an AbortSignal for who thinks better of it before they are in, which is the call's to heed. What
+     *  they turned on is off at once then, and it rejects with the signal's reason once the call has answered. */
+    async join({stream = null, signal = null, from = null} = {}) {
         const {call, place} = this,
-            options = {through: THROUGH, without: WITHOUT, listenOnly: true, ...(stream ? {stream} : {})},
-            before = call.state.current,
+            options = {through: THROUGH, without: WITHOUT, listenOnly: true, ...(stream ? {stream} : {}), ...(signal ? {signal} : {})}, // prettier-ignore
             off = () => stopped(stream)
         this.isJoining = true
         signal?.addEventListener("abort", off, {once: true})
         try {
             signal?.throwIfAborted()
             if (this.isIn) this.callSessionId = place.callSessionId
+            else if (from) await this.enter(place.callSessionId, {...options, fromLegId: from}, signal)
             else {
                 const id = place.callSessionId || (await this.begin(options, signal))
                 // where it ended meanwhile they begin another
@@ -239,12 +248,9 @@ export class Meeting {
             if (call.state.current !== this.callSessionId || !this.callSessionId)
                 throw new NotJoined(t("The meeting could not be joined. Try again."))
         } catch (err) {
-            const {callSessionId} = this
             this.callSessionId = null
             if (signal?.aborted) {
                 off()
-                // one who was in the call before stays in it
-                if (callSessionId && callSessionId !== before && call.state.current === callSessionId) await call.leave().catch(err => console.warn("Not left as it was joined", err)) // prettier-ignore
                 throw signal.reason
             }
             throw err instanceof NotJoined ? err : new NotJoined(saidBy(err), {cause: err})
@@ -267,11 +273,11 @@ export class Meeting {
     async begin(options, signal) {
         const {call, place} = this,
             {callSessionId, callLegId, reasonCode, errors} = await call.startCall({chatRoomId: place.chatRoomId, video: true, ...(place.isE2ee ? {requireE2ee: true} : {})}, options) // prettier-ignore
-        if (callLegId) this.callSessionId = callSessionId
         signal?.throwIfAborted()
+        if (callLegId) this.callSessionId = callSessionId
         if (reasonCode === "callActive" && callSessionId) return callSessionId
         if (!callSessionId || !callLegId)
-            throw new NotJoined(errors || WHY[reasonCode]?.() || t("The meeting could not begin. Try again."))
+            throw new NotJoined(refusal({reasonCode, errors}) || t("The meeting could not begin. Try again."))
         return null
     }
     /** False for a call that is over. */
@@ -280,12 +286,12 @@ export class Meeting {
         // whether it is encrypted is known before, as this page makes its keys for it
         await call.request("callState", {callSessionId}, "GET", true, THROUGH)
         signal?.throwIfAborted()
-        const {callLegId, reasonCode, errors} = await call.joinCall(callSessionId, options)
-        if (callLegId) this.callSessionId = callSessionId
+        const {callLegId, reasonCode, errors} = await (options.fromLegId ? call.moveHere(callSessionId, options) : call.joinCall(callSessionId, options)) // prettier-ignore
         signal?.throwIfAborted()
+        if (callLegId) this.callSessionId = callSessionId
         if (callLegId) return true
         if (["ended", "callEnded", "notFound"].includes(reasonCode)) return false
-        throw new NotJoined(errors || WHY[reasonCode]?.() || t("The meeting could not be joined. Try again."))
+        throw new NotJoined(refusal({reasonCode, errors}) || t("The meeting could not be joined. Try again."))
     }
     /** What this page shows of the people from now on, for what is received of them: cameras by leg ("none", "low", "medium", "high"), and whether what is
      *  shared is in view. */
@@ -314,6 +320,10 @@ export class Meeting {
     }
     hand(isUp) {
         if (this.isLive && !!this.call.state.hand !== isUp) this.call.toggleHand()
+    }
+    /** The sound of one of the user's own other tabs, on or off here. */
+    hear(legId, isOn) {
+        this.call.setVolume(legId, isOn ? 1 : 0)
     }
     /** The microphone or the camera, which the browser asks for now where the person came in without. */
     toggleMute() {
@@ -344,6 +354,8 @@ export class Meeting {
 const WHY = {
     notAllowed: () => t("You may not join this meeting."),
     callFull: () => t("The meeting is full."),
+    tooManyTabs: () => t("You are in this meeting in four tabs already. Leave it in one of them first, or move it here."),
+    notInCall: () => t("You are not in the meeting there any more. Join it here."),
     mediaUnavailable: () => t("No meeting can begin now: the server for calls is not there."),
     noCryptoDevice: () =>
         t("This meeting is end-to-end encrypted, and this browser has no keys for it yet. Set them up in Chat first."),
@@ -351,6 +363,8 @@ const WHY = {
     elsewhere: () => t("The meeting opens in the main window."),
     offline: () => t("There is no connection to the server.")
 }
+/** Why the call refused, in its own words where there are none here that say what to do about it. */
+const refusal = ({reasonCode, errors}) => (["tooManyTabs", "notInCall"].includes(reasonCode) ? "" : errors) || WHY[reasonCode]?.() || "" // prettier-ignore
 /** What the call says of its connection, where it says it in words. A code of its own (unknownLeg) is for nobody to read: the call mends that by itself, or
  *  it is over (take), and the page says which. */
 const inWords = error => (/^[a-z]\w*$/i.test(error || "") ? WHY[error]?.() || "" : error || "")

@@ -54,39 +54,6 @@ function keptLine(onPress) {
     }
 }
 
-/** The leg by which this tab was in a meeting before its page was loaded again, {callSessionId, callLegId, generation}, or null. The server has it for a minute or two
- *  yet, and the others see the person there. It is written only as the page goes, so a copy of a tab that is in a meeting has it not (tabOf of presence.mjs). The
- *  generation is that of its connection: a page that has taken the leg meanwhile is not left by it. */
-function legBefore() {
-    const key = window.moqui.scopedKey?.("three.meeting") || "three.meeting"
-    try {
-        const {at, me, ...leg} = JSON.parse(sessionStorage.getItem(key)) || {}
-        sessionStorage.removeItem(key)
-        return Date.now() - at < 120000 && me === window.moqui.call?.me ? leg : null
-    } catch (err) {
-        return null
-    }
-}
-function keepLeg(venue) {
-    const key = window.moqui.scopedKey?.("three.meeting") || "three.meeting",
-        {current, legId} = window.moqui.call?.state || {}
-    if (!venue.isOn || !legId || current !== venue.meeting.callSessionId) return
-    try {
-        sessionStorage.setItem(
-            key,
-            JSON.stringify({
-                callSessionId: current,
-                callLegId: legId,
-                generation: window.moqui.call.generation,
-                me: window.moqui.call.me,
-                at: Date.now()
-            })
-        )
-    } catch (err) {
-        // the view says then what it says to who is in it by another window
-    }
-}
-
 /** The style sheets, which who may enter the village has on every page (screen-extend/…/qapps.xml). */
 function dress() {
     for (const name of ["three-map", "three-world", "three-hud", "three-meet"])
@@ -112,14 +79,10 @@ class Venue {
             framed: false,
             isFlat: false,
             wayBack: "",
-            before: legBefore(),
             asks: ""
         })
         this.listeners = new Set()
         this.onUrl = url => this.sync(url)
-        window.addEventListener("pagehide", () => keepLeg(this))
-        // one that comes back as it was left has its leg itself
-        window.addEventListener("pageshow", ({persisted}) => persisted && legBefore())
         dress()
     }
     get isOn() {
@@ -138,10 +101,11 @@ class Venue {
             }
     }
 
-    /** Joins the meeting of `place` (what the venue's screen says of it) and shows its page. stream: what the person turned on in the join view, or null.
+    /** Joins the meeting of `place` (what the venue's screen says of it) and shows its page. stream: what the person turned on in the join view, or null;
+     *  from: the leg by which they are in it in another tab or on another device, where they come here in its place.
      *  Rejects with words for the person where it cannot be joined, and with the reason of `signal`, an AbortSignal, where they thought better of it; then
      *  nothing has changed. */
-    async join(place, {stream = null, signal = null} = {}) {
+    async join(place, {stream = null, signal = null, from = null} = {}) {
         const {chatRoomId, chatUrl} = place
         // out of the one they thought better of, which can be the same
         await this.coming
@@ -151,7 +115,7 @@ class Venue {
             last = (shell()?.navHistoryList || [])
                 .map(({pathWithParams}) => pathWithParams)
                 .find(url => url && !VENUE.test(pathOf(url)))
-        const coming = meeting.join({stream, signal})
+        const coming = meeting.join({stream, signal, from})
         this.coming = coming.catch(() => {})
         try {
             await coming
@@ -160,7 +124,7 @@ class Venue {
             throw err
         }
         if (this.isOn) this.close()
-        Object.assign(this, {meeting, over: null, noRoom: "", backTo: last || "", before: null})
+        Object.assign(this, {meeting, over: null, noRoom: "", backTo: last || ""})
         this.wayBack = t("Back to the meeting")
         meeting.on((_, what) => {
             if (what === "over") return this.ended()
@@ -313,18 +277,24 @@ class Venue {
     /** The call is over for this page: by the person themselves, or for all, or they were taken out of it. */
     ended() {
         const {meeting, backTo, framed} = this,
-            {place, why} = meeting
+            {place, why, callSessionId} = meeting
         this.close()
-        this.over = {chatRoomId: place.chatRoomId, title: meeting.title, backTo}
+        this.over = {chatRoomId: place.chatRoomId, title: meeting.title, backTo, callSessionId}
         // the town is there again, behind what lies over it
         window.moqui.three?.sync(here())
         if (why === "left") {
             if (!framed) shell()?.setUrl(backTo || place.chatUrl || venueUrl())
             this.over = null
         } else if (framed)
-            window.moqui.notifyMessages?.([
-                {type: "info", message: t("You are not in the meeting {title} any more.", {title: meeting.title})}
-            ])
+            // a moment later, as that it moved may be told after its end
+            setTimeout(() => {
+                const {title} = meeting,
+                    message =
+                        meeting.why === "moved"
+                            ? t("The meeting {title} goes on where you moved it to.", {title})
+                            : t("You are not in the meeting {title} any more.", {title})
+                window.moqui.notifyMessages?.([{type: "info", message}])
+            }, 500)
         this.tell("over")
     }
     close() {

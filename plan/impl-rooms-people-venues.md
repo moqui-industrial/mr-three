@@ -9,7 +9,7 @@ is meant is in the [technical design](design-technical.md) and the [world design
 | --- | --- | --- |
 | [P6 Every room and the street](#p6-every-room-and-the-street) | mr-three, mr-boss, mr-mantle, mr-moqui | Built and reviewed December 27, 2026; not yet in a full run |
 | [P7 People](#p7-people) | mr-moqui, mr-three | Built and reviewed December 27, 2026; not yet in a full run |
-| [P8 Meetings](#p8-meetings) | mr-moqui, mr-three | Built December 27, 2026, but for the tabs of a user as legs of their own; not yet in a full run |
+| [P8 Meetings](#p8-meetings) | mr-moqui, mr-three | Built December 28, 2026; not yet in a full run |
 | [P9 Sound and venues](#p9-sound-and-venues) | mr-moqui, mr-three | |
 
 ## Decisions
@@ -182,6 +182,11 @@ meeting](https://github.com/moqui/mr-moqui/blob/master/docs/interfaces/WebRTC.md
 - *The stage is brought up to date before each picture and not after it, or every change would cost a second one. While the page is hidden nothing is
   received, and on a poor network a shared screen leaves initials in place of the cameras, as the call receives no other video then.*
 - *That a meeting is recorded is said by a lamp in the room and in the text, and in a line of its own while something covers both, another page too.*
+- *Each browser tab is somebody of its own in a meeting, with one id for the town, meetings, calls and the chat (`moqui.tab`). The view before the meeting asks who is in it by
+  another tab whether this one comes in too or in its place. The server says which leg is the asking tab's, so the page keeps no note of a meeting over a reload; the note
+  was good for two minutes and the tab's id is for ten seconds, so who comes back to the page later is told of a page without a connection instead.*
+- *One's own other tab is silent until asked for, with the control beside its name in the text.*
+- *What the venue has no request for is said as the call is joined, and the call's window leaves it out by itself (`without`).*
 - *Not there: a camera and a screen of one person received apart, as the media server takes one layer for a leg; the pictures inside a board, for who has not
   the Comms app, which serves them; the laser and ink on the wall, which are where the screen lies flat; an end-to-end encrypted meeting in an app window of the
   desktop client, which goes on in its main window, where the keys are.*

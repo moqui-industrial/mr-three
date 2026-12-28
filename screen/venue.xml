@@ -35,6 +35,12 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-three/script/Meetings.js').page(sri, meeting))</script></actions>
         <default-response type="none"/>
     </transition>
+    <!-- the same for a page that says which of the user's browser tabs it is in: never in an address, so by post -->
+    <transition name="place" method="post" read-only="true">
+        <parameter name="chatRoomId"/><parameter name="callSessionId"/><parameter name="tab"/>
+        <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-three/script/Meetings.js').page(sri, meeting, tab))</script></actions>
+        <default-response type="none"/>
+    </transition>
     <!-- the event of the user's calendar that it is for now -->
     <transition name="agenda" method="get" read-only="true">
         <parameter name="chatRoomId"/>
@@ -69,9 +75,9 @@ along with this software (see the LICENSE.md file). If not, see
     <!-- the call of this chat room and no other, and quietly: nobody is rung, nobody has missed it. One that goes on is answered as such
         (callActive), to be joined -->
     <transition name="startCall" method="post">
-        <parameter name="chatRoomId" required="true"/><parameter name="idempotencyKey"/><parameter name="cryptoDeviceId"/><parameter name="requireE2ee"/><parameter name="scriptTransform"/>
+        <parameter name="chatRoomId" required="true"/><parameter name="tab"/><parameter name="idempotencyKey"/><parameter name="cryptoDeviceId"/><parameter name="requireE2ee"/><parameter name="scriptTransform"/>
         <actions><script><![CDATA[
-            const out = ec.service.sync().name('org.moqui.call.CallServices.start#Call').parameters({chatRoomId: meeting.row.chatRoomId, quiet: true, video: true,
+            const out = ec.service.sync().name('org.moqui.call.CallServices.start#Call').parameters({chatRoomId: meeting.row.chatRoomId, quiet: true, video: true, tab: tab || null,
                 idempotencyKey: idempotencyKey || null, requireE2ee: String(requireE2ee) === 'true', cryptoDeviceId: cryptoDeviceId || null,
                 scriptTransform: scriptTransform != null && String(scriptTransform) === 'true'}).requireNewTransaction(true).disableAuthz().call() || {}
             const errors = ec.message.hasError() ? ec.message.errorsString : null

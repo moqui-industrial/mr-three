@@ -248,18 +248,39 @@ function chatUrlOf(sri, {row}) {
     const {apps} = ec.resource.script("component://mr-three/script/Doors.js")
     return chatUrl(row, apps(sri).open)
 }
-/** All that the venue's page needs of a meeting that is the user's. apps is the set of the apps that are open to them, for where a link may lead. */
-function view(meeting, apps) {
+/** By what the user is in the call, {callLegId, tab, isLive, isHere} each: isLive while a page or a device is connected by it, tab where they have two,
+ *  and isHere for that of the browser tab that asks, which is one from before its page was loaded again. tab: the id that page says (moqui.tab). */
+function ownLegs(participants, tab) {
+    const legs = participants
+        .filter(({userId}) => userId === ec.user.userId)
+        .flatMap(({legs}) => Array.from(legs || []))
+        .filter(({status, type}) => status === "answered" && !["screen", "browser"].includes(type))
+    if (!legs.length) return []
+    const isTab = /^[0-9a-f]{8,32}$/.test(textOf(tab)),
+        rows = isTab ? Array.from(find("moqui.call.CallLeg").condition("callLegId", "in", legs.map(({callLegId}) => callLegId)).list()) : [], // prettier-ignore
+        here = rows.find(({tabId}) => tabId === textOf(tab))?.callLegId
+    return legs.map(({callLegId, tab: label = null, live}) => ({
+        callLegId,
+        tab: label,
+        isLive: !!live,
+        isHere: callLegId === here
+    }))
+}
+/** All that the venue's page needs of a meeting that is the user's. apps is the set of the apps that are open to them, for where a link may lead; tab
+ *  the browser tab that asks, or nothing. */
+function view(meeting, apps, tab) {
     const {row, call} = meeting,
         [said] = toldAll([meeting]),
         inIt = call.callSessionId ? ask("org.moqui.call.CallServices.get#Call", {callSessionId: call.callSessionId}).call : null,
+        participants = Array.from(inIt?.participants || []),
         file = town.meetingRoom(row)
     return {
         ...said,
-        // who is inside, by the call's own names
-        people: Array.from(inIt?.participants || [])
+        // who is inside, by the call's own names, a person once
+        people: participants
             .filter(({inCall}) => inCall)
             .map(({displayName, userId}) => ({name: displayName, isMe: userId === ec.user.userId})),
+        legs: ownLegs(participants, tab),
         room: file && {
             title: said.place || said.title,
             layout: titled(file.json),
@@ -279,9 +300,9 @@ function agenda(sri, {row}) {
     return {event: apps(sri).open.has("Comms") ? eventOf(row.chatRoomId) : null}
 }
 /** What the venue's page is told: the meeting, or without one the user's meetings. */
-function page(sri, meeting) {
+function page(sri, meeting, tab = null) {
     const {apps} = ec.resource.script("component://mr-three/script/Doors.js")
-    return meeting?.row ? view(meeting, apps(sri).open) : {isMissing: !!meeting?.isMissing, meetings: mine()}
+    return meeting?.row ? view(meeting, apps(sri).open, tab) : {isMissing: !!meeting?.isMissing, meetings: mine()}
 }
 /** A layout in the user's language: what in it has a title. */
 const titled = json =>

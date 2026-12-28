@@ -18,15 +18,17 @@
 import {arrangePeople} from "./pure/people.mjs"
 import {handsOf} from "./pure/meeting-view.mjs"
 import {project} from "./pure/places.mjs"
-import {stopped, THROUGH} from "./meeting.mjs"
+import {hasMoved, stopped, THROUGH} from "./meeting.mjs"
 import {venue, venueUrl} from "./venue.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 const callOf = () => window.moqui.call
 const ask = (name, params, how = {}) =>
     window.moqui.request(`${THROUGH}/${name}${how.method ? "" : "?" + new URLSearchParams(params)}`, how.method ? {...how, params} : {}).then(({json}) => json || {}) // prettier-ignore
-/** What the venue's screen says of a meeting, by its room or its call; rejects with status 403 for one that is not the person's. */
-export const readPlace = named => ask("place", named)
+/** What the venue's screen says of a meeting, by its room or its call, to this tab, whose id stands in no address; rejects with status 403 for one
+ *  that is not the person's. */
+export const readPlace = named =>
+    ask("place", {...named, ...(window.moqui.tab ? {tab: window.moqui.tab.id} : {})}, {method: "POST"})
 
 const DEVICES = {
     audio: {kind: "audioinput", setting: "audioIn", tracks: "getAudioTracks"},
@@ -34,15 +36,16 @@ const DEVICES = {
 }
 
 /** Before a meeting: which it is, who is inside, and the person's own microphone and camera, both off until they turn one on, which is when the browser asks.
- *  `join(place, {stream, signal})` of venue.mjs does the rest; `close` is emitted for "Not now", and `joined` once they are in. Whoever goes away from the
- *  view while they come in, by "Not now", by the browser's own Back or by closing it, is not in the meeting. */
-// hemp: mr-three:outline/MeetingRooms#ejoin
+ *  `join(place, {stream, signal, from})` of venue.mjs does the rest; `close` is emitted for "Not now", and `joined` once they are in. Whoever goes away from
+ *  the view while they come in, by "Not now", by the browser's own Back or by closing it, is not in the meeting. Who is in it in another tab or on
+ *  another device chooses whether this tab is there too or in its place. */
+// hemp: mr-three:outline/MeetingRooms#eview
 export const JoinView = {
     name: "ThreeJoinView",
     props: {given: {type: Object, required: true}, level: {type: Number, default: 1}},
     emits: ["close", "joined"],
     data() {
-        return {place: this.given, before: venue.before, has: {audio: false, video: false}, lists: {audio: [], video: []}, chosen: {audio: "", video: ""}, asking: "", trouble: "", refused: "", joining: false, told: {}} // prettier-ignore
+        return {place: this.given, has: {audio: false, video: false}, lists: {audio: [], video: []}, chosen: {audio: "", video: ""}, asking: "", trouble: "", refused: "", joining: "", told: {}} // prettier-ignore
     },
     created() {
         this.stream = null
@@ -50,12 +53,14 @@ export const JoinView = {
         this.chosen = {audio: settings.audioIn || "", video: settings.videoIn || ""}
         // who is inside, as it changes
         this.unwatch = callOf().watchRooms([this.given.chatRoomId], {through: THROUGH})
+        this.greet()
         this.warn()
     },
     beforeUnmount() {
         this.isGone = true
         this.joiner?.abort()
         this.unwatch()
+        this.offLobby()
         // what they turned on and did not take along
         stopped(this.stream)
     },
@@ -70,20 +75,31 @@ export const JoinView = {
         isElsewhere() {
             return !!callOf().state.current && !this.isIn
         },
-        /** In this meeting by another page: who that is the others see, whatever is chosen here. */
-        isThere() {
-            return !this.isIn && this.place.people.some(({isMe}) => isMe)
+        /** By what else they are in this meeting, whatever is chosen here: the others see them there. */
+        legs() {
+            return this.isIn ? [] : this.place.legs || []
         },
-        /** That was this tab, before its page was loaded again: the leg, or null. */
+        /** That is this tab, before its page was loaded again: its leg, or null. */
         leftLeg() {
-            const {before} = this
-            return this.isThere && before?.callSessionId === this.place.callSessionId ? before : null
+            return this.legs.find(({isHere}) => isHere) || null
+        },
+        /** Where they are by another tab or device that is connected. */
+        others() {
+            return this.leftLeg ? [] : this.legs.filter(({isLive}) => isLive)
+        },
+        /** The call as this page has it, which changes as one of their tabs comes or goes. */
+        revision() {
+            return callOf().state.calls[this.place.callSessionId]?.revision
         },
         note() {
             if (this.isIn) return t("You are in this meeting already.")
             if (this.leftLeg)
                 return t("You are still in this meeting from before this page was loaded again: the others see you there.")
-            if (this.isThere) return t("You are in this meeting already, in another window or on another device.")
+            if (this.others.length)
+                return t(
+                    "You are in this meeting already, in another tab or on another device. Come in here too and you are there twice, each with a microphone, a camera and a hand of its own; or move the meeting here, and the other leaves it."
+                )
+            if (this.legs.length) return t("You are in this meeting already, by a page that has no connection now.")
             return t("Until you join nobody in the meeting is told, and you hear nothing of it.")
         },
         names() {
@@ -98,10 +114,22 @@ export const JoinView = {
             if (next && (next.callSessionId !== this.place.callSessionId || next.inCount !== this.place.inCount)) this.again()
             // it is theirs no more
             else if (!next && last) this.again()
+        },
+        revision(next, last) {
+            if (next && last && this.legs.length) this.again()
+        },
+        "place.callSessionId"() {
+            this.greet()
         }
     },
     methods: {
         t,
+        /** The page's bar about a call they are in is not over the view, which says the same of this one (moqui.call.showLobby). */
+        greet() {
+            this.offLobby?.()
+            this.offLobby = callOf().showLobby(this.place.callSessionId)
+        },
+        moveLabel: ({tab}, isOne) => (isOne || !tab ? t("Move the meeting here") : t("Move here from tab {tab}", {tab})),
         async again() {
             try {
                 const place = await readPlace({chatRoomId: this.place.chatRoomId})
@@ -166,9 +194,10 @@ export const JoinView = {
                 if (preview && preview.srcObject !== this.stream) preview.srcObject = this.stream
             })
         },
-        async join() {
+        /** from: the leg whose place they take, or null where they come in beside what is there. */
+        async join(from = null) {
             if (this.joining) return
-            this.joining = true
+            this.joining = from || "join"
             this.trouble = ""
             const {stream} = this,
                 // a microphone or a camera of a stream without any is none; the call they are in already has its own
@@ -177,14 +206,16 @@ export const JoinView = {
             if (!taken) stopped(stream)
             this.stream = null
             try {
-                await venue.join(this.place, {stream: taken, signal})
+                await venue.join(this.place, {stream: taken, signal, from})
                 this.$emit("joined")
             } catch (err) {
                 stopped(taken)
                 this.has = {audio: false, video: false}
                 if (!signal.aborted) this.trouble = err?.message || t("The meeting could not be joined. Try again.")
+                // what they were told of their other tabs may be over
+                if (this.others.length && !this.isGone) this.again()
             } finally {
-                this.joining = false
+                this.joining = ""
                 this.joiner = null
             }
         },
@@ -192,12 +223,10 @@ export const JoinView = {
             this.joiner?.abort()
             const {leftLeg} = this
             // the page that was there is gone, and with it who could leave
-            if (leftLeg) {
-                venue.before = null
-                ask("leaveCall", {...leftLeg}, {method: "POST"}).catch(err =>
-                    console.warn("What was left of the meeting is not left yet", err)
+            if (leftLeg)
+                ask("leaveCall", {callSessionId: this.place.callSessionId, callLegId: leftLeg.callLegId}, {method: "POST"}).catch(
+                    err => console.warn("What was left of the meeting is not left yet", err)
                 )
-            }
             this.$emit("close")
         }
     },
@@ -212,7 +241,7 @@ export const JoinView = {
         <div v-if="!isIn" class="m-meet-devices">
             <video v-if="has.video" ref="preview" autoplay playsinline muted :aria-label="t('Your camera')"></video>
             <div v-for="what in ['audio', 'video']" :key="what">
-                <q-btn no-caps outline :aria-pressed="has[what] ? 'true' : 'false'" :loading="asking === what" :disable="joining"
+                <q-btn no-caps outline :aria-pressed="has[what] ? 'true' : 'false'" :loading="asking === what" :disable="!!joining"
                     :icon="what === 'audio' ? (has.audio ? 'sym_o_mic' : 'sym_o_mic_off') : (has.video ? 'sym_o_videocam' : 'sym_o_videocam_off')"
                     :label="what === 'audio' ? (has.audio ? t('Microphone on') : t('Microphone off')) : (has.video ? t('Camera on') : t('Camera off'))" @click="toggle(what)"></q-btn>
                 <q-select v-if="has[what] && lists[what].length > 1" dense outlined emit-value map-options :label="what === 'audio' ? t('Microphone') : t('Camera')"
@@ -227,7 +256,8 @@ export const JoinView = {
         <p class="m-meet-note">{{ note }}</p>
     </template>
     <div class="m-meet-acts">
-        <q-btn v-if="!refused" unelevated no-caps color="primary" data-join :loading="joining" :label="isIn ? t('Go in') : leftLeg ? t('Go in again') : t('Join')" @click="join"></q-btn>
+        <q-btn v-if="!refused" unelevated no-caps color="primary" data-join :loading="joining === 'join'" :disable="!!joining" :label="isIn ? t('Go in') : leftLeg ? t('Go in again') : others.length ? t('Come in here too') : t('Join')" @click="join()"></q-btn>
+        <template v-if="!refused"><q-btn v-for="leg in others" :key="leg.callLegId" outline no-caps color="primary" data-move :loading="joining === leg.callLegId" :disable="!!joining" :label="moveLabel(leg, others.length === 1)" @click="join(leg.callLegId)"></q-btn></template>
         <q-btn flat no-caps :label="t('Not now')" @click="notNow"></q-btn>
     </div>
 </section>`
@@ -586,6 +616,7 @@ const MeetingView = {
         <h3 data-part="people" tabindex="-1">{{ t('Who is here') }}</h3>
         <ul data-roster><li v-for="one in look.people" :key="one.legId" :data-leg="one.legId" tabindex="-1" :class="{ 'is-speaking': one.isSpeaking }">
             <q-icon :name="one.isMuted ? 'sym_o_mic_off' : 'sym_o_mic'" size="1.1rem" aria-hidden="true"></q-icon><bdi>{{ one.name }}</bdi><span v-if="one.isMe"> {{ t('(you)') }}</span>
+            <q-btn v-if="one.isOwn && one.isPage" outline dense no-caps size="sm" class="q-px-sm" :icon="one.isHeard ? 'sym_o_volume_up' : 'sym_o_volume_off'" :data-hear="one.tab" :aria-pressed="one.isHeard ? 'true' : 'false'" :label="t('Hear this tab')" :title="t('Your own other tab is silent here until you ask for it: two on one computer howl.')" @click="meeting.hear(one.legId, !one.isHeard)"></q-btn>
             <small>{{ [one.isSpeaking && t('speaks'), one.isMuted && t('microphone off'), one.hasCamera && t('camera on'), one.hand && t('hand raised'), one.connection === 'reconnecting' && t('connecting')].filter(Boolean).join(', ') }}</small></li></ul>
 
         <template v-if="links.length"><h3>{{ t('With it') }}</h3>
@@ -668,6 +699,7 @@ export const VenuePage = {
     },
     beforeUnmount() {
         this.off()
+        this.offLobby?.()
     },
     watch: {
         named(next, last) {
@@ -677,6 +709,9 @@ export const VenuePage = {
     computed: {
         title() {
             return this.place?.title || ""
+        },
+        hasMoved() {
+            return hasMoved(this.over?.callSessionId)
         }
     },
     methods: {
@@ -690,6 +725,7 @@ export const VenuePage = {
                 !!meeting &&
                 (meeting.place.chatRoomId === chatRoomId || (!!callSessionId && meeting.callSessionId === callSessionId))
             Object.assign(this, {over: null, failed: false})
+            this.offLobby?.()
             if (this.isIn) {
                 if (!chatRoomId) venue.show()
                 return
@@ -716,7 +752,11 @@ export const VenuePage = {
             this.place = null
             // they left by themselves, and the page is on its way back
             this.over = venue.over
-            if (this.over) this.$nextTick(() => this.$refs.over?.focus())
+            if (!this.over) return
+            // where it goes on in another tab of theirs, that is said here and in no bar over it
+            this.offLobby?.()
+            this.offLobby = callOf().showLobby(this.over.callSessionId)
+            this.$nextTick(() => this.$refs.over?.focus())
         },
         back() {
             const {backTo} = this.over || {},
@@ -730,7 +770,7 @@ export const VenuePage = {
 <div class="m-meet-page">
     <meeting-view v-if="isIn"></meeting-view>
     <section v-else-if="over" class="m-meet-join"><h1 ref="over" tabindex="-1"><bdi>{{ over.title }}</bdi></h1>
-        <p role="alert">{{ t('You are not in this meeting any more: it ended, or you left it elsewhere.') }}</p>
+        <p role="alert">{{ hasMoved ? t('You moved this meeting to another tab or device, and it goes on there.') : t('You are not in this meeting any more: it ended, or you left it elsewhere.') }}</p>
         <div class="m-meet-acts"><q-btn unelevated no-caps color="primary" :label="t('Back')" @click="back"></q-btn><q-btn flat no-caps :label="t('Look again')" @click="load"></q-btn></div></section>
     <join-view v-else-if="place" :key="place.chatRoomId" :given="place" @joined="joined" @close="back"></join-view>
     <meeting-list v-else-if="list" :meetings="list.meetings || []" :is-missing="!!list.isMissing"></meeting-list>
