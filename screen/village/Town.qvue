@@ -368,7 +368,8 @@ module.exports = {
         near() { return new Set(this.room ? this.order : [...this.order.slice(0, NEAREST), ...this.places.filter(({ isBoard }) => isBoard).map(({ id }) => id)]); },
         line() {
             if (this.room) return this.parts.station.lineIn(this.room, this.state, { town: this.title, names: this.room.names });
-            return !this.places.length ? [] : this.parts.places.placeLine(this.village.town, this.village.view, this.state, this.places);
+            // the places first: they come anew with the next town, and the village itself is nothing Vue looks at
+            return !this.places.length || !this.village ? [] : this.parts.places.placeLine(this.village.town, this.village.view, this.state, this.places);
         },
         // whether Enter does what the prompt says, and the prompt then says so: with the focus nowhere, on the prompt, or on the name or
         // the small map's place they are at. The word keeps its room, or the prompt would move under who presses it
@@ -418,7 +419,7 @@ module.exports = {
                 const card = this.looking && this.parts.station.cardOf(this.looking, this.room, this.hrefOf, this.t);
                 return card && card.kind === 'character' ? { ...card, names: [card.title], icon: 'sym_o_person_raised_hand', links: card.links.map(({ title, ...link }) => ({ ...link, text: title })) } : null;
             }
-            const thing = this.looking && this.street && this.village.town.objects.find((one) => one.id === this.looking), told = thing && this.village.toldAt(thing);
+            const thing = this.looking && this.street && this.village && this.village.town.objects.find((one) => one.id === this.looking), told = thing && this.village.toldAt(thing);
             if (told) return { ...told, names: [told.title], links: told.links.map(({ path, parameters, ...link }) => ({ ...link, isPlain: !path, href: path ? this.hrefOf(path, parameters) : '',
                 actHouse: link.act && this.parts.words.houseOf({ path }, this.village.town.houses) })) };
             const place = this.looking && this.places.find((one) => one.id === this.looking);

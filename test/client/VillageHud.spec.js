@@ -720,7 +720,13 @@ feature("the page names what is near as links, says where the person is, and doe
             village.left = "barn"
             root.shown = true
             await until(() => document.activeElement === labelOf("barn"))
-            return [...left, document.activeElement === labelOf("barn")]
+            left.push(document.activeElement === labelOf("barn"))
+            // they went into a meeting: the town is gone while its page is still there
+            const {page} = root.$refs
+            moqui.three.enter(null)
+            page.places = [...page.places]
+            await Vue.nextTick()
+            return [...left, page.places.length > 0, page.line.length]
         })} // prettier-ignore
     },
     then(seen) {
@@ -822,6 +828,6 @@ feature("the page names what is near as links, says where the person is, and doe
         assert.deepEqual(seen.steered, ['[[0,-1],{"run":true}]', "[null,{}]"])
         assert.deepEqual(seen.small, [])
         seen.wide <= 0
-        assert.deepEqual(seen.left, [null, 0, true])
+        assert.deepEqual(seen.left, [null, 0, true, true, 0])
     }
 })
