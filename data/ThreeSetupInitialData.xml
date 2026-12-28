@@ -22,6 +22,7 @@ along with this software (see the LICENSE.md file). If not, see
     <!-- The village reads no app's records itself: what it shows of an app is read as that app, with that app's filters. These are
         for a service of the village's own that would read some: the village's root sets the user's organizations they ask for. -->
     <moqui.security.CapabilityBundleArtifactFilter userGroupId="THREE_WORLD_USERS" artifactGroupId="THREE_WORLD" entityFilterSetId="MANTLE_USER_ORG"/>
+    <moqui.security.CapabilityBundleArtifactFilter userGroupId="THREE_WORLD_USERS" artifactGroupId="THREE_WORLD" entityFilterSetId="MANTLE_PRIVATE_CONTACT"/>
     <moqui.security.ArtifactAuthzFilter artifactAuthzId="THREE_WORLD_USERS" entityFilterSetId="MANTLE_USER_ORG"/>
     <moqui.security.ArtifactAuthzFilter artifactAuthzId="THREE_WORLD_ADMIN" entityFilterSetId="MANTLE_ACTIVE_ORG"/>
 
