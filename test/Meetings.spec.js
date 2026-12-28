@@ -220,6 +220,8 @@ feature(
     {
         when() {
             const all = transitions().map(([name]) => name),
+                // a name behind a transition is no part of any of them: refused to the host too, who is in the call
+                behind = as(HOST, () => [{callSessionId: CALL}, {chatRoomId: BOUND}].map(one => unrefused(one, transitions().map(([name, method]) => [name + "/x", method])))), // prettier-ignore
                 hidden = as(NEIGHBOR, () => named([{callSessionId: CALL}, {chatRoomId: BOUND, callSessionId: CALL}, {chatRoomId: "NONE"}, {callSessionId: "NONE"}])), // prettier-ignore
                 free = as(NEIGHBOR, () => [{}, {chatRoomId: BOUND}].map(one => unrefused(one))), // prettier-ignore
                 crossed = as(HOST, () => named([{chatRoomId: UNBOUND, callSessionId: CALL}, {chatRoomId: UNBOUND}, {chatRoomId: "THREE_TRAVELLERS", callSessionId: CALL}])), // prettier-ignore
@@ -250,11 +252,15 @@ feature(
                 needed = new Set(Array.from(script("webroot/screen/webroot/js/WebrootCall.js").matchAll(/(?:\b(?:call|this)\.|[^.\w])has\(\\?['"](\w+)/g), ([, name]) => name)), // prettier-ignore
                 unsaid = Array.from(needed).filter(name => all.includes(name) === without.includes(name)),
                 // the page itself says the same whatever was asked for
+                // one made for a browser has read nothing of the meeting, for which its user would be told of each change (Entity Watch)
+                read = mode => ec.resource.script("component://mr-three/script/Meetings.js").check({getScreenUrlInfo: () => ({}), getRenderMode: () => mode}, {chatRoomId: BOUND}), // prettier-ignore
+                modes = as(HOST, () => ["qvt", "qvue", "vue", "tui", "html"].filter(mode => read(mode)?.row)),
                 pages = as(NEIGHBOR, () => [BOUND, UNBOUND, "NONE"].map(id => ask("venue/" + id).output.replaceAll(id, "ID")))
-            return {all, free, hidden, crossed, outside, state, began, joined, tabs, needs: [needed.size > 10, unsaid], isSame: new Set(pages).size === 1, isSaid: pages[0].includes("There is no meeting in 3D here for you.")} // prettier-ignore
+            return {all, modes, behind, free, hidden, crossed, outside, state, began, joined, tabs, needs: [needed.size > 10, unsaid], isSame: new Set(pages).size === 1, isSaid: pages[0].includes("There is no meeting in 3D here for you.")} // prettier-ignore
         },
-        then({all, free, hidden, crossed, outside, state, began, joined, tabs, needs, isSame, isSaid}) {
+        then({all, modes, behind, free, hidden, crossed, outside, state, began, joined, tabs, needs, isSame, isSaid}) {
             all.length > 20
+            assert.deepEqual(modes, ["tui", "html"])
             assert.deepEqual(tabs, [
                 [",true,false", false],
                 [",false,false", false],
@@ -264,6 +270,7 @@ feature(
             ])
             assert.deepEqual(needs, [true, []])
             assert.deepEqual(free, [["place", "place", "roomCalls", "capabilities"], []])
+            assert.deepEqual(behind, [[], []])
             assert.deepEqual(hidden, [[], [], [], []])
             assert.deepEqual(crossed, [[], [], []])
             assert.deepEqual(outside, [[], []])
@@ -275,6 +282,107 @@ feature(
             ])
             !!isSame
             !!isSaid
+        }
+    }
+)
+
+feature(
+    "who is in the call does their part in it from the venue's page until they are out of it, though the room is unbound, they are made one from outside or their grant ended; to come in asks for the right each time",
+    {
+        when() {
+            const NODE = "THREE_SPEC_NODE",
+                COMING_IN = ["place", "agenda", "seen", "answerKnock", "startCall", "roomCalls", "joinCall", "moveCall"],
+                // these would end what the rest is asked about
+                LAST = ["leaveCall", "endCall"],
+                some = transitions().filter(([name]) => !LAST.includes(name) && name !== "capabilities"),
+                of = (username, callSessionId = CALL) => as(username, () => unrefused({callSessionId}, some)),
+                mine = some.map(([name]) => name).filter(name => !COMING_IN.includes(name)),
+                leave = (username, callSessionId = CALL) => as(username, () => ask("venue/leaveCall", {callSessionId}, "post").errorMessages.join()), // prettier-ignore
+                system = run => {
+                    signIn("john.doe")
+                    ec.artifactExecution.disableAuthz()
+                    return run()
+                }
+            as(MEMBER, () => ask("venue/joinCall", {callSessionId: CALL}, "post"))
+            const row = system(() => ec.entity.find(ROOM).condition({chatRoomId: BOUND}).one())
+            row.delete()
+            const unbound = {isIn: of(HOST), left: leave(MEMBER), out: of(MEMBER)}
+            system(() => make(ROOM, {worldRoomId: "THREE_SPEC", chatRoomId: BOUND, placeId: "scales"}))
+            // made one from outside meanwhile
+            as(MEMBER, () => ask("venue/joinCall", {callSessionId: CALL}, "post"))
+            const group = system(() => ec.entity.makeValue(GROUP_MEMBER).setAll({userGroupId: "BOSS_PROJECT_CLIENT", userId: idOf(MEMBER), fromDate: ec.user.nowTimestamp}).setSequencedIdPrimary().create()) // prettier-ignore
+            const outside = {isIn: of(MEMBER), left: leave(MEMBER), out: of(MEMBER)}
+            system(() => group.delete())
+            // the grant for a general room ends by its date, before the job has them out of the room; and walking in calls nobody
+            system(() =>
+                call("org.moqui.call.CallServices.register#MediaNode", {instanceId: NODE, mediaAddress: "127.0.0.1:10000"})
+            )
+            const {callSessionId} = as(NEIGHBOR, () => ask("venue/startCall", {chatRoomId: "THREE_TRAVELLERS"}, "post").jsonObject),
+                began = [rowsOf("moqui.call.CallSession", {callSessionId})[0].quiet, rowsOf("moqui.call.CallLeg", {callSessionId}).map(({statusId}) => statusId).join()], // prettier-ignore
+                grants = () => ec.entity.find(GROUP_MEMBER).condition({userGroupId: "THREE_WORLD_USERS", userId: idOf(NEIGHBOR)}) // prettier-ignore
+            system(() => grants().updateAll({thruDate: new Date(Number(ec.user.nowTimestamp) + 60000)}))
+            const ended = later(120000, () => ({isIn: of(NEIGHBOR, callSessionId), left: leave(NEIGHBOR, callSessionId)}))
+            system(() => {
+                grants().updateAll({thruDate: null})
+                ec.entity.find("moqui.call.CallMediaNode").condition({instanceId: NODE}).deleteAll()
+            })
+            return {mine, unbound, outside, ended, began}
+        },
+        then({mine, unbound, outside, ended, began}) {
+            const IN = {isIn: mine, left: ""}
+            for (const name of [
+                "withdrawRecording",
+                "withdrawTranscript",
+                "stopRecording",
+                "stopCallTranscript",
+                "removeParticipant",
+                "callState"
+            ])
+                mine.includes(name)
+            assert.deepEqual(unbound, {...IN, out: []})
+            assert.deepEqual(outside, {...IN, out: []})
+            assert.deepEqual(ended, IN)
+            assert.deepEqual(began, ["Y", "ClsAnswered"])
+        }
+    }
+)
+
+feature(
+    "the notes and the board of a meeting are told to who may read those pages, and a choice of who is seen is taken of who has a meeting there",
+    {
+        when() {
+            const pages = as(HOST, () => {
+                ec.artifactExecution.disableAuthz()
+                const {wikiSpaceId} = call("org.moqui.resource.WikiServices.ensure#UserNotesSpace", {userId: idOf(HOST)}),
+                    {wikiPageId} = call("org.moqui.resource.WikiServices.create#WikiBoard", {
+                        wikiSpaceId,
+                        pageName: "Only the host reads this"
+                    })
+                return {notesPage: wikiPageId, boardPage: wikiPageId}
+            })
+            const store = given => {
+                signIn("john.doe")
+                ec.artifactExecution.disableAuthz()
+                ec.entity.find(ROOM).condition({chatRoomId: BOUND}).updateAll(given)
+            }
+            store(pages)
+            const told = username => as(username, () => (({notes, board}) => [notes, board].map(page => page?.title || null))(ask("venue/place", {chatRoomId: BOUND}).jsonObject)), // prettier-ignore
+                both = [HOST, MEMBER].map(told)
+            store({notesPage: null, boardPage: null})
+            const choose = chatRoomId =>
+                as(MEMBER, () => {
+                    try {
+                        return call(THREE + "PresenceServices.store#Presence", {shown: "none", chatRoomId}).shown
+                    } catch (error) {
+                        return "refused"
+                    }
+                })
+            return {both, chosen: [BOUND, UNBOUND, "NONE", null].map(choose)}
+        },
+        then({both: [host, member], chosen}) {
+            host.filter(title => /^Only the host reads this/.test(title)).length == 2
+            assert.deepEqual(member, [null, null])
+            assert.deepEqual(chosen, ["none", "refused", "refused", "refused"])
         }
     }
 )

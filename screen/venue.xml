@@ -14,7 +14,7 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- A meeting in 3D, at /qapps/venue/<chatRoomId>: the room behind a meeting door of the town, or a venue. The meeting is the chat room's call and
     nothing else, so the right to it is that call's (script/Meetings.js): each request is about a meeting whose call the user may join, or is
-    refused in the same words as one there is none of. The village's grant is not asked for, and nothing here leads into the village. The page
+    refused in the same words as one there is none of; who is in the call already does their part in it until they are out of it. The village's grant is not asked for, and nothing here leads into the village. The page
     (venue.qvue) says the meeting as text and by the keyboard, with the picture behind it; the terminal, the html client and paper show the text.
     The call's own transitions are those every page takes part in a call by, taken in by name, less what is no part of being in a meeting: nobody is
     called or rung by this screen, it starts no agent, and it knows no settings. -->
@@ -129,7 +129,7 @@ along with this software (see the LICENSE.md file). If not, see
 
     <actions>
         <script><![CDATA[
-            isBrowser = ['vue', 'qvue', 'qvt'].includes(sri.getRenderMode())
+            isBrowser = ec.resource.script('component://mr-three/script/Meetings.js').isBrowser(sri)
             if (!isBrowser) {
                 meetingPage = ec.resource.script('component://mr-three/script/Meetings.js').page(sri, meeting)
                 meetingList = meetingPage.meetings || []

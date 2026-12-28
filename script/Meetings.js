@@ -91,24 +91,44 @@ function inside(chatRoomId) {
 
 /** What may be asked without a meeting: the page itself, which then lists the user's, whose calls these are, and what this server's calls can do. */
 const UNNAMED = ["", "place", "roomCalls", "capabilities"]
+/** What is about a meeting as one that the user may come into, and is asked for that right each time. All else is what the call has for who is in it. */
+const COMING_IN = ["", "place", "agenda", "seen", "answerKnock", "startCall", "roomCalls", "capabilities", "joinCall", "moveCall"]
+/** Whether the user is in that call now, whatever became of the right by which they came in, or of the room: the door is shut by then, the grant has
+ *  ended, or the call went on in another one. They leave it, take back that they are recorded, and do their part in it until they are out of it. */
+function isInCall({chatRoomId, callSessionId}) {
+    const id = textOf(callSessionId),
+        session = id && isThemselves() ? find(SESSION).condition("callSessionId", id).one() : null
+    if (!session || (chatRoomId && session.chatRoomId !== textOf(chatRoomId))) return false
+    const part = find("moqui.call.CallParticipant").condition({callSessionId: id, userId: ec.user.userId, admissionStatusId: "CasAdmitted"}).one() // prettier-ignore
+    return !!part && find("moqui.call.CallLeg").condition({callParticipantId: part.callParticipantId, statusId: "ClsAnswered"}).count() > 0 // prettier-ignore
+}
 /** The meeting a request of the venue's screen is about, or null for one that names none; it refuses one that is not the user's, in the same words
  *  whether there is one or not. sri is the calling screen's. */
 function check(sri, {chatRoomId, callSessionId}) {
     const {fullPathNameList, preTransitionPathNameList, extraPathNameList} = sri.getScreenUrlInfo(),
         extra = Array.from(extraPathNameList || []).map(String),
         asked = Array.from(fullPathNameList || []).slice(Array.from(preTransitionPathNameList || []).length),
-        transition = extra.length ? "" : String(asked[0] || ""),
-        named = {chatRoomId: chatRoomId || extra[0], callSessionId}
+        // the names of a page's own address are all extra ones, those of a transition all but its own
+        transition = asked.length > extra.length ? String(asked[0]).replace(/\.\w+$/, "") : "",
+        named = {chatRoomId: chatRoomId || (transition ? null : extra[0]), callSessionId}
+    // a transition takes its meeting from its parameters and nothing from its address
+    if (transition && extra.length) refuse("There is no such meeting for you")
+    if (!COMING_IN.includes(transition) && isInCall(named)) return {isIn: true}
     // one address is one meeting
     const isOne = extra.length < 2 && (!extra[0] || !chatRoomId || chatRoomId === extra[0])
     if (!isAsked()) refuse(`User ${ec.user.userId || "[No User]"} is not authorized for a meeting in 3D`)
     if (isOne && !named.chatRoomId && !named.callSessionId && UNNAMED.includes(transition)) return null
+    // in a browser the page has nothing of the meeting in it and asks `place`: what it read here it would be watched for (docs/logic/Entity-Watch.md),
+    // and its user told that it changed whenever somebody comes or goes
+    if (!transition && isBrowser(sri)) return null
     const meeting = isOne ? meetingOf(named) : null
     // the page says so itself, in the same words whatever was asked for
     if (!meeting && !transition) return {isMissing: true}
     if (!meeting) refuse("There is no such meeting for you")
     return meeting
 }
+/** Whether the page is made for a browser, which shows the meeting itself, and not as text. */
+const isBrowser = sri => ["vue", "qvue", "qvt"].includes(sri.getRenderMode())
 /** Marked as the framework's own refusal of a screen (403 in a request). */
 function refuse(text) {
     const refusal = new Error(text)
@@ -317,6 +337,7 @@ const titled = json =>
     ROOM,
     GENERAL,
     isAsked,
+    isBrowser,
     meetingOf,
     inside,
     check,
