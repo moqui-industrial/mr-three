@@ -254,7 +254,15 @@ export class VenueWorld {
     choose(target, how) {
         const [what, of] =
             target.kind === "person" && target.id.startsWith(OF_MEETING) ? target.id.slice(OF_MEETING.length).split(" ") : []
+        // a wall is part of its station, whose own shape is in front of what hangs on it
+        const {picked} = this,
+            isOn =
+                target.kind !== "person" &&
+                !!picked?.opens &&
+                !!picked.station &&
+                picked.station === (target.station || target.id)
         if (what) this.takeUp(what, of)
+        else if (isOn) this.takeUp(picked.kind, picked.legId)
         else if (!this.others.takes(target)) this.inside.choose(target, how)
         else {
             // somebody's figure leads where their plaque does

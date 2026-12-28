@@ -328,6 +328,11 @@
     outline: 3px solid var(--q-primary);
     outline-offset: 1px;
 }
+/* not quite opaque, or a browser without a graphics card leaves a hole in the canvas at another place (three-world.css) */
+.has-room > .m-meet-text,
+.m-meet > .m-three-flat {
+    opacity: 0.999;
+}
 /* the buttons lie over what is opened flat (three-flat.css), which ends above them */
 .m-meet > .m-three-flat {
     padding-bottom: 76px;

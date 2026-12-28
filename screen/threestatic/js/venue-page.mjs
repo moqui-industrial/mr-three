@@ -324,7 +324,7 @@ const MeetingView = {
             const {kind, by, title, path, address} = this.look.stage,
                 name = this.look.people.find(({legId}) => legId === by)?.name || (by ? this.call.nameOf(by) : "")
             if (kind === "video") return by === this.state.legId ? {text: t("You show a screen")} : {text: t("{name} shows a screen", {name: name || t("Someone")}), isFlat: true} // prettier-ignore
-            if (kind === "board") return {text: t("The board"), isFlat: true, href: address}
+            if (kind === "board") return {text: t("Board: {title}", {title}), isFlat: true, href: address}
             if (kind === "follow") return {text: title, href: path, isFlat: false, follows: !path}
             if (kind === "speaker") return {text: t("The camera of {name}, who speaks", {name}), isFlat: true}
             return {text: t("Nothing is shown.")}
