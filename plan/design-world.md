@@ -144,7 +144,7 @@ A room nobody has furnished by hand is to be generated: its stations come from t
 
 ## 4. Public life and navigation
 
-The map, the gate, the counters and the directory are there. So are the guided walks, and other people who chose to be seen. Meetings and the sound of others are still a plan.
+The map, the gate, the counters and the directory are there. So are the guided walks, and other people who chose to be seen. Meetings are too, behind doors of the town and in venues. The sound of others is still a plan.
 
 **On the map.** The map is a mode of its own: it needs no 3D, opens any app in one click, and does not look like a game in an open office. Every house has its fixed place, its names, its door and what waits there, and a search finds it by either name. *Walk* leads from it into the town.
 
