@@ -178,7 +178,7 @@ feature(
 )
 
 feature(
-    "with more cameras in view than are received at once, whoever speaks and whoever has a hand up is among them, then the largest; the others have their initials; and a second screen offers what the first does",
+    "with more cameras in view than are received at once, whoever speaks and whoever has a hand up is among them, then the largest, however they came in, and one's own is none of them; the others have their initials; and a second screen offers what the first does",
     {
         when() {
             return page.evaluate(() => {
@@ -189,7 +189,7 @@ feature(
                     // the last of the seats is the farthest from the stage and the nearest to who looks
                     camera = at => (at >= 20 || at === 2 || at === 5 ? {id: "c" + at} : null)
                 it.look([12.5, 19, 33], [12.5, 0, 8])
-                it.meeting.people = Array.from({length: 48}, (_, at) => person(at, {camera: camera(at), isSpeaking: at === 2, hand: at === 5 ? 1 : 0})) // prettier-ignore
+                it.meeting.people = Array.from({length: 48}, (_, at) => person(at, {camera: camera(at), isSpeaking: at === 2, hand: at === 5 ? 1 : 0, isMe: at === 36})) // prettier-ignore
                 answers.on = it.meeting.people.filter(({camera}) => camera).length
                 const {plaques} = it.stage,
                     {draw} = plaques,
@@ -201,31 +201,55 @@ feature(
                 const high = wished(it.pass(100))
                 answers.high = [high.length, high.includes("leg2"), high.includes("leg5"), it.stage.labels.length]
                 answers.asked = new Set(it.read()).size
-                answers.films = [films.size, [...films].every(legId => high.includes(legId))]
+                // one's own picture is there beside them, and is received from nobody
+                answers.films = [films.size, [...films].filter(legId => !high.includes(legId))]
                 answers.levels = ["medium", "low"].map(level => wished(it.pass(100, {}, level)).length)
                 it.stage.dispose()
                 // ---- the rule: the largest, and one that has it already before one that is hardly larger ----
                 const of = (at, high, more) => ({person: person(at, {camera: {}, ...more}), high}),
                     said = (all, most, how) => [...receivedOf(all, most, how)].map(legId => legId.slice(3)).join(" "),
-                    some = [of(0, 40), of(1, 60), of(2, 50), of(3, 90, {camera: null}), of(4, 10, {hand: 2}), of(5, 9, {hand: 1})]
+                    some = [
+                        of(0, 40),
+                        of(1, 60),
+                        of(2, 58.5),
+                        of(3, 90, {camera: null}),
+                        of(4, 10, {hand: 2}),
+                        of(5, 9, {hand: 1})
+                    ]
                 answers.rule = [
                     said(some, 4),
                     said(some, 4, {had: new Set(["leg2"])}),
                     said(some, 2, {by: "leg0"}),
-                    said(some, 6)
+                    said(some, 6),
+                    // who spoke a moment ago and is received stays, and nobody comes by that alone
+                    said(some, 3, {had: new Set(["leg0"]), spoke: new Map([["leg0", 1000], ["leg2", 1000]]), now: 9000}), // prettier-ignore
+                    said(some, 3, {had: new Set(["leg0"]), spoke: new Map([["leg0", 1000]]), now: 30000})
                 ]
+                // ---- a hall that fills from the front, one after the other: at rest those near by are received and not those who came first ----
+                const eye = [12.5, 19, 33],
+                    sizes = it.room.places.filter(({kind}) => kind === "plaque").map(({at}) => 1000 / Math.hypot(...at.map((value, axis) => value - eye[axis]))), // prettier-ignore
+                    near = sizes.map((size, at) => ({size, id: "leg" + at})).sort((a, b) => b.size - a.size).slice(0, 16) // prettier-ignore
+                let had = new Set()
+                for (let count = 1; count <= 48; count++)
+                    had = receivedOf(
+                        sizes.slice(0, count).map((size, at) => of(at, size)),
+                        16,
+                        {had}
+                    )
+                answers.near = near.filter(({id}) => had.has(id)).length
                 // ---- the second screen ----
                 const stage = {kind: "video", by: "leg1"}
                 answers.second = ["screen", "screen2"].map(id => [offeredAt({stage}, id, String), opensOf({stage}, id)])
                 return answers
             })
         },
-        then({on, high, asked, films, levels, rule, second}) {
+        then({on, high, asked, films, levels, rule, near, second}) {
             assert.equal(on, 30)
             assert.deepEqual(high, [16, true, true, 48])
-            assert.deepEqual([asked, films], [16, [16, true]])
+            assert.deepEqual([asked, films], [17, [17, ["leg36"]]])
             assert.deepEqual(levels, [9, 4])
-            assert.deepEqual(rule, ["5 4 1 2", "5 4 2 1", "0 5", "0 1 2 3 4 5"])
+            assert.deepEqual(rule, ["5 4 1 2", "5 4 2 1", "0 5", "0 1 2 3 4 5", "5 4 0", "5 4 1"])
+            assert.ok(near >= 12, `${near} of the 16 nearest are received`)
             assert.deepEqual(second[0], ["Look at what is shown", {flat: "video"}])
             assert.deepEqual(second[1], second[0])
         }

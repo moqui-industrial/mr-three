@@ -83,13 +83,19 @@ const rankOf = ({isSpeaking, hand}) => (isSpeaking ? 2 : hand ? 1 : 0)
 
 /** So many cameras are received at once at most, by the level of detail: each of them is a video to decode. */
 export const RECEIVED = {high: 16, medium: 9, low: 4}
+/** Who is received stays before another who is so little larger, so that nobody comes and goes with each step of the one who looks: in a hall all are nearly of
+ *  one size, and with more than this whoever came first would stay. And who spoke stays so many milliseconds, or they went with each breath. */
+const HELD = 1.04,
+    HEARD = 20000
 /** Whose cameras are received, a Set of legIds, of all that are in view, {person, high} each, `high` in pixels: whoever fills the big screen (`by`) and whoever
- *  speaks, then who has a hand up, then the largest; and where not all can be, nobody whose camera is not on. who is in `had`, the answer before, stays before another
- *  who is hardly larger, so that nobody comes and goes with each step of the one who looks. */
-export function receivedOf(all, most, {had = new Set(), by = null} = {}) {
+ *  speaks, then who has a hand up, then who spoke just now, then the largest; and where not all can be, nobody whose camera is not on. One's own is received from
+ *  nobody and is not among them. had: the answer before; spoke: by legId, when each was heard last, as `now` counts. */
+export function receivedOf(everybody, most, {had = new Set(), by = null, spoke = new Map(), now = 0} = {}) {
+    const all = everybody.filter(({person}) => !person.isMe)
     if (all.length <= most) return new Set(all.map(({person}) => person.legId))
-    const rank = ({person}) => (person.legId === by ? 3 : rankOf(person)),
-        size = ({person, high}) => high * (had.has(person.legId) ? 1.25 : 1)
+    const isHeard = ({legId}) => had.has(legId) && now - (spoke.get(legId) ?? -Infinity) < HEARD,
+        rank = ({person}) => (person.legId === by ? 3 : rankOf(person) || (isHeard(person) ? 0.5 : 0)),
+        size = ({person, high}) => high * (had.has(person.legId) ? HELD : 1)
     return new Set(
         all
             .filter(({person}) => person.camera || person.legId === by)

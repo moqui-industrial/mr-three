@@ -151,7 +151,7 @@ export class MeetingStage {
             wished.set(by, Math.max(wished.get(by) || 0, high))
         }
         const all = [...wished].map(([legId, high]) => ({person: byLeg.get(legId), high}))
-        this.received = receivedOf(all, RECEIVED[this.level], {had: this.received, by: speaker})
+        this.received = receivedOf(all, RECEIVED[this.level], {had: this.received, by: speaker, spoke: this.spoke, now})
         const cameras = Object.fromEntries(meeting.people.map(({legId}) => [legId, this.received.has(legId) ? layerFor(wished.get(legId) * this.ratio) : "none"])) // prettier-ignore
         this.drawPlaques()
         for (const wall of this.walls) wall.draw()
@@ -267,8 +267,8 @@ export class MeetingStage {
             moving = []
         for (const {person, more, seen, cell} of this.faces) {
             if (!seen) continue
-            // the last picture of one that is not received is no picture of who is there
-            const one = person?.camera && this.received.has(person.legId) && this.videos.of(person.camera, now),
+            // the last picture of one that is not received is no picture of who is there; one's own is this page's
+            const one = person?.camera && (person.isMe || this.received.has(person.legId)) && this.videos.of(person.camera, now),
                 video = one && hasPicture(one.video) ? one.video : null,
                 {legId = "", name, isMuted, isSpeaking, hand, connection, isMe} = person || {},
                 {rim, sign, hasNumber} = marksOf(seen.wide, isSpeaking),
