@@ -327,7 +327,8 @@ feature(
         },
         then({offered, started, running, same, others, back, again, left, late, goesOn, stopped, idle, theirs}) {
             const [first, during] = offered
-            first[0] == ["projects.act.startTimer", "time", ITEM]
+            // among those that another spec left them
+            first.some(offer => offer.join() === ["projects.act.startTimer", "time", ITEM].join())
             first.length <= 3
             during == [["projects.act.stopTimer", "time", null]]
             started == ""
