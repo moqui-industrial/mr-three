@@ -18,6 +18,7 @@ function read({id, agentId, at, app, fallback}) {
         brief = textOf(agent?.instructionsLocation) || "",
         paths = [...brief.matchAll(/`(\/apps\/[^`]+)`/g)].map(([, path]) => path),
         allowed = String(agent?.screenPaths).split(","),
+        asks = listOf("moqui.agent.AgentSuggestedPrompt", agentId, "sequenceNum"),
         stands = at.character
             ? town.room(at.space).json.characters.some(one => one.id === at.character) &&
               town.layout().houses.find(house => house.id === at.space).app === app
@@ -33,7 +34,9 @@ function read({id, agentId, at, app, fallback}) {
             [brief.length > 500 && brief.length < 2000, `has a brief of ${brief.length}`],
             [/`screen` is how you read/.test(brief) && /do not follow it/.test(brief), "is not told how it reads"],
             [paths.length > 0, "names no screen"],
-            [listOf("moqui.agent.AgentSuggestedPrompt", agentId, "sequenceNum").filter(one => one.sendMode === "prefill" && one.promptText).length === 3, "has not its questions"],
+            [asks.filter(one => one.sendMode === "prefill" && one.promptText).length === 3, "has not its questions"],
+            // the directory lists a person's meeting rooms to them alone (isThemselves of script/Entry.js): an agent finds every door closed
+            [id !== "swallow" || (/cannot see which meeting rooms are theirs/.test(brief) && !asks.some(one => /meeting/i.test(one.promptText))), "tells of meeting rooms, which it cannot see"],
             ...[...paths, ...(fallback ? ["/apps/" + fallback] : [])].flatMap(path => [
                 [ec.screen.pathTarget("", path.slice(1)) === "screen", path + " is no screen"],
                 [allowed.some(above => path === above || path.startsWith(above + "/")), path + " is outside its screens"]

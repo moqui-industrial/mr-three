@@ -225,11 +225,12 @@ directory under *Who can be asked*, which says where each stands. In a terminal 
 | **Touchmark** | Projects (16), at the proof bench | The code pages of Projects: what a merge request changes and what it waits for |
 | **Counterfoil** | Accounting (6), at the cashier's counter | Receivables and Payables: invoices, what was applied to them, bills on hold |
 | **Grok the Rock** | Customer Service (9), at the Help counter | Customer Service: cases, returns, warranty claims, articles |
-| **Brass Swallow** | In the street, at the map table by the gate | The directory: which house, what waits, which meeting room |
+| **Brass Swallow** | In the street, at the map table by the gate | The directory: which house, whether it is open to you, what waits |
 | **Hai Ikthiss** | In the street, at the reading desk by the Forum steps | Search, requests, knowledge and tasks of Commons |
 
 - *Ask* opens a new conversation with that one. Some questions are offered above the line you write in; nothing is sent until you send it.
-- They read the pages as you do and see nothing that you may not. **They change nothing**: they name the page where something is done.
+- They read the pages as you do and see nothing that you may not. Your meeting rooms, and who else can be asked, the directory shows to you
+  alone, so the Brass Swallow sends you there for them. **They change nothing**: they name the page where something is done.
 - The conversation is yours alone, and is in the history of Assist as any other. They are not in Assist's list of agents.
 - *Ask* is there for who may use Assist's agents and has the app that is read. For anyone else the card is as it was, with its links. Where Assist does
   not open, the card says so and has the page to read instead.

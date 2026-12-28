@@ -40,7 +40,7 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.agent.AgentDefinition agentId="three-swallow" agentName="Brass Swallow" featureId="assist" surfaces="drawer,tui" isListed="N"
             usePermissionId="THREE_WORLD_ENTER" screenPaths="/apps/village/Directory"
             instructionsLocation="component://mr-three/mod/cast/swallow/AGENT.md"
-            description="Says which house of the village is which, what waits there and which room may be joined. Changes nothing."/>
+            description="Says which house of the village is which, whether it is open and what waits there. Changes nothing."/>
     <moqui.agent.AgentDefinition agentId="three-hai-ikthiss" agentName="Hai Ikthiss" featureId="assist" surfaces="drawer,tui" isListed="N"
             usePermissionId="THREE_WORLD_ENTER" screenPaths="/apps/Commons/Search,/apps/Commons/Requests,/apps/Commons/Knowledge,/apps/Commons/Tasks"
             instructionsLocation="component://mr-three/mod/cast/hai-ikthiss/AGENT.md"
@@ -96,7 +96,7 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.agent.AgentSuggestedPrompt promptId="THREE_GROK_THE_ROCK_Q3" agentId="three-grok-the-rock" label="An article" promptText="Is there an article about " sendMode="prefill" sequenceNum="30"/>
     <moqui.agent.AgentSuggestedPrompt promptId="THREE_SWALLOW_Q1" agentId="three-swallow" label="Find a house" promptText="Where do I take a supplier bill?" sendMode="prefill" sequenceNum="10"/>
     <moqui.agent.AgentSuggestedPrompt promptId="THREE_SWALLOW_Q2" agentId="three-swallow" label="What waits" promptText="What waits for me, and where?" sendMode="prefill" sequenceNum="20"/>
-    <moqui.agent.AgentSuggestedPrompt promptId="THREE_SWALLOW_Q3" agentId="three-swallow" label="Rooms" promptText="Which meeting room may I join?" sendMode="prefill" sequenceNum="30"/>
+    <moqui.agent.AgentSuggestedPrompt promptId="THREE_SWALLOW_Q3" agentId="three-swallow" label="Open to me" promptText="Which houses are open to me?" sendMode="prefill" sequenceNum="30"/>
     <moqui.agent.AgentSuggestedPrompt promptId="THREE_HAI_IKTHISS_Q1" agentId="three-hai-ikthiss" label="Find it" promptText="Where is this discussed: " sendMode="prefill" sequenceNum="10"/>
     <moqui.agent.AgentSuggestedPrompt promptId="THREE_HAI_IKTHISS_Q2" agentId="three-hai-ikthiss" label="My requests" promptText="What became of my requests?" sendMode="prefill" sequenceNum="20"/>
     <moqui.agent.AgentSuggestedPrompt promptId="THREE_HAI_IKTHISS_Q3" agentId="three-hai-ikthiss" label="Word a reply" promptText="Help me word a reply to " sendMode="prefill" sequenceNum="30"/>
