@@ -159,7 +159,15 @@ feature(
                     },
                     page = () => screenTest("apps/village").renderMode("tui").render("Town/seen", {shown: "town"}, "post").errorMessages.join() // prettier-ignore
                 const shell = () => void screenTest("apps").render("setPreference", {preferenceKey: "THREE_SHOWN", preferenceValue: "all"}, "post") // prettier-ignore
-                return [by("all"), page(), shell(), shown(), by("none"), shown()]
+                const looks = () => {
+                    try {
+                        return call(STORE, {figure: {}}).figure
+                    } catch (error) {
+                        ec.message.clearErrors()
+                        return error.message
+                    }
+                }
+                return [by("all"), page(), shell(), shown(), by("none"), shown(), looks()]
             }
             const of = () => (admit("street").admitted ? "in" : "out")
             const token = () => {
@@ -181,7 +189,7 @@ feature(
         then({staff, outside, agent, chosen, stranger, token}) {
             assert.deepEqual([staff, outside, agent, stranger], ["in", "out", "out", "refused: true"])
             const REFUSED = "Only you yourself can choose that others see you",
-                choices = [REFUSED, REFUSED, undefined, "-", "none", "none"]
+                choices = [REFUSED, REFUSED, undefined, "-", "none", "none", "Only you yourself can choose how you look"]
             assert.deepEqual(chosen, choices)
             assert.deepEqual(token, [true, "token", "out", ...choices])
         }
@@ -221,6 +229,19 @@ feature(
             choose("THREE_SHOWN", "everywhere")
             const odd = shown()
             choose("THREE_SHOWN", "all")
+            // whoever may write the row writes no choice for them but that nobody sees them
+            const stored = () => ec.entity.find(PREFERENCE).condition({userId, preferenceKey: "THREE_SHOWN"}).one()
+            signIn(CLOSER)
+            const byOther = ["town", "none"].map(preferenceValue => {
+                try {
+                    stored().setAll({preferenceValue}).update()
+                } catch (error) {
+                    ec.message.clearErrors()
+                }
+                return stored().preferenceValue
+            })
+            signIn(CLERK)
+            choose("THREE_SHOWN", "all")
             const states = [["UpsOnline"], ["UpsAway"], ["UpsDnd"], ["UpsDnd", {inCall: "Y"}], ["UpsInvisible"]].map(
                 ([id, more]) => {
                     status(id)(more)
@@ -231,6 +252,8 @@ feature(
             // a look goes to others as the ids there are and nothing else, whichever way it was kept
             const LOOK = {body: "coat", coat: "ochre", skin: "tone4", hair: "gray", hat: "straw", cloak: "none"},
                 figure = () => as(null, () => admit("street")).figure,
+                // by chance they look the same in the street, in a room and in another tab
+                drawn = [admit("street").figure.chance, admit("counting").figure.chance],
                 wear = given =>
                     as(null, () => {
                         try {
@@ -255,15 +278,29 @@ feature(
             const messages = Number(
                 ec.entity.find("moqui.security.user.NotificationMessage").condition("topic", "ThreeSeen").count()
             )
-            return {unasked, chosen, odd, states, LOOK, figures, messages}
+            return {unasked, chosen, odd, byOther, states, LOOK, drawn, figures, messages}
         },
-        then({unasked, chosen, odd, states, LOOK, figures, messages}) {
+        then({unasked, chosen, odd, byOther, states, LOOK, drawn, figures, messages}) {
             messages == 0
+            assert.deepEqual(byOther, ["all", "none"])
+            const [chance] = drawn
+            assert.deepEqual([chance.length, drawn[1]], [12, chance])
             assert.deepEqual(unasked, ["- -", "all", ""])
             assert.deepEqual(chosen, ["seen seen", "seen -", "- -", "Choose who sees you", "seen seen", "Choose who sees you"])
             odd == "- -"
             assert.deepEqual(states, ["available", "away", "busy", "call", "available, not shown"])
-            assert.deepEqual(figures, [LOOK, LOOK, "Choose how you look", LOOK, {}, {}, {}, LOOK, {}, {}])
+            assert.deepEqual(figures, [
+                LOOK,
+                LOOK,
+                "Choose how you look",
+                LOOK,
+                {chance},
+                {chance},
+                {chance},
+                LOOK,
+                {chance},
+                {chance}
+            ])
         }
     }
 )
@@ -278,7 +315,7 @@ feature("asking for a place writes nothing", {
             const admitted = as(null, () => ["street", "barn", "counting", "guild"].map(place => admit(place).admitted)),
                 before = written()
             // so a write would have been seen
-            choose("THREE_FIGURE", "")
+            choose("THREE_SOUND", "")
             return {admitted, before, after: written()}
         } finally {
             ec.transaction.rollback(began, "Nothing of this is kept", null)

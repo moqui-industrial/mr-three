@@ -13,7 +13,7 @@
  */
 // How someone may look in the village, on the server: what there is to choose, threestatic/kits/figures.json, which the browser reads too. A look is
 // ids of that file and nothing else, so no word of anybody's own goes to others by it. What the user chose is Seen.js' to read and
-// store#Presence's to keep; who leaves it to chance looks by the random id of their visit, never by who they are (js/pure/figures.mjs, lookOf).
+// store#Presence's to keep; who leaves it to chance looks by random text of Seen.js', never by who they are (js/pure/figures.mjs, lookOf).
 
 const PARTS = ["body", "coat", "skin", "hair", "hat", "cloak"]
 const choices = () => JSON.parse(ec.resource.getLocationText("component://mr-three/screen/threestatic/kits/figures.json"))

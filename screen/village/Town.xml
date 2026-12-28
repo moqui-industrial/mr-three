@@ -14,13 +14,13 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <!-- The town in 3D. The town itself is drawn behind the shell (threestatic/js/three-boot.js, village.mjs), and this page is what lies
     over it (Town.qvue). It asks for the town and what waits where the map does (Map.xml). The terminal, the html client and paper show
-    the directory. -->
+    the directory. Its address names the room the person is in, so it is in no history of screens (history). -->
 <!-- hemp: mr-three:outline/TownWalk -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         require-authentication="true" default-menu-title="Town" default-menu-index="2" menu-image="sym_o_holiday_village" menu-image-type="icon"
         description="The village in 3D: walk to a house and open its app"
-        render-modes="vue,qvue,tui,html,html-print" server-static="vue,qvue">
+        render-modes="vue,qvue,tui,html,html-print" server-static="vue,qvue" history="false">
     <!-- what stands in the street for this user, as the map has it too: the handcarts, the job board, the day, the ridge and the signs -->
     <!-- hemp: mr-three:outline/TownStreet#ecart -->
     <transition name="street" method="get" read-only="true">

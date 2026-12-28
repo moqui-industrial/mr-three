@@ -24,13 +24,15 @@ const PLAIN = {hat: 0.55, cloak: 0.7}
 
 /**
  * The look of someone: {body, coat, skin, hair, hat, cloak}, each an entry of kits/figures.json (`choices`). figure is what they chose,
- * {part: id}; a part they did not choose, or one there is not, is the first there is. Where they chose nothing at all it comes of `visit`, the id
- * their figure has for this visit alone, which says nothing of the person; without one it is the first of each.
+ * {part: id}; a part they did not choose, or one there is not, is the first there is. Where they chose nothing at all it comes of figure.chance, what
+ * the server drew for them for this while (script/Seen.js), or of `visit`, the id of the figure; neither says anything of the person. Without one it
+ * is the first of each.
  */
 export function lookOf(choices, figure, visit = "") {
     const chosen = figure && typeof figure === "object" ? figure : {},
         isChosen = PARTS.some(part => choices[part].some(({id}) => id === chosen[part])),
-        random = !isChosen && visit ? randomOf("look " + visit) : null
+        chance = (typeof chosen.chance === "string" && chosen.chance) || visit,
+        random = !isChosen && chance ? randomOf("look " + chance) : null
     return Object.fromEntries(
         PARTS.map(part => {
             const all = choices[part]

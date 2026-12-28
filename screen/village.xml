@@ -17,7 +17,8 @@ along with this software (see the LICENSE.md file). If not, see
 <!-- hemp: mr-three:outline/VillageSettings -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        require-authentication="true" default-menu-title="Village" menu-image="sym_o_holiday_village" menu-image-type="icon">
+        require-authentication="true" default-menu-title="Village" menu-image="sym_o_holiday_village" menu-image-type="icon" history="false">
+    <!-- history: a page of the village asks for this one with its own parameters, and the town's say which room the person is in -->
     <!-- run before each screen and transition below -->
     <always-actions>
         <script>ec.resource.script('component://mr-three/script/Entry.js').check('component://mr-three/screen/village.xml')</script>

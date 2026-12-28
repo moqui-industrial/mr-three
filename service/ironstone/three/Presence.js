@@ -110,7 +110,11 @@ function store({shown, figure}) {
         // to be seen nowhere may be asked for them; to be seen, by nobody but themselves (own-preference in MoquiConf.xml)
         return void ec.message.addError(ec.l10n.localize("Only you yourself can choose that others see you"))
     }
-    if (look) ec.user.setPreference("THREE_FIGURE", look.body ? JSON.stringify(look) : "")
+    try {
+        if (look) ec.user.setPreference("THREE_FIGURE", look.body ? JSON.stringify(look) : "")
+    } catch (error) {
+        return void ec.message.addError(ec.l10n.localize("Only you yourself can choose how you look"))
+    }
     const now = seen.chosen()
     // to the person's own pages alone, and kept nowhere
     ec.makeNotificationMessage().topic(TOPIC).userIds([ec.user.userId]).message(now).persistOnSend(false).showAlert(false).send()

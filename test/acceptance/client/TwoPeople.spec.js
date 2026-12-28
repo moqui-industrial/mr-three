@@ -34,11 +34,11 @@ function rowsOf(sqlText) {
     return records
 }
 /** What is counted in a table: `place`, rows with a place as the rooms name it; `where`, rows of one of the two with a place as a value of its
- *  own; `person`, rows of one of the two. The names are in halves, as the statements are kept too. */
+ *  own or as the room of the town's address; `person`, rows of one of the two. The names are in halves, as the statements are kept too. */
 const isPerson = "each::text ~ ('THREE_' || 'NEW_(WALKER|PORTER)|new[.]' || '(walker|porter)')",
     counts = [
         "each::text ~ ('three' || '/(street|counting)')",
-        `${isPerson} AND each::text ~ ('(^|[^[:alnum:]=/.-])(str' || 'eet|coun' || 'ting)($|[^[:alnum:]=/.-])')`,
+        `${isPerson} AND each::text ~ ('(^|room=|[^[:alnum:]=/.-])(str' || 'eet|coun' || 'ting)($|[^[:alnum:]=/.-])')`,
         isPerson
     ].map(part => `count(*) FILTER (WHERE ${part})`)
 /** These of each table that has any, the server's log and spans (search.otel_logs, search.otel_spans) among them. */
@@ -170,7 +170,7 @@ feature(
             end("2026-01-02 00:00:00")
             const since = Date.now()
             // she sees the back in full no more, and stands in none of it
-            walker.waitFor(() => window.told.some(({type, why, full}) => (type === "joined" && !full.includes("back")) || (type === "left" && why)), undefined, {timeout: 70}) // prettier-ignore
+            walker.waitFor(() => window.told.some(({type, why, full}) => (type === "joined" && !full.includes("back")) || (type === "left" && why)), {timeout: 70}) // prettier-ignore
             const seconds = (Date.now() - since) / 1000
             end("")
             return {frames, glass, rights: rights.length, seconds}
@@ -211,7 +211,7 @@ feature("one who chooses to be seen nowhere is gone at once and sees nobody; and
             of = index => Object.keys(after).filter(name => after[name][index]),
             grown = of(2).filter(name => after[name][2] > (before[name]?.[2] || 0) && !OF_USE.includes(name)),
             // that the search would have found them
-            [control] = rowsOf(`SELECT ${counts} FROM (VALUES ('three/street', 1), ('${WALKER.userId} counting', 2)) each`).map(row => row.map(Number)) // prettier-ignore
+            [control] = rowsOf(`SELECT ${counts} FROM (VALUES ('three/street', 1), ('${WALKER.userId} counting', 2), ('${WALKER.userId} Town?room=' || 'counting', 3)) each`).map(row => row.map(Number)) // prettier-ignore
         return {none, place: of(0), where: of(1), grown, hasLog: !!after["search.otel_logs"], control}
     },
     then({none, place, where, grown, hasLog, control}) {
@@ -219,7 +219,7 @@ feature("one who chooses to be seen nowhere is gone at once and sees nobody; and
             {state: "in", shown: true, names: [], marks: 0},
             {state: "off", shown: false, names: [], marks: 0}
         ])
-        assert.deepEqual([control, hasLog], [[1, 1, 1], true])
+        assert.deepEqual([control, hasLog], [[1, 2, 2], true])
         assert.deepEqual([place, where, grown], [[], [], []])
     }
 })

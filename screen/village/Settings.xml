@@ -152,7 +152,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <!-- hemp: mr-three:outline/VillageSettings#efigu -->
                 <form-single name="TownFigure" transition="saveFigure" map="settings">
                     <field name="lookHow"><default-field title="How you look"><radio>
-                        <option key="chance" text="By chance, and another way at each visit"/>
+                        <option key="chance" text="By chance, and another way on another day"/>
                         <option key="own" text="As chosen here"/>
                     </radio></default-field></field>
                     <field name="lookBody"><default-field title="Clothes"><drop-down><list-options list="lookOptions.body" key="${id}" text="${title}"/></drop-down></default-field></field>

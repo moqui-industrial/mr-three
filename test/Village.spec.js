@@ -482,6 +482,8 @@ feature(
             assert.deepEqual(errors, [0, 0, 0, 0])
             assert.deepEqual(here, ["village", "compact", "trade"])
             back == ""
+            const {chance} = chosen[0].figure
+            chance.length == 12
             assert.deepEqual(chosen, [
                 {
                     view: "map",
@@ -493,7 +495,8 @@ feature(
                     sound: false,
                     tour: "",
                     shown: "",
-                    figure: {},
+                    // random text, by which they look the same until they are away for long
+                    figure: {chance},
                     paths: []
                 },
                 {
@@ -515,7 +518,7 @@ feature(
             assert.deepEqual(opened, ["Map", "Town"])
             other == "Commons"
             assert.deepEqual(refused, [1, 1, 1])
-            assert.deepEqual(looks, [JSON.stringify(LOOK), {}, ""])
+            assert.deepEqual(looks, [JSON.stringify(LOOK), {chance}, ""])
         },
         cleanup() {
             const names = [
