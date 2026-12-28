@@ -1,9 +1,9 @@
-// What of the two of WalkPeople is in the database, the server's log and spans in it included, for the specs that see whether being in a place leaves
+// What of those of WalkPeople who meet is in the database, the server's log and spans in it included, for the specs that see whether being in a place leaves
 // anything (TwoPeople, TwoVoices): new Function("rowsOf", files.read("test/acceptance/client/Traces.js"))(rowsOf), where rowsOf(sqlText) runs a
 // statement. The statements are kept too, so what they look for is in halves.
-const isPerson = "each::text ~ ('THREE_' || 'NEW_(WALKER|PORTER)|new[.]' || '(walker|porter)')",
-    /** What is counted in a table: `place`, rows with a place as the rooms name it; `where`, rows of one of the two with a place as a value of its
-     *  own or as the room of the town's address; `person`, rows of one of the two. */
+const isPerson = "each::text ~ ('THREE_' || 'NEW_(WALKER|PORTER|HIRE)|new[.]' || '(walker|porter|hire)')",
+    /** What is counted in a table: `place`, rows with a place as the rooms name it; `where`, rows of one of them with a place as a value of its
+     *  own or as the room of the town's address; `person`, rows of one of them. */
     looks = [
         "each::text ~ ('three' || '/(str' || 'eet|coun' || 'ting)')",
         `${isPerson} AND each::text ~ ('(^|room=|[^[:alnum:]=/.-])(str' || 'eet|coun' || 'ting)($|[^[:alnum:]=/.-])')`,
@@ -30,7 +30,7 @@ function traces(words = []) {
 /** What a search finds in three made-up rows that each hold something: [1, 2, 2], or it would find nothing anywhere. */
 const control = userId =>
     rowsOf(`SELECT ${countsOf(looks)} FROM (VALUES ('three' || '/street', 1), ('${userId} coun' || 'ting', 2), ('${userId} Town?room=coun' || 'ting', 3)) each`)[0].map(Number) // prettier-ignore
-/** The tables with rows of the two that are of their signing in, their pages and what they chose, of the right that was taken away and of this search. */
+/** The tables with rows of theirs that are of their signing in, their pages and what they chose, of the right that was taken away and of this search. */
 const OF_USE = [
     "public.database_audit",
     "public.entity_audit_log",

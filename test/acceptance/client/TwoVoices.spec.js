@@ -6,12 +6,12 @@
 // it VillagePeople's and WebrootVoice's (test/client).
 //   target/release/moqui test-client mr-three --acceptance --serve --spec TwoVoices
 const WALKER = {username: "new.walker", userId: "THREE_NEW_WALKER"},
-    PORTER = {username: "new.porter", userId: "THREE_NEW_PORTER"},
+    HIRE = {username: "new.hire", userId: "THREE_NEW_HIRE"},
     PROBLEMS = /userPhoto\?userId=|GPU stall|GL Driver/,
     // long enough for the server's turn and the round trip after it, and for a voice that would come to be heard
     LET_GO = 700,
     LISTENED = 1200
-let admin, walker, porter, before, ringing
+let admin, walker, hire, before, ringing
 const lines = []
 spec({
     requires: ["rtc"],
@@ -21,10 +21,10 @@ spec({
         admin = session({user: "john.doe"})
         admin.get("/apps/system/dashboard", {follow: true})
         walker = come(WALKER)
-        porter = come(PORTER)
+        hire = come(HIRE)
         before = {traces: traces(), calls: calls()}
-        for (const page of [walker, porter]) isThere(page)
-        for (const page of [walker, porter]) page.waitFor(() => moqui.three.village.presence.people[0]?.name)
+        for (const page of [walker, hire]) isThere(page)
+        for (const page of [walker, hire]) page.waitFor(() => moqui.three.village.presence.people[0]?.name)
     }
 })
 
@@ -95,7 +95,7 @@ function heard(pages, ms = LISTENED) {
     })
 }
 /** After what was just done, once the server had its turn. */
-function heardThen(pages = [walker, porter]) {
+function heardThen(pages = [walker, hire]) {
     sleep(LET_GO)
     return heard(pages)
 }
@@ -140,8 +140,8 @@ feature(
     {
         when() {
             stands(walker, [0, 10])
-            stands(porter, [0, 12])
-            const panels = [walker, porter].map(page => {
+            stands(hire, [0, 12])
+            const panels = [walker, hire].map(page => {
                 page.locator(".m-three-talk").click()
                 return page.waitFor(() => {
                     const [words, ...switches] = document.querySelectorAll(
@@ -150,25 +150,25 @@ feature(
                     return switches.length === 2 && [words.textContent.startsWith("Anybody in this place can hear you"), ...switches.map(one => one.ariaChecked)] // prettier-ignore
                 })
             })
-            const quiet = [walker, porter].map(page => page.evaluate(() => pcs.length))
+            const quiet = [walker, hire].map(page => page.evaluate(() => pcs.length))
             walker.locator("[data-switch=listen]").click()
             listens(walker)
             const still = heard([walker])[0]
-            porter.locator("[data-switch=speak]").click()
-            porter.waitFor(() => moqui.three.village.voices.state.mic)
+            hire.locator("[data-switch=speak]").click()
+            hire.waitFor(() => moqui.three.village.voices.state.mic)
             walker.waitFor(
                 () => moqui.three.village.presence.people[0].speaks && moqui.three.village.voices.state.slots.some(Boolean)
             )
             const [near, own] = heardThen(),
-                at = z => (stands(porter, [0, z]), heardThen([walker])[0]),
+                at = z => (stands(hire, [0, z]), heardThen([walker])[0]),
                 [middle, far, back] = [19, 27, 12].map(at)
-            const signs = [walker, porter].map(page =>
+            const signs = [walker, hire].map(page =>
                     page.evaluate(() => moqui.three.village.presence.people.map(({hears, speaks}) => [!!hears, !!speaks])[0])
                 ),
-                line = porter.evaluate(() => [...document.querySelectorAll(".m-three-mic > span")].at(-1).textContent)
-            for (const page of [walker, porter]) page.keyboard.press("Escape")
-            porter.evaluate(() => void moqui.three.village.voices.listen(true))
-            listens(porter)
+                line = hire.evaluate(() => [...document.querySelectorAll(".m-three-mic > span")].at(-1).textContent)
+            for (const page of [walker, hire]) page.keyboard.press("Escape")
+            hire.evaluate(() => void moqui.three.village.voices.listen(true))
+            listens(hire)
             speaks(walker)
             return {panels, quiet, still, near, own, middle, far, back, signs, line, both: heardThen()}
         },
@@ -177,7 +177,7 @@ feature(
             assert.deepEqual([quiet, still], [[0, 0], NOTHING])
             near.packets > 10
             near.level > 0.05
-            // he listens to nobody, and has the microphone on all the same
+            // who listens to nobody has the microphone on all the same
             assert.deepEqual(own, NOTHING)
             // a quarter as loud at nine metres; from fifteen it still comes, as the panel says, and is not heard
             middle.level < near.level * 0.7
@@ -194,29 +194,29 @@ feature(
 
 feature("a page that was changed is not heard without its microphone, and does nothing with the line of another", {
     when() {
-        porter.keyboard.press("v")
-        porter.waitFor(() => !moqui.three.village.voices.state.mic)
-        const sent = () => porter.evaluate(async () => [...(await pcs.at(-1).getStats()).values()].find(({type}) => type === "outbound-rtp").packetsSent) // prettier-ignore
-        porter.evaluate(async () => {
+        hire.keyboard.press("v")
+        hire.waitFor(() => !moqui.three.village.voices.state.mic)
+        const sent = () => hire.evaluate(async () => [...(await pcs.at(-1).getStats()).values()].find(({type}) => type === "outbound-rtp").packetsSent) // prettier-ignore
+        hire.evaluate(async () => {
             window.own = (await navigator.mediaDevices.getUserMedia({audio: true})).getTracks()[0]
             await pcs.at(-1).getSenders()[0].replaceTrack(own)
         })
         const first = sent(),
             [unheard] = heardThen([walker]),
             said = sent() - first
-        porter.evaluate(async () => {
+        hire.evaluate(async () => {
             await pcs.at(-1).getSenders()[0].replaceTrack(null)
             own.stop()
         })
         const line = walker.evaluate(() => told.findLast(one => one.line).line)
-        const answers = porter.evaluate(async line => {
+        const answers = hire.evaluate(async line => {
             const {client} = moqui.three.village.presence,
                 from = told.length
             for (const more of [{do: "again"}, {do: "candidate", candidate: "candidate:1 1 udp 1 127.0.0.1 9 typ host"}, ...["begin", "restart"].map(what => ({do: what, sdp: pcs.at(-1).localDescription.sdp}))]) client.send({room: "voice", ...more, line}) // prettier-ignore
             await new Promise(done => setTimeout(done, 500))
             return told.slice(from).map(({error, answer}) => error || !!answer)
         }, line)
-        speaks(porter)
+        speaks(hire)
         return {said, unheard, answers, both: heardThen(), lines: walker.evaluate(() => pcs.length)}
     },
     then({said, unheard, answers, both, lines}) {
@@ -239,13 +239,13 @@ feature(
             walker.keyboard.press("v")
             out.door = walker.waitFor(() => moqui.three.village.voices.state.mic && [...atDoor, pressed - door])
             out.through = heardThen()
-            // he comes after her, and presses nothing
-            goes(porter, "counting")
-            porter.waitFor(() => moqui.three.village.presence.people[0]?.name)
-            listens(porter)
+            // the other comes after her, and presses nothing
+            goes(hire, "counting")
+            hire.waitFor(() => moqui.three.village.presence.people[0]?.name)
+            listens(hire)
             out.came = heardThen()
-            out.off = isOpen(porter)
-            speaks(porter)
+            out.off = isOpen(hire)
+            speaks(hire)
             out.front = heardThen()
             // a second socket of her tab goes to the back: then the first hears the front no more, and is not heard there
             walker.evaluate(async at => {
@@ -272,7 +272,7 @@ feature(
             listens(walker)
             speaks(walker)
             out.apart = heardThen()
-            out.mics = [walker, porter].map(isOpen)
+            out.mics = [walker, hire].map(isOpen)
             stands(walker, [9.6, 13.8])
             walker.waitFor(() => !moqui.three.village.voices.state.mic)
             listens(walker)
@@ -283,7 +283,7 @@ feature(
             assert.deepEqual(door.slice(0, 2), [false, "door"])
             door[2] < 1000
             assert.deepEqual(through, [NOTHING, NOTHING])
-            // hers is on, his is not
+            // hers is on, the other one is not
             assert.deepEqual([came[0], off], [NOTHING, false])
             isHeard(came[1])
             front.every(isHeard)
@@ -316,31 +316,38 @@ feature("a line that breaks comes back with the microphone as it was, and withou
         breaks()
         walker.locator(".m-three-mic button").click()
         back()
-        const [hers, his] = heardThen()
-        return {line, both, hers, his, state: stateOf(walker), said: walker.evaluate(() => told.slice(from).some(({mic}) => mic))}
+        const [hers, theirs] = heardThen()
+        return {
+            line,
+            both,
+            hers,
+            theirs,
+            state: stateOf(walker),
+            said: walker.evaluate(() => told.slice(from).some(({mic}) => mic))
+        }
     },
-    then({line, both, hers, his, state, said}) {
+    then({line, both, hers, theirs, state, said}) {
         line == "The connection was lost. Your microphone goes on again by itself if it is back within ten seconds."
         both.every(isHeard)
         isHeard(hers)
-        assert.deepEqual([his, state.state, state.mic, said], [NOTHING, "on", false, false])
+        assert.deepEqual([theirs, state.state, state.mic, said], [NOTHING, "on", false, false])
     }
 })
 
 feature("a block is silence for both; and who is to be seen nowhere has no line, and is given none by a script", {
     when() {
         speaks(walker)
-        const block = what => walker.evaluate(([what, userId]) => moqui.request("/apps/Comms/Chat/" + what, {method: "POST", params: {userId}}).then(({json}) => json), [what, PORTER.userId]) // prettier-ignore
+        const block = what => walker.evaluate(([what, userId]) => moqui.request("/apps/Comms/Chat/" + what, {method: "POST", params: {userId}}).then(({json}) => json), [what, HIRE.userId]) // prettier-ignore
         block("blockUser")
         const blocked = heardThen(),
-            mics = [walker, porter].map(isOpen)
+            mics = [walker, hire].map(isOpen)
         block("unblockUser")
         walker.waitFor(() => moqui.three.village.voices.state.slots.some(Boolean))
         const again = heardThen()
-        porter.evaluate(() => moqui.three.village.setShown("none"))
+        hire.evaluate(() => moqui.three.village.setShown("none"))
         const none = heardThen(),
             // somebody not shown who asks for the place and a line by a script
-            script = ws.connect("/notws", {session: session({user: PORTER.username})}),
+            script = ws.connect("/notws", {session: session({user: HIRE.username})}),
             told = []
         script.send(JSON.stringify({room: "join", place: "three/counting", at: [9, 13], turn: 0, no: 1}))
         script.send(JSON.stringify({room: "voice", do: "want", listen: true, no: 1}))
@@ -350,10 +357,10 @@ feature("a block is silence for both; and who is to be seen nowhere has no line,
         }
         script.close()
         // the line of who is in no place any more is kept for ten seconds, for the next door
-        porter.waitFor(() => pcs.every(({signalingState}) => signalingState === "closed"), {timeout: 12})
-        porter.evaluate(() => moqui.three.village.setShown("all"))
-        listens(porter)
-        const off = isOpen(porter)
+        hire.waitFor(() => pcs.every(({signalingState}) => signalingState === "closed"), {timeout: 12})
+        hire.evaluate(() => moqui.three.village.setShown("all"))
+        listens(hire)
+        const off = isOpen(hire)
         return {blocked, mics, again, none, states: told.filter(({room}) => room === "voice").map(({state, why, line}) => [state, why, line || ""]), off} // prettier-ignore
     },
     then({blocked, mics, again, none, states, off}) {
@@ -374,9 +381,9 @@ feature("a block is silence for both; and who is to be seen nowhere has no line,
 
 feature("another tab of one's own is silent here, takes the microphone from this one, and is heard by the others", {
     when() {
-        for (const page of [walker, porter]) goes(page, "")
+        for (const page of [walker, hire]) goes(page, "")
         stands(walker, [0, 10])
-        stands(porter, [0, 12])
+        stands(hire, [0, 12])
         listens(walker)
         speaks(walker)
         const second = come(WALKER)
@@ -386,35 +393,46 @@ feature("another tab of one's own is silent here, takes the microphone from this
         second.waitFor(() => moqui.three.village.voices.state.mic)
         walker.waitFor(() => !moqui.three.village.voices.state.mic)
         const why = stateOf(walker).micWhy,
-            [hers, his] = heardThen(),
+            [hers, theirs] = heardThen(),
             own = walker.evaluate(() => moqui.three.village.presence.people.filter(one => one.own).map(one => !!one.speaks))
         lines.push(...linesOf(second))
         second.close()
-        return {why, hers, his, own}
+        return {why, hers, theirs, own}
     },
-    then({why, hers, his, own}) {
+    then({why, hers, theirs, own}) {
         why == "elsewhere"
         assert.deepEqual(hers, NOTHING)
-        isHeard(his)
+        isHeard(theirs)
         assert.deepEqual(own, [true])
     }
 })
 
 feature(
-    "an app over the town turns the microphone off and leaves the voices of the others; a call that rings ends both, and only listening comes back",
+    "an app over the town turns the microphone off and leaves the voices of the others; a look at a meeting and a call that rings end both, and only listening comes back",
     {
         when() {
             speaks(walker)
-            speaks(porter)
+            speaks(hire)
             walker.evaluate(() => void moqui.three.village.openApp("counting"))
             walker.waitFor(() => moqui.three.village.state.screenOpen && !moqui.three.village.voices.state.mic)
             stands(
-                porter,
+                hire,
                 walker.evaluate(() => moqui.three.village.walker.goal)
             )
             const app = heardThen()
             walker.evaluate(() => void history.back())
             walker.waitFor(() => !moqui.three.village.state.screenOpen && document.querySelector(".m-three-talk")?.offsetParent)
+            speaks(walker)
+            // she looks in at the meeting behind a door of the town, and turns away
+            walker.evaluate(() => {
+                const {meetings} = moqui.three.village
+                void meetings.look(meetings.placed.find(({isTheirs}) => isTheirs))
+            })
+            walker.waitFor(() => moqui.three.village.voices.state.why === "rest" && document.querySelector(".m-three-meeting"))
+            const looks = heardThen()
+            walker.keyboard.press("Escape")
+            listens(walker)
+            const turned = isOpen(walker)
             speaks(walker)
             // from somebody who is not in the town
             const {callSessionId, errors} = admin.post("/apps/BasicComms/Calls/startCall", {form: {calleeUserIdList: WALKER.userId, video: false}}).json() // prettier-ignore
@@ -427,11 +445,12 @@ feature(
             walker.waitFor(() => !moqui.call.state.ringing.length)
             listens(walker)
             walker.waitFor(() => moqui.three.village.voices.state.slots.some(Boolean))
-            return {app, rings, during, after: heardThen(), off: isOpen(walker)}
+            return {app, looks, turned, rings, during, after: heardThen(), off: isOpen(walker)}
         },
-        then({app, rings, during, after, off}) {
+        then({app, looks, turned, rings, during, after, off}) {
             isHeard(app[0])
             assert.deepEqual(app[1], NOTHING)
+            assert.deepEqual([looks, turned], [[NOTHING, NOTHING], false])
             assert.deepEqual([rings, during.state, during.why, during.mic], [[NOTHING, NOTHING], "wait", "call", false])
             isHeard(after[0])
             assert.deepEqual([after[1], off], [NOTHING, false])
@@ -441,8 +460,8 @@ feature(
 
 feature("once they are gone nothing of it is kept: no call, no line, no place and nobody who talked", {
     when() {
-        lines.push(...[walker, porter].flatMap(linesOf))
-        for (const page of [walker, porter]) page.close()
+        lines.push(...[walker, hire].flatMap(linesOf))
+        for (const page of [walker, hire]) page.close()
         // the log comes to its table a moment later
         sleep(3000)
         return {
