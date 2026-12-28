@@ -152,15 +152,23 @@ spec({
 
 feature("a user without the grant finds no village: no tile, no script and no answer from any of its screens", {
     when() {
-        return as(STAFF, () => ({menu: inMenu(), page: screenTest().render("qapps").output, answers: answers()}))
+        const settings = () => ec.service.sync().name("org.moqui.monitor.MonitorServices.get#BrowserSettings").disableAuthz().call()
+        return as(STAFF, () => ({
+            menu: inMenu(),
+            page: screenTest().render("qapps").output,
+            answers: answers(),
+            unreported: Array.from(settings().privatePaths, String)
+        }))
     },
-    then({menu, page, answers}) {
+    then({menu, page, answers, unreported}) {
         menu == false
         // the script every signed-in user has, and not the village's
         page.includes("/threestatic/js/three-view.js")
         page.includes('"world":false')
         !page.includes("three-boot.js")
         assert.deepEqual(answers, {refused: 30, others: 0})
+        // nobody's browser reports what they do in the village or at a meeting (MoquiConf.xml, private-path)
+        unreported.filter(path => ["/apps/village", "/apps/venue", "/threestatic"].includes(path)).length == 3
     }
 })
 
