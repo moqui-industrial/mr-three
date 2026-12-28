@@ -1,0 +1,6 @@
+{
+    "world": "clockface", "title": "Clock-face room", "kind": "venue", "version": 1,
+    "about": "The room behind the glass dial of a great clock, high over a city in the evening",
+    "entry": {"space": "room", "anchor": "entry"},
+    "seats": 12, "capacity": 50, "themes": ["millrace"]
+}

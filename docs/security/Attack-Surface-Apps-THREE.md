@@ -230,4 +230,10 @@ Who is sent what is decided by the server alone, whatever a changed page does. T
 
 The scenes are drawn from static files, the readings, the views above and the others of a place. Names are set as text, never as markup. The scripts are the component's own modules and the built three.js library, served from this origin with a version in each address; nothing is loaded from another host.
 
+A room to meet in (`js/meeting-stage.mjs`, `js/flat.mjs`) asks the server for nothing itself. It draws what the page's own call has received onto canvases of the page:
+
+- A camera or a shared screen is asked for and drawn while it is in view, and its element is given back two seconds after. No picture is kept, sent or read back. A camera that is turned off is off the wall with the next picture, and with the end of the meeting all of it goes.
+- A board is painted and watched by `moqui.board`, under the rule of the framework's boards. When it says that the board may not be read any more, its picture is taken down, and one that was on its way is not shown.
+- Nobody in the meeting is left out: whoever has no figure has a plaque or is counted on the last one.
+
 The browser keeps the level of detail for the device, and for the racks whether they are shown in 2D or 3D and by which color (`localStorage`), and for the tab where the figure stands, how the small map is shown, the item of their Today that the user is led to (its kind and id, the house and the page, without the title), the guided walk they are on with its stop, and whether they put off the question who may see them (`sessionStorage`). All but how the small map is shown is kept for one user: another who signs in in the same tab does not get it, and a sign-out removes it. The last answer of `Town/hud` stays in the page while that is open, for the same user. None of what is stored says what is open to the user or how much waits. `?measure=1` on the town's page shows how fast it is drawn, and sends nothing.

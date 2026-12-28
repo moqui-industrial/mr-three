@@ -17,12 +17,14 @@
 import {THREE, kit} from "./kits.mjs"
 import {geometryOf, glowTexture} from "./material.mjs"
 import {CAST, highOf} from "./pure/cast.mjs"
+import {buildCity, hazeOf} from "./pure/city.mjs"
+import {glassOnWall, handsOnWall, lightOnFloor, shadowOnFloor} from "./pure/dial.mjs"
 import {MOTIONS} from "./pure/motions.mjs"
 import {buildDecoration, lookOf} from "./pure/decorations.mjs"
 import {lay} from "./pure/dressing.mjs"
 import {buildCovered, buildFitting, buildShape, laySlips, standBooks} from "./pure/fittings.mjs"
 import {meshOf, randomOf} from "./pure/mesh.mjs"
-import {SIDES, WALLS, buildDaylight, buildDoor, buildFloor, buildFoot, buildLatch, buildPartition, buildVeiledFloor, buildWall} from "./pure/room-shell.mjs" // prettier-ignore
+import {SIDES, WALLS, buildDaylight, buildDoor, buildFloor, buildFoot, buildLatch, buildPartition, buildVeiledFloor, buildWall, hungAt} from "./pure/room-shell.mjs" // prettier-ignore
 import {buildPools} from "./pure/sky.mjs"
 import {RoomMotion} from "./room-motion.mjs"
 
@@ -32,11 +34,17 @@ const LIGHT = {
     day: {sky: "#FFF8EA", ground: "#D8B48C", all: 1.75, sun: "#FFE2B4", strength: 2.5, around: "#CFD8C9", window: "#EAF5F0", glow: 0, lamps: 0}, // prettier-ignore
     dark: {sky: "#8498C4", ground: "#6B4E36", all: 0.72, sun: "#8FA6D6", strength: 0.62, around: "#1B242B", window: "#2A3B58", glow: 1, lamps: 26} // prettier-ignore
 }
+/** The light of a room high over a city (`outside` of its layout), where it is evening whatever the theme: early, and late. */
+const DUSK = {
+    day: {sky: "#E9C9C4", ground: "#8E7480", all: 1.35, sun: "#FFB98A", strength: 1.5, window: "#C9A9B4", glow: 0.75, lamps: 15},
+    dark: {sky: "#8093CC", ground: "#544256", all: 0.72, sun: "#7F95DA", strength: 0.55, window: "#2A3B58", glow: 1, lamps: 24}
+}
 /** In the evening at low detail no lamp is lit: what they give comes from above then, as warm and everywhere the same. */
 const LAMPLESS = {sky: "#FFC48A", ground: "#8A5C3A", all: 1.5, lamps: 0}
 /** Gives a world the light of a room; answers what the room itself is lit by. */
-export function lightRoom({hemisphere, sun, scene}, {dark, level}) {
-    const light = {...LIGHT[dark ? "dark" : "day"], ...(dark && level === "low" ? LAMPLESS : {})}
+export function lightRoom({hemisphere, sun, scene}, {dark, level, outside = ""}) {
+    const time = dark ? "dark" : "day",
+        light = {...(outside ? {...DUSK[time], around: hazeOf(dark)} : LIGHT[time]), ...((dark || outside) && level === "low" ? LAMPLESS : {})} // prettier-ignore
     hemisphere.color.set(light.sky)
     hemisphere.groundColor.set(light.ground)
     hemisphere.intensity = light.all
@@ -134,6 +142,10 @@ export class RoomStage {
         this.sky = this.own(new THREE.MeshBasicMaterial({color: "#FFFFFF"}))
         this.pooled = this.own(new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false}))
         this.pooled.blending = ADDITIVE
+        // what has its own color and is lit by nothing here: the glass of a dial and a city far below
+        this.far = this.own(new THREE.MeshBasicMaterial({vertexColors: true}))
+        this.shadowed = this.own(new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false}))
+        this.changing = {} // by name: the meshes that are another by day, in the evening or with the minute
         this.build()
         this.setView(view)
         this.setDark(!!world.dark)
@@ -218,6 +230,38 @@ export class RoomStage {
         this.add(wall, {casts: false, to: group, name: side})
         if (sky) this.add(sky, {casts: false, takes: false, to: group, material: this.sky, name: side + " windows"})
         this.walls.set(side, {group, high: 1, goal: 1})
+        const dial = room.dressing.find(({wall, piece}) => wall === side && piece === "dial")
+        if (dial) this.setDial(dial, group)
+    }
+    /** The glass of a dial, its hands, which show the time of the person as those of the street do, and what falls through it on the floor. */
+    setDial({wall, at: [along, up], size = 3}, to) {
+        const {at, turn} = hungAt(this.room.size, wall, along),
+            face = new THREE.Group()
+        face.position.set(at[0], up - WALLS.foot, at[1])
+        face.rotation.y = turn
+        to.add(face)
+        const {dial: area} = this.room.zones.map(({floor}) => floor || {}).find(({dial}) => dial) || {}
+        this.dial = {radius: size, face, area, minute: -1}
+        if (area) this.change("light", lightOnFloor(area), {material: this.pooled, order: 1})
+        // it is looked at again with the next minute; a room without one has nothing to be looked at for
+        this.due = () => 60050 - (Date.now() % 60000)
+        this.tick()
+    }
+    tick() {
+        const {dial} = this,
+            now = new Date(),
+            minute = now.getHours() * 60 + now.getMinutes()
+        if (!dial || dial.minute === minute) return
+        dial.minute = minute
+        this.change("hands", handsOnWall(dial.radius, minute), {to: dial.face, material: this.material})
+        if (dial.area) this.change("shadow", shadowOnFloor(dial.area, minute), {material: this.shadowed, order: 2})
+    }
+    /** Puts another mesh in the place of the one of this name. */
+    change(name, arrays, {to = this.group, material = this.far, order = 0} = {}) {
+        this.drop(this.changing[name])
+        const mesh = this.add(arrays, {casts: false, takes: false, to, material, name})
+        mesh.renderOrder = order
+        this.changing[name] = mesh
     }
     fit(thing, id) {
         const made = this.try(thing.id || thing.build, () => buildFitting(thing, this.kit, this.room.trade))
@@ -542,12 +586,23 @@ export class RoomStage {
     /** The lamps light what is around them at high and medium; at low there are their pools on the floor, and a warmer light over all. */
     light() {
         const {world, dark, level} = this,
-            {window, glow, lamps} = lightRoom(world, {dark, level})
+            {outside} = this.room,
+            {window, glow, lamps} = lightRoom(world, {dark, level, outside})
         this.material.emissiveIntensity = glow
         this.sky.color.set(window)
         if (this.haze) this.haze.color.set(dark ? "#33434C" : "#B9C6C3")
-        if (this.daylight) this.daylight.visible = !dark
-        if (this.pools) this.pools.visible = dark
+        if (this.daylight) this.daylight.visible = !dark && !outside
+        if (this.pools) this.pools.visible = dark || !!outside
+        // the evening is another one, and only then
+        if (this.evening !== dark) {
+            this.evening = dark
+            if (this.dial) this.change("glass", glassOnWall(this.dial.radius, dark), {to: this.dial.face})
+            if (outside) {
+                const {ground, lights} = buildCity(this.room.size, {dark})
+                this.change("city", ground)
+                this.change("city lights", lights, {material: this.pooled, order: -1})
+            }
+        }
         for (const bulb of this.bulbs) {
             bulb.visible = lamps > 0
             bulb.intensity = lamps * bulb.strength
@@ -556,6 +611,7 @@ export class RoomStage {
     }
     /** Moves what moves by so many seconds; true while anything still does. In a still world what changes does so at once. */
     update(seconds, {still = false} = {}) {
+        this.tick()
         const moving = [this.sink(seconds, still), this.haunt(seconds, still), this.motion.update(seconds, still)]
         return moving.includes(true)
     }

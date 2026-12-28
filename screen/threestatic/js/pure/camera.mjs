@@ -207,18 +207,18 @@ const HIGH = 1.7,
     INSIDE = 0.6,
     THICK = 0.3
 
-/** The view that has a room, `extent` {min, max} on the ground, in the window whole: {distance, back, isClear}, `back` being how far before
+/** The view that has a room, `extent` {min, max, peaks?} on the ground and [x, y, z] of what rises over its walls, in the window whole: {distance, back, isClear}, `back` being how far before
  *  the room's middle, toward the camera, the camera looks. `fov` in degrees, up and down, `aspect` the window's, and `clear` {top, bottom, side}:
  *  the parts of its height and width at its edges that something lies over. Something lies over its upper right `corner` too, [wide, high] in the
  *  same parts: the room is lower where that clears what stands along its walls (`isClear`). The picture is then moved to the left by `aside`, a part of
  *  the width. */
-export function fitOf({min, max}, {fov, aspect, yaw = 0, clear = {}, corner = null, aside = 0, curve = INDOORS}) {
+export function fitOf({min, max, peaks = []}, {fov, aspect, yaw = 0, clear = {}, corner = null, aside = 0, curve = INDOORS}) {
     const {top = 0, bottom = 0, side = 0} = clear,
         half = Math.tan((fov * RAD) / 2),
         [least, most] = [2 * bottom - 1, 1 - 2 * top],
-        corners = [min[0] - THICK, max[0] + THICK].flatMap(x =>
-            [min[1] - THICK, max[1] + THICK].flatMap(z => [0, HIGH].map(y => [x, y, z]))
-        )
+        corners = [min[0] - THICK, max[0] + THICK]
+            .flatMap(x => [min[1] - THICK, max[1] + THICK].flatMap(z => [0, HIGH].map(y => [x, y, z])))
+            .concat(peaks)
     // where points of the room are in the window, from -1 to 1 each way
     const pixelsOf = (points, distance, back) => {
         const target = [(min[0] + max[0]) / 2 + Math.sin(yaw) * back, 0, (min[1] + max[1]) / 2 + Math.cos(yaw) * back],

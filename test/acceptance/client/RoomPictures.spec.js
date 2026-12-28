@@ -17,7 +17,8 @@ const ROOMS = Object.fromEntries(
         files
             .list("mod/millrace/world", "\\.json$")
             .map(path => [path.split("/").pop().replace(".json", ""), JSON.parse(files.read(path))])
-            .filter(([, {stations}]) => stations)
+            // the one to meet in is no house's, and is VenuePictures'
+            .filter(([, {stations, places}]) => stations && !places)
     ),
     houses = Object.keys(ROOMS),
     known = houses.map(house => [house, files.read(`test/rooms/${house}.js`)])

@@ -397,6 +397,8 @@ In short:
   buildings that arrive later, the works wall, objects, the paths of the business and views. A house has a room when there is a
   document of its id. A wall is a line from corner to corner with its arches and the ids of the houses behind it, and `ridge` is the
   z of the ridge's foot, beyond which nobody walks.
+- **Places.** A room to meet in says in `places` where its meeting shows something: the screen, the board, a plaque at each
+  seat and the furniture ([§14.3](#143-venues)). A venue's layouts are in `mod/venues/<world>/`.
 - **Slots**, areas where another mod's patch may add a station or a decoration, are added with mods
   ([§17.3](#173-lots-slots-and-generated-rooms)), and meeting rooms with [§14.1](#141-meeting-rooms).
 
@@ -824,7 +826,7 @@ with P7.
   rings every member, and a walk-in must not, which needs N4.
 - **Who is inside.** `get#Call` lists participants. Those with a figure in the room are shown where they stand; those
   who joined from 2D or by phone have a plaque and a roster entry, so nobody in the meeting is invisible. Everyone's
-  camera picture shows, on the plaque or beside the figure.
+  camera picture shows, on the plaque or over the figure.
 - **The door sign** shows free or in session and how many are inside, to people who may join. Live call state is pushed
   only to participants today, so members need a push of it (N6).
 - **Encrypted meetings** work unchanged, since the browser decrypts a track before it plays it. Recording and captions
@@ -880,7 +882,7 @@ since it has both a screen wall and a board wall; the other three come with P9.
   call page, shown in the venue as a plaque.
 - **Sound** is a meeting room's: everyone hears everyone. A venue goes on drawing while a page lies over it.
 - **The big screen follows the call's stage.** A place of kind `screen` shows what the stage has: a shared screen or
-  browser as a video texture, a whiteboard as its picture, a followed screen as a card with "Open here". With an empty
+  browser as video, painted onto a canvas, a whiteboard as its picture, a followed screen as a card with "Open here". With an empty
   stage it shows the active speaker's camera, else a title card drawn to a canvas. All screen places of a venue show the
   same.
   - The browser already receives the track as a call member. A shared screen has one encoding, so there is no smaller
@@ -897,8 +899,8 @@ since it has both a screen wall and a board wall; the other three come with P9.
 - **Limits.** `max_legs_per_room` is 50 and there is no listen-only role, so a hall or theatre holds 50 in all.
   An audience beyond that needs a receive-only role and a higher limit for it (N12).
 - **The board.** A place of kind `board` binds to a [whiteboard](../../../../../docs/tools/Comms.md#whiteboards) of the
-  room, which the framework has as a wiki page type with co-editing. The wall shows its saved picture first. A live wall
-  needs the bundle to export the drawing of a board onto a canvas it is given (N13); it is then a `CanvasTexture`.
+  room, which the framework has as a wiki page type with co-editing. The wall shows its saved picture first, and the live one while
+  somebody is near and looks at it. The bundle paints a board onto a canvas it is given (N13), which is a `CanvasTexture`.
   Editing is in the page window, and drawing on the wall itself is a later step.
 - **The dome** of the town shows nothing. A town-wide presentation is given in the cliff theatre, to people who chose
   it.
