@@ -108,6 +108,45 @@ export function build([wide, deep], {dark = false} = {}) {
         puff(heading, far, size)
         for (let one = 0; one < 3; one++) puff(heading + random.around(0, (size * 1.5) / far), far + random.around(0, size * 1.2), size * random.between(0.4, 0.75), size * random.between(0, 0.16)) // prettier-ignore
     }
+    // on the south it comes up to the path, which goes down into it
+    for (let at = 0; at < 64; at++) {
+        const part = at / 64
+        puff(random.around(0, 1.1), 11 + part * 19, random.between(2, 3) + part * 1.5, (1 - part) * 9 + random.around(0, 0.5))
+    }
+    // the snow on the south of the summit, from where nobody walks any more, and in it the path by which everybody came
+    const [rim, ...down] = flanks([wide, deep]),
+        brink = rim.map(([x, , z]) => {
+            const more = random.between(-0.2, 0.25),
+                part = Math.min(0.97, (wide / 2 + more) / Math.max(0.001, Math.abs(x - cx)), (deep / 2 + more) / Math.max(0.001, Math.abs(z - cz))) // prettier-ignore
+            return [cx + (x - cx) * part, 0.03, cz + (z - cz) * part]
+        }),
+        slope = [brink, rim.map(([x, y, z]) => [cx + (x - cx) * 1.012, y + 0.05, cz + (z - cz) * 1.012]), ...down],
+        light = [Math.sin(sun) * 0.45, 0.8, Math.cos(sun) * 0.45]
+    const lay = (piece, dim) => {
+        const [a, b, c] = piece,
+            [u, v] = [b, c].map(point => point.map((value, axis) => value - a[axis])),
+            normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+            lit = Math.abs(normal.reduce((sum, value, axis) => sum + value * light[axis], 0)) / Math.hypot(...normal)
+        face(
+            ground,
+            [cx, 60, cz + 90],
+            piece,
+            hazed(mixed(snow, shade, between(1 - lit + dim + random.around(0, 0.04), 0, 0.8)), 0)
+        )
+    }
+    for (let level = 1; level < slope.length; level++)
+        for (let at = 0; at < AROUND; at++) {
+            if (!isSnowed(at)) continue
+            const next = (at + 1) % AROUND,
+                // from the middle outward beside the path, which grows broader further down
+                [from, to] = next ? [at, next] : [next, at],
+                isPath = !from && level > 1,
+                parts = [level - 1, level].map(one => (isPath ? (0.75 + one * 0.1) / Math.abs(slope[one][to][0] - cx) : 0)),
+                [near, far] = [level - 1, level].map((one, side) => [0, parts[side], 1].map(part => slope[one][from].map((value, axis) => value + (slope[one][to][axis] - value) * part))) // prettier-ignore
+            if (isPath) lay([near[0], near[1], far[1], far[0]], 0.3)
+            lay([near[1], near[2], far[2]], 0)
+            lay([near[1], far[2], far[1]], 0)
+        }
     /** A mountain that stands out of the cloud: ridges run down from its top, white where snow holds and dark where the rock is too steep for it. */
     function peak(heading, far, high, broad, aside = 0) {
         const [x, z] = [cx + Math.sin(heading) * far, cz + Math.cos(heading) * far],
@@ -162,25 +201,45 @@ export function build([wide, deep], {dark = false} = {}) {
     return {ground: ground.done(), lights: lights.done()}
 }
 
-/** The top of a mountain: bare rock wider than the ground one walks on, broken off all round, with snow where nobody goes. */
-export function base(mesh, [wide, deep], random) {
+/** The edge of the summit and how the mountain goes down from it: rings of so many places, the first on the south, about the rectangle that is walked on. */
+const AROUND = 26
+function flanks([wide, deep]) {
     const [cx, cz] = [wide / 2, deep / 2],
-        count = 26
+        random = randomOf("the rim")
     const rimAt = (at, more, y, spread) => {
-        const angle = (at / count) * FULL,
+        const angle = (at / AROUND) * FULL,
             [sin, cos] = [Math.sin(angle), Math.cos(angle)],
-            // about the rectangle that is walked on, its corners cut
+            // its corners cut
             edge = Math.min((wide / 2 + 0.5) / Math.max(0.001, Math.abs(sin)), (deep / 2 + 0.5) / Math.max(0.001, Math.abs(cos)), Math.hypot(wide, deep) / 2 + 0.1) // prettier-ignore
         return [cx + sin * (edge * more + random.between(0, spread)), y + random.around(0, y ? 0.35 : 0.05), cz + cos * (edge * more + random.between(0, spread))] // prettier-ignore
     }
-    const rows = [[1, 0, 0.9], [1.04, -1.1, 1.3], [1.16, -3.2, 1.8], [1.38, -6.5, 2.6], [1.85, -11, 4], [2.7, -18, 6]].map(([more, y, spread]) => Array.from({length: count}, (_, at) => rimAt(at, more, y, spread))) // prettier-ignore
+    return [[1, 0, 0.9], [1.04, -1.1, 1.3], [1.16, -3.2, 1.8], [1.38, -6.5, 2.6], [1.85, -11, 4], [2.7, -18, 6]].map(([more, y, spread]) => Array.from({length: AROUND}, (_, at) => rimAt(at, more, y, spread))) // prettier-ignore
+}
+/** Whether snow lies all over the flank from a place to the next: on the south, where one comes up and looks in from. */
+const isSnowed = at => Math.cos(((at + 0.5) / AROUND) * FULL) > 0.45
+
+/** The top of a mountain: bare rock wider than the ground one walks on, broken off all round, with snow where nobody goes. That of the south is `build`'s, as white
+ *  as the mountains. */
+export function base(mesh, size, random) {
+    const [wide, deep] = size,
+        [cx, cz] = [wide / 2, deep / 2],
+        count = AROUND,
+        rows = flanks(size)
     for (let level = 1; level < rows.length; level++)
         for (let at = 0; at < count; at++) {
             const next = (at + 1) % count,
                 [a, b, c, d] = [rows[level][at], rows[level][next], rows[level - 1][next], rows[level - 1][at]],
                 tone = 5 - level * 0.4
+            if (isSnowed(at)) continue
             // snow lies the more, the further down it goes
             for (const piece of [[a, b, c], [a, c, d]]) mesh.face(piece, random.chance([0, 0.1, 0.5, 0.97, 1][level - 1]) ? ["paper", 6.2 + random.around(0, 0.4)] : ["roofSlate", tone + random.around(0, 0.6)]) // prettier-ignore
+        }
+    // the path in the snow by which everybody came: slabs laid in it for steps, and stones beside it
+    for (let level = 1; level < 5; level++)
+        for (let step = 0; step < level + 1; step++) {
+            const [, y, z] = rows[level - 1][0].map((value, axis) => value + ((rows[level][0][axis] - value) * (step + 0.5)) / (level + 1)) // prettier-ignore
+            mesh.box(cx + random.around(0, 0.08), y - 0.5, z + 0.16, random.between(1, 1.25), 0.72, 0.62, ["stone", 5 + random.around(0, 0.5)], {skip: "bottom", chamfer: 0.04, random, uneven: 0.03}) // prettier-ignore
+            if (step === level) for (const side of [-1, 1]) boulder(mesh, random, [cx + side * random.between(1.1, 1.7), y - 0.15, z], random.between(0.2, 0.42), "roofSlate", 1.6) // prettier-ignore
         }
     // the bare rock between the paving and the edge
     const [rim] = rows,
@@ -197,7 +256,8 @@ export function base(mesh, [wide, deep], random) {
             size = random.between(0.28, 0.72)
         if (Math.abs(x - cx) < 1.8 && z > cz) continue
         if (random.chance(0.62)) boulder(mesh, random, [x - (x - cx) * 0.03, 0, z - (z - cz) * 0.03], size, "roofSlate", 1.6)
-        if (random.chance(0.6)) drift(mesh, random, [cx + (x - cx) * 0.95, 0.012, cz + (z - cz) * 0.95], random.between(0.5, 1.1))
+        if (random.chance(0.6) && !isSnowed(at))
+            drift(mesh, random, [cx + (x - cx) * 0.95, 0.012, cz + (z - cz) * 0.95], random.between(0.5, 1.1))
     }
 }
 /** Snow that lies: a flat heap with a soft edge. */
