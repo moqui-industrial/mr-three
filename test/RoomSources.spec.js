@@ -248,6 +248,8 @@ feature(
 
 feature("the day desk has the events of today alone and none that is cancelled, and who may not approve has no approvals", {
     when() {
+        // before a day is told: it begins in the person's own zone
+        signIn("john.doe")
         const dayAt = days => ec.l10n.format(Number(ec.user.nowTimestamp) + days * 86400000, "yyyy-MM-dd"),
             events = [
                 {title: "Today", day: dayAt(0)},
@@ -258,7 +260,6 @@ feature("the day desk has the events of today alone and none that is cancelled, 
         const checkedProbe = (name, {start, end, excludeCancelled}) => ({
             eventList: events.filter(({day, isCancelled}) => day >= start && day <= end && !(isCancelled && excludeCancelled))
         })
-        signIn("john.doe")
         const {read} = over({ScriptLib: {checkedProbe}, Kept: ASKED}).script(THREE + "RoomSources.js"),
             [{value, rows}] = read("commons.room.day", {}).readings
         return {
