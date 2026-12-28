@@ -215,6 +215,8 @@ feature("the room as text has the same stations, sentences and books, each with 
         )
         ;["Front office", "Staff room"].every(zone => said.includes(`"text":"${zone}"`))
         said.includes("/apps/Accounting/Receivables/Collections?organizationPartyId=BOSS_ACCT_ORG")
+        // whose voices are in the 3D page alone (Village.md, Talking to who is near)
+        said.includes("There is no sound here.")
         // a bay that is not theirs is not named, though they asked for it
         !/clos(e|ing)|payable/i.test(said.replace("The counter is closed.", ""))
     }
