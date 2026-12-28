@@ -22,10 +22,8 @@ const {probe, kept, L, say, number, firstOf, inApp} = ec.resource.script(
 function eventsToday() {
     const {partyId} = ec.user.userAccount || {}
     if (!partyId) return {value: null, note: L("Your account has no calendar")}
-    // the last day asked for is one of those answered
-    const today = ec.l10n.format(Number(ec.user.nowTimestamp), "yyyy-MM-dd"),
-        asked = {partyId, start: today, end: today, excludeCancelled: true},
-        events = Array.from(probe("mantle.work.EventServices.get#FullCalendarData", asked).eventList || [])
+    const {eventsOf} = ec.resource.script("component://mr-three/service/ironstone/three/TodaysEvents.js"),
+        events = eventsOf(partyId, ec.l10n.format(Number(ec.user.nowTimestamp), "yyyy-MM-dd"))
     return {
         value: events.length,
         // a busy interval that they may not open has no page

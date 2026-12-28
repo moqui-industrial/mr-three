@@ -2,6 +2,7 @@
 // gets nothing of an app is WorldSources.spec's; what the apps themselves answer, each number the rows of its list, is
 // acceptance/StreetLists.spec's.
 const {checkedCall: call} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const {inHouseholdCalendar} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const VILLAGE = "component://mr-three/screen/village.xml",
     STREET = "ironstone.three.StreetServices.",
     REPORTS = "org.moqui.report.ReportServices.",
@@ -109,7 +110,7 @@ spec({
     }
 })
 
-feature("the day has the person's own holiday, and an event only where it is for everybody", {
+feature("the day has the person's own holiday, and an event only where it is for everybody and not of a household", {
     when() {
         const partyId = ec.user.userAccount.partyId,
             days = {workEffortTypeEnumId: "WetEvent", allDayStart: today(), allDayEnd: today(), ownerPartyId: partyId}
@@ -121,6 +122,7 @@ feature("the day has the person's own holiday, and an event only where it is for
         const before = dayOf()
         for (const [workEffortId, visibilityEnumId, more] of [
             ["THREE_FAIR", "WevAllUsers"],
+            ["THREE_DINNER", "WevAllUsers"],
             ["THREE_MINE", "WevRestricted"],
             ["THREE_NEXT", "WevAllUsers", {allDayStart: today(1), allDayEnd: today(1)}],
             ["THREE_OFF", "WevAllUsers", {statusId: "WeCancelled"}]
@@ -136,6 +138,7 @@ feature("the day has the person's own holiday, and an event only where it is for
                 fromDate: "2020-01-01 00:00:00"
             })
         }
+        inHouseholdCalendar("THREE_DINNER")
         return {before, day: dayOf()}
     },
     then({before, day}) {
