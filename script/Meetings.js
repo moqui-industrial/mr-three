@@ -345,7 +345,6 @@ const titled = json =>
 ;({
     ROOM,
     GENERAL,
-    isAsked,
     isBrowser,
     meetingOf,
     inside,

@@ -19,7 +19,8 @@ along with this software (see the LICENSE.md file). If not, see
 
 // hemp: mr-three:outline/MeetingRooms#eknoc
 const {find} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
-    {ROOM, meetingOf, isAsked, inside} = ec.resource.script("component://mr-three/script/Meetings.js"),
+    {ROOM, meetingOf, inside} = ec.resource.script("component://mr-three/script/Meetings.js"),
+    {mayEnter, isThemselves} = ec.resource.script("component://mr-three/script/Entry.js"),
     {staffOf} = ec.resource.script("component://mr-three/script/Rights.js"),
     town = ec.resource.script("component://mr-three/script/Town.js")
 const TOPIC = "ThreeKnock"
@@ -46,8 +47,8 @@ function knock({house}) {
         key = `${userId} ${house}`,
         last = known(key),
         said = L("You knock. Whoever is inside hears your name.")
-    // the same words at a door that is not there
-    if (!isAsked() || !town.layout().houses.some(({id}) => id === house)) return said
+    // the same words at a door that is not there, and for who may not stand at one
+    if (!isThemselves() || !mayEnter() || !town.layout().houses.some(({id}) => id === house)) return said
     if (last && now - last.at < PAUSE) return L("You just knocked")
     const row = find(ROOM).condition("placeId", house).one(),
         knockId = StringUtilities.getRandomString(20)

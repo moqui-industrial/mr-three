@@ -666,7 +666,7 @@ feature(
 )
 
 feature(
-    "a knock is heard by who is in the meeting but by nobody from outside or of a household alone, tells who knocks nothing of it, adds nobody, and is answered once by one of them",
+    "a knock, by who may enter the village alone, is heard by who is in the meeting but by nobody from outside or of a household alone, tells who knocks nothing of it, adds nobody, and is answered once by one of them",
     {
         when() {
             signIn("john.doe")
@@ -694,6 +694,12 @@ feature(
                     later(20000, () => heard.push(knock("scales")))
                     blocks("unblock#ChatUser")
                 })
+            // who is only in a household stands at no door of the village, whatever group they are in
+            const inVillage = ec.entity.makeValue(GROUP_MEMBER).setAll({userGroupId: "THREE_WORLD_USERS", userId: "THREE_SPEC_HOME", fromDate: ec.user.nowTimestamp}).setSequencedIdPrimary().create(), // prettier-ignore
+                fromHome = sent(() => as("THREE_SPEC_HOME", () => call(THREE + "MeetingServices.knock#MeetingDoor", {house: "scales"}))) // prettier-ignore
+            signIn("john.doe")
+            ec.artifactExecution.disableAuthz()
+            inVillage.delete()
             const [{knockId}] = told.map(({message}) => message),
                 answer = (username, chatRoomId = BOUND) =>
                     as(username, () => {
@@ -727,12 +733,12 @@ feature(
             for (const entity of ["CallLeg", "CallParticipant", "CallSession"]) ec.entity.find("moqui.call." + entity).condition(OTHER).deleteAll() // prettier-ignore
             ec.entity.find(ROOM).condition({worldRoomId: "THREE_SPEC2"}).deleteAll()
             for (const entity of ["CallLeg", "CallParticipant"]) ec.entity.find("moqui.call." + entity).condition({callParticipantId: "THREE_SPEC_HOME"}).deleteAll() // prettier-ignore
-            return {heard, unheard, told: told.map(({userIds, message: {kind, name}}) => [userIds.join(), kind, name]), answers, words: words.map(({userIds, message: {kind, name, answer: word}}) => [userIds.join(), kind, name, word]), members: rowsOf(CHAT_MEMBER, {chatRoomId: BOUND}).length} // prettier-ignore
+            return {heard, unheard, fromHome, told: told.map(({userIds, message: {kind, name}}) => [userIds.join(), kind, name]), answers, words: words.map(({userIds, message: {kind, name, answer: word}}) => [userIds.join(), kind, name, word]), members: rowsOf(CHAT_MEMBER, {chatRoomId: BOUND}).length} // prettier-ignore
         },
-        then({heard, unheard, told, answers, words, members}) {
+        then({heard, unheard, fromHome, told, answers, words, members}) {
             const SAID = "You knock. Whoever is inside hears your name."
             assert.deepEqual(heard, [SAID, "You just knocked", SAID, SAID])
-            assert.deepEqual(unheard, [])
+            assert.deepEqual([unheard, fromHome], [[], []])
             assert.deepEqual(told, [[idOf(HOST), "knock", accountOf(NEIGHBOR).userFullName]])
             assert.deepEqual(
                 answers.map(text => /That knock is over/.test(text)),
