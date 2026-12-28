@@ -258,12 +258,21 @@ const MeetNames = {
             const [view, projection] = [world.camera.matrixWorldInverse.elements, world.camera.projectionMatrix.elements],
                 rect = this.$el.getBoundingClientRect(),
                 elements = [...this.$el.children]
+            const pointAt = at => project(at, view, projection, {width: innerWidth, height: innerHeight})
+            // no name lies on the camera over somebody's head, on a phone neither, where a name is wider than two people who stand side by side
+            const cameras = (stage?.faces || []).filter(({isOver, person}) => isOver && person.camera).map(({corners}) => {
+                const points = corners.map(pointAt),
+                    [xs, ys] = ["x", "y"].map(axis => points.map(point => point[axis])),
+                    [left, top] = [Math.min(...xs), Math.min(...ys)]
+                // its own name stands on its upper edge
+                return {x: left - rect.left, y: top - rect.top + 6, width: Math.max(...xs) - left, height: Math.max(...ys) - top - 6}
+            }) // prettier-ignore
             const items = all.map(({legId, at}, index) => {
-                const {x, y, deep} = project(at, view, projection, {width: innerWidth, height: innerHeight}),
+                const {x, y, deep} = pointAt(at),
                     element = elements[index]
                 return {id: legId || "more", element, x: x - rect.left, y: y - rect.top, far: deep, metre: 0, isBefore: deep > 0.5, isAsked: false, width: element?.offsetWidth || 0, height: element?.offsetHeight || 0} // prettier-ignore
             })
-            const now = (this.was = arrangePeople(items, rect, {taken: [], heads: [], most: 12, was: this.was}))
+            const now = (this.was = arrangePeople(items, rect, {taken: cameras, heads: [], most: 12, was: this.was}))
             for (const {id, element} of items) {
                 const spot = now[id]
                 element?.classList.toggle("is-out", !spot)
