@@ -79,7 +79,7 @@ A number stands in the street only where the page it opens has exactly the rows 
 | --- | --- | --- |
 | A handcart's load | `purchasing.street.orders` and `unbilled`, `warehouse.street.receipts`, `putaway` and `picking`, `manufacturing.street.shortages`, `accounting.street.bills` and `receivables`: how many, how many of them late, and whose | Who may view the app's screen, by the app's own grant and filters. The empty cart is a part of the plan and stands there for everybody |
 | A slip of the job board | `customerservice.street.cases`, `maintenance.street.orders`: the titles and the queue or the asset of eight unassigned records at most, as the lists of the two apps show them, and how many more there are | Who has the list: the records are those of the user's queues |
-| Bunting | `commons.street.day`: the user's own holiday by the calendar of their employment, and an event of today that is for everybody. A meeting of the user's is not among them | Who has Commons |
+| Bunting | `commons.street.day`: the user's own holiday by the calendar of their employment, and an event of today that is for everybody. A meeting of the user's is not among them, nor an event of a household's calendar, as on a business's Today | Who has Commons |
 | The ridge terrace | The organization the user works in; `accounting.street.close`, a month that is over and not closed; `admin.street.checks`, how many readiness checks are not ready, and none of them by name | Each user; who may open Period Close and close a period; who has Admin's Health |
 | A sign | `insights.street.signs`: one number of a dashboard, by `ReportServices.render#Dashboard` as the user | Who may read the dashboard and every dataset of the panel. For another there is no sign, only the foot of a post that stands at each place |
 
@@ -224,7 +224,7 @@ A meeting in 3D is the call of a chat room, and the right to it is the right to 
 | --- | --- |
 | May join the call of the chat room | The meeting: its name, the room it is in, who is inside, and how it stands. The house its door is at is named only to who may enter the village (`told` of `script/Meetings.js`). A guarded account is one of ours here: a call around it has no model ([Guarded-Accounts.md](https://github.com/moqui/mr-moqui/blob/master/docs/ai/Guarded-Accounts.md)) |
 | May not: is no member, has left, was taken out of the call by its host | At every address of the venue the same refusal (403), whether the room has a meeting, meets nowhere in 3D or is not there. In the town and the directory, if the village and that house are open to them, that there is a meeting door and nothing more |
-| Is from outside (`EXTERNAL_USER`, `PROJECT_CLIENT`), though a member of the chat room | The same refusal, and nothing of doors. They join by the call itself |
+| Is from outside (`EXTERNAL_USER`, `PROJECT_CLIENT`, or in no group, as a customer's account), though a member of the chat room | The same refusal, and nothing of doors. They join by the call itself |
 | Is an agent at work, an access token, an app password or a key of one use | The same refusal |
 | Is an administrator who signed in as the user (Login as), or a presenter's tab | What the call tells them there. They have no figure: the framework's rooms take nobody but the user themselves |
 

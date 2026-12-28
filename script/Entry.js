@@ -9,7 +9,8 @@
 const ENTER = "THREE_WORLD_ENTER",
     OUTSIDE = ["EXTERNAL_USER", "PROJECT_CLIENT"],
     KEPT_OUT = [...OUTSIDE, "GUARDED_ACCOUNT"]
-const isOutside = (user = ec.user) => OUTSIDE.some(id => user.hasPermission(id)),
+/** Whether the user is from outside: the framework's rule, by which an account in no group is too (a customer's of a public site), and a project's client. */
+const isOutside = () => ec.user.isOutsideAccount() || OUTSIDE.some(id => ec.user.hasPermission(id)),
     isKeptOut = user => KEPT_OUT.some(id => user.hasPermission(id))
 
 /** Whether it is the person at their own page: no agent that works for them, and no key of theirs that was made for one use. */

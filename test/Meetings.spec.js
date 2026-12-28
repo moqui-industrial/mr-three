@@ -4,7 +4,8 @@
 // (test/client). A meeting is put in the tables here as it is once it goes on.
 // Run: ./moq test mr-three --spec Meetings
 const {call, accountOf, join, signIn, atHome} = ec.resource.script("component://mr-three/test/BasketsLib.js"),
-    {roomOfLink, linkTo, endOf} = ec.resource.script("component://mr-three/script/Meetings.js")
+    {roomOfLink, linkTo, endOf} = ec.resource.script("component://mr-three/script/Meetings.js"),
+    {outsideOf} = ec.resource.script("component://mr-three/script/Rights.js")
 const HOST = "finance.ar",
     // of the chat room, and without the village's grant
     MEMBER = "finance.approve",
@@ -192,6 +193,16 @@ feature(
             const row = ec.entity.makeValue(GROUP_MEMBER).setAll(groups).setSequencedIdPrimary().create()
             people.madeOutside = of(MEMBER)
             row.delete()
+            // or in no group at all, as the account of a customer
+            const memberships = Array.from(
+                ec.entity
+                    .find(GROUP_MEMBER)
+                    .condition({userId: idOf(MEMBER)})
+                    .list()
+            )
+            memberships.forEach(each => each.delete())
+            people.inNoGroup = [of(MEMBER), Array.from(outsideOf([HOST, MEMBER].map(idOf)))]
+            memberships.forEach(each => ec.entity.makeValue(GROUP_MEMBER).setAll(each.getMap()).create())
             // the host of the call took them out of it
             const removed = make("moqui.call.CallParticipant", {callParticipantId: "THREE_SPEC_OUT", callSessionId: CALL, userId: idOf(MEMBER), roleEnumId: "CprMember", admissionStatusId: "CasRevoked"}) // prettier-ignore
             people.removed = of(MEMBER)
@@ -221,6 +232,7 @@ feature(
                 outside: [...OUT, "no town", ""],
                 agent: [...OUT, "house", ""],
                 madeOutside: [...OUT, "no town", ""],
+                inNoGroup: [[...OUT, "no town", ""], [idOf(MEMBER)]],
                 removed: [...OUT, "no town", ""]
             })
             assert.deepEqual([unbound, nobody].map(found => found.filter((_, at) => at !== 2)), [["refused", "out", ""], ["refused", "out", ""]]) // prettier-ignore
