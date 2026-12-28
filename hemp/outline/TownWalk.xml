@@ -91,18 +91,21 @@ along with this software (see the LICENSE.md file). If not, see
                 and is the map's too. The stops as text are a link away, in the directory (outline/TownDirectory)</response>
             <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
             <link type="designs" ref="story/GoToWork#a4rbf" pin="50768959"/>
+            <link type="code" file="screen/threestatic/js/path-list.mjs"/>
         </element>
         <element id="eplay" kind="label" label="Lines of the paths">
             <shows>for each path that is on, the way from stop to stop in the order of the work: in the paving of the
                 streets and on the small map, in its color, its dashes and on its side of the street, with arrows. They lie
                 under people, carts and houses, and nothing can be chosen on them</shows>
             <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
+            <link type="code" file="screen/threestatic/js/pure/ribbon.mjs"/>
         </element>
         <element id="epsto" kind="label" label="Numbers of the stops">
             <shows>with the name of a house that is a stop, on the small map, and on a plate in the ground before its
                 door: which stop of which path it is, in the shape of the path; one number for each time the path comes there.
                 On the small map its shape stands alone where there is no room for the number. To a screen reader in words</shows>
             <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
+            <link type="code" file="screen/threestatic/js/pure/ribbon.mjs"/>
         </element>
         <element id="eways" kind="link" label="Square, Gate, Map, All places">
             <response>the figure goes to the square or the gate; the map or the directory opens</response>
@@ -126,11 +129,13 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="implements" artifact="transition:component://mr-three/screen/village.xml#act:post"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Room.xml#act:post"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Directory.xml#act:post"/>
+            <link type="code" file="screen/threestatic/js/acts.mjs"/>
         </element>
         <element id="escop" kind="link" label="Where you work">
             <shows>the organization, and for who works in a warehouse the facility, that everything here is counted in; or that none is chosen</shows>
             <response>the page where another is chosen, for who has a choice; otherwise it only says it</response>
             <link type="designs" ref="story/GoToWork#aw4dy" pin="a963404f"/>
+            <link type="code" file="screen/threestatic/js/tracker.mjs"/>
         </element>
         <element id="etrak" kind="link" label="Your day">
             <shows>three lines at most, what is late before what is due today, with how many there are of each; on a phone one line, and the
@@ -138,11 +143,14 @@ along with this software (see the LICENSE.md file). If not, see
             <response>a line opens its record, and the way to its house is shown from then on; More opens the shell's Today</response>
             <link type="designs" ref="story/GoToWork#aw4dy" pin="a963404f"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#hud:get"/>
+            <link type="code" file="screen/threestatic/js/tracker.mjs"/>
         </element>
         <element id="ewayp" kind="label" label="Your way">
             <shows>where the user is led: its name, how far it is and which way, a line of dots on the ground to the door or, inside, to the
                 station, and the same on the small map; until they are there or say that they want it no more</shows>
             <link type="designs" ref="story/GoToWork#aw4dy" pin="a963404f"/>
+            <link type="code" file="screen/threestatic/js/tracker.mjs"/>
+            <link type="code" file="screen/threestatic/js/way.mjs"/>
         </element>
         <element id="esatc" kind="link" label="Satchel">
             <shows>up to five records the user put in, by the title each has today; one they may no longer see is not there</shows>
@@ -151,6 +159,8 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#as5tc" pin="3bb191ab"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#pin:post"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Directory.xml#unpin:post"/>
+            <link type="code" file="screen/threestatic/js/satchel.mjs"/>
+            <link type="code" file="screen/threestatic/js/tracker.mjs"/>
         </element>
         <element id="eguid" kind="button" label="Guided walks">
             <shows>the walks there are, and where one was left; on a walk the stop: its number, what is done there, what waits there with
@@ -160,6 +170,7 @@ along with this software (see the LICENSE.md file). If not, see
             <response>the figure goes to the stop, whose words are read aloud, and its way lies in the streets with its numbers</response>
             <link type="designs" ref="story/GoToWork#azqy2" pin="b4f0a440"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#walks:get"/>
+            <link type="code" file="screen/threestatic/js/walks.mjs"/>
         </element>
         <element id="epeop" kind="label" label="Others">
             <shows>who else is in the same street or room and is seen there, where they walk, with the name the user knows them by, and a sign for
@@ -177,6 +188,7 @@ along with this software (see the LICENSE.md file). If not, see
                 is asked before the same door or station is opened for them</response>
             <link type="designs" ref="story/MeetInTown#ah6kv" pin="eaaebc43"/>
             <link type="designs" ref="story/MeetInTown#a3148" pin="548a538a"/>
+            <link type="code" file="screen/threestatic/js/people-page.mjs"/>
         </element>
         <element id="ecard" kind="label" label="Card of a thing">
             <shows>of the brass swallow and of the ceiba at the Forum steps: the name, one line, and links</shows>

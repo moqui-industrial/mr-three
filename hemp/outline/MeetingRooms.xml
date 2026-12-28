@@ -26,6 +26,7 @@ along with this software (see the LICENSE.md file). If not, see
     <link type="code" file="script/Rights.js"/>
     <link type="code" file="service/ironstone/three/MeetingAdmin.js"/>
     <link type="code" file="service/ironstone/three/MeetingMembers.js"/>
+    <link type="code" file="screen/threestatic/js/venue-page.mjs"/>
     <section id="stown" title="In the town">
         <element id="edoor" kind="link" label="Meeting door">
             <shows>beside the door of a house, a lantern and a sign: the name of the room, and whether it is free or in session and
@@ -35,6 +36,8 @@ along with this software (see the LICENSE.md file). If not, see
             <response>the join view</response>
             <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#meetings:get"/>
+            <link type="code" file="screen/threestatic/js/meeting-doors.mjs"/>
+            <link type="code" file="screen/threestatic/js/pure/meeting-doors.mjs"/>
         </element>
         <element id="eknoc" kind="button" label="Knock">
             <shows>at a closed door, whether or not somebody is inside</shows>
@@ -45,11 +48,13 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="implements" artifact="transition:component://mr-three/screen/village/Directory.xml#knock:post"/>
             <link type="implements" artifact="transition:component://mr-three/screen/venue.xml#answerKnock:post"/>
             <link type="code" file="service/ironstone/three/MeetingKnocks.js"/>
+            <link type="code" file="screen/threestatic/js/knocks.mjs"/>
         </element>
         <element id="elist" kind="label" label="Meeting rooms in the directory">
             <shows>every meeting of the user's, where it is and how it stands, and the closed doors</shows>
             <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
             <link type="implements" artifact="form:component://mr-three/screen/village/Directory.xml#TownMeetingRooms"/>
+            <link type="code" file="screen/threestatic/js/venue-page.mjs"/>
         </element>
     </section>
     <section id="sjoin" title="Join view">
@@ -58,9 +63,11 @@ along with this software (see the LICENSE.md file). If not, see
             <interaction>a device is asked of the browser when it is turned on and not before, and then chosen and tried</interaction>
             <response>until Join nobody inside is told, and nothing is heard. Join comes in quietly, or begins the meeting: nobody is
                 called. Not now, or going elsewhere, while one joins leaves one outside, with both devices off at once. Whoever loaded the page
-                of their meeting again is told that they are still inside, and Not now leaves</response>
+                of their meeting again is told that they are still inside, and Not now leaves. Whoever is in it in another tab or on another
+                device comes in here too, and is there twice, or moves the meeting here</response>
             <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
             <link type="designs" ref="story/MeetInTown#ard5b" pin="a1c917eb"/>
+            <link type="code" file="screen/threestatic/js/venue-page.mjs"/>
         </element>
         <element id="ejoin" kind="link" label="Join in 3D">
             <shows>on the window of a call, and on an event whose own link leads to a meeting that has a place in 3D</shows>
@@ -71,10 +78,11 @@ along with this software (see the LICENSE.md file). If not, see
     <section id="sroom" title="In the meeting">
         <element id="epage" kind="label" label="The meeting as text">
             <shows>who is there by the names of the call, whether or not they have a figure, their microphones and hands in the order
-                they went up; what is shown and by whom, with its page; what the meeting is about and the time it has left; the notes
+                they went up, each tab of a person by itself and one's own other tab silent until its sound is asked for; what is shown and by whom, with its page; what the meeting is about and the time it has left; the notes
                 and the board, for who may read them</shows>
             <response>everything the picture shows, for the keyboard, a screen reader, a phone, and where there is no 3D</response>
             <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
+            <link type="code" file="screen/threestatic/js/venue-page.mjs"/>
         </element>
         <element id="eleav" kind="button" label="Leave">
             <response>out of the call, and back at the door in the town or at the page one came from</response>

@@ -19,6 +19,8 @@ along with this software (see the LICENSE.md file). If not, see
     <link type="code" file="service/ironstone/three/Street.js"/>
     <link type="code" file="service/ironstone/three/StreetSources.js"/>
     <link type="code" file="service/ironstone/three/Normals.js"/>
+    <link type="code" file="screen/threestatic/js/pure/street-words.mjs"/>
+    <link type="code" file="screen/threestatic/js/street-data.mjs"/>
     <section id="scart" title="Between the houses">
         <element id="ecart" kind="link" label="Handcart">
             <shows>at a stop of a path, what waits there to go on: a small, a usual or a high load, and near by one sentence with
@@ -28,6 +30,7 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#ast7w" pin="4b720346"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#street:get"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Map.xml#street:get"/>
+            <link type="code" file="screen/threestatic/js/street-list.mjs"/>
         </element>
     </section>
     <section id="squar" title="On the square">
