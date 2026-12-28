@@ -43,7 +43,7 @@ export function heard(message) {
             if (json?.errors) throw Object.assign(new Error("refused"), {json})
             // the members of the chat room are Chat's
             if (word === "soon" && json?.chatUrl)
-                notify({message: t("{name} comes in once they are a member of the chat room.", {name}), timeout: 20000, actions: [{label: t("Open the chat room"), noCaps: true, handler: () => window.moqui.webrootVue.setUrl(json.chatUrl)}]}) // prettier-ignore
+                notify({message: t("{name} comes in once they are a member of the chat room.", {name}), timeout: 20000, actions: [{label: t("Open the chat room"), noCaps: true, color: "white", handler: () => window.moqui.webrootVue.setUrl(json.chatUrl)}]}) // prettier-ignore
         } catch (err) {
             window.moqui.notifyMessages?.(
                 [],
@@ -54,6 +54,11 @@ export function heard(message) {
     return notify({
         message: t("{name} knocks at the meeting's door", {name}),
         ...{icon: "sym_o_door_front", timeout: WAITS, multiLine: true},
-        actions: Object.entries(WORDS()).map(([word, label]) => ({label, noCaps: true, handler: () => answer(word)}))
+        actions: Object.entries(WORDS()).map(([word, label]) => ({
+            label,
+            noCaps: true,
+            color: "white",
+            handler: () => answer(word)
+        }))
     })
 }
