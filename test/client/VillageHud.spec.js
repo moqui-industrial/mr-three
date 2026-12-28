@@ -624,6 +624,29 @@ feature("the page names what is near as links, says where the person is, and doe
             await tick()
             await tick()
             seen.none = [!!one(".m-three-paths, .m-town-stop"), press("p"), inked("#0F5C52"), town.pathsShown]
+            // where there are voices: the switches open beside the small map, from its upper edge and as high as they need, and that they hear who
+            // is near is on what the switches are behind
+            const talk = {isOffered: true, isRead: true, isAsking: false, cards: [], whereText: "In the streets", waitText: "", offText: "", lineText: "", state: {state: "off", why: "asked", listen: false, mic: false}} // prettier-ignore
+            Object.assign(village, {voices: talk, others: {people: {}, tellUnsaid() {}}})
+            set({}, "voices")
+            await tick()
+            one(".m-three-talk").click()
+            await until(() => one(".q-menu .m-three-knob") && one(".q-menu").getBoundingClientRect().left > 0)
+            const [panel, small] = [".m-three-talks", ".m-three-small"].map(part => one(part).getBoundingClientRect()),
+                {scrollHeight, clientHeight} = one(".m-three-talks")
+            seen.talk = [panel.right <= small.left, Math.abs(panel.top - small.top) <= 2, scrollHeight - clientHeight]
+            press("Escape", one(".m-three-switch"))
+            town.talkShown = false
+            town.setHud("off")
+            await tick()
+            seen.hears = [one("[aria-label=More]") !== null, !!one(".m-three-hears")]
+            Object.assign(talk.state, {listen: true, state: "on"})
+            set({}, "voices")
+            await tick()
+            seen.hears.push(one(".m-three-bar [aria-haspopup=menu]").getAttribute("aria-label"), !!one(".m-three-bar .m-three-hears")) // prettier-ignore
+            town.setHud("full")
+            await tick()
+            seen.hears.push(!!one(".m-three-hears"))
             // the last choice is kept however old the answer is that a page was filled from
             const {keepView, keptPaths} = await import(at + "screen/threestatic/js/town-data.mjs")
             seen.theirs = ["BOB", ""].map(user => {
@@ -638,9 +661,12 @@ feature("the page names what is near as links, says where the person is, and doe
         const phone = page.evaluate(async () => {
             await until(() => one(".m-three-compass"))
             const tools = () => one("#TownTools").getClientRects().length > 0
-            const before = tools()
-            one(".m-three-compass").click()
+            const before = tools(),
+                compass = one(".m-three-compass"),
+                hears = [compass.getAttribute("aria-label").split(". ").at(-1), !!compass.querySelector(".m-three-hears")]
+            compass.click()
             await until(tools)
+            hears.push(!!compass.querySelector(".m-three-hears"))
             const small = all(".m-three-tools :is(button, a)").filter(element => element.getBoundingClientRect().height < 44)
             // the switches of the paths go with what is behind the compass
             const {page} = root.$refs
@@ -675,7 +701,7 @@ feature("the page names what is near as links, says where the person is, and doe
             })
             barn.names = names
             set({action: {kind: "open", house: "barn", label: "Open Warehouse"}})
-            return {cut: cut.map(({textContent}) => textContent), before, switches, steered, small: small.map(element => element.outerHTML.slice(0, 80)), wide: document.documentElement.scrollWidth - innerWidth} // prettier-ignore
+            return {hearsToo: hears, cut: cut.map(({textContent}) => textContent), before, switches, steered, small: small.map(element => element.outerHTML.slice(0, 80)), wide: document.documentElement.scrollWidth - innerWidth} // prettier-ignore
         })
         if (params.shots) {
             page.screenshot("phone-tools")
@@ -770,6 +796,9 @@ feature("the page names what is near as links, says where the person is, and doe
             `Receiving barn, Warehouse, ${chained.map(text => "stop " + text).join(", ")}. 3 waiting.`
         ])
         assert.deepEqual(seen.edge, [true, true])
+        assert.deepEqual(seen.talk, [true, true, 0])
+        assert.deepEqual(seen.hears, [true, false, "More. You hear who is near", true, false])
+        assert.deepEqual(seen.hearsToo, ["You hear who is near", true, false])
         // whose a choice is that is kept in the page
         assert.deepEqual(seen.theirs, [["improvement"], ["full"]])
         assert.deepEqual(seen.none, [false, false, false, false])
@@ -777,6 +806,8 @@ feature("the page names what is near as links, says where the person is, and doe
             "THREE_VIEW=town",
             "THREE_MAP_ROTATE=Y",
             "THREE_HUD=minimal",
+            "THREE_HUD=off",
+            "THREE_HUD=full",
             "THREE_HUD=off",
             "THREE_HUD=full",
             "THREE_HUD=off",

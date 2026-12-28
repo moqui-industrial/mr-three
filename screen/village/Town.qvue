@@ -67,11 +67,13 @@ along with this software (see the LICENSE.md file). If not, see
         <!-- hemp: mr-three:outline/TownWalk#efolk -->
         <component v-if="folk" :is="parts.people.PeopleNames" ref="people" :all="folk.all" :chosen="folk.person ? folk.person.id : ''" @choose="chooseOne"></component>
 
-        <button v-if="isSmall" type="button" class="m-three-compass" data-three-controls data-three-cover :aria-expanded="opened ? 'true' : 'false'" aria-controls="TownTools" :aria-label="[t('Small map and ways'), way && way.title + ', ' + way.words].filter(Boolean).join('. ')" @click="opened = !opened">
+        <button v-if="isSmall" type="button" class="m-three-compass" data-three-controls data-three-cover :aria-expanded="opened ? 'true' : 'false'" aria-controls="TownTools" :aria-label="[t('Small map and ways'), way && way.title + ', ' + way.words, isHearing && talk.label].filter(Boolean).join('. ')" @click="opened = !opened">
             <svg v-if="!opened" ref="compass" viewBox="-12 -12 24 24" aria-hidden="true"><path class="is-north" d="M0-9L3.4 0H-3.4Z"></path><path d="M0 9L-3.4 0H3.4Z"></path></svg>
             <q-icon v-else name="sym_o_close" size="24px"></q-icon>
             <!-- which way they are led, at the rim of the compass -->
             <svg v-if="!opened && way && !way.isHere" class="m-three-lead-on" viewBox="-12 -12 24 24" aria-hidden="true" :style="{ transform: 'rotate(' + way.turn + 'rad)' }"><path d="M0-12L4-6.6H-4Z"></path></svg>
+            <!-- what is on behind it: that they hear who is near -->
+            <span v-if="!opened && isHearing" class="m-three-hears" aria-hidden="true"><q-icon :name="talk.icon" size="16px"></q-icon></span>
         </button>
 
         <div v-show="!isSmall || opened" id="TownTools" ref="tools" class="m-three-tools">
@@ -126,9 +128,10 @@ along with this software (see the LICENSE.md file). If not, see
                     </q-menu>
                 </button>
                 <!-- hemp: mr-three:outline/TownWalk#etalk -->
-                <button v-if="talk" type="button" class="m-three-folks m-three-talk" aria-haspopup="dialog" :aria-expanded="talkShown ? 'true' : 'false'" :aria-label="t('Talk') + '. ' + talk.label" @click="isSmall && showTalk()">
+                <button v-if="talk" ref="talk" type="button" class="m-three-folks m-three-talk" aria-haspopup="dialog" :aria-expanded="talkShown ? 'true' : 'false'" :aria-label="t('Talk') + '. ' + talk.label" @click="showTalk()">
                     <q-icon :name="talk.icon" size="1.15rem"></q-icon><span>{{ t('Talk') }}</span><q-icon class="m-three-go" name="sym_o_expand_more" size="1.2rem"></q-icon>
-                    <q-menu v-if="!isSmall" v-model="talkShown" anchor="bottom right" self="top right" :offset="[0, 8]" class="m-three-switches m-three-talks" role="dialog" :aria-label="t('Talk')">
+                    <!-- beside the small map, as high as what stands in it -->
+                    <q-menu v-if="!isSmall" v-model="talkShown" no-parent-event anchor="top left" self="top right" :offset="[14, talkUp]" class="m-three-switches m-three-talks" role="dialog" :aria-label="t('Talk')">
                         <component :is="parts.talk.TalkPanel" :talk="talk" :has-keys="!isTouch" @listen="village.voices.listen()" @speak="village.voices.speak()" @read="village.voices.isRead = true"></component>
                     </q-menu>
                 </button>
@@ -143,7 +146,8 @@ along with this software (see the LICENSE.md file). If not, see
                     <q-btn flat dense icon="sym_o_zoom_in" :aria-label="t('Zoom in')" aria-keyshortcuts="+" @click="village.zoom(1 / 1.4)"><q-tooltip>{{ t('Zoom in') }} (+)</q-tooltip></q-btn>
                     <q-btn v-if="!reduced" flat dense icon="sym_o_pause_circle" :class="{ 'is-on': still }" :aria-label="t('Still world')" :aria-pressed="still ? 'true' : 'false'" @click="setStill(!still)"><q-tooltip>{{ still ? t('Let the world move') : t('Still world') }}</q-tooltip></q-btn>
                 </template>
-                <q-btn flat dense icon="sym_o_more_horiz" :aria-label="t('More')" aria-haspopup="menu">
+                <q-btn flat dense icon="sym_o_more_horiz" :aria-label="t('More') + (isHearing && !hasSmall ? '. ' + talk.label : '')" aria-haspopup="menu">
+                    <span v-if="isHearing && !hasSmall" class="m-three-hears" aria-hidden="true"><q-icon :name="talk.icon" size="16px"></q-icon></span>
                     <q-tooltip>{{ t('More') }}</q-tooltip>
                     <q-menu v-model="moreShown" anchor="top right" self="bottom right" @before-show="readMore">
                         <q-list class="m-three-more">
@@ -337,7 +341,7 @@ module.exports = {
             folk: null, folkShown: false,
             // talking to who is near (readTalk of talk-page.mjs), or null where there are no voices; and how much of the window the line takes that says
             // that the microphone is on
-            talk: null, talkShown: false, micHeight: 0, note: null, cardHeight: 0, isLater: false,
+            talk: null, talkShown: false, talkUp: 0, micHeight: 0, note: null, cardHeight: 0, isLater: false,
             hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null,
             // the meeting whose door they look in at: {view: JoinView of venue-page.mjs, place: what the venue's screen says of it}
             meeting: null,
@@ -348,6 +352,8 @@ module.exports = {
         basket() { return this.parts.basket.Basket; },
         // the key that turns the microphone off from anywhere, as it is on this machine
         micKeys() { const { keymap } = window.moqui; return this.isTouch || this.isSmall || !keymap ? undefined : keymap.format(this.parts.talk.OFF_KEYS); },
+        // they hear who is near, or would: said where the menu that says it is behind another
+        isHearing() { return !!this.talk && this.talk.listen.isOn; },
         // the places as they are shown, nearest first
         named() {
             if (!this.places.length) return [];
@@ -1064,7 +1070,12 @@ module.exports = {
         // the two switches with what is said before them, or away with them: by the small map, on a phone in a sheet, else among what is in More
         async showTalk() {
             if (!this.hasSmall) { this.moreShown = !this.moreShown; return; }
-            if (this.isSmall) { this.opened = false; await this.$nextTick(); }
+            if (this.isSmall) this.opened = false;
+            else {
+                const { talk } = this.$refs, above = talk && talk.closest('.m-three-small');
+                if (above) this.talkUp = Math.round(talk.getBoundingClientRect().top - above.getBoundingClientRect().top);
+            }
+            await this.$nextTick();
             this.talkShown = !this.talkShown;
         },
         leftTalk() { if (this.isNowhere() && !this.village.steered) (this.$refs.frame.querySelector('.m-three-compass') || this.$refs.heading).focus({ preventScroll: true }); },

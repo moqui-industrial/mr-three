@@ -191,7 +191,9 @@ spec({
                         for (const listener of this.listeners) listener(url)
                     },
                     addUrlListener(listener) { this.listeners.push(listener) }, // prettier-ignore
-                    setPreference: (...pair) => void kept.push(pair.join("="))
+                    setPreference: (...pair) => void kept.push(pair.join("=")),
+                    // what a notice of the shell said
+                    addNotify: text => void (window.notices ||= []).push(text)
                 },
                 template: "<town-page v-if='isTown' ref='page'/><div v-else><h2>A list</h2><input></div>"
             })
@@ -1248,7 +1250,7 @@ feature(
                     const [join] = wire.frames.filter(({room}) => room === "join")
                     if (join) apps.push(join.at.map((part, index) => Math.abs(part - village.town.houseOf("bargain").step[index]) < 0.1).join()) // prettier-ignore
                     apps.push(...said())
-                    if (url === "Accounting") talk.push([...pressed], !!one(".m-three-mic"))
+                    if (url === "Accounting") talk.push([...pressed], !!one(".m-three-mic"), window.notices)
                 }
                 await until(() => root.$refs.page && root.$refs.page.village)
                 // who walked with somebody has told them so before they are out of the door
@@ -1333,7 +1335,7 @@ feature(
                 street: [["join three/street"], ["/apps/village/Town/seen", {shown: "all"}]],
                 room: ["leave", "join three/counting"],
                 others: [true, "1 other person is here", "all"],
-                talk: [false, [], true, [true], "Your microphone is on. Anybody in the Front office of the Counting house can hear you.", [[true], [true, false]], [true, false, false], false], // prettier-ignore
+                talk: [false, [], true, [true], "Your microphone is on. Anybody in the Front office of the Counting house can hear you.", [[true], [true, false]], [true, false, false], false, ["Your microphone went off as you opened a page."]], // prettier-ignore
                 apps: ["true,true", "hush", "leave", "join three/street", "false,false", "hush", "leave", "join three/counting"],
                 out: ["", "hush", "leave", "join three/street"],
                 app: ["leave"],

@@ -30,19 +30,21 @@ export const choices = () => [
     {value: "none", label: t("Nowhere")}
 ]
 
-/** Why nobody can be told of in a place ("street" or the id of a house): {text, isChosen}, or null where the server says who is there. isChosen:
- *  false where the person's own choice is why. presence is null without the town in 3D. */
+/** Why nobody can be told of in a place ("street" or the id of a house): {text, isChosen, isUnseen, isComing}, or null where the server says who is
+ *  there. isChosen: false where the person's own choice is why; isUnseen: that or their chat status is why; isComing: they have only just come there.
+ *  presence is null without the town in 3D. */
 export function whyNobody(place, presence) {
-    const none = (text, isChosen = true) => ({text, isChosen})
+    const none = (text, how = {}) => ({text, isChosen: true, isUnseen: false, isComing: false, ...how}),
+        unseen = () => none(t("Nobody sees you here, so you see nobody."), {isChosen: false, isUnseen: true})
     if (!presence || !presence.client || presence.wanted !== place)
         return none(place === "street" ? t("You are not in the streets now, so nobody sees you there and you see nobody.") : t("You are not in this house now, so nobody sees you there and you see nobody.")) // prettier-ignore
-    if (!isShownIn(presence.choice, place, presence.isAtWork)) return none(t("Nobody sees you here, so you see nobody."), false)
+    if (!isShownIn(presence.choice, place, presence.isAtWork)) return unseen()
     if (presence.state === "away" && !presence.isOpen()) return none(t("Not connected. Trying again."))
     if (presence.state === "refused")
         return none(presence.why === "elsewhere" ? t("Another tab of yours took the place of this one, as there may be no more than four: this one is not seen and sees nobody until you go to another place or load the page again.") : t("Who is here cannot be told now.")) // prettier-ignore
-    if (presence.state !== "in") return none(t("Looking who is here…"))
+    if (presence.state !== "in") return none(t("Looking who is here…"), {isComing: true})
     if (!presence.shown)
-        return presence.isInvisible ? none(t("Your chat status is invisible, so nobody sees you and you see nobody.")) : none(t("Nobody sees you here, so you see nobody."), false) // prettier-ignore
+        return presence.isInvisible ? none(t("Your chat status is invisible, so nobody sees you and you see nobody."), {isUnseen: true}) : unseen() // prettier-ignore
     return null
 }
 

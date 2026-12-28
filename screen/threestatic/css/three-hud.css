@@ -99,7 +99,10 @@
 .m-three-folk li .m-three-signs .q-icon { color:inherit; }
 
 /* talking to who is near: what is said of it, then a switch for each of the two, whose knob is on the other side when it is on */
-.q-menu.m-three-talks { width:25rem; }
+.q-menu.m-three-talks { width:25rem; max-height:none; }
+/* on what the menu Talk is behind, that they hear who is near */
+.m-three-hears { position:absolute; right:-3px; bottom:-3px; display:grid; place-items:center; width:22px; height:22px; border:1px solid var(--m-town-line); border-radius:50%; background:var(--m-town-paper); color:var(--m-town-ink); }
+.m-three-bar .m-three-hears { right:-9px; top:-12px; bottom:auto; }
 .m-three-more .m-three-talking { max-width:26rem; padding:0 10px 8px; }
 .m-three-talking > header { display:flex; align-items:center; justify-content:space-between; padding-left:6px; }
 .m-three-talking h2 { margin:0; font-size:1.12rem; font-weight:700; line-height:1.35; letter-spacing:0; }

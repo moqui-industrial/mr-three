@@ -1,6 +1,6 @@
 // The page's side of the people in a place (js/presence.mjs, choice.mjs, pure/tracks.mjs) over a socket and a clock that are made up here: what it says of where the
 // person is and when it says nothing, what it does with each frame of the server's, where somebody is between two reports; and "Who is here"
-// (seen.mjs); and talking to who is near (voices.mjs, talk-page.mjs, pure/earshot.mjs) with a moqui.voice that is made up: the real one is webroot's
+// (seen.mjs); and talking to who is near (voices.mjs, talk-page.mjs, pure/earshot.mjs, and its mark over a page, hud.mjs) with a moqui.voice that is made up: the real one is webroot's
 // WebrootVoice. That the village says so as its person goes through a door is VillageRooms', and who is told of whom the server's own tests'.
 const JS = "/files/component/mr-three/screen/threestatic/js/"
 let page
@@ -13,8 +13,8 @@ spec({
         page.addScript("/libs/vue/vue.global.prod.js")
         page.evaluate(async js => {
             window.moqui = {t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name])}
-            const [{Presence}, seen, {People}, {Voices}, talking, people, earshot] = await Promise.all(["presence", "seen", "pure/people", "voices", "talk-page", "people-page", "pure/earshot"].map(name => import(js + name + ".mjs"))) // prettier-ignore
-            Object.assign(window, {seen, People, Voices, talking, people, earshot})
+            const [{Presence}, seen, {People}, {Voices}, talking, people, earshot, hud] = await Promise.all(["presence", "seen", "pure/people", "voices", "talk-page", "people-page", "pure/earshot", "hud"].map(name => import(js + name + ".mjs"))) // prettier-ignore
+            Object.assign(window, {seen, People, Voices, talking, people, earshot, hud})
             // someone at a page: `sent` is what it said since it was last asked, `pass` lets time go by as the page's timer does. `kept` is what
             // the server has of their choice, and `asks` what it was asked about that: it comes to one, and answers it, with `answer`
             window.someone = (choice, place = "street") => {
@@ -507,11 +507,13 @@ feature(
             counted,
             turned,
             app,
+            covered,
             refused,
             resting,
             lost,
             gone,
             nowhere,
+            coming,
             over
         }) {
             assert.deepEqual(curve, [1, 1, 1, 0.25, 0, 0, 0])
@@ -550,7 +552,18 @@ feature(
                 "sym_o_hearing",
                 ""
             ])
-            assert.deepEqual(app, [["speak false"], "Your microphone went off as you opened a page.", true, "Nobody walks. Your microphone went off as you opened a page."]) // prettier-ignore
+            // the page says it itself, as the town's is not there
+            assert.deepEqual(app, [["speak false"], "Your microphone went off as you opened a page.", true, "Nobody walks", ["Your microphone went off as you opened a page."]]) // prettier-ignore
+            // while it lies over the town: that they hear is there for as long as they do, and ends by a press or by L, which a page may have for itself
+            assert.deepEqual(covered, {
+                there: "hearingYou hear who is near Stop L",
+                waits: "hearing_disabledA call comes first. You hear who is near again when it is over. Stop L",
+                keys: [["Village", "l"], true, false],
+                pressed: [false, true, 0, "You hear nobody any more", "m-three-return"],
+                byKey: [false, true],
+                back: [true, 0],
+                closed: 0
+            })
             assert.deepEqual(refused, ["Turning on…", "Your browser does not let this page use the microphone. You can allow it in the browser's settings for this page.", true]) // prettier-ignore
             // also where they looked in at a meeting before there were voices
             assert.deepEqual(resting, ["rest true", "rest false", "rest true", "rest false"])
@@ -571,10 +584,21 @@ feature(
                 ["Your microphone went off.", ""]
             ]) // prettier-ignore
             // before the server answers, and also as they turn invisible in the chat
+            const STAYED = "Who is not seen here is not heard, so your microphone stayed off."
             assert.deepEqual(
-                nowhere,
+                nowhere.map(([did, note]) => [did, note]),
                 Array(2).fill([["leave", "hush notShown"], "Your microphone went off, as nobody sees you here."])
             )
+            // the server says that there is no sound: for who chose it that is not why. As they are seen again nothing is left of it
+            assert.deepEqual(
+                nowhere.map(([, , ...more]) => more),
+                [
+                    ["Nobody sees you here, so you see nobody. Who is not seen here hears nobody and is not heard.", STAYED + " Choose under People who sees you.", "Nobody hears you"],
+                    ["Your chat status is invisible, so nobody sees you and you see nobody. Who is not seen here hears nobody and is not heard.", STAYED, "Nobody hears you"]
+                ]
+            ) // prettier-ignore
+            // who has only just come there, or is not connected, does not hide
+            assert.deepEqual(coming, ["You have only just come here. In a moment you hear who is near.", "Not connected. Trying again."]) // prettier-ignore
             assert.deepEqual(over, [["close"], false, null])
         }
     }
@@ -606,7 +630,7 @@ async function talkingTo() {
         listen: async isOn => (change({listen: isOn, state: isOn ? "on" : "off", why: isOn ? "" : "asked"}), {ok: isOn, why: ""}),
         speak: isOn => {
             log.push("speak " + isOn)
-            if (!isOn) change({mic: false, micWhy: "", isReturning: false})
+            change(isOn ? {micWhy: ""} : {mic: false, micWhy: "", isReturning: false})
             return new Promise(done => (answer = why => (change({mic: !why}), done({ok: !why, why}))))
         }
     }
@@ -625,6 +649,45 @@ async function talkingTo() {
     }
     presence.on(frame => others.people.hear(frame, 0))
     const doc = {hidden: false},
+        /** A page over the town, with what hud.mjs has beside it. */
+        underPage = async () => {
+            const hears = new Set(),
+                scopes = [],
+                own = [],
+                three = {framed: true, village}
+            Object.assign(village, {on: hear => (hears.add(hear), () => hears.delete(hear)), tell: what => hears.forEach(hear => hear(village, what))}) // prettier-ignore
+            window.moqui.keymap = {
+                screenBindings: () => own,
+                registerScope: (...scope) => (scopes.push(scope), () => scopes.splice(scopes.indexOf(scope), 1))
+            }
+            const bar = hud.returnBar(three, {}),
+                button = document.querySelector(".m-three-ear"),
+                words = () => button.innerText.replace(/\s+/g, " ").trim(),
+                out = {there: words()}
+            change({state: "wait", why: "call"})
+            out.waits = words()
+            change({state: "on", why: ""})
+            const [[scope, [key]]] = scopes
+            out.keys = [[scope, key.keys], key.when()]
+            own.push({keys: "l"})
+            out.keys.push(key.when())
+            button.focus()
+            button.click()
+            out.pressed = [state.listen, button.hidden, scopes.length, document.querySelector("[role=status]").textContent, document.activeElement.className] // prettier-ignore
+            await voices.listen()
+            scopes[0][1][0].run()
+            out.byKey = [state.listen, button.hidden]
+            await voices.listen()
+            // the town's own page is there again
+            three.framed = false
+            bar.update()
+            out.back = [button.hidden, scopes.length]
+            bar.dispose()
+            out.closed = document.querySelectorAll(".m-three-ear, .m-three-return, [role=status]").length
+            Object.assign(village, {on: undefined, tell() {}})
+            delete window.moqui.keymap
+            return out
+        },
         voices = (village.voices = new Voices(village, {load: async () => void asked++, doc})),
         read = () => talking.readTalk(village),
         seen = {curve: [0, 2, 3, 9, 15, 16, NaN].map(earshot.volumeAt)}
@@ -709,8 +772,11 @@ async function talkingTo() {
     await turnOn("")
     others.unsaid = "Nobody walks"
     log.length = 0
+    const notices = []
+    window.moqui.notifyMessages = text => notices.push(text)
     voices.cover()
-    seen.app = [log.splice(0), read().mic.note, read().listen.isOn, others.unsaid]
+    seen.app = [log.splice(0), read().mic.note, read().listen.isOn, others.unsaid, notices]
+    seen.covered = await underPage()
     const pressed = voices.speak()
     seen.refused = [read().mic.note]
     answer("refused")
@@ -760,9 +826,20 @@ async function talkingTo() {
         hide()
         const did = log.slice(0, 2)
         await settle()
-        seen.nowhere.push([did, read().mic.note])
+        const was = [did, read().mic.note]
+        if (presence.choice === "all") ann.joined({voice: true, shown: false})
+        change({state: "wait", why: "noSound"})
+        await turnOn("later")
+        was.push(read().listen.note, read().mic.note)
         presence.choose("all")
+        presence.hearStatus({self: true, status: "available"})
+        const coming = [read().listen.note]
+        ann.connect(false)
+        seen.coming ||= [...coming, read().listen.note]
+        ann.connect(true)
         ann.joined({voice: true, people})
+        change({state: "on", why: ""})
+        seen.nowhere.push([...was, read().mic.note])
         await turnOn("")
     }
     ann.client.send = send

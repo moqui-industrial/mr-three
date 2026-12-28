@@ -196,11 +196,13 @@ along with this software (see the LICENSE.md file). If not, see
                 there where the server has no voices</shows>
             <interaction>listening and the microphone are turned on and off, each by itself; both are off at first</interaction>
             <response>who is near is heard, the nearer the louder, and hears the user. While the microphone is on a line at the bottom says so and who can
-                hear it, over everything. It goes off behind each door, as a page opens and for a call; listening goes on. Beside the name
+                hear it, over everything. It goes off behind each door, as a page opens, which says so, and for a call; listening goes on, and
+                beside the way back from the page a mark says so and ends it. Beside the name
                 of another it is said that they listen and that their microphone is on</response>
             <link type="designs" ref="story/MeetInTown#aomyg" pin="9b701f54"/>
             <link type="code" file="screen/threestatic/js/voices.mjs"/>
             <link type="code" file="screen/threestatic/js/talk-page.mjs"/>
+            <link type="code" file="screen/threestatic/js/hud.mjs"/>
         </element>
         <element id="ecard" kind="label" label="Card of a thing">
             <shows>of the brass swallow and of the ceiba at the Forum steps: the name, one line, and links</shows>

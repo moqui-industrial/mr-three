@@ -52,7 +52,8 @@ zooms, and the compass at the top opens the small map and the rest.
 - **The small map** shows the doors, what waits and the landmarks. Click a place on it to go there, or pick one with the
   arrow keys and press Enter.
 - **Directory** has every house, also those far from you, whose names are not over the town.
-- **An open app** lies over the town. The button at its left, or under it on a phone, leads back to the house.
+- **An open app** lies over the town. The button at its left, or under it on a phone, leads back to the house. The buttons below it are for what goes with
+  the page: into the satchel, and [who is near](#talking-to-who-is-near).
 - **A call** stands beside the town as it does beside any page, and goes on as you walk, open an app or go into a room. The town,
   a room and an open app have the rest of the window.
 - **The tray and Assist** may lie over the town. The person in the street, or the room, is then in the middle of what they leave of it,
@@ -287,9 +288,14 @@ The first time in a visit both keys open *Talk* and turn nothing on, as what is 
 
 The microphone goes off by itself, and only you turn it on again: as you go through a door or into another part of a house, as you
 open a page or look in at a meeting, as you choose to be seen nowhere, as a call rings, as the page is hidden, as you turn it on
-in another tab, and as the microphone or what you listen with is unplugged. *Talk* says which it was. After a lost connection it is on again if that is back
-within ten seconds; until then the line at the bottom says so, and *Turn off* there, the switch and V end it. While a call
-rings or goes on you hear nobody in the town, and then you do again. With an app open over the town you go on hearing who is near where you stand, if others see you there.
+in another tab, and as the microphone or what you listen with is unplugged. *Talk* says which it was, and a page that you open says so itself.
+If only the sound is interrupted the microphone is on again by itself where that is back within ten seconds; until then the line at the bottom says so, and *Turn off*
+there, the switch and V end it. If the whole connection is lost, you hear again once it is back, and the microphone stays off. While a call
+rings or goes on, here or on another device of yours, you hear nobody in the town and nobody hears you there, and then you hear again.
+
+With an app open over the town you go on hearing who is near where you stand, if others see you there. An ear below the button that leads back, on a phone at the
+left of it, says so for as long as you listen: press it, or L outside a field, to hear nobody. In the town the same ear is on the compass of a phone, and on *More* with only
+the names shown, as *Talk* is behind these.
 
 There is no sound in the directory, in a room as text, in a terminal and on paper. How it works is in *Talking in a place* of
 mr-moqui's `docs/ui/Qvt-Client.md` and in Rooms of its `docs/tools/Comms.md`.
@@ -714,7 +720,7 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/pure/paths.mjs`, `js/path-list.mjs` | The paths of the business: which there are, what each looks like and where it runs; and their switches, for the map and the town |
 | `js/pure/ribbon.mjs` | The same paths in the paving of the streets, for `setPaths` of `js/town-stage.mjs`: finer for who walks there, broader from high up |
 | `js/basket.mjs` | The number of what waits, and its menu |
-| `js/hud.mjs`, `js/satchel.mjs` | The way back from an open app, with the button that puts its record into the satchel; and the stick |
+| `js/hud.mjs`, `js/satchel.mjs` | The way back from an open app, with the button that puts its record into the satchel and the mark that one still hears who is near; and the stick |
 | `js/tracker.mjs` | Where one works, the day and the satchel: what is asked, and the column that shows it |
 | `js/way.mjs`, `js/guide.mjs` | Where one is led, in words, and the dots on the ground |
 | `js/walks.mjs`, `js/pure/guided.mjs` | The guided walks: the stop one is at, the list of them, and the check of their files |

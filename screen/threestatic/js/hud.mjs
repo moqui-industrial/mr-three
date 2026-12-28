@@ -14,6 +14,7 @@
 // The parts of what lies over the town that are not the page's own (screen/village/Town.qvue): the way back from a screen that is open over
 // the town, which must be there when the town's page is not, and the stick for a finger. Styles: css/three-world.css.
 import {satchelButton} from "./satchel.mjs"
+import {readTalk} from "./talk-page.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 
@@ -33,16 +34,16 @@ export function returnBar(three, shell = window.moqui.webrootVue) {
     button.append(icon, text)
     button.hidden = true
     button.addEventListener("click", () => three.closeScreen())
-    const satchel = shell ? satchelButton(three, shell) : null
-    document.body.append(button)
-    if (satchel) document.body.append(satchel.element)
+    // what of the town goes on behind the page, or is of use there
+    const beside = shell ? [satchelButton(three, shell), earButton(three, button)] : []
+    document.body.append(button, ...beside.map(({element}) => element))
     // it stands beside the frame, whose edges move with the drawers and the windows: that of the page, or of an Assist canvas in its place
     const frames = () => [...document.querySelectorAll(".m-layout-page, .m-assist-canvas")]
     const place = () => {
         const frame = !button.hidden && frames().find(one => one.getClientRects().length),
             rect = frame && frame.getBoundingClientRect()
         if (!rect) return
-        for (const {style} of satchel ? [button, satchel.element] : [button]) {
+        for (const {style} of [button, ...beside.map(({element}) => element)]) {
             style.setProperty("--m-three-x", Math.round(rect.left) + "px")
             style.setProperty("--m-three-y", Math.round(rect.top) + "px")
         }
@@ -57,7 +58,7 @@ export function returnBar(three, shell = window.moqui.webrootVue) {
         watch.disconnect()
         // the room of both too, as a canvas comes and goes
         if (isOpen) for (const one of document.querySelectorAll("#m-canvas, .m-layout-page")) watch.observe(one)
-        if (satchel) satchel.update()
+        for (const one of beside) one.update()
         place()
     }
     window.addEventListener("resize", place)
@@ -70,10 +71,78 @@ export function returnBar(three, shell = window.moqui.webrootVue) {
             watch.disconnect()
             document.body.classList.remove("m-three-returns")
             button.remove()
-            if (satchel) {
-                satchel.dispose()
-                satchel.element.remove()
+            for (const one of beside) {
+                one.dispose()
+                one.element.remove()
             }
+        }
+    }
+}
+
+/** That they go on hearing who is near while a page lies over the town, and the way to end it there: a press on it, or L as in the town. There only for as
+ *  long as they listen: turned on again it is in the town, where what is to be known of it stands. back: what has the focus after it. */
+// hemp: mr-three:outline/TownWalk#etalk
+function earButton(three, back) {
+    const element = document.createElement("button"),
+        [icon, words, text, stop, key] = ["i", "span", "span", "b", "kbd"].map(name => document.createElement(name)),
+        said = document.createElement("span")
+    element.type = "button"
+    element.className = "m-three-ear"
+    element.hidden = true
+    icon.className = "q-icon notranslate material-symbols-outlined"
+    icon.setAttribute("aria-hidden", "true")
+    key.className = "m-kbd"
+    key.setAttribute("aria-hidden", "true")
+    key.textContent = "L"
+    stop.textContent = t("Stop")
+    words.append(text, " ", stop, " ", key)
+    element.append(icon, words)
+    element.setAttribute("aria-keyshortcuts", "L")
+    said.className = "m-visually-hidden"
+    said.setAttribute("role", "status")
+    document.body.append(said)
+    let off = null,
+        of = null,
+        offKeys = null
+    const end = () => {
+        const isHere = document.activeElement === element
+        three.village.voices.listen(false)
+        said.textContent = t("You hear nobody any more")
+        if (isHere) back.focus({preventScroll: true})
+    }
+    const {keymap} = window.moqui
+    // a page that has a key L of its own keeps it
+    const isFree = () => !keymap.screenBindings().some(({keys}) => keys === "l")
+    const update = () => {
+        const {village} = three
+        if (village !== of) {
+            if (off) off()
+            of = village
+            off = village && village.on ? village.on((one, what) => what === "voices" && update()) : null
+        }
+        const talk = three.framed && village ? readTalk(village) : null
+        element.hidden = !(talk && talk.listen.isOn)
+        if (element.hidden) {
+            if (offKeys) offKeys()
+            offKeys = null
+            return
+        }
+        said.textContent = ""
+        icon.textContent = talk.icon.replace("sym_o_", "")
+        text.textContent = talk.label
+        if (!offKeys && keymap)
+            offKeys = keymap.registerScope("Village", [
+                {keys: "l", action: "listen", label: t("Talk: hear who is near, or no longer"), when: isFree, run: end}
+            ])
+    }
+    element.addEventListener("click", end)
+    return {
+        element,
+        update,
+        dispose() {
+            if (off) off()
+            if (offKeys) offKeys()
+            said.remove()
         }
     }
 }

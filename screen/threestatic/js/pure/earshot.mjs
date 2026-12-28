@@ -78,12 +78,15 @@ const WAITS = {
     rest: "Nothing is heard while you look in at a meeting.",
     later: "There is no sound here just now. It is tried again."
 }
-/** Why nobody is heard though the person listens, or "" while somebody can be. unseen: why the others do not see them, where that is so. */
-export function waitText({state, why, isSilent}, t, unseen = "") {
+/** Why nobody is heard though the person listens, or "" while somebody can be. nobody: why the page has none of the others, where that is so (whyNobody
+ *  of seen.mjs). */
+export function waitText({state, why, isSilent}, t, nobody = null) {
     if (state === "on") return isSilent ? t("Your browser plays nothing yet. Press anywhere on the page.") : ""
     if (state === "joining") return t("Connecting…")
-    if (unseen && (why === "notShown" || why === "noSound"))
-        return unseen + " " + t("Who is not seen here hears nobody and is not heard.")
+    if (nobody && (why === "notShown" || why === "noSound")) {
+        if (nobody.isComing) return t(WAITS.crossing)
+        return nobody.isUnseen ? nobody.text + " " + t("Who is not seen here hears nobody and is not heard.") : nobody.text
+    }
     return t(WAITS[why] || WAITS.later)
 }
 
@@ -115,5 +118,6 @@ const STAYED = {
     noSound: "There is no sound where you are now, so your microphone stayed off.",
     later: "There is no sound here just now, so your microphone stayed off."
 }
-/** Why the microphone did not go on though the person pressed for it. */
-export const stayedText = (why, t) => t(STAYED[why] || STAYED.later)
+/** Why the microphone did not go on though the person pressed for it. isChoice: they have chosen themselves not to be seen there. */
+export const stayedText = (why, t, isChoice = false) =>
+    t(STAYED[why] || STAYED.later) + (why === "notShown" && isChoice ? " " + t("Choose under People who sees you.") : "")

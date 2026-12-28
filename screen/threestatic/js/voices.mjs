@@ -61,6 +61,7 @@ export class Voices {
     hear(type, why) {
         const {presence} = this.village
         if (type === "joined") {
+            if (presence.shown && this.stayWhy === "notShown") this.stayWhy = ""
             this.isOffered = !!this.voice && presence.voice
             if (presence.voice && !this.voice) this.open()
             this.changedHere()
@@ -171,16 +172,23 @@ export class Voices {
     get openText() {
         return openText(this.where, t)
     }
+    /** Why the page has none of the others, as of whyNobody. */
+    get nobody() {
+        const {presence} = this.village
+        return whyNobody(presence.wanted, presence)
+    }
     /** Why they hear nobody though they listen, or "". */
     get waitText() {
-        const {presence} = this.village,
-            unseen = whyNobody(presence.wanted, presence)
-        return this.state.listen ? waitText(this.state, t, unseen ? unseen.text : "") : ""
+        return this.state.listen ? waitText(this.state, t, this.nobody) : ""
+    }
+    /** Why the microphone they pressed for did not go on. */
+    get stayedText() {
+        return stayedText(this.stayWhy, t, this.nobody?.isChosen === false)
     }
     /** Why the microphone is off though they turned it on, or "". */
     get offText() {
         if (this.isOpen) return ""
-        return this.stayWhy ? stayedText(this.stayWhy, t) : offText(this.micWhy || this.state.micWhy, t)
+        return this.stayWhy ? this.stayedText : offText(this.micWhy || this.state.micWhy, t)
     }
     /** What stands over the page while the microphone is on, or goes on again by itself; else "". */
     get lineText() {
@@ -218,9 +226,11 @@ export class Voices {
         const {ok, why} = await asked
         // it was turned off meanwhile
         if (this.closed || press !== this.press) return
-        Object.assign(this, {isAsking: false, stayWhy: ok ? "" : why})
+        // whoever is not seen by their own doing is in no place for the server, which is no lack of sound there
+        const isUnseen = this.nobody?.isUnseen && ["later", "noSound"].includes(why)
+        Object.assign(this, {isAsking: false, stayWhy: ok ? "" : isUnseen ? "notShown" : why})
         this.village.tell("voices")
-        this.say(ok ? this.openText : stayedText(why, t), ok ? {} : this.ofMic)
+        this.say(ok ? this.openText : this.stayedText, ok ? {} : this.ofMic)
     }
     /** Off by the page itself, for a reason of its own or because they want it so. */
     turnOff(micWhy = "") {
@@ -233,10 +243,9 @@ export class Voices {
         this.village.tell("voices")
         return wasOn
     }
-    /** A page opens over the town, and with it the line that says that the microphone is on is gone. It is said as the town's page is there again. */
+    /** A page opens over the town, and with it the line that says that the microphone is on is gone. The page says it at once: the town's own is not there. */
     cover() {
-        const {others} = this.village
-        if (this.turnOff("app")) others.unsaid = [others.unsaid, this.offText].filter(Boolean).join(". ")
+        if (this.turnOff("app")) window.moqui.notifyMessages(this.offText)
     }
     /** They look in at a meeting, or no longer. */
     rest(isResting) {
