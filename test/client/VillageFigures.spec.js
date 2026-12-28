@@ -121,7 +121,7 @@ feature(
 
 /** How somebody looks and moves, and where the names go in the window. */
 function looks() {
-    const {lookOf, keyOf, repainted, poseOf, putPart, PARTS} = figures,
+    const {lookOf, keyOf, repainted, poseOf, putPart, PARTS, CROWD, PLAINER, WORN} = figures,
         first = lookOf(choices, {}),
         chosen = lookOf(choices, {body: "coat", coat: "red", hat: "crown", name: "Ann Baker"}, "visit-1"),
         visits = Array.from({length: 200}, (_, at) => lookOf(choices, {}, "visit-" + at))
@@ -132,6 +132,13 @@ function looks() {
             if (!/^[a-z][a-z0-9]{0,15}$/.test(id)) faults.push(part + " " + id)
             if ((paint && !ROLES.includes(paint[0])) || Object.values(takes || {}).some(role => !ROLES.includes(role))) faults.push(`${part} ${id}: no such role`) // prettier-ignore
         }
+    // what each body has on its head is there far off and farther, and no hat goes over a hood
+    for (const {id, hair} of choices.body) {
+        const {hat} = lookOf(choices, {body: id, hat: "cap"})
+        if (!Object.keys(WORN[hair] || {none: ""}).every(part => CROWD[part] && PLAINER[part]))
+            faults.push(`body ${id}: no ${hair}`)
+        if ((hat.id === "none") !== (hair === "hood")) faults.push(`body ${id} with a cap wears ${hat.id}`)
+    }
     const [blue, brass] = [uvAt("clothBlue", 5), uvAt("brass", 2)],
         painted = repainted([...blue, ...brass], {...first, coat: choices.coat.find(({id}) => id === "red")})
     // a hand that hangs from the shoulder goes forward with a turn to the front, at their right, who look south

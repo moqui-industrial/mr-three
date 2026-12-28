@@ -100,7 +100,7 @@ Houses are built in code, and people and furniture come from packs whose archive
 | --- | --- | --- |
 | Built in code: the houses, the landmarks, the gate and the works wall, trees, hedges, lanterns and carts, the emblems, ledgers, slings, seals and the cast | A small builder takes a footprint, eaves, a roof, bays, a door look and an emblem. So each house fits its lot and its door exactly and needs no download, and a spare lot gets its house from the same builder. | mr-three's own |
 | Furniture and goods: KayKit Furniture, Dungeon, Restaurant and Halloween Bits, and the sacks of its Medieval Hexagon Pack | Tables, seats, shelves, books, crates, barrels and sacks, in metres and in the palette's colors. | [Notices](../screen/threestatic/kits/NOTICES.md) · [files and hashes](../build/kits/sources.json) |
-| People: two bodies of KayKit Adventurers with the clips of KayKit Character Animations | One skeleton for all, plain clothes and no weapons, and a simplified figure for the distance. The clips are idle, walk, run, sit, wave and hold. | The same |
+| People: five bodies of KayKit Adventurers with the clips of KayKit Character Animations | One skeleton for all, plain clothes and no weapons, and a simplified figure for the distance. The clips are idle, walk, run, sit, wave and hold. | The same |
 | Extras for the street: Kenney Fantasy Town Kit 2.0, and the well of the Hexagon Pack | Two stalls, a fence, a fountain and a well. Nothing draws from this kit yet. | The same |
 
 [Kits](../build/kits/README.md) tells how a pack is added.

@@ -1,5 +1,5 @@
 {
-    "about": "What a person can choose of their figure, in the order it is offered; the first of each is what someone has who chose nothing and whom nobody sees. `figure` is a body of people.glb and `takes` the roles of palette.json it is painted with, which the chosen colors stand in for; `paint` is a role with a shift of its shade. Hats and cloaks are built by js/pure/figures.mjs. An id is one plain word, as that is all of a look that goes to others. script/Figures.js reads this file too.",
+    "about": "What a person can choose of their figure, in the order it is offered; the first of each is what someone has who chose nothing and whom nobody sees. `figure` is a body of people.glb and `takes` the roles of palette.json it is painted with, which the chosen colors stand in for; `paint` is a role with a shift of its shade. `hair` is how someone far off wears it (CROWD); a hood is of the coat's cloth and takes no hat. Hats and cloaks are built by js/pure/figures.mjs. An id is one plain word, as that is all of a look that goes to others. script/Figures.js reads this file too.",
     "body": [
         {
             "id": "tunic",
@@ -14,6 +14,27 @@
             "figure": "clerk",
             "hair": "short",
             "takes": {"skin": "skinMid", "hair": "hairDark", "coat": "riverGreen"}
+        },
+        {
+            "id": "jacket",
+            "title": "Jacket with a badge, short hair",
+            "figure": "mason",
+            "hair": "short",
+            "takes": {"skin": "skinMid", "hair": "hairDark", "coat": "clothRed"}
+        },
+        {
+            "id": "belted",
+            "title": "Shirt with a broad belt, bald with a beard",
+            "figure": "carter",
+            "hair": "beard",
+            "takes": {"skin": "skinDark", "hair": "hairDark", "coat": "ochre"}
+        },
+        {
+            "id": "hooded",
+            "title": "Tunic with a hood, worn without a hat",
+            "figure": "wanderer",
+            "hair": "hood",
+            "takes": {"skin": "skinLight", "coat": "clothBlue"}
         }
     ],
     "coat": [

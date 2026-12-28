@@ -14,7 +14,7 @@
 // The people of the distance, and what lies on the ground or stands at a counter by them, as one set of arrays that is written anew for each picture:
 // whoever they are and however many, they are one call. Each is put together of the parts of CROWD, painted as they look, once in full and
 // once plainer for farther off; written() turns the parts as they walk, sit or wave. No three.js here.
-import {CROWD, HATS, JOINTS, PLAINER, SHAPES, cloak, keyOf, poseOf, putPart} from "./figures.mjs"
+import {CROWD, HATS, JOINTS, PLAINER, SHAPES, WORN, cloak, keyOf, poseOf, putPart} from "./figures.mjs"
 import {joined, meshOf} from "./mesh.mjs"
 import {BASE_SHADE, COLUMNS, ROLES, SHADES, uvAt} from "./palette.mjs"
 
@@ -73,8 +73,9 @@ export class Throng {
         if (this.made.has(key)) return this.made.get(key)
         const all = isPlain ? PLAINER : CROWD,
             level = isPlain ? "plain " : "",
-            {coat, skin, hair} = look,
+            {coat, skin} = look,
             part = (name, paint) => tinted(this.part(level + name, all[name]), paint),
+            worn = Object.entries(WORN[look.body.hair]).map(([name, of]) => part(name, look[of].paint)),
             arm = [part("arm", coat.paint), ...(all.hand ? [part("hand", skin.paint)] : [])],
             leg = [this.part(level + "leg", all.leg)],
             hat = isPlain ? all.hats[look.hat.id] : HATS[look.hat.id],
@@ -84,7 +85,7 @@ export class Throng {
                 arm,
                 leg,
                 leg,
-                [part("head", skin.paint), part(look.body.hair, hair.paint), ...(hat ? [this.part(level + look.hat.id, () => meshOf(hat))] : [])] // prettier-ignore
+                [part("head", skin.paint), ...worn, ...(hat ? [this.part(level + look.hat.id, () => meshOf(hat))] : [])] // prettier-ignore
             ]
         let end = 0
         const ends = turns.map(parts => (end += parts.reduce((sum, {positions}) => sum + positions.length / 3, 0))),

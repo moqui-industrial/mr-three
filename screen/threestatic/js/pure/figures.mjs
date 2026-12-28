@@ -33,13 +33,16 @@ export function lookOf(choices, figure, visit = "") {
         isChosen = PARTS.some(part => choices[part].some(({id}) => id === chosen[part])),
         chance = (typeof chosen.chance === "string" && chosen.chance) || visit,
         random = !isChosen && chance ? randomOf("look " + chance) : null
-    return Object.fromEntries(
+    const look = Object.fromEntries(
         PARTS.map(part => {
             const all = choices[part]
             if (!random) return [part, all.find(({id}) => id === chosen[part]) || all[0]]
             return [part, random.chance(PLAIN[part] || 0) ? all[0] : random.pick(all)]
         })
     )
+    // no hat goes over a hood
+    if (look.body.hair === "hood") look.hat = choices.hat[0]
+    return look
 }
 /** A look as one word: the same for two who look the same. */
 export const keyOf = look => PARTS.map(part => look[part].id).join(".")
@@ -164,7 +167,7 @@ const own = (shade = 7) => ["paper", shade]
 export const JOINTS = {shoulder: [0.2, 0.86, 0], hip: [0.13, 0.41, 0]}
 
 /** The parts of someone far off, each arrays about the point it is turned about: `body` of the coat's color, `arm` and `leg` twice, `hand` of
- *  the skin's, `head`, and the two ways the hair is worn. A few dozen triangles each; about 260 for all of someone. */
+ *  the skin's, `head`, and what is on it: hair, short or long, a beard, or a hood. A few dozen triangles each; about 260 for all of someone. */
 export const CROWD = {
     body: () =>
         meshOf(mesh =>
@@ -196,7 +199,20 @@ export const CROWD = {
             mesh.box(0, 1.13, 0.36, 0.07, 0.09, 0.07, own(6), {taper: [0.015, 0.03], skip: "back bottom"})
         }),
     short: () => meshOf(mesh => hair(mesh, 1.14)),
-    long: () => meshOf(mesh => hair(mesh, 0.9))
+    long: () => meshOf(mesh => hair(mesh, 0.9)),
+    beard: () => meshOf(beard),
+    // the head goes on where there is no hair
+    crown: () =>
+        meshOf(mesh =>
+            round(
+                mesh,
+                1,
+                0.94,
+                () =>
+                mesh.lathe([[0.36, 1.45], [0.35, 1.58], [0.26, 1.67]], 8, own(), {turn: Math.PI / 8, topPaint: own()}) // prettier-ignore
+            )
+        ),
+    hood: () => meshOf(mesh => hood(mesh))
 }
 /** The same parts for farther off, where a hand is no more than a dot: about 100 triangles for all of someone, and 30 for a hat. */
 export const PLAINER = {
@@ -206,6 +222,9 @@ export const PLAINER = {
     head: () => meshOf(mesh => mesh.lathe([[0.17, 0.92], [0.38, 1.14], [0.36, 1.45]], 6, own(), {turn: Math.PI / 6, top: false, paints: [own(5.6), own()]})), // prettier-ignore
     short: () => meshOf(mesh => hair(mesh, 1.14, true)),
     long: () => meshOf(mesh => hair(mesh, 0.9, true)),
+    beard: () => meshOf(beard),
+    crown: () => meshOf(mesh => mesh.lathe([[0.36, 1.45], [0.26, 1.67]], 6, own(), {turn: Math.PI / 6, topPaint: own()})), // prettier-ignore
+    hood: () => meshOf(mesh => hood(mesh, true)),
     hats: Object.fromEntries(
         [
             ["straw", [[0.62, 1.47], [0.41, 1.55], [0.26, 1.76]], ["straw", 5]],
@@ -215,6 +234,12 @@ export const PLAINER = {
         ].map(([id, lathe, [role, shade]]) => [id, mesh => mesh.lathe(lathe, 6, [role, shade], {topPaint: [role, shade + 1], paints: [[role, shade - 1], [role, shade]]})]) // prettier-ignore
     )
 }
+/** The parts on the head for each `hair` a body has, and whose color of the look each takes. */
+export const WORN = {short: {short: "hair"}, long: {long: "hair"}, beard: {crown: "skin", beard: "hair"}, hood: {hood: "coat"}}
+/** Before the chin and the cheeks. */
+const beard = mesh => mesh.box(0, 0.86, 0.23, 0.4, 0.27, 0.36, own(6), {taper: [-0.09, -0.02], skip: "back"})
+/** As long hair, wider and higher. */
+const hood = (mesh, isPlain) => mesh.group(() => hair(mesh.scale(1.1, 1.04, 1.12), 0.9, isPlain))
 /** Hair to a height at the back and the sides, and over the forehead in front. */
 function hair(mesh, low, isPlain = false) {
     const sides = isPlain ? 6 : 9,

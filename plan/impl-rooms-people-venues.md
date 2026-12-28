@@ -131,8 +131,10 @@ its guide [Comms, Rooms](https://github.com/moqui/mr-moqui/blob/master/docs/tool
   chat between them are not told of each other. Who stands in a bay that others may not know of sees nobody who is not to know.*
 - *"In the streets only" leaves the figure in the street where it stood while an app is open, as the door it came out at would tell the app.*
 - *Not there: a sign that somebody has an app or the same page open, as a page says where its person stands and nothing of what they read, and with it the
-  opened screen offered to who walks along; a pose for reading, in a call and away, which the name's sign says; an answer to a knock; sitting down
-  on a bench; and more bodies from the free kits, which wait for the owner's yes to the download.*
+  opened screen offered to who walks along; a pose for reading, in a call and away, which the name's sign says; an answer to a knock; and sitting down
+  on a bench.*
+- *Added after the phase, with the owner's yes to the download: three more bodies of the same free pack, a jacket, a bearded one with a broad belt and a
+  hooded one. They are without weapons, and a hood takes no hat.*
 
 **Usable when:** two browsers see each other move; a changed script in a front room learns no name from the back; a lost app ends its
 back room within a minute; someone not shown is not sent at all; closing the last tab leaves nothing stored.

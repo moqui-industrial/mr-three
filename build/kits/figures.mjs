@@ -38,6 +38,20 @@ async function simplified(part, triangles) {
     )
 }
 
+/** Presses the hair down to a height, in metres, and a little in, so that a hat fits over it: what is above the forehead. */
+function pressed({position}, top) {
+    const highest = position.reduce((most, value, at) => (at % 3 === 1 ? Math.max(most, value) : most), 0)
+    for (let at = 0; at < position.length; at += 3) {
+        const above = (position[at + 1] - FOREHEAD) / (highest - FOREHEAD)
+        if (above <= 0) continue
+        const inward = 1 - 0.07 * Math.min(1, above * 2)
+        position[at] *= inward
+        position[at + 1] = FOREHEAD + above * (top - FOREHEAD)
+        position[at + 2] *= inward
+    }
+}
+const FOREHEAD = 1.4
+
 /**
  * The joints a set of colored bodies needs, by name: each with weight on it, those to keep, and every joint above one.
  */
@@ -166,7 +180,7 @@ function groundSpeed(clip, scale) {
 /**
  * Builds a kit of people from { source, rig: { file, keep }, clips: { name: clip }, figures: [...] }. A clip is the
  * name of one in the rig's file, or { source, file, clip } for a pack of animations on the same joints. A figure is {
- * name, class, file, nodes, roles, recolor }, or { of, to } for another figure with at most `to` triangles.
+ * name, class, file, nodes, roles, recolor, top }, or { of, to } for another figure with at most `to` triangles.
  */
 export async function buildFigures(shop, kit, writer) {
     const {scale} = shop.source(kit.source).entry
@@ -186,10 +200,12 @@ export async function buildFigures(shop, kit, writer) {
     }
     const needed = neededJoints(rig, [...bodies.values()], kit.rig.keep ?? [])
     const {skin, nodes, order} = copySkeleton(rig, needed, scale, writer)
-    for (const {part, names} of bodies.values()) {
+    for (const [name, {part, names}] of bodies) {
         // An unused corner of a skin points at joint 0, which is always kept: it is the root.
         part.joints = part.joints.map((joint, at) => (part.weights[at] > 0 ? order.get(names[joint]) : 0))
         transform(part, placing({scale}))
+        const {top} = kit.figures.find(figure => figure.name === name)
+        if (top) pressed(part, top)
     }
     const pieces = []
     for (const figure of kit.figures) {

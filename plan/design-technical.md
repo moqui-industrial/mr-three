@@ -920,12 +920,12 @@ since it has both a screen wall and a board wall; the other three come with P9.
   5. Writes the index (pieces, sizes, hashes) and the notices with each creator and license.
 - **A kit holds geometry and palette coordinates only.** The palette is one small image, drawn from `kits/palette.json`,
   that code-built and kit pieces share, so one file recolors the town and all scenery draws with one material.
-- **Kits.** `people` (two bodies and a distant one of each, with idle, walk, run, sit, wave, hold, point and reach), `furniture`, and `street`
+- **Kits.** `people` (five bodies and a distant one of each, with idle, walk, run, sit, wave, hold, point and reach), `furniture`, and `street`
   (stalls, a fence, a fountain, a well, most of them Kenney's), which no scene uses yet. Figures are cloned with their
   skeleton. A look is a body, a coat, skin, hair, a hat and a cloak
   (`kits/figures.json`): the palette columns of the body are rewritten, and hats and cloaks are built in code. The nearest
   few others are such figures, as many as the place leaves calls and triangles for; the rest are one crowd in one mesh, written anew for each
-  picture (`js/crowd.mjs`), with a third of the triangles for who is over 22 m away. More bodies wait for their files.
+  picture (`js/crowd.mjs`), with a third of the triangles for who is over 22 m away.
 - **Limits**, checked by the pipeline and by specs: 2,500 triangles for a house, 4,000 for a landmark, 6,000 for a near
   figure, 1,500 for a distant one, 500 for a prop unless its entry says why, one material, and 4 MB for all kits, which
   are committed.
