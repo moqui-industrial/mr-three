@@ -15,6 +15,7 @@
 // wall's frame about its own place: x along the wall, y up, z into the room. A lamp is fitting.mjs'.
 import {drawSign} from "./house-signs.mjs"
 import {bookRow, flat, low, piece, plate, sheet} from "./fitting.mjs"
+import {dialOnWall} from "./dial.mjs"
 import {DIAL} from "./palette.mjs"
 import {dial} from "./props.mjs"
 
@@ -171,6 +172,9 @@ const HANGS = {
         mesh.group(() => mesh.translate(0, 0, 0.07).extrude([[-0.34, 0.16], [0, 0], [0.34, 0.16], [0.34, 1.2], [-0.34, 1.2]], 0.04, [role, 4.4], {side: [role, 3], skip: "back"})) // prettier-ignore
         mesh.group(() => mesh.translate(0, 0.68, 0.112).ring(0.12, 0.18, 0.012, 14, ["brass", 5.6], {skip: "back"}))
     },
+    /** The glass dial of a tower clock, size its radius, about its middle: as high as it needs, it rises over the wall. Its glass and its hands are
+     *  the stage's (room-stage.mjs). */
+    dial: (mesh, {size = 3}) => dialOnWall(mesh, size),
     /** A shaft along the wall with its wheels, and the belts that go down from them. */
     shaft(mesh) {
         for (const x of [-0.82, 0.82]) {
@@ -309,7 +313,8 @@ export const canHang = name => name === "lamp" || Object.hasOwn(HANGS, name)
 
 /** How wide each piece is that hangs on a wall, with its frame. */
 const WIDTHS = {picture: 0.8, shelf: 1.5, banner: 0.8, hooks: 1.3, coil: 0.6, tools: 1.7, drawings: 1.9, gauges: 1.6, pipes: 1.8, clock: 0.5, lamp: 0.4, emblem: 1.3, shaft: 1.95, ladder: 2.1, pots: 1.6, keyboard: 1.2, frames: 1.9, rules: 1.6, houses: 1.6, stars: 2} // prettier-ignore
-export const wideOf = ({piece, size}) => (piece === "window" ? (size ? size[0] : 1) + 0.25 : WIDTHS[piece] || 1)
+export const wideOf = ({piece, size}) =>
+    piece === "window" ? (size ? size[0] : 1) + 0.25 : piece === "dial" ? (size || 3) * 2.5 : WIDTHS[piece] || 1
 
 /** Draws what hangs on a wall. part: "wall", or "sky" for the panes alone. */
 export function hang(mesh, thing, how) {

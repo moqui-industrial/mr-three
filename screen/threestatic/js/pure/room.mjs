@@ -27,8 +27,9 @@
 //   stations    {id, kind?: "home" | "index" | "settings" | "counter", zone, title, shape, build, at, size, face, stand?: where one stands
 //               before it, screens: [the app's sections whose books it holds, or a page of one, "Receiving/Putaway"], create?: [names of
 //               quick-create entries, true for all that fit its screens], acts?: [what can be done at it, by the names of script/Acts.js], on?: [small things on it, of props.mjs]}. shape is one of SHAPES,
-//               build a function of fittings*.mjs
-//   furniture   {zone, shape, build, at, size, face}: what stands there and is no station
+//               build a function of fittings*.mjs. One that stands askew has turned: [degrees, wide, deep], how it stands on that ground and how
+//               large it is itself
+//   furniture   {zone, shape, build, at, size, face, round?}: what stands there and is no station. What is round leaves the corners of its ground free
 //   dressing    {zone, piece, at: [x, y, z], turn?}: what lies in nobody's way; with a `wall` (north, east, south, west) it hangs there, `at` being
 //               [how far along the room, how high]. piece is a function of dressing.mjs, or "lamp" on a wall. What only some have:
 //               size ([wide, high] of a window, shutters or gates, a factor for others), look (which picture), count and first (how many
@@ -41,6 +42,11 @@
 //               name of cast.mjs. What its card says is in the app's own file by its id, as is that of a station of the kind "counter"
 //   motion      {station, build, at, turn?}: the one thing that moves by itself where there is no character, `at` as that of a
 //               decoration, build a name of motions.mjs
+//   places      {kind, station?, at, turn?, size?, lean?}: where a meeting shows what it has (meeting-stage.mjs), kind one of PLACES. `at` as that of a
+//               decoration with a station, else in the room; size ([wide, high]) and lean (degrees back) of a screen and a board. The plaques
+//               are the seats, in the order in which they are taken
+//   outside     what lies around the room: "city", far below it at dusk (city.mjs), with a light of its own
+//   peaks       [[x, y, z]]: what rises over the walls and is to be seen with the room
 //   counters    {id, station, app, path?}: a page of the public site, by its app there and a place in it: `sitePages` of the app's own file
 //   anchors     {id, at, face}: "entry" is where one arrives
 // A turn is in degrees, counterclockwise as seen from above.
@@ -68,6 +74,9 @@ export const SHAPES = {
 }
 /** The kinds of decoration: what each reads is in plan/design-world.md, "Decoration kinds". */
 export const KINDS = ["stack", "amount", "slips", "flag", "timeleft", "progress", "level", "model", "balance", "trend", "pegs", "tray", "bell"] // prettier-ignore
+/** What a meeting shows in its room. A screen and a board have a size. */
+export const PLACES = ["screen", "board", "plaque", "quill", "agenda", "sandglass", "order", "notes"]
+const OUTSIDE = ["city"]
 const ACCESS = ["front", "back", "bay"]
 const PARTITIONS = ["glass", "solid", "grille"]
 /** Half a person, as the town has it, and half a partition. */
@@ -87,7 +96,11 @@ const boxOf = ([x, z], [wide, deep]) => ({min: [x - wide / 2, z - deep / 2], max
 const areaBox = ([x, z, wide, deep]) => ({min: [x, z], max: [x + wide, z + deep]})
 const holds = ({min, max}, [x, z], margin = 0) =>
     x >= min[0] - margin && x <= max[0] + margin && z >= min[1] - margin && z <= max[1] + margin
+/** The same of what is round in that box. */
+const holdsRound = ({min, max}, at, margin) =>
+    Math.hypot(...at.map((value, axis) => (value - (min[axis] + max[axis]) / 2) / ((max[axis] - min[axis]) / 2 + margin))) <= 1
 const awayFrom = ({min, max}, [x, z]) => Math.hypot(Math.max(min[0] - x, 0, x - max[0]), Math.max(min[1] - z, 0, z - max[1]))
+const radians = degrees => (degrees * Math.PI) / 180
 const from = ([x, z], side, by) => [x + WAY[side][0] * by, z + WAY[side][1] * by]
 /** A place in the frame of what stands at `at` and faces `turn`, in the room. */
 export const placeIn = ([x, z], turn, [right, up, out]) => {
@@ -98,13 +111,14 @@ export const placeIn = ([x, z], turn, [right, up, out]) => {
 /** What stands in the room, with its width along its front, its turn and its box. */
 function stood(thing) {
     const {at, size, face = "south", shape} = thing,
-        isAcross = face === "east" || face === "west"
+        isAcross = face === "east" || face === "west",
+        [turn, width, depth] = thing.turned || []
     return {
         ...thing,
         face,
-        turn: TURN[face],
-        width: isAcross ? size[1] : size[0],
-        depth: isAcross ? size[0] : size[1],
+        turn: thing.turned ? radians(turn) : TURN[face],
+        width: width || (isAcross ? size[1] : size[0]),
+        depth: depth || (isAcross ? size[0] : size[1]),
         high: SHAPES[shape] || 1,
         box: boxOf(at, size)
     }
@@ -135,7 +149,12 @@ export function readRoom(json) {
     })
     const decorations = (json.decorations || []).map(decoration => {
         const {at, turn, zone} = stationOf(decoration.station) || {at: [0, 0], turn: 0, zone: null}
-        return {...decoration, zone, at: placeIn(at, turn, decoration.at), turn: turn + ((decoration.turn || 0) * Math.PI) / 180}
+        return {...decoration, zone, at: placeIn(at, turn, decoration.at), turn: turn + radians(decoration.turn || 0)}
+    })
+    const places = (json.places || []).map(place => {
+        const by = place.station && stationOf(place.station),
+            turned = radians(place.turn || 0)
+        return {...place, at: by ? placeIn(by.at, by.turn, place.at) : place.at, turn: (by ? by.turn : 0) + turned, lean: radians(place.lean || 0)} // prettier-ignore
     })
     // as a decoration on its station; its turn is in degrees, as a character's is
     const at = json.motion && stationOf(json.motion.station),
@@ -148,6 +167,7 @@ export function readRoom(json) {
         stations,
         portals,
         decorations,
+        places,
         shapes: (json.shapes || []).map(stood),
         furniture: (json.furniture || []).map(stood),
         dressing: json.dressing || [],
@@ -156,7 +176,7 @@ export function readRoom(json) {
         counters: json.counters || [],
         anchors: json.anchors || [],
         bays: zones.filter(({access}) => access === "bay"),
-        extent: {min: [0, 0], max: [wide, deep]},
+        extent: {min: [0, 0], max: [wide, deep], ...(json.peaks ? {peaks: json.peaks} : {})},
         // what the ways through a town are made of (walk.mjs), of which a room has none
         streets: [],
         squares: [],
@@ -199,7 +219,7 @@ export function roomGrid(room, {closed = []} = {}) {
         cellOf = ([x, z]) => [Math.floor(x / CELL), Math.floor(z / CELL)],
         isFree = (column, row) => column >= 0 && row >= 0 && column < columns && row < rows && !blocked[row * columns + column]
     const solid = [
-        ...[...room.stations, ...room.furniture, ...room.shapes, ...standing(room)].map(({box}) => ({box, by: BODY - 0.05})),
+        ...[...room.stations, ...room.furniture, ...room.shapes, ...standing(room)].map(({box, round}) => ({box, round, by: BODY - 0.05})), // prettier-ignore
         ...room.partitions.map(({line}) => ({box: lineBox(line), by: WALL + BODY - 0.05})),
         ...room.zones.filter(({id}) => closed.includes(id)).map(({box}) => ({box, by: 0}))
     ]
@@ -207,7 +227,8 @@ export function roomGrid(room, {closed = []} = {}) {
         for (let column = 0; column < columns; column++) {
             const at = middle(column, row)
             const isWall = at[0] < BODY || at[1] < BODY || at[0] > wide - BODY || at[1] > deep - BODY
-            if (isWall || solid.some(({box, by}) => holds(box, at, by))) blocked[row * columns + column] = 1
+            if (isWall || solid.some(({box, by, round}) => (round ? holdsRound : holds)(box, at, by)))
+                blocked[row * columns + column] = 1
         }
     return {columns, rows, blocked, middle, cellOf, isFree}
 }
@@ -296,6 +317,7 @@ export function checkRoom(json) {
         if (!isList(thing.size, 2)) say(nameOf(thing), "size is not a width and a depth")
         if (!isSide(thing.face)) say(nameOf(thing), `face ${thing.face} is not a side`)
         if (!SHAPES[thing.shape]) say(nameOf(thing), `there is no shape ${thing.shape}`)
+        if (thing.turned && !isList(thing.turned, 3)) say(nameOf(thing), "turned is not an angle, a width and a depth")
     }
     for (const {id, stand, screens, acts} of json.stations || []) {
         if (stand && !isList(stand, 2)) say(id, "stand is not a point")
@@ -329,6 +351,14 @@ export function checkRoom(json) {
     } of [...(json.decorations || []), ...(json.counters || []), ...(json.characters || []).filter(one => one.station)]) // prettier-ignore
         if (!(json.stations || []).some(one => one.id === station)) say(id, `there is no station ${station}`)
     for (const {id, app} of json.counters || []) if (!app) say(id, "it names no app")
+    for (const {kind, station, at, size} of json.places || []) {
+        if (!PLACES.includes(kind)) say("places", `there is no place of the kind ${kind}`)
+        if (!isList(at, 3)) say("places", `at of a ${kind} is not a place`)
+        if (station && !(json.stations || []).some(({id}) => id === station)) say("places", `there is no station ${station}`)
+        if (["screen", "board"].includes(kind) && !isList(size, 2)) say("places", `a ${kind} has a width and a height`)
+    }
+    if (json.outside && !OUTSIDE.includes(json.outside)) say("room", `there is no ${json.outside} to lie around it`)
+    for (const peak of json.peaks || []) if (!isList(peak, 3)) say("peaks", "one is not a place")
     if (json.motion) {
         const {station, build, at} = json.motion
         if (!isList(at, 3)) say("motion", "at is not a place")
@@ -379,6 +409,11 @@ export function checkRoom(json) {
     for (const {id, at, station} of room.decorations) {
         const {box} = room.stationOf(station)
         if (awayFrom(box, [at[0], at[2]]) > 0.6) say(id, `it is not at ${station}`)
+    }
+    for (const {kind, station, at} of room.places) {
+        const away = station ? awayFrom(room.stationOf(station).box, [at[0], at[2]]) : 0
+        if (away > 0.6) say("places", `a ${kind} is not at ${station}`)
+        else if (!holds(whole, [at[0], at[2]])) say("places", `a ${kind} is outside the room`)
     }
     if (room.motion && awayFrom(room.stationOf(room.motion.station).box, [room.motion.at[0], room.motion.at[2]]) > 0.6)
         say("motion", `it is not at ${room.motion.station}`)

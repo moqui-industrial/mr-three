@@ -50,7 +50,20 @@ export function roomPlan(room, inks, {zones = {}} = {}) {
         out.push(rect(low, high, `fill="${fill}" stroke="${stroke}" stroke-width="0.12" rx="0.14"`))
     for (const shape of room.shapes) thing(shape, inks("roofSlate", 4), inks("roofSlate", 3))
     for (const furniture of room.furniture) thing(furniture, inks("oak", 5), inks("oakDark", 4))
-    for (const station of room.stations) thing(station, inks(station.kind === "counter" ? "doorBlue" : "ironstone", 5), ink)
+    for (const {turned, at, ...station} of room.stations) {
+        const fill = inks(station.kind === "counter" ? "doorBlue" : "ironstone", 5)
+        if (!turned) thing(station, fill, ink)
+        else {
+            const [angle, wide, deep] = turned,
+                box = {min: [at[0] - wide / 2, at[1] - deep / 2], max: [at[0] + wide / 2, at[1] + deep / 2]}
+            out.push(`<g transform="rotate(${f(-angle)} ${f(at[0])} ${f(at[1])})">`)
+            thing({box}, fill, ink)
+            out.push("</g>")
+        }
+    }
+    // the seats of a meeting
+    for (const {kind, at} of room.places || [])
+        if (kind === "plaque") out.push(`<circle cx="${f(at[0])}" cy="${f(at[2])}" r="0.36" fill="${inks("paper", 5)}" stroke="${ink}" stroke-width="0.12"/>`) // prettier-ignore
     const wall = ([a, b], half, attributes) => {
         const low = [0, 1].map(axis => Math.min(a[axis], b[axis]) - half),
             high = [0, 1].map(axis => Math.max(a[axis], b[axis]) + half)

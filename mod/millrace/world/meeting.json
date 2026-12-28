@@ -1,0 +1,73 @@
+{
+    "space": "meeting",
+    "kind": "interior",
+    "version": 1,
+    "title": "Meeting room",
+    "trade": "hall",
+    "size": [11, 9.5],
+    "zones": [
+        {"id": "room", "title": "Meeting room", "access": "back", "area": [0, 0, 11, 9.5], "floor": {"carpet": [5.3, 5.2, 6, 4.2]}}
+    ],
+    "clear": [
+        {"zone": "room", "area": [1.8, 7.2, 7.4, 2.2]}
+    ],
+    "partitions": [],
+    "portals": [
+        {"id": "door", "from": "room", "to": "exterior", "at": [5.5, 9.5]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [5.5, 8.4], "face": "north"}
+    ],
+    "stations": [
+        {"id": "screen", "zone": "room", "title": "Big screen", "shape": "board", "build": "screen-frame", "at": [4.1, 0.9], "size": [3.9, 1.3], "face": "south", "screens": []},
+        {"id": "board", "zone": "room", "title": "Board", "shape": "board", "build": "board-frame", "at": [9.4, 1.6], "size": [2.7, 2.7], "turned": [-45, 3.1, 0.6], "face": "south", "stand": [8.75, 3.75], "screens": []},
+        {"id": "order", "zone": "room", "title": "Speaking order", "shape": "lectern", "build": "speakers-rail", "at": [0.5, 2.7], "size": [0.6, 2.3], "face": "east", "screens": []},
+        {"id": "agenda", "zone": "room", "title": "Agenda", "shape": "lectern", "build": "agenda-stand", "at": [0.65, 5.4], "size": [0.9, 1.7], "face": "east", "screens": []},
+        {"id": "notes", "zone": "room", "title": "Notes desk", "shape": "desk", "build": "desk", "at": [10.35, 5.1], "size": [1.1, 2], "face": "west", "screens": [], "on": ["lamp"]},
+        {"id": "scribe", "zone": "room", "title": "Scribe’s desk", "shape": "desk", "build": "scribe-desk", "at": [10.35, 7.4], "size": [1, 1.5], "face": "west", "screens": []}
+    ],
+    "furniture": [
+        {"zone": "room", "shape": "table", "build": "meeting-table", "at": [5.3, 5.2], "size": [5.1, 3.2], "face": "south"},
+        {"zone": "room", "shape": "crate", "build": "plant", "at": [0.6, 8.8], "size": [0.8, 0.8], "face": "south"},
+        {"zone": "room", "shape": "crate", "build": "plant", "at": [1, 0.6], "size": [0.8, 0.8], "face": "south"}
+    ],
+    "places": [
+        {"kind": "screen", "station": "screen", "at": [0, 0.749, 0.04], "size": [3.66, 2.059], "lean": 16},
+        {"kind": "board", "station": "board", "at": [0, 0.749, 0.04], "size": [2.86, 1.788], "lean": 16},
+        {"kind": "order", "station": "order", "at": [0, 1.2, 0.08]},
+        {"kind": "agenda", "station": "agenda", "at": [-0.35, 0.975, 0.3]},
+        {"kind": "sandglass", "station": "agenda", "at": [0.51, 0.85, 0]},
+        {"kind": "notes", "station": "notes", "at": [-0.1, 0.835, 0.12]},
+        {"kind": "quill", "station": "scribe", "at": [-0.1, 0.86, 0.22]},
+        {"kind": "plaque", "at": [5.3, 0.86, 4.09], "turn": 0},
+        {"kind": "plaque", "at": [4.212, 0.86, 4.09], "turn": 0},
+        {"kind": "plaque", "at": [6.388, 0.86, 4.09], "turn": 0},
+        {"kind": "plaque", "at": [3.2, 0.86, 5.2], "turn": 90},
+        {"kind": "plaque", "at": [7.4, 0.86, 5.2], "turn": 270},
+        {"kind": "plaque", "at": [5.3, 0.86, 6.31], "turn": 180},
+        {"kind": "plaque", "at": [4.212, 0.86, 6.31], "turn": 180},
+        {"kind": "plaque", "at": [6.388, 0.86, 6.31], "turn": 180}
+    ],
+    "dressing": [
+        {"zone": "room", "wall": "west", "piece": "window", "at": [1.2, 1.55], "size": [1.05, 0.9]},
+        {"zone": "room", "wall": "west", "piece": "picture", "at": [2.7, 1.55], "look": 0},
+        {"zone": "room", "wall": "west", "piece": "lamp", "at": [4, 2.05]},
+        {"zone": "room", "wall": "west", "piece": "window", "at": [5.4, 1.55], "size": [1.05, 0.9]},
+        {"zone": "room", "wall": "west", "piece": "lamp", "at": [6.8, 2.05]},
+        {"zone": "room", "wall": "west", "piece": "picture", "at": [8, 1.55], "look": 1},
+        {"zone": "room", "wall": "north", "piece": "lamp", "at": [1.6, 2.05]},
+        {"zone": "room", "wall": "north", "piece": "lamp", "at": [6.9, 2.05]},
+        {"zone": "room", "wall": "east", "piece": "lamp", "at": [3.6, 2.05]},
+        {"zone": "room", "wall": "east", "piece": "shelf", "at": [5.1, 1.8], "count": 5, "first": 3},
+        {"zone": "room", "wall": "east", "piece": "lamp", "at": [6.4, 2.05]},
+        {"zone": "room", "wall": "east", "piece": "picture", "at": [7.6, 1.6], "look": 2}
+    ],
+    "lights": [
+        {"zone": "room", "at": [2, 3, 3.6], "reach": 5.5, "strength": 0.8},
+        {"zone": "room", "at": [5.5, 3.2, 5.4], "reach": 6, "strength": 0.9},
+        {"zone": "room", "at": [9, 3, 5.6], "reach": 5.5, "strength": 0.7}
+    ],
+    "decorations": [],
+    "characters": [],
+    "counters": []
+}

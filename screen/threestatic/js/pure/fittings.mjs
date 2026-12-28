@@ -18,6 +18,7 @@ import {meshOf, randomOf} from "./mesh.mjs"
 import {BOOK, blankSlips, bookRow, chest, cupboard, leaning, piece, plate} from "./fitting.mjs"
 import {BARN} from "./fittings-barn.mjs"
 import {COUNTING} from "./fittings-counting.mjs"
+import {MEETING} from "./fittings-meeting.mjs"
 import {PROOFYARD} from "./fittings-proofyard.mjs"
 import {COMMON_TRADES} from "./fittings-trades.mjs"
 import {SHAPES, placeIn} from "./room.mjs"
@@ -64,7 +65,7 @@ const COMMON = {
         piece(mesh, kit, "barrel", [0.42, 0, -0.03], 1.7, 1.02)
     }
 }
-const BUILDS = {...COMMON, ...COMMON_TRADES, ...BARN, ...COUNTING, ...PROOFYARD}
+const BUILDS = {...COMMON, ...COMMON_TRADES, ...MEETING, ...BARN, ...COUNTING, ...PROOFYARD}
 export const isFitting = name => Object.hasOwn(BUILDS, name)
 
 /** A thing as it is seen from afar and behind the glass: its shape and size alone. */
