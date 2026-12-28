@@ -132,6 +132,11 @@ feature(
             const behind = [middle(zone("back"))[0], middle(zone("back"))[1] + 1]
             stands(walker, behind)
             for (const page of [walker, porter]) page.waitFor(() => moqui.three.village.presence.state === "in")
+            // she comes in by the front, where she has a name: the rest begins once the server has her in the back
+            porter.waitFor(() => {
+                const {marks, people} = moqui.three.village.presence
+                return marks.length === 1 && !people.length
+            })
             // everything the socket says to someone in the front who has a script of their own, and all that it asks for
             const script = ws.connect("/notws", {session: session({user: PORTER.username})}),
                 told = [],
