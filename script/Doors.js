@@ -7,7 +7,7 @@
 const named = items => new Map(Array.from(items || []).map(item => [String(item.name), item]))
 const titleOf = item => String(ec.resource.expand(item.title, "") || item.name)
 
-const listed = items => named(Array.from(items || []).filter(item => !item.disabled && !item.hasParameters))
+const listed = items => named(Array.from(items || []).filter(item => !item.disabled && !item.hasRequiredParameters))
 
 /** The apps under the apps root for the calling screen's sri, each a Map by name: `open`, the user's; `shown`, what the installation
  *  shows, whether or not it is open to the user; `mounted`, the hidden ones as well. */
