@@ -98,6 +98,7 @@ spec({
 const place = {
     chatRoomId: "ROOM",
     title: "Weekly review",
+    where: "Counting house · Board room · Summit table",
     text: "In session, 1 inside",
     people: [{name: "Bo"}],
     callSessionId: "CALL"
@@ -119,7 +120,7 @@ feature(
             }, place)
         },
         then({text, before, turned, told, after}) {
-            ;["Weekly review", "In session, 1 inside", "Bo", "Microphone off", "Camera off", "Join", "Not now"]
+            ;["Weekly review", place.where, "In session, 1 inside", "Bo", "Microphone off", "Camera off", "Join", "Not now"]
                 .filter(part => !text.includes(part))
                 .join() === ""
             assert.deepEqual(before, {asked: 0, devices: 0, current: null, requests: 0})
@@ -419,7 +420,7 @@ feature(
 )
 
 feature(
-    "what is chosen in the room leads to its part of the text, and Enter does what is offered there; and that the meeting is recorded stays in sight while something lies flat over it, with the way to one's answer",
+    "what is chosen in the room leads to its part of the text, and Enter does what is offered there; it is turned and zoomed by the keys and the buttons of the town; and that the meeting is recorded stays in sight while something lies flat over it, with the way to one's answer",
     {
         when() {
             return page.evaluate(async place => {
@@ -431,6 +432,9 @@ feature(
                 state.remotes = {BO: {legId: "BO", connected: true, hand: true, handOrder: 1, screen: {getVideoTracks: () => []}}}
                 state.recordingOf = {CALL: {recording: {state: "recording", ackRequired: true}}}
                 state.stage = {kind: "screen", callLegId: "BO"}
+                const scopes = [],
+                    looked = {}
+                moqui.keymap = {registerScope: (...scope) => (scopes.push(scope), () => scopes.splice(scopes.indexOf(scope), 1))}
                 const meeting = new Meeting({place})
                 await meeting.join()
                 venue.meeting = meeting
@@ -443,6 +447,10 @@ feature(
                 app.mount("#app")
                 // the part that shows what is flat comes with the page
                 for (let at = 0; at < 100 && !root.querySelector("[data-flat]"); at++) await next()
+                const where = root.querySelector(".m-meet-text .m-meet-where").textContent,
+                    [[scope, keys]] = scopes,
+                    areOn = () => keys.filter(({when}) => when()).length
+                looked.asText = [areOn(), !!root.querySelector(".m-meet-ways, [data-more]")]
                 const focused = async what => {
                     venue.chosen(what)
                     await next()
@@ -468,14 +476,37 @@ feature(
                     state: {action: {label: "Go out", run: () => acted++}},
                     on: () => () => {},
                     cover() {},
-                    setFlat() {}
+                    setFlat() {},
+                    turn: way => ways.push("turn " + way),
+                    zoom: factor => ways.push("zoom " + factor.toFixed(2))
                 }
+                const ways = [],
+                    press = () => (document.querySelectorAll(".m-meet-ways button").forEach(one => one.click()), ways.splice(0).join(", ")) // prettier-ignore
                 venue.tell("room")
+                await next()
+                looked.keys = [scope, areOn(), keys.map(({keys, label}) => keys + (label ? "" : "*")).join(" ")]
+                for (const {run} of keys) run()
+                looked.byKey = ways.splice(0).join(", ")
+                looked.byButton = press()
+                // on a phone they are behind More, with what there is no room for
+                root.style.width = "375px"
+                const more = async () => {
+                    for (let at = 0; at < 100 && !root.querySelector("[data-more]"); at++) await next()
+                    return root.querySelector("[data-more]")
+                }
+                const button = await more()
+                looked.narrow = [!!root.querySelector(".m-meet-ways"), !!root.querySelector('[aria-label="Call window"]')]
+                button.click()
+                for (let at = 0; at < 100 && !document.querySelector(".q-menu .m-meet-ways"); at++) await next()
+                looked.behindMore = [press(), document.querySelector(".q-menu").textContent.includes("Call window")]
+                button.click()
+                root.style.width = ""
                 document.activeElement.blur()
                 for (const repeat of [false, true]) dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", cancelable: true, repeat})) // prettier-ignore
                 await focused({what: "screen", opens: {flat: "video"}})
                 await next()
                 const pressed = [text().ariaPressed]
+                looked.flat = [areOn(), !!root.querySelector(".m-meet-ways, [data-more]")]
                 text().click()
                 await next()
                 pressed.push(text().ariaPressed, !!root.querySelector(".m-three-flat"), !!root.querySelector(".m-meet-text"))
@@ -483,11 +514,24 @@ feature(
                 app.unmount()
                 venue.meeting = null
                 meeting.close()
+                delete moqui.keymap
                 Object.assign(state, {stage: {kind: null}, remotes: {}, recordingOf: {}})
-                return {parts, before, flat, after, acted, pressed}
+                return {parts, before, flat, after, acted, pressed, where, looked, scopes: scopes.length}
             }, place)
         },
-        then({parts, before, flat, after, acted, pressed}) {
+        then({parts, before, flat, after, acted, pressed, where, looked, scopes}) {
+            assert.equal(where, "Counting house · Board room · Summit table")
+            const WAYS = "turn -1, turn 1, zoom 1.40, zoom 0.71"
+            assert.deepEqual(looked, {
+                asText: [0, false],
+                keys: ["Meeting", 7, "Enter Up q e - + =*"],
+                byKey: WAYS + ", zoom 0.71",
+                byButton: WAYS,
+                narrow: [false, false],
+                behindMore: [WAYS, true],
+                flat: [0, false]
+            })
+            scopes == 0
             assert.deepEqual(parts, ["people", "order", "BO", "kept", "P"])
             assert.deepEqual(before, [false, {}])
             assert.deepEqual(flat, [true, "fiber_manual_record This meeting is being recorded.", false, [true, false, false], true]) // prettier-ignore

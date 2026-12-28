@@ -60,7 +60,7 @@ along with this software (see the LICENSE.md file). If not, see
     </section>
     <section id="sjoin" title="Join view">
         <element id="eview" kind="label" label="Before the door opens">
-            <shows>the name of the room, who is inside, microphone and camera, both off, and Join and Not now</shows>
+            <shows>the name of the room, the house and the venue it is in, who is inside, microphone and camera, both off, and Join and Not now</shows>
             <interaction>a device is asked of the browser when it is turned on and not before, and then chosen and tried</interaction>
             <response>until Join nobody inside is told, and nothing is heard. Join comes in quietly, or begins the meeting: nobody is
                 called. Not now, or going elsewhere, while one joins leaves one outside, with both devices off at once. Whoever loaded the page
@@ -85,6 +85,12 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
             <link type="code" file="screen/threestatic/js/venue-page.mjs"/>
         </element>
+        <element id="eturn" kind="button" label="Turn and zoom">
+            <shows>the four buttons of the town beside those of the call, on a phone behind More, and their keys in the list of the keys</shows>
+            <response>the room is looked at from another side, or from nearer or further</response>
+            <link type="designs" ref="story/MeetInTown#aajwf" pin="63469439"/>
+            <link type="code" file="screen/threestatic/js/venue-page.mjs"/>
+        </element>
         <element id="eleav" kind="button" label="Leave">
             <response>out of the call, and back at the door in the town or at the page one came from; in the chat room where that was the page of
                 the call. No microphone or camera is on after it</response>
@@ -93,7 +99,8 @@ along with this software (see the LICENSE.md file). If not, see
     </section>
     <section id="sbind" title="Where a chat room meets">
         <element id="ebind" kind="field" label="Have a chat room meet">
-            <shows>the administrator's own chat rooms of several people, each with who will come in by it, and how many from outside will not</shows>
+            <shows>the administrator's own chat rooms of several people, each with who will come in by it, and how many from outside will not;
+                and the venues, each with its number of seats</shows>
             <interaction>a door, a venue or both are chosen, and a page for the notes and a board if there are any</interaction>
             <response>the door is there; nobody became a member of the chat room</response>
             <link type="designs" ref="story/SetUpTown#amrbd" pin="2a8fa303"/>

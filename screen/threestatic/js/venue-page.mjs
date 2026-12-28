@@ -15,7 +15,7 @@
 // the meeting as text beside or in place of its room, and the list of their meetings. All that the room shows is here as text and by the keyboard. The
 // join view turns nothing on by itself and tells nobody: only "Join" joins. Styles: css/three-meet.css.
 // hemp: mr-three:outline/MeetingRooms
-import {arrangePeople} from "./pure/people.mjs"
+import {arrangeOver} from "./pure/people.mjs"
 import {handsOf} from "./pure/meeting-view.mjs"
 import {project} from "./pure/places.mjs"
 import {hasMoved, stopped, THROUGH} from "./meeting.mjs"
@@ -233,7 +233,7 @@ export const JoinView = {
     template: `
 <section class="m-meet-join" aria-labelledby="MeetJoin">
     <component :is="heading" id="MeetJoin" tabindex="-1"><bdi>{{ place.title }}</bdi></component>
-    <p class="m-meet-where">{{ [place.houseTitle, place.place].filter(Boolean).join(' · ') }}</p>
+    <p class="m-meet-where">{{ place.where }}</p>
     <p v-if="refused" role="alert">{{ refused }}</p>
     <template v-else>
         <p role="status">{{ place.text }}</p>
@@ -263,9 +263,13 @@ export const JoinView = {
 </section>`
 }
 
+/** So wide in pixels a name is at most, and what is beside it (css/three-meet.css). */
+const NAME = 160,
+    BESIDE = 16
+
 /** The names of who sits there without a figure and of the figures, over the room. The same people are in the list, which the keyboard and a screen reader
  *  have. */
-const MeetNames = {
+export const MeetNames = {
     name: "ThreeMeetNames",
     data: () => ({all: []}),
     created() {
@@ -289,37 +293,49 @@ const MeetNames = {
                 rect = this.$el.getBoundingClientRect(),
                 elements = [...this.$el.children]
             const pointAt = at => project(at, view, projection, {width: innerWidth, height: innerHeight})
-            // no name lies on the camera over somebody's head, on a phone neither, where a name is wider than two people who stand side by side
-            const cameras = (stage?.faces || []).filter(({isOver, person}) => isOver && person.camera).map(({corners}) => {
+            /** What a flat piece of the room covers of the page, null where it is not all before the eye. */
+            const boxOf = corners => {
                 const points = corners.map(pointAt),
                     [xs, ys] = ["x", "y"].map(axis => points.map(point => point[axis])),
                     [left, top] = [Math.min(...xs), Math.min(...ys)]
+                if (!points.every(({deep}) => deep > 0.5)) return null
+                return {x: left - rect.left, y: top - rect.top, width: Math.max(...xs) - left, height: Math.max(...ys) - top}
+            }
+            const plaques = new Map(),
+                taken = []
+            // no name lies on a camera, over a head or at a seat, on a phone neither, where a name is wider than two people who are side by side
+            for (const {person, corners, seen} of stage?.faces || []) {
+                const box = person && seen && boxOf(corners)
+                if (box) plaques.set(person.legId, box)
                 // its own name stands on its upper edge
-                return {x: left - rect.left, y: top - rect.top + 6, width: Math.max(...xs) - left, height: Math.max(...ys) - top - 6}
-            }) // prettier-ignore
-            // and none on what is shown on the wall, as far as it is before the eye
+                if (box && person.camera) taken.push({...box, y: box.y + 6, height: box.height - 6})
+            }
+            // and none on what is shown on the wall
             for (const {surface} of stage?.walls || [])
                 surface.places.forEach(({corners}, at) => {
-                    if (!["picture", "board"].includes(String(surface.drawn).split(" ")[0]) || !surface.meshes[at].visible) return
-                    const points = corners.map(pointAt),
-                        [xs, ys] = ["x", "y"].map(axis => points.map(point => point[axis]))
-                    if (points.every(({deep}) => deep > 0.5)) cameras.push({x: Math.min(...xs) - rect.left, y: Math.min(...ys) - rect.top, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys)}) // prettier-ignore
+                    const isShown = ["picture", "board"].includes(String(surface.drawn).split(" ")[0]),
+                        box = isShown && surface.meshes[at].visible && boxOf(corners)
+                    if (box) taken.push(box)
                 })
             // nor under what is offered
             const prompt = this.$el.parentElement?.querySelector(".m-meet-prompt")?.getBoundingClientRect()
-            if (prompt) cameras.push({x: prompt.left - rect.left, y: prompt.top - rect.top, width: prompt.width, height: prompt.height}) // prettier-ignore
+            if (prompt) taken.push({x: prompt.left - rect.left, y: prompt.top - rect.top, width: prompt.width, height: prompt.height}) // prettier-ignore
             const items = all.map(({legId, at}, index) => {
                 const {x, y, deep} = pointAt(at),
-                    element = elements[index]
-                return {id: legId || "more", element, x: x - rect.left, y: y - rect.top, far: deep, metre: 0, isBefore: deep > 0.5, isAsked: false, width: element?.offsetWidth || 0, height: element?.offsetHeight || 0} // prettier-ignore
+                    element = elements[index],
+                    width = element ? Math.min(element.firstChild.scrollWidth + 1, NAME) + BESIDE : 0,
+                    own = plaques.get(legId)
+                return {id: legId || "more", element, x: x - rect.left, y: y - rect.top, far: deep, metre: 0, isBefore: deep > 0.5, isAsked: false, width, over: own ? [own.x, own.x + own.width] : null, height: element?.offsetHeight || 0} // prettier-ignore
             })
-            const now = (this.was = arrangePeople(items, rect, {taken: cameras, heads: [], most: 12, was: this.was}))
+            const now = (this.was = arrangeOver(items, rect, {taken, most: 12, was: this.was}))
             for (const {id, element} of items) {
                 const spot = now[id]
                 element?.classList.toggle("is-out", !spot)
                 // a name that is not over its head has a line down to it
                 element?.style.setProperty("--m-meet-stem", Math.max(0, Math.round(spot?.stem || 0)) + "px")
-                if (spot && element) element.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px) translate(-50%, -100%)` // prettier-ignore
+                if (!spot || !element) continue
+                element.firstChild.style.maxWidth = Math.floor(spot.width - BESIDE) + "px"
+                element.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px) translate(-50%, -100%)`
             }
         }
     },
@@ -337,7 +353,7 @@ const minutesLeft = thru => (thru ? Math.max(0, Math.ceil((thru - Date.now()) / 
 const MeetingView = {
     name: "ThreeMeeting",
     components: {MeetNames},
-    data: () => ({look: null, flat: null, hasRoom: false, noRoom: "", action: null, isFlat: false, isTextShown: true, news: "", left: null, busy: "", shown: "", trouble: ""}), // prettier-ignore
+    data: () => ({look: null, flat: null, hasRoom: false, noRoom: "", action: null, isFlat: false, isTextShown: true, news: "", left: null, busy: "", shown: "", trouble: "", isNarrow: false}), // prettier-ignore
     created() {
         this.meeting = venue.meeting
         this.offs = [venue.on((_, what) => this.heard(what))]
@@ -353,6 +369,7 @@ const MeetingView = {
         this.offs.push(() => clearInterval(tick))
         this.onKey = event => this.key(event)
         window.addEventListener("keydown", this.onKey)
+        this.keys()
     },
     mounted() {
         this.$refs.heading.focus({preventScroll: true})
@@ -431,6 +448,34 @@ const MeetingView = {
                 isOn: !!transcript,
                 needsAck: !!transcript?.ackRequired && !myTranscript?.acknowledged && !myTranscript?.withdrawn
             }
+        },
+        /** How the room is looked at, as in the town: each with its keys and a button. */
+        // hemp: mr-three:outline/MeetingRooms#eturn
+        ways() {
+            return [
+                {
+                    keys: ["q"],
+                    action: "turnLeft",
+                    icon: "sym_o_rotate_left",
+                    title: t("Turn left"),
+                    run: () => venue.room.turn(-1)
+                },
+                {
+                    keys: ["e"],
+                    action: "turnRight",
+                    icon: "sym_o_rotate_right",
+                    title: t("Turn right"),
+                    run: () => venue.room.turn(1)
+                },
+                {keys: ["-"], action: "zoomOut", icon: "sym_o_zoom_out", title: t("Zoom out"), run: () => venue.room.zoom(1.4)},
+                {
+                    keys: ["+", "="],
+                    action: "zoomIn",
+                    icon: "sym_o_zoom_in",
+                    title: t("Zoom in"),
+                    run: () => venue.room.zoom(1 / 1.4)
+                }
+            ]
         },
         choices() {
             // it is the same choice as the town's, whose streets it leaves as they were
@@ -543,6 +588,23 @@ const MeetingView = {
                 this.action.run()
             }
         },
+        /** The keys of the town that are of use here, which the list of the keys then has. */
+        keys() {
+            const {keymap} = window.moqui
+            if (!keymap) return
+            const when = () => this.hasRoom && !this.isFlat,
+                named = (keys, action, label, run) => ({keys, action, label, when, run})
+            this.offs.push(
+                keymap.registerScope("Meeting", [
+                    // the page and the room hear these themselves
+                    named("Enter", "act", t("Do what the prompt says"), () => false),
+                    named("Up", "walk", t("Walk: the arrow keys or W A S D, with Shift to run"), () => false),
+                    ...this.ways.flatMap(({keys, action, title, run}) =>
+                        keys.map((key, at) => named(key, action + (at || ""), at ? undefined : title, () => void run()))
+                    )
+                ])
+            )
+        },
         async readAgenda() {
             const {meeting} = this,
                 {event} = await ask("agenda", {chatRoomId: meeting.place.chatRoomId}).catch(() => ({}))
@@ -587,6 +649,7 @@ const MeetingView = {
         cover() {
             const {room} = venue
             if (!room || !this.$el?.getBoundingClientRect) return
+            this.isNarrow = this.$el.clientWidth < 620
             const rect = this.$el.getBoundingClientRect(),
                 text = this.isTextShown && this.$refs.text?.getBoundingClientRect(),
                 isBeside = text && text.width < rect.width * 0.7,
@@ -608,6 +671,7 @@ const MeetingView = {
     <meet-names v-if="hasRoom" ref="names"></meet-names>
     <section v-if="isTextShown || !hasRoom" ref="text" class="m-meet-text" data-three-controls :aria-label="t('The meeting as text')">
         <header><h2><bdi>{{ look.title }}</bdi></h2>
+            <p v-if="meeting.place.where" class="m-meet-where">{{ meeting.place.where }}</p>
             <p>{{ t('{count} inside', { count: look.count }) }}<template v-if="look.isCaptioned"> · {{ t('Captions are on') }}</template></p></header>
         <p v-if="noRoom" role="status">{{ noRoom }}</p>
         <p v-if="look.phase === 'reconnecting'" role="alert">{{ t('The connection was lost. It is being made again.') }}</p>
@@ -655,7 +719,14 @@ const MeetingView = {
         <q-btn round flat :icon="me.hasCamera ? 'sym_o_videocam' : 'sym_o_videocam_off'" :loading="busy === 'camera'" :aria-pressed="me.hasCamera ? 'true' : 'false'" :aria-label="t('Camera')" :title="me.hasCamera ? t('Turn the camera off') : t('Turn the camera on')" @click="camera"></q-btn>
         <q-btn round flat :icon="state.hand ? 'sym_o_front_hand' : 'sym_o_back_hand'" :aria-pressed="state.hand ? 'true' : 'false'" :aria-label="t('Raise your hand')" :title="state.hand ? t('Lower your hand') : t('Raise your hand')" @click="hand"></q-btn>
         <q-btn v-if="hasRoom" round flat icon="sym_o_notes" :aria-pressed="isTextShown && !isFlat ? 'true' : 'false'" :aria-label="t('The meeting as text')" :title="t('The meeting as text')" @click="toggleText"></q-btn>
-        <q-btn round flat icon="sym_o_picture_in_picture" :aria-label="t('Call window')" :title="t('Call window')" @click="openWindow"></q-btn>
+        <q-btn v-if="!hasRoom || !isNarrow" round flat icon="sym_o_picture_in_picture" :aria-label="t('Call window')" :title="t('Call window')" @click="openWindow"></q-btn>
+        <template v-if="hasRoom && !isFlat">
+            <div v-if="!isNarrow" class="m-meet-ways" role="group" :aria-label="t('View')">
+                <q-btn v-for="one in ways" :key="one.action" round flat :icon="one.icon" :aria-label="one.title" :aria-keyshortcuts="one.keys[0].toUpperCase()" :title="one.title + ' (' + one.keys[0].toUpperCase() + ')'" @click="one.run()"></q-btn></div>
+            <q-btn v-else round flat icon="sym_o_more_horiz" :aria-label="t('More')" aria-haspopup="menu" data-more><q-menu anchor="top middle" self="bottom middle" :offset="[0, 8]">
+                <div class="m-meet-ways" role="group" :aria-label="t('View')"><q-btn v-for="one in ways" :key="one.action" round flat :icon="one.icon" :aria-label="one.title" @click="one.run()"></q-btn></div>
+                <q-item clickable v-close-popup @click="openWindow"><q-item-section>{{ t('Call window') }}</q-item-section></q-item></q-menu></q-btn>
+        </template>
         <q-btn unelevated no-caps color="negative" icon="sym_o_logout" :label="t('Leave')" data-leave @click="leave"></q-btn>
     </div>
     <component v-if="isFlat && flat" :is="flat" :meeting="meeting" :view="view" @close="setFlat(false)"></component>
@@ -685,7 +756,7 @@ const MeetingList = {
     <p v-if="isMissing" role="alert">{{ t('There is no meeting in 3D here for you.') }}</p>
     <p v-if="!meetings.length">{{ t('No chat room of yours meets in 3D.') }}</p>
     <ul v-else><li v-for="one in meetings" :key="one.chatRoomId"><a :href="urlOf(one)" @click="go($event, urlOf(one))"><bdi>{{ one.title }}</bdi></a>
-        <span>{{ [one.houseTitle, one.place, one.text].filter(Boolean).join(' · ') }}</span></li></ul>
+        <span>{{ [one.where, one.text].filter(Boolean).join(' · ') }}</span></li></ul>
 </section>`
 }
 

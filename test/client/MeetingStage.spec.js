@@ -473,6 +473,62 @@ feature(
     }
 )
 
+feature(
+    "no name lies on anybody's camera, at a seat either, however the view is turned; each is over its own, and goes back there as soon as there is room",
+    {
+        when() {
+            return page.evaluate(async at => {
+                const {person, stand} = meetings
+                moqui.call = {state: {}}
+                document.head.append(Object.assign(document.createElement("link"), {rel: "stylesheet", href: at + "screen/threestatic/css/three-meet.css"})) // prettier-ignore
+                await new Promise(done => (document.head.lastChild.onload = done))
+                const {MeetNames} = await import(at + "screen/threestatic/js/venue-page.mjs"),
+                    it = stand(),
+                    root = document.getElementById("app"),
+                    app = Vue.createApp({
+                        template: "<div class='m-meet' style='position:fixed;inset:0'><names ref='names'/></div>"
+                    })
+                app.component("names", MeetNames)
+                const {names} = app.mount(root).$refs,
+                    room = {world: it.world, others: {placeOf: () => null}, stage: it.stage, meeting: it.meeting}
+                it.meeting.people = Array.from({length: 12}, (_, at) => person(at, {name: "Ann Marie Number" + at, camera: {id: "c" + at}})) // prettier-ignore
+                const {camera} = it.world,
+                    /** Where the names and the cameras are in the window as the room is looked at from there. */
+                    look = async (...from) => {
+                        it.look(from, [7.5, 0, 5.5])
+                        it.pass(100)
+                        for (let turn = 0; turn < 3; turn++) {
+                            names.place(room)
+                            await Vue.nextTick()
+                        }
+                        const cameras = it.stage.faces.filter(({seen}) => seen).map(({person, corners}) => {
+                                const spots = corners.map(corner => new meetings.THREE.Vector3(...corner).project(camera)),
+                                    [xs, ys] = [spots.map(({x}) => ((x + 1) / 2) * innerWidth), spots.map(({y}) => ((1 - y) / 2) * innerHeight)] // prettier-ignore
+                                return {name: person.name, left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys)}
+                            }), // prettier-ignore
+                            shown = [...root.querySelectorAll(".m-meet-over > span:not(.is-out)")].map(one => [one.textContent, one.getBoundingClientRect()]) // prettier-ignore
+                        const over = shown.filter(([, name]) => cameras.some(({left, right, top, bottom}) => name.left < right && name.right > left && name.top < bottom - 1 && name.bottom > top + 7)), // prettier-ignore
+                            home = shown.filter(([name, {bottom, left, width}]) => {
+                                const own = cameras.find(one => one.name === name)
+                                return Math.abs(bottom - own.top) < 2 && Math.min(left + width, own.right) - Math.max(left, own.left) > 18 // prettier-ignore
+                            })
+                        return {cameras: cameras.length, shown: shown.length, over: over.map(([name]) => name), home: home.map(([name]) => name)} // prettier-ignore
+                    }
+                const views = [await look(7.5, 14, 19), await look(16, 5, 14), await look(-4, 3.5, 9), await look(7.5, 14, 19)]
+                app.unmount()
+                delete moqui.call
+                return {views}
+            }, AT)
+        },
+        then({views}) {
+            assert.deepEqual(views.map(({over}) => over), [[], [], [], []]) // prettier-ignore
+            // of twelve around a table a few are behind others
+            assert.ok(views.every(({cameras, shown, home}) => cameras === 12 && shown >= 9 && home.length >= 7), JSON.stringify(views)) // prettier-ignore
+            assert.deepEqual(views[3].home, views[0].home)
+        }
+    }
+)
+
 feature("what is shown lies flat over the room, whose keys rest meanwhile but those of the call, and it goes when it is over", {
     when() {
         return page.evaluate(async () => {

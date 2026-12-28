@@ -321,16 +321,19 @@ The calls of these two are for who may enter the village alone: nobody is added 
   you once. *Leave* in one of them leaves the other inside. Four tabs of one person can be in a meeting.
 - **Inside** you walk about, or stay with the text beside the room, which has all that the room shows: what is on the screen, who is there, who has a hand up and in
   which order, the event it is about with the time left, the notes, the board and the chat room. At the bottom are your microphone, camera, hand, the call's own
-  window and *Leave*. Going out of the door leaves the meeting too, and you are back where you came from, or in the chat room if that was the page of the
+  window and *Leave*, with the buttons that turn the view and bring it nearer or further; on a phone these are behind *More* (…). The keys are the town's:
+  the arrow keys or W A S D walk, Q and E turn, + and - zoom, and ? lists them. Going out of the door leaves the meeting too, and you are back where you came from, or in the chat room if that was the page of the
   call. The door is offered once you have been away from it. At a place of the room Enter opens what is there, as a click does; one with nothing on it offers nothing.
 - **The venues** are the Clock-face room for twelve, the *Summit table* for eight, a round table of stone over the clouds, and two for the 50 that a call holds, with 48 seats each: the
   *Great hall*, with benches before a stage with two big screens that show the same, and the *Cliff theatre*, half rings of seats before the sea. It is day or evening in these three as your
-  theme is light or dark.
-- **What is shown** hangs on the wall. *Open flat*, or a click on the wall, shows it large in the page; Esc or *The meeting as text* leads back. Somebody's page that is followed has *Open here*, which opens it as your own.
+  theme is light or dark. The view before you join and the text of the meeting name the venue.
+- **What is shown** hangs on the wall: a shared screen, a page that is followed, or a board. While there is none of these the camera of who speaks fills it, for everybody but
+  the one who speaks. *Open flat*, or a click on the wall, shows it large in the page; Esc or *The meeting as text* leads back. Somebody's page that is followed has *Open here*, which opens it as your own.
 - **Everybody in it has a name there.** Who is seen in the houses of the town is a figure; anybody else, and who is in the call from its ordinary window or a phone, has a plaque
   at the table. You can choose this in the room. Click a figure or a plaque for that person's line in the text. Who is there by two tabs has four letters
   behind the name of each, *Ann · a3f2*, and is one of those the page counts. In a large meeting you see 16 cameras at once (9 at *Medium*, 4 at *Low*): whoever speaks, whoever has a hand up,
   who spoke a moment ago, and then those nearest to you. Your own picture is not counted. The others have their initials.
+  A name stands on the upper edge of its picture, cut or aside where it would lie on another's camera; where people sit behind each other some have none, until the view is turned.
 - **That it is recorded** is said in the text and by the red lamp over the screen, and in a line at the bottom while something lies flat over both, the text is away or
   another page is open. If it begins while you are on another page a notice says so. A press on the line leads to the text, where you can answer.
 - **Other pages** open over the room, and *Back to the meeting* closes them. While you are in a meeting the town is closed; its page says so, with the way
@@ -379,7 +382,7 @@ Who has the permission `THREE_WORLD_ADMIN` sets three things more, for everybody
 - **Usual amounts**: from how many to how many of something is usual, a million at most, everywhere, or for one facility or organization where the pile is counted
   in one, as Warehouse's and Accounting's are. A pile of it, on a handcart or in a room, is then small below that, usual within it and high
   above. Where nothing is said a pile is small up to 4 and high from 20 on.
-- **Meeting rooms**: which of the chat rooms you are in meets behind which door, in which venue, with which pages for notes and board. The page says who comes in by it,
+- **Meeting rooms**: which of the chat rooms you are in meets behind which door, in which venue, each with its number of seats, with which pages for notes and board. The page says who comes in by it,
   and how many in the chat room are from outside: they join by the ordinary call. It adds nobody to a chat room.
 
 *Detail on this device* is kept in the browser and not for the user: `high`, `medium` or `low`, measured when the town first opens.

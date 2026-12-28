@@ -144,7 +144,7 @@
 }
 .m-meet-over bdi {
     display: block;
-    max-width: 10rem;
+    max-width: 160px;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -289,9 +289,18 @@
     align-self: center;
     transform: none;
 }
-.m-meet-bar .q-btn {
+.m-meet-bar .q-btn,
+.m-meet-ways > .q-btn {
     min-width: 44px;
     min-height: 44px;
+}
+/* how the room is looked at, apart from what one does in the meeting */
+.m-meet-ways {
+    display: flex;
+    justify-content: center;
+}
+.m-meet-bar > .m-meet-ways {
+    border-inline: 1px solid var(--m-border, rgba(128, 128, 128, 0.3));
 }
 /* what is on, of the microphone, the camera, the hand and the text: by a ring as well as by its colour */
 .m-meet-bar [aria-pressed="true"] {

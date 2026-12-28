@@ -560,9 +560,12 @@ feature(
                 store({chatRoomId: "THREE_SPEC_MINE", placeId: "scales"}),
                 store({chatRoomId: "THREE_SPEC_MINE", placeId: "nowhere"}),
                 store({chatRoomId: "THREE_SPEC_MINE", placeId: "barn", notesPage: "NONE"}),
-                store({chatRoomId: "THREE_SPEC_MINE", placeId: "barn"}),
+                store({chatRoomId: "THREE_SPEC_MINE", placeId: "barn", worldId: "summit"}),
                 store({chatRoomId: "THREE_SPEC_MINE", placeId: "guild"})
             ]
+            // the venue is told apart where it is chosen, and named where one comes to it
+            const [{label, about}] = Array.from(call(THREE + "MeetingServices.get#MeetingRooms", {}).venues).filter(({worldId}) => worldId === "summit"), // prettier-ignore
+                venue = [label, about, ask("venue/place", {chatRoomId: "THREE_SPEC_MINE"}).jsonObject?.where]
             const kept = [members(), as(NEIGHBOR, () => finds("THREE_SPEC_MINE")[0])]
             for (const chatRoomId of ["THREE_SPEC_MINE", "THREE_SPEC_TWO"])
                 for (const entity of [ROOM, CHAT_MEMBER, "moqui.chat.ChatRoom"])
@@ -583,11 +586,13 @@ feature(
                 mine: mine.map(({chatRoomId, who}) => [chatRoomId, who]),
                 withOutside,
                 answers,
+                venue,
                 kept,
                 barred
             }
         },
-        then({told, mine, withOutside, answers, kept, barred}) {
+        then({told, mine, withOutside, answers, venue, kept, barred}) {
+            assert.deepEqual(venue, ["Summit table, 8 seats", "A round stone table on the top of a mountain, above a floor of cloud", "Receiving barn · Sling room · Summit table"]) // prettier-ignore
             assert.deepEqual(told, ["A chat room you are not in", "The people in that chat room"])
             assert.deepEqual(mine, [["THREE_SPEC_MINE", "The one person in this chat room. Any of them may add others in Chat."]])
             withOutside ==

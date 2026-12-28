@@ -150,12 +150,15 @@ const stateText = ({callSessionId, inCount}) =>
 /** What the user is told of a meeting that is theirs, wherever it is listed. */
 function told({row, call}, titles) {
     const house = houseOf(row.placeId),
+        venue = row.worldId ? town.venues().find(({worldId}) => worldId === row.worldId)?.title : "",
         {callSessionId = null, inCount = 0, startedDate = null, isE2ee = false} = call
     return {
         chatRoomId: row.chatRoomId,
         title: titles.get(row.chatRoomId) || L("Meeting room"),
         // where it is: the room's own name in the house, or the venue
-        place: house ? L(house.meeting) : town.venues().find(({worldId}) => worldId === row.worldId)?.title || "",
+        place: house ? L(house.meeting) : venue || "",
+        // the same in one line, with the venue a door of a house leads to
+        where: (house ? [L(house.title), L(house.meeting), venue] : [venue]).filter(Boolean).join(" · "),
         house: row.placeId || null,
         houseTitle: house ? L(house.title) : null,
         isVenue: !!row.worldId,

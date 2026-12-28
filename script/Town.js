@@ -48,13 +48,16 @@ function meetingRoom({worldId, placeId}) {
 }
 /** The colors that what is drawn is made of. */
 const roles = () => kept(PALETTE).json.roles
-/** The venues there are, each with its title: a directory of mod/venues with a world.json. */
+/** The venues there are, each with its title, what it is and how many seats it has: a directory of mod/venues with a world.json. */
 const venues = () =>
     Array.from(ec.resource.getLocationReference(VENUES).directoryEntries || [])
         .map(entry => String(entry.fileName))
         .filter(name => ec.resource.getLocationReference(`${VENUES}/${name}/world.json`).exists)
         .sort()
-        .map(worldId => ({worldId, title: L(kept(`${VENUES}/${worldId}/world.json`).json.title) || worldId}))
+        .map(worldId => {
+            const {title, about, seats} = kept(`${VENUES}/${worldId}/world.json`).json
+            return {worldId, title: L(title) || worldId, about: L(about) || "", seats}
+        })
 /** What of a house's room is there for someone: "whole" with its app, "front" without it where the room has one, or null. */
 function roomFor(house, door) {
     const zones = door === "garden" ? null : room(house)?.json.zones

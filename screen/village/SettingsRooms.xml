@@ -54,6 +54,7 @@ along with this software (see the LICENSE.md file). If not, see
             roomOptions = roomOptions.filter(({chatRoomId}) => !meets.has(chatRoomId))
             placeOptions = found.places.filter(({placeId}) => !taken.has(placeId))
             venueOptions = found.venues
+            venuesText = [ec.l10n.localize('The small room behind the door when empty.'), ...found.venues.map(({title, about}) => about ? `${title}: ${about}.` : '')].filter(Boolean).join(' ')
             pageOptions = ec.resource.script('component://mr-three/service/ironstone/three/MeetingAdmin.js').pageOptions(chosen)
             meetingRoom = chosen || {}
         ]]></script>
@@ -82,7 +83,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="worldRoomId"><default-field><hidden/></default-field></field>
                     <field name="chatRoomId"><default-field title="Chat room" tooltip="Your own chat rooms of several people"><drop-down allow-empty="false"><list-options list="roomOptions" key="${chatRoomId}" text="${title}: ${who}"/></drop-down></default-field></field>
                     <field name="placeId"><default-field title="Door" tooltip="None for a venue that is reached by its address alone"><drop-down allow-empty="true"><list-options list="placeOptions" key="${placeId}" text="${title}"/></drop-down></default-field></field>
-                    <field name="worldId"><default-field title="Venue" tooltip="The small room behind the door when empty"><drop-down allow-empty="true"><list-options list="venueOptions" key="${worldId}" text="${title}"/></drop-down></default-field></field>
+                    <field name="worldId"><default-field title="Venue" tooltip="${venuesText}"><drop-down allow-empty="true"><list-options list="venueOptions" key="${worldId}" text="${label}"/></drop-down></default-field></field>
                     <field name="notesPage"><default-field title="Notes" tooltip="A page of Knowledge, shown to who may read it"><drop-down allow-empty="true"><dynamic-options transition="findPages" server-search="true" min-length="2"/><list-options list="pageOptions" key="${value}" text="${label}"/></drop-down></default-field></field>
                     <field name="boardPage"><default-field title="Board" tooltip="A board that hangs there while none is presented, shown to who may read it"><drop-down allow-empty="true"><dynamic-options transition="findPages" server-search="true" min-length="2"/><list-options list="pageOptions" key="${value}" text="${label}"/></drop-down></default-field></field>
                     <field name="saveButton"><default-field title="Save"><submit/></default-field></field>

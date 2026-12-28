@@ -24,7 +24,7 @@ along with this software (see the LICENSE.md file). If not, see
             <parameter name="meetings" type="List"/>
             <parameter name="rooms" type="List"/>
             <parameter name="places" type="List"/>
-            <parameter name="venues" type="List"/>
+            <parameter name="venues" type="List"><description>Each {worldId, title, about, seats, label}.</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/MeetingAdmin.js').list())</script></actions>
     </service>

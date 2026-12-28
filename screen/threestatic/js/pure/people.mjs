@@ -311,3 +311,45 @@ export function arrangePeople(items, size, {taken = [], heads = items, most = 8,
     }
     return out
 }
+
+/** So wide at the least a name on a plaque is, and so much of it is on that plaque and not beside it, in pixels. */
+const CUT = 52,
+    HOLD = 20
+/** The room for a name on the upper edge of its own plaque: as wide as there is room at that height, as near to the middle as it can be; or null. */
+function onEdge({x, y, height, width, over: [from, to]}, size, blocks, spare) {
+    const taken = blocks.filter(one => y - height - spare < one.y + one.height + APART && one.y < y + APART).map(one => [one.x - APART - spare, one.x + one.width + APART + spare]), // prettier-ignore
+        least = Math.min(width, CUT)
+    let [left, best] = [EDGE, null]
+    if (y - height < EDGE || y > size.height - EDGE) return null
+    for (const [start, end] of [...taken.sort((a, b) => a[0] - b[0]), [size.width - EDGE, Infinity]]) {
+        const wide = Math.min(width, start - left),
+            at = Math.min(Math.max(x - wide / 2, left), start - wide),
+            held = Math.min(at + wide, to) - Math.max(at, from)
+        if (wide >= least && held >= Math.min(HOLD, (to - from) / 2) && (!best || wide > best.width)) best = {x: at, y: y - height, width: wide, height} // prettier-ignore
+        left = Math.max(left, end)
+    }
+    return best
+}
+
+/**
+ * The same for people with a plaque of their own in the picture, a camera or their letters, which lies under their name: {id: {x, y, stem, width, at} or null}.
+ * Each name that can stands on its own plaque, aside of its middle or cut where another's is in the way, before any of them goes to another spot; one that went
+ * is back as soon as there is a little more than room. items: as of arrangePeople, those with a plaque with `over`: from where to where it goes, at the foot
+ * of the name.
+ */
+export function arrangeOver(items, size, {taken = [], most = 8, was = {}} = {}) {
+    const home = new Map(),
+        others = id => [...taken, ...[...home].filter(([other]) => other !== id).map(([, room]) => room)],
+        own = items.filter(({isBefore, over}) => isBefore && over).sort((a, b) => a.far - b.far)
+    // each has some of its edge first, and then what the others leave of it
+    for (const item of own) {
+        const room = home.size < most && onEdge({...item, width: Math.min(item.width, CUT)}, size, others(), (was[item.id] || {}).at ? APART : 0) // prettier-ignore
+        if (room) home.set(item.id, room)
+    }
+    for (const item of own) if (home.has(item.id)) home.set(item.id, onEdge(item, size, others(item.id), 0) || home.get(item.id))
+    const rest = items.filter(({id}) => !home.has(id)),
+        out = arrangePeople(rest, size, {taken: others(), heads: [], most: most - home.size, was})
+    for (const {id, width} of rest) if (out[id]) out[id].width = width
+    for (const [id, {x, y, width, height}] of home) out[id] = {x: x + width / 2, y: y + height, at: 0, stem: 0, width}
+    return out
+}

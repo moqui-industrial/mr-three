@@ -102,7 +102,8 @@ function list() {
         }).sort((a, b) => a.placeTitle.localeCompare(b.placeTitle)),
         rooms: Array.from(own.values(), optionOf),
         places: places(),
-        venues
+        // what tells them apart before anybody meets there
+        venues: venues.map(venue => ({...venue, label: say("${title}, ${seats} seats", venue)}))
     }
 }
 
