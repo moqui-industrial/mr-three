@@ -10,7 +10,7 @@
         {"id": "square", "title": "The Square", "label": [0, -10.8]},
         {"id": "market", "title": "Marketside", "label": [14, 31.5]},
         {"id": "water", "title": "Waterside", "label": [40.5, -2]},
-        {"id": "guild", "title": "Guildside", "meeting": "Fireside room", "label": [-23, 31.6]},
+        {"id": "guild", "title": "Guildside", "label": [-23, 31.6]},
         {"id": "works", "title": "The Works", "label": [-5, -33.4]}
     ],
     "streets": [
@@ -48,7 +48,7 @@
         {"number": 12, "id": "barn", "title": "Receiving barn", "meeting": "Sling room", "app": "Warehouse", "district": "water", "at": [39, -11], "size": [9, 11], "front": "east", "emblem": "hoist", "landmark": "hoist", "door": "west", "build": {"kind": "barn"}},
         {"number": 13, "id": "wheelmill", "title": "Wheel mill", "meeting": "Mill table", "app": "Manufacturing", "district": "water", "at": [38, -32], "size": [9, 6], "front": "west", "emblem": "wheel", "landmark": "wheel", "build": {"kind": "mill"}},
         {"number": 14, "id": "repair", "title": "Repair shed", "meeting": "Joiner’s bench", "app": "Maintenance", "district": "water", "at": [36.4, 12.5], "size": [7, 5], "front": "west", "emblem": "ladder", "build": {"walls": "plank", "roof": "gable"}},
-        {"number": 15, "id": "guild", "title": "Guild kitchen", "app": "People", "district": "guild", "at": [-17, 20.4], "size": [8, 5], "front": "south", "emblem": "table", "build": {"walls": "limewash", "roof": "gable", "eaves": 3.3, "chimneys": 1, "stacks": "kitchen"}},
+        {"number": 15, "id": "guild", "title": "Guild kitchen", "meeting": "Fireside room", "app": "People", "district": "guild", "at": [-17, 20.4], "size": [8, 5], "front": "south", "emblem": "table", "build": {"walls": "limewash", "roof": "gable", "eaves": 3.3, "chimneys": 1, "stacks": "kitchen"}},
         {"number": 16, "id": "proofyard", "title": "Proof yard", "meeting": "Proof room", "app": "Projects", "district": "square", "at": [-1, -22], "size": [8, 5], "front": "south", "emblem": "anvil", "landmark": "chimneys", "build": {"walls": "timber", "roof": "gable", "chimneys": 2, "stacks": "squat"}},
         {"number": 17, "id": "survey", "title": "Survey loft", "meeting": "Map room", "app": "Insights", "district": "square", "at": [-13.6, -22], "size": [6.5, 5], "front": "south", "emblem": "frame", "build": {"walls": "stone", "roof": "hip", "storeys": 2, "bays": 3}},
         {"number": 18, "id": "seal", "title": "Seal house", "meeting": "Charter room", "app": "Admin", "district": "guild", "at": [-29.4, -0.9], "size": [7, 5], "front": "east", "emblem": "key", "build": {"walls": "stone", "roof": "gable"}},
