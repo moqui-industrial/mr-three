@@ -13,7 +13,7 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- Who may enter the village: the group is given both the artifact group, which opens the village's own screens and services,
-    and the permission they check. It is for staff only: script/Entry.js refuses someone from outside, and an account of no
+    and the permission they check. It is for staff only: script/Entry.js refuses someone from outside, a guarded account (a child's), and an account of no
     organization of ours, whatever group they are put in. The grant is an allow, never an always-allow, and no service that reads an app's data
     is ever named in it: such a service runs as the app that owns the data (world-source, plan/impl-initial.md §5.3). The
     screens and their transitions are granted by name and hand nothing on (inheritAuthz N), so an app's service called from one is

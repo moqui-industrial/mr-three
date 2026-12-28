@@ -147,8 +147,9 @@ const stateText = ({callSessionId, inCount}) =>
           ? L("In session · 1 person")
           : say("In session · ${count} people", {count: inCount})
 
-/** What the user is told of a meeting that is theirs, wherever it is listed. */
-function told({row, call}, titles) {
+/** What the user is told of a meeting that is theirs, wherever it is listed. isOfTown: they may enter the village; to anybody else it is a room by its
+ *  own name, and no house is named that they know nothing of. */
+function told({row, call}, titles, isOfTown) {
     const house = houseOf(row.placeId),
         venue = row.worldId ? town.venues().find(({worldId}) => worldId === row.worldId)?.title : "",
         {callSessionId = null, inCount = 0, startedDate = null, isE2ee = false} = call
@@ -158,9 +159,9 @@ function told({row, call}, titles) {
         // where it is: the room's own name in the house, or the venue
         place: house ? L(house.meeting) : venue || "",
         // the same in one line, with the venue a door of a house leads to
-        where: (house ? [L(house.title), L(house.meeting), venue] : [venue]).filter(Boolean).join(" · "),
-        house: row.placeId || null,
-        houseTitle: house ? L(house.title) : null,
+        where: (house ? [isOfTown && L(house.title), L(house.meeting), venue] : [venue]).filter(Boolean).join(" · "),
+        house: (isOfTown && row.placeId) || null,
+        houseTitle: isOfTown && house ? L(house.title) : null,
         isVenue: !!row.worldId,
         ...{callSessionId, inCount, startedDate, isE2ee},
         text: stateText(call)
@@ -168,7 +169,6 @@ function told({row, call}, titles) {
 }
 const titlesOf = meetings => {
     const ids = meetings.map(({row}) => row.chatRoomId)
-    if (!ids.length) return new Map()
     return new Map(
         Array.from(find(CHAT_ROOM).condition("chatRoomId", "in", ids).selectField("chatRoomId,roomName").list(), row => [
             row.chatRoomId,
@@ -177,8 +177,10 @@ const titlesOf = meetings => {
     )
 }
 function toldAll(meetings) {
-    const titles = titlesOf(meetings)
-    return meetings.map(meeting => told(meeting, titles)).sort((a, b) => a.title.localeCompare(b.title))
+    if (!meetings.length) return []
+    const titles = titlesOf(meetings),
+        isOfTown = mayEnter()
+    return meetings.map(meeting => told(meeting, titles, isOfTown)).sort((a, b) => a.title.localeCompare(b.title))
 }
 
 /** The meetings in 3D that are the user's. */
@@ -232,11 +234,13 @@ function linkTo(url) {
 const addressOf = chatRoomId => `/qapps/venue?chatRoomId=${encodeURIComponent(chatRoomId)}`
 
 /** The event of the user's calendar that this meeting is for now, {title, url, thru}, or null: one that has begun or begins within a quarter of an
- *  hour, whose own link leads to this meeting. It is asked of the app that has their calendar, as that app. */
+ *  hour, whose own link leads to this meeting. It is asked of the apps that have their calendars, as those apps: of every suite, since a meeting is of none
+ *  and the page has the suite its user came from. */
 function eventOf(chatRoomId) {
     const now = Number(ec.user.nowTimestamp)
     const {results} = ask("org.moqui.ui.ShellServices.call#Providers", {
         hook: "meetings-source",
+        everySuite: true,
         parameters: {fromDate: ec.user.nowTimestamp, thruDate: new Date(now + SOON)}
     })
     const event = Array.from(results || [])

@@ -12,8 +12,8 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 */
 // A knock at a meeting door, for who may enter the village and not that meeting. Those of ours who are inside hear who it is, and answer in words.
-// People from outside may be in the call, and people who are only in a household on this server, a child too: they hear nothing, as the village and
-// who stands in it are not for them. The one at the door learns that somebody is inside when one of them answers, and not before; nor that somebody
+// People from outside may be in the call, people who are only in a household on this server, and a child, one who works here too: they hear nothing, as
+// the village and who stands in it are not for them. The one at the door learns that somebody is inside when one of them answers, and not before; nor that somebody
 // has blocked them, who does not hear them. It is told to their open pages alone and kept in no table: for five minutes the servers know who knocked
 // where, so that an answer goes to nobody else, and from whichever of them it comes.
 

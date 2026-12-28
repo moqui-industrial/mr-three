@@ -17,7 +17,7 @@ along with this software (see the LICENSE.md file). If not, see
 
 // hemp: mr-three:outline/MeetingRooms
 const {find} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
-    {OUTSIDE, worksHere} = ec.resource.script("component://mr-three/script/Entry.js")
+    {OUTSIDE, KEPT_OUT, worksHere} = ec.resource.script("component://mr-three/script/Entry.js")
 const ACCOUNT = "moqui.security.UserAccount",
     GROUP_MEMBER = "moqui.security.UserGroupMember",
     GROUP_PERMISSION = "moqui.security.UserGroupPermission",
@@ -58,13 +58,13 @@ function holders(permissionIds, userIds = null) {
 }
 /** Those of userIds that are from outside, whatever else they may do here. */
 const outsideOf = userIds => holders(OUTSIDE, userIds)
-/** Those of userIds who are of the village's own people, with its grant or without: they work here and are not from outside. */
+/** Those of userIds who are of the village's own people, with its grant or without: they work here, are not from outside and no guarded account. */
 function staffOf(userIds) {
     if (!userIds.length) return new Set()
-    const outside = outsideOf(userIds)
+    const keptOut = holders(KEPT_OUT, userIds)
     return new Set(
         Array.from(find(ACCOUNT).condition("userId", "in", userIds).list())
-            .filter(account => !outside.has(account.userId) && worksHere(personOf(account)))
+            .filter(account => !keptOut.has(account.userId) && worksHere(personOf(account)))
             .map(({userId}) => userId)
     )
 }

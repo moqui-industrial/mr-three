@@ -19,7 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/MeetingRooms
 const {find} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
     {GENERAL} = ec.resource.script("component://mr-three/script/Meetings.js"),
-    {mayEnter, ENTER, OUTSIDE} = ec.resource.script("component://mr-three/script/Entry.js"),
+    {mayEnter, ENTER, KEPT_OUT} = ec.resource.script("component://mr-three/script/Entry.js"),
     {groupsWith, personOf, holders} = ec.resource.script("component://mr-three/script/Rights.js")
 const CHAT = "org.moqui.chat.ChatServices.",
     MEMBER = "moqui.chat.ChatRoomMember",
@@ -197,7 +197,7 @@ function checkEntry({chatRoomId, userId, leftDate, originalValue}) {
 
 /** Whether a change of a group's members or permissions may be one of who enters the village or moderates there. */
 function concerns({userGroupId, userPermissionId}) {
-    const asked = [ENTER, MODERATE, ...OUTSIDE]
+    const asked = [ENTER, MODERATE, ...KEPT_OUT]
     if (userPermissionId) return asked.includes(userPermissionId)
     return userGroupId === ADMIN || groupsWith(asked).includes(userGroupId)
 }

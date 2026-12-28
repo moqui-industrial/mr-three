@@ -24,8 +24,9 @@ along with this software (see the LICENSE.md file). If not, see
         require-authentication="true" default-menu-title="Meeting" default-menu-include="false" menu-image="sym_o_meeting_room" menu-image-type="icon"
         description="A meeting in 3D, and the same as text: who is there, what is shown and what it is about"
         render-modes="vue,qvue,tui,html,html-print" allow-extra-path="true" history="false">
-    <parameter name="chatRoomId"/>
-    <parameter name="callSessionId"/>
+    <!-- The names of a meeting are no parameters of this screen: those of an app root are what the page is opened for and stay with its tab (docs/ui/Qvt-Client.md of mr-moqui,
+        Page parameters), and here one page goes from meeting to meeting. Every other meeting would be refused, and going there would load the page anew and end the call.
+        Each transition declares what it takes; the check reads what the request names. -->
     <!-- run before the page and each transition below; `meeting` is the one that is asked about, null for the page without one -->
     <always-actions><script>meeting = ec.resource.script('component://mr-three/script/Meetings.js').check(sri, {chatRoomId, callSessionId})</script></always-actions>
 

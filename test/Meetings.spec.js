@@ -19,6 +19,8 @@ const CHAT = "org.moqui.chat.ChatServices.",
     CHAT_MEMBER = "moqui.chat.ChatRoomMember",
     EVENT = "mantle.work.effort.WorkEffort"
 const [BOUND, UNBOUND, CALL] = ["THREE_SPEC_ROOM", "THREE_SPEC_OTHER", "THREE_SPEC_CALL"]
+/** A group whose members are guarded accounts, as those of children are. */
+const GUARDED = "THREE_SPEC_GUARDED"
 const idOf = username => accountOf(username).userId
 const rowsOf = (entity, condition) => Array.from(ec.entity.find(entity).condition(condition).list())
 /** What run answers as the person, with their own rights. */
@@ -142,6 +144,10 @@ spec({
         signIn("john.doe")
         ec.artifactExecution.disableAuthz()
         for (const [entity, condition] of [
+            ["moqui.security.UserGroupPermission", {userGroupId: GUARDED}],
+            [GROUP_MEMBER, {userGroupId: GUARDED}],
+            [GROUP_MEMBER, {userGroupId: "HOME_HOUSEHOLD", userId: idOf(HOST)}],
+            ["moqui.security.UserGroup", {userGroupId: GUARDED}],
             ["moqui.call.CallUserLog", {callSessionId: CALL}],
             ["moqui.call.CallLeg", {callSessionId: CALL}],
             ["moqui.call.CallParticipant", {callSessionId: CALL}],
@@ -169,7 +175,7 @@ spec({
 })
 
 feature(
-    "who may join the call of the chat room is in its meeting, with or without the village's grant; anybody else learns from no address that there is one, and at the door in the town that there is a door",
+    "who may join the call of the chat room is in its meeting, with or without the village's grant; anybody else learns from no address that there is one, and at the door in the town that there is a door; the house of that door is named to who may enter the village",
     {
         when() {
             const of = (username, run = finds) => as(username, run)
@@ -190,11 +196,18 @@ feature(
             const removed = make("moqui.call.CallParticipant", {callParticipantId: "THREE_SPEC_OUT", callSessionId: CALL, userId: idOf(MEMBER), roleEnumId: "CprMember", admissionStatusId: "CasRevoked"}) // prettier-ignore
             people.removed = of(MEMBER)
             removed.delete()
+            const placeOf = ({house, houseTitle, where}) => [house, houseTitle, where],
+                places = [HOST, MEMBER].map(who => of(who, () => [{chatRoomId: BOUND}, {}].map(asked => ask("venue/place", asked).jsonObject)).map(({meetings, ...place}) => placeOf(meetings ? Array.from(meetings).find(({chatRoomId}) => chatRoomId === BOUND) : place))) // prettier-ignore
             const unbound = of(HOST, () => finds(UNBOUND)),
                 nobody = of(HOST, () => finds("NONE"))
-            return {people, unbound, nobody}
+            return {people, places, unbound, nobody}
         },
-        then({people, unbound, nobody}) {
+        then({people, places, unbound, nobody}) {
+            const [IN_TOWN, ELSEWHERE] = [
+                ["scales", "Factors’ scales", "Factors’ scales · Weigh room"],
+                [null, null, "Weigh room"]
+            ]
+            assert.deepEqual(places, [[IN_TOWN, IN_TOWN], [ELSEWHERE, ELSEWHERE]]) // prettier-ignore
             const TITLE = "Buyers",
                 TEXT = "In session · 1 person",
                 IN = [`${TITLE}; ${TEXT}; ${accountOf(HOST).userFullName}`, "admitted"],
@@ -282,6 +295,27 @@ feature(
             ])
             !!isSame
             !!isSaid
+        }
+    }
+)
+
+feature(
+    "a page goes from meeting to meeting: what it was opened for is told to no page, and a meeting that is named is not taken for the one shown before",
+    {
+        when() {
+            // as the page of another meeting sends it
+            const from = (path, parameters) => screenTest().header("X-Moqui-Page-Parameters", `chatRoomId=${UNBOUND}`).render(path, parameters), // prettier-ignore
+                {state, listed, told} = as(MEMBER, () => ({
+                    state: from("apps/venue/callState", {callSessionId: CALL}).jsonObject?.call?.callSessionId,
+                    listed: Array.from(from("apps/venue/place").jsonObject?.meetings || [], ({chatRoomId}) => chatRoomId),
+                    told: from("menuData/apps/venue").header("X-Moqui-Page-Parameters")
+                }))
+            return {state, listed, told}
+        },
+        then({state, listed, told}) {
+            state == CALL
+            listed.includes(BOUND)
+            told == null
         }
     }
 )
@@ -388,7 +422,7 @@ feature(
 )
 
 feature(
-    "in the two general rooms is who may enter the village, as soon as a grant is given and no longer than it lasts, and nobody comes in otherwise",
+    "in the two general rooms is who may enter the village, as soon as a grant is given and no longer than it lasts, and nobody comes in otherwise; a guarded account is in neither, hears no knock, and comes into the meetings of its own chat rooms",
     {
         when() {
             const TABLE = "THREE_TRAVELLERS",
@@ -414,6 +448,18 @@ feature(
             const madeOutside = isIn()
             outside.delete()
             const back = isIn()
+            // a child who works here too
+            make("moqui.security.UserGroup", {userGroupId: GUARDED})
+            make("moqui.security.UserGroupPermission", {userGroupPermissionId: GUARDED, userGroupId: GUARDED, userPermissionId: "GUARDED_ACCOUNT", fromDate: ec.user.nowTimestamp}) // prettier-ignore
+            const {staffOf} = ec.resource.script("component://mr-three/script/Rights.js"),
+                hears = () => staffOf([userId]).size === 1,
+                heard = hears(),
+                child = ec.entity.makeValue(GROUP_MEMBER).setAll({userGroupId: GUARDED, userId, fromDate: ec.user.nowTimestamp}).setSequencedIdPrimary().create(), // prettier-ignore
+                guarded = [isIn(), heard, hears(), ...as(MEMBER, () => [finds(TABLE)[0], finds(BOUND)[0].split(";")[0]])]
+            signIn("john.doe")
+            ec.artifactExecution.disableAuthz()
+            child.delete()
+            guarded.push(isIn())
             // a date that passes changes no row: the job finds it, and until then the door is shut already
             grant.set("thruDate", new Date(Number(ec.user.nowTimestamp) + 60000))
             grant.update()
@@ -435,9 +481,10 @@ feature(
             ec.artifactExecution.disableAuthz()
             const stays = [isIn(), call(THREE + "MeetingServices.keep#GeneralMembers", {}).added, isIn()]
             grant.delete()
-            return {before, given, door, madeOutside, back, planned, shared, past, again, stays}
+            return {before, given, door, madeOutside, back, guarded, planned, shared, past, again, stays}
         },
-        then({before, given, door, madeOutside, back, planned, shared, past, again, stays}) {
+        then({before, given, door, madeOutside, back, guarded, planned, shared, past, again, stays}) {
+            assert.deepEqual(guarded, ["out", true, false, "refused", "Buyers", "in"])
             assert.deepEqual(before, ["out", "refused", "refused", "out"])
             assert.deepEqual([given, door, madeOutside, back, planned], ["in", "Travellers’ table; Free; ", "out", "in", "in"]) // prettier-ignore
             assert.deepEqual(past, ["refused", "in", true, "out"])
@@ -698,7 +745,7 @@ feature(
 )
 
 feature(
-    "a link names a meeting by its call, its room or its own address, and nothing else does; an event of the user's calendar is what the meeting is about while it is on and its own link leads there",
+    "a link names a meeting by its call, its room or its own address, and nothing else does; an event of the user's calendar is what the meeting is about while it is on and its own link leads there, whichever suite of apps they came from",
     {
         when() {
             const found = [
@@ -734,9 +781,16 @@ feature(
             const [about, after] = [at(0), at(30)].map(time =>
                 atTime(Number(time), () => as(HOST, () => ask("venue/agenda", {chatRoomId: BOUND}).jsonObject.event))
             )
+            // from a page of the household's apps, which the page of a meeting goes on with
+            const HOUSEHOLD = {userGroupId: "HOME_HOUSEHOLD"}
+            signIn("john.doe")
+            ec.artifactExecution.disableAuthz()
+            if (rowsOf("moqui.security.UserGroup", HOUSEHOLD).length) ec.entity.makeValue(GROUP_MEMBER).setAll({...HOUSEHOLD, userId: idOf(HOST), fromDate: new Date(1000)}).setSequencedIdPrimary().create() // prettier-ignore
+            const fromHome = atTime(now, () => as(HOST, () => screenTest("apps").renderMode("tui").header("X-Moqui-Suite", "home").render("venue/agenda", {chatRoomId: BOUND}).jsonObject.event)) // prettier-ignore
             return {
                 found,
                 led,
+                fromHome: fromHome?.title,
                 about,
                 after,
                 left: about && Math.round((about.thru - now) / 60000),
@@ -744,7 +798,8 @@ feature(
                 series: Math.round((endOf(now + (20 - 7 * 1440) * 60000, now) - now) / 60000)
             }
         },
-        then({found, led, about, after, left, page, series}) {
+        then({found, led, fromHome, about, after, left, page, series}) {
+            fromHome == "Buyers' week"
             assert.deepEqual(found, [BOUND, BOUND, BOUND, BOUND, "", "", "", ""])
             // the room is a parameter, whose value the trace of requests leaves out, and no part of the path
             assert.deepEqual(led, [`/qapps/venue?chatRoomId=${BOUND}`, null])

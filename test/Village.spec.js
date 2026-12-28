@@ -164,51 +164,59 @@ feature("a user without the grant finds no village: no tile, no script and no an
     }
 })
 
-feature("staff with the grant enter; someone from outside, of no organization or of a household alone does not, though they have it", {
-    when() {
-        membership(STAFF_ID, "THREE_WORLD_USERS")
-        const staff = as(STAFF, () => ({menu: inMenu(), town: !!townOf()}))
-        // the same person, marked as a client's contact is
-        const outside = membership(STAFF_ID, "BOSS_PROJECT_CLIENT")
-        const external = as(STAFF, () => ({menu: inMenu(), answers: answers(), served: served()}))
-        outside.delete()
-        // either mark is enough
-        const {mayEnter} = ec.resource.script("component://mr-three/script/Entry.js")
-        const marked = ["EXTERNAL_USER", "PROJECT_CLIENT"].map(mark => holding(mark, () => as(STAFF, mayEnter)))
-        // an account as the public site makes one
-        ec.entity
-            .makeValue("moqui.security.UserAccount")
-            .setAll({userId: PUBLIC_ID, username: "three.public", userFullName: "Public Account"})
-            .create()
-        membership(PUBLIC_ID, "BOSS_USERS")
-        membership(PUBLIC_ID, "THREE_WORLD_USERS")
-        const alone = as("three.public", () => ({menu: inMenu(), answers: answers()}))
-        // who has a household here and no work: in a request of the household too, in which somebody of the staff is what they are
-        const {KEY} = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
-        const householdPartyId = atHome("THREE_TEST_HOME")
-        const granted = membership("THREE_TEST_HOME", "THREE_WORLD_USERS")
-        const enters = username => [null, householdPartyId].map(id => as(username, () => {
-            if (id) ec.user.context[KEY] = {userId: ec.user.userId, householdPartyId: id, memberKind: "HmkMember"}
-            try {
-                return mayEnter()
-            } finally {
-                ec.user.context.remove(KEY)
-            }
-        }))
-        const home = {one: enters("THREE_TEST_HOME"), staff: enters(STAFF)}
-        granted.delete()
-        return {staff, external, marked, alone, home, unmarked: as(STAFF, mayEnter)}
-    },
-    then({staff, external, marked, alone, home, unmarked}) {
-        assert.deepEqual(staff, {menu: true, town: true})
-        const no = "You may not enter the village"
-        assert.deepEqual(external, {menu: false, answers: {refused: 30, others: 0}, served: [no, no, no, no, no, no, no]})
-        assert.deepEqual(marked, [false, false])
-        assert.deepEqual(home, {one: [false, false], staff: [true, true]})
-        unmarked == true
-        assert.deepEqual(alone, {menu: false, answers: {refused: 30, others: 0}})
+feature(
+    "staff with the grant enter; someone from outside, guarded, of no organization or only of a household does not, though they have it",
+    {
+        when() {
+            membership(STAFF_ID, "THREE_WORLD_USERS")
+            const staff = as(STAFF, () => ({menu: inMenu(), town: !!townOf()}))
+            // the same person, marked as a client's contact is
+            const outside = membership(STAFF_ID, "BOSS_PROJECT_CLIENT")
+            const external = as(STAFF, () => ({menu: inMenu(), answers: answers(), served: served()}))
+            outside.delete()
+            // any mark is enough, that of a child who works here too
+            const {mayEnter} = ec.resource.script("component://mr-three/script/Entry.js")
+            const marked = ["EXTERNAL_USER", "PROJECT_CLIENT", "GUARDED_ACCOUNT"].map(mark =>
+                holding(mark, () => as(STAFF, mayEnter))
+            )
+            // an account as the public site makes one
+            ec.entity
+                .makeValue("moqui.security.UserAccount")
+                .setAll({userId: PUBLIC_ID, username: "three.public", userFullName: "Public Account"})
+                .create()
+            membership(PUBLIC_ID, "BOSS_USERS")
+            membership(PUBLIC_ID, "THREE_WORLD_USERS")
+            const alone = as("three.public", () => ({menu: inMenu(), answers: answers()}))
+            // who has a household here and no work: in a request of the household too, in which somebody of the staff is what they are
+            const {KEY} = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
+            const householdPartyId = atHome("THREE_TEST_HOME")
+            const granted = membership("THREE_TEST_HOME", "THREE_WORLD_USERS")
+            const enters = username =>
+                [null, householdPartyId].map(id =>
+                    as(username, () => {
+                        if (id) ec.user.context[KEY] = {userId: ec.user.userId, householdPartyId: id, memberKind: "HmkMember"}
+                        try {
+                            return mayEnter()
+                        } finally {
+                            ec.user.context.remove(KEY)
+                        }
+                    })
+                )
+            const home = {one: enters("THREE_TEST_HOME"), staff: enters(STAFF)}
+            granted.delete()
+            return {staff, external, marked, alone, home, unmarked: as(STAFF, mayEnter)}
+        },
+        then({staff, external, marked, alone, home, unmarked}) {
+            assert.deepEqual(staff, {menu: true, town: true})
+            const no = "You may not enter the village"
+            assert.deepEqual(external, {menu: false, answers: {refused: 30, others: 0}, served: [no, no, no, no, no, no, no]})
+            assert.deepEqual(marked, [false, false, false])
+            assert.deepEqual(home, {one: [false, false], staff: [true, true]})
+            unmarked == true
+            assert.deepEqual(alone, {menu: false, answers: {refused: 30, others: 0}})
+        }
     }
-})
+)
 
 feature("a house is open, shuttered or a garden as its app is to the user, and a shut one says nothing more", {
     when() {
@@ -268,7 +276,10 @@ feature("an app that the installation hides, one that is not there and one that 
             found: apps(sriOf(["Commons", "Record"], ["Admin"], ["Sales"])),
             checksAgain: !ec.artifactExecution.authzDisabled()
         }))
-        return {checksAgain, doors: ["Commons", "Admin", "Sales", "NotInstalled", "Record", null].map(name => door(name, found).door)}
+        return {
+            checksAgain,
+            doors: ["Commons", "Admin", "Sales", "NotInstalled", "Record", null].map(name => door(name, found).door)
+        }
     },
     then({checksAgain, doors}) {
         checksAgain == true

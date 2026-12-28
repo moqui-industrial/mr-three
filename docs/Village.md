@@ -16,7 +16,7 @@ itself, as it stands on the screen and as large as the sheet has room, under its
 of its list; of the town and of a room in 3D the names of what is there, as a list.
 
 `/qapps/village` opens the map, or the town for a user who was there last. The village is for administrators and for the
-staff in the group `THREE_WORLD_USERS`
+staff in the group `THREE_WORLD_USERS`, but for a child's account
 ([who may enter](security/Attack-Surface-Apps-THREE.md#who-may-enter)). No task needs it: whatever a house opens is an
 ordinary screen of its app, with that app's rules.
 
@@ -339,7 +339,7 @@ The calls of these two are for who may enter the village alone: nobody is added 
 - **Other pages** open over the room, and *Back to the meeting* closes them. While you are in a meeting the town is closed; its page says so, with the way
   back to the meeting and out of it.
 - **Knock** at a door that is not yours, and who of ours is inside hears your name; people from outside who are in the call do not, nor does somebody who
-  is only in a household on this server, or who has blocked you in the chat. They answer in a few words;
+  is only in a household on this server, a child, or who has blocked you in the chat. They answer in a few words;
   you are not told whether anybody is there. Nobody comes in by a knock: a member adds you to the chat room, in Chat. As they do, the door is yours at once, and says so.
 - **Merged into another call.** A host can make the call of a meeting one with another. The room closes and says so, and you are in the other call, by its window.
 

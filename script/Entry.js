@@ -1,12 +1,16 @@
 // Who may enter the village, in one place: the shell's page, the menu, the village's root screen and its services all ask here.
-// Staff only: someone from outside, or an account that belongs to no organization of ours, stays out even in a group that has the
-// grant. It opens nothing by itself: the artifact grant is still needed (data/ThreeSetupData.xml).
+// Grown staff only: someone from outside, a guarded account (a child's), or one that belongs to no organization of ours, stays out even in a group
+// that has the grant. It opens nothing by itself: the artifact grant is still needed (data/ThreeSetupData.xml).
 // hemp: mr-three:outline/VillageSettings
 
-/** The permission that opens it, and those that shut it: of who is from outside, whatever else they may do here. */
+/** The permission that opens it, and those that shut it, whatever else somebody may do here: of who is from outside, and of an account that others look
+ *  after (docs/ai/Guarded-Accounts.md of mr-moqui). A child who works here too is talked to by strangers in the street and is in a room with everybody
+ *  only when somebody who looks after them has said so, which nothing can say yet. */
 const ENTER = "THREE_WORLD_ENTER",
-    OUTSIDE = ["EXTERNAL_USER", "PROJECT_CLIENT"]
-const isOutside = (user = ec.user) => OUTSIDE.some(id => user.hasPermission(id))
+    OUTSIDE = ["EXTERNAL_USER", "PROJECT_CLIENT"],
+    KEPT_OUT = [...OUTSIDE, "GUARDED_ACCOUNT"]
+const isOutside = (user = ec.user) => OUTSIDE.some(id => user.hasPermission(id)),
+    isKeptOut = user => KEPT_OUT.some(id => user.hasPermission(id))
 
 /** Whether it is the person at their own page: no agent that works for them, and no key of theirs that was made for one use. */
 function isThemselves() {
@@ -33,7 +37,7 @@ function worksHere(user = ec.user) {
 
 // Asked for every user on every page, so the permission, which nearly nobody has, comes first. user: another account than the one signed in, as
 // personOf of script/Rights.js has it
-const mayEnter = (user = ec.user) => !!user.userId && user.hasPermission(ENTER) && !isOutside(user) && worksHere(user)
+const mayEnter = (user = ec.user) => !!user.userId && user.hasPermission(ENTER) && !isKeptOut(user) && worksHere(user)
 
 /** Refuses who may not enter, worded and marked as the framework's own refusal of a screen (403 in a request). */
 function check(location) {
@@ -45,4 +49,4 @@ function check(location) {
     throw refusal
 }
 
-;({mayEnter, check, isOutside, worksHere, isThemselves, ENTER, OUTSIDE})
+;({mayEnter, check, isOutside, worksHere, isThemselves, ENTER, OUTSIDE, KEPT_OUT})
