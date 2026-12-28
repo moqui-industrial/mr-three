@@ -775,3 +775,40 @@ feature(
         }
     }
 )
+
+feature("who is in one meeting goes to another in the same page, and takes part in that one, in a venue of its own", {
+    when() {
+        stand(guest)
+        guest.locator("[data-join]").click()
+        arrive(guest)
+        const first = guest.evaluate(() => ((window.stays = true), moqui.call.state.current))
+        const {chatRoomId, errors} = post(host, "/apps/Comms/Chat/createRoom", {roomTypeEnumId: "private", encrypted: false, roomName: "Harvest plans", memberUserIds: me(guest)}) // prettier-ignore
+        if (!chatRoomId) throw new Error(errors)
+        const bound = post(host, "/apps/village/SettingsRooms/storeRoom", {chatRoomId, worldId: "summit"})?.errors || ""
+        // the list of the meetings, which is the page without one
+        guest.evaluate(() => void moqui.webrootVue.setUrl("/qapps/venue"))
+        const listed = guest.waitFor(() => ["Weekly review", "Harvest plans"].every(name => document.querySelector("main, .q-page, body").innerText.includes(name))) // prettier-ignore
+        meeting = {chatRoomId}
+        stand(guest)
+        guest.locator("[data-join]").click()
+        guest.waitFor(first => moqui.call.state.current && moqui.call.state.current !== first, {arg: first})
+        arrive(guest)
+        guest.evaluate(() => void moqui.threeVenue.meeting.hand(true))
+        guest.waitFor(() => moqui.threeVenue.meeting.people.find(({isMe}) => isMe)?.hand)
+        const is = guest.evaluate(() => {
+            const {room, meeting} = moqui.threeVenue
+            return {stays: !!window.stays, title: meeting.title, plaques: room.stage.places.plaque.length}
+        })
+        shoot(guest, "summit-phone")
+        const inFirst = rowsOf(`SELECT status_id FROM call_session WHERE call_session_id = '${first}'`)[0][0]
+        guest.evaluate(() => moqui.call.leave())
+        return {bound, listed, is, inFirst}
+    },
+    then({bound, listed, is, inFirst}) {
+        bound == ""
+        listed
+        assert.deepEqual(is, {stays: true, title: "Harvest plans", plaques: 8})
+        // she was the last in it
+        inFirst == "CssEnded"
+    }
+})
