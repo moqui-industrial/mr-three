@@ -282,10 +282,14 @@ The calls of these two are for who may enter the village alone: nobody is added 
   which order, the event it is about with the time left, the notes, the board and the chat room. At the bottom are your microphone, camera, hand, the call's own
   window and *Leave*. Going out of the door leaves the meeting too, and you are back where you came from, or in the chat room if that was the page of the
   call. The door is offered once you have been away from it. At a place of the room Enter opens what is there, as a click does; one with nothing on it offers nothing.
+- **The venues** are the Clock-face room for twelve, the *Summit table* for eight, a round table of stone over the clouds, and two for the 50 that a call holds, with 48 seats each: the
+  *Great hall*, with benches before a stage with two big screens that show the same, and the *Cliff theatre*, half rings of seats before the sea. It is day or evening in these three as your
+  theme is light or dark.
 - **What is shown** hangs on the wall. *Open flat*, or a click on the wall, shows it large in the page; Esc or *The meeting as text* leads back. Somebody's page that is followed has *Open here*, which opens it as your own.
 - **Everybody in it has a name there.** Who is seen in the houses of the town is a figure; anybody else, and who is in the call from its ordinary window or a phone, has a plaque
   at the table. You can choose this in the room. Click a figure or a plaque for that person's line in the text. Who is there by two tabs has four letters
-  behind the name of each, *Ann · a3f2*, and is one of those the page counts.
+  behind the name of each, *Ann · a3f2*, and is one of those the page counts. In a large meeting you see 16 cameras at once (9 at *Medium*, 4 at *Low*): whoever speaks, whoever has a hand up,
+  and then those nearest to you. The others have their initials.
 - **That it is recorded** is said in the text and by the red lamp over the screen, and in a line at the bottom while something lies flat over both, the text is away or
   another page is open. If it begins while you are on another page a notice says so. A press on the line leads to the text, where you can answer.
 - **Other pages** open over the room, and *Back to the meeting* closes them. While you are in a meeting the town is closed; its page says so, with the way
@@ -545,15 +549,26 @@ What a user may not see is not sent to the browser
 ### A room to meet in
 
 `mod/millrace/world/meeting.json` is the small room behind a building's meeting door, for eight; it takes the style of that
-house's trade. A venue is a folder of `mod/venues/`: `world.json`, with its title, and `room.json`. All are rooms as above, with four
-members more, whose format is at the top of `js/pure/room.mjs`:
+house's trade. A venue is a folder of `mod/venues/`: `world.json`, with its title, its number of seats and how many it holds (50 at most, as a call does), and
+`room.json`. What is there is in the list of *Meeting rooms*. All are rooms as above, with these members
+more, whose format is at the top of `js/pure/room.mjs`:
 
 | Member | What it says |
 | --- | --- |
 | `places` | Where the meeting shows something: `screen`, `board`, a `plaque` at each seat, `quill`, `agenda`, `sandglass`, `order` (the rail with the tokens of who wants to speak) and `notes`. One that names a `station` stands on it, and goes when it is looked through |
 | `turned` | A station that stands aslant: its degrees, and its own width and depth |
-| `outside` | What is seen over the walls, in place of nothing: `city` |
+| `outside` | What is seen around it, in place of nothing, and the light it gives by day and in the evening: `city`, `cloud`, `sea` or `park`, of `js/pure/outside.mjs` |
+| `open` | `true` for a room without walls, whose edge nobody walks over. It needs an `outside`, and nothing hangs in it |
+| `high` | How high its walls are where it is a hall, in metres |
 | `peaks` | How high something stands over a wall, for the camera to have it in the picture |
+
+A second screen is a station `screen2` with a `screen` of its own; it shows and offers what the first does. The ground is level wherever somebody stands or sits, as nothing that walks knows a
+height, so screens hang high enough to be seen over the heads.
+
+**Rows of seats are made.** `build/venues/<venue>.json` is the layout with `rows` in it: how many there are, the seats of each, how far apart they are, the aisle, and for half rings the `arc`.
+`node build/rooms.mjs` makes `room.json` from it, with the benches and a plaque for each seat, in the order in which they are taken: from the front, and from the aisle outward. A venue without
+such a file, as the Clock-face room and the Summit table, is written by hand. `node build/rooms.mjs --check` reads all of them: that the layout is sound and is what its file gives,
+that the numbers of `world.json` are right, and that one can walk to every seat.
 
 What the places show is `MeetingStage` of `js/meeting-stage.mjs`. `MeetingStage.make(world, space)` draws it into a room, `update(meeting, now, level)`
 with each picture, and `dispose()` gives it back. It reads a meeting and changes nothing of it. Call `update` from an actor of the
@@ -561,6 +576,8 @@ world (`world.actors`), which is before the picture is drawn. After it, as in `o
 
 - `update` answers what the page wishes to receive: `cameras`, the layer of each person's camera, and `screen`. What is not in view is
   `none`. Hand it to the meeting each time, and wish for nothing while the page is hidden, when no picture is drawn.
+- At most 16 cameras are wished for at once, 9 at *Medium* and 4 at *Low* (`receivedOf`): whoever speaks, whoever has a hand up, then the largest in view. A plaque without its camera has the
+  initials.
 - Whoever has no figure has a plaque, at a seat they keep. Where there are fewer seats than people the last plaque counts the rest, and
   whoever speaks or raises a hand takes the seat of who has been silent the longest. With `placeOf` in the options, those who have a figure
   have none, and six at most of those in view have a card over their head: whoever speaks and whoever has a hand up, also
@@ -580,7 +597,7 @@ world (`world.actors`), which is before the picture is drawn. After it, as in `o
   `update` is called with `isFlat`. What beside it keeps its keys, such as the buttons of the call, is marked `data-flat-stays`.
 
 The rules of all this are in `js/pure/meeting-view.mjs`. `MeetingStage` (`test/client/`) checks them, `Rooms` the layouts, and the acceptance spec
-`VenuePictures` draws each room with twelve people whose cameras move: `--param rooms=clockface` takes one of them, and
+`VenuePictures` draws each room with twelve people whose cameras move: `--param rooms=clockface` takes one of them, `--param people=50` fills it, and
 `--param trades=all` shows the small room in the style of every house. `Venue` is a meeting of three browsers in a call of the server's own, with
 `--param shots=true` for its pictures.
 

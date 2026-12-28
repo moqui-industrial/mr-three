@@ -131,8 +131,8 @@ Parameters are those of `moqui test-client`, which `./moq accept` does not take:
 The third command of the block above is run by hand, with the pipeline. After a change to its sources or pieces, `node kits.mjs --check` in
 [build/kits](build/kits/README.md) tells whether the committed kits are what the sources give. After a change to the town's layout
 or to a path of the business (`mod/millrace/world/exterior.json`), `node build/plan.mjs` draws the atlas's plan again and says how long
-each path is; `VillageLayout` fails until it has. After a change to what a room holds (`build/rooms/<house>.json`), or to what makes
-it, `node build/rooms.mjs` makes the layouts again; `Rooms` fails until it has.
+each path is; `VillageLayout` fails until it has. After a change to what a room holds (`build/rooms/<house>.json`) or
+a venue with rows of seats (`build/venues/<venue>.json`), or to what makes them, `node build/rooms.mjs` makes the layouts again; `Rooms` fails until it has.
 
 ## License and Contributing
 

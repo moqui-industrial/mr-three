@@ -124,6 +124,8 @@ function lay(ink, source, size, [x, y, w, h], {isMirrored = false, ...how} = {})
 
 // ---- a wall ----
 
+/** The metres of a wall for which the sizes of its letters are meant. */
+const LARGE = 4.3
 /** The big screen or the board: a flat piece at each of its places, all with the one picture. */
 export class Surface {
     /** changed(): that another picture is on it. */
@@ -131,7 +133,8 @@ export class Surface {
         const [w, h] = places[0].size
         this.changed = changed
         this.places = places.map(place => ({...place, corners: cornersOf(place)}))
-        this.metres = w
+        // how wide it is for what is written on it: on a larger one all of it is larger, since it is looked at from farther off
+        this.metres = Math.min(w, LARGE)
         this.canvas = canvasOf(wide, Math.round((wide * h) / w))
         this.ink = this.canvas.getContext("2d", {alpha: false})
         this.texture = textureOf(this.canvas)

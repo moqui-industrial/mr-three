@@ -1,6 +1,6 @@
 # Venues · places to meet outside Millrace
 
-Millrace is where the work is. A venue is somewhere to go for a meeting: a small world with seats, a screen and a view, and nothing of the town in it. Four are planned, the Clock-face room first, since it has both a screen wall and a board wall. Each is its own world behind a door, and an ordinary call with a place wrapped around it. [Worlds](design-technical.md#84-worlds) · [Meetings and sound](design-technical.md#14-audio-and-meetings)
+Millrace is where the work is. A venue is somewhere to go for a meeting: a small world with seats, a screen and a view, and nothing of the town in it. There are four. Each is its own world behind a door, and an ordinary call with a place wrapped around it. [Worlds](design-technical.md#84-worlds) · [Meetings and sound](design-technical.md#14-audio-and-meetings)
 
 A meeting room in a Millrace building is for a few people who are already there. A venue is for a meeting someone planned: more people, a presentation, a guest, or simply a better view.
 
@@ -8,14 +8,14 @@ A meeting room in a Millrace building is for a few people who are already there.
 
 | Venue | Seats | The place | Good for |
 | --- | ---: | --- | --- |
-| **Summit table** | 6–8 | A round stone table on a mountain summit above a floor of cloud, with a low cairn and one standing slab for a screen. The horizon curves. Wind moves a prayer-flag line and nothing else. | A decision among a few people |
-| **Clock-face room** | 10–12 | The room behind the glass dial of a great clock tower at dusk. The numerals read backwards on the glass, and their shadows lie the right way round across the floor. A city's lights lie far below. The screen and the board stand at its two sides, turned to the table. | A team's weekly meeting, a review |
-| **Great hall** | To the call's limit | A hammer-beam hall with long benches, a low stage and two big screens above it. Tall windows, banners in the organization's colors. | An all-hands, a training session |
-| **Cliff theatre** | To the call's limit | An open-air theatre cut into a cliff over the sea. The stage has the horizon behind it and the dome above is the screen. | A launch, a public event |
+| **Summit table** | 8 | A round stone table on a mountain summit above a floor of cloud, with a fire in its middle, a low cairn with the agenda, a standing slab for a screen and a smaller one for a board. The horizon curves. Wind moves a line of flags and nothing else. Day or dusk by the theme. | A decision among a few people |
+| **Clock-face room** | 12 | The room behind the glass dial of a great clock tower at dusk. The numerals read backwards on the glass, and their shadows lie the right way round across the floor. A city's lights lie far below. The screen and the board stand at its two sides, turned to the table. | A team's weekly meeting, a review |
+| **Great hall** | 48 | A hammer-beam hall with rows of benches and an aisle, a low stage and two big screens above it that show the same. Tall windows, banners in the palette's colors, and a park with a lake and a village around it. | An all-hands, a training session |
+| **Cliff theatre** | 48 | An open-air theatre cut into a cliff over the sea: half rings of stone seats before a round stage, the horizon behind it, and one big screen that stands over the stage on a row of columns. | A launch, a public event |
 
 **On well-known places.** The idea is a room somewhere impossible. Natural and ancient landmarks are free to draw: a named summit, the top of a pyramid, a watchtower on a great wall. Some modern landmarks carry image or trademark claims. The clock tower is therefore a generic great clock, and any later venue modeled on a modern building is a look-alike without its name.
 
-Each venue fits the 2 MB an interior is allowed. The view is the inside of a small dome in the palette's colors, as the town's sky is.
+Each venue fits the 2 MB an interior is allowed. What lies around it is drawn in the palette's colors, on ground that bends down with the distance, so that the horizon is in the picture of a camera that looks down. The ground is level wherever people stand and sit; what rises behind the last row is scenery.
 
 A venue is a mod like any other ([mods](design-technical.md#17-mods)). Once mods are open, an installation can add its own: its boardroom, its factory floor, the top of its own building.
 
@@ -25,7 +25,7 @@ A venue is a mod like any other ([mods](design-technical.md#17-mods)). Once mods
 - **From anywhere else.** “Join in 3D” on the call window or calendar event opens `/qapps/venue?chatRoomId=<id>` directly. Closing a framed page restores that same venue. Leaving the venue returns the person to the screen they came from. Someone who joins on the ordinary call screen is in the same meeting.
 - **Quietly.** The first person in opens the room's call without ringing anyone, and is its host, who may record. Everyone enters with microphone and camera off: walking through a door must not put someone live.
 - **Who may enter.** Anyone signed in who may join the room's call. A venue shows no app and no part of the town, so it does not need the [world grant](design-technical.md#91-the-world-grant). A guest who joined by link stays in the ordinary call screen and appears in the venue on a plaque.
-- **How many.** A call holds 50 today, in 2D and 3D together, and has no listen-only role. The hall and the theatre hold that many until calls gain an audience. A seat that nobody takes stays an empty chair.
+- **How many.** A call holds 50, in 2D and 3D together, and has no listen-only role. The hall and the theatre have 48 seats and hold that many until calls gain an audience; the last plaque counts who has no seat. A seat that nobody takes stays empty. At most 16 cameras are received at once: whoever speaks, whoever has a hand up, then the largest in view.
 
 ## Meeting furniture
 
