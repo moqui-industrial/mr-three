@@ -118,7 +118,10 @@ const sriOf = (open, others = [], hidden = []) => ({
         [...open, ...(ec.artifactExecution.authzDisabled() ? others : []), ...(hiddenToo ? hidden : [])].map(name => ({
             name,
             title: name,
-            location: name === "village" ? VILLAGE : null
+            location: name === "village" ? VILLAGE : null,
+            // as an app of one organization of several takes one (Commons), and a page that is of one record (Record)
+            hasParameters: ["Commons", "Record"].includes(name),
+            hasRequiredParameters: name === "Record"
         }))
 })
 // with authorization on, as a screen runs
@@ -242,18 +245,18 @@ feature("a house is open, shuttered or a garden as its app is to the user, and a
     }
 })
 
-feature("an app that the installation hides and one that is not there are both gardens", {
+feature("an app that the installation hides, one that is not there and one that opens only for a record are gardens", {
     when() {
         const {apps, door} = ec.resource.script("component://mr-three/script/Doors.js")
         const {found, checksAgain} = checked(() => ({
-            found: apps(sriOf(["Commons"], ["Admin"], ["Sales"])),
+            found: apps(sriOf(["Commons", "Record"], ["Admin"], ["Sales"])),
             checksAgain: !ec.artifactExecution.authzDisabled()
         }))
-        return {checksAgain, doors: ["Commons", "Admin", "Sales", "NotInstalled", null].map(name => door(name, found).door)}
+        return {checksAgain, doors: ["Commons", "Admin", "Sales", "NotInstalled", "Record", null].map(name => door(name, found).door)}
     },
     then({checksAgain, doors}) {
         checksAgain == true
-        assert.deepEqual(doors, ["open", "shuttered", "garden", "garden", "none"])
+        assert.deepEqual(doors, ["open", "shuttered", "garden", "garden", "garden", "none"])
     }
 })
 
