@@ -9,7 +9,7 @@ A meeting room in a Millrace building is for a few people who are already there.
 | Venue | Seats | The place | Good for |
 | --- | ---: | --- | --- |
 | **Summit table** | 6–8 | A round stone table on a mountain summit above a floor of cloud, with a low cairn and one standing slab for a screen. The horizon curves. Wind moves a prayer-flag line and nothing else. | A decision among a few people |
-| **Clock-face room** | 10–12 | The room behind the glass dial of a great clock tower at dusk. The numerals read backwards across the floor and a city's lights lie far below. One wall is a screen and the facing wall a board. | A team's weekly meeting, a review |
+| **Clock-face room** | 10–12 | The room behind the glass dial of a great clock tower at dusk. The numerals read backwards across the floor and a city's lights lie far below. The screen and the board stand at its two sides, turned to the table. | A team's weekly meeting, a review |
 | **Great hall** | To the call's limit | A hammer-beam hall with long benches, a low stage and two big screens above it. Tall windows, banners in the organization's colors. | An all-hands, a training session |
 | **Cliff theatre** | To the call's limit | An open-air theatre cut into a cliff over the sea. The stage has the horizon behind it and the dome above is the screen. | A launch, a public event |
 
@@ -33,7 +33,7 @@ Meetings show faces. The same pieces furnish a building's meeting room and a ven
 
 | Piece | Shows | Source |
 | --- | --- | --- |
-| Roster plaques | Everyone's camera picture: beside their figure, or at a seat for someone who is not there as one | The call's participants and their video |
+| Roster plaques | Everyone's camera picture: over their figure, or at a seat for someone who is not there as one | The call's participants and their video |
 | Big screen | What the presenter is sharing, described below | The call's stage |
 | Scribe's quill | A quill writing by itself at a small desk while the meeting is recorded or captioned. Still when it is not. Also a line in the HUD's sound panel. | The call's recording state |
 | Agenda lectern | The event's page or description. Opens the real page. | The calendar event bound to the room |
@@ -53,7 +53,7 @@ Most meetings need everyone to look at the app the presenter is using. A call ha
 
 ## The board
 
-A board is a drawing that several people make at once, kept as a page of the room's space. A board wall binds to one of them. It shows the saved picture at first and the live one later, so that people see strokes appear. A drawing can be painted straight onto the wall, which a page of an app cannot. Drawing itself happens flat in the framed window, and on the wall once that is pleasant. [What the live wall needs](design-technical.md#143-venues)
+A board is a drawing that several people make at once, kept as a page of the room's space. A board wall binds to one of them. It shows the saved picture at first and the live one to who stands near it, so that they see strokes appear. A drawing can be painted straight onto the wall, which a page of an app cannot. Drawing itself happens flat in the framed window, and on the wall once that is pleasant. [What the live wall needs](design-technical.md#143-venues)
 
 ## In the directory
 

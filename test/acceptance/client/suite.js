@@ -19,6 +19,7 @@ suite(
         "TownPictures",
         "TownWalks",
         "TwoPeople",
+        "VenuePictures",
         "VillageVisit",
         "WarehouseRacks"
     ],

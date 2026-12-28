@@ -492,6 +492,41 @@ what is counted (`open`) gives no number there. A `flag` that says only that the
 What a user may not see is not sent to the browser
 ([what a room says](security/Attack-Surface-Apps-THREE.md#what-a-room-says)), so nothing here has to hide anything.
 
+### A room to meet in
+
+`mod/millrace/world/meeting.json` is the small room behind a building's meeting door, for eight; it takes the style of that
+house's trade. A venue is a folder of `mod/venues/`: `world.json`, with its title, and `room.json`. All are rooms as above, with four
+members more, whose format is at the top of `js/pure/room.mjs`:
+
+| Member | What it says |
+| --- | --- |
+| `places` | Where the meeting shows something: `screen`, `board`, a `plaque` at each seat, `quill`, `agenda`, `sandglass`, `order` (the pegs of who wants to speak) and `notes`. One that names a `station` stands on it, and goes when it is looked through |
+| `turned` | A station that stands aslant: its degrees, and its own width and depth |
+| `outside` | What is seen over the walls, in place of nothing: `city` |
+| `peaks` | How high something stands over a wall, for the camera to have it in the picture |
+
+What the places show is `MeetingStage` of `js/meeting-stage.mjs`. `MeetingStage.make(world, space)` draws it into a room, `update(meeting, now, level)`
+with each picture, and `dispose()` gives it back. It reads a meeting and changes nothing of it.
+
+- `update` answers what the page wishes to receive: `cameras`, the layer of each person's camera, and `screen`. What is not in view is
+  `none`. Hand it to the meeting each time, and wish for nothing while the page is hidden, when no picture is drawn.
+- Whoever has no figure has a plaque, at a seat they keep. Where there are fewer seats than people the last plaque counts the rest, and
+  whoever speaks takes the seat of who has been silent the longest. With `placeOf` in the options, those who have a figure have none; the six nearest
+  with a camera on have its picture over their head.
+- All plaques are one texture and one call. A cell of it is drawn again as the camera brings a picture, at most 11 times a second, 7 at
+  *Medium* and 4 at *Low*, and once a second in a still world.
+- A board is painted once somebody has looked at it for a moment. It is live for who stands within 5 m of it, and comes down as soon as
+  they may not read it.
+- Letters on a wall are as large as they have to be to be read in the window as it is, or are left out.
+- `pick(ray)` answers what of the meeting a click is on, and in `opens` what that leads to: somebody's card, a page, or `flat`. `labels`
+  has the names for the plaques.
+- `MeetingFlat` of `js/flat.mjs` is that: what is shown, large in the page over the room, with what the call can do with it. Meanwhile
+  `update` is called with `isFlat`. What beside it keeps its keys, such as the buttons of the call, is marked `data-flat-stays`.
+
+The rules of all this are in `js/pure/meeting-view.mjs`. `MeetingStage` (`test/client/`) checks them, `Rooms` the layouts, and the acceptance spec
+`VenuePictures` draws each room with twelve people whose cameras move: `--param rooms=clockface` takes one of them, and
+`--param trades=all` shows the small room in the style of every house.
+
 ### A thing with a card
 
 An object of the plan is drawn, named and answers by its `kind`, which stands in four places:
@@ -521,6 +556,7 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/street-data.mjs`, `js/street-list.mjs` | What stands in the street, asked for once the town is there; and as lists beside the map |
 | `js/inside.mjs` | The village while the user is in a room: doors, stations, where they are and what the prompt says |
 | `js/room-stage.mjs`, `js/pure/room.mjs` | How a room looks, and where one can walk in it |
+| `js/meeting-stage.mjs`, `js/meeting-pictures.mjs`, `js/pure/meeting-view.mjs` | What a meeting shows in its room, the canvases it is drawn on, and the rules of it; `js/flat.mjs` shows it flat, `js/meeting-demo.mjs` makes one up |
 | `js/pure/station.mjs` | The card, the names, the place line and what is said of a station, worked out of the server's answer |
 | `js/labels.mjs`, `js/pure/places.mjs` | Where the names go, which are left out, how far and which way a place is |
 | `js/pure/minimap.mjs` | The small map: the drawing of `js/pure/plan.mjs`, painted once, with the paths and the marks over it |
