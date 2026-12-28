@@ -181,7 +181,7 @@ meeting](https://github.com/moqui/mr-moqui/blob/master/docs/interfaces/WebRTC.md
 - *Seats, pictures and hands go by the leg of the call, and what is counted is persons. A figure finds its leg by the tab where both have one.*
 - *The stage is brought up to date before each picture and not after it, or every change would cost a second one. While the page is hidden nothing is
   received, and on a poor network a shared screen leaves initials in place of the cameras, as the call receives no other video then.*
-- *That a meeting is recorded is said by a lamp in the room and in the text, and in a line of its own while something covers both.*
+- *That a meeting is recorded is said by a lamp in the room and in the text, and in a line of its own while something covers both, another page too.*
 - *Not there: a camera and a screen of one person received apart, as the media server takes one layer for a leg; the pictures inside a board, for who has not
   the Comms app, which serves them; the laser and ink on the wall, which are where the screen lies flat; an end-to-end encrypted meeting in an app window of the
   desktop client, which goes on in its main window, where the keys are.*

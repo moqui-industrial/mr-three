@@ -1,7 +1,8 @@
 // A meeting in 3D with several browsers in one call of the server's own media, whose cameras are Chromium's made-up ones: two walk in at once and are in one
 // call, of which nobody is rung; one of them may not enter the village, and does not; whoever is on the ordinary page of the call and whoever walked in see
 // each other's camera; a shared screen and a board are on the wall as they are, and open flat from it with all that the call can do with them; the board
-// on its own wall is live for who stands before it; and out of the door is out of the meeting. What a page makes of a made-up call is Meeting's and
+// on its own wall is live for who stands before it; out of the door is out of the meeting; another page over the room has the way back and says that the
+// meeting is recorded, the town's says why it is closed; and who loads the page again is told that they are still inside. What a page makes of a made-up call is Meeting's and
 // MeetingStage's (test/client), how the rooms look VenuePictures'. By hand, with pictures of each step by day and dark, also on a phone:
 //   target/debug/moqui test-client mr-three --acceptance --serve --spec Venue --param shots=true --out target/venue
 // who leaves tells it by the socket and by a request, and where the socket is first the request is answered that there is no such call any more
@@ -82,6 +83,31 @@ const clickPlace = (page, kind, up) =>
         },
         [kind, up]
     )
+/** Another page over the room, and what of the way back and of the line that says what is kept lies clear there, at five points of each. */
+const under = page => {
+    page.evaluate(() => void moqui.webrootVue.setUrl("/qapps/Comms/Home"))
+    page.waitFor(() => moqui.threeVenue.framed && location.pathname === "/qapps/Comms/Home")
+    page.settle({timeout: 25})
+    return page.evaluate(() =>
+        [".m-three-return", "[data-kept-over]"].map(name => {
+            const one = document.querySelector(name),
+                {left, top, width, height} = one.getBoundingClientRect(),
+                isClear = part => one.contains(document.elementFromPoint(left + width * part, top + height / 2))
+            return left >= 0 && [0.05, 0.3, 0.5, 0.7, 0.95].every(isClear)
+        })
+    )
+}
+const over = page => {
+    page.locator(".m-three-return").click()
+    page.waitFor(() => !moqui.threeVenue.framed && !!document.querySelector(".m-meet-bar"))
+}
+/** The server's word that the meeting is recorded, or no more, made up in the page. */
+const record = (page, isOn) =>
+    page.evaluate(isOn => {
+        const {state} = moqui.call
+        if (isOn) state.recordingOf[state.current] = {recording: {state: "recording"}}
+        else delete state.recordingOf[state.current]
+    }, isOn)
 /** What hangs on a wall by now: "picture", "board" or the words of a card. */
 const onWall = (page, at) => page.evaluate(at => String(moqui.threeVenue.room.stage.walls[at].surface.drawn).split(" ")[0], at)
 /** By day and in the dark theme, where pictures are asked for. */
@@ -254,22 +280,45 @@ feature(
                 return video && !video.paused && video.videoWidth > 600 && video.currentTime > 0.2
             })
             // what is told of a recording lies in the text, which is covered by now
-            walker.evaluate(() => (moqui.call.state.recordingOf[moqui.call.state.current] = {recording: {state: "recording"}}))
+            for (const page of [walker, guest]) record(page, true)
             const kept = walker.waitFor(() => {
                 const line = document.querySelector("[data-kept]"),
                     {left, top, width, height} = line?.getBoundingClientRect() || {}
                 return line && document.elementFromPoint(left + width / 2, top + height / 2) === line && line.textContent.trim()
             })
             shoot(walker, "flat")
-            walker.evaluate(() => (delete moqui.call.state.recordingOf[moqui.call.state.current], true))
             // on a phone from the text
             guest.locator('.m-meet-bar [aria-label="The meeting as text"]').click()
             guest.locator("[data-flat]").click()
             guest.waitFor(() => document.querySelector(".m-three-flat video")?.videoWidth)
             shoot(guest, "flat-phone")
+            // the line lies under what is shown, and on none of it
+            const beside = guest.evaluate(() => {
+                const [shown, line] = [".m-three-flat-page", "[data-kept]"].map(name =>
+                    document.querySelector(name).getBoundingClientRect()
+                )
+                return shown.bottom <= line.top && line.width > innerWidth / 2
+            })
             guest.evaluate(() => void document.querySelector(".m-three-flat header button").click())
+            // from the buttons beside it as well
+            const bar = name => walker.locator(`.m-meet-bar [aria-label="${name}"]`)
+            bar("Raise your hand").click()
             walker.keyboard.press("Escape")
-            const closed = walker.waitFor(() => !document.querySelector(".m-three-flat"))
+            const closed = walker.waitFor(() => !document.querySelector(".m-three-flat") && document.activeElement.closest("[aria-label]")?.ariaLabel) // prettier-ignore
+            bar("Raise your hand").click()
+            walker.locator("[data-flat]").click()
+            bar("The meeting as text").click()
+            const asText = walker.waitFor(
+                () => !document.querySelector(".m-three-flat") && !!document.querySelector(".m-meet-text")
+            )
+            // another page over all of it, which has its own way back and the same line
+            const clear = [walker, guest].map(under)
+            shoot(walker, "over")
+            shoot(guest, "over-phone")
+            for (const page of [walker, guest]) {
+                over(page)
+                record(page, false)
+            }
             // she goes to look at the notes, near by, where the wall is out of the picture
             const away = walker.evaluate(async () => {
                 const {room, meeting} = moqui.threeVenue
@@ -281,13 +330,19 @@ feature(
                 room.world.wake()
                 return isWanted
             })
-            return {onTheWall, plays, kept: kept.replace(/^\S+ /, ""), closed, away}
+            return {onTheWall, plays, kept: kept.replace(/^\S+ /, ""), closed, asText, beside, clear, away}
         },
-        then({onTheWall, plays, kept, closed, away}) {
+        then({onTheWall, plays, kept, closed, asText, beside, clear, away}) {
             onTheWall
             plays
             kept == "This meeting is being recorded."
-            closed
+            closed == "Raise your hand"
+            asText
+            beside
+            assert.deepEqual(clear, [
+                [true, true],
+                [true, true]
+            ])
             away == false
         }
     }
@@ -386,6 +441,62 @@ feature(
             assert.deepEqual(lives, [false, true])
             focused.includes("/Boards/Board?wikiPageId=") == true
             calls == 1
+        }
+    }
+)
+
+feature(
+    "who came by the town and goes back to it is told that they are in the meeting, with the way back and out; and who loads the page of the meeting again is still inside until they say Not now",
+    {
+        when() {
+            walker.evaluate(() => void moqui.webrootVue.setUrl("/qapps/village/Town"))
+            walker.waitFor(() => !!moqui.three.village && !document.querySelector(".m-three-wait"), {timeout: 60})
+            for (const page of [guest, walker]) {
+                stand(page)
+                page.locator("[data-join]").click()
+                arrive(page)
+            }
+            guest.waitFor(() => moqui.threeVenue.meeting.people.length === 2)
+            walker.evaluate(() => void history.back())
+            const said = walker.waitFor(() => location.pathname === "/qapps/village/Town" && document.querySelector(".m-three-wait p")?.textContent), // prettier-ignore
+                closed = walker.evaluate(() => {
+                    const {left, right} = document.querySelector(".m-three-return").getBoundingClientRect()
+                    return [left >= 0 && right <= innerWidth, moqui.three.village]
+                })
+            shoot(walker, "town")
+            walker.locator("[data-back]").click()
+            walker.waitFor(() => !moqui.threeVenue.framed && !!document.querySelector(".m-meet-bar"))
+            // out of the meeting from there is into the town
+            walker.evaluate(() => void moqui.webrootVue.setUrl("/qapps/village/Town"))
+            walker.locator(".m-three-wait [data-leave]").click()
+            const town = walker.waitFor(() => !moqui.threeVenue.isOn && !!moqui.three.village && !document.querySelector(".m-three-wait"), {timeout: 60}) // prettier-ignore
+            guest.waitFor(() => moqui.threeVenue.meeting.people.length === 1)
+            stand(walker)
+            walker.locator("[data-join]").click()
+            arrive(walker)
+            guest.waitFor(() => moqui.threeVenue.meeting.people.length === 2)
+            // ---- the page is loaded again ----
+            walker.goto("/qapps/venue/" + meeting.chatRoomId)
+            walker.waitFor(() => !!document.querySelector("[data-join]"))
+            const note = walker.evaluate(() => document.querySelector(".m-meet-note").textContent)
+            shoot(walker, "again")
+            // she is there yet, whom nobody hears
+            const lost = guest.waitFor(() => {
+                const her = moqui.threeVenue.meeting.people.find(({isMe}) => !isMe)
+                return her?.isMuted && her.connection
+            })
+            walker.evaluate(() => void [...document.querySelectorAll(".m-meet-acts button")].at(-1).click())
+            const gone = guest.waitFor(() => moqui.threeVenue.meeting.people.length === 1, {timeout: 10})
+            guest.evaluate(() => moqui.call.leave())
+            return {said, closed, town, note, lost, gone}
+        },
+        then({said, closed, town, note, lost, gone}) {
+            said == "You are in the meeting Weekly review, and the town is closed meanwhile."
+            assert.deepEqual(closed, [true, null])
+            town
+            note == "You are still in this meeting from before this page was loaded again: the others see you there."
+            lost == "reconnecting"
+            gone
         }
     }
 )

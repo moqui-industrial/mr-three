@@ -22,7 +22,10 @@ along with this software (see the LICENSE.md file). If not, see
 <template><div class="m-page-fill"><div ref="frame" class="m-three-hud" :class="{ 'is-small': isSmall, 'is-touch': isTouch, 'is-ready': ready, 'is-inside': room, 'is-sheet': isSheet, 'is-led': tour }" :style="{ height: height + 'px', '--m-walk': walkHeight + 'px', '--m-said': saidHeight + 'px' }" @click="onPointed">
     <h1 ref="heading" class="m-visually-hidden" tabindex="-1">{{ room ? room.names.join(' · ') : title }}</h1>
     <div v-if="!ready" class="m-three-wait" data-three-controls>
-        <template v-if="missing"><p role="alert">{{ refused ? t('The village is not open to you.') : t('The town did not open.') }}</p></template>
+        <template v-if="closedBy"><p role="status">{{ t('You are in the meeting {title}, and the town is closed meanwhile.', { title: closedBy }) }}</p>
+            <q-btn unelevated dense no-caps color="primary" class="q-px-sm" :label="t('Back to the meeting')" data-back @click="meetingOf().show()"></q-btn>
+            <q-btn outline dense no-caps class="q-px-sm" :label="t('Leave')" data-leave @click="meetingOf().leave()"></q-btn></template>
+        <template v-else-if="missing"><p role="alert">{{ refused ? t('The village is not open to you.') : t('The town did not open.') }}</p></template>
         <template v-else><q-spinner size="1.6em"></q-spinner><span role="status">{{ t('Opening the town…') }}</span></template>
         <a v-if="!refused" :href="hrefOf('village/Map')" @click="follow($event, hrefOf('village/Map'))">{{ t('Show the map') }}</a>
     </div>
@@ -294,7 +297,9 @@ module.exports = {
     // the address says which room: this page stays as it changes
     mqFollowsParameters: true,
     data() {
-        return { ready: false, missing: false, refused: false, height: 480, isSmall: false, isTouch: false, opened: false, title: this.t('Town'),
+        return { ready: false, missing: false, refused: false,
+            // the title of the meeting in 3D the person is in, while which there is no town (threestatic/js/venue.mjs)
+            closedBy: '', height: 480, isSmall: false, isTouch: false, opened: false, title: this.t('Town'),
             places: [], order: [], ways: {}, baskets: [], stale: false, asOf: '',
             state: { house: null, street: null, district: null, zone: null, station: null, portal: null }, action: null,
             // the room the person is in: {house, names, room, view, readings, stateOf, scope}; the house they are on their way into; what the pointer is over there
@@ -500,6 +505,8 @@ module.exports = {
         this.offTitle = this.$root.$watch(() => (this.$root.navHistoryList || [])[0], () => this.entitle());
         this.onThree = () => this.join();
         three.listeners.add(this.onThree);
+        const venue = this.meetingOf();
+        if (venue) this.offVenue = venue.on(() => this.join());
         // the bare address of the village says neither map nor town: this page does
         three.sync(this.$root.currentLinkUrl || location.pathname);
         this.join();
@@ -508,6 +515,7 @@ module.exports = {
         this.shown = false;
         const three = window.moqui.three;
         if (three) three.listeners.delete(this.onThree);
+        if (this.offVenue) this.offVenue();
         this.part();
         if (this.offTitle) this.offTitle();
         this.touch.removeEventListener('change', this.onTouch);
@@ -535,9 +543,12 @@ module.exports = {
 
         // ---- the town behind the page ----
 
+        // moqui.threeVenue, once the page has been in a meeting
+        meetingOf() { return window.moqui.threeVenue; },
         // the village is there, or is not any more
         async join() {
-            const three = window.moqui.three;
+            const three = window.moqui.three, { isOn, meeting } = this.meetingOf() || {};
+            this.closedBy = isOn ? meeting.title || this.t('Meeting') : '';
             if (this.village && this.village !== three.village) this.part();
             this.missing = !!three.failed && !three.village && !three.loading;
             this.refused = !!three.refused;

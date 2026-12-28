@@ -50,7 +50,8 @@ export function returnBar(three, shell = window.moqui.webrootVue) {
         const isOpen = !!three.framed
         button.hidden = !isOpen
         button.title = text.textContent = three.wayBack || (three.room ? t("Back to the room") : t("Back to the town"))
-        document.body.classList.toggle("m-three-returns", isOpen)
+        // the town has one and a meeting has one, and only one of them is there at a time
+        document.body.classList.toggle("m-three-returns", !!document.querySelector(".m-three-return:not([hidden])"))
         watch.disconnect()
         // the room of both too, as a canvas comes and goes
         if (isOpen) for (const one of document.querySelectorAll("#m-canvas, .m-layout-page")) watch.observe(one)

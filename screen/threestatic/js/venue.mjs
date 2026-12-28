@@ -31,6 +31,66 @@ export const venueUrl = chatRoomId => `${base()}/venue${chatRoomId ? "/" + encod
  *  (screen/venue.xml), so they are not offered while the meeting goes on here. They have no mark but their name. */
 const NOT_HERE = ["Add people", "Keypad", "Let Assist listen", "Stop Assist listening", "May ask Assist"]
 
+/** That the meeting is recorded or kept as text, in sight while another page lies over the room and over all else that says so. A press leads to the
+ *  meeting's text, where one answers it. update(text): "" for nothing to say. */
+function keptLine(onPress) {
+    const button = document.createElement("button"),
+        icon = document.createElement("i"),
+        text = document.createElement("span"),
+        {classList, style} = document.body
+    button.type = "button"
+    button.className = "m-meet-rec is-over"
+    button.dataset.keptOver = ""
+    icon.className = "q-icon material-symbols-outlined"
+    icon.setAttribute("aria-hidden", "true")
+    icon.textContent = "fiber_manual_record"
+    button.append(icon, " ", text)
+    button.hidden = true
+    button.addEventListener("click", onPress)
+    document.body.append(button)
+    // the page over the room ends above it
+    new ResizeObserver(() => style.setProperty("--m-meet-line", button.offsetHeight + "px")).observe(button)
+    return said => {
+        if (said === text.textContent) return
+        text.textContent = said
+        button.hidden = !said
+        classList.toggle("m-meet-says", !!said)
+    }
+}
+
+/** The leg by which this tab was in a meeting before its page was loaded again, {callSessionId, callLegId, generation}, or null. The server has it for a minute or two
+ *  yet, and the others see the person there. It is written only as the page goes, so a copy of a tab that is in a meeting has it not (tabOf of presence.mjs). The
+ *  generation is that of its connection: a page that has taken the leg meanwhile is not left by it. */
+function legBefore() {
+    const key = window.moqui.scopedKey?.("three.meeting") || "three.meeting"
+    try {
+        const {at, me, ...leg} = JSON.parse(sessionStorage.getItem(key)) || {}
+        sessionStorage.removeItem(key)
+        return Date.now() - at < 120000 && me === window.moqui.call?.me ? leg : null
+    } catch (err) {
+        return null
+    }
+}
+function keepLeg(venue) {
+    const key = window.moqui.scopedKey?.("three.meeting") || "three.meeting",
+        {current, legId} = window.moqui.call?.state || {}
+    if (!venue.isOn || !legId || current !== venue.meeting.callSessionId) return
+    try {
+        sessionStorage.setItem(
+            key,
+            JSON.stringify({
+                callSessionId: current,
+                callLegId: legId,
+                generation: window.moqui.call.generation,
+                me: window.moqui.call.me,
+                at: Date.now()
+            })
+        )
+    } catch (err) {
+        // the view says then what it says to who is in it by another window
+    }
+}
+
 /** The style sheets, which who may enter the village has on every page (screen-extend/…/qapps.xml). */
 function dress() {
     for (const name of ["three-map", "three-world", "three-hud", "three-meet"])
@@ -58,10 +118,15 @@ class Venue {
             bar: null,
             framed: false,
             isFlat: false,
-            wayBack: ""
+            wayBack: "",
+            before: legBefore(),
+            asks: ""
         })
         this.listeners = new Set()
         this.onUrl = url => this.sync(url)
+        window.addEventListener("pagehide", () => keepLeg(this))
+        // one that comes back as it was left has its leg itself
+        window.addEventListener("pageshow", ({persisted}) => persisted && legBefore())
         dress()
     }
     get isOn() {
@@ -102,9 +167,13 @@ class Venue {
             throw err
         }
         if (this.isOn) this.close()
-        Object.assign(this, {meeting, over: null, noRoom: "", backTo: last || ""})
+        Object.assign(this, {meeting, over: null, noRoom: "", backTo: last || "", before: null})
         this.wayBack = t("Back to the meeting")
-        meeting.on((_, what) => (what === "over" ? this.ended() : this.wishAsText()))
+        meeting.on((_, what) => {
+            if (what === "over") return this.ended()
+            this.wishAsText()
+            this.tellKept()
+        })
         // it was left while it was joined
         if (!meeting.isLive) return this.ended()
         document.body.classList.add("m-meet-on")
@@ -202,6 +271,21 @@ class Venue {
         const {cameras, screen} = isFlat ? wishOfFlat(meeting) : {cameras: {}, screen: false}
         meeting.want(cameras, {screen})
     }
+    /** That it is recorded or kept as text is said over any other page too, and that it begins to be is told there as in the meeting itself. */
+    tellKept() {
+        const {meeting, framed, told = {}} = this,
+            {isRecorded, isKept, keptText} = meeting,
+            isNew = (isRecorded && !told.isRecorded) || (isKept && !told.isKept)
+        this.told = {isRecorded, isKept}
+        this.line = this.line || keptLine(() => this.readKept())
+        this.line(framed ? keptText : "")
+        if (framed && isNew) window.moqui.notifyMessages?.([{type: "info", message: `${meeting.title}: ${keptText}`}])
+    }
+    /** To the meeting's text, at what is said of it there. */
+    readKept() {
+        this.asks = "kept"
+        this.show()
+    }
     /** Something in the room was chosen: the page has what belongs to it. */
     chosen(what) {
         this.tell({chosen: what})
@@ -214,13 +298,15 @@ class Venue {
             isVenue = path === venueUrl(this.meeting.place.chatRoomId) || path === `/apps/venue/${this.meeting.place.chatRoomId}`,
             isDrawn = !!this.room
         this.framed = !isVenue
-        const names = !isDrawn ? [] : isVenue ? ["m-three-on", "m-three-town"] : ["m-three-on", "m-page-framed"]
+        // a page over the meeting has its frame also where no room is drawn, as the way back stands beside it
+        const names = [isDrawn && "m-three-on", isDrawn && isVenue && "m-three-town", !isVenue && "m-page-framed"]
         for (const name of ["m-three-on", "m-three-town", "m-page-framed"])
             document.body.classList.toggle(name, names.includes(name))
         this.room?.setCovered(!isVenue)
         this.putAway(isVenue)
         this.bar = this.bar || returnBar(this, null)
         this.bar.update()
+        this.tellKept()
         dispatchEvent(new Event("resize"))
     }
     closeScreen() {
@@ -259,6 +345,9 @@ class Venue {
             at = list ? list.indexOf(this.onUrl) : -1
         if (at >= 0) list.splice(at, 1)
         this.framed = this.isFlat = false
+        this.told = {}
+        this.asks = ""
+        this.line?.("")
         this.bar?.update()
         this.putAway(false)
         for (const name of ["m-meet-on", "m-three-on", "m-three-town", "m-page-framed"]) document.body.classList.remove(name)

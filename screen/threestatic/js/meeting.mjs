@@ -87,6 +87,14 @@ export class Meeting {
         this.tell("over")
     }
 
+    /** What is kept of it, in the words of a line that is in sight wherever the person looks; "" where nothing is. */
+    get keptText() {
+        const {isRecorded, isKept} = this
+        return [isRecorded && t("This meeting is being recorded."), isKept && t("What is said is kept as text.")]
+            .filter(Boolean)
+            .join(" ")
+    }
+
     // ---- as it is by now ----
 
     look() {
@@ -100,6 +108,8 @@ export class Meeting {
             ...(isLive ? this.peopleOf(view) : {people: [], count: 0}),
             stage: isLive ? this.stageOf() : {kind: "none", by: null, stream: null, address: null, path: null, title: ""},
             isRecorded: !!recording && recording.state !== "stopped",
+            // its words, as text
+            isKept: isLive && !!state.captions.transcript,
             isCaptioned: isLive && !!state.captions.on,
             // the connection of this page, for the sentence that says so
             phase: isLive ? state.phase : "idle",

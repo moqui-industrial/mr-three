@@ -277,12 +277,14 @@
     min-width: 44px;
     min-height: 44px;
 }
-/* that it is recorded, where neither the text nor the lamp of the room is in sight */
+/* that it is recorded, where neither the text nor the lamp of the room is in sight. As wide as its words, or as there is room; --m-meet-line is its height, by
+   which what it would cover ends above it */
 .m-meet-rec {
     position: absolute;
     left: 50%;
     bottom: 74px;
     z-index: 6;
+    width: max-content;
     max-width: calc(100% - 16px);
     min-height: 32px;
     padding: 5px 12px;
@@ -302,6 +304,8 @@
     position: absolute;
     left: 50%;
     bottom: 78px;
+    width: max-content;
+    max-width: calc(100% - 16px);
     padding: 9px 14px;
     transform: translateX(-50%);
     border: 1px solid currentColor;
@@ -312,7 +316,7 @@
     cursor: pointer;
 }
 .is-kept > .m-meet-prompt {
-    bottom: 116px;
+    bottom: calc(var(--m-meet-line, 32px) + 84px);
 }
 .has-room.has-text > .m-meet-prompt {
     left: calc((100% - min(21rem, 42%)) / 2);
@@ -338,7 +342,21 @@
     padding-bottom: 76px;
 }
 .m-meet.is-kept > .m-three-flat {
-    padding-bottom: 116px;
+    padding-bottom: calc(var(--m-meet-line, 32px) + 84px);
+}
+/* the same while another page lies over the room (js/venue.mjs): under its frame, and on a phone over the way back */
+.m-meet-rec.is-over {
+    position: fixed;
+    /* clear of the shell's handle at the edge */
+    bottom: 14px;
+    z-index: 1;
+    pointer-events: auto;
+}
+.m-meet-rec[hidden] {
+    display: none;
+}
+body.m-page-framed.m-meet-says {
+    --m-frame-bottom: calc(var(--m-meet-line, 32px) + 20px);
 }
 /* what the call's own window offers and the requests of the venue have not (NOT_HERE of js/venue.mjs) */
 body.m-meet-on :is(.m-call-actions, .m-call-assist, .m-call-assist-look) {
@@ -371,6 +389,17 @@ body.m-three-town .m-meet-page {
     .m-meet-bar {
         gap: 0;
         padding: 4px;
+    }
+    .m-meet-rec.is-over {
+        bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+    }
+    body.m-three-returns.m-page-framed.m-meet-says {
+        --m-frame-bottom: calc(var(--m-meet-line, 32px) + 56px + env(safe-area-inset-bottom, 0px));
+    }
+}
+@media print {
+    .m-meet-rec {
+        display: none;
     }
 }
 @media (forced-colors: active) {

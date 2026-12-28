@@ -520,7 +520,20 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             console.error = () => {}
             const failed = [fail("/qapps/Sales"), fail("/qapps/village/Town")]
             console.error = error
-            return {outside, early, town, screen, focus: [focus, ...named], before, back, bar, inField, asks, left, chosen, sent, texts, mine, theirs, failed, end: classes()} // prettier-ignore
+            const end = classes()
+            // while the person is in a meeting the town is closed, and what lies behind the page and the way back are the meeting's: its frame stays
+            const theirBar = Object.assign(document.createElement("button"), {className: "m-three-return"})
+            document.body.append(theirBar)
+            moqui.threeVenue = {isOn: true, meeting: {place: {chatRoomId: "ROOM"}}}
+            three.village = {goInto: room => log.push(room), close: () => log.push("closed")}
+            document.body.className = "m-three-on m-page-framed"
+            log.length = 0
+            go("/qapps/village/Town")
+            const aside = [...log.splice(0), three.village, three.framed, classes()]
+            theirBar.remove()
+            delete moqui.threeVenue
+            document.body.className = ""
+            return {outside, early, town, screen, focus: [focus, ...named], before, back, bar, inField, asks, left, chosen, sent, texts, mine, theirs, failed, end, aside} // prettier-ignore
         })
     },
     then({
@@ -541,7 +554,8 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
         mine,
         theirs,
         failed,
-        end
+        end,
+        aside
     }) {
         assert.deepEqual(outside, [0, ""])
         assert.deepEqual(early, ["", false, false, null, 0, ""])
@@ -563,6 +577,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             ["closed", "/qapps/village/Map", "Here is the map."]
         ])
         end == ""
+        assert.deepEqual(aside, ["ROOM", "closed", null, false, "m-three-on m-page-framed m-three-returns"])
     }
 })
 

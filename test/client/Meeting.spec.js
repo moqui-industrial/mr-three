@@ -12,6 +12,7 @@ spec({
         for (const src of ["/libs/vue/vue.global.prod.js", "/libs/quasar/quasar.umd.prod.js"]) page.addScript(src)
         page.evaluate(async at => {
             const asked = [],
+                sent = [],
                 devices = [],
                 state = Vue.reactive({current: null, legId: null, calls: {}, remotes: {}, stage: {kind: null}, recordingOf: {}, captions: {}, roomCalls: {}, settings: {}, speaker: null}) // prettier-ignore
             /** What a room's call answers, by the method: changed by what is tried. */
@@ -42,7 +43,7 @@ spec({
                 hangUp: () => (state.current = null)
             }
             const requests = []
-            window.moqui = {call, t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? ""), request: url => (requests.push(url), Promise.resolve({json: {}}))} // prettier-ignore
+            window.moqui = {call, t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? ""), request: (url, {params} = {}) => (requests.push(url), params && sent.push([url, params]), Promise.resolve({json: {}})), notifyMessages: ([{message}]) => sent.push(message)} // prettier-ignore
             Object.defineProperty(navigator, "mediaDevices", {value: {getUserMedia: async wanted => (devices.push(Object.keys(wanted).filter(kind => wanted[kind]).join()), await window.prompted, (window.camera = document.createElement("canvas").captureStream())), enumerateDevices: async () => []}}) // prettier-ignore
             const js = at + "screen/threestatic/js/",
                 [{Meeting}, {JoinView, VenuePage, namedBy}, doors, layout, plan] = await Promise.all([
@@ -52,7 +53,21 @@ spec({
                     import(js + "pure/layout.mjs"),
                     fetch(at + "mod/millrace/world/exterior.json").then(answer => answer.json())
                 ])
-            Object.assign(window, {asked, devices, requests, answers, state, Meeting, VenuePage, namedBy, doors, layout, plan})
+            Object.assign(window, {
+                asked,
+                sent,
+                js,
+                devices,
+                requests,
+                answers,
+                state,
+                Meeting,
+                VenuePage,
+                namedBy,
+                doors,
+                layout,
+                plan
+            })
             const next = () => new Promise(done => setTimeout(done))
             /** The view before a meeting, on the page: {root, press(text), told, end}. */
             window.openView = async place => {
@@ -446,6 +461,114 @@ feature(
             assert.deepEqual(before, [false, {}])
             assert.deepEqual(flat, [true, "fiber_manual_record This meeting is being recorded.", false, [true, false, false], true]) // prettier-ignore
             assert.deepEqual(after, [false, false, "kept", {}])
+            acted == 1
+            assert.deepEqual(pressed, ["false", "true", false, true])
+        }
+    }
+)
+
+feature(
+    "while another page lies over the meeting a line says that it is recorded or kept as text, which leads to one's answer; and that it begins is told there",
+    {
+        when() {
+            return page.evaluate(async place => {
+                const next = () => new Promise(done => setTimeout(done, 5)),
+                    {threeVenue: venue} = moqui,
+                    leg = callLegId => ({callLegId, status: "answered", type: "web"}),
+                    line = () => {
+                        const one = document.querySelector("[data-kept-over]")
+                        return one && !one.hidden ? one.lastChild.textContent : ""
+                    }
+                Object.assign(answers, {join: {callSessionId: "CALL", callLegId: "ME"}})
+                Object.assign(state, {current: null, captions: {}, recordingOf: {}, calls: {CALL: {participants: [{displayName: "Ann", userId: "ANN", inCall: true, legs: [leg("ME")]}]}}}) // prettier-ignore
+                await venue.join(place)
+                sent.length = 0
+                venue.sync("/qapps/venue/ROOM")
+                const said = [line()]
+                // without a room too the page has a frame, beside which the way back stands
+                venue.sync("/qapps/Comms/Home")
+                said.push(line())
+                const frame = document.body.className.split(" ").filter(name => /framed|returns/.test(name))
+                state.recordingOf = {CALL: {recording: {state: "recording"}}}
+                await next()
+                said.push(line())
+                state.captions = {transcript: {}}
+                await next()
+                said.push(line())
+                document.querySelector("[data-kept-over]").click()
+                venue.sync("/qapps/venue/ROOM")
+                said.push(line())
+                const root = document.getElementById("app"),
+                    app = Vue.createApp(VenuePage, {named: {chatRoomId: "ROOM"}})
+                app.config.warnHandler = () => {}
+                app.use(Quasar)
+                app.mount("#app")
+                await next()
+                const focused = document.activeElement.dataset.part
+                app.unmount()
+                venue.sync("/qapps/Comms/Home")
+                const notices = sent.splice(0)
+                venue.close()
+                said.push(line())
+                Object.assign(state, {current: null, captions: {}, recordingOf: {}})
+                return {said, frame, focused, notices}
+            }, place)
+        },
+        then({said, frame, focused, notices}) {
+            const [RECORDED, KEPT] = ["This meeting is being recorded.", "What is said is kept as text."]
+            assert.deepEqual(said, ["", "", RECORDED, `${RECORDED} ${KEPT}`, "", ""])
+            assert.deepEqual(frame.sort(), ["m-page-framed", "m-three-returns"])
+            focused == "kept"
+            assert.deepEqual(notices, [`Weekly review: ${RECORDED}`, `Weekly review: ${RECORDED} ${KEPT}`])
+        }
+    }
+)
+
+feature(
+    "who loads the page of their meeting again is told that they are still in it, and Not now leaves; one who is in it by another window is told so, and stays",
+    {
+        when() {
+            return page.evaluate(async place => {
+                const {threeVenue: venue} = moqui,
+                    inIt = {...place, people: [{name: "Ann", isMe: true}, {name: "Bo"}]},
+                    noteOf = ({root}) => root.querySelector(".m-meet-note").textContent,
+                    labelOf = ({root}) => root.querySelector("[data-join]").textContent.trim()
+                Object.assign(answers, {join: {callSessionId: "CALL", callLegId: "ME"}})
+                Object.assign(state, {current: null, calls: {}})
+                moqui.call.generation = 3
+                await venue.join(place)
+                dispatchEvent(new Event("pagehide"))
+                venue.close()
+                state.current = null
+                // the page that comes next, and one after it
+                const read = async at => {
+                    delete moqui.threeVenue
+                    const {venue: next} = await import(js + "venue.mjs?" + at)
+                    return next.before
+                }
+                const before = [await read(1), await read(2)]
+                moqui.threeVenue = venue
+                venue.before = before[0]
+                sent.length = 0
+                const out = []
+                for (const one of [inIt, inIt, place]) {
+                    const view = await openView(one)
+                    out.push([labelOf(view), noteOf(view)])
+                    await view.press("Not now")
+                    view.end()
+                    out.at(-1).push(...sent.splice(0))
+                }
+                return {before, out}
+            }, place)
+        },
+        then({before, out}) {
+            const leg = {callSessionId: "CALL", callLegId: "ME", generation: 3}
+            assert.deepEqual(before, [leg, null])
+            assert.deepEqual(out, [
+                ["Go in again", "You are still in this meeting from before this page was loaded again: the others see you there.", ["/apps/venue/leaveCall", leg]], // prettier-ignore
+                ["Join", "You are in this meeting already, in another window or on another device."],
+                ["Join", "Until you join nobody in the meeting is told, and you hear nothing of it."]
+            ])
         }
     }
 )

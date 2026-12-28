@@ -42,7 +42,7 @@ export const JoinView = {
     props: {given: {type: Object, required: true}, level: {type: Number, default: 1}},
     emits: ["close", "joined"],
     data() {
-        return {place: this.given, has: {audio: false, video: false}, lists: {audio: [], video: []}, chosen: {audio: "", video: ""}, asking: "", trouble: "", refused: "", joining: false, told: {}} // prettier-ignore
+        return {place: this.given, before: venue.before, has: {audio: false, video: false}, lists: {audio: [], video: []}, chosen: {audio: "", video: ""}, asking: "", trouble: "", refused: "", joining: false, told: {}} // prettier-ignore
     },
     created() {
         this.stream = null
@@ -69,6 +69,22 @@ export const JoinView = {
         },
         isElsewhere() {
             return !!callOf().state.current && !this.isIn
+        },
+        /** In this meeting by another page: who that is the others see, whatever is chosen here. */
+        isThere() {
+            return !this.isIn && this.place.people.some(({isMe}) => isMe)
+        },
+        /** That was this tab, before its page was loaded again: the leg, or null. */
+        leftLeg() {
+            const {before} = this
+            return this.isThere && before?.callSessionId === this.place.callSessionId ? before : null
+        },
+        note() {
+            if (this.isIn) return t("You are in this meeting already.")
+            if (this.leftLeg)
+                return t("You are still in this meeting from before this page was loaded again: the others see you there.")
+            if (this.isThere) return t("You are in this meeting already, in another window or on another device.")
+            return t("Until you join nobody in the meeting is told, and you hear nothing of it.")
         },
         names() {
             return this.place.people.map(({name}) => name || t("Someone"))
@@ -174,6 +190,14 @@ export const JoinView = {
         },
         notNow() {
             this.joiner?.abort()
+            const {leftLeg} = this
+            // the page that was there is gone, and with it who could leave
+            if (leftLeg) {
+                venue.before = null
+                ask("leaveCall", {...leftLeg}, {method: "POST"}).catch(err =>
+                    console.warn("What was left of the meeting is not left yet", err)
+                )
+            }
             this.$emit("close")
         }
     },
@@ -200,10 +224,10 @@ export const JoinView = {
         <p v-if="place.isE2ee">{{ t('This meeting is end-to-end encrypted.') }}</p>
         <p v-if="isElsewhere">{{ t('You are in another call. Joining this meeting leaves it.') }}</p>
         <p v-if="trouble" role="alert">{{ trouble }}</p>
-        <p class="m-meet-note">{{ isIn ? t('You are in this meeting already.') : t('Until you join nobody in the meeting is told, and you hear nothing of it.') }}</p>
+        <p class="m-meet-note">{{ note }}</p>
     </template>
     <div class="m-meet-acts">
-        <q-btn v-if="!refused" unelevated no-caps color="primary" data-join :loading="joining" :label="isIn ? t('Go in') : t('Join')" @click="join"></q-btn>
+        <q-btn v-if="!refused" unelevated no-caps color="primary" data-join :loading="joining" :label="isIn ? t('Go in') : leftLeg ? t('Go in again') : t('Join')" @click="join"></q-btn>
         <q-btn flat no-caps :label="t('Not now')" @click="notNow"></q-btn>
     </div>
 </section>`
@@ -280,6 +304,9 @@ const MeetingView = {
     },
     mounted() {
         this.$refs.heading.focus({preventScroll: true})
+        const {asks} = venue
+        venue.asks = ""
+        if (asks) this.readAt(`[data-part="${asks}"]`)
         this.watchSize = new ResizeObserver(() => this.cover())
         this.watchSize.observe(this.$el)
         this.cover()
@@ -312,9 +339,7 @@ const MeetingView = {
         /** What is kept of the meeting, in the words of a line that is always in sight; "" while the text has it, or there is nothing. */
         keptText() {
             const isSeen = (this.isTextShown || !this.hasRoom) && !this.isFlat
-            if (isSeen) return ""
-            const isKept = this.transcript.isOn && t("What is said is kept as text.")
-            return [this.recording.isOn && t("This meeting is being recorded."), isKept].filter(Boolean).join(" ")
+            return isSeen ? "" : this.look.keptText
         },
         me() {
             return this.look.people.find(({isMe}) => isMe) || {}
@@ -367,11 +392,11 @@ const MeetingView = {
     methods: {
         t,
         read() {
-            const {title, isLive, people, count, stage, isRecorded, isCaptioned, phase, isListening, error} = this.meeting
+            const {title, isLive, people, count, stage, isRecorded, isKept, keptText, isCaptioned, phase, isListening, error} = this.meeting // prettier-ignore
             if (!isLive) return
             // a stream is no data of the page's
             const plain = {
-                ...{title, count, isRecorded, isCaptioned, phase, isListening, error},
+                ...{title, count, isRecorded, isKept, keptText, isCaptioned, phase, isListening, error},
                 people: people.map(({camera, ...person}) => ({...person, hasCamera: !!camera})),
                 stage: {...stage, stream: null, hasStream: !!stage.stream}
             }
@@ -394,6 +419,7 @@ const MeetingView = {
             for (const [id, {name}] of before) if (!after.has(id)) said.push(t("{name} left", {name}))
             if (next.stage.kind !== last.stage.kind && !["none", "speaker"].includes(next.stage.kind)) this.$nextTick(() => (this.news = this.stage.text)) // prettier-ignore
             if (next.isRecorded && !last.isRecorded) said.push(t("The meeting is being recorded"))
+            if (next.isKept && !last.isKept) said.push(t("What is said is kept as text"))
             if (said.length) this.news = said.join(". ")
         },
         joinRoom() {
@@ -505,7 +531,9 @@ const MeetingView = {
             if (!room || !this.$el?.getBoundingClientRect) return
             const rect = this.$el.getBoundingClientRect(),
                 text = this.isTextShown && this.$refs.text?.getBoundingClientRect(),
-                isBeside = text && text.width < rect.width * 0.7
+                isBeside = text && text.width < rect.width * 0.7,
+                line = this.$refs.kept?.offsetHeight || 0
+            this.$el.style.setProperty("--m-meet-line", line + "px")
             room.cover({
                 beside: [Math.round(rect.left), Math.round(innerWidth - (isBeside ? text.left : rect.right))],
                 top: Math.round(rect.top),
@@ -560,7 +588,7 @@ const MeetingView = {
             <p v-if="trouble" role="alert">{{ trouble }}</p></fieldset>
     </section>
     <button v-if="action && hasRoom && !isFlat" type="button" class="m-meet-prompt" data-three-controls @click="action.run()"><kbd>Enter</kbd> {{ action.label }}</button>
-    <button v-if="keptText" type="button" class="m-meet-rec" data-three-controls data-flat-stays data-kept @click="readKept"><q-icon name="sym_o_fiber_manual_record" size="1.1rem" aria-hidden="true"></q-icon> {{ keptText }}</button>
+    <button v-if="keptText" ref="kept" type="button" class="m-meet-rec" data-three-controls data-flat-stays data-kept @click="readKept"><q-icon name="sym_o_fiber_manual_record" size="1.1rem" aria-hidden="true"></q-icon> {{ keptText }}</button>
     <div class="m-meet-bar" role="toolbar" data-three-controls data-flat-stays :aria-label="t('Your part in the meeting')">
         <q-btn round flat :icon="me.isMuted ? 'sym_o_mic_off' : 'sym_o_mic'" :loading="busy === 'mic'" :aria-pressed="me.isMuted ? 'false' : 'true'" :aria-label="t('Microphone')" :title="me.isMuted ? t('Turn the microphone on') : t('Turn the microphone off')" @click="mic"></q-btn>
         <q-btn round flat :icon="me.hasCamera ? 'sym_o_videocam' : 'sym_o_videocam_off'" :loading="busy === 'camera'" :aria-pressed="me.hasCamera ? 'true' : 'false'" :aria-label="t('Camera')" :title="me.hasCamera ? t('Turn the camera off') : t('Turn the camera on')" @click="camera"></q-btn>

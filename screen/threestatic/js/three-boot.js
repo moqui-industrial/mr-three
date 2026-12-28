@@ -263,7 +263,7 @@
                 three.village = null
                 three.changed()
             }
-            release()
+            release({isStaged: true})
         },
         // the page and the place agree: the town's own page shows the town alone, any other screen is framed over it
         sync(url) {
@@ -354,11 +354,11 @@
         if (three.offBack) three.offBack()
         three.offBack = null
     }
-    /** The page as it is without the town; what still loads of it is not waited for. */
-    function release() {
+    /** The page as it is without the town; what still loads of it is not waited for. isStaged: another place is drawn behind the page by now, which frames it. */
+    function release({isStaged = false} = {}) {
         three.loading = null
         three.framed = false
-        classes([])
+        if (!isStaged) classes([])
         unlisten()
         showBar()
     }

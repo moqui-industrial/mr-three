@@ -270,6 +270,7 @@ both. Two rooms are there for everybody who may enter the village, the Traveller
 - **Before you join** the door shows the meeting's name, who is inside, and your microphone and camera, both off until you turn one on, which is when the browser
   asks for it. *Join* takes you in, or begins the meeting if nobody is there; nobody is rung. *Not now* leaves you where you are, also
   while you are joining: your microphone and camera are off at once. Until you join you hear nothing and nobody inside is told.
+  If you load the page of your meeting again you are still inside for a minute or two, without sound or picture. The page says so: *Go in again*, or *Not now* to leave.
 - **Inside** you walk about, or stay with the text beside the room, which has all that the room shows: what is on the screen, who is there, who has a hand up and in
   which order, the event it is about with the time left, the notes, the board and the chat room. At the bottom are your microphone, camera, hand, the call's own
   window and *Leave*. Going out of the door leaves the meeting too, and you are back where you came from.
@@ -277,8 +278,10 @@ both. Two rooms are there for everybody who may enter the village, the Traveller
 - **Everybody in it has a name there.** Who is seen in the houses of the town is a figure; anybody else, and who is in the call from its ordinary window or a phone, has a plaque
   at the table. You can choose this in the room. Click a figure or a plaque for that person's line in the text. Who is there by two windows has four letters
   behind the name of each, *Ann · a3f2*, and is one of those the page counts.
-- **That it is recorded** is said in the text and by the red lamp over the screen, and in a line at the bottom while something lies flat over both or the text is away.
-- **Other pages** open over the room, and *Back to the meeting* closes them. While you are in a meeting the town is closed.
+- **That it is recorded** is said in the text and by the red lamp over the screen, and in a line at the bottom while something lies flat over both, the text is away or
+  another page is open. If it begins while you are on another page a notice says so. A press on the line leads to the text, where you can answer.
+- **Other pages** open over the room, and *Back to the meeting* closes them. While you are in a meeting the town is closed; its page says so, with the way
+  back to the meeting and out of it.
 - **Knock** at a door that is not yours, and who of ours is inside hears your name; people from outside who are in the call do not. They answer in a few words;
   you are not told whether anybody is there. Nobody comes in by a knock: a member adds you to the chat room, in Chat.
 
@@ -589,7 +592,7 @@ the town, and its card is made in `js/pure/street-words.mjs` instead: it is offe
 | `screen/venue.xml`, `script/Meetings.js` | The requests of a meeting, each about one whose call the user may join; what the page is told of it |
 | `screen/venue.qvue`, `js/venue-page.mjs` | The page: the view before the meeting (`JoinView`, over the town as well), the meeting as text with its buttons, the list |
 | `js/meeting.mjs`, `js/pure/meeting-roster.mjs` | `Meeting`: the call as plain data with `on(listener)`, read from `moqui.call`; `join`, `want`, `hand`, `leave`. Who is there, and whose figure is whose |
-| `js/venue.mjs` | `moqui.threeVenue`: the meeting this page is in, which outlives its page; it closes the town and leads back to it |
+| `js/venue.mjs` | `moqui.threeVenue`: the meeting this page is in, which outlives its page; it closes the town and leads back to it, and says over any other page what is kept |
 | `js/venue-world.mjs` | The room behind the page: what `village.mjs` is for the town, with the same `inside.mjs`, `together.mjs` and `presence.mjs` |
 | `css/three-meet.css` | The styles, in the colors of the client |
 
