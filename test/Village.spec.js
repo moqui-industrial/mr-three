@@ -2,6 +2,7 @@
 // directory says of them, and what a person sets. The readings of an app are WorldSources' and Baskets'.
 const {review} = ec.resource.script("component://framework/test/TransitionReader.js")
 const town = ec.resource.script("component://mr-three/script/Town.js")
+const {atHome} = ec.resource.script("component://mr-three/test/BasketsLib.js")
 const STAFF = "warehouse.receive",
     STAFF_ID = "BOSS_WH_RECEIVE",
     PUBLIC_ID = "THREE_TEST_PUBLIC",
@@ -118,7 +119,10 @@ const sriOf = (open, others = [], hidden = []) => ({
         [...open, ...(ec.artifactExecution.authzDisabled() ? others : []), ...(hiddenToo ? hidden : [])].map(name => ({
             name,
             title: name,
-            location: name === "village" ? VILLAGE : null
+            location: name === "village" ? VILLAGE : null,
+            // as an app of one organization of several takes one (Commons), and a page that is of one record (Record)
+            hasParameters: ["Commons", "Record"].includes(name),
+            hasRequiredParameters: name === "Record"
         }))
 })
 // with authorization on, as a screen runs
@@ -160,7 +164,7 @@ feature("a user without the grant finds no village: no tile, no script and no an
     }
 })
 
-feature("staff with the grant enter; someone from outside or of no organization does not, though they have it", {
+feature("staff with the grant enter; someone from outside, of no organization or of a household alone does not, though they have it", {
     when() {
         membership(STAFF_ID, "THREE_WORLD_USERS")
         const staff = as(STAFF, () => ({menu: inMenu(), town: !!townOf()}))
@@ -179,13 +183,28 @@ feature("staff with the grant enter; someone from outside or of no organization 
         membership(PUBLIC_ID, "BOSS_USERS")
         membership(PUBLIC_ID, "THREE_WORLD_USERS")
         const alone = as("three.public", () => ({menu: inMenu(), answers: answers()}))
-        return {staff, external, marked, alone, unmarked: as(STAFF, mayEnter)}
+        // who has a household here and no work: in a request of the household too, in which somebody of the staff is what they are
+        const {KEY} = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
+        const householdPartyId = atHome("THREE_TEST_HOME")
+        const granted = membership("THREE_TEST_HOME", "THREE_WORLD_USERS")
+        const enters = username => [null, householdPartyId].map(id => as(username, () => {
+            if (id) ec.user.context[KEY] = {userId: ec.user.userId, householdPartyId: id, memberKind: "HmkMember"}
+            try {
+                return mayEnter()
+            } finally {
+                ec.user.context.remove(KEY)
+            }
+        }))
+        const home = {one: enters("THREE_TEST_HOME"), staff: enters(STAFF)}
+        granted.delete()
+        return {staff, external, marked, alone, home, unmarked: as(STAFF, mayEnter)}
     },
-    then({staff, external, marked, alone, unmarked}) {
+    then({staff, external, marked, alone, home, unmarked}) {
         assert.deepEqual(staff, {menu: true, town: true})
         const no = "You may not enter the village"
         assert.deepEqual(external, {menu: false, answers: {refused: 30, others: 0}, served: [no, no, no, no, no, no, no]})
         assert.deepEqual(marked, [false, false])
+        assert.deepEqual(home, {one: [false, false], staff: [true, true]})
         unmarked == true
         assert.deepEqual(alone, {menu: false, answers: {refused: 30, others: 0}})
     }
@@ -242,18 +261,18 @@ feature("a house is open, shuttered or a garden as its app is to the user, and a
     }
 })
 
-feature("an app that the installation hides and one that is not there are both gardens", {
+feature("an app that the installation hides, one that is not there and one that opens only for a record are gardens", {
     when() {
         const {apps, door} = ec.resource.script("component://mr-three/script/Doors.js")
         const {found, checksAgain} = checked(() => ({
-            found: apps(sriOf(["Commons"], ["Admin"], ["Sales"])),
+            found: apps(sriOf(["Commons", "Record"], ["Admin"], ["Sales"])),
             checksAgain: !ec.artifactExecution.authzDisabled()
         }))
-        return {checksAgain, doors: ["Commons", "Admin", "Sales", "NotInstalled", null].map(name => door(name, found).door)}
+        return {checksAgain, doors: ["Commons", "Admin", "Sales", "NotInstalled", "Record", null].map(name => door(name, found).door)}
     },
     then({checksAgain, doors}) {
         checksAgain == true
-        assert.deepEqual(doors, ["open", "shuttered", "garden", "garden", "none"])
+        assert.deepEqual(doors, ["open", "shuttered", "garden", "garden", "garden", "none"])
     }
 })
 

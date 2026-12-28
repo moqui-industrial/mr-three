@@ -142,6 +142,26 @@ function join(people) {
                 store("moqui.security.UserGroupMember", {userGroupId, userId, fromDate: ec.user.nowTimestamp})
     }
 }
+/** A person who has a household on this server and works nowhere here, with an account of that id; the household's id. They stay in the database,
+ *  as those of other specs do. */
+function atHome(userId) {
+    const householdPartyId = userId + "_HOME",
+        make = (entity, fields) => ec.entity.makeValue(entity).setAll(fields).create(),
+        party = (partyId, partyTypeEnumId) =>
+            make("mantle.party.Party", {partyId, partyTypeEnumId, ownerPartyId: householdPartyId})
+    party(householdPartyId, "PtyOrganization")
+    make("mantle.party.Organization", {partyId: householdPartyId, organizationName: "Jones Household"})
+    for (const roleTypeId of ["OrgInternal", "OrgHousehold"])
+        make("mantle.party.PartyRole", {partyId: householdPartyId, roleTypeId})
+    party(userId, "PtyPerson")
+    make("mantle.party.Person", {partyId: userId, firstName: "Sam", lastName: "Jones"})
+    make("mantle.party.PartyRelationship", {
+        ...{partyRelationshipId: userId, relationshipTypeEnumId: "PrtMember", toRoleTypeId: "OrgInternal"},
+        ...{fromPartyId: userId, toPartyId: householdPartyId, fromDate: ec.user.nowTimestamp}
+    })
+    make("moqui.security.UserAccount", {userId, partyId: userId, username: userId, userFullName: "Sam Jones"})
+    return householdPartyId
+}
 /** Give a person of Retail an inspection, a stock count and a purchase request of the demo's, and its stores an order to approve. */
 function giveRetailWork(partyId) {
     store("mantle.product.quality.QualityInspection", {qualityInspectionId: "BOSS_WH_INSP", inspectorPartyId: partyId})
@@ -189,7 +209,8 @@ function askForLeave(day) {
         notify,
         write,
         party,
-        join
+        join,
+        atHome
     },
     giveRetailWork,
     askForLeave

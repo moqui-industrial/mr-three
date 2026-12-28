@@ -37,7 +37,7 @@ along with this software (see the LICENSE.md file). If not, see
     <subscreens default-item="Map">
         <conditional-default condition="ec.user.getPreference('THREE_VIEW') === 'town'" item="Town"/>
     </subscreens>
-    <shell-providers>
+    <shell-providers suite="business">
         <!-- The palette finds an app by its own title; these find it by its house's name too, as the layout writes it
             (mod/millrace/world/exterior.json; test/Village.spec.js compares them). Only houses of apps that are always there with
             this component: naming one that is not mounted logs an error. -->
