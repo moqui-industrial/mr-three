@@ -38,7 +38,7 @@ import {Tour} from "./walks.mjs"
 import {Sounds} from "./sounds.mjs"
 import {Presence} from "./presence.mjs"
 import {Together} from "./together.mjs"
-import {MeetingDoors} from "./meeting-doors.mjs"
+import {MeetingDoors, knockOf} from "./meeting-doors.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 /** A person stands at a door or a thing when it is this near, in metres. */
@@ -368,6 +368,12 @@ class Village {
         const {second} = this.state.action || {}
         if (second) second.run()
         return !!second
+    }
+    /** A knock at the door they stand at, that of a meeting too, or the bell of a counter. */
+    knock() {
+        const one = knockOf(this.state.action)
+        if (one) one.run()
+        return !!one
     }
     /** Whether a door leads into the room first, where there is one. */
     get isRoomFirst() {

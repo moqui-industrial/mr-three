@@ -633,27 +633,55 @@ feature(
             const told = sent(() => {
                 heard.push(knock("scales"), knock("scales"), knock("barn"))
             })
+            // whom somebody inside has blocked they do not hear, and at the door nothing tells of it
+            const blocks = name => as(HOST, () => (ec.artifactExecution.disableAuthz(), call("org.moqui.chat.ChatBlockServices." + name, {blockedUserId: idOf(NEIGHBOR)}))), // prettier-ignore
+                unheard = sent(() => {
+                    blocks("block#ChatUser")
+                    later(20000, () => heard.push(knock("scales")))
+                    blocks("unblock#ChatUser")
+                })
             const [{knockId}] = told.map(({message}) => message),
-                answer = username =>
+                answer = (username, chatRoomId = BOUND) =>
                     as(username, () => {
                         const {jsonObject, errorMessages} = ask(
                             "venue/answerKnock",
-                            {chatRoomId: BOUND, knockId, answer: "moment"},
+                            {chatRoomId, knockId, answer: "moment"},
                             "post"
                         )
                         return [jsonObject?.errors, ...errorMessages].join("")
                     })
+            // at another door, of a meeting they are in as well
+            signIn("john.doe")
+            ec.artifactExecution.disableAuthz()
+            const OTHER = {callSessionId: "THREE_SPEC_CALL2"}
+            make(ROOM, {worldRoomId: "THREE_SPEC2", chatRoomId: UNBOUND, placeId: "barn"})
+            make("moqui.call.CallSession", {...OTHER, chatRoomId: UNBOUND, kindEnumId: "CskGroup", statusId: "CssActive", startedByUserId: idOf(HOST), startedDate: ec.user.nowTimestamp}) // prettier-ignore
+            make("moqui.call.CallParticipant", {...OTHER, callParticipantId: OTHER.callSessionId, userId: idOf(HOST), roleEnumId: "CprHost", admissionStatusId: "CasAdmitted"}) // prettier-ignore
+            make("moqui.call.CallLeg", {...OTHER, callLegId: OTHER.callSessionId, callParticipantId: OTHER.callSessionId, legTypeEnumId: "CltWeb", statusId: "ClsAnswered"}) // prettier-ignore
             const answers = [],
-                words = sent(() => answers.push(answer(MEMBER), answer(HOST), answer(HOST)))
-            return {heard, told: told.map(({userIds, message: {kind, name}}) => [userIds.join(), kind, name]), answers, words: words.map(({userIds, message: {kind, name, answer: word}}) => [userIds.join(), kind, name, word]), members: rowsOf(CHAT_MEMBER, {chatRoomId: BOUND}).length} // prettier-ignore
+                words = sent(() =>
+                    answers.push(
+                        answer(HOST, UNBOUND),
+                        later(301000, () => answer(HOST)),
+                        answer(MEMBER),
+                        answer(HOST),
+                        answer(HOST)
+                    )
+                )
+            signIn("john.doe")
+            ec.artifactExecution.disableAuthz()
+            for (const entity of ["CallLeg", "CallParticipant", "CallSession"]) ec.entity.find("moqui.call." + entity).condition(OTHER).deleteAll() // prettier-ignore
+            ec.entity.find(ROOM).condition({worldRoomId: "THREE_SPEC2"}).deleteAll()
+            return {heard, unheard, told: told.map(({userIds, message: {kind, name}}) => [userIds.join(), kind, name]), answers, words: words.map(({userIds, message: {kind, name, answer: word}}) => [userIds.join(), kind, name, word]), members: rowsOf(CHAT_MEMBER, {chatRoomId: BOUND}).length} // prettier-ignore
         },
-        then({heard, told, answers, words, members}) {
+        then({heard, unheard, told, answers, words, members}) {
             const SAID = "You knock. Whoever is inside hears your name."
-            assert.deepEqual(heard, [SAID, "You just knocked", SAID])
+            assert.deepEqual(heard, [SAID, "You just knocked", SAID, SAID])
+            assert.deepEqual(unheard, [])
             assert.deepEqual(told, [[idOf(HOST), "knock", accountOf(NEIGHBOR).userFullName]])
             assert.deepEqual(
                 answers.map(text => /That knock is over/.test(text)),
-                [true, false, true]
+                [true, true, true, false, true]
             )
             assert.deepEqual(words, [[idOf(NEIGHBOR), "answer", accountOf(HOST).userFullName, "moment"]])
             members == 4

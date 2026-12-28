@@ -19,11 +19,43 @@ import {AT_DOOR, KIND, placeDoors} from "./pure/meeting-doors.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 /** Milliseconds in which the doors are not asked for again. */
-const FRESH = 60000
+const FRESH = 60000,
+    SOON = 400
+
+/** Of what is offered where somebody stands (village.mjs, inside.mjs), first or second, the knock or the bell; or undefined. */
+export const knockOf = action => [action, action?.second].find(one => ["knock", "ring"].includes(one?.kind))
 
 export class MeetingDoors {
     constructor(village) {
-        Object.assign(this, {village, doors: [], placed: [], known: new Set(), askedAt: -Infinity, closed: false})
+        Object.assign(this, {
+            village,
+            doors: [],
+            placed: [],
+            known: new Set(),
+            askedAt: -Infinity,
+            closed: false,
+            knockedAt: new Set()
+        })
+        // who is let into a chat room, or is out of one, has other doors at once
+        const {me} = window.moqui.call || {},
+            client = window.moqui.webrootVue?.notificationClient
+        this.offPush = me && client?.registerListener ? client.registerListener("chatUser:" + me, given => this.heard(given)) : () => {} // prettier-ignore
+    }
+    heard({message} = {}) {
+        let said = message
+        if (typeof message === "string")
+            try {
+                said = JSON.parse(message)
+            } catch (err) {
+                return
+            }
+        if (said?.kind !== "room" || !["joined", "left"].includes(said.action)) return
+        // several come at once, as for who is let into the village
+        clearTimeout(this.soon)
+        this.soon = setTimeout(() => {
+            this.askedAt = -Infinity
+            this.load()
+        }, SOON)
     }
     async load() {
         const {village} = this
@@ -45,6 +77,9 @@ export class MeetingDoors {
         this.stop()
         this.known.clear()
         this.doors = doors
+        // one they knocked at is theirs by now
+        for (const {house, title, chatRoomId} of doors)
+            if (chatRoomId && this.knockedAt.delete(house)) this.say(t("You can go in now: {title}", {title}))
         if (call?.watchRooms && ids.length) {
             const end = call.watchRooms(ids, {through: "/apps/venue"}),
                 unwatch = Vue.watch(
@@ -110,6 +145,7 @@ export class MeetingDoors {
                 method: "POST",
                 params: {house}
             })
+            if (json?.text) this.knockedAt.add(house)
             this.say(json?.text || [].concat(json?.errors || []).join(" "))
         } catch (err) {
             this.say([].concat(err?.json?.errors || t("That did not come through. Try again.")).join(" "))
@@ -120,6 +156,8 @@ export class MeetingDoors {
     }
     close() {
         this.closed = true
+        clearTimeout(this.soon)
+        this.offPush()
         this.stop()
     }
 }

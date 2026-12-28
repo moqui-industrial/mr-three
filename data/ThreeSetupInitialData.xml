@@ -27,14 +27,15 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.ArtifactAuthzFilter artifactAuthzId="THREE_WORLD_ADMIN" entityFilterSetId="MANTLE_ACTIVE_ORG"/>
 
     <!-- The two rooms that are everybody's who may enter the village, rooms of the chat like any other: an administrator may have others meet at
-        their doors. Bound to a record, so that the chat keeps everybody from outside out of them; who is in them follows the grant,
+        their doors. Bound to a record, so that the chat keeps everybody from outside out of them, and their calls are their members'
+        alone (callMembersOnly): no link leads into one and nobody is added by hand. Who is in them follows the grant,
         and who moderates them THREE_WORLD_ADMIN (service/ironstone/three/MeetingMembers.js). -->
     <moqui.chat.ChatRoom chatRoomId="THREE_TRAVELLERS" roomTypeEnumId="CrtRecord" visibilityEnumId="CrvMembers" roomName="Travellers’ table"
             topic="The table by the gate of the village, for everybody who may enter it" recordEntityName="ironstone.three.WorldRoom" recordId="THREE_TRAVELLERS"
-            lastEventSeq="0"/>
+            callMembersOnly="Y" lastEventSeq="0"/>
     <moqui.chat.ChatRoom chatRoomId="THREE_SPEAKERS" roomTypeEnumId="CrtRecord" visibilityEnumId="CrvMembers" roomName="Speakers’ room"
             topic="The room behind the forum steps of the village, for everybody who may enter it" recordEntityName="ironstone.three.WorldRoom" recordId="THREE_SPEAKERS"
-            lastEventSeq="0"/>
+            callMembersOnly="Y" lastEventSeq="0"/>
     <ironstone.three.WorldRoom worldRoomId="THREE_TRAVELLERS" chatRoomId="THREE_TRAVELLERS" placeId="gatehouse"/>
     <ironstone.three.WorldRoom worldRoomId="THREE_SPEAKERS" chatRoomId="THREE_SPEAKERS" placeId="forum"/>
 </entity-facade-xml>

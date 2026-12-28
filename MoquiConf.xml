@@ -41,7 +41,8 @@
         <!-- how who leaves their look to chance looks for this while (script/Seen.js): random text by user, until they are away for half
             a day -->
         <cache name="mr-three.looks" type="local" max-elements="10000" expire-time-idle="43200"/>
-        <!-- who knocked at which meeting door, for an answer to go to them (service/ironstone/three/MeetingKnocks.js) -->
-        <cache name="mr-three.knocks" type="local" max-elements="10000" expire-time-live="300"/>
+        <!-- who knocked at which meeting door, for an answer to go to them (service/ironstone/three/MeetingKnocks.js), from whichever server of
+            a cluster the one who answers is on -->
+        <cache name="mr-three.knocks" type="distributed" max-elements="10000" expire-time-live="300" value-type="String"/>
     </cache-list>
 </moqui-conf>

@@ -35,7 +35,7 @@ house, or use the arrow keys. A long way is cut short, unless *Walk all the way*
 | M | The map |
 | P | The paths of the business: which of them are shown |
 | O | The other people here |
-| K | Knock at a door that is shut to you, or ring the bell of a counter |
+| K | Knock at a door that is shut to you, a meeting door too, or ring the bell of a counter |
 | 1 to 5 | Open a record of the satchel |
 | N, B, T | On a guided walk: the next stop, the stop before, and the page to try |
 | Z | Undo what was just done, while that is offered |
@@ -264,6 +264,7 @@ somebody else.
 A meeting in 3D is a chat room's call and nothing else. An administrator chooses where a chat room meets: behind a second door of a house, in a venue, or
 both. Two rooms are there for everybody who may enter the village, the Travellers' table at the gate and the Speakers' room at the Forum. Who has the permission
 `THREE_WORLD_ADMIN` moderates these two in Chat: takes somebody out, or a message away. That goes with the permission, so it is given and taken there and not in Chat.
+The calls of these two are for who may enter the village alone: nobody is added to them by hand, and no link leads into them.
 
 - **A meeting door** is a narrow porch beside the door of its house. To who may join the room's call it says which meeting it is, and *Free* or *In session* with how
   many are inside; then it stands ajar with a light behind it. To anybody else it is a shut door that says *Meeting room*, whatever goes on inside.
@@ -287,8 +288,10 @@ both. Two rooms are there for everybody who may enter the village, the Traveller
   another page is open. If it begins while you are on another page a notice says so. A press on the line leads to the text, where you can answer.
 - **Other pages** open over the room, and *Back to the meeting* closes them. While you are in a meeting the town is closed; its page says so, with the way
   back to the meeting and out of it.
-- **Knock** at a door that is not yours, and who of ours is inside hears your name; people from outside who are in the call do not. They answer in a few words;
-  you are not told whether anybody is there. Nobody comes in by a knock: a member adds you to the chat room, in Chat.
+- **Knock** at a door that is not yours, and who of ours is inside hears your name; people from outside who are in the call do not, nor does anybody who
+  has blocked you in the chat. They answer in a few words;
+  you are not told whether anybody is there. Nobody comes in by a knock: a member adds you to the chat room, in Chat. As they do, the door is yours at once, and says so.
+- **Merged into another call.** A host can make the call of a meeting one with another. The room closes and says so, and you are in the other call, by its window.
 
 The same meetings are in the directory, at `/qapps/venue`, by *Join in 3D* on the window of a call and on an event of the calendar whose link leads to one. For that nobody needs the
 grant for the village: who may join the call may enter its room. Who may do neither gets the same answer for every address. People from outside, agents and

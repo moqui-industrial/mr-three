@@ -954,7 +954,7 @@ module.exports = {
                 { keys: 'b', action: 'lastStop', label: this.t('Guided walk: the stop before'), run: doing(() => this.tour && !this.tour.isFirst, () => village.tour.back()) },
                 { keys: 't', action: 'tryStop', label: this.t('Guided walk: try it'), run: doing(() => this.tour && this.tour.try, () => this.open(this.tour.try)) },
                 { keys: 'o', action: 'people', label: this.t('People: who is here, wave and point'), when: () => !!this.folk, run: () => void this.showFolk() },
-                { keys: 'k', action: 'knock', label: this.t('Knock at a door that is shut, ring at a counter'), when: () => !!this.folk, run: doing(() => ['knock', 'ring'].includes(((village.state.action || {}).second || {}).kind), () => village.actToo()) },
+                { keys: 'k', action: 'knock', label: this.t('Knock at a door that is shut, ring at a counter'), when: () => !!this.folk || !!village.meetings.placed.length, run: () => village.knock() },
                 { keys: 'z', action: 'undoAct', label: this.t('Undo what was just done'), run: (event) => (this.notice && this.notice.undo ? void this.act(null, '', event) : false) },
                 { keys: 'Tab', action: 'names', label: this.t('The names near you, the nearest first, and the boards'), run: () => false },
                 ...[1, 2, 3, 4, 5].map((at) => ({ keys: String(at), action: 'satchel' + at, label: at === 1 ? this.t('Open a record of your satchel: 1 to 5') : undefined, when: () => !!(this.satchel && this.satchel[at - 1]), run: () => this.open(this.satchel[at - 1]) }))
