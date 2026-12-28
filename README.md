@@ -108,12 +108,13 @@ The acceptance specs run when asked, one at a time with `./moq accept mr-three -
 | `TownPeople` | The others in the town, with made-up people: listed and met by the keyboard, walked with, and a place pointed at |
 | `StreetWalk` | A sign and a usual amount from their pages into the town, and a handcart from its card to its list and back |
 | `SlingWalk` | A receipt entered and received in Warehouse shows in the sling of the barn; about two minutes of waiting |
+| `Venue` | A meeting of three browsers with made-up cameras: walked into without a ring, its shared screen and boards on the wall and flat, and out by the door; `--param shots=true` takes its pictures |
 | `FramedCall` | The apps over the town, a room and the street with a call open |
 | `CounterPages` | The pages of the public site behind the counters of the rooms, for a visitor and for a customer |
 | `BasketLists`, `RoomLists`, `StreetLists` | What each house, each station of a room and each thing in the street says, against the page it opens |
 | `ViewerPages` | The business screens with a viewer and the example screen as the server writes them, for the browser and the terminal |
 | `TownBuilt`, `BoxPictures` | The whole town as it is built, each thing of it sound, within what a view may cost and with a way to every door; and a box to the pixel, on paper too. Both without a server |
-| `TownPictures`, `RoomPictures`, `PagePictures` | Pictures of the town, of the rooms, and of the village's pages and the viewers, by day and in the evening or the dark theme, to look at after a change to how they are drawn |
+| `TownPictures`, `RoomPictures`, `VenuePictures`, `PagePictures` | Pictures of the town, of the rooms, of the rooms to meet in, and of the village's pages and the viewers, by day and in the evening or the dark theme, to look at after a change to how they are drawn |
 | `LongTexts` | Every text of mr-three made longer, in German, for the pictures |
 
 Parameters are those of `moqui test-client`, which `./moq accept` does not take:

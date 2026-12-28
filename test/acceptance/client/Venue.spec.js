@@ -1,0 +1,368 @@
+// A meeting in 3D with several browsers in one call of the server's own media, whose cameras are Chromium's made-up ones: two walk in at once and are in one
+// call, of which nobody is rung; one of them may not enter the village, and does not; whoever is on the ordinary page of the call and whoever walked in see
+// each other's camera; a shared screen and a board are on the wall as they are, and open flat from it with all that the call can do with them; the board
+// on its own wall is live for who stands before it; and out of the door is out of the meeting. What a page makes of a made-up call is Meeting's and
+// MeetingStage's (test/client), how the rooms look VenuePictures'. By hand, with pictures of each step by day and dark, also on a phone:
+//   target/debug/moqui test-client mr-three --acceptance --serve --spec Venue --param shots=true --out target/venue
+// who leaves tells it by the socket and by a request, and where the socket is first the request is answered that there is no such call any more
+const PROBLEMS = /userPhoto\?userId=|GPU stall|GL Driver|notification: warning Call not found/
+let host, walker, guest, meeting
+spec({
+    requires: ["rtc"],
+    stepwise: true,
+    timeout: 120,
+    setupSpec() {
+        const open = (user, viewport) => {
+            const page = browser.newPage({user, viewport, timeout: 30})
+            page.allowProblems(PROBLEMS)
+            page.goto("/qapps/Comms/Home")
+            return page
+        }
+        host = open("john.doe", {width: 1440, height: 900})
+        walker = open("new.walker", {width: 1440, height: 900})
+        // of the staff, and nobody has let them into the village
+        guest = open("finance.approve", {width: 375, height: 812})
+        // the village, which she asks for and is refused
+        guest.allowProblems(/403 Forbidden \S+\/apps\/village\/Town\/meetings/)
+    }
+})
+
+const wait = (page, ms) => page.evaluate(ms => new Promise(done => setTimeout(done, ms)), ms)
+const post = (page, url, params) => page.evaluate(([url, params]) => moqui.request(url, {method: "POST", params}).then(({json}) => json), [url, params]) // prettier-ignore
+function rowsOf(sqlText) {
+    const {errors, results = []} = post(host, "/apps/tools/Sql/run", {sqlText, limit: 5000}),
+        [{records, error} = {}] = results
+    if (errors || error) throw new Error(errors || error)
+    return records
+}
+const me = page => page.evaluate(() => moqui.call.me)
+/** The page of the meeting, and the view before it. */
+function stand(page) {
+    page.evaluate(url => void moqui.webrootVue.setUrl(url), "/qapps/venue/" + meeting.chatRoomId)
+    page.waitFor(() => !!document.querySelector("[data-join]"))
+}
+/** In it, with its room, seen by the others there. */
+function arrive(page) {
+    page.waitFor(() => moqui.threeVenue.isOn && !!moqui.threeVenue.room, {timeout: 40})
+    page.evaluate(() => {
+        const {room} = moqui.threeVenue
+        room.choices.still = true
+        room.quiet()
+    })
+    // on a phone the text is away at first
+    const isAway = page.evaluate(() => !document.querySelector(".m-meet-text")),
+        text = page.locator('.m-meet-bar [aria-label="The meeting as text"]')
+    if (isAway) text.click()
+    page.locator("[name=MeetSeen][value=all]").click()
+    if (isAway) text.click()
+    page.waitFor(() => moqui.threeVenue.room.presence.shown)
+}
+/** Everybody there by their first name, and how the room has them: as a figure, by a plaque at a seat, or both. */
+const everybody = page =>
+    page.evaluate(() => {
+        const {meeting, room} = moqui.threeVenue,
+            seats = room.stage.seats.filter(Boolean).map(({legId}) => legId)
+        return Object.fromEntries(meeting.people.map(({name, isMe, legId, figure}) => [name.split(" ")[0], [isMe && "me", figure && "figure", seats.includes(legId) && "plaque"].filter(Boolean).join("+")])) // prettier-ignore
+    })
+/** Clicks what the camera has at a point of the room, {at: [x, y, z]} by one of its places. */
+const clickPlace = (page, kind, up) =>
+    page.evaluate(
+        async ([kind, up]) => {
+            const {world, stage} = moqui.threeVenue.room,
+                [{at}] = stage.places[kind],
+                {project} = await import(new URL(moqui.config.three.base + "js/pure/places.mjs", location.href).href),
+                {x, y} = project([at[0], at[1] + up, at[2]], world.camera.matrixWorldInverse.elements, world.camera.projectionMatrix.elements, {width: innerWidth, height: innerHeight}), // prettier-ignore
+                canvas = document.querySelector(".m-three-canvas"),
+                how = {bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: "mouse", isPrimary: true, button: 0} // prettier-ignore
+            for (const type of ["pointermove", "pointerdown", "pointerup"]) canvas.dispatchEvent(new PointerEvent(type, {...how, buttons: type === "pointerdown" ? 1 : 0})) // prettier-ignore
+            canvas.dispatchEvent(new MouseEvent("click", how))
+            return [Math.round(x), Math.round(y)]
+        },
+        [kind, up]
+    )
+/** What hangs on a wall by now: "picture", "board" or the words of a card. */
+const onWall = (page, at) => page.evaluate(at => String(moqui.threeVenue.room.stage.walls[at].surface.drawn).split(" ")[0], at)
+/** By day and in the dark theme, where pictures are asked for. */
+function shoot(page, name) {
+    if (!params.shots) return
+    for (const isDark of [false, true]) {
+        page.evaluate(isDark => void moqui.webrootVue.setPreference("QUASAR_DARK", String(isDark)), isDark)
+        wait(page, 1200)
+        page.screenshot(`${name}-${isDark ? "dark" : "day"}`)
+    }
+    page.evaluate(() => void moqui.webrootVue.setPreference("QUASAR_DARK", "false"))
+}
+
+feature(
+    "two who walk in at once are in one meeting, of which nobody is rung; one may not enter the village and does not, and each is one there: a figure and no plaque",
+    {
+        when() {
+            const {chatRoomId, errors} = post(host, "/apps/Comms/Chat/createRoom", {roomTypeEnumId: "private", encrypted: false, roomName: "Weekly review", memberUserIds: [walker, guest].map(me).join()}) // prettier-ignore
+            if (!chatRoomId) throw new Error(errors)
+            meeting = {chatRoomId}
+            const bound = post(host, "/apps/village/SettingsRooms/storeRoom", {chatRoomId, placeId: "counting", worldId: "clockface"})?.errors || "" // prettier-ignore
+            const outside = guest.evaluate(() => moqui.request("/apps/village/Town/meetings").then(({status}) => status, ({status}) => status)) // prettier-ignore
+            for (const page of [walker, guest]) stand(page)
+            const before = everyCall()
+            shoot(guest, "join-phone")
+            // both before either is answered
+            for (const page of [walker, guest]) page.evaluate(() => void document.querySelector("[data-join]").click())
+            for (const page of [walker, guest]) arrive(page)
+            for (const page of [walker, guest]) page.waitFor(() => moqui.threeVenue.meeting.people.filter(({figure}) => figure).length === 2) // prettier-ignore
+            const at = [walker, guest].map(page => page.evaluate(() => moqui.call.state.current)),
+                roster = [walker, guest].map(everybody),
+                // she may not learn it from the village, and is told of nobody but by the call
+                card = guest.evaluate(() => moqui.threeVenue.room.presence.people.map(({memberId}) => memberId)),
+                rung = host.evaluate(() => [moqui.call.state.ringing.length, moqui.call.state.current])
+            shoot(walker, "two")
+            shoot(guest, "two-phone")
+            return {bound, outside, before, at, after: everyCall(), roster, card, walks: me(walker), rung}
+        },
+        then({bound, outside, before, at, after, roster, card, walks, rung}) {
+            bound == ""
+            outside == 403
+            assert.deepEqual(before, [])
+            at[0] != null
+            at[0] == at[1]
+            // one call, with a leg of each of the two that nobody was offered, and nobody missed it
+            assert.deepEqual(after, [[at[0], 2, 0, 0]])
+            assert.deepEqual(roster, [
+                {Wanda: "me+figure", Finance: "figure"},
+                {Wanda: "figure", Finance: "me+figure"}
+            ])
+            assert.deepEqual(card, [walks])
+            assert.deepEqual(rung, [0, null])
+        }
+    }
+)
+/** The calls the chat room has had: each with its legs, those that rang and were not answered, and those who missed it. */
+function everyCall() {
+    const {chatRoomId} = meeting,
+        of = "FROM call_participant p WHERE p.call_session_id = s.call_session_id"
+    return rowsOf(`SELECT s.call_session_id,
+            (SELECT count(*) FROM call_leg l WHERE l.call_session_id = s.call_session_id),
+            (SELECT count(*) FROM call_leg l WHERE l.call_session_id = s.call_session_id AND l.answered_date IS NULL),
+            (SELECT count(*) FROM call_user_log u WHERE u.call_session_id = s.call_session_id AND u.outcome_enum_id = 'CuoMissed')
+        FROM call_session s WHERE s.chat_room_id = '${chatRoomId}' AND EXISTS (SELECT 1 ${of})`).map(([id, ...counts]) => [id, ...counts.map(Number)]) // prettier-ignore
+}
+
+feature("who is on the ordinary page of the call and who walked in see each other's camera, over a figure and on a plaque", {
+    when() {
+        const {chatRoomId} = meeting
+        host.evaluate(async chatRoomId => {
+            const {json} = await moqui.request("/apps/Comms/Calls/roomCalls", {params: {chatRoomIdList: chatRoomId}}),
+                [{callSessionId}] = json.roomCallList
+            await moqui.call.joinCall(callSessionId, {video: true})
+        }, chatRoomId)
+        host.waitFor(() => moqui.call.state.phase === "connected" && moqui.call.state.localStream)
+        const inGuests = () => moqui.threeVenue.meeting.people.length === 3
+        for (const page of [walker, guest]) page.waitFor(inGuests)
+        // only now the browser asks for hers
+        walker.locator('.m-meet-bar [aria-label="Camera"]').click()
+        walker.waitFor(() => moqui.threeVenue.meeting.people.find(({isMe}) => isMe).camera)
+        // on the page of the call: her frames
+        const seen = host.waitFor(() =>
+            [...document.querySelectorAll("video")].some(({srcObject, videoWidth}) => videoWidth && srcObject && srcObject !== moqui.call.state.localStream)
+        ) // prettier-ignore
+        /** Whose cameras are drawn in the room, by the first name. */
+        const drawn = page =>
+            page.waitFor(() => {
+                const {stage, meeting} = moqui.threeVenue.room,
+                    faces = stage.faces.filter(({seen, cell}) => seen && stage.plaques.films[cell]).map(({person, isOver}) => person.name.split(" ")[0] + (isOver ? " over the figure" : "")) // prettier-ignore
+                return faces.length === meeting.people.filter(({camera, isMe}) => camera && !isMe).length && faces.length && faces.sort().join() // prettier-ignore
+            })
+        const cameras = [drawn(walker), drawn(guest)]
+        shoot(walker, "cameras")
+        shoot(guest, "cameras-phone")
+        // the call's own window, with what the venue has requests for and nothing else
+        const offered = () =>
+            walker.evaluate(() => [...document.querySelectorAll(".m-float button, .m-float .q-btn")].filter(one => one.offsetParent).map(one => one.getAttribute("aria-label") || one.textContent.trim())) // prettier-ignore
+        walker.locator('.m-meet-bar [aria-label="Call window"]').click()
+        walker.waitFor(() => [...document.querySelectorAll(".m-float .q-btn")].some(one => one.offsetParent))
+        shoot(walker, "window")
+        const window = offered()
+        walker.locator('[data-float-action="close"]').click()
+        return {seen, cameras, window, roster: everybody(guest), names: guest.evaluate(() => [...document.querySelectorAll(".m-meet-over > :not(.is-out)")].map(({textContent}) => textContent).sort())} // prettier-ignore
+    },
+    then({seen, cameras, window, roster, names}) {
+        seen
+        assert.deepEqual(
+            window.filter(name => /add people|keypad|transfer|hold|assist|merge/i.test(name)),
+            []
+        )
+        window.length > 3
+        assert.deepEqual(cameras, ["John", "John,Wanda over the figure"])
+        assert.deepEqual(roster, {Wanda: "figure", Finance: "me+figure", John: "plaque"})
+        names.length > 0
+    }
+})
+
+feature(
+    "a shared screen is on the wall and opens flat from it, playing, with what the call can do with it; that it is recorded stays in sight; and it is received while somebody looks and not else",
+    {
+        when() {
+            host.evaluate(async () => {
+                const canvas = document.createElement("canvas"),
+                    ink = Object.assign(canvas, {width: 1280, height: 720}).getContext("2d")
+                let count = 0
+                window.drawing = setInterval(() => {
+                    ink.fillStyle = "#FFFFFF"
+                    ink.fillRect(0, 0, 1280, 720)
+                    Object.assign(ink, {fillStyle: "#1A4D8F", font: "bold 90px sans-serif"})
+                    ink.fillText("Quarter results " + count++, 120, 340)
+                    ink.fillRect(120, 420, 80 + (count % 900), 90)
+                }, 100)
+                navigator.mediaDevices.getDisplayMedia = async () => canvas.captureStream(10)
+                await moqui.call.requestPresentation("screen")
+                await new Promise(done => setTimeout(done, 1000))
+                await moqui.call.shareScreen()
+            })
+            walker.waitFor(() => moqui.threeVenue.room.stage.walls[0].surface.drawn === "picture", {timeout: 40})
+            shoot(walker, "shared")
+            shoot(guest, "shared-phone")
+            const wanted = page => page.evaluate(() => {
+                const {meeting} = moqui.threeVenue
+                return !!Object.values(JSON.parse(meeting.wanted)).find(({screen}) => screen)
+            }) // prettier-ignore
+            const onTheWall = wanted(walker)
+            clickPlace(walker, "screen", 1)
+            walker.waitFor(() => !!document.querySelector(".m-three-flat .m-call-presentation"))
+            const plays = walker.waitFor(() => {
+                const video = document.querySelector(".m-three-flat video")
+                return video && !video.paused && video.videoWidth > 600 && video.currentTime > 0.2
+            })
+            // what is told of a recording lies in the text, which is covered by now
+            walker.evaluate(() => (moqui.call.state.recordingOf[moqui.call.state.current] = {recording: {state: "recording"}}))
+            const kept = walker.waitFor(() => {
+                const line = document.querySelector("[data-kept]"),
+                    {left, top, width, height} = line?.getBoundingClientRect() || {}
+                return line && document.elementFromPoint(left + width / 2, top + height / 2) === line && line.textContent.trim()
+            })
+            shoot(walker, "flat")
+            walker.evaluate(() => (delete moqui.call.state.recordingOf[moqui.call.state.current], true))
+            // on a phone from the text
+            guest.locator('.m-meet-bar [aria-label="The meeting as text"]').click()
+            guest.locator("[data-flat]").click()
+            guest.waitFor(() => document.querySelector(".m-three-flat video")?.videoWidth)
+            shoot(guest, "flat-phone")
+            guest.evaluate(() => void document.querySelector(".m-three-flat header button").click())
+            walker.keyboard.press("Escape")
+            const closed = walker.waitFor(() => !document.querySelector(".m-three-flat"))
+            // she goes to look at the notes, near by, where the wall is out of the picture
+            const away = walker.evaluate(async () => {
+                const {room, meeting} = moqui.threeVenue
+                room.world.look({distance: 4, yaw: Math.PI}, true)
+                room.world.wake()
+                await new Promise(done => setTimeout(done, 1200))
+                const isWanted = Object.values(JSON.parse(meeting.wanted)).some(({screen}) => screen)
+                room.world.look({distance: room.inside.fitAt(0).distance, yaw: 0}, true)
+                room.world.wake()
+                return isWanted
+            })
+            return {onTheWall, plays, kept: kept.replace(/^\S+ /, ""), closed, away}
+        },
+        then({onTheWall, plays, kept, closed, away}) {
+            onTheWall
+            plays
+            kept == "This meeting is being recorded."
+            closed
+            away == false
+        }
+    }
+)
+
+feature("a board that is shown is on the wall as it is drawn, by its name; and it is drawn on where it lies flat", {
+    when() {
+        const board = host.evaluate(async () => {
+            const {wikiPageId, errors} = await moqui.call.request("createMeetingBoard", {callSessionId: moqui.call.state.current, pageName: "Plan of the yard"}) // prettier-ignore
+            if (!wikiPageId) throw new Error(errors)
+            await moqui.call.requestPresentation("board", wikiPageId)
+            return wikiPageId
+        })
+        meeting.board = board
+        walker.waitFor(() => moqui.threeVenue.meeting.stage.kind === "board" && moqui.threeVenue.meeting.stage.title !== "Whiteboard") // prettier-ignore
+        const title = walker.waitFor(() => [...document.querySelectorAll(".m-meet-text p")].map(({textContent}) => textContent).find(text => text.startsWith("Board: "))) // prettier-ignore
+        clickPlace(walker, "screen", 1)
+        walker.waitFor(() => !!document.querySelector(".m-three-flat .m-meeting-board canvas.interactive"), {timeout: 40})
+        walker.locator(".m-meeting-board label[title^=Rectangle]").click()
+        walker.evaluate(async () => {
+            const canvas = document.querySelector(".m-meeting-board canvas.interactive"),
+                {x, y, width, height} = canvas.getBoundingClientRect(),
+                send = (type, dx, dy, buttons) => canvas.dispatchEvent(new PointerEvent(type, {bubbles: true, cancelable: true, clientX: x + width / 2 + dx, clientY: y + height / 2 + dy, pointerType: "mouse", pointerId: 1, isPrimary: true, button: 0, buttons})), // prettier-ignore
+                next = () => new Promise(requestAnimationFrame)
+            send("pointermove", 0, 0, 0)
+            send("pointerdown", 0, 0, 1)
+            await next()
+            send("pointermove", 162, 88, 1)
+            await next()
+            send("pointerup", 162, 88, 0)
+            await next()
+        })
+        shoot(walker, "board-flat")
+        walker.evaluate(() => void document.querySelector(".m-three-flat header button").click())
+        // what she drew hangs there, for the others as well
+        const isDrawn = () => {
+            const {surface, shared} = moqui.threeVenue.room.stage.walls[0]
+            return String(surface.drawn).startsWith("board") && !shared.isEmpty
+        }
+        const drawn = [walker, guest].map(page => page.waitFor(isDrawn, {timeout: 40}))
+        shoot(walker, "board-shown")
+        shoot(guest, "board-shown-phone")
+        host.evaluate(() => (clearInterval(window.drawing), moqui.call.stopShare(), moqui.call.stageCommand("stop", {previousLegId: moqui.call.state.legId}), true)) // prettier-ignore
+        const after = walker.waitFor(() => ["none", "speaker"].includes(moqui.threeVenue.meeting.stage.kind))
+        return {title, drawn, after}
+    },
+    then({title, drawn, after}) {
+        title == "Board: Plan of the yard"
+        assert.deepEqual(drawn, [true, true])
+        after
+    }
+})
+
+feature(
+    "out of the door is out of the meeting, which goes on for the others; back in it, the board of the room is on its own wall, live for who stands before it",
+    {
+        when() {
+            const out = walker.evaluate(() => {
+                const {room} = moqui.threeVenue
+                room.goTo("door-door", {instant: true})
+                return room.goOut()
+            })
+            walker.waitFor(() => !moqui.threeVenue.isOn && !moqui.call.state.current)
+            const back = walker.evaluate(() => location.pathname),
+                left = guest.waitFor(() => moqui.threeVenue.meeting.people.length === 2) && everybody(guest),
+                // hers are off, and nothing of the room is there
+                rest = walker.evaluate(() => [document.querySelectorAll(".m-three-canvas").length, document.body.className.includes("m-three")]) // prettier-ignore
+            const [[worldRoomId]] = rowsOf(`SELECT world_room_id FROM world_room WHERE chat_room_id = '${meeting.chatRoomId}'`),
+                bound = post(host, "/apps/village/SettingsRooms/storeRoom", {worldRoomId, chatRoomId: meeting.chatRoomId, placeId: "counting", worldId: "clockface", boardPage: meeting.board})?.errors || "" // prettier-ignore
+            stand(walker)
+            walker.locator("[data-join]").click()
+            arrive(walker)
+            // it is looked at for a moment, and then from near by
+            const far = walker.waitFor(() => String(moqui.threeVenue.room.stage.walls[1].surface.drawn).startsWith("board"), {timeout: 40}) // prettier-ignore
+            const live = page => page.evaluate(() => !!moqui.threeVenue.room.stage.walls[1].shared.unwatch)
+            const lives = [live(walker)]
+            walker.evaluate(() => void moqui.threeVenue.room.goTo("board", {instant: true}))
+            walker.waitFor(() => !!moqui.threeVenue.room.stage.walls[1].shared.unwatch)
+            lives.push(live(walker))
+            wait(walker, 800)
+            shoot(walker, "board-wall")
+            // by the key where one stands it is in the text, with its page
+            walker.evaluate(() => void moqui.threeVenue.room.act())
+            const focused = walker.waitFor(() => document.activeElement?.dataset.part === "board" && document.activeElement.getAttribute("href")) // prettier-ignore
+            const calls = everyCall().length
+            for (const page of [walker, guest, host]) page.evaluate(() => moqui.call.leave())
+            return {out, back, left, rest, bound, far, lives, focused, calls}
+        },
+        then({back, left, rest, bound, far, lives, focused, calls}) {
+            back == "/qapps/Comms/Home"
+            assert.deepEqual(left, {Finance: "me+figure", John: "plaque"})
+            assert.deepEqual(rest, [0, false])
+            bound == ""
+            far
+            assert.deepEqual(lives, [false, true])
+            focused.includes("/Boards/Board?wikiPageId=") == true
+            calls == 1
+        }
+    }
+)
