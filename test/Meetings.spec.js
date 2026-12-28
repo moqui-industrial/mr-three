@@ -113,6 +113,11 @@ spec({
         login("john.doe")
         ec.artifactExecution.disableAuthz()
         had = rowsOf(GROUP_MEMBER, {userGroupId: "THREE_WORLD_USERS"}).map(({userId}) => userId)
+        // another spec of the run may have let them into the village
+        ec.entity
+            .find(GROUP_MEMBER)
+            .condition({userGroupId: "THREE_WORLD_USERS", userId: idOf(MEMBER)})
+            .deleteAll()
         join({[HOST]: [], [NEIGHBOR]: [], [LEFT]: []})
         const people = [HOST, MEMBER, LEFT, OUTSIDE],
             actors = call(CHAT + "get#LocalActors", {userIdList: people.map(idOf)}).actorMap
@@ -152,6 +157,7 @@ spec({
         ])
             ec.entity.find(entity).condition(condition).deleteAll()
         ec.entity.find(CHAT_MEMBER).condition("chatRoomId", "in", GENERAL).deleteAll()
+        if (had.includes(idOf(MEMBER))) join({[MEMBER]: []})
         for (const username of [HOST, MEMBER, NEIGHBOR, LEFT])
             if (!had.includes(idOf(username)))
                 ec.entity
