@@ -37,6 +37,12 @@
 //               layout says: for a large one, which needs an end of the station to itself
 //   character   {id, title, build, station}: in its place, one of pure/cast.mjs
 //   hangs, stands   what is on the walls and in the corners, where the trade's own do not do
+// A venue with rows of seats has a file too, build/venues/<venue>.json, for mod/venues/<venue>/room.json: a layout as any other, and in it
+//   rows        {zone, build, count, seats, from, pitch, aisle, arc?, deep, plaque}: `count` rows from the front, all of so many `seats` or each of
+//               its own number, in half on each side of an `aisle` (metres). Straight ones lie before `from`, the middle of the first, benches of one
+//               build a half; with an arc, [radius of the first, degrees], they are parts of rings about `from`, open to the north, a seat each. pitch: metres
+//               from seat to seat, of straight rows, and from row to row; deep: of a seat; plaque: how large one is. The seats are taken from the
+//               front, and in a row from the aisle
 // The index cabinet and the settings cupboard stand at the right-hand wall of each room, with "settings": false for an app that has none.
 import {CAST} from "../screen/threestatic/js/pure/cast.mjs"
 import {wideOf} from "../screen/threestatic/js/pure/dressing.mjs"
@@ -44,11 +50,16 @@ import {buildFitting} from "../screen/threestatic/js/pure/fittings.mjs"
 import {LOOKS} from "../screen/threestatic/js/pure/looks.mjs"
 import {MOTIONS} from "../screen/threestatic/js/pure/motions.mjs"
 import {isProp} from "../screen/threestatic/js/pure/props.mjs"
-import {SHAPES, checkRoom} from "../screen/threestatic/js/pure/room.mjs"
+import {reachFrom} from "../screen/threestatic/js/pure/layout.mjs"
+import {SHAPES, checkRoom, readRoom, roomGrid} from "../screen/threestatic/js/pure/room.mjs"
 import {TRADES} from "../screen/threestatic/js/pure/trade-styles.mjs"
 
 export const GROUPS = "build/rooms/"
 export const WORLD = "mod/millrace/world/"
+export const SEATED = "build/venues/"
+export const VENUES = "mod/venues/"
+/** As many as a call holds. */
+const MOST_PEOPLE = 50
 
 /** By build: the shape it has from afar, and its width and depth. */
 const BUILDS = {
@@ -365,6 +376,72 @@ export function furnish(house, group) {
     return layout
 }
 
+/** The layout of a venue with its rows: what they stand on is furniture, and each seat a place for a plaque, in the order in which they are taken. */
+export function seated({rows, ...layout}) {
+    const {zone, build, count, seats, from, pitch, aisle, arc, deep, plaque} = rows,
+        [cx, cz] = from,
+        furniture = [],
+        places = [],
+        thing = {zone, shape: "seat", build}
+    for (let row = 0; row < count; row++) {
+        const many = Array.isArray(seats) ? seats[row] : seats,
+            half = many / 2
+        if (!Number.isInteger(half)) throw new Error(`${layout.space}: row ${row + 1} is not in two halves`)
+        const radius = arc && arc[0] + row * pitch[1],
+            z = cz + row * pitch[1],
+            // of a ring the metres from seat to seat are what the row has for them
+            each = arc ? ((radius * arc[1] * Math.PI) / 360 - aisle / 2) / half : pitch[0]
+        for (let at = 0; at < half; at++)
+            for (const side of [1, -1]) {
+                const off = side * (aisle / 2 + (at + 0.5) * each)
+                if (!arc) {
+                    places.push({kind: "plaque", at: [round(cx + off), 0.86, round(z)], turn: 180, size: plaque})
+                    continue
+                }
+                const angle = off / radius,
+                    spot = [cx + Math.sin(angle) * radius, cz + Math.cos(angle) * radius],
+                    turn = round(180 + (angle * 180) / Math.PI)
+                places.push({kind: "plaque", at: [round(spot[0]), 0.86, round(spot[1])], turn, size: plaque})
+                furniture.push({...thing, at: spot.map(round), size: [deep, deep], turned: [turn, round(each), deep], face: "north", round: true}) // prettier-ignore
+            }
+        if (!arc)
+            for (const side of [1, -1]) furniture.push({...thing, at: [round(cx + (side * (aisle + half * each)) / 2), round(z)], size: [round(half * each), deep], face: "north"}) // prettier-ignore
+    }
+    const made = {
+            ...layout,
+            furniture: [...(layout.furniture || []), ...furniture],
+            places: [...(layout.places || []), ...places]
+        },
+        faults = checkRoom(made)
+    if (faults.length) throw new Error(`${layout.space}: ${faults.join("; ")}`)
+    return made
+}
+/** What is wrong with a venue besides its layout, a sentence each: `id` its folder, world and room what its two files say. */
+export function checkVenue(id, world, room) {
+    const faults = checkRoom(room),
+        seats = (room.places || []).filter(({kind}) => kind === "plaque")
+    if (world.world !== id || room.space !== id) faults.push(`world: it is not called ${id}, as its folder is`)
+    if (world.seats !== seats.length) faults.push(`seats: it says ${world.seats} and has ${seats.length}`)
+    if (!(world.capacity <= MOST_PEOPLE && world.capacity >= seats.length)) faults.push(`capacity: ${world.capacity} is less than its seats or more than a call holds`) // prettier-ignore
+    if (!room.anchors?.some(({id: anchor}) => anchor === world.entry?.anchor)) faults.push("entry: there is no such anchor")
+    if (faults.length) return faults
+    const read = readRoom(room),
+        grid = roomGrid(read),
+        steps = reachFrom(grid, read.anchors.find(({id: anchor}) => anchor === world.entry.anchor).at)
+    seats.forEach(({at: [x, , z]}, index) => {
+        let isReached = false
+        for (let row = 0; row < grid.rows; row++)
+            for (let column = 0; column < grid.columns; column++) {
+                const spot = grid.middle(column, row)
+                if (steps[row * grid.columns + column] >= 0 && Math.hypot(spot[0] - x, spot[1] - z) < BESIDE) isReached = true
+            }
+        if (!isReached) faults.push(`seat ${index + 1}: nobody can walk to it`)
+    })
+    return faults
+}
+/** Whoever is so near a seat, in metres, is at it. */
+const BESIDE = 1.4
+
 /** A layout as it is written: each thing on a line of its own. */
 export function written(layout) {
     const inline = value =>
@@ -388,21 +465,34 @@ if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("/build/rooms.
     const at = path => fileURLToPath(new URL("../" + path, import.meta.url)),
         read = path => readFileSync(at(path), "utf8"),
         {houses} = JSON.parse(read(WORLD + "exterior.json"))
-    for (const name of readdirSync(at(GROUPS))
-        .filter(name => name.endsWith(".json"))
-        .sort()) {
-        // prettier-ignore
-        const space = name.replace(".json", ""),
-            house = houses.find(({id}) => id === space),
-            file = WORLD + name
+    const isCheck = process.argv.includes("--check"),
+        listOf = folder => readdirSync(at(folder)).filter(name => name.endsWith(".json")).sort() // prettier-ignore
+    const keep = (file, from, made) => {
+        if (!isCheck) writeFileSync(at(file), made)
+        else if (!existsSync(at(file)) || read(file) !== made) throw new Error(`${file} is not what ${from} gives: run node build/rooms.mjs`) // prettier-ignore
+    }
+    const attempt = what => {
         try {
-            if (!house?.app) throw new Error(`${space}: the town has no such house of an app`)
-            const made = written(furnish(house, JSON.parse(read(GROUPS + name))))
-            if (!process.argv.includes("--check")) writeFileSync(at(file), made)
-            else if (!existsSync(at(file)) || read(file) !== made) throw new Error(`${file} is not what ${GROUPS}${name} gives: run node build/rooms.mjs`) // prettier-ignore
+            what()
         } catch (error) {
             console.error(error.message)
             process.exitCode = 1
         }
     }
+    for (const name of listOf(GROUPS))
+        attempt(() => {
+            const space = name.replace(".json", ""),
+                house = houses.find(({id}) => id === space)
+            if (!house?.app) throw new Error(`${space}: the town has no such house of an app`)
+            keep(WORLD + name, GROUPS + name, written(furnish(house, JSON.parse(read(GROUPS + name)))))
+        })
+    for (const name of listOf(SEATED))
+        attempt(() => keep(`${VENUES}${name.replace(".json", "")}/room.json`, SEATED + name, written(seated(JSON.parse(read(SEATED + name)))))) // prettier-ignore
+    // and every venue, by hand or not
+    for (const id of readdirSync(at(VENUES)).sort())
+        attempt(() => {
+            const [world, room] = ["world", "room"].map(name => JSON.parse(read(`${VENUES}${id}/${name}.json`))),
+                faults = checkVenue(id, world, room)
+            if (faults.length) throw new Error(`${id}: ${faults.join("; ")}`)
+        })
 }

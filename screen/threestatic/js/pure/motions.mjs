@@ -22,6 +22,39 @@ const low = {skip: "bottom"}
 const foot = (mesh, wide = 0.26) => mesh.cylinder(0, 0, 0, wide / 2, 0.06, 10, ["oakDark", 5], {topRadius: wide * 0.42})
 
 export const MOTIONS = {
+    /** A line of small flags between two poles, as wide as the summit's middle: they hang, and a gust takes all of them. */
+    flags: () => {
+        const [half, high, sag] = [3.3, 3.5, 0.42],
+            roles = ["doorBlue", "paper", "clothRed", "clothGreen", "ochre"],
+            count = 17,
+            drop = part => -sag * (1 - (part * 2 - 1) ** 2)
+        return {
+            act: "gust",
+            top: high,
+            still: meshOf(mesh => {
+                for (const side of [-1, 1]) {
+                    mesh.beam([side * half, 0, 0], [side * (half + 0.06), high + 0.22, 0], 0.09, 0.09, ["road", 3.4])
+                    for (let stone = 0; stone < 5; stone++) mesh.box(side * half + Math.sin(stone * 1.26) * 0.2, 0, Math.cos(stone * 1.26) * 0.2, 0.26, 0.2 + (stone % 2) * 0.1, 0.24, ["stone", 3.4 + (stone % 3) * 0.6], {...low, chamfer: 0.04}) // prettier-ignore
+                }
+            }),
+            moving: meshOf(mesh => {
+                const at = part => [(part * 2 - 1) * half, drop(part), 0]
+                for (let one = 0; one < count; one++) mesh.beam(at(one / count), at((one + 1) / count), 0.022, 0.022, ["bark", 3])
+                for (let one = 0; one < count; one++) {
+                    const [x, y] = at((one + 0.5) / count),
+                        [w, h, role] = [0.15, 0.4 + (one % 3) * 0.03, roles[one % roles.length]],
+                        // each is blown a little as it hangs
+                        [mid, end] = [0.05 + (one % 4) * 0.02, 0.02 + (one % 5) * 0.035]
+                    const rows = [[y, 0], [y - h * 0.5, mid], [y - h, end]].map(([up, out]) => [[x - w, up, out], [x + w, up, out + 0.03]]) // prettier-ignore
+                    for (let row = 1; row < 3; row++)
+                        for (const side of [0, 1]) {
+                            const face = [rows[row][0], rows[row][1], rows[row - 1][1], rows[row - 1][0]]
+                            mesh.face(side ? face.reverse() : face, [role, 4.2 + row * 0.5 - side])
+                        }
+                }
+            })
+        }
+    },
     /** Two balls on their arms, that rise as they fly round. */
     governor: () => ({
         act: "spin",

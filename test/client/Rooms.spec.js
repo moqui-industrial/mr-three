@@ -10,6 +10,10 @@ const WORLD = "mod/millrace/world/",
     // the rooms one meets in, which are no house's
     meeting = [WORLD + "meeting.json", ...files.list("mod/venues", "room\\.json$")],
     walks = files.list("mod/millrace/walks", "\\.json$").map(path => JSON.parse(files.read(path))),
+    readOf = path => JSON.parse(files.read(path)),
+    // every venue, and the files of those whose rows are made
+    venues = files.list("mod/venues", "world\\.json$").map(path => path.split("/").at(-2)).map(id => ({id, world: readOf(`mod/venues/${id}/world.json`), room: readOf(`mod/venues/${id}/room.json`)})), // prettier-ignore
+    rows = files.list("build/venues", "\\.json$").map(path => [path.split("/").pop().slice(0, -5), readOf(path)]),
     groups = files.list("build/rooms", "\\.json$").map(path => [path.split("/").pop().slice(0, -5), JSON.parse(files.read(path))])
 let page
 spec({
@@ -98,7 +102,7 @@ feature(
                         fitOf,
                         aimOf,
                         cameraOf,
-                        INDOORS,
+                        curveOf,
                         isFitting,
                         LOOKS,
                         canHang,
@@ -114,8 +118,8 @@ feature(
                     /** The stations that something hides in the view one has first, in a wide window and on a phone held upright. */
                     const hidden = room =>
                         [16 / 9, 375 / 812].flatMap(aspect => {
-                            const fit = fitOf(room.extent, {fov: 40, aspect}),
-                            view = {distance: fit.distance, yaw: 0, curve: INDOORS},
+                            const fit = fitOf(room.extent, {fov: 40, aspect, curve: curveOf(room)}),
+                            view = {distance: fit.distance, yaw: 0, curve: curveOf(room)},
                             {position} = cameraOf({...view, target: aimOf(room.extent, room.anchors[0].at, view, fit)}),
                             // a hoist is an arm in the air, and is seen past
                             blocks = blocksOfRoom(room).filter(({id}) => !room.stations.some(({id: station, shape}) => shape === "crane" && id === `station ${station}`)) // prettier-ignore
@@ -298,24 +302,92 @@ feature(
 )
 
 feature(
-    "a layout that is made is what its file gives; furniture of each trade has room for books and marks and stays in its place; and what does not fit is said by name",
+    "a layout that is made is what its file gives, and each venue has its seats, which one can walk to; furniture of each trade has room for books and marks and stays in its place; and what does not fit is said by name",
     {
         when() {
             return page.evaluate(
                 texts => {
-                    const {groups, houses, roles} = JSON.parse(texts)
-                    const {furnish, written, readRoom, buildFitting, buildWall, buildFoot, buildFloor, SIDES, TRADES, MOTIONS} =
-                        rooms
+                    const {groups, houses, roles, venues, rows} = JSON.parse(texts)
+                    const {
+                        furnish,
+                        seated,
+                        checkVenue,
+                        copy,
+                        written,
+                        readRoom,
+                        buildFitting,
+                        buildWall,
+                        buildFoot,
+                        buildFloor,
+                        SIDES,
+                        TRADES,
+                        MOTIONS
+                    } = rooms
                     const made = groups.map(([id, group]) => [id, written(furnish(houses.find(house => house.id === id), group))]) // prettier-ignore
+                    // ---- the venues ----
+                    const seatedAs = rows.map(([id, file]) => [id, written(seated(file))])
+                    const sound = venues.map(({id, world, room}) => checkVenue(id, world, room)),
+                        venueOf = name => venues.find(({id}) => id === name),
+                        /** What is wrong with a venue with one thing changed. */
+                        broken = (name, change) => {
+                            const {id, world, room} = copy(venueOf(name))
+                            change({world, room})
+                            return checkVenue(id, world, room).join("; ")
+                        },
+                        thing = {zone: "room", shape: "crate", build: "sacks", face: "south"}
+                    const unsound = [
+                        broken("summit", ({room}) => delete room.outside),
+                        broken("summit", ({room}) => (room.outside = "moon")),
+                        broken(
+                            "summit",
+                            ({room}) => (room.dressing = [{zone: "room", wall: "west", piece: "window", at: [5, 1]}])
+                        ),
+                        broken("summit", ({room}) => (room.partitions = [{from: [4, 5], to: [10, 5]}])),
+                        broken("greathall", ({room}) => (room.high = 40)),
+                        broken("summit", ({world}) => (world.world = "peak")),
+                        broken("greathall", ({world}) => (world.seats = 47)),
+                        broken("greathall", ({world}) => (world.capacity = 51)),
+                        broken("summit", ({world}) => (world.entry.anchor = "attic")),
+                        // a seat behind sacks, in the corner beside the telescope
+                        broken("summit", ({world, room}) => {
+                            room.furniture = room.furniture.filter(({build}) => build !== "telescope")
+                            room.furniture.push({...thing, at: [2.1, 10.2], size: [0.5, 3.4]}, {...thing, at: [0.98, 8.7], size: [1.7, 0.5]}) // prettier-ignore
+                            room.places.push({kind: "plaque", at: [0.5, 0.86, 11.3], turn: 0, size: [1.3, 1.077]})
+                            world.seats++
+                        }),
+                        (() => {
+                            try {
+                                const [, hall] = rows.find(([id]) => id === "greathall")
+                                return seated({...hall, rows: {...hall.rows, seats: 11}})
+                            } catch (err) {
+                                return err.message
+                            }
+                        })()
+                    ]
                     const faults = [],
                         build = ["desk", "counter", "table", "bench", "lectern", "wallboard", "cabinet", "shelf", "rack", "hearth"] // prettier-ignore
                     // the ways to build a thing differ by few words of its trade; what it is painted with is looked at as data
                     for (const [
                         trade,
-                        {hangs, stands, legs, case: front, fire, face, plan, floor, front: street, wall, carpet, ...paints}
+                        {
+                            hangs,
+                            stands,
+                            legs,
+                            case: front,
+                            fire,
+                            face,
+                            plan,
+                            floor,
+                            front: street,
+                            wall,
+                            carpet,
+                            rose,
+                            stage,
+                            ...paints
+                        }
                     ] of Object.entries(TRADES)) {
                         // prettier-ignore
-                        const used = [plan, ...Object.values(paints), ...Object.values(carpet || {}), ...Object.entries(wall?.[1] || {}).flatMap(([part, paint]) => (part === "stones" ? [] : [paint])), ...[floor, street].flatMap(one => one?.slice(1, 3) || [])] // prettier-ignore
+                        const used = [plan, ...Object.values(paints), ...Object.values(rose || {}), ...(stage || []), ...Object.values(carpet || {}), ...Object.entries(wall?.[1] || {}).flatMap(([part, paint]) => (part === "stones" ? [] : [paint])), ...[floor, street].flatMap(one => one?.slice(1, 3) || [])] // prettier-ignore
                         for (const paint of used) if (paint && !(roles[paint[0]] && paint[1] >= 0 && paint[1] < 8)) faults.push(`${trade}: there is no ${paint}`) // prettier-ignore
                     }
                     for (const trade of rooms.fewest(Object.keys(TRADES), rooms.waysOf)) {
@@ -385,13 +457,24 @@ feature(
                                 return err.message
                             }
                         })
-                    return {made, faults, refused, slips}
+                    return {made, faults, refused, slips, seatedAs, sound, unsound}
                 },
                 // as text: lists that lie so deep do not arrive
-                JSON.stringify({groups, houses, roles: JSON.parse(files.read("screen/threestatic/kits/palette.json")).roles})
+                JSON.stringify({
+                    groups,
+                    houses,
+                    venues,
+                    rows,
+                    roles: JSON.parse(files.read("screen/threestatic/kits/palette.json")).roles
+                })
             )
         },
-        then({made, faults, refused, slips}) {
+        then({made, faults, refused, slips, seatedAs, sound, unsound}) {
+            for (const [id, text] of seatedAs) assert.equal(text, files.read(`mod/venues/${id}/room.json`), `${id}: run node build/rooms.mjs`) // prettier-ignore
+            assert.ok(venues.length >= 4 && rows.length >= 2)
+            assert.deepEqual(sound, venues.map(() => [])) // prettier-ignore
+            const wrong = [/room: it is open to nothing/, /there is no moon/, /it hangs on a wall of an open room/, /partition/, /high/, /it is not called summit/, /it says 47 and has 48/, /capacity: 51/, /entry: there is no such anchor/, /seat 9: nobody can walk to it/, /row 1 is not in two halves/] // prettier-ignore
+            wrong.forEach((pattern, at) => assert.match(unsound[at], pattern))
             for (const [house, text] of made) assert.equal(text, files.read(`mod/millrace/world/${house}.json`), `${house}: run node build/rooms.mjs`) // prettier-ignore
             assert.deepEqual(faults, [])
             const wanted = [/do not fit along the walls/, /no furniture throne/, /no look cakes/, /need .* m more than it has/, /no station attic/, /a: 4 small things/, /a: .* called unicorn/, /a: 4 forms/, /b: it is 4 m wide/, /a: a motion has the place of the character tag/, /called moon/, /no trade circus/] // prettier-ignore

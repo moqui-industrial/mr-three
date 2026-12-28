@@ -1,0 +1,54 @@
+{
+    "space": "clifftheatre",
+    "kind": "interior",
+    "version": 1,
+    "title": "Cliff theatre",
+    "trade": "theatre",
+    "outside": "sea",
+    "open": true,
+    "size": [24, 19.5],
+    "peaks": [[8, 7.7, 1], [16, 7.7, 1]],
+    "rows": {"zone": "theatre", "build": "tier-seat", "count": 4, "seats": [8, 10, 14, 16], "from": [12, 6.4], "pitch": [1.5, 1.85], "aisle": 2.2, "arc": [5.2, 176], "deep": 0.62, "plaque": [1.3, 1.077]},
+    "zones": [
+        {"id": "theatre", "title": "Cliff theatre", "access": "back", "area": [0, 0, 24, 19.5], "floor": {"stage": [12, 6.2, 3.5]}}
+    ],
+    "clear": [
+        {"zone": "theatre", "area": [9, 3, 6, 6]},
+        {"zone": "theatre", "area": [4, 17.5, 16, 2]}
+    ],
+    "partitions": [],
+    "portals": [
+        {"id": "door", "from": "theatre", "to": "exterior", "at": [12, 19.5]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [12, 18.4], "face": "north"}
+    ],
+    "stations": [
+        {"id": "screen", "zone": "theatre", "title": "Big screen", "shape": "board", "build": "stage-screen", "at": [12, 1.3], "size": [10.6, 1.2], "face": "south", "screens": []},
+        {"id": "board", "zone": "theatre", "title": "Board", "shape": "board", "build": "board-frame", "at": [3.6, 2.4], "size": [3.2, 3.2], "turned": [42, 3.4, 0.6], "face": "south", "stand": [5.7, 4.6], "screens": []},
+        {"id": "order", "zone": "theatre", "title": "Speaking order", "shape": "lectern", "build": "speakers-rail", "at": [19.6, 1.9], "size": [2, 1.7], "turned": [-32, 2.4, 0.6], "face": "south", "stand": [18.6, 3.4], "screens": []},
+        {"id": "agenda", "zone": "theatre", "title": "Agenda", "shape": "lectern", "build": "agenda-stand", "at": [22.2, 3], "size": [1.6, 1.6], "turned": [-50, 1.7, 0.9], "face": "south", "stand": [20.9, 4.2], "screens": []},
+        {"id": "notes", "zone": "theatre", "title": "Notes desk", "shape": "desk", "build": "desk", "at": [0.8, 4.6], "size": [1.1, 2.2], "face": "east", "screens": [], "on": ["lamp"]},
+        {"id": "scribe", "zone": "theatre", "title": "Scribe’s desk", "shape": "desk", "build": "scribe-desk", "at": [23.3, 5.2], "size": [1, 1.5], "face": "west", "screens": []}
+    ],
+    "furniture": [],
+    "places": [
+        {"kind": "screen", "station": "screen", "at": [0, 3.15, 0.24], "size": [8, 4.5], "lean": 8},
+        {"kind": "board", "station": "board", "at": [0, 0.749, 0.04], "size": [3.16, 1.975], "lean": 16},
+        {"kind": "order", "station": "order", "at": [0, 1.2, 0.08]},
+        {"kind": "agenda", "station": "agenda", "at": [-0.35, 0.975, 0.3]},
+        {"kind": "sandglass", "station": "agenda", "at": [0.51, 0.85, 0]},
+        {"kind": "notes", "station": "notes", "at": [-0.1, 0.835, 0.12]},
+        {"kind": "quill", "station": "scribe", "at": [-0.1, 0.86, 0.22]}
+    ],
+    "dressing": [],
+    "lights": [
+        {"zone": "theatre", "at": [12, 3, 6.2], "reach": 7, "strength": 1.1},
+        {"zone": "theatre", "at": [4, 3, 9], "reach": 7, "strength": 0.8},
+        {"zone": "theatre", "at": [20, 3, 9], "reach": 7, "strength": 0.8},
+        {"zone": "theatre", "at": [12, 3, 14.5], "reach": 7, "strength": 0.8}
+    ],
+    "decorations": [],
+    "characters": [],
+    "counters": []
+}

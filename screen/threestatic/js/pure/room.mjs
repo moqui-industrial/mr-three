@@ -45,7 +45,10 @@
 //   places      {kind, station?, at, turn?, size?, lean?}: where a meeting shows what it has (meeting-stage.mjs), kind one of PLACES. `at` as that of a
 //               decoration with a station, else in the room; size ([wide, high]) and lean (degrees back) of a screen and a board. The plaques
 //               are the seats, in the order in which they are taken
-//   outside     what lies around the room: "city", far below it at dusk (city.mjs), with a light of its own
+//   outside     what lies around the room (outside.mjs), with a light of its own: "city", far below it at dusk, "cloud" below a summit, "sea" below
+//               a cliff, or "park" about a hall
+//   open        true for a room without walls: a rim, a drop or a parapet is around it, which nobody walks over. Nothing hangs there
+//   high        how high the walls are, for a hall; 2.9 m without it
 //   peaks       [[x, y, z]]: what rises over the walls and is to be seen with the room
 //   counters    {id, station, app, path?}: a page of the public site, by its app there and a place in it: `sitePages` of the app's own file
 //   anchors     {id, at, face}: "entry" is where one arrives
@@ -76,7 +79,7 @@ export const SHAPES = {
 export const KINDS = ["stack", "amount", "slips", "flag", "timeleft", "progress", "level", "model", "balance", "trend", "pegs", "tray", "bell"] // prettier-ignore
 /** What a meeting shows in its room. A screen and a board have a size. */
 export const PLACES = ["screen", "board", "plaque", "quill", "agenda", "sandglass", "order", "notes"]
-const OUTSIDE = ["city"]
+const OUTSIDE = ["city", "cloud", "sea", "park"]
 const ACCESS = ["front", "back", "bay"]
 const PARTITIONS = ["glass", "solid", "grille"]
 /** Half a person, as the town has it, and half a partition. */
@@ -358,6 +361,12 @@ export function checkRoom(json) {
         if (["screen", "board"].includes(kind) && !isList(size, 2)) say("places", `a ${kind} has a width and a height`)
     }
     if (json.outside && !OUTSIDE.includes(json.outside)) say("room", `there is no ${json.outside} to lie around it`)
+    if (json.open) {
+        if (!json.outside) say("room", "it is open to nothing: it has no outside")
+        if (json.partitions?.length) say("partitions", "an open room has none")
+        for (const {piece} of (json.dressing || []).filter(({wall}) => wall)) say(piece, "it hangs on a wall of an open room")
+    }
+    if (json.high !== undefined && !(isNumber(json.high) && json.high >= 2.9 && json.high <= 12)) say("room", "its walls are 2.9 to 12 m high") // prettier-ignore
     for (const peak of json.peaks || []) if (!isList(peak, 3)) say("peaks", "one is not a place")
     if (json.motion) {
         const {station, build, at} = json.motion

@@ -1,0 +1,63 @@
+{
+    "space": "summit",
+    "kind": "interior",
+    "version": 1,
+    "title": "Summit table",
+    "trade": "summit",
+    "outside": "cloud",
+    "open": true,
+    "size": [14, 12],
+    "peaks": [[3.7, 3.8, 0.8], [10.3, 3.8, 0.8]],
+    "zones": [
+        {"id": "room", "title": "Summit table", "access": "back", "area": [0, 0, 14, 12], "floor": {"rose": [7, 6.9, 3.4]}}
+    ],
+    "clear": [
+        {"zone": "room", "area": [2.5, 9.7, 9, 2.1]}
+    ],
+    "partitions": [],
+    "portals": [
+        {"id": "door", "from": "room", "to": "exterior", "at": [7, 12]}
+    ],
+    "anchors": [
+        {"id": "entry", "at": [7, 11], "face": "north"}
+    ],
+    "stations": [
+        {"id": "screen", "zone": "room", "title": "Big screen", "shape": "board", "build": "slab", "at": [2.3, 2.2], "size": [4.2, 3.2], "turned": [34, 5.1, 1], "face": "south", "stand": [4.3, 4.8], "screens": []},
+        {"id": "board", "zone": "room", "title": "Board", "shape": "board", "build": "tablet", "at": [11.75, 2.45], "size": [3.6, 3], "turned": [-36, 4.2, 1], "face": "south", "stand": [9.6, 4.8], "screens": []},
+        {"id": "agenda", "zone": "room", "title": "Agenda", "shape": "lectern", "build": "cairn", "at": [7, 1.35], "size": [2.4, 1.4], "face": "south", "screens": []},
+        {"id": "order", "zone": "room", "title": "Speaking order", "shape": "lectern", "build": "speakers-rail", "at": [1.15, 6.2], "size": [1.7, 2], "turned": [62, 2.4, 0.6], "face": "south", "stand": [2.6, 6.9], "screens": []},
+        {"id": "notes", "zone": "room", "title": "Notes desk", "shape": "desk", "build": "stone-desk", "at": [13.1, 6.3], "size": [1.1, 2.1], "face": "west", "screens": []},
+        {"id": "scribe", "zone": "room", "title": "Scribe’s desk", "shape": "desk", "build": "scribe-desk", "at": [13.1, 8.7], "size": [1, 1.5], "face": "west", "screens": []}
+    ],
+    "furniture": [
+        {"zone": "room", "shape": "table", "build": "summit-table", "at": [7, 6.9], "size": [5.5, 5.5], "face": "south", "round": true},
+        {"zone": "room", "shape": "lectern", "build": "telescope", "at": [1.2, 9.2], "size": [1, 1.4], "face": "west"}
+    ],
+    "places": [
+        {"kind": "screen", "station": "screen", "at": [0, 0.95, 0.3], "size": [4.2, 2.363], "lean": 12},
+        {"kind": "board", "station": "board", "at": [0, 0.95, 0.3], "size": [3.3, 2.063], "lean": 12},
+        {"kind": "order", "station": "order", "at": [0, 1.2, 0.08]},
+        {"kind": "agenda", "station": "agenda", "at": [-0.62, 0.775, 0.28]},
+        {"kind": "sandglass", "station": "agenda", "at": [0.78, 0.77, 0.2]},
+        {"kind": "notes", "station": "notes", "at": [-0.2, 0.82, 0.06]},
+        {"kind": "quill", "station": "scribe", "at": [-0.1, 0.86, 0.22]},
+        {"kind": "plaque", "at": [7.88, 0.86, 4.775], "turn": 337.5, "size": [1.3, 1.077]},
+        {"kind": "plaque", "at": [6.12, 0.86, 4.775], "turn": 22.5, "size": [1.3, 1.077]},
+        {"kind": "plaque", "at": [9.125, 0.86, 6.02], "turn": 292.5, "size": [1.3, 1.077]},
+        {"kind": "plaque", "at": [4.875, 0.86, 6.02], "turn": 67.5, "size": [1.3, 1.077]},
+        {"kind": "plaque", "at": [9.125, 0.86, 7.78], "turn": 247.5, "size": [1.3, 1.077]},
+        {"kind": "plaque", "at": [4.875, 0.86, 7.78], "turn": 112.5, "size": [1.3, 1.077]},
+        {"kind": "plaque", "at": [7.88, 0.86, 9.025], "turn": 202.5, "size": [1.3, 1.077]},
+        {"kind": "plaque", "at": [6.12, 0.86, 9.025], "turn": 157.5, "size": [1.3, 1.077]}
+    ],
+    "dressing": [],
+    "lights": [
+        {"zone": "room", "at": [7, 2.2, 6.9], "reach": 6, "strength": 1.1},
+        {"zone": "room", "at": [2.8, 3.2, 5.4], "reach": 4.5, "strength": 0.6},
+        {"zone": "room", "at": [11.4, 3.2, 5.4], "reach": 4.5, "strength": 0.6}
+    ],
+    "decorations": [],
+    "characters": [],
+    "motion": {"station": "agenda", "build": "flags", "at": [0, 0, -0.62]},
+    "counters": []
+}

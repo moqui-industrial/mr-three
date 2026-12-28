@@ -28,6 +28,14 @@ export const INDOORS = [
     [14, 48],
     [45, 56]
 ]
+/** And where nothing is low: from lower down in a hall with high walls and in the open, whose view goes on beyond the last row. */
+export const LOFTY = [
+    [6, 22],
+    [14, 29],
+    [45, 34]
+]
+/** The curve for a room as readRoom has it. */
+export const curveOf = ({open, high = 0}) => (open || high > 4 ? LOFTY : INDOORS)
 export const NEAR = CURVE[0][0]
 /** Where a wall is behind it, the camera comes nearer than anybody can zoom. */
 export const NEAREST = 4

@@ -1,0 +1,6 @@
+{
+    "world": "greathall", "title": "Great hall", "kind": "venue", "version": 1,
+    "about": "A hall with tall windows and rows of benches before a stage with two big screens",
+    "entry": {"space": "room", "anchor": "entry"},
+    "seats": 48, "capacity": 50, "themes": ["millrace"]
+}

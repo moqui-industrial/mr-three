@@ -17,13 +17,13 @@
 import {THREE, kit} from "./kits.mjs"
 import {geometryOf, glowTexture} from "./material.mjs"
 import {CAST, highOf} from "./pure/cast.mjs"
-import {buildCity, hazeOf} from "./pure/city.mjs"
 import {glassOnWall, handsOnWall, lightOnFloor, shadowOnFloor} from "./pure/dial.mjs"
 import {MOTIONS} from "./pure/motions.mjs"
 import {buildDecoration, lookOf} from "./pure/decorations.mjs"
 import {lay} from "./pure/dressing.mjs"
 import {buildCovered, buildFitting, buildShape, laySlips, standBooks} from "./pure/fittings.mjs"
 import {meshOf, randomOf} from "./pure/mesh.mjs"
+import {LIGHTS, loadOutside} from "./pure/outside.mjs"
 import {SIDES, WALLS, buildDaylight, buildDoor, buildFloor, buildFoot, buildLatch, buildPartition, buildVeiledFloor, buildWall, hungAt} from "./pure/room-shell.mjs" // prettier-ignore
 import {buildPools} from "./pure/sky.mjs"
 import {RoomMotion} from "./room-motion.mjs"
@@ -34,17 +34,13 @@ const LIGHT = {
     day: {sky: "#FFF8EA", ground: "#D8B48C", all: 1.75, sun: "#FFE2B4", strength: 2.5, around: "#CFD8C9", window: "#EAF5F0", glow: 0, lamps: 0}, // prettier-ignore
     dark: {sky: "#8498C4", ground: "#6B4E36", all: 0.72, sun: "#8FA6D6", strength: 0.62, around: "#1B242B", window: "#2A3B58", glow: 1, lamps: 26} // prettier-ignore
 }
-/** The light of a room high over a city (`outside` of its layout), where it is evening whatever the theme: early, and late. */
-const DUSK = {
-    day: {sky: "#E9C9C4", ground: "#8E7480", all: 1.35, sun: "#FFB98A", strength: 1.5, window: "#C9A9B4", glow: 0.75, lamps: 15},
-    dark: {sky: "#8093CC", ground: "#544256", all: 0.72, sun: "#7F95DA", strength: 0.55, window: "#2A3B58", glow: 1, lamps: 24}
-}
 /** In the evening at low detail no lamp is lit: what they give comes from above then, as warm and everywhere the same. */
 const LAMPLESS = {sky: "#FFC48A", ground: "#8A5C3A", all: 1.5, lamps: 0}
-/** Gives a world the light of a room; answers what the room itself is lit by. */
-export function lightRoom({hemisphere, sun, scene}, {dark, level, outside = ""}) {
+/** Gives a world the light of a room, or of what lies around it (outside.mjs); answers what the room itself is lit by. */
+export function lightRoom({hemisphere, sun, scene}, {dark, level, outside = "", around = null}) {
     const time = dark ? "dark" : "day",
-        light = {...(outside ? {...DUSK[time], around: hazeOf(dark)} : LIGHT[time]), ...((dark || outside) && level === "low" ? LAMPLESS : {})} // prettier-ignore
+        own = around ? {...LIGHTS[outside][time], around: around.around(dark)} : LIGHT[time],
+        light = {...own, ...(own.lamps && level === "low" ? LAMPLESS : {})}
     hemisphere.color.set(light.sky)
     hemisphere.groundColor.set(light.ground)
     hemisphere.intensity = light.all
@@ -114,11 +110,14 @@ export class RoomStage {
      * was not built. The furniture kit is asked for here; where it does not come, plain blocks stand for its pieces.
      */
     static async make(world, {room, view = {}, level = "high", report = say}) {
-        const kit = await kitArrays().catch(err => (report("the furniture kit", err), new Map()))
-        return new RoomStage(world, {room, view, level, report, kit})
+        const [kit, outside] = await Promise.all([
+            kitArrays().catch(err => (report("the furniture kit", err), new Map())),
+            loadOutside(room.outside).catch(err => (report(`the ${room.outside} around`, err), null))
+        ])
+        return new RoomStage(world, {room, view, level, report, kit, outside})
     }
-    constructor(world, {room, view, level, report, kit}) {
-        Object.assign(this, {world, room, level, report, kit})
+    constructor(world, {room, view, level, report, kit, outside = null}) {
+        Object.assign(this, {world, room, level, report, kit, outside})
         this.group = new THREE.Group()
         this.owned = new Set() // what is to be given back: geometries, materials, textures
         this.solids = new Map() // by the id of its block (pure/room.mjs): {group, fade}
@@ -184,8 +183,8 @@ export class RoomStage {
 
     build() {
         const {room, kit} = this
-        this.add(buildFloor(room), {casts: false, name: "floor"})
-        for (const side of SIDES) this.try(side, () => this.raise(side))
+        this.add(buildFloor(room, this.outside), {casts: false, name: "floor"})
+        for (const side of room.open ? [] : SIDES) this.try(side, () => this.raise(side))
         room.partitions.forEach((_, at) => {
             const {solid, pane} = buildPartition(room, at),
                 {group} = this.solid(`partition ${at}`)
@@ -207,7 +206,8 @@ export class RoomStage {
             const made = this.fit(station, `station ${station.id}`)
             if (made) this.fitted.set(station.id, made)
         }
-        room.furniture.forEach((thing, at) => this.fit(thing, `furniture ${at}`))
+        room.furniture.forEach((thing, at) => thing.shape !== "seat" && this.fit(thing, `furniture ${at}`))
+        this.seat(room.furniture.filter(({shape}) => shape === "seat"))
         const lying = room.dressing.filter(({wall}) => !wall)
         if (lying.length)
             this.add(meshOf(mesh => {
@@ -270,6 +270,15 @@ export class RoomStage {
         mesh.position.set(thing.at[0], 0, thing.at[1])
         mesh.rotation.y = thing.turn
         return made
+    }
+    /** All seats as one: they are low, and none of them is ever in the way. */
+    seat(seats) {
+        if (!seats.length) return
+        const made = meshOf(whole => {
+            for (const seat of seats)
+                this.try(seat.build, () => whole.at(seat.at[0], 0, seat.at[1], seat.turn, () => whole.append(buildFitting(seat, this.kit, this.room.trade).mesh))) // prettier-ignore
+        })
+        this.add(made, {name: "seats"})
     }
     /** What is closed: plain shapes on a plain floor, and one tone over all of it, which the glass is the front of. */
     veil(zones) {
@@ -586,21 +595,21 @@ export class RoomStage {
     /** The lamps light what is around them at high and medium; at low there are their pools on the floor, and a warmer light over all. */
     light() {
         const {world, dark, level} = this,
-            {outside} = this.room,
-            {window, glow, lamps} = lightRoom(world, {dark, level, outside})
+            {outside, room} = this,
+            {window, glow, lamps} = lightRoom(world, {dark, level, outside: room.outside, around: outside})
         this.material.emissiveIntensity = glow
         this.sky.color.set(window)
         if (this.haze) this.haze.color.set(dark ? "#33434C" : "#B9C6C3")
-        if (this.daylight) this.daylight.visible = !dark && !outside
-        if (this.pools) this.pools.visible = dark || !!outside
+        if (this.daylight) this.daylight.visible = !glow
+        if (this.pools) this.pools.visible = glow > 0
         // the evening is another one, and only then
         if (this.evening !== dark) {
             this.evening = dark
             if (this.dial) this.change("glass", glassOnWall(this.dial.radius, dark), {to: this.dial.face})
             if (outside) {
-                const {ground, lights} = buildCity(this.room.size, {dark})
-                this.change("city", ground)
-                this.change("city lights", lights, {material: this.pooled, order: -1})
+                const {ground, lights} = outside.build(room.size, {dark})
+                this.change("outside", ground)
+                this.change("outside lights", lights, {material: this.pooled, order: -1})
             }
         }
         for (const bulb of this.bulbs) {

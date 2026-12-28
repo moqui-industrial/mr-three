@@ -1,0 +1,6 @@
+{
+    "world": "clifftheatre", "title": "Cliff theatre", "kind": "venue", "version": 1,
+    "about": "Half rings of stone seats before a round stage, over the sea",
+    "entry": {"space": "room", "anchor": "entry"},
+    "seats": 48, "capacity": 50, "themes": ["millrace"]
+}

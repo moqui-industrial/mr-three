@@ -121,6 +121,14 @@ const ACTS = {
             if (t > 2.8) rotation.set(0.09 * Math.sin((t - 2.8) * 15) * Math.exp(-(t - 2.8) * 5), 0, 0)
         }
     },
+    // a gust lifts all that hangs on a line, plays with it, and lets it down
+    gust: {
+        long: 6.5,
+        pose({rotation}, t) {
+            const lift = Math.sin(Math.min(1, t / 6.5) ** 0.8 * Math.PI) ** 1.4
+            rotation.set(-0.85 * lift - 0.16 * lift * Math.sin(t * 7.3) - 0.08 * lift * Math.sin(t * 11.9), 0, 0.012 * lift * Math.sin(t * 5.1)) // prettier-ignore
+        }
+    },
     // the small movements of motions.mjs. Round about its axle, faster and slower again, and it stands as it stood
     spin: {
         long: 4.2,

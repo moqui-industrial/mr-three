@@ -36,11 +36,12 @@ export const hazeOf = dark => TONES[dark ? "dark" : "day"].haze
 const WARM = ["#FFC873", "#FFB45A", "#FFE2A8", "#FFD08A"],
     COLD = "#BFD8FF"
 
-const mixed = (a, b, part) => a.map((value, at) => value + (b[at] - value) * part)
+export const mixed = (a, b, part) => a.map((value, at) => value + (b[at] - value) * part)
 /** Whether the river is there: it bends across the city, and nothing stands in it. */
 const river = (x, z) => Math.abs(z + 58 - Math.sin(x / 46) * 20) - 9
 
-function collect() {
+/** Gathers flat pieces that are not lit, each corner with a color of its own. */
+export function collect() {
     const [positions, colors, indices] = [[], [], []]
     return {
         /** A flat piece of three or four corners, counter-clockwise from where it is seen, one color each. */

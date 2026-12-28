@@ -438,6 +438,76 @@ export const TRADES = {
         ...{legs: "iron", case: "leaves", fire: "stove", face: "slate"},
         hangs: ["window", "gauges", "clock"],
         stands: ["plant", "globe"]
+    },
+    // on the top of a mountain: bare stone, wood bleached by the weather, and brass. A room in the open has `stone`, what is hewn there, and `gate`
+    summit: {
+        floor: ["paving", ["stone", 5.4], ["roofSlate", 6.3], 1.2, 0],
+        front: ["paving", ["stone", 5.4], ["roofSlate", 6.3], 1.2, 0],
+        wall: ["masoned", {low: ["stone", 2.4], high: ["stone", 4], beam: ["road", 3.4], rail: ["brass", 5]}],
+        carpet: {field: ["clothRed", 4], border: ["straw", 5], inner: ["clothRed", 5]},
+        rose: {light: ["limewash", 3.6], dark: ["roofSlate", 3.6]},
+        stone: ["stone", 5],
+        gate: ["stone", 5.2],
+        partition: ["road", 4],
+        door: ["stone", 4],
+        plan: ["foam", 2.4],
+        wood: ["road", 3.8],
+        dark: ["bark", 4],
+        drawer: ["road", 5],
+        paint: ["stone", 4],
+        cloth: ["clothRed", 4.4],
+        metal: ["brass", 5.4],
+        shade: ["brass", 5],
+        ...{legs: "trestle", case: "leaves", fire: "stove", face: "slate"},
+        hangs: ["window", "coil"],
+        stands: ["crates"]
+    },
+    // where all of a house meet: pale stone over dark oak, a floor of flags, crimson and gilt
+    greathall: {
+        floor: ["flags", ["limewash", 3.4], ["road", 4.4], 1.3],
+        front: ["flags", ["limewash", 3.4], ["road", 4.4], 1.3],
+        wall: ["vaulted", {low: ["oakDark", 4.4], high: ["limewash", 3.7], beam: ["oakDark", 4.8], rail: ["brass", 4.8]}],
+        carpet: {field: ["clothRed", 3.6], border: ["straw", 5.4], inner: ["clothRed", 4.6]},
+        partition: ["oakDark", 5],
+        door: ["clothRed", 4],
+        plan: ["clothRed", 3],
+        wood: ["oak", 4.4],
+        dark: ["oakDark", 4.2],
+        drawer: ["oak", 5.4],
+        paint: ["clothRed", 3.4],
+        cloth: ["clothRed", 4],
+        metal: ["brass", 5.6],
+        shade: ["ochre", 5],
+        ...{legs: "panel", case: "drawers", fire: "chimney", face: "felt"},
+        hangs: ["window", "banner", "picture"],
+        stands: ["plant"]
+    },
+    // under the sky over the sea: limestone and marble, blue cushions and bronze
+    theatre: {
+        floor: ["paving", ["road", 5.2], ["limewash", 3.4], 1.35],
+        front: ["paving", ["road", 5.2], ["limewash", 3.4], 1.35],
+        wall: ["masoned", {low: ["road", 3], high: ["limewash", 3.4], beam: ["road", 4], rail: ["brass", 5]}],
+        carpet: {field: ["water", 3.4], border: ["straw", 5.4], inner: ["water", 4.4]},
+        stage: [
+            ["limewash", 4.4],
+            ["water", 3.8],
+            ["clothRed", 4.6]
+        ],
+        stone: ["limewash", 3.6],
+        gate: ["limewash", 3.8],
+        partition: ["road", 4],
+        door: ["water", 3],
+        plan: ["road", 2.6],
+        wood: ["oak", 5],
+        dark: ["bark", 3.6],
+        drawer: ["straw", 5],
+        paint: ["water", 3.6],
+        cloth: ["water", 3.6],
+        metal: ["brass", 5.2],
+        shade: ["brass", 5],
+        ...{legs: "trestle", case: "leaves", fire: "stove", face: "slate"},
+        hangs: ["window", "coil"],
+        stands: ["plant"]
     }
 }
 /** The style of a room; that of the counting house for a trade that has none. */

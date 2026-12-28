@@ -14,7 +14,7 @@
 // The village while someone is in a room (village.mjs): the room's space, what the person is at there, and what a click, the prompt and the
 // address do. What the room is and reads comes from room-data.mjs, how it looks is the stage's (room-stage.mjs), and what its stations say
 // pure/station.mjs'. It is made as the person goes in and given back as they leave; the street stays built meanwhile.
-import {INDOORS, aimOf, fitOf} from "./pure/camera.mjs"
+import {aimOf, curveOf, fitOf} from "./pure/camera.mjs"
 import {TURN} from "./pure/layout.mjs"
 import {booksAt} from "./pure/station.mjs"
 import {nearestFree} from "./pure/walk.mjs"
@@ -92,7 +92,7 @@ export class Inside {
             entry: {at: entry.at, heading: TURN[entry.face] ?? Math.PI},
             stage,
             blocks: blocksOfRoom(room),
-            curve: INDOORS,
+            curve: curveOf(room),
             // near a station whose card takes part of the window the person is looked at, else the room
             aim: (at, goal) => this.aim(at, goal)
         }
@@ -115,7 +115,7 @@ export class Inside {
             key = [width, height, beside, corner, yaw.toFixed(3)].join()
         if (key === this.fitKey) return this.fit
         const view = {
-            ...{fov: world.camera.fov, aspect: width / height, yaw},
+            ...{fov: world.camera.fov, aspect: width / height, yaw, curve: curveOf(this.room)},
             clear: {top: OVER.top / height, bottom: OVER.bottom / height, side: SIDE + half / width},
             corner: corner && [(corner[0] - off) / width, corner[1] / height]
         }

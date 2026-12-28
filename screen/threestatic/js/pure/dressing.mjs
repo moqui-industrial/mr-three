@@ -17,9 +17,11 @@ import {drawSign} from "./house-signs.mjs"
 import {bookRow, flat, low, piece, plate, sheet} from "./fitting.mjs"
 import {dialOnWall} from "./dial.mjs"
 import {DIAL} from "./palette.mjs"
+import {HALL_HANGS} from "./fittings-venues.mjs"
 import {dial} from "./props.mjs"
 
 const HANGS = {
+    ...HALL_HANGS,
     /** The middle of its sill is its place. Its panes are drawn apart (part "sky"), since they are bright by day and dark in the evening. */
     window(mesh, {size: [wide, high] = [1, 1.1]}, {part}) {
         const [half, edge] = [wide / 2, 0.12]
@@ -312,13 +314,21 @@ const HANGS = {
 export const canHang = name => name === "lamp" || Object.hasOwn(HANGS, name)
 
 /** How wide each piece is that hangs on a wall, with its frame. */
-const WIDTHS = {picture: 0.8, shelf: 1.5, banner: 0.8, hooks: 1.3, coil: 0.6, tools: 1.7, drawings: 1.9, gauges: 1.6, pipes: 1.8, clock: 0.5, lamp: 0.4, emblem: 1.3, shaft: 1.95, ladder: 2.1, pots: 1.6, keyboard: 1.2, frames: 1.9, rules: 1.6, houses: 1.6, stars: 2} // prettier-ignore
+const WIDTHS = {picture: 0.8, shelf: 1.5, banner: 0.8, hooks: 1.3, coil: 0.6, tools: 1.7, drawings: 1.9, gauges: 1.6, pipes: 1.8, clock: 0.5, lamp: 0.4, emblem: 1.3, shaft: 1.95, ladder: 2.1, pots: 1.6, keyboard: 1.2, frames: 1.9, rules: 1.6, houses: 1.6, stars: 2, hammerbeam: 0.5, gable: 0} // prettier-ignore
+/** What has panes, which are drawn apart. */
+export const GLAZED = ["window", "lancet", "gable"]
 export const wideOf = ({piece, size}) =>
-    piece === "window" ? (size ? size[0] : 1) + 0.25 : piece === "dial" ? (size || 3) * 2.5 : WIDTHS[piece] || 1
+    piece === "lancet"
+        ? (size ? size[0] : 1.6) + 0.5
+        : piece === "window"
+          ? (size ? size[0] : 1) + 0.25
+          : piece === "dial"
+            ? (size || 3) * 2.5
+            : WIDTHS[piece] || 1
 
 /** Draws what hangs on a wall. part: "wall", or "sky" for the panes alone. */
 export function hang(mesh, thing, how) {
-    if (how.part === "sky" && thing.piece !== "window") return
+    if (how.part === "sky" && !GLAZED.includes(thing.piece)) return
     HANGS[thing.piece](mesh, thing, how)
 }
 

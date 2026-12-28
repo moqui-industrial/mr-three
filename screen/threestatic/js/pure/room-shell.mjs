@@ -19,11 +19,12 @@ import {TURN} from "./layout.mjs"
 import {meshOf, randomOf} from "./mesh.mjs"
 import {masonry} from "./parts.mjs"
 import {DOOR, PARTITION} from "./room.mjs"
-import {hang, wideOf} from "./dressing.mjs"
-import {drawTower} from "./city.mjs"
+import {GLAZED, hang, wideOf} from "./dressing.mjs"
 import {tradeOf} from "./trade-styles.mjs"
 
 export const WALLS = {foot: 0.42, high: 2.9, thick: 0.3}
+/** How high the walls of a room are. */
+export const highOf = ({high = WALLS.high}) => high
 export const SIDES = ["north", "east", "south", "west"]
 /** Where the sun of world.mjs shines to: metres east and south for a metre down. */
 const SUN = [60 / 62, -70 / 62]
@@ -149,6 +150,48 @@ function herringbone(mesh, random, [x0, z0, wide, deep], [one, other], pitch) {
                 flatFace(mesh, x + a[0] * w + 0.01, x + a[1] * w - 0.01, z + b[0] * d + 0.01, z + b[1] * d - 0.01, [role, shade + (isAlong ? 0.3 : -0.2) + random.around(0, 0.2)]) // prettier-ignore
             }
 }
+/** Slabs as they were found, no two alike, fitted together; toward the edge of the ground some are missing. */
+function paving(mesh, random, [x0, z0, wide, deep], [one, other], pitch = 1.2, onRim = 0.5) {
+    const [across, down] = [wide, deep].map(long => Math.round(long / pitch)),
+        spots = Array.from({length: down + 1}, (_, row) =>
+            Array.from({length: across + 1}, (_, column) => {
+                const isRim = [row === 0 || row === down, column === 0 || column === across]
+                return [x0 + ((column + (isRim[1] ? 0 : random.around(row % 2 ? 0.2 : -0.2, 0.22))) * wide) / across, z0 + ((row + (isRim[0] ? 0 : random.around(0, 0.26))) * deep) / down] // prettier-ignore
+            })
+        )
+    for (let row = 0; row < down; row++)
+        for (let column = 0; column < across; column++) {
+            // it ends raggedly, and has a gap here and there
+            const isRim = !row || !column || row === down - 1 || column === across - 1
+            if (random.chance(isRim ? 1 - onRim : 0.04)) continue
+            const corners = [spots[row + 1][column], spots[row + 1][column + 1], spots[row][column + 1], spots[row][column]],
+                middle = [0, 1].map(axis => corners.reduce((sum, corner) => sum + corner[axis], 0) / 4),
+                [role, shade] = random.chance(0.3) ? other : one
+            mesh.face(corners.map(corner => corner.map((value, axis) => value + (middle[axis] - value) * 0.045)).map(([x, z]) => [x, 0, z]), [role, shade + random.around(0, 0.4)]) // prettier-ignore
+        }
+}
+/** A round floor to stand on before others: rings of stones about a star. */
+function round(mesh, random, [x, z, radius], {stage: [pale, dark, line] = []}) {
+    for (const [
+        inner,
+        outer,
+        parts,
+        paints
+    ] of [[0.86, 1, 44, [dark, dark]], [0.6, 0.85, 26, [pale, dark]], [0.34, 0.59, 18, [pale, pale]], [0, 0.33, 12, [pale, line]]]) // prettier-ignore
+        for (let part = 0; part < parts; part++) {
+            const [from, to] = [part + 0.02, part + 0.98].map(at => (at / parts) * 2 * Math.PI),
+                at = (angle, far) => [x + Math.sin(angle) * far * radius, 0.012, z + Math.cos(angle) * far * radius],
+                [role, shade] = paints[part % 2]
+            mesh.faceTo([at(from, inner), at(from, outer), at((from + to) / 2, outer * 1.002), at(to, outer), at(to, inner)], [0, 1, 0], [role, shade + random.around(0, 0.25)]) // prettier-ignore
+        }
+    for (const far of [0.335, 0.595, 0.855]) mesh.group(() => floorRing(mesh.translate(0, 0.012, 0), [x, z], radius * far - 0.03, radius * far + 0.03, line, 64)) // prettier-ignore
+}
+/** A low stage of boards: a step high to the eye, and to walk on as the floor is. */
+function deck(mesh, random, [x, z, wide, deep], style) {
+    mesh.box(x + wide / 2, 0, z + deep / 2, wide, 0.05, deep, style.dark, {skip: "bottom"})
+    mesh.group(() => boards(mesh.translate(0, 0.052, 0), random, [x + 0.12, z + 0.12, wide - 0.24, deep - 0.24], ...style.wood, 0.36)) // prettier-ignore
+    mesh.box(x + wide / 2, 0.05, z + deep - 0.05, wide, 0.012, 0.07, style.metal, {skip: "bottom"})
+}
 /** The floors that a trade names (trade-styles.mjs), each with its paints and its pitch. */
 const PATTERNS = {
     boards: (mesh, random, area, [[role, shade]], pitch) => boards(mesh, random, area, role, shade, pitch),
@@ -158,13 +201,16 @@ const PATTERNS = {
             return [role, shade + random.around(0, 0.35)]
         }, pitch), // prettier-ignore
     bricks: (mesh, random, area, [one, other], pitch) => herringbone(mesh, random, area, [one, other], pitch),
+    paving,
     tiles,
     herringbone
 }
 /** The floor of a zone in a trade's style, with its carpet. */
 function plainFloor(style, mesh, random, {access, area, floor = {}}) {
-    const [pattern, one, other, pitch] = access === "front" ? style.front : style.floor
-    PATTERNS[pattern](mesh, random, area, [one, other || one], pitch)
+    const [pattern, one, other, ...how] = access === "front" ? style.front : style.floor
+    PATTERNS[pattern](mesh, random, area, [one, other || one], ...how)
+    if (floor.stage) round(mesh, random, floor.stage, style)
+    if (floor.deck) deck(mesh, random, floor.deck, style)
     if (floor.rose) rose(mesh, floor.rose, style.rose)
     if (floor.carpet) carpet(mesh, floor.carpet, style.carpet)
     if (floor.runner) carpet(mesh, floor.runner, style.carpet)
@@ -211,13 +257,14 @@ const FLOORS = {
     }
 }
 
-export function buildFloor(room) {
+/** outside: what is around the room (outside.mjs), which it stands on. */
+export function buildFloor(room, outside = null) {
     const [wide, deep] = room.size,
         out = WALLS.thick
     return meshOf(mesh => {
         // the slab the room stands on, whose joints show between boards and flags
-        mesh.box(wide / 2, -0.5, deep / 2, wide + 2 * out, 0.49, deep + 2 * out, ["oakDark", 2], {faces: {top: ["oakDark", 3]}})
-        if (room.outside === "city") mesh.group(() => drawTower(mesh, room.size, randomOf("the tower")))
+        if (!room.open) mesh.box(wide / 2, -0.5, deep / 2, wide + 2 * out, 0.49, deep + 2 * out, ["oakDark", 2], {faces: {top: ["oakDark", 3]}}) // prettier-ignore
+        if (outside) mesh.group(() => outside.base(mesh, room.size, randomOf(room.outside), room))
         const style = tradeOf(room.trade),
             lay = FLOORS[room.trade] || (style.floor ? (...how) => plainFloor(style, ...how) : FLOORS.counting)
         // a bay lies on the floor of the zone around it, on boards of its own; what is closed has a floor of one tone (buildVeiledFloor)
@@ -340,6 +387,32 @@ function tiled({low, high: paint, beam, rail}) {
         }
     }
 }
+/** The walls of a hall: dressed stone between piers, on a plinth, with a course along them where the light begins. */
+function vaulted({low, high: stone, beam, rail}) {
+    const pier = (mesh, x, high) => {
+        mesh.box(x, 0, 0.16, 0.62, high, 0.32, lit(stone, 0.7), {skip: "back bottom"})
+        mesh.box(x, 0, 0.2, 0.78, 0.18, 0.4, lit(stone, 1.2), {skip: "back bottom"})
+    }
+    return {
+        out: 0.34,
+        foot: (mesh, random, long, taken) => {
+            mesh.panel(-long / 2, long / 2, 0, WALLS.foot, 0, low)
+            mesh.box(0, 0, 0.05, long, 0.3, 0.1, lit(low, 0.8), {skip: "back bottom"})
+            for (const x of posts(long, 5.6, 0.34, taken)) mesh.box(x, 0, 0.2, 0.78, WALLS.foot, 0.4, lit(stone, 0.7), {skip: "back bottom"}) // prettier-ignore
+        },
+        wall(mesh, random, long, high, taken) {
+            mesh.panel(-long / 2, long / 2, 0, high, 0, [stone[0], ([, y]) => stone[1] - y * 0.12])
+            masonry(mesh, random, {x0: -long / 2, x1: long / 2, y0: 0, y1: high - 0.3, role: stone[0], shades: [0.25, 0.5, 0.9], part: 0.4, course: 0.44, stone: 1.05}) // prettier-ignore
+            // wainscot to the height of a head
+            const panels = Math.round(long / 0.62)
+            mesh.box(0, 0, 0.03, long, 1.25, 0.06, low, {skip: "back bottom"})
+            for (let at = 0; at < panels; at++) mesh.box(-long / 2 + ((at + 0.5) * long) / panels, 0.06, 0.07, long / panels - 0.1, 1.05, 0.03, lit(low, 0.8 + (at % 2) * 0.3), {skip: "back bottom"}) // prettier-ignore
+            mesh.box(0, 1.25, 0.07, long, 0.12, 0.14, rail, {skip: "back"})
+            mesh.box(0, high - 0.34, 0.12, long, 0.34, 0.24, beam, {skip: "back"})
+            for (const x of posts(long, 5.6, 0.34, taken)) pier(mesh, x, high)
+        }
+    }
+}
 /** Each draws the face of a wall's foot and of the rest of it. out: how far the posts stand out, which the lamps hang on. */
 const STYLES = {
     barn: {
@@ -365,7 +438,7 @@ const STYLES = {
     proofyard: masoned({low: ["ironstone", 2.6], high: ["ironstone", 4.9], beam: ["doorBlue", 4.6], foot: [-1, -0.4, 0.2], stones: [0.9, 1.3, 1.7, 2.1]}) // prettier-ignore
 }
 /** The walls that a trade names (trade-styles.mjs), with its paints: made once each. */
-const WALLS_OF = {panelled, masoned, timbered, tiled},
+const WALLS_OF = {panelled, masoned, timbered, tiled, vaulted},
     made = new Map()
 function styleOf({trade}) {
     const {wall} = tradeOf(trade)
@@ -381,14 +454,16 @@ const body = (mesh, long, high, paint) =>
     })
 
 /** The stretches of a wall that something hangs on, or a door is in, about its middle. */
-function takenOn({dressing, portals, size}, side) {
+function takenOn({dressing, portals, size, stations, high}, side) {
     const hung = dressing.filter(({wall, piece}) => wall === side && piece !== "lamp").map(thing => [thing.at[0], wideOf(thing)]),
         isAcross = side === "north" || side === "south",
         line = side === "south" ? size[1] : side === "east" ? size[0] : 0,
         doors = portals
             .filter(({to, at}) => to === "exterior" && at[isAcross ? 1 : 0] === line)
             .map(({at}) => [at[isAcross ? 0 : 1], 1.8])
-    return [...hung, ...doors].map(([at, wide]) => [alongSide(size, side, at) - wide / 2 - 0.04, alongSide(size, side, at) + wide / 2 + 0.04]) // prettier-ignore
+    // and in a hall what stands against it and is higher than a person
+    const against = high ? stations.filter(({at, shape, box}) => shape === "board" && side === "north" && at[1] < 1 && box.max[1] < 1.2).map(({at, width}) => [at[0], width]) : [] // prettier-ignore
+    return [...hung, ...doors, ...against].map(([at, wide]) => [alongSide(size, side, at) - wide / 2 - 0.04, alongSide(size, side, at) + wide / 2 + 0.04]) // prettier-ignore
 }
 
 export function buildFoot(room, side) {
@@ -404,7 +479,7 @@ export function buildFoot(room, side) {
  *  panes of its windows. closed: only the wall is there, for the part of it behind the glass. */
 export function buildWall(room, side, {kit = null} = {}) {
     const random = randomOf(`${room.space} ${side}`),
-        high = WALLS.high - WALLS.foot,
+        high = highOf(room) - WALLS.foot,
         hung = room.dressing.filter(({wall}) => wall === side)
     const taken = takenOn(room, side)
     const draw = part =>
@@ -423,7 +498,7 @@ export function buildWall(room, side, {kit = null} = {}) {
                 }
             })
         )
-    return {wall: draw("wall"), sky: hung.some(({piece}) => piece === "window") ? draw("sky") : null}
+    return {wall: draw("wall"), sky: hung.some(({piece}) => GLAZED.includes(piece)) ? draw("sky") : null}
 }
 
 /** Where the day falls in through the windows, as light on the floor: {positions, colors, indices}, or null. */
@@ -440,7 +515,7 @@ export function buildDaylight(room) {
     }
     for (const {wall, piece, at, size = [1, 1.1]} of room.dressing) {
         // the sun stands in the southwest, so it comes through these two walls alone
-        if (piece !== "window" || (wall !== "west" && wall !== "south")) continue
+        if (!GLAZED.includes(piece) || (wall !== "west" && wall !== "south")) continue
         const [x, z] = wall === "west" ? [0, at[0]] : [at[0], deep],
             [w, h] = size
         // four panes with their bars between them
@@ -551,6 +626,16 @@ export function buildDoor(room, portal, {isShut = false} = {}) {
         leaf = isShut ? ["bark", 4] : tradeOf(room.trade).door
     return meshOf(mesh =>
         mesh.at(portal.at[0], 0, portal.at[1], TURN[portal.face], () => {
+            if (!portal.lands && room.open) {
+                // where nothing is to have a door in, two stones to go between, and the way out before them
+                for (const side of [-1, 1]) {
+                    mesh.box(side * 1.05, -0.1, -0.05, 0.5, 1.0, 0.44, tradeOf(room.trade).gate, {taper: [0.07, 0.05], chamfer: 0.06, random, uneven: 0.04, skip: "bottom"}) // prettier-ignore
+                    mesh.cylinder(side * 1.05, 0.87, -0.05, 0.11, 0.05, 8, ["iron", 4])
+                    mesh.cylinder(side * 1.05, 0.92, -0.05, 0.075, 0.17, 8, ["glass", 1], {topRadius: 0.05})
+                }
+                for (const z of [0.35, 0.72]) mesh.at(0, 0.02, z, Math.PI, () => chevron(mesh, [0, 0], 0, ["clothRed", 4.4], 0.34)) // prettier-ignore
+                return
+            }
             if (!portal.lands) {
                 for (const side of [-1, 1])
                     mesh.box(side * (DOOR / 2 + 0.16), 0, -0.1, 0.2, 0.62, 0.5, ["oakDark", 5], {skip: "bottom"})

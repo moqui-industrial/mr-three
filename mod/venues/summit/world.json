@@ -1,0 +1,6 @@
+{
+    "world": "summit", "title": "Summit table", "kind": "venue", "version": 1,
+    "about": "A round stone table on the top of a mountain, above a floor of cloud",
+    "entry": {"space": "room", "anchor": "entry"},
+    "seats": 8, "capacity": 50, "themes": ["millrace"]
+}
