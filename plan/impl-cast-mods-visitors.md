@@ -31,6 +31,14 @@ December 29, 2026. Next, in this order:
 - **Long texts** (P13.2, first half) were looked at on all pages, and `build/texts.mjs` lists the 2,096 texts to translate.
 - *Open:* the boards of a room have no limit in number; right after a server's start several searches at once took up to 14 s until one article had been opened.
 
+*What batch 2 brought*, the same day:
+
+- **Spanish and Chinese**: about 1,820 rows each in mr-l10n. The second readers changed 207 of the Spanish and 98 of the Chinese. Some fifty words that mean something else in other apps (Map, Square, Gate...) have
+  keys of the town's own (`Map##Town`). No native speaker has read either. *Open:* dates in cards and slips have one English pattern in every language, and "Campaign starts" no row.
+- **Documents**: README, guides, designs, attack surface and HEMP say what is built. The village guide was followed on a new server up to a sign, a mod and the counters. Letting a visitor in from *Register* on was not, as
+  the demo site mails nothing.
+- **Upstream's Media** was merged. An account from outside puts nothing into an old library of its own either.
+
 No commit of these phases has been in a full run.
 
 *The way to the end*, in batches. Each package is built by one agent in a worktree of its own, at most three at a time. When a batch is done, agents who
@@ -42,9 +50,9 @@ built none of it review it; what they find is fixed and read again before it is 
 | | B Access and the staff's page | The visitors' `CapabilityBundle` and the guide; `System/Llm/OutsideQuestions.xml`, made anew, as the branch it was on is not on this machine; the limits tried on PostgreSQL with two servers' worth of connections | Built, reviewed |
 | | C Crowd and gaps | `TownCrowd.load.js`, measured once; the long-text pictures and what does not fit; `Map.qvue` for a visitor; calls the shell should not make for a visitor; the time of `Mods` | Built, reviewed |
 | | Fixes | What the reviews found, in three rounds, and by the owner's decisions of that day: articles found by their text; no captures, drives or notes of an account from outside | Built, reviewed; on master |
-| 2 | D, E Texts | Spanish and Chinese in mr-l10n, trade names as they are | |
-| | F Documents | Designs, README, guides, release notes, HEMP, `plans/README.md` of mr-moqui | |
-| | Review | The words of each language, and the documents against the code | |
+| 2 | D, E Texts | Spanish and Chinese in mr-l10n, trade names as they are | Built, read through by a second reader each; on master |
+| | F Documents | Designs, README, guides, release notes, HEMP, `plans/README.md` of mr-moqui | Built, tried by following them; on master |
+| | Review | The words of each language, and the documents against the code | Done |
 | 3 | The whole of THREE | Read by two who built none of it: the engine and page, the services and data. Then the fixes, and those read again. Its security as a whole is not part of this: that is unit E8, for which the owner has other means | |
 | 4 | The full run | Lints, `./moq test-framework`, `./moq test-apps`, once | |
 
