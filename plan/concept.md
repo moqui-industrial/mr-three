@@ -8,7 +8,7 @@ Sections: [1 purpose](#1-purpose) · [2 serious 3D](#2-serious-3d-in-the-busines
 [3 the village](#3-the-village-what-it-is-and-is-not) · [4 principles](#4-design-principles) ·
 [5 the world](#5-the-world) · [6 screens](#6-screens-in-the-world) · [7 people](#7-people-sound-and-meetings) ·
 [8 references](#8-reference-games) · [9 not goals](#9-not-goals) · [10 themes, mods and worlds](#10-themes-mods-and-worlds) ·
-[11 documents and order](#11-documents-and-order) · [12 open](#12-open)
+[11 documents](#11-documents) · [12 open](#12-open)
 
 ---
 
@@ -33,7 +33,8 @@ the idea is new.
 ## 2. Serious 3D in the business apps
 
 **Rule: 3D only where the third dimension carries information.** A chart, an org chart or a Gantt chart does not
-become better by gaining depth. These do. The first four are in use ([Viewers](../docs/Viewers.md)).
+become better by gaining depth. These do. The first four are in use ([Viewers](../docs/Viewers.md)); the others, and
+all that says "later", are ideas and not begun.
 
 | Use | Where it appears | What it shows | Data it starts from |
 | --- | --- | --- | --- |
@@ -41,7 +42,7 @@ become better by gaining depth. These do. The first four are in use ([Viewers](.
 | Warehouse racks | Warehouse › Locations, a facility's Locations tab | Which aisle is full; the racks, with stock, holds or open work by color and shape | `FacilityLocation` area, aisle, section, level, position and capacity; rack sizes and coordinates are new data |
 | Packing preview | Warehouse › Shipping › Pack | One way to pack what is left into a box, a step at a time, or that none was found | `ShipmentBoxType`, `ProductUomDimension` |
 | Product size and model | Product 360 › Dimensions & units; later the PASS Shop product page | A product at true proportion beside something everyone knows; later its 3D model | `ProductUomDimension`; a 3D model content type is new |
-| Assembly instructions | Manufacturing › Shop floor | The AssemblyViewer BOSS already designs: a model, steps, parts and annotations, always with a text equivalent | [design-manufacturing](../../mr-boss/plan/design-manufacturing.md) AssemblyViewer |
+| Assembly instructions | Manufacturing › Shop floor | The AssemblyViewer BOSS designs: a model, steps, parts and annotations, always with a text equivalent | [design-manufacturing](../../mr-boss/plan/design-manufacturing.md) AssemblyViewer |
 | Equipment and plant | Maintenance › Equipment and Facilities | Assets placed in their facility, colored by status and open work | `Asset`, `Facility`, maintenance work orders; positions are new data |
 | Maps in 3D | Maps | Terrain and extruded buildings under the same layers; a facility or yard placed on the map | [Maps](../../../../../docs/tools/Maps.md) keeps the 2D app and its data; mr-three adds only this |
 
@@ -56,8 +57,7 @@ the "game". It has three faces with the same houses, doors and numbers: a **map*
 walks in, and a **directory** in words, for a terminal and paper too.
 
 It is "gamification" in one sense only: the UI looks and feels like a modern resource-management game. It does not try
-to turn ERP work into a game with cheap scores and prize animations. Some scoring will probably come later, with the
-caution IronStone HOME already states about leaderboards, penalties and streaks.
+to turn ERP work into a game with cheap scores and prize animations, and has no scoring.
 
 Each application is more or less a business division that could be a small business of its own, so each is a
 building. Someone who wants to make something goes to the factory, and to the maintenance shed to fix something. The
@@ -139,17 +139,17 @@ What is simple enough to do as a game-like interaction is done in the 3D world. 
 
 ## 7. People, sound and meetings
 
-- **Who is there.** Entering the village takes a grant of its own, given by an administrator in Admin › Access: to staff
-  at first, and later to customers, suppliers and community members too. Being in the world opens no app; each back
-  office still needs its own authorization. A venue admits a signed-in user who may join its bound call.
+- **Who is there.** Entering the village takes a grant of its own, given by an administrator in Admin › Access: one for staff, and
+  one for customers and suppliers, who visit the streets and the front offices. Being in the world opens no app; each back
+  office still needs its own authorization. A venue admits staff who may join its bound call, with or without the village.
 - **A promise of privacy.** A figure in a building shows what someone is working on. So each person decides whether they
-  are shown with their place, only as being in town, or not at all. Where someone is or walks is never stored or reported.
-  The browser reports nothing of what anyone does in the village: no clicks, times, errors or recordings. The server traces
-  requests for the village's pages as it does for every page, to find faults. A trace can name the account and the time, and
-  is deleted with the others. A session's visit has the first page it asked for, here without the room or the meeting, and is kept as every
-  visit is. The village makes no count of anyone's use. Nobody is ever made to use it.
-- **Avatars and names.** People in the village see each other walking about. Staff appear under their names. An external
-  user is "Visitor" unless they choose to show the real name registered with their account. There is no third choice.
+  are shown in the streets and in the houses, in the streets only, or not at all. Where someone is or walks is never stored or reported.
+  The browser reports nothing of what anyone does in the village: no clicks, times, errors or recordings. The server's own traces have
+  requests for the village's pages as for every page, to find faults
+  ([what is recorded](../docs/security/Attack-Surface-Apps-THREE.md#what-is-recorded-of-a-request)). The village makes no count of anyone's use. Nobody is ever made to use it.
+- **Avatars and names.** People in the village see each other walking about. Staff appear under their names. A visitor from outside
+  is "Visitor" to everyone, staff too, unless they choose to show the name recorded for them, and then always with "(visitor)". Staff learn who
+  someone is from the business they do (a case, an invoice), as in PASS.
 - **Distance audio.** Outdoors, people who choose to listen hear those near them who turned their microphone on, louder when closer. Nothing of it is recorded or kept.
 - **Enclosed spaces are separate for sound, completely.** A front office, a back office, a secured area and a
   meeting room each have their own. Nothing passes a wall, a door or the privacy glass, in either direction.
@@ -157,7 +157,7 @@ What is simple enough to do as a game-like interaction is done in the 3D world. 
   from the 2D meeting screen and someone who walked in are in one meeting.
 - **Meetings show faces.** Everyone's camera picture shows, beside their figure or on a plaque, however they joined.
 - **The speaking furniture.** The village NPCs stand where someone would ask: a brass swallow at the gate, an
-  intelligent book at Billing, a tally stick at receiving, and four more. They take their places first. Later each is an
+  intelligent book at Billing, a tally stick at receiving, and four more. Each is an
   Assist agent with a curated `AGENT.md`, answering privately and with the viewer's access.
   [The cast](design-world-agents.md)
 
@@ -186,38 +186,31 @@ Job-like games with functional-looking UIs are what people already know. None is
 
 ## 10. Themes, mods and worlds
 
-Games and business applications share three needs, and THREE is designed for all three from the start.
+Games and business applications share three needs, and THREE serves all three ([Mods](../docs/Mods.md)).
 
-- **Themes.** How the world looks and sounds is a theme pack: data, with no code in it. There is one at first,
-  Millrace; a second waits for someone who wants another look. A company adjusts a pack's colors, banner and names
-  without touching its art.
-- **Mods.** The village is to be highly moddable. An add-on component contributes buildings for its own apps, live
-  decorations, characters, guided walks and acts through a `mod` directory, with the whole framework behind it. The
-  village itself lies in one, so the interface is one that is used. It is opened to other components last.
-- **Worlds.** Millrace is the first world. Meeting venues are the next. Others can follow as mods.
+- **Themes.** How the world looks, sounds and calls things is a look: data, with modules of its own only where it builds something
+  itself. Millrace is the one that comes with THREE; a mod brings others, and each person chooses.
+- **Mods.** Any component contributes a building for its own app, live
+  decorations, characters, guided walks and acts through a `mod` directory, with the whole framework behind it. An administrator turns one on.
+- **Worlds.** Millrace is the one world to walk through. Meeting venues stand beside it, and a mod may bring more of those.
 
-## 11. Documents and order
+## 11. Documents
 
 | Document | Holds |
 | --- | --- |
 | [design-world.md](design-world.md) | The world atlas: the plan, the art, the HUD and the functional decorations of Millrace. With it the [buildings](design-world-buildings.md), the [first interiors](design-world-interiors.md), the [cast](design-world-agents.md) and the [venues](design-world-venues.md) |
 | [design-technical.md](design-technical.md) | How it is built, from the shell to presence and sound, and what the framework must gain |
-| [impl-initial.md](impl-initial.md) | The order of the work and what each phase delivers |
-| [impl-rooms-people-venues.md](impl-rooms-people-venues.md) | The phases P6 to P9 in detail |
-| [The village](../docs/Village.md), [Viewers](../docs/Viewers.md) | How what is built is used and extended |
+| [impl-initial.md](impl-initial.md) | The order of the work, what each phase delivered and what was found on the way |
+| [impl-rooms-people-venues.md](impl-rooms-people-venues.md), [impl-cast-mods-visitors.md](impl-cast-mods-visitors.md), [impl-visitors-specialist.md](impl-visitors-specialist.md) | The later phases in detail: rooms, people, sound and venues; the cast, mods and visitors; Grok's answers to visitors |
+| [The village](../docs/Village.md), [Mods](../docs/Mods.md), [Viewers](../docs/Viewers.md) | How what is built is used and extended |
 
-What is useful alone comes first: the viewers, the map with what waits at each door, the town, and the first of its rooms.
-The rest follows in [this order](impl-initial.md#3-scope-and-order).
-
-People test it at three points: whether they find their work by the names, whether the town is as fast as the app list,
-and whether anyone comes back in four weeks of voluntary use after the first rooms. Then it is decided whether the rest
-is built. Editing and any scoring come later.
+Not yet done: the test with people, which is to show whether they find their work by the names, whether the town is as fast as the app list,
+and whether anyone comes back in four weeks of voluntary use.
 
 ## 12. Open
 
 | Question | Recommendation |
 | --- | --- |
-| Whether staff see who a private "Visitor" is | No: a private visitor is "Visitor" to everyone. Staff learn who someone is from the business they do (a case, an invoice, a meeting they join), as they do in PASS |
 | One village per installation, or one per organization | One per installation, as built, with organization shown by the rooms and banners a person sees; the active organization scopes data as it does in the apps |
-| How much of System, Tools and Dev AIDE | A building each with signs and books at first; game-like interactions only where one is obviously simple (a failed job to retry, a service to restart) |
+| How much of System, Tools and Dev AIDE | A building each with signs and books, as built; game-like interactions only where one is obviously simple (a failed job to retry, a service to restart) |
 | Scoring | Later, opt-in, and never by default for a person's individual activity |
