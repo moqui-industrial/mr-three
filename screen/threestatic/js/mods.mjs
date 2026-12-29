@@ -22,6 +22,7 @@
 //   THREE, node(space)                 three.js, and a group of its own in the street, "street", or in the room of a house; the one they are in without a name
 //   decor.define(name, {kind, size, draw})     what a reading of that kind looks like whose `look` is "<mod>.<name>" (pure/looks.mjs)
 //   build.define(what, name, draw)     a "fitting", "cast", "motion", "object" or "emblem" that a layout calls "<mod>.<name>" (pure/theme.mjs)
+//   build.mesh(draw)                   what draw(mesh) draws as the arrays that a "cast", "motion", "object" and "emblem" answer
 //   on(event, [of], run)               EVENTS below; answers what ends it
 //   source(name)                       resolves to what a source of the mod answers, or to the reading of that key here, or to null
 //   act(name, parameters, {title, confirm, house})    does an act of the mod's mod.json in its house, right after the person pressed something
@@ -36,6 +37,7 @@
 //   has(name)                          whether there is such a member
 import {fileAddress, pagePath} from "./own-address.mjs"
 import {isCue} from "./pure/cues.mjs"
+import {meshOf} from "./pure/mesh.mjs"
 
 /** The interface a mod is written for (`api` of its mod.json). It may change until 0.1.0. */
 export const API = 1
@@ -283,6 +285,8 @@ export class ModHost {
                 }
             }),
             build: all({
+                // what stands by itself is answered as arrays, which only the engine's own mesh gives
+                mesh: draw => meshOf(isRun(draw, "a mesh")),
                 define: (what, name, draw) => {
                     if (!BUILDS.includes(what)) throw new Error(`a mod builds no ${what}`)
                     return define(what, own(nameOf(name, what)), isRun(draw, name))
@@ -359,7 +363,9 @@ export class ModHost {
         return copyOf(await answer)
     }
     async request(transition, parameters, isPost = false) {
-        const url = `${this.host.village.three.townUrl()}/${transition}`,
+        const {three, shell} = this.host.village,
+            // what is sent goes to the apps' own address: under the shell's a post answers a page and keeps nothing
+            url = `${isPost ? (shell?.basePath || "/apps") + "/village/Town" : three.townUrl()}/${transition}`,
             {json} = await window.moqui.request(isPost ? url : `${url}?${new URLSearchParams(parameters)}`, isPost ? {method: "POST", params: parameters} : {}) // prettier-ignore
         return json || {}
     }

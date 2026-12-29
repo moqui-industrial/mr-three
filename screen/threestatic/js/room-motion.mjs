@@ -229,7 +229,8 @@ export class RoomMotion {
         this.comedy = comedy
     }
     play(name, group) {
-        if (!group) return
+        // a character that a mod brings has no act here, and stands
+        if (!group || !ACTS[name]) return
         this.playing.set(group, {act: ACTS[name], time: 0})
         this.wake()
     }
