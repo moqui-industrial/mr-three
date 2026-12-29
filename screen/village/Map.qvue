@@ -29,7 +29,7 @@ along with this software (see the LICENSE.md file). If not, see
     </div>
     <div v-else-if="!ready || !town" class="m-town-message"><q-spinner size="2em" :aria-label="t('Loading the map…')"></q-spinner></div>
     <template v-else>
-        <section class="m-town-card" ref="card" :aria-label="t('Find a building or an app')">
+        <section class="m-town-card" ref="card" :aria-label="findText">
             <div class="m-town-head">
                 <h1 ref="heading" tabindex="-1">{{ town.title }}</h1>
                 <a class="m-town-tool" :href="siblingOf('Directory')" @click="go($event, siblingOf('Directory'))"><q-icon name="sym_o_list_alt" size="1.35em"></q-icon><span>{{ t('Directory') }}</span></a>
@@ -46,7 +46,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <q-tooltip>{{ t('What stands in the street: handcarts, the job board, the day and the signs') }}</q-tooltip></button>
             </div>
             <q-input ref="search" v-model="query" dense outlined clearable clear-icon="sym_o_close" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" for="TownSearch"
-                    :placeholder="t('Find a building or an app')" :aria-label="t('Find a building or an app')" role="combobox" aria-autocomplete="list" aria-controls="TownMatches"
+                    :placeholder="findText" :aria-label="findText" role="combobox" aria-autocomplete="list" aria-controls="TownMatches"
                     :aria-expanded="listed ? 'true' : 'false'" :aria-activedescendant="listed && matches.length ? 'TownMatch' + picked : undefined"
                     @keydown="onSearchKey" @focus="listShown = true">
                 <template v-slot:prepend><q-icon name="sym_o_search" size="1.2em"></q-icon></template>
@@ -163,6 +163,10 @@ module.exports = {
             numberSize: 22, middle: 16 };
     },
     computed: {
+        // a visitor has no app to find
+        findText() {
+            return this.town && this.town.visit ? this.t('Find a building') : this.t('Find a building or an app');
+        },
         basket() { return this.basketOf.Basket; },
         base() { return (this.mScreen && this.mScreen.path) || '/qapps/village/Map'; },
         dark() { return !!(this.$q && this.$q.dark && this.$q.dark.isActive); },
