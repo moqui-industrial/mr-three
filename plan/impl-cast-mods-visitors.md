@@ -205,7 +205,7 @@ house with their own queues. A test pack of plain boxes passes the check, and on
 - `village.mods.hud`, for the page: `slots` {map, tracker, satchel, talk}, each [{mod, id, component, props}]; `labels` [{id, mod, title, at: [x, z]}];
   `markers` [{mod, id, at}]; `panel` {mod, id, title, component, props} or null. The host puts another object there and tells `"mods"`. The page calls
   `failed(mod, err)`, `choose(id)` and `closePanel()`.
-- A mod's `api`: `THREE`, `node(space)`, `decor.define`, `build.define`, `on`, `source`, `act`, `open`, `travel`, `label`, `panel`, `toast`, `hud.slot`,
+- A mod's `api`: `THREE`, `node(space)`, `decor.define`, `build.define`, `build.mesh`, `on`, `source`, `act`, `open`, `travel`, `label`, `panel`, `toast`, `hud.slot`,
   `hud.marker`, `ask`, `state`, `prefs`, `net.send`, `net.on`, `figure.emote`, `audio.cue`, `audio.define`, `has`, and `settings`, which it had no way to
   read. The head of `js/mods.mjs` has the arguments of each. `ask` takes an agent that the person can ask where they are, but none of the town's
   own (`three-...`). `act` and `open` work only right after the person pressed something. What it defines is named `<mod>.<name>`, a gesture by its word,
