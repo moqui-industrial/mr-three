@@ -279,6 +279,40 @@ const DRAW = {
         }
         mesh.box(0, -0.58, 0.14, 0.19, 0.36, 0.04, ["clothRed", 4], {skip: "back"})
         mesh.box(0.22, 0.42, -0.08, 0.13, 0.3, 0.13, ["ironstone", 4], {skip: "bottom"})
+    },
+    /** A coach from its side, its horses to the right and gone: the body on two unequal wheels, luggage on its roof and the driver's seat. */
+    coach(mesh) {
+        const body = [
+            [-0.4, -0.12],
+            [-0.26, -0.27],
+            [0.24, -0.27],
+            [0.36, -0.12],
+            [0.4, 0.3],
+            [-0.44, 0.3]
+        ]
+        mesh.group(() => mesh.translate(0, 0, -0.14).extrude(body, 0.28, ["clothRed", 5], {side: ["clothRed", 3.6]}))
+        mesh.box(-0.02, 0.3, 0, 0.98, 0.07, 0.38, ["ink", 4])
+        mesh.box(-0.2, 0.37, 0, 0.36, 0.18, 0.26, ["straw", 4.6], {faces: {top: ["straw", 6]}})
+        mesh.box(0.12, 0.37, 0, 0.2, 0.12, 0.24, ["oak", 4.4], {faces: {top: ["oak", 6]}})
+        // the door, and a window at each side of it
+        mesh.box(-0.02, -0.24, 0.15, 0.24, 0.5, 0.03, ["clothRed", 6.4], {skip: "back"})
+        for (const x of [-0.27, -0.02, 0.23]) mesh.box(x, 0.04, 0.17, 0.15, 0.17, 0.02, ["paper", 6], {skip: "back"})
+        mesh.box(0.05, -0.05, 0.17, 0.05, 0.05, 0.03, ["brass", 6], {skip: "back"})
+        // the seat before it, with its board for the feet, and the pole
+        mesh.box(0.52, 0.02, 0, 0.26, 0.06, 0.3, ["oakDark", 4.6])
+        mesh.beam([0.62, 0.02, 0], [0.7, -0.22, 0], 0.06, 0.28, ["oakDark", 5], flat)
+        mesh.beam([-0.5, -0.32, 0], [0.7, -0.32, 0], 0.07, 0.12, ["oakDark", 4], flat)
+        for (const [x, radius] of [
+            [-0.36, 0.32],
+            [0.4, 0.24]
+        ])
+            mesh.group(() => {
+                mesh.translate(x, radius - 0.68, 0.16)
+                mesh.ring(radius - 0.07, radius, 0.08, 14, ["brass", 5.4], {side: ["brass", 3.4]})
+                for (let at = 0; at < 4; at++)
+                    mesh.group(() => mesh.rotateZ((at * Math.PI) / 4).box(0, 0.05 - radius, 0.03, 0.045, 2 * radius - 0.1, 0.04, ["brass", 4.6])) // prettier-ignore
+                disc(mesh, 0.075, 0, 0.12, 8, ["iron", 5])
+            })
     }
 }
 

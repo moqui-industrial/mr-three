@@ -219,6 +219,7 @@ e8cac49ba045 emblem tag
 4d96ba2ae854 emblem sleeve
 e08050c1c05e emblem square
 b19291c532c5 emblem dollhouse
+6318e122da10 emblem coach
 bfaebed5be5a fountain fountain
 bc5d84d075db map-table map-table
 f140b984a85b swallow swallow
@@ -296,7 +297,7 @@ d6de980361ee lantern lantern-ridge-2
 cc936e9d39e1 lantern lantern-works-1
 407eb1fe077f lantern lantern-works-2
 3a6b8f616ca4 garden garden A
-6ebcd78b22c7 garden garden B
+fb068b0ec81f garden garden B
 c44cc1cddbcf garden garden C
 c810c3cf4023 garden garden D
 6613990293e0 garden garden E
@@ -308,7 +309,7 @@ bc68cdd92acb wall works 3
 cfe481d7ceb9 wall works 2 shut
 6602951b7e40 wall works 3 shut
 3a6b8f616ca4 garden garden A for a house
-6ebcd78b22c7 garden garden B for a house
+fb068b0ec81f garden garden B for a house
 c44cc1cddbcf garden garden C for a house
 c810c3cf4023 garden garden D for a house
 6613990293e0 garden garden E for a house
@@ -348,9 +349,9 @@ f347b5c913e3 what stands there on a holiday
 9e3e3dc22515 ways
 8888ad6a34e4 ways plain
 db1abb027d34 ridges
-3840f391ec1a tufts
+b04619dbdd1f tufts
 613b3baa18eb cottages
-5b6672582d3c trees
+754d2fd8cd6a trees
 3ccd28a6e2d7 trees around
 69bbeeb9db62 tree 1
 660136b960c6 tree 2

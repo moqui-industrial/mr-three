@@ -168,7 +168,9 @@ feature(
                     ["far", "no way leads there", t => t.anchors.push({id: "far", at: [22, -14]})],
                     ["b", "m from any street", t => Object.assign(t.houses[1], {at: [15, 15], front: "east"})],
                     ["views", "names what is not there", t => (t.views[0].to = "d")],
-                    ["views", "b stands between", t => Object.assign(t.houses[1], {at: [6, 6], front: "south"})]
+                    ["views", "b stands between", t => Object.assign(t.houses[1], {at: [6, 6], front: "south"})],
+                    // no house stands there yet, and one will
+                    ["views", "L stands between", t => (t.lots[0].at = [3.2, 6])]
                 ]
                 const missed = broken.flatMap(([id, words, breaks]) => {
                     const layoutOf = small()
