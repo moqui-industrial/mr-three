@@ -14,12 +14,12 @@ const join = (userId, userGroupId) =>
 
 /**
  * An account of a customer who may visit the village: with a party of their own, a verified address and the group for visitors. how changes one thing:
- * name, [first, last], recorded on the party ("Community member" where it is left out, as the public site makes one);
+ * name, [first, last], recorded on the party ("Vera Visitor" where it is left out, as an administrator records one);
  * party: false for an account without one; verified: false for an address nobody confirmed, or another address, which is the one that was;
  * groups, in place of that for visitors; relationship, the type of one from their party to an organization of ours ("PrtRepresentative").
  * The answer is {userId, partyId, username}; the ids are of the username, so each is made once.
  */
-function visitor(username, {name = ["Community", "member"], party = true, verified = true, groups = [GROUP], relationship} = {}) {
+function visitor(username, {name = ["Vera", "Visitor"], party = true, verified = true, groups = [GROUP], relationship} = {}) {
     const userId = "THREE_" + username.replace(/\W+/g, "_").toUpperCase(),
         partyId = party ? userId : null,
         emailAddress = `${username}@visitor.example`,

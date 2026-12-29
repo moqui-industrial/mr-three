@@ -14,7 +14,15 @@ const since = (entity, fields) =>
         .setAll({...fields, fromDate: ec.user.nowTimestamp})
         .setSequencedIdPrimary()
         .create()
-const membership = (userId, userGroupId) => since("UserGroupMember", {userGroupId, userId})
+/** A membership as a row alone: Mantle's rule of whose account may be from outside refuses one to staff, and the village is to refuse who has one all the same. */
+function membership(userId, userGroupId) {
+    const wasOff = ec.artifactExecution.disableEntityEca()
+    try {
+        return since("UserGroupMember", {userGroupId, userId})
+    } finally {
+        if (!wasOff) ec.artifactExecution.enableEntityEca()
+    }
+}
 // runs with one permission more for the staff account, from a group that has nothing else
 function holding(userPermissionId, run) {
     const userGroupId = "THREE_TEST_" + userPermissionId

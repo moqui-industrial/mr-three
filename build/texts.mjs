@@ -18,14 +18,22 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), ".."),
     /** The most letters of a key: LocalizedMessage.original. */
     LONGEST = 255
 /** The functions that localize their first argument, or hand it to one that does. */
-const SAYS = new Set(["t", "L", "localize", "expand", "say", "fill", "refuse", "button", "count"]),
+const SAYS = new Set(["t", "L", "localize", "expand", "say", "said", "fill", "refuse", "button"]),
     /** Whose texts are the log's, a developer's or the browser's. */
     QUIET = new Set(["error", "warn", "info", "debug", "Error", "report", "tell", "fail", "amount", "leaveOut", "check", "matchMedia", "randomOf", "querySelector", "querySelectorAll", "putAway", "pressed", "startsWith", "endsWith", "includes", "replace", "runRequireNew", "try"]), // prettier-ignore
     /** Members that are no text whatever stands there. */
-    MUTE = new Set(["skip", "appRoot", "path", "d", "key", "id", "font", "className"]),
+    MUTE = new Set(["skip", "appRoot", "path", "d", "key", "id", "font", "className", "sections", "what", "icon", "name"]),
+    /** Tables whose words are said one by one in the middle of a sentence, so in small letters, where nothing else shows that they are texts: by their
+     *  file, and by the name each is written to. */
+    TABLES = {
+        "screen/threestatic/js/pure/places.mjs": ["WAYS"],
+        "screen/threestatic/js/pure/earshot.mjs": ["SIGNS"],
+        "script/Room.js": ["CHECKS"],
+        "service/ironstone/three/PackView.js": ["PLACES", "TURNED"]
+    },
     /** Files that say what is wrong with a file, or have made-up people. */
     CHECKS =
-        /(?:^|\/)(ModCheck|ThemeCheck|ModPatch|theme-check|room-check|guided|layout|pack|theme|trade-styles|house|meeting-demo|people-demo|signs|figures|crowd|cast|decorations|keys)\.m?js$/,
+        /(?:^|\/)(ModCheck|ThemeCheck|RoomSources|ModPatch|theme-check|room-check|guided|layout|pack|theme|trade-styles|house|meeting-demo|people-demo|signs|figures|crowd|cast|decorations|keys)\.m?js$/,
     /** Attributes of a screen that are shown, and members of a JSON file. */
     SHOWN = /^(text|title|label|message|confirmation|tooltip|default-menu-title|menu-title|placeholder)$/,
     TOLD = new Set(["title", "about", "meeting", "say", "what", "waits", "text", "place", "label"])
@@ -42,13 +50,13 @@ const hasWords = text => /\p{L}{2}/u.test(without(text)) && !/\$\{[^}]*["(+]|\}p
 /** Whether a literal that nothing says anything of reads as a text: it begins as a sentence or a name, or is a phrase. */
 const readsAsText = text =>
     hasWords(text) &&
-    !/[=<>|\\_]|\(\)|;$|^[.#/]|\w\/\w|^\w+:|[a-z][A-Z]|\dpx |^ \w+$/.test(without(text)) &&
+    !/[=<>|\\_]|\(\)|;$|^[.#/]|\w\/\w|^\w+:|[a-z][A-Z]|\dpx /.test(without(text)) &&
     (/^[A-Z][a-z’']+$/.test(text) || (/^[A-Z0-9$]/.test(text) && / /.test(text) && /[a-z]{2}/.test(without(text))))
 
 // ----- the literals of a script -----
 
 /** Each literal of a script: {text, line, member: the key it is the value of, calls: the functions it is given to, the innermost last, each with the place of the
- *  argument}. What stands in a template literal is looked at too. */
+ *  argument, tables: what the lists and maps around it are called, the innermost last}. What stands in a template literal is looked at too. */
 export function literalsOf(source, first = 1) {
     const found = [],
         stack = []
@@ -70,8 +78,9 @@ export function literalsOf(source, first = 1) {
         found.push({
             text,
             line: from,
-            // the name of a key or a class that something is compared with
-            isCompared: /([=!]==?|\bcase)\s*$/.test(source.slice(Math.max(0, startsAt - 12), startsAt)),
+            // a name and no text: what something is compared with, the kind of an error, or the key of a map
+            isName: /([=!]==?|\bcase|\.moquiErrorKind =)\s*$/.test(source.slice(Math.max(0, startsAt - 24), startsAt)) || source.startsWith("]:", at), // prettier-ignore
+            tables: stack.map(({table}) => table).filter(Boolean),
             member: /([\w$]+)\s*:\s*$/.exec(source.slice(Math.max(0, startsAt - 60), startsAt))?.[1] || "",
             calls: stack.filter(({name}) => name).map(({name, place}) => ({name, place}))
         })
@@ -125,7 +134,8 @@ export function literalsOf(source, first = 1) {
             after(/^(return|typeof|case|in|of|await|else)$/.test(name) ? "=" : "x", name)
         } else {
             if (char === "(") stack.push({name: sign === "x" ? word : "", place: 0})
-            else if (char === "[" || char === "{") stack.push({name: "", place: 0, isInner: true})
+            else if (char === "[" || char === "{")
+                stack.push({name: "", place: 0, isInner: true, table: /([\w$]+)\s*[=:]\s*$/.exec(source.slice(Math.max(0, at - 60), at))?.[1]}) // prettier-ignore
             else if (char === ")" || char === "]" || char === "}") stack.pop()
             else if (char === "," && stack.length) stack.at(-1).place++
             after(char === ")" || char === "]" ? "x" : char === "}" ? ";" : char)
@@ -150,15 +160,16 @@ function endOf(source, at) {
 }
 /** Whether a literal is the template of a part of a page. */
 const isMarkup = text => /<\/?[a-z][\w-]*[ >]/.test(text) && /\{\{|<\/|\/>/.test(text)
-/** The texts among the literals of a script; isCheck: only what it says itself counts, not its tables. */
-function textsOfScript(source, first, isCheck = false) {
-    return literalsOf(source, first).flatMap(({text, line, member, calls, isCompared}) => {
+/** The texts among the literals of a script; isCheck: only what it says itself counts, not its tables. said: the tables of TABLES that it has. */
+function textsOfScript(source, first, isCheck = false, said = []) {
+    return literalsOf(source, first).flatMap(({text, line, member, tables, calls, isName}) => {
         const {name, place} = calls.at(-1) || {}
         if (isMarkup(text)) return textsOfTemplate(text, line)
-        if (!hasWords(text) || /\n/.test(text) || isCompared) return []
+        if (!hasWords(text) || /\n/.test(text) || isName) return []
         // the name of a source or a rule comes first with some that say the second
         if (SAYS.has(name) && !(isCheck && name === "say")) return place === 0 || readsAsText(text) ? [{text, line}] : []
-        if (isCheck || QUIET.has(name) || MUTE.has(member)) return []
+        if (isCheck || QUIET.has(name) || MUTE.has(member) || tables.some(one => MUTE.has(one))) return []
+        if (tables.some(one => said.includes(one))) return [{text, line}]
         return readsAsText(text) ? [{text, line}] : []
     })
 }
@@ -187,6 +198,8 @@ function textsOfScreen(source) {
             const scripts = /^(from|in-map|parameter-map|value-from|list)$/.test(name) ? [text] : [...text.matchAll(/\$\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map(one => one[1]) // prettier-ignore
             for (const script of scripts) if (/['"`]/.test(script)) found.push(...textsOfScript(script, line))
         }
+    for (const {1: text, index} of markup.matchAll(/<message\b[^>]*>([^<]*)<\/message>/g))
+        if (hasWords(text)) found.push({text: plain(text).trim(), line: lineOf(markup, index)})
     for (const {1: script, index} of markup.matchAll(/<script>([^<]*)<\/script>/g))
         found.push(...textsOfScript(plain(script), lineOf(markup, index)))
     return found
@@ -231,6 +244,9 @@ const filesIn = place =>
 /** Every text with its places: Map of text to ["file:line"]. */
 export function allTexts() {
     const texts = new Map()
+    for (const [file, names] of Object.entries(TABLES))
+        for (const name of names)
+            if (!new RegExp(`\\b${name} = [[{]`).test(readFileSync(join(ROOT, file), "utf8"))) throw new Error(`${file} has no table ${name}: name it anew in TABLES`) // prettier-ignore
     for (const file of ["screen", "screen-extend", "script", "service", "template", "mod", "data"].flatMap(filesIn).sort()) {
         const source = readFileSync(join(ROOT, file), "utf8"),
             found = file.startsWith("data")
@@ -240,7 +256,7 @@ export function allTexts() {
                   : file.endsWith(".qvue")
                     ? textsOfPage(source)
                     : /\.m?js$/.test(file)
-                      ? textsOfScript(source, 1, CHECKS.test(file))
+                      ? textsOfScript(source, 1, CHECKS.test(file), TABLES[file.replaceAll("\\", "/")])
                       : (file.startsWith("mod") && file.endsWith(".json")) || file.endsWith("figures.json")
                         ? textsOfJson(source, file.endsWith("figures.json"))
                         : []

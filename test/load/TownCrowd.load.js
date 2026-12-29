@@ -3,10 +3,12 @@
 // others are, as js/presence.mjs does; what the page draws is no part of it, and its modules and kits, which a browser keeps, are not asked for.
 //
 // Each user makes an account of its own before the timed part, of somebody who works for an organization with the rights of Accounting, and removes it
-// after it with all that hangs on it, by the SQL page of Tools: so the administrator of the run needs DATABASE_ADMIN. A run that was cut off leaves its
-// accounts, which the next one removes as it starts. Run it against a server on its load test conf (docs/tools/Load-Runner.md, Notes on measuring),
-// never against one in use:
-//   ./moq test-load mr-three --script TownCrowd -p 8443
+// after it with all that hangs on it, by the SQL page of Tools: so the administrator of the run needs DATABASE_ADMIN. What stays are the rows of two logs that
+// are for keeping, of the accounts made (moqui.entity.EntityAuditLog) and of what the SQL page ran (moqui.entity.DatabaseAudit), and the web sessions until
+// they end. A run that was cut off leaves its accounts, which the next one removes as it starts. Run it against a server of your own on its load test conf
+// (docs/tools/Load-Runner.md, Notes on measuring), never against one in use, and name its port: the default, 8443, is where a server in use most likely is.
+//   MOQUI_TEST_ADMIN_PASSWORD=<password> ./moq test-load mr-three --script TownCrowd -p <port>
+// A server that is not on this machine is refused, unless --param elsewhere=true says that it is meant.
 //
 // How late the others are seen is in the rows "seen ... ms late": somebody walks a line of which each point has its time, the same for all, so a
 // position that comes says when it was true. Of each report one of the others is counted, by turns; a report that did not come is "a report missing".
@@ -26,9 +28,16 @@ plan({
         },
         organization: {default: "ORG_ZIZI_RETAIL", description: "The organization they work for"},
         admin: {default: "john.doe", description: "An administrator, who makes the accounts and removes them"},
-        adminPassword: {default: "moqui", secret: true, description: "Their password"}
+        adminPassword: {required: true, secret: true, description: "Their password"},
+        elsewhere: {default: false, description: "true for a server that is not on this machine, which is refused otherwise"}
     }
 })
+
+// it makes accounts with rights, and deletes rows: never at a server by mistake
+if (!params.elsewhere && !/^(localhost|.+\.localhost|127(\.\d+){3}|\[?::1\]?)$/.test(server.host))
+    throw new Error(
+        `${server.url} is not on this machine. This load makes accounts there and removes them: --param elsewhere=true if that is meant`
+    )
 
 const PEOPLE = params.people,
     MINUTE = 60000,
@@ -109,7 +118,7 @@ function change(admin, statements) {
     return answerOf(admin.post(SQL + "run", {form}), "SQL").results.flatMap(({sql, error}) => (error ? [`${sql}: ${error}`] : []))
 }
 /** The columns by which a row hangs on somebody. */
-const THEIRS = ["user_id", "party_id", "from_party_id"]
+const THEIRS = ["user_id", "sender_user_id", "party_id", "from_party_id"]
 /** Removes accounts, `parties` being the condition on their party, with all that names them: of each table that this server has, as the walk itself
  *  leaves rows of the framework's behind it (visits, preferences, rooms of the chat). */
 function remove(admin, parties) {
@@ -120,7 +129,7 @@ function remove(admin, parties) {
              WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' AND column_name IN (${THEIRS.map(name => `'${name}'`)})`
         ),
         rows = columns.map(
-            ([table, column]) => `FROM ${table} WHERE ${column} ${column === "user_id" ? `IN (${users})` : parties}`
+            ([table, column]) => `FROM ${table} WHERE ${column} ${column.endsWith("user_id") ? `IN (${users})` : parties}`
         ),
         // most tables have none, which one question says of all
         ask = rows.map((from, at) => `SELECT ${at} WHERE EXISTS (SELECT 1 ${from})`).join(" UNION ALL ")

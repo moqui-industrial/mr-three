@@ -44,10 +44,14 @@ A customer's or supplier's own account in the group `THREE_WORLD_VISITORS` may v
 
 The group has a row in the capability registry (`data/ThreeSetupInitialData.xml`), so that Admin › Access gives it (`AccessServices.store#Membership`, `ADMIN_ACCESS_MANAGE`). Whose account
 may have it is one rule of Mantle's (`CustomerAccounts.js`), which Admin's choice of a member, the giving and `mayVisit` ask: nobody who works for or acts for an organization of ours, now or
-from a later day, and nobody in a group that is not for customers. A SECA of Mantle's (`AccountGroups.secas.xml`) refuses any other account a new membership of a group that grants
-`EXTERNAL_USER`, by `store#Membership` and in a proposal, and refuses that permission to a group with a member who has it from no other. An address that is not verified is told in the
-choice and refused by `mayVisit` alone. **Not held by it**: rows written without these services, as on the account's page in System › Security (*Add Group*), by the data tools or a data file.
-An account of staff put in the group so loses what `EXTERNAL_USER` closes, until the membership is ended.
+from a later day, and nobody in a group that is not for customers. Entity ECAs of Mantle's (`AccountGroups.eecas.xml`) refuse any other account a new or resumed membership of a group that grants
+`EXTERNAL_USER`, now or from a later day, and refuse that permission to a group with a member who is no customer, on the rows and so whatever writes them: Admin, an invitation, a hire, an import, System's *Add Group* and the data tools.
+Who may not manage access is not told the reason. An address that is not verified is told in the choice and refused by `mayVisit` alone. Who is from outside already is asked only whether they work here.
+**Not held by it**: a load of seed data; a membership of a household (`byHousehold`), which has its own rule; the role map of a single sign-on, or another write with nobody signed in, which is
+logged as a warning, since a refusal would shut the person out; and a customer who comes to work here later, whose membership stays until it is ended, which who hires them is told (but not where an
+employment or a membership that had ended is opened again). The sign-on gives the group again as long as the directory names the role. An administrator has more ways past it: `byHousehold=Y` sent by hand
+to System's *Add Group*, a load with entity rules switched off, as a snapshot's restore has, and a visitor's account moved to the person of an employee.
+Such an account loses what `EXTERNAL_USER` closes, and is no visitor; none of these gives it a right.
 
 **Two locks, each enough by itself.** The artifact group `THREE_WORLD_VISIT` names each screen, transition and service, with no pattern and `inheritAuthz` N. And `check` of `Entry.js` has its own list, `VISITS`,
 of the page and the transition that are asked for, so nothing more opens by a grant that an administrator adds. It refuses any further name in the path. What every screen has without
@@ -99,9 +103,10 @@ Off as shipped (`llm-facade/outside-answers@enabled`), and then no page has the 
 
 - **Who**: the group has the permission `AgentAskOutside`, which counts only together with `EXTERNAL_USER`, and rows for the two transitions, `ask#Question` and `find#HelpSources`, each with `inheritAuthz` N. `find#HelpSources`
   asks `mayVisit` again. `VisitorAccess` has a customer without the group, a project's client and a child refused.
-- **What is read**: `service/ironstone/three/VisitorHelp.js` asks Mantle's services of the public site's Support as the visitor, once for the list and again for each article, so Mantle's rule of who reads what holds, and no other. An article counts by a word of its own title. The title
-  of a folder that Mantle's search also goes by finds none, as a folder's name could be an internal one. At most three articles, 3,000 characters of each.
-- **What is told of a failure**: nothing of an article or a title. The log names the service of Mantle that failed, and never the question.
+- **What is read**: `service/ironstone/three/VisitorHelp.js` asks Mantle's services of the public site's Support as the visitor, once for the list and again for each article, so Mantle's rule of who reads what holds, and no other. Mantle finds an article by the words of its own title
+  and of its published text (`helpSearch` in `mr-mantle/service/mantle/request/Knowledge.js`): never by a folder's name, which could be an internal one, nor by a newer text that is not published. Which articles count is read
+  from the rows with each question, and one that the visitor may not read is neither found nor counted. At most three articles, 3,000 characters of each. The limits are those of a question (`ask#Question`): the articles come by `find#HelpArticles`, which does not count as a search of the Support page, so neither uses up the other.
+- **What is told of a failure**: nothing of an article or a title. The log names the service of Mantle that failed, or the article whose published text could not be read, and never the question.
 - **Where the question goes**: in the body of a POST, never in an address. The village is a private path of telemetry ([below](#what-is-recorded-of-a-request)). `Room/askHelp` loads the page again, so what came of it waits in the web session (`villageAnswer`), which is a row of the database, for the same user and at most five minutes, and is taken out as it is shown. An older one is
   dropped unread by the next page of a room of theirs that offers the question; until then, or until the session ends, the answer lies in that row.
   The question is in it only where it is to be asked again.

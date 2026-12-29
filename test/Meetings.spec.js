@@ -17,6 +17,8 @@ const CHAT = "org.moqui.chat.ChatServices.",
     THREE = "ironstone.three.",
     ROOM = THREE + "WorldRoom",
     GROUP_MEMBER = "moqui.security.UserGroupMember",
+    /** A membership that makes staff somebody from outside. As one of a household it is not refused by Mantle's rule of whose account may be, and is followed. */
+    MADE_OUTSIDE = {userGroupId: "BOSS_PROJECT_CLIENT", byHousehold: "Y"},
     CHAT_MEMBER = "moqui.chat.ChatRoomMember",
     EVENT = "mantle.work.effort.WorkEffort"
 const [BOUND, UNBOUND, CALL] = ["THREE_SPEC_ROOM", "THREE_SPEC_OTHER", "THREE_SPEC_CALL"]
@@ -180,7 +182,7 @@ feature(
     {
         when() {
             const of = (username, run = finds) => as(username, run)
-            const groups = {userGroupId: "BOSS_PROJECT_CLIENT", userId: idOf(MEMBER), fromDate: ec.user.nowTimestamp}
+            const groups = {...MADE_OUTSIDE, userId: idOf(MEMBER), fromDate: ec.user.nowTimestamp}
             const people = {
                 host: of(HOST),
                 member: of(MEMBER),
@@ -356,7 +358,7 @@ feature(
             system(() => make(ROOM, {worldRoomId: "THREE_SPEC", chatRoomId: BOUND, placeId: "scales"}))
             // made one from outside meanwhile
             as(MEMBER, () => ask("venue/joinCall", {callSessionId: CALL}, "post"))
-            const group = system(() => ec.entity.makeValue(GROUP_MEMBER).setAll({userGroupId: "BOSS_PROJECT_CLIENT", userId: idOf(MEMBER), fromDate: ec.user.nowTimestamp}).setSequencedIdPrimary().create()) // prettier-ignore
+            const group = system(() => ec.entity.makeValue(GROUP_MEMBER).setAll({...MADE_OUTSIDE, userId: idOf(MEMBER), fromDate: ec.user.nowTimestamp}).setSequencedIdPrimary().create()) // prettier-ignore
             const outside = {isIn: of(MEMBER), left: leave(MEMBER), out: of(MEMBER)}
             system(() => group.delete())
             // the grant for a general room ends by its date, before the job has them out of the room; and walking in calls nobody
@@ -456,7 +458,7 @@ feature(
             const given = isIn()
             // they are at its door in the town, and hear of its call as its members do
             const door = as(MEMBER, () => finds(TABLE)[0])
-            const outside = ec.entity.makeValue(GROUP_MEMBER).setAll({userGroupId: "BOSS_PROJECT_CLIENT", userId, fromDate: ec.user.nowTimestamp}).setSequencedIdPrimary().create() // prettier-ignore
+            const outside = ec.entity.makeValue(GROUP_MEMBER).setAll({...MADE_OUTSIDE, userId, fromDate: ec.user.nowTimestamp}).setSequencedIdPrimary().create() // prettier-ignore
             const madeOutside = isIn()
             outside.delete()
             const back = isIn()

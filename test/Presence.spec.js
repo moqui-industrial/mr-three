@@ -33,11 +33,14 @@ const zonesIn = ({admitted, zones}) =>
 const choose = (preferenceKey, preferenceValue) => ec.user.setPreference(preferenceKey, preferenceValue)
 /** With one membership more, or none of them, for as long as run takes. */
 function member(username, userGroupId, run) {
-    const row = ec.entity
-        .makeValue(MEMBER)
-        .setAll({userId: idOf(username), userGroupId, fromDate: ec.user.nowTimestamp})
-        .setSequencedIdPrimary()
-        .create()
+    // as a row alone: Mantle's rule of whose account may be from outside refuses one to staff
+    const wasOff = ec.artifactExecution.disableEntityEca(),
+        row = ec.entity
+            .makeValue(MEMBER)
+            .setAll({userId: idOf(username), userGroupId, fromDate: ec.user.nowTimestamp})
+            .setSequencedIdPrimary()
+            .create()
+    if (!wasOff) ec.artifactExecution.enableEntityEca()
     try {
         return run()
     } finally {
