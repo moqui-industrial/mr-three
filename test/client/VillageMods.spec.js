@@ -47,6 +47,16 @@ feature(
                 seen.layers = theme.layers.length
                 seen.sky = theme.merged("light", "room/day").sky
                 seen.none = [theme.find("look", "toString"), theme.build("cast", ["nobody"])]
+                // of a style what is none is left out and named, and the rest holds
+                const {readPack} = await import(js + "pure/pack.mjs"),
+                    marble = {
+                        floor: ["marble", ["oak", 4], null, 1],
+                        front: ["tiles", ["oak", 4], null, 0.001],
+                        wall: ["tiled", {low: ["oak", 4]}]
+                    },
+                    style = {...marble, door: ["oak", 4], wood: ["pine", 4], legs: "stilts", case: "holes", glow: 1},
+                    {slots, faults: wrong} = readPack({trades: {"*": style}})
+                seen.style = [Object.keys(slots.trade["*"]).join(), wrong.map(({id}) => id).join()]
                 // what is wrong beside the arrays of a building is found while there is somebody else to build it
                 theme.add("base", TOWN, "millrace")
                 const house = {
@@ -91,6 +101,7 @@ feature(
             seen.layers == 1
             seen.sky == "#FFF8EA"
             seen.none == [null, null]
+            seen.style == ["door,case", "trades * floor,trades * front,trades * wall,trades * wood,trades * legs,trades * glow"]
             assert.deepEqual(seen.built, [...Array.from({length: 7}, () => "true 0"), "false 1"])
             assert.deepEqual(faults, [
                 "look stack of office: no wood",

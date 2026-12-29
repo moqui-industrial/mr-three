@@ -696,10 +696,43 @@ feature(
                     stage.dispose()
                     answers.push({house: json.space, faults, calls, triangles, bare, full: kinds(), wanted: {book: view.stations.flatMap(({books}) => books).length + 24, decoration: Math.max(0, room.decorations.length - 1), counter: view.counters.length, character: room.characters.length}, moves: [room.motion?.build, stage.members.has("the motion")], sunk, blocks: blocks.map(({id}) => id), picks: [before > 0, faded, at() - before], ghosts, isStill, seconds, plays, lit: lit === json.lights.length, low, left: [alive, stage.owned.size, stage.group.children.length], had: length > 10, timer: stage.motion.comedy}) // prettier-ignore
                 }
-                return {answers}
+                // a pack whose paints, sky and partition are none shuts no room: each part it cannot build is as without it
+                const js = "/files/component/mr-three/screen/threestatic/js/pure/",
+                    [{Theme}, {ROOMS}] = await Promise.all(
+                        ["theme", "theme-millrace-rooms"].map(name => import(`${js}${name}.mjs`))
+                    ),
+                    said = [],
+                    theme = new Theme(id => said.push(id)),
+                    layout = layouts.find(({partitions}) => partitions.length)
+                theme.add("base", ROOMS, "millrace")
+                theme.add(
+                    "pack",
+                    {
+                        trade: {
+                            "*": {
+                                floor: ["marble", ["oak", 4]],
+                                front: ["marble", ["oak", 4]],
+                                wall: ["papered", {}],
+                                door: "red"
+                            }
+                        },
+                        outside: {city: () => ({...{base() {}, around: () => "#FFFFFF"}, build: () => ({})})},
+                        shell: {partition: () => ({solid: null})}
+                    },
+                    "office"
+                )
+                const stage = await RoomStage.make(make(), {room: readRoom({...layout, outside: "city"}), theme, report: id => said.push(id)}), // prettier-ignore
+                    worn = {
+                        said: [...new Set(said)].sort().join(),
+                        walls: stage.walls.size,
+                        isOut: !!stage.outside.build([9, 9], {}).ground
+                    }
+                stage.dispose()
+                return {answers, worn}
             })
         },
-        then({answers}) {
+        then({answers, worn}) {
+            assert.deepEqual(worn, {said: "outside city of office,shell partition of office,the door,the floor,the foot,the wall", walls: 4, isOut: true}) // prettier-ignore
             for (const {
                 house,
                 faults,

@@ -32,6 +32,7 @@ import * as palette from "./palette.mjs"
 import * as parts from "./parts.mjs"
 import * as roof from "./roof.mjs"
 import {doorOf} from "./scenery.mjs"
+import {readStyle} from "./trade-styles.mjs"
 
 const isMap = value => !!value && typeof value === "object" && !Array.isArray(value)
 const isColor = value => /^#[0-9a-f]{6}$/i.test(value)
@@ -86,7 +87,12 @@ export function readPack(data) {
         }
         return [key, how]
     })
-    const trade = kept("trades", (told, id, key) => (isMap(told) ? [key, told] : void say(id, "it is no map")))
+    const trade = kept("trades", (told, id, key) => {
+        if (!isMap(told)) return void say(id, "it is no map")
+        const {style, faults: wrong} = readStyle(told)
+        for (const {key: name, text} of wrong) say(`${id} ${name}`, text)
+        return [key, style]
+    })
     const cue = kept("cues", (told, id, key) => (isCue(told) ? [key, told] : void say(id, "it cannot be played")))
     return {slots: {plan, light, trade, cue}, faults}
 }
@@ -105,6 +111,10 @@ export async function slotsOf(makes, base, {kit = null, slots = [...TOWN_SLOTS, 
     for (const [slot, all] of Object.entries(made)) {
         if (!slots.includes(slot) && !BOTH.includes(slot)) throw new Error(`the module may not bring ${slot}`)
         if (!isMap(all)) throw new Error(`${slot} of the module is no map`)
+        if (slot === "trade")
+            for (const [name, style] of Object.entries(all))
+                for (const {key, text} of readStyle(style || {}).faults)
+                    throw new Error(`the trade ${name} of the module: ${key}: ${text}`)
         if (slot === "cue" && !Object.values(all).every(isCue)) throw new Error("a cue of the module cannot be played")
     }
     return made

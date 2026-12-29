@@ -82,7 +82,7 @@ export class RoomStage {
     static async make(world, {room, view = {}, level = "high", theme = MILLRACE_ROOMS, report = say}) {
         const [kit, outside] = await Promise.all([
             kitArrays().catch(err => (report("the furniture kit", err), new Map())),
-            loadOutside(room.outside, theme).catch(err => (report(`the ${room.outside} around`, err), null))
+            loadOutside(room.outside, theme, room).catch(err => (report(`the ${room.outside} around`, err), null))
         ])
         return new RoomStage(world, {room, view, level, theme, report, kit, outside})
     }
@@ -153,9 +153,18 @@ export class RoomStage {
 
     // ---- building ----
 
-    /** A part of the room itself, by who has it in the theme for its trade or for all. */
+    /** A part of the room itself, by who has it in the theme for its trade or for all. What is built in takes its paints from the theme as well: where it
+     *  cannot be built with them it is as without a look, as there is no room without it. */
     shell(part, ...args) {
-        return this.theme.build("shell", [`${part}/${this.room.trade}`, part], ...args)
+        const {theme, room} = this,
+            by = (one, ...how) => one.build("shell", [`${part}/${room.trade}`, part], ...how)
+        try {
+            return by(theme, ...args)
+        } catch (err) {
+            if (theme === MILLRACE_ROOMS) throw err
+            this.report(`the ${part}`, err)
+            return by(MILLRACE_ROOMS, ...args.map(one => (one?.theme ? {...one, theme: MILLRACE_ROOMS} : one)))
+        }
     }
     build() {
         const {room, kit, theme} = this
