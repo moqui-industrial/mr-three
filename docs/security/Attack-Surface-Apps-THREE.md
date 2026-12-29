@@ -59,7 +59,7 @@ declaring it (`actions`, `formSaveFind` and so on) is refused by the list alone.
 | `act`, `Map/baskets`, `Map/street`; `Town/street`, `hud`, `pin`, `reading`, `mods`, `modState`, `walks`, `meetings`, `knock`; `Room/act`, `undoAct`; `Directory/act`, `undoAct`, `unpin`, `knock`; `Settings/saveNames`, `saveStart` | Refused (403) |
 | `Viewers`, `SettingsSigns`, `SettingsNormals`, `SettingsRooms`, `SettingsMods` and all they have | Refused |
 | `actions`, `formSelectColumns`, `formSaveFind`, `screenDoc`, `scanResolve` of any page | Refused |
-| The services `admit#Person`, `store#Presence`, `get#SpaceState`, `store#Look` | Open, changed as above and below. Every other service of the village is refused, and so are the sources, which run as an app |
+| The services `admit#Person`, `store#Presence`, `get#SpaceState`, `store#Look` | Open, changed as above and below. Every other service of the village that a request can reach is refused, and so are the sources, which run as an app. `keep#GeneralMembers` (`allow-remote="false"`) runs as whoever changes a grant, and puts nobody into a room but who may enter |
 | The rooms of people `three/street` and `three/<front with an open counter>` | Open ([below](#who-sees-whom)). Any other place is refused as one that is not there, a meeting's too |
 | `/apps/venue` | Refused: a meeting is joined by its call |
 | The specialists, the travellers' table, the terminal | Refused by the framework: an account from outside has none of them |
