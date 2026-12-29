@@ -73,13 +73,11 @@ feature(
                     hidden = pin(...CASE),
                     out = pin(WORK, ITEMS[1], "N"),
                     kept = JSON.parse(ec.user.getPreference(PINS))
-                // one of an app that is not theirs, and one that is no more, were put in when they could see them
-                keep([CASE, [WORK, "GONE"], [WORK, ITEM]])
+                // one of an app that is not theirs, and one that is no more, were put in when they could see them. The shell keeps whatever it
+                // is sent under any name: no more than five of it are read
+                keep([CASE, [WORK, "GONE"], [WORK, ITEM], ...Array(50).fill(ITEMS.slice(1).map(id => [WORK, id])).flat()]) // prettier-ignore
                 const hud = ask("Town/hud", {counts: "0.0"}).jsonObject
-                // the shell keeps whatever it is sent under any name: no more of it is read than there can be
-                keep(Array(50).fill(ITEMS.map(id => [WORK, id])).flat()) // prettier-ignore
-                const many = ask("Town/hud", {counts: "0.0"}).jsonObject.satchel.map(({id}) => id)
-                return {filled, sixth, hidden, out, kept, hud, many}
+                return {filled, sixth, hidden, out, kept, hud}
             })
             signIn(DEVELOPER)
             const {counts} = inside("component://mr-boss/screen/Commons.xml", () =>
@@ -94,8 +92,7 @@ feature(
             ec.user.setPreference("ACTIVE_ORGANIZATION", chosen)
             return {...seen, counts, one}
         },
-        then({filled, sixth, hidden, out, kept, hud, many, counts, one}) {
-            assert.deepEqual(many, ITEMS)
+        then({filled, sixth, hidden, out, kept, hud, counts, one}) {
             assert.deepEqual(filled, ITEMS)
             sixth == "The satchel holds five records: take one out first"
             hidden == "No page of an app shows you this, so it cannot go into the satchel"
@@ -103,7 +100,9 @@ feature(
             assert.deepEqual(out, left)
             assert.deepEqual(kept, left.map(id => [WORK, id])) // prettier-ignore
             const {tracker, scope, satchel} = hud
-            assert.deepEqual(satchel.map(({id, title, house}) => [id, title, house]), [[ITEM, "Expand and collapse rows", "proofyard"]]) // prettier-ignore
+            const [pinned] = satchel
+            assert.deepEqual([pinned.id, pinned.title, pinned.house], [ITEM, "Expand and collapse rows", "proofyard"])
+            assert.deepEqual(satchel.map(({id}) => id), [ITEM, ITEMS[1], ITEMS[2]]) // prettier-ignore
 
             assert.equal(tracker.lines.length, 3)
             assert.deepEqual([...tracker.lines].sort((a, b) => b.late - a.late), tracker.lines) // prettier-ignore

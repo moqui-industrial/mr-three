@@ -373,7 +373,14 @@ feature(
 )
 
 /** The directory for who has these apps, without what waits, which takes long to read: the menus are all it asks of a page. */
-const listOf = (apps, find) => three("Directory").rows({getMenuItems: () => apps.map(name => ({name, title: name}))}, [], find)
+const menusOf = apps => ({
+    getMenuItems: () => apps.map(name => ({name, title: name})),
+    getShellProviders: () => null,
+    assetVersion: () => ""
+})
+/** The town as the page of who has these apps gets it. */
+const townOf = apps => JSON.parse(JSON.stringify(three("Town").view(menusOf(apps))))
+const listOf = (apps, find) => three("Directory").rows(menusOf(apps), [], find)
 /** All that the village answers somebody of which a mod could be a part; more is for those whose answers are compared. */
 function answers(apps, isWhole = true) {
     const get = (path, parameters, method) => {
@@ -383,17 +390,17 @@ function answers(apps, isWhole = true) {
         house = "zorbhouse",
         state = {modId: "zorb-mod", scope: "user", key: "a"}
     return {
-        town: get("Map/town"),
+        town: isWhole ? get("Map/town") : JSON.stringify(townOf(apps)),
         directory: JSON.stringify(listOf(apps, {walk: "zorbwalk"})),
-        search: JSON.stringify(listOf(apps, {text: "Zorbhall"}).houses),
-        // a house of the town by what a look of the mod calls it
-        renamed: listOf(apps, {text: "Zorbbarn"}).houses.map(({houseId}) => houseId),
-        room: get("Town/room", {house}),
+        // a house of the mod, and one of the town by what a look of the mod calls it
+        search: listOf(apps, {text: "zorb"}).houses.map(({houseId}) => houseId),
+        walks: JSON.stringify(three("Walks").view(menusOf(apps))),
+        // for its books the page would load every screen of the app, and what stands there is held below
+        room: isWhole ? get("Town/room", {house}) : JSON.stringify(three("Room").zonesOf(menusOf(apps), house)),
         act: get("act", {act: `${APP.toLowerCase()}.act.saw`, house, parameters: '{"pieceId": "1"}'}, "post"),
         look: call("ModServices.store#Look", {themeId: "zorblook"}),
         place: JSON.stringify(call("PresenceServices.admit#Person", {place: "three/zorbhouse"})),
         ...(isWhole && {
-            walks: get("Town/walks"),
             zones: get("Town/zones", {house}),
             state: get("Town/state", {house}),
             reading: get("Town/reading", {source: `${APP.toLowerCase()}.hud.open`}),
@@ -431,20 +438,19 @@ feature(
             // with the look that calls the house otherwise, and with the choice of the look of the yard
             const styled = as(STAFF, () => {
                 ec.user.setPreference("THREE_THEME", "office")
-                const data = hide(() => ask("Map/town").output)
+                const data = JSON.stringify(hide(() => townOf(["Warehouse"])))
                 ec.user.setPreference("THREE_THEME", "zorblook")
-                const other = hide(() => ask("Map/town").jsonObject.theme)
+                const other = hide(() => townOf(["Warehouse"]).theme)
                 ec.user.setPreference("THREE_THEME", null)
                 return {data, other}
             })
             const after = hide(() => as(STAFF, () => answers(["Warehouse"]))),
-            shut = as(STAFF, () => ask("Map/town").jsonObject.houses.find(({id}) => id === "zorbhouse")),
+            shut = as(STAFF, () => townOf(["Warehouse"]).houses.find(({id}) => id === "zorbhouse")),
             admin = as("john.doe", () => answers(["Warehouse", APP], false)),
-            all = as("john.doe", () => ({cast: three("Cast").all().filter(({app}) => app === APP).length, there: told().isThere("zorbhouse")})),
-            tour = listOf(["Warehouse", APP], {walk: "office-tour"}).guided.find(({id}) => id === "office-tour").stops.map(({say}) => say) // prettier-ignore
-            return {before, wrong, after, own, styled, shut, admin, all, tour}
+            all = as("john.doe", () => ({cast: three("Cast").all().filter(({app}) => app === APP).length, there: told().isThere("zorbhouse")})) // prettier-ignore
+            return {before, wrong, after, own, styled, shut, admin, all}
         },
-        then({before, wrong, after, own, styled, shut, admin, all, tour}) {
+        then({before, wrong, after, own, styled, shut, admin, all}) {
             assert.deepEqual(wrong, {})
             const differ = Object.keys(before).filter(name => JSON.stringify(after[name]) !== JSON.stringify(before[name]))
             assert.deepEqual(differ, [])
@@ -472,15 +478,22 @@ feature(
             !otherApps.some(({path}) => path === APP)
             theme == null
             admin.directory.includes("Zorbsaying")
-            admin.search.includes("Zorbhouse")
-            assert.deepEqual(admin.renamed, ["barn"])
-            !admin.search.includes("Receiving barn")
+            assert.deepEqual(admin.search.sort(), ["barn", "zorbhouse"])
             JSON.parse(admin.directory).guided.find(({id}) => id === "zorbwalk").stops[1].say == "Zorbsaying."
             // a stop at what is not there is none
-            assert.deepEqual(tour, ["One.", "Zorbstop."])
-            JSON.parse(admin.room)
-                .stations.map(({id}) => id)
-                .join() == "bench,plant"
+            assert.deepEqual(
+                JSON.parse(admin.walks)
+                    .find(({id}) => id === "office-tour")
+                    .stops.map(({say}) => say),
+                ["One.", "Zorbstop."]
+            )
+            assert.deepEqual(
+                JSON.parse(admin.room).zones.map(({id, enters}) => [id, enters]),
+                [
+                    ["back", true],
+                    ["front", true]
+                ]
+            )
             admin.act != after.act
             const place = JSON.parse(admin.place)
             place.admitted == true
@@ -513,11 +526,14 @@ feature(
         when() {
             const of = () => {
                 const mods = three("Mods"),
-                    town = ask("Map/town").jsonObject
+                    town = townOf([APP])
                 return {
                     mods: Array.from(town.mods, ({id}) => id),
                     house: town.houses.some(({id}) => id === "zorbhouse"),
-                    walks: Array.from(ask("Town/walks").jsonObject.walks, ({id}) => id).filter(id => /zorb|office/.test(id)),
+                    walks: three("Walks")
+                        .view(menusOf([APP]))
+                        .map(({id}) => id)
+                        .filter(id => /zorb|office/.test(id)),
                     words: [...Object.keys(mods.words(WORLD, "zorbhouse")), ...Object.keys(mods.words(WORLD, "street"))],
                     sources: mods.sources(WORLD).length,
                     acts: Object.keys(mods.acts(WORLD)).length,
@@ -619,7 +635,7 @@ feature(
         },
         when() {
             const barnOf = () => {
-                    const {houses, theme} = ask("Map/town").jsonObject
+                    const {houses, theme} = townOf(["Warehouse"])
                     return {barn: houses.find(({id}) => id === "barn").title, theme}
                 },
                 set = (name, value) =>
@@ -633,9 +649,11 @@ feature(
                     call("ModServices.store#Look", {themeId: "office"})
                 ],
                 mine = barnOf(),
+                // what is kept of a look is kept for a request, and all of this is one
+                forgotten = three("Words").forget(),
+                room = three("Room").view(menusOf(["Warehouse"]), "barn").title,
                 page = ask("SettingsMods").output,
-                theirs = as(STAFF, () => ({...barnOf(), page: ask("SettingsMods").errorMessages.join()})),
-                room = ask("Town/room", {house: "barn"}).jsonObject.title
+                theirs = as(STAFF, () => ({...barnOf(), page: ask("SettingsMods").errorMessages.join()}))
             const {problems} = call("ModServices.get#Mods")
             turn("office-mod", false)
             return {built, found, byConf, said, chosen, mine, theirs, room, page, problems: Array.from(problems, ({fault}) => fault), off: barnOf()} // prettier-ignore
@@ -691,7 +709,7 @@ feature(
             const turned = mods.map(({id}) => turn(id)),
                 {houses, mods: told} = ask("Map/town").jsonObject,
                 homes = mods.flatMap(({manifest}) => (manifest.houses || []).map(({id}) => id))
-            const stand = homes.map(house => [houses.find(({id}) => id === house)?.door, ask("Town/room", {house}).jsonObject?.stations.length > 0]), // prettier-ignore
+            const stand = homes.map(house => [houses.find(({id}) => id === house)?.door, three("Room").zonesOf(menusOf(mods.map(({manifest}) => manifest.app)), house)?.zones.length > 0]), // prettier-ignore
                 readings = sources.map(source => read(source)?.readings?.[0]?.state)
             // one that a mod names and no app has with a screen, as it was left out or never there
             look(give("whole", yard()))
