@@ -718,12 +718,15 @@ logged, listed on the page Mods and left out; the others and the town are as the
   the plan, its version, the directory, the walks, a room, an act, a knock, a reading, what it keeps and a meeting behind its door are answered as where it is not
   installed. So such a mod speaks to other pages in its own house only, reads sources of its own app only, and has no venue.
   A mod that `requires` such a one is hidden with it and has no venue either, and so is a look that stands on the look of one (`knownTo` in `script/Mods.js`).
+  Whatever answers a person of a house or a room by its name asks `told` of `script/Town.js`, never `layout` or `room`, which have the town of everybody.
 - **Patches.** `patch/<house>.json` puts a station into a slot that a room's layout offers: the wheel mill, the repair shed, the drawing office and the post loft have
   one, `floor`, 3 × 2.2 m (`"slot": true` in `build/rooms/<house>.json`). A house with a front office has no such floor to spare, and neither has the barn. The format of both is at the top of
-  `script/ModPatch.js`. A reading of it is called `<app>.<key>` in that room.
+  `script/ModPatch.js`. A reading of it is called `<app>.<key>` in that room. What fails in the script of the mod costs
+  its own readings and characters alone, and is named on the page Mods.
 - **Looks.** `theme/<themeId>/theme.json` is a theme pack; its members are at the top of `script/ThemeCheck.js`. `words` calls a text of the town otherwise,
   on the page, in the directory and in the terminal, before it is translated (`script/Words.js`). The directory finds a house by the names of
-  every pack that is on. What a pack says of another mod's house belongs into its member `mods`, by the id of that mod: it is sent only to who may know of that one.
+  every pack that is on. What a pack says of another mod's house belongs into its member `mods`, by the id of that mod: it is said only to who may know of that one.
+  The words themselves are not in the `theme` that a page gets, as the server says them.
   At the top `buildings` has the town's own houses alone. A text with a place in it, such as `Others: ${count}`, can be said otherwise with that place and no
   other; it is filled by `fill` of `script/Words.js` and never run. A look has the settings of the one it extends, under its own.
 - **What it keeps.** `Town/modState` keeps small values, 4,000 characters of JSON each and 50 for a scope: `user`, for one person; `space`, for who
