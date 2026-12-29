@@ -82,10 +82,12 @@ const nameOf = user => `town.crowd.${user}`,
     idOf = user => `TOWN_CROWD_${user}`
 const SQL = "/apps/tools/Sql/",
     ACCOUNTS = "/apps/system/Security/UserAccount/"
+/** Accounts are made and removed ten a second: for some hundred at once the server says that it is busy, and that is not what is measured. */
+const inTurn = user => sleep(user * 100)
 /** The administrator's own session, in which nothing is timed. */
 function administrator() {
     const admin = session({user: params.admin, password: params.adminPassword})
-    admin.get("/apps/system/dashboard", {follow: true})
+    admin.get(SQL, {follow: true})
     return admin
 }
 function answerOf(response, what) {
@@ -243,15 +245,16 @@ scenario("crowd", {
     users: PEOPLE,
     iterations: params.minutes,
     setup(user) {
+        inTurn(user)
         const admin = administrator()
         remove(admin, `= '${idOf(user)}'`)
         Object.assign(this, join(admin, user))
         // seen everywhere, as they chose
         this.web.post(VILLAGE + "Town/seen", {form: {shown: "all"}})
-        // each minute of the clock begins for all at once, and the first once everybody has an account
-        this.from = Math.ceil((Date.now() + 2 * COME) / MINUTE) * MINUTE
     },
     run(user, iteration) {
+        // each minute of the clock begins for all at once, and the first once everybody has an account
+        this.from ??= Math.ceil((Date.now() + COME) / MINUTE) * MINUTE
         const begins = this.from + iteration * MINUTE,
             after = share => begins + share + ((user * 7) % PEOPLE) * (COME / PEOPLE),
             until = time => sleep(Math.max(0, time - Date.now()))
@@ -267,6 +270,7 @@ scenario("crowd", {
         }
     },
     teardown(user) {
+        inTurn(user)
         remove(administrator(), `= '${idOf(user)}'`)
     }
 })
