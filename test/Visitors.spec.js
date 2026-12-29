@@ -386,11 +386,11 @@ feature("a visitor is called by the name recorded for them once they say so them
 
 const OUTSIDE = "llm-facade/outside-answers@",
     QUESTION = "moqui.agent.AgentOutsideQuestion"
-feature("what Grok answers a visitor from is what they may read of the published help, found by a title and never by a folder", {
+feature("what Grok answers a visitor from is what they may read of the published help, found by title and text and never by a folder", {
     when() {
         articles({
             "public/Damaged goods": "<p>Send a photo &amp; the order number.</p>",
-            "public/Refunds": "<p>" + "Paid back. ".repeat(400) + "</p>",
+            "public/Refunds": "<p>" + "Paid back. ".repeat(400) + "A torn parcel is another matter. " + "Paid back. ".repeat(400) + "</p>",
             "public/warranty/Opening hours": "<p>From nine.</p>",
             "public/Draft of damaged seals": "<p>Not yet.</p>",
             "customers/Damaged pallets": "<p>Sign for them.</p>",
@@ -401,15 +401,24 @@ feature("what Grok answers a visitor from is what they may read of the published
             of = (question, username = "help.visitor") => asVisitor(username, () => call(FIND, {question})),
             titles = (...asked) => of(...asked).articles.map(({title}) => title)
         visitor("help.visitor", {party: false})
-        const found = of("What if my delivery was dämaged?")
+        const found = of("What if my delivery was dämaged?"),
+            {userId} = find("moqui.security.UserAccount", {username: "help.visitor"}).one(),
+            count = {key: "support-search:user:" + userId, limit: 120, windowMillis: 600000},
+            attempt = input => call("org.moqui.public.AccountServices.record#Attempt", {input}).result.allowed,
+            // his articles are not counted as searches of the Support page, nor held up by them
+            isUncounted = attempt({...count, limit: 1, peek: true})
+        for (let at = 0; at < 121; at++) attempt(count)
         return {
             found,
+            searches: [isUncounted, attempt(count), titles("damaged").join()],
             customer: titles("What if my delivery was damaged?", ONE),
             // another ending of the word on either side, and not another word that begins so
             ending: ["Do you refund me?", "refunds", "What is the ref?"].map(asked => titles(asked).join()),
             folder: titles("Is there a warranty?"),
             none: ["How can you help with this?", "Помогите", "goodsish"].map(asked => titles(asked).length),
             long: of("refund").articles[0].text,
+            // a word of the text alone, far down in it
+            within: of("My box came torn").articles.map(({title, text}) => [title, text.length <= 3000, text.includes("A torn parcel is another matter.")]),
             // the site is not published
             closed: having("mantle.public.PublicSite", {siteId: "ZIZI_SHOP"}, {statusId: "PsiDisabled"}, () => of("damaged")),
             staff: asVisitor("john.doe", () => {
@@ -421,14 +430,16 @@ feature("what Grok answers a visitor from is what they may read of the published
             })
         }
     },
-    then({found, customer, ending, folder, none, long, closed, staff}) {
+    then({found, searches, customer, ending, folder, none, long, within, closed, staff}) {
         const [{id, url, ...article}] = found.articles
         assert.deepEqual([found.articles.length, article], [1, {title: "Damaged goods", text: "Send a photo & the order number."}])
         url.endsWith("CustomerArticle?wikiPageId=" + id)
         assert.deepEqual(found.links.map(({id, url}) => [id, /^https:.*Support/.test(url)]), [["support", true]])
+        assert.deepEqual(searches, [true, false, "Damaged goods"])
         assert.deepEqual(customer.sort(), ["Damaged goods", "Damaged pallets"])
         assert.deepEqual([ending, folder, none], [["Refunds", "Refunds", ""], [], [0, 0, 0]])
-        long.endsWith(" (cut)") && long.length === 3006
+        long.startsWith("Paid back.") && long.endsWith("(...)") && long.length <= 3000
+        assert.deepEqual(within, [["Refunds", true, true]])
         assert.deepEqual(JSON.parse(JSON.stringify(closed)), {articles: [], links: []})
         /not authorized|may not/.test(staff)
     }
@@ -454,7 +465,7 @@ feature("a visitor asks Grok and is answered with the article's link, on his car
             const on = asVisitor(ONE, () => ({
                     grok: grok(),
                     others: JSON.parse(ask("Town/room", {house: "counting"}).output).characters.filter(one => "help" in one).length,
-                    asked: asking("My goods came late").jsonObject,
+                    asked: asking("My goods came damaged").jsonObject,
                     none: asking("Where is the moon?").jsonObject,
                     form: textOf(),
                     errors: asking("What of the goods?", "Room").errorMessages.join(),
@@ -479,7 +490,7 @@ feature("a visitor asks Grok and is answered with the article's link, on his car
                     })
                 ],
                 closed = having("mantle.public.PublicSite", {siteId: "ZIZI_SHOP"}, {statusId: "PsiDisabled"}, () =>
-                    asVisitor(ONE, () => asking("My goods came late").jsonObject.state)
+                    asVisitor(ONE, () => asking("My goods came damaged").jsonObject.state)
                 ),
                 before = find(QUESTION, {}).count(),
                 staff = asVisitor("john.doe", () => ({
