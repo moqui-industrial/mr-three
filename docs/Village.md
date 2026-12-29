@@ -312,8 +312,9 @@ counters. It is an account of the installation's own host then: they sign in at 
   are told, and opens the page. Every other house is a garden, whether it is that of an app or not, and the town does not tell which. (That an app is installed can
   be found out in other ways.)
 - The map, the directory, a room as text, and of the settings what is about the town in 3D, the look, their figure and who sees them.
-- No app, nothing of what waits for staff, no path of the business, no guided walk, no mod, nobody to ask, no meeting, and no talk: they hear nobody and
-  nobody hears them.
+- No app, nothing of what waits for staff, no path of the business, no guided walk, no mod, no specialist of Assist, no meeting, and no talk: they hear
+  nobody and nobody hears them.
+- Where the installation has turned it on, a question to Grok ([below](#a-visitor-asks-grok)).
 - *Wave*, *Nod* and *Shrug* for all to see, and the bell of a counter. They can say nothing to one person, and walk with nobody.
 
 **Who sees whom.** A visitor is asked as everybody is, and is seen only where they chose it. Over their head is a paper tag, which no look takes away, and
@@ -347,6 +348,40 @@ Whoever is no visitor any more, as the group ended or the address was changed, i
 others within one.
 
 The counters are those of the site that `<three pass-site="..."/>` names, once it is published; without it a visitor has the streets alone.
+
+#### A visitor asks Grok
+
+At the Help counter a visitor can ask Grok the Rock a question, and a model answers it once from the published help articles, with the links to them. It
+is **off as shipped**, and then nothing in the village says that there could be one. Staff ask Grok in Assist and never see this field.
+
+**What the visitor sees.** On Grok's card, in the room as text and in the pages without 3D: a field for 300 characters and *Ask Grok*. Above it
+stands that a machine answers and can be wrong, that questions and answers are kept for 14 days and staff can read them, and, where the model is not in your
+own network, the host they are sent to. There is no conversation: each question stands alone, and the answer goes when the card is closed. Where there is no
+answer it says why, and the link to Support stays.
+
+**To turn it on** ([Outside answers](https://github.com/moqui/mr-moqui/blob/master/docs/ai/Outside-Answers.md) has each setting and what it proves):
+
+1. Name the site with `<three pass-site="..."/>`, and have it published with its Support page. Without that no article is found.
+2. Bind a chat model to the feature `outside-answer`, on System › LLM and Agents › Models. A model in your own network is taken as it is. For any other,
+   name its origin in `remote-origin`; the visitor is told the host.
+3. Set `enabled` in the `MoquiConf.xml` of the installation. The article service and Grok's brief are named there by this component already.
+
+   ```xml
+   <llm-facade>
+       <outside-answers enabled="true"/>
+   </llm-facade>
+   ```
+
+4. Try it with an account of a visitor. `moqui accept mr-three --spec VisitorHelpLive` asks a bound model three questions and prints the answers.
+
+The limits are 3 questions in a minute and 20 a day for one person, and 300 a day for all, and are attributes of the same element. Whoever presses the
+button more than ten times in a minute waits for one.
+
+**What is found.** The articles that the visitor could read at the site: those for everybody, and those for customers where the account acts for one. Never a
+draft or an internal one. An article is found **by its title**: a question about broken goods does not find "Damaged goods", so write titles in the words
+that customers use. Three articles are read, the first 3,000 characters of each. Titles that are not in Latin letters are not found.
+
+How Grok speaks to visitors is in `mod/cast/grok-the-rock/VISITOR.md`. Write nothing secret in it.
 
 ### Talking to who is near
 

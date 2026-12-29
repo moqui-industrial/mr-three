@@ -50,8 +50,8 @@ const NO_VISITOR = ["PROJECT_CLIENT", "GUARDED_ACCOUNT", ENTER]
 /** What of the village's own screen is open to a visitor: a page, or a page and its transition. All else is refused, whatever an administrator grants. `actions` is
  *  what the shell asks of the village's root before it can draw any page of it. */
 const VISITS = [
-    ...["", "actions", "Map", "Map/town", "Town", "Town/room", "Town/zones", "Town/state", "Town/seen", "Town/look"],
-    ...["Directory", "Room", "Settings", "Settings/saveTown", "Settings/savePeople", "Settings/saveShowName"],
+    ...["", "actions", "Map", "Map/town", "Town", "Town/room", "Town/zones", "Town/state", "Town/seen", "Town/look", "Town/askHelp"],
+    ...["Directory", "Room", "Room/askHelp", "Settings", "Settings/saveTown", "Settings/savePeople", "Settings/saveShowName"],
     ...["Settings/saveFigure", "Settings/saveLook", "Counter", "Counter/place"]
 ]
 

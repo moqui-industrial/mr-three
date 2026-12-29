@@ -57,13 +57,14 @@ declaring it (`actions`, `formSaveFind` and so on) is refused by the list alone.
 | `Town/room`, `Town/zones` | Open, for a front with an open counter. No book, slip or index. Any other house is answered as one that is not there |
 | `Town/state` | Open: what waits for them at the counters and nothing else. No source of an app is asked, also where the account is in the groups of one |
 | `Town/seen` GET and POST, `Town/look` | Open: their own preferences |
+| `Town/askHelp`, `Room/askHelp`, both POST | Open: [a question to Grok](#a-question-to-grok). Refused to staff and to everybody else |
 | `Settings` with `saveTown`, `savePeople`, `saveShowName`, `saveFigure`, `saveLook` | Open. `saveLook` sets the look alone |
 | `Counter`, `Counter/place` | Open |
 | The root's `actions` | Open: the shell cannot draw the village without it |
 | `act`, `Map/baskets`, `Map/street`; `Town/street`, `hud`, `pin`, `reading`, `mods`, `modState`, `walks`, `meetings`, `knock`; `Room/act`, `undoAct`; `Directory/act`, `undoAct`, `unpin`, `knock`; `Settings/saveNames`, `saveStart` | Refused (403) |
 | `Viewers`, `SettingsSigns`, `SettingsNormals`, `SettingsRooms`, `SettingsMods` and all they have | Refused |
 | `actions`, `formSelectColumns`, `formSaveFind`, `screenDoc`, `scanResolve` of any page | Refused |
-| The services `admit#Person`, `store#Presence`, `get#SpaceState`, `store#Look` | Open, changed as above and below. Every other service of the village that a request can reach is refused, and so are the sources, which run as an app. `keep#GeneralMembers` (`allow-remote="false"`) runs as whoever changes a grant, and puts nobody into a room but who may enter |
+| The services `admit#Person`, `store#Presence`, `get#SpaceState`, `store#Look`, `ask#Question` of the framework and `find#HelpSources` | Open, changed as above and below. Every other service of the village that a request can reach is refused, and so are the sources, which run as an app. `keep#GeneralMembers` (`allow-remote="false"`) runs as whoever changes a grant, and puts nobody into a room but who may enter |
 | The rooms of people `three/street` and `three/<front with an open counter>` | Open ([below](#who-sees-whom)). Any other place is refused as one that is not there, a meeting's too |
 | `/apps/venue` | Refused: a meeting is joined by its call |
 | The specialists, the travellers' table, the terminal | Refused by the framework: an account from outside has none of them |
@@ -87,6 +88,23 @@ turn it off and not on (`own-preference`). No name is looked up by an address.
 - Staff with an app open stand at its house in the street, for a visitor a figure without a name, also before a garden. A visitor so sees that somebody goes there, and not to what. They also see staff walk to the glass and vanish.
 - A recorded name can equal that of a manager, as its owner may have typed it at a checkout. So it is shown nowhere without the word and the tag.
 - A look by chance lasts for half a day, so two visits without a name can be linked by it.
+
+### A question to Grok
+
+Off as shipped (`llm-facade/outside-answers@enabled`), and then no page has the field and a crafted request ends as `unavailable`. The model, the limits, what is kept and who reads it are the framework's
+([Outside answers](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-AI.md#outside-answers)). The village adds:
+
+- **Who**: the group has the permission `AgentAskOutside`, which counts only together with `EXTERNAL_USER`, and rows for the two transitions, `ask#Question` and `find#HelpSources`, each with `inheritAuthz` N. `find#HelpSources`
+  asks `mayVisit` again. `VisitorAccess` has a customer without the group, a project's client and a child refused.
+- **What is read**: `service/ironstone/three/VisitorHelp.js` asks Mantle's services of the public site's Support as the visitor, once for the list and again for each article, so Mantle's rule of who reads what holds, and no other. An article counts by a word of its own title. The title
+  of a folder that Mantle's search also goes by finds none, as a folder's name could be an internal one. At most three articles, 3,000 characters of each.
+- **What is told of a failure**: nothing of an article or a title. The log names the service of Mantle that failed, and never the question.
+- **Where the question goes**: in the body of a POST, never in an address. The village is a private path of telemetry ([below](#what-is-recorded-of-a-request)). `Room/askHelp` loads the page again, so what came of it waits in the web session (`villageAnswer`) for the same user, and is taken out as it is shown.
+  The question is in it only where it is to be asked again.
+- **What is shown**: the answer as text, never as HTML, and only links that the service returned. The host in the notice goes back with the question as `shownHost`, so a question is not sent to a host the visitor was not told of.
+- **How often**: the limits count accepted questions. Pressing the button at all has a tarpit, `THREE_VISITOR_ASK`: 10 in a minute for one user on each of the two transitions, then 429 for a minute.
+- **The brief** `mod/cast/grok-the-rock/VISITOR.md` is not served, and holds no secret: a visitor may get the model to say it.
+- Accepted: an answer can be wrong, or be on another matter than the articles. The page says that it is no promise.
 
 ## What the village reads
 

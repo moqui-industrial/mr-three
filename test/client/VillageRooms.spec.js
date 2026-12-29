@@ -681,6 +681,49 @@ feature(
                 village.look(null)
                 return seen
             })
+            // a visitor asks on the card itself, where the server offers it: the notice first, the host they were shown with the question, the answer as text
+            const help = page.evaluate(async () => {
+                const who = village.inside.view.characters.find(({id}) => id === "counterfoil"),
+                    {ask} = who,
+                    seen = {},
+                    said = () => plain(".m-three-help-said"),
+                    post = async (question, answer) => {
+                        const field = one(".m-three-ask-help textarea")
+                        field.value = question
+                        field.dispatchEvent(new Event("input"))
+                        await Vue.nextTick()
+                        answers.askHelp = answer
+                        field.focus()
+                        field.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}))
+                        await Vue.nextTick()
+                        const waits = said()
+                        await until(() => said() !== waits)
+                        return [said(), field.value, document.activeElement === field]
+                    }
+                sent.length = 0
+                Object.assign(who, {ask: null, help: {days: 14, host: ""}})
+                village.look("counterfoil")
+                await until(() => one(".m-three-ask-help"))
+                seen.offered = [plain("#ThreeHelpNotice"), plain(".m-three-ask-help label"), plain("#ThreeHelpCount"), !!one(".m-three-ask-one")]
+                seen.told = [
+                    await post("Is it broken?", {state: "notice", text: "It has changed.", host: "models.example", links: []}),
+                    plain("#ThreeHelpNotice").split("read them. ").pop(),
+                    await post("Is it broken?", {state: "answered", text: "", answer: "Send <b>a photo</b>.", links: [{title: "Damaged <i>goods</i>", url: "https://shop.example/a"}]}), // prettier-ignore
+                    all(".m-three-help-said a").map(({href, target, rel}) => [href, target, rel].join(" ")),
+                    all(".m-three-help-said :is(b, i:not(.q-icon))").length
+                ]
+                seen.often = await post("And now?", 429)
+                seen.sent = sent.map(([url, {question, shownHost}]) => [url, question, shownHost])
+                village.look(null)
+                await Vue.nextTick()
+                delete who.help
+                village.look("counterfoil")
+                await until(() => one(".m-three-told"))
+                seen.none = [one(".m-three-ask-help"), /machine/.test(plain(".m-three-told"))]
+                Object.assign(who, {ask})
+                village.look(null)
+                return seen
+            })
             const bay = page.evaluate(async () => {
                 const {data} = village.inside,
                     told = () => plain(".m-three-inside").replace(/ (Also here|Books) .*/, ""),
@@ -736,9 +779,9 @@ feature(
                 village.look(null)
                 return seen
             })
-            return {card, covered, kept, ask, bay, ...words()}
+            return {card, covered, kept, ask, help, bay, ...words()}
         },
-        then({card, covered, kept, ask, bay, marks, unchosen, said, whole, known, things, framed, close, spots}) {
+        then({card, covered, kept, ask, help, bay, marks, unchosen, said, whole, known, things, framed, close, spots}) {
             // a name has the first count that waits, never a sum or an amount
             assert.deepEqual(marks, [[6, false, false], [2, false, false], [0, false, true], [2, false, false], [31, true, false], null]) // prettier-ignore
             assert.deepEqual(unchosen, {text: "Choose an organization", href: "/Accounting/Home"})
@@ -792,6 +835,24 @@ feature(
                 returned: true,
                 open: ["88,310.00 USD in the bank.", "Open Banking"]
             })
+            const [notice, label, count, hasAssist] = help.offered,
+                NOTICE = "A machine answers, from the published help articles. It can be wrong. Questions and answers are kept for 14 days, and staff can read them." // prettier-ignore
+            assert.deepEqual([notice, label, count, hasAssist], [NOTICE, "Your question", "0 of 300 characters", false])
+            assert.deepEqual(help.told, [
+                ["It has changed.", "Is it broken?", true],
+                "Your question may be sent to models.example for the answer.",
+                [
+                    "Send <b>a photo</b>. From these articles: Damaged <i>goods</i> This is no promise or decision. Only Support can give one.", // prettier-ignore
+                    "",
+                    true
+                ],
+                ["https://shop.example/a _blank noopener"],
+                0
+            ])
+            assert.deepEqual(help.often, ["You have asked a lot of questions just now. Try again later.", "And now?", true])
+            const TO = "/apps/village/Town/askHelp"
+            assert.deepEqual(help.sent, [[TO, "Is it broken?", ""], [TO, "Is it broken?", "models.example"], [TO, "And now?", "models.example"]]) // prettier-ignore
+            assert.deepEqual(help.none, [null, false])
             assert.deepEqual(ask, {
                 first: ["Ask Counterfoil", 1],
                 // of the facility nothing is known here, and nothing is told

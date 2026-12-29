@@ -34,11 +34,20 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="."/><error-response url="."/>
     </transition>
 
+    <!-- a visitor's question to Grok, from the form that the terminal and the html client have here; the browser asks as in the town -->
+    <!-- hemp: mr-three:outline/HouseRoom#ehelp -->
+    <transition name="askHelp" method="post" begin-transaction="false">
+        <parameter name="house"/><parameter name="question"/><parameter name="shownHost"/>
+        <actions><script>ec.resource.script('component://mr-three/script/Help.js').askOnPage({question, shownHost})</script></actions>
+        <default-response url="."/><error-response url="."/>
+    </transition>
+
     <actions>
         <script><![CDATA[
             houseRoom = ec.resource.script('component://mr-three/script/Room.js').view(sri, house)
             houseBay = houseRoom?.bays[houseBay] === 'open' ? houseBay : null
             houseUndo = ec.resource.script('component://mr-three/script/PageActs.js').undo()
+            houseHelp = ec.resource.script('component://mr-three/script/Help.js').taken()
             isOnPaper = sri.getRenderMode() === 'html-print'
         ]]></script>
         <!-- anew: the page is opened again by who comes back from a list, where they may have done what waited -->
@@ -110,6 +119,29 @@ along with this software (see the LICENSE.md file). If not, see
                         <section name="RoomAsk" condition="houseStation.ask &amp;&amp; ['qvt', 'tui'].includes(sri.getRenderMode())"><widgets>
                             <render-mode><text type="qvt"><![CDATA[<m-three-ask-one agent="${WebUtilities.encodeHtml(houseStation.ask.agentId)}" name="${WebUtilities.encodeHtml(houseStation.title)}" state="${WebUtilities.encodeHtml(houseStation.ask.json)}"></m-three-ask-one>]]></text><text type="tui" template="false">[]</text></render-mode>
                             <link url="." text="${houseStation.ask.title}" link-type="anchor" parameter-map="{house, assistAgent: houseStation.ask.agentId}" condition="sri.getRenderMode() === 'tui'"/>
+                        </widgets></section>
+                        <section name="RoomHelp" condition="houseStation.help &amp;&amp; !isOnPaper"><widgets>
+                            <render-mode><text type="qvt"><![CDATA[<m-three-ask-help help="${WebUtilities.encodeHtml(JSON.stringify(houseStation.help))}"></m-three-ask-help>]]></text><text type="tui" template="false">[]</text></render-mode>
+                            <section name="RoomHelpForm" condition="sri.getRenderMode() !== 'qvt'"><widgets>
+                                <section name="RoomHelpSaid" condition="houseHelp"><widgets>
+                                    <label type="p" text="${houseHelp.answer || houseHelp.text}" encode="true"/>
+                                    <section name="RoomHelpFrom" condition="houseHelp.links.length"><widgets>
+                                        <label type="p" text="From these articles:" style="m-muted q-mb-none"/>
+                                        <section-iterate name="RoomHelpLinks" list="houseHelp.links" entry="houseHelpLink"><widgets>
+                                            <container><link url="${houseHelpLink.url}" url-type="plain" target-window="_blank" text="${houseHelpLink.title}" link-type="anchor"/></container>
+                                        </widgets></section-iterate>
+                                        <label type="p" text="This is no promise or decision. Only Support can give one." style="m-muted"/>
+                                    </widgets></section>
+                                </widgets></section>
+                                <label type="p" text="${ec.resource.expand('A machine answers, from the published help articles. It can be wrong. Questions and answers are kept for ${days} days, and staff can read them.', '', houseStation.help)}" style="m-muted q-mb-xs"/>
+                                <label type="p" text="${ec.resource.expand('Your question may be sent to ${host} for the answer.', '', houseStation.help)}" style="m-muted q-mb-xs" condition="houseStation.help.host"/>
+                                <form-single name="RoomAskHelp" transition="askHelp" map="({question: houseHelp?.question || '', shownHost: houseStation.help.host, house})">
+                                    <field name="house"><default-field><hidden/></default-field></field>
+                                    <field name="shownHost"><default-field><hidden/></default-field></field>
+                                    <field name="question"><default-field title="Your question"><text-line size="60" maxlength="300"/></default-field></field>
+                                    <field name="askButton"><default-field title="Ask Grok"><submit/></default-field></field>
+                                </form-single>
+                            </widgets></section>
                         </widgets></section>
                         <section-iterate name="RoomLines" list="houseStation.lines" entry="houseLine"><widgets>
                             <container>

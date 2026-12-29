@@ -7,7 +7,7 @@ const {OPEN, CLOSED, pathsOf, visitor, join, publish, unpublish, asVisitor} = ec
     town = ec.resource.script("component://mr-three/script/Town.js")
 const SERVICES = "component://mr-three/service/ironstone/three",
     /** The services that are open to a visitor; the first two to every user, who is refused or admitted by what they answer. */
-    SERVED = ["PresenceServices.admit#Person", "PresenceServices.store#Presence", "SpaceServices.get#SpaceState", "ModServices.store#Look"],
+    SERVED = ["PresenceServices.admit#Person", "PresenceServices.store#Presence", "SpaceServices.get#SpaceState", "ModServices.store#Look", "VisitorHelpServices.find#HelpSources"],
     /** Run by the village itself as whoever changes a grant, and by a job: it keeps who may enter in two chat rooms, and cannot be called from outside. */
     INTERNAL = "MeetingServices.keep#GeneralMembers",
     GUARDED = "THREE_TEST_GUARDED"
@@ -22,7 +22,7 @@ const PEOPLE = {
 const REFUSED = /is not authorized for/,
     ask = (path, parameters = {}, method = null, mode = "tui") =>
         screenTest("apps/village").renderMode(mode).render(path, parameters, method),
-    parameters = {house: "counting", place: "three/street", room: "counting", worldId: "millrace", theme: "millrace"}
+    parameters = {house: "counting", place: "three/street", room: "counting", worldId: "millrace", theme: "millrace", question: "none"}
 
 /** The transitions that take no GET, by the files of the screens. */
 const posted = page =>

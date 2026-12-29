@@ -260,6 +260,8 @@ along with this software (see the LICENSE.md file). If not, see
             <p v-if="card.text">{{ card.text }}</p>
             <!-- hemp: mr-three:outline/HouseRoom#easks -->
             <component v-if="card.ask" :is="parts.ask.AskOne" :agent="card.ask.agentId" :name="card.names[0]" :state="card.ask.state" :other="card.ask.other" @go="(event, href) => follow(event, href)"></component>
+            <!-- hemp: mr-three:outline/HouseRoom#ehelp -->
+            <component v-if="card.help" :is="parts.ask.AskHelp" :key="card.id" :help="card.help"></component>
             <ul :class="{ 'is-long': card.isLong }"><li v-for="(link, at) in card.links" :key="at"><a v-if="link.isOut" :href="link.href" target="_blank" rel="noopener">{{ link.text }}<q-icon name="sym_o_open_in_new" size="1rem" class="q-ml-xs" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a>
                 <a v-else-if="link.href" :href="link.href" @click="follow($event, link.href, link.house)">{{ link.text }}<small v-if="saidOf(link)">{{ saidOf(link) }}</small></a>
                 <template v-if="link.act || (link.record && satchel)"><button v-if="link.act" type="button" class="m-town-do" :aria-disabled="busy ? 'true' : undefined" :aria-label="link.act.title + ': ' + link.text" @click="act(link.act, link.actHouse, $event)">{{ link.act.title }}</button>

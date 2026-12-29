@@ -10,6 +10,12 @@
         on (docs/Village.md, Mods). One that is not there is as "millrace". pass-window is whether a counter's page that mr-pass lets this village
         frame (pass@frame-origins) opens in a page of the village: only "true" turns it on, and then too it can be opened in a tab of its own. -->
     <three locked-doors="show" pass-site="" default-theme="millrace" pass-window="false"/>
+    <!-- what a visitor from outside asks Grok at the help counter is answered from the published help articles that this service finds, by a model that
+        speaks as this brief says (docs/Village.md, A visitor asks Grok). Off as shipped: `enabled` and all else about it is the installation's
+        (docs/ai/Outside-Answers.md of mr-moqui) -->
+    <llm-facade>
+        <outside-answers sources-service="ironstone.three.VisitorHelpServices.find#HelpSources" brief="component://mr-three/mod/cast/grok-the-rock/VISITOR.md"/>
+    </llm-facade>
     <!-- nobody's browser reports what they do in the village or at a meeting in 3D: no click, form, error, time or recording
         (docs/tools/Monitoring.md of mr-moqui, Private paths). threestatic is the engine, whose errors would tell the same, also where the
         town lies behind the page of an app -->
