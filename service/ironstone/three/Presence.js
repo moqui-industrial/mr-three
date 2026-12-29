@@ -18,7 +18,7 @@ along with this software (see the LICENSE.md file). If not, see
 const seen = ec.resource.script("component://mr-three/script/Seen.js"),
     town = ec.resource.script("component://mr-three/script/Town.js"),
     mods = ec.resource.script("component://mr-three/script/Mods.js"),
-    {mayEnter, isThemselves} = ec.resource.script("component://mr-three/script/Entry.js"),
+    {mayEnter, mayVisit, isThemselves} = ec.resource.script("component://mr-three/script/Entry.js"),
     {meetingOf, inside} = ec.resource.script("component://mr-three/script/Meetings.js"),
     {asked} = ec.resource.script("component://mr-three/script/Doors.js"),
     {lookOf} = ec.resource.script("component://mr-three/script/Figures.js")
@@ -116,11 +116,15 @@ function admit({place, name}) {
     }
 }
 
-function store({shown, figure}) {
+function store({shown, figure, showName}) {
     if (shown != null && !seen.SHOWN.includes(shown)) return void ec.message.addError(ec.l10n.localize("Choose who sees you"))
     // every part of a look there is, or none for by chance
     const look = figure && lookOf(figure)
     if (look && !look.body && Object.keys(figure).length) return void ec.message.addError(ec.l10n.localize("Choose how you look"))
+    if (showName != null && !["Y", "N"].includes(showName)) return void ec.message.addError(ec.l10n.localize("Choose whether your name is shown"))
+    // of anybody else the framework tells who may be told, by the chat's own rule
+    if (showName != null && !mayVisit()) return void ec.message.addError(ec.l10n.localize("Only a visitor chooses whether their name is shown"))
+    if (showName === "Y" && !seen.recordedName()) return void ec.message.addError(ec.l10n.localize("No name is recorded for you here"))
     try {
         if (shown != null) ec.user.setPreference("THREE_SHOWN", shown)
     } catch (error) {
@@ -132,7 +136,12 @@ function store({shown, figure}) {
     } catch (error) {
         return void ec.message.addError(ec.l10n.localize("Only you yourself can choose how you look"))
     }
-    const now = seen.chosen()
+    try {
+        if (showName != null) ec.user.setPreference("THREE_SHOW_NAME", showName)
+    } catch (error) {
+        return void ec.message.addError(ec.l10n.localize("Only you yourself can choose that your name is shown"))
+    }
+    const now = {...seen.chosen(), showsName: !!seen.publicName()}
     // to the person's own pages alone, and kept nowhere
     ec.makeNotificationMessage().topic(TOPIC).userIds([ec.user.userId]).message(now).persistOnSend(false).showAlert(false).send()
     return now

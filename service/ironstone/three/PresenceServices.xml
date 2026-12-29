@@ -45,22 +45,24 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Presence.js').admit({place, name}))</script></actions>
     </service>
     <service verb="store" noun="Presence" authz-action="view">
-        <description>What the user chose about being seen (the preference THREE_SHOWN) and of their figure (THREE_FIGURE); what is not given stays. All
+        <description>What the user chose about being seen (the preference THREE_SHOWN), of their figure (THREE_FIGURE), and as a visitor whether their name is shown (THREE_SHOW_NAME); what is not given stays. All
             their pages are told, so it holds at once. It is theirs who may enter the village, and who is at a meeting in 3D that is theirs. An agent, and a key made for one use, can choose none for them and nothing else.</description>
         <in-parameters>
             <parameter name="shown"><description>all, with their place; town, in the streets alone; none.</description></parameter>
             <parameter name="figure" type="Map"><description>The ids of a look by part, each of its list in threestatic/kits/figures.json; an empty one is by chance again.</description></parameter>
+            <parameter name="showName"><description>Of a visitor: Y, everybody in the village is told the name that is recorded for them, or N.</description></parameter>
             <parameter name="chatRoomId"><description>The meeting they are at, for who may not enter the village.</description></parameter>
         </in-parameters>
         <out-parameters>
             <parameter name="shown"/>
             <parameter name="figure" type="Map"/>
+            <parameter name="showsName" type="Boolean"/>
         </out-parameters>
         <actions><script><![CDATA[
             if (!ec.resource.script('component://mr-three/script/Entry.js').mayEnter()
                     && !(chatRoomId && ec.resource.script('component://mr-three/script/Meetings.js').meetingOf({chatRoomId}))) {
                 ec.message.addError(ec.l10n.localize('You may not enter the village')); return }
-            ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Presence.js').store({shown, figure}) || {})
+            ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Presence.js').store({shown, figure, showName}) || {})
         ]]></script></actions>
     </service>
 </services>
