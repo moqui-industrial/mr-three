@@ -1,6 +1,7 @@
 // The directory's rows: the town's view, the baskets and the paths of the business as text, for the user (screen/village/Directory.xml).
 const town = ec.resource.script("component://mr-three/script/Town.js")
-const L = text => ec.l10n.localize(text)
+const words = ec.resource.script("component://mr-three/script/Words.js")
+const L = text => words.say(text, town.WORLD)
 const number = value => ec.l10n.format(value, "#,##0.##")
 // hemp: mr-three:outline/TownDirectory
 
@@ -248,6 +249,13 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
     const view = town.view(sri),
         waits = new Map(Array.from(baskets || []).map(basket => [basket.house, basket])),
         wanted = plain(text),
+        titles = new Map(town.layout().houses.map(({id, title}) => [id, title])),
+        // what a house is called in another look is a name somebody else may have told them
+        also = wanted ? ec.resource.script("component://mr-three/script/Themes.js").alsoCalled(sri, town.WORLD) : () => [],
+        namesOf = house => [
+            town.nameOf(house),
+            ...(titles.has(house.id) ? [titles.get(house.id), ...also(titles.get(house.id))].map(name => ec.l10n.localize(name)) : []) // prettier-ignore
+        ],
         fits = name => !wanted || plain(name).includes(wanted)
     const rowOf = (house, behind = [house]) => {
         const basket = waits.get(house.id),
@@ -266,8 +274,8 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
             houseParcels: parcelRows(Array.from(basket?.parcels || [])),
             houseWaiting: basket?.state === "ok",
             houseWaitsNone: basket?.state === "zero",
-            // both names, whichever is shown
-            houseNames: [house, ...behind].map(each => town.nameOf(each)).join(" ")
+            // all its names, whichever is shown
+            houseNames: [house, ...behind].flatMap(namesOf).join(" ")
         }
     }
     // behind a wall where no house is open there is one closed gate, not a list of what is behind it

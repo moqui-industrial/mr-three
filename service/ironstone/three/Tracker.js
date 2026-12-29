@@ -27,16 +27,17 @@ const PINS = "THREE_SATCHEL"
 /** The longest a page is told to wait before it asks again. */
 const LONGEST = 600
 
-const houseOf = path => {
-    const app = String(path || "").split("/")[0]
-    return (
-        ec.resource
-            .script("component://mr-three/script/Town.js")
-            .layout()
-            .houses.find(house => house.app === app)?.id || null
-    )
+/** Puts to each of those the house of the app its page is of, where that is there for the person. */
+function housed(all) {
+    const town = ec.resource.script("component://mr-three/script/Town.js"),
+        {houses} = town.layout(),
+        {isThere} = town.told()
+    return Array.from(all || [], one => {
+        const app = String(one.path || "").split("/")[0],
+            house = houses.find(each => each.app === app)?.id
+        return {...one, house: house && isThere(house) ? house : null}
+    })
 }
-const housed = one => ({...one, house: houseOf(one.path)})
 
 /** The records that were put into the satchel, as they are kept: [{entity, id}], and no more than it holds. A preference is written by the shell
  *  too, with whatever text it is sent. */
@@ -57,7 +58,7 @@ const keep = list => ec.user.setPreference(PINS, JSON.stringify(list.map(({entit
 /** The satchel as the person may see it by now, or null for someone whose apps tell nothing of a record, and where it could not be read. */
 function satchel(records) {
     const answer = ask("commons.hud.records", {records})
-    return answer && !answer.failed ? Array.from(answer.records || [], housed) : null
+    return answer && !answer.failed ? housed(answer.records) : null
 }
 
 /** The organization they work in, or that they work in all of theirs; one who has none is told nothing. */
@@ -105,7 +106,7 @@ function state({counts, anew, todaySources}) {
             // one that could not be read is told as that, and one of an app that is not theirs is nothing
             tracker: day && {
                 isFailed: !!day.failed,
-                lines: Array.from(day.lines || [], housed),
+                lines: housed(day.lines),
                 counts: day.counts || {},
                 asOf: day.asOf || null
             },
@@ -147,7 +148,8 @@ function offers(room, app, parameters) {
         .flatMap(({sourceId}) => Array.from(ask(sourceId, parameters)?.offers || []))
     return stations.flatMap(({id: station, acts: names}) =>
         found
-            .filter(({act}) => names.includes(act))
+            // one that a mod offers and does not name has no button
+            .filter(({act}) => names.includes(act) && known(act)?.title)
             .map(offer => ({station, ...offer, title: known(offer.act).title(offer.parameters), confirm: offer.confirm || null}))
     )
 }

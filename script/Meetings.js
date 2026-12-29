@@ -18,7 +18,8 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/MeetingRooms
 const {find} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
     {mayEnter, isOutside, isThemselves} = ec.resource.script("component://mr-three/script/Entry.js"),
-    town = ec.resource.script("component://mr-three/script/Town.js")
+    town = ec.resource.script("component://mr-three/script/Town.js"),
+    words = ec.resource.script("component://mr-three/script/Words.js")
 const ROOM = "ironstone.three.WorldRoom",
     CHAT_ROOM = "moqui.chat.ChatRoom",
     SESSION = "moqui.call.CallSession"
@@ -27,7 +28,7 @@ const GENERAL = ["THREE_TRAVELLERS", "THREE_SPEAKERS"]
 /** The most rooms whose calls are asked for at once. */
 const MOST = 100
 
-const L = text => (text ? ec.l10n.localize(text) : text)
+const L = text => words.say(text, town.WORLD)
 const say = (text, values) => ec.resource.expand(L(text), "", values)
 /** The calls, the chat and the wiki are no part of the grants of the village or of a venue: each decides itself what is the user's. */
 const ask = (service, parameters) => ec.service.sync().name(service).parameters(parameters).disableAuthz().call() || {}
@@ -148,9 +149,11 @@ const stateText = ({callSessionId, inCount}) =>
           : say("In session · ${count} people", {count: inCount})
 
 /** What the user is told of a meeting that is theirs, wherever it is listed. isOfTown: they may enter the village; to anybody else it is a room by its
- *  own name, and no house is named that they know nothing of. */
-function told({row, call}, titles, isOfTown) {
-    const house = houseOf(row.placeId),
+ *  own name, and no house is named that they know nothing of. isThere(house) as Town.js has it: a mod's house whose app is hidden from them, or whose mod
+ *  is off, is no place of the meeting at all. */
+function told({row, call}, titles, isOfTown, isThere) {
+    const found = houseOf(row.placeId),
+        house = found && isThere(found.id) ? found : null,
         venue = row.worldId ? town.venues().find(({worldId}) => worldId === row.worldId)?.title : "",
         {callSessionId = null, inCount = 0, startedDate = null, isE2ee = false} = call
     return {
@@ -160,7 +163,7 @@ function told({row, call}, titles, isOfTown) {
         place: house ? L(house.meeting) : venue || "",
         // the same in one line, with the venue a door of a house leads to
         where: (house ? [isOfTown && L(house.title), L(house.meeting), venue] : [venue]).filter(Boolean).join(" · "),
-        house: (isOfTown && row.placeId) || null,
+        house: (isOfTown && house?.id) || null,
         houseTitle: isOfTown && house ? L(house.title) : null,
         isVenue: !!row.worldId,
         ...{callSessionId, inCount, startedDate, isE2ee},
@@ -179,8 +182,9 @@ const titlesOf = meetings => {
 function toldAll(meetings) {
     if (!meetings.length) return []
     const titles = titlesOf(meetings),
-        isOfTown = mayEnter()
-    return meetings.map(meeting => told(meeting, titles, isOfTown)).sort((a, b) => a.title.localeCompare(b.title))
+        isOfTown = mayEnter(),
+        {isThere} = town.told()
+    return meetings.map(meeting => told(meeting, titles, isOfTown, isThere)).sort((a, b) => a.title.localeCompare(b.title))
 }
 
 /** The meetings in 3D that are the user's. */

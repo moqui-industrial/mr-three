@@ -56,7 +56,7 @@ const NOTHING = {sources: {}, words: {}, sections: {}, sitePages: {}, counters: 
     files = {}
 /** Where that of an app is, in lower case, here or with a mod that is on, or null. */
 function placeOf(name) {
-    if (!/^[a-z]+$/.test(name)) return null
+    if (!/^[a-z]\w*$/.test(name)) return null
     const own = `${THREE}rooms/${name}.js`
     return ec.resource.getLocationReference(own).exists ? own : mods.locate("app", name, WORLD)
 }

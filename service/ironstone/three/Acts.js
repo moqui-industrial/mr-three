@@ -37,10 +37,9 @@ const saidBy = error => refusedBy(error).replace(/^[A-Z][A-Z0-9_]+: /, "")
  *  may look at the app and not change it, or not do this in it, is told so, and answered as the framework answers a refusal of its own
  *  (403). */
 function run({act, house: houseId, parameters}) {
-    const house = ec.resource
-            .script("component://mr-three/script/Town.js")
-            .layout()
-            .houses.find(({id}) => id === houseId),
+    const town = ec.resource.script("component://mr-three/script/Town.js"),
+        // at a mod's house whose app is hidden from them it is answered as where there is none
+        house = town.layout().houses.find(({id}) => id === houseId && town.told().isThere(id)),
         rules = ec.resource.script("component://mr-three/script/Acts.js"),
         known = rules.find(act, house?.app)
     if (!known) return refuse(L("That cannot be done here"))

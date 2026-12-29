@@ -13,8 +13,9 @@ const LONG = 400
 const MAPS = "maps"
 
 const {kept, oneOf} = ec.resource.script("component://mr-three/script/Files.js"),
-    mods = ec.resource.script("component://mr-three/script/Mods.js")
-const L = text => (text ? ec.l10n.localize(text) : text)
+    mods = ec.resource.script("component://mr-three/script/Mods.js"),
+    words = ec.resource.script("component://mr-three/script/Words.js")
+const L = text => words.say(text, WORLD)
 
 /** The town as it is for everybody, {json, hash}: exterior.json with what the mods build. Without that file there is no town, so a fault of it is an
  *  error. */
@@ -24,23 +25,59 @@ const layout = () => whole().json
 
 /** What is wrong with a room for all who read it; js/pure/room-check.mjs has the rest, for the specs. */
 const roomFault = ({zones}) => (Array.isArray(zones) && zones.length ? null : "a room has one zone or more")
-/** The room behind a house's door as it is written, `{json}`, or null for a house that is not in the town, or has none that can be read. */
-function room(house) {
+/** What of the mods the user may be told, for what has no screen to ask the doors by: isThere(house), isOpen(house), hasMod(id) and hasApp(app). The town's own houses are the same in
+ *  every installation, so each of them may be named; of a mod's the village is asked, once and only where it comes to that, and anybody who may not enter it
+ *  is told of none. */
+function told() {
+    const {mayEnter} = ec.resource.script("component://mr-three/script/Entry.js"),
+        known = {},
+        said = () =>
+            (known.said ||= mayEnter()
+                ? ec.resource.script("component://mr-three/script/Doors.js").asked("mods")
+                : {mods: [], apps: [], houses: [], open: []})
+    return {
+        isThere: house => !mods.isOfMod(house, WORLD) || said().houses.includes(house),
+        isOpen: house => said().open.includes(house),
+        hasMod: id => said().mods.includes(id),
+        hasApp: app => said().apps.includes(app)
+    }
+}
+/** What `told` asks: the mods whose app is not hidden from the user, their houses, and those of these whose app is open to them. */
+function modsFor(sri) {
+    const doors = ec.resource.script("component://mr-three/script/Doors.js"),
+        all = mods.enabled(WORLD),
+        apps = all.some(({manifest}) => manifest.app) ? doors.apps(sri) : null,
+        doorOf = ({app}) => (app ? doors.door(app, apps).door : "none"),
+        there = all.filter(({manifest}) => doorOf(manifest) !== "garden"),
+        housesOf = some => some.flatMap(({manifest: {houses = []}}) => houses.map(({id}) => id))
+    return {
+        mods: there.map(({id}) => id),
+        apps: there.map(({manifest}) => manifest.app).filter(Boolean),
+        houses: housesOf(there),
+        open: housesOf(there.filter(({manifest}) => doorOf(manifest) === "open"))
+    }
+}
+
+/** The room behind a house's door as it is written, `{json}`, or null for a house that is not in the town, or has none that can be read. isHidden(of) says
+ *  of what a mod put into it whether its app is hidden from the person whose room it is to be. */
+function room(house, isHidden) {
     if (!layout().houses.some(({id, app}) => id === house && app)) return null
     const location = mods.locate("room", house, WORLD) || `component://mr-three/mod/${WORLD}/world/${house}.json`,
         found = ec.resource.getLocationReference(location).exists ? oneOf(location, roomFault) : null
-    return found && mods.patched(house, found, WORLD)
+    return found && mods.patched(house, found, WORLD, isHidden)
 }
 /** The room of a meeting as it is written, `{json}`, or null where there is none: a venue's by its id, else the small one behind the meeting door of
  *  a house, which is furnished as that house is. */
 function meetingRoom({worldId, placeId}) {
-    const location = worldId
-        ? `${mods.locate("venue", worldId, WORLD) || `${VENUES}/${worldId}`}/room.json`
-        : `component://mr-three/mod/${WORLD}/world/meeting.json`
+    const own = `${VENUES}/${worldId}`,
+        isOwn = !worldId || ec.resource.getLocationReference(`${own}/world.json`).exists,
+        location = worldId
+            ? `${(!isOwn && mods.locate("venue", worldId, WORLD)) || own}/room.json`
+            : `component://mr-three/mod/${WORLD}/world/meeting.json`
     if ((worldId && !venues().some(venue => venue.worldId === worldId)) || !ec.resource.getLocationReference(location).exists)
         return null
     const json = oneOf(location, roomFault)?.json,
-        trade = !worldId && placeId && room(placeId)?.json.trade
+        trade = !worldId && placeId && told().isThere(placeId) && room(placeId)?.json.trade
     return json ? {json: trade ? {...json, trade} : json} : null
 }
 /** The colors that what is drawn is made of. */
@@ -55,6 +92,8 @@ const venues = (places = [VENUES, ...mods.places("venues", WORLD)]) =>
                 worldId: String(fileName)
             }))
         )
+        // of two of one name the first is there, which is the village's own
+        .filter(({worldId}, at, all) => all.findIndex(one => one.worldId === worldId) === at)
         .filter(({place, worldId}) => ec.resource.getLocationReference(`${place}/${worldId}/world.json`).exists)
         .sort((a, b) => (a.worldId < b.worldId ? -1 : 1))
         .flatMap(({place, worldId}) => {
@@ -126,10 +165,13 @@ const nameOf = ({title, appTitle}, how = "both") =>
 
 /** What a browser needs of the town for the user, in the user's language; sri is the calling screen's. */
 function view(sri) {
+    // a look that was just chosen is the one of this answer
+    words.forget()
     const doors = ec.resource.script("component://mr-three/script/Doors.js"),
         apps = doors.apps(sri),
+        isHidden = ({app}) => !!app && doors.door(app, apps).door === "garden",
         // all below is of this one, its version too: nothing says that a mod's house is hidden
-        file = mods.shownTo(whole(), ({app}) => doors.door(app, apps).door === "garden", WORLD),
+        file = mods.shownTo(whole(), isHidden, WORLD),
         palette = kept(PALETTE)
     const houses = file.json.houses.map(({number, id, title, district, app}) => {
         const {door, appTitle} = doors.door(app, apps)
@@ -166,8 +208,8 @@ function view(sri) {
         choices: choices(),
         districts: file.json.districts.map(({id, title}) => ({id, title: L(title)})),
         houses,
-        mods: mods.forUser(sri, WORLD),
-        theme: ec.resource.script("component://mr-three/script/Themes.js").forUser(sri, WORLD),
+        mods: mods.forUser(sri, WORLD, isHidden),
+        theme: ec.resource.script("component://mr-three/script/Themes.js").forUser(sri, WORLD, isHidden),
         // whom of the cast in the street they can ask, by the id of its thing
         asks: ec.resource.script("component://mr-three/script/Cast.js").inStreet(app => apps.open.has(app)),
         mapsPath: apps.open.has(MAPS) ? MAPS : null,
@@ -177,4 +219,4 @@ function view(sri) {
     }
 }
 
-;({WORLD, kept, layout, room, meetingRoom, venues, roles, view, names, choices, nameOf, doorWords, timeOf, shutIn})
+;({WORLD, kept, layout, told, modsFor, room, meetingRoom, venues, roles, view, names, choices, nameOf, doorWords, timeOf, shutIn})
