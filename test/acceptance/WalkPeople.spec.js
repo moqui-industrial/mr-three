@@ -5,6 +5,8 @@
 // Two that the demo has not are there for NewHire: someone new with the rights of the ordinary people of five apps, and none in Marketing, and
 // one who sees the cases of Customer Service as its agents do and may only look at them. Two more are there for TwoPeople, who meet in the town: one
 // of them has Accounting and the other has not. And two for ModsVisit: both have the app of the example mod, and one of them buys in Marble.
+// Two visitors from outside are there for Visitor: the demo's customer with invoices at the counters, who has the group for visitors here, and another with a
+// name that is recorded.
 const SITE = "ZIZI_SHOP",
     fromDate = "2026-01-01 00:00:00",
     VIEWERS = "THREE_CASE_VIEWERS",
@@ -57,6 +59,11 @@ spec({
             for (const userGroupId of ["BOSS_USERS", "THREE_WORLD_USERS", ...groups])
                 store("moqui.security.UserGroupMember", {userGroupId, userId: partyId, fromDate})
         }
+        const {GROUP, visitor, join} = ec.resource.script("component://mr-three/test/VisitorLib.js"),
+            guest = visitor("new.guest", {name: ["Greta", "Guest"]}),
+            payer = ec.entity.find("moqui.security.UserAccount").condition("username", "joedist.payer").one()
+        store("moqui.security.UserAccount", {userId: guest.userId, currentPassword, passwordHashType, locale: "en_US", currencyUomId: "USD"}) // prettier-ignore
+        if (!ec.entity.find("moqui.security.UserGroupMember").condition({userId: payer.userId, userGroupId: GROUP}).one()) join(payer.userId, GROUP) // prettier-ignore
         for (const [name, row] of [
             ["PublicSiteApp", {siteId: SITE, appMountId: "smithy", appCode: "smithy", pathPrefix: "/code", disabled: "N"}],
             ["PublicSiteApp", {siteId: SITE, appMountId: "sales", appCode: "sales", pathPrefix: "/quotes", targetId: "ORG_ZIZI_RETAIL", disabled: "N"}], // prettier-ignore
@@ -78,7 +85,9 @@ feature("#name of the demo data can sign in", {
         {name: "new.walker"},
         {name: "new.porter"},
         {name: "new.sawyer"},
-        {name: "new.joiner"}
+        {name: "new.joiner"},
+        {name: "new.guest"},
+        {name: "joedist.payer"}
     ],
     expect({name}) {
         login(name)

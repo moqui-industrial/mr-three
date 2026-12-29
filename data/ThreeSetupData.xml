@@ -22,7 +22,9 @@ along with this software (see the LICENSE.md file). If not, see
     MeetingServices, where an administrator says which chat room meets where and a knock at a meeting door is heard, those of ModServices, do#Act, which does so with an act,
     get#HudState and store#Pin, which ask the apps for the person's own work and records in the same way, admit#Person and store#Presence, who is
     seen where, and the views of the example viewers, get#BoxView,
-    get#ProductView, get#RackView and get#PackView, which read the units and are given all else. -->
+    get#ProductView, get#RackView and get#PackView, which read the units and are given all else.
+    Visitors from outside have a group and an artifact group of their own (THREE_WORLD_VISIT), in which each screen, transition and service is
+    named: nothing is open to them that is not there, and script/Entry.js has the same list. -->
 <entity-facade-xml type="seed">
     <moqui.security.UserGroup userGroupId="THREE_WORLD_USERS" description="Village: may enter (staff only)"/>
     <moqui.security.UserPermission userPermissionId="THREE_WORLD_ENTER" description="Village: enter it"/>
@@ -32,6 +34,15 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.UserPermission userPermissionId="THREE_WORLD_ADMIN" description="Village: its signs, usual amounts, meeting rooms and mods, for everybody"/>
     <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_ADMIN_ADMIN" userGroupId="ADMIN" userPermissionId="THREE_WORLD_ADMIN" fromDate="0"/>
     <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_ADMIN_ENTER" userGroupId="ADMIN" userPermissionId="THREE_WORLD_ENTER" fromDate="0"/>
+
+    <!-- Visitors from outside: who is one Entry.js decides (mayVisit), whatever group they are put in. EXTERNAL_USER makes the account an outside one
+        everywhere, and SITE_CUSTOMER leaves it a customer's of the public site (mr-mantle). How the group is given is in docs/Village.md: only
+        after the address is verified, as an account in a group can no longer verify one; and never to who works here -->
+    <moqui.security.UserGroup userGroupId="THREE_WORLD_VISITORS" description="Village: visitors from outside. Only for a customer's own account whose address is verified, never for someone who works here: it makes the account an outside one everywhere (no Assist, record rooms, drives or village)"/>
+    <moqui.security.UserPermission userPermissionId="THREE_WORLD_VISIT" description="Village: visit it from outside"/>
+    <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_VISIT" userGroupId="THREE_WORLD_VISITORS" userPermissionId="THREE_WORLD_VISIT" fromDate="0"/>
+    <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_VISIT_EXTERNAL" userGroupId="THREE_WORLD_VISITORS" userPermissionId="EXTERNAL_USER" fromDate="0"/>
+    <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_VISIT_CUSTOMER" userGroupId="THREE_WORLD_VISITORS" userPermissionId="SITE_CUSTOMER" fromDate="0"/>
 
     <!-- for whom a mod keeps a value (ironstone.three.WorldModState) -->
     <moqui.basic.EnumerationType enumTypeId="WorldModScope" description="Village: whose a mod's value is"/>
@@ -58,6 +69,26 @@ along with this software (see the LICENSE.md file). If not, see
         <artifacts artifactName="ironstone.three.PresenceServices.admit#Person" artifactTypeEnumId="AT_SERVICE" inheritAuthz="N"/>
         <artifacts artifactName="ironstone.three.PresenceServices.store#Presence" artifactTypeEnumId="AT_SERVICE" inheritAuthz="N"/>
         <authz artifactAuthzId="THREE_VENUE_ALL" userGroupId="ALL_USERS" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL"/>
+    </artifactGroups>
+
+    <!-- What a visitor has. Each is named and none hands anything on: get#SpaceState neither, as what it asks for them is open to everybody who is signed in and
+        decides itself what is theirs. The two services of PresenceServices are everybody's already (THREE_VENUE) and ask for themselves -->
+    <artifactGroups artifactGroupId="THREE_WORLD_VISIT" description="IronStone THREE village, for visitors from outside">
+        <artifacts artifactName="component://mr-three/screen/village.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/Map.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/Town.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/Directory.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/Room.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/Settings.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/Counter.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/Map.xml/town" artifactTypeEnumId="AT_XML_SCREEN_TRANS" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/Town.xml/(room|zones|state|seen|look)" artifactTypeEnumId="AT_XML_SCREEN_TRANS" nameIsPattern="Y" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/Settings.xml/(saveTown|savePeople|saveShowName|saveFigure|saveLook)" artifactTypeEnumId="AT_XML_SCREEN_TRANS" nameIsPattern="Y" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/Counter.xml/place" artifactTypeEnumId="AT_XML_SCREEN_TRANS" inheritAuthz="N"/>
+        <artifacts artifactName="ironstone.three.SpaceServices.get#SpaceState" artifactTypeEnumId="AT_SERVICE" inheritAuthz="N"/>
+        <artifacts artifactName="ironstone.three.ModServices.store#Look" artifactTypeEnumId="AT_SERVICE" inheritAuthz="N"/>
+        <authz artifactAuthzId="THREE_WORLD_VISITORS" userGroupId="THREE_WORLD_VISITORS" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
+            <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
     </artifactGroups>
 
     <artifactGroups artifactGroupId="THREE_WORLD" description="IronStone THREE village (via root screen)">

@@ -20,7 +20,8 @@ along with this software (see the LICENSE.md file). If not, see
         <description>Whether the user may be in a place of the village, and how: the provider of the hook socket-room (MoquiConf.xml), called as the
             user of the socket. A place that is not there for them is answered as one that does not exist. It is asked again
             within a minute, so a right that is taken away ends then. A meeting is a place for who may join the call of its chat room
-            (script/Meetings.js), with or without the village's grant.</description>
+            (script/Meetings.js), with or without the village's grant. A visitor from outside may be in the street and at the front of a house with an open
+            counter: seen from behind the glass and told nothing of who is there, with three signs and the bell to say, and no voice.</description>
         <in-parameters>
             <parameter name="place" required="true"><description>three/street, three/ and the id of a house for the room behind its door, or three/meet. and the id of a chat
                 room for its meeting.</description></parameter>
@@ -36,31 +37,37 @@ along with this software (see the LICENSE.md file). If not, see
                 only chance, the random text it is drawn by.</description></parameter>
             <parameter name="status"><description>available, away, busy or call.</description></parameter>
             <parameter name="bounds" type="List"><description>x and z of two corners, in metres.</description></parameter>
-            <parameter name="zones" type="List"><description>Maps of id, boxes, sees (full, veiled or none), enters, and sound where those in it can talk to
+            <parameter name="publicName"><description>Of a visitor: the name that everybody is told, which they chose to show, or null.</description></parameter>
+            <parameter name="zones" type="List"><description>Maps of id, boxes, sees (full, veiled or none), enters, seen for one with none whose people see the
+                user all the same, and sound where those in it can talk to
                 each other (the zones with the same one are one space); the first that holds a place is its zone.</description></parameter>
-            <parameter name="says" type="Map"><description>By word: crosses, for one that is heard behind the glass, and seconds between two.</description></parameter>
+            <parameter name="says" type="Map"><description>By word: crosses, for one that is heard behind the glass, seconds between two, and to, which is
+                false for one that is said to nobody in particular.</description></parameter>
+            <parameter name="saysOnly" type="Boolean"><description>True where says is all there is for them, to say and to be told.</description></parameter>
             <parameter name="userIds" type="Boolean"/>
             <parameter name="memberIds" type="Boolean"><description>In a meeting's place, where all are in one call and have each other's user ids by it.</description></parameter>
         </out-parameters>
         <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Presence.js').admit({place, name}))</script></actions>
     </service>
     <service verb="store" noun="Presence" authz-action="view">
-        <description>What the user chose about being seen (the preference THREE_SHOWN) and of their figure (THREE_FIGURE); what is not given stays. All
-            their pages are told, so it holds at once. It is theirs who may enter the village, and who is at a meeting in 3D that is theirs. An agent, and a key made for one use, can choose none for them and nothing else.</description>
+        <description>What the user chose about being seen (the preference THREE_SHOWN), of their figure (THREE_FIGURE), and as a visitor whether their name is shown (THREE_SHOW_NAME); what is not given stays. All
+            their pages are told, so it holds at once. It is theirs who may enter or visit the village, and who is at a meeting in 3D that is theirs. An agent, and a key made for one use, can choose none for them and nothing else.</description>
         <in-parameters>
             <parameter name="shown"><description>all, with their place; town, in the streets alone; none.</description></parameter>
             <parameter name="figure" type="Map"><description>The ids of a look by part, each of its list in threestatic/kits/figures.json; an empty one is by chance again.</description></parameter>
+            <parameter name="showName"><description>Of a visitor: Y, everybody in the village is told the name that is recorded for them, or N.</description></parameter>
             <parameter name="chatRoomId"><description>The meeting they are at, for who may not enter the village.</description></parameter>
         </in-parameters>
         <out-parameters>
             <parameter name="shown"/>
             <parameter name="figure" type="Map"/>
+            <parameter name="showsName" type="Boolean"/>
         </out-parameters>
         <actions><script><![CDATA[
-            if (!ec.resource.script('component://mr-three/script/Entry.js').mayEnter()
+            if (!ec.resource.script('component://mr-three/script/Entry.js').mayCome()
                     && !(chatRoomId && ec.resource.script('component://mr-three/script/Meetings.js').meetingOf({chatRoomId}))) {
                 ec.message.addError(ec.l10n.localize('You may not enter the village')); return }
-            ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Presence.js').store({shown, figure}) || {})
+            ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Presence.js').store({shown, figure, showName}) || {})
         ]]></script></actions>
     </service>
 </services>

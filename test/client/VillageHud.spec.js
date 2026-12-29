@@ -737,6 +737,18 @@ feature("the page names what is near as links, says where the person is, and doe
             page.screenshot("phone")
         }
         return {...seen, ...keys, ...phone, left: page.evaluate(async () => {
+            // what of the town is for staff alone, as it is shown and as the list of the keys has it, for them and then for a visitor
+            const ofStaff = async () => {
+                    root.$refs.page.opened = true
+                    village.look("swallow")
+                    await until(() => one(".m-three-told"))
+                    const shown = [".m-three-side", ".m-three-tours", ".m-three-told ul button"].filter(one => document.querySelector(one)), // prettier-ignore
+                        keys = moqui.keymap.describe().filter(({scope, keys}) => scope === "Village" && /^[nbtz]$/i.test(keys || "")) // prettier-ignore
+                    village.look(null)
+                    root.$refs.page.opened = false
+                    return [...shown, keys.length].join(" ")
+                },
+                staff = [await ofStaff()]
             root.shown = false
             await Vue.nextTick()
             const left = [village.onFrame, moqui.keymap.describe().filter(({scope}) => scope === "Village").length]
@@ -746,6 +758,15 @@ feature("the page names what is near as links, says where the person is, and doe
             root.shown = true
             await until(() => document.activeElement === labelOf("barn"))
             left.push(document.activeElement === labelOf("barn"))
+            root.shown = false
+            await Vue.nextTick()
+            village.isVisit = true
+            root.shown = true
+            await until(() => one("[data-place=barn]"))
+            staff.push(await ofStaff())
+            village.isVisit = false
+            set({}, "view")
+            left.push(staff)
             // they went into a meeting: the town is gone while its page is still there
             const {page} = root.$refs
             moqui.three.enter(null)
@@ -854,7 +875,7 @@ feature("the page names what is near as links, says where the person is, and doe
         assert.deepEqual(seen.steered, ['[[0,-1],{"run":true}]', "[null,{}]"])
         assert.deepEqual(seen.small, [])
         seen.wide <= 0
-        assert.deepEqual(seen.left, [null, 0, true, true, 0])
+        assert.deepEqual(seen.left, [null, 0, true, [".m-three-side .m-three-tours .m-three-told ul button 4", "0"], true, 0])
     }
 })
 

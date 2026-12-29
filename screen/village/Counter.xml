@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A page of the public site in a window of the village (Counter.qvue): what a counter in the front of a house opens, where the installation
+    lets a few of the site's pages be shown here (three@pass-window). `place` says which page that is, by the house, the counter and the
+    number that was followed; it reads no address from the request. The terminal, the html client and paper show the house's room as text, whose
+    counters lead to the site itself. -->
+<!-- hemp: mr-three:outline/HouseRoom -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        require-authentication="true" default-menu-title="Counter" default-menu-include="false" menu-image="sym_o_storefront" menu-image-type="icon"
+        description="A page of the public site that a counter of the village opens, shown in the village"
+        render-modes="vue,qvue,tui,html,html-print" server-static="vue,qvue">
+    <parameter name="house"/>
+    <parameter name="counter"/>
+    <parameter name="key"/>
+    <!-- a room that is not there for the person has no counter for them, and is refused in the words of Town/room -->
+    <transition name="place" method="get" read-only="true" begin-transaction="false">
+        <parameter name="house"/>
+        <parameter name="counter"/>
+        <parameter name="key"/>
+        <actions><script><![CDATA[
+            const room = ec.resource.script('component://mr-three/script/Room.js').view(sri, house),
+                found = room?.counters.some(({id}) => id === counter)
+                    ? ec.resource.script('component://mr-three/service/ironstone/three/FrontSources.js').windowOf(house, counter, key || null)
+                    : null
+            if (found) ec.web.sendJsonResponse(found)
+            else ec.web.sendError(404, ec.l10n.localize('There is no room here'), null)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
+    <widgets>
+        <render-mode>
+            <text type="qvue" location="component://mr-three/screen/village/Counter.qvue" template="false"/>
+            <text type="tui"><![CDATA[${JSON.stringify([{t: 'dynamicContainer', id: 'CounterRoom',
+                url: sri.buildUrl('../Room').addParameter('house', house || '').getUrlWithParams()}])}]]></text>
+            <text type="html,html-print"><![CDATA[${sri.renderIncludeScreen('component://mr-three/screen/village/Room.xml', 'false')}]]></text>
+        </render-mode>
+    </widgets>
+</screen>

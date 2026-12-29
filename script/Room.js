@@ -21,6 +21,7 @@ const town = ec.resource.script("component://mr-three/script/Town.js"),
     doors = ec.resource.script("component://mr-three/script/Doors.js"),
     cast = ec.resource.script("component://mr-three/script/Cast.js"),
     words = ec.resource.script("component://mr-three/script/Words.js"),
+    {mayVisit} = ec.resource.script("component://mr-three/script/Entry.js"),
     {cut} = ec.resource.script("component://mr-three/script/RoomCut.js"),
     {ofApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js"),
     {say, number} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
@@ -89,9 +90,9 @@ function slipsOf(sri, app) {
 /** The page of the public site that a counter of an app's room opens: which app of the site, and where in it. */
 const sitePage = (of, {app, path}) => ofApp(of).sitePages[path ? `${app}/${path}` : app]
 /** The counters of a room that lead somewhere: those of the site the installation names (three@pass-site), once it is published, whose app
- *  the site has. */
+ *  the site has. Whether mr-pass is here is not asked: the site is Mantle's, and another server may be the one that serves it. */
 function countersOf(of, counters, siteId = ec.factory.getConfValue("three@pass-site")) {
-    if (!siteId || !counters?.length || !ec.resource.getLocationReference("component://mr-pass").exists) return []
+    if (!siteId || !counters?.length) return []
     const artifacts = ec.artifactExecution,
         already = artifacts.authzLocked() || artifacts.disableAuthz()
     try {
@@ -148,14 +149,18 @@ function roomOf(sri, house) {
 /** The zones of a room for who may stand where and who sees whom there (Presence.js), or null where there is no room for the person: each with
  *  its area, whether they may enter it, and how they see those in it. The front is seen in full by all; the back in full with the app, and
  *  through the glass without it; a bay by nobody but those who may enter it. The first that holds a place is its zone, so a bay comes before
- *  the back it is in, and the line of the glass is the back's. A bay that the room as it is sent has not (RoomCut.js) is not here either. */
+ *  the back it is in, and the line of the glass is the back's. A bay that the room as it is sent has not (RoomCut.js) is not here either. A visitor
+ *  is told nothing of who is behind the glass, though those see them (`seen`). */
 function zonesOf(sri, house) {
     const found = roomOf(sri, house)
     if (!found) return null
     const {app, json, isOpen} = found,
         {closed, plain} = shutOf(json, isOpen, finderOf(sri, {app, json, isOpen})),
         there = cut(json, {closed, plain}).zones.map(({id}) => id),
-        ORDER = ["bay", "back", "front"]
+        ORDER = ["bay", "back", "front"],
+        isVisit = mayVisit(),
+        // how those in a zone are seen by who may not enter it
+        through = access => (access !== "back" ? {sees: "none"} : isVisit ? {sees: "none", seen: true} : {sees: "veiled"})
     return {
         size: json.size,
         zones: json.zones
@@ -163,7 +168,7 @@ function zonesOf(sri, house) {
             .sort((a, b) => ORDER.indexOf(a.access) - ORDER.indexOf(b.access))
             .map(({id, access, area}) => {
                 const enters = access === "front" || (isOpen && !closed.includes(id))
-                return {id, access, area, enters, sees: enters ? "full" : access === "back" ? "veiled" : "none"}
+                return {id, access, area, enters, ...(enters ? {sees: "full"} : through(access))}
             })
     }
 }
@@ -173,7 +178,8 @@ function view(sri, house) {
     const found = roomOf(sri, house)
     if (!found) return null
     const {app, title, json, appTitle, isOpen, hasFront} = found,
-        said = town.told(sri)
+        said = town.told(sri),
+        isVisit = mayVisit()
 
     const {index, find: own} = isOpen ? booksOf(sri, app) : {index: [], find: () => null},
         find = finderOf(sri, {app, json, isOpen}, own),
@@ -190,7 +196,13 @@ function view(sri, house) {
         )
     const bays = json.zones.filter(({access}) => access === "bay").map(({id}) => id),
         {closed, plain} = shutOf(json, isOpen, find),
-        counters = countersOf(app, json.counters),
+        // what waits there for who is signed in themselves, whoever they are (FrontSources.js), and the page of the village a counter opens in, if any
+        front = ec.resource.script("component://mr-three/service/ironstone/three/FrontSources.js"),
+        counters = countersOf(app, json.counters).map(one => {
+            const page = front.pageOf(house, one.id)
+            return page ? {...one, page} : one
+        }),
+        linkOf = ({label, url, page}) => ({label, url, ...(page ? {page} : {})}),
         cards = ofApp(app),
         // a character that a mod put here is of its app
         appOf = id => (json.characters || []).find(one => one.id === id)?.app || app
@@ -215,16 +227,19 @@ function view(sri, house) {
             slips: at ? slips.filter(slip => fits(slip, at)).map(({slip}) => slip) : [],
             readings: layout.decorations.filter(one => one.station === id).map(({reading}) => reading)
         }
+        if (kind === "counter") station.readings.push(...front.keysAt(house, id))
         if (kind === "counter")
             station.card = {
                 text: L(here.length ? cards.counters[id] : "The counter is closed."),
-                links: here.map(({label, url}) => ({label, url}))
+                links: here.map(linkOf)
             }
         return station
     })
     return {
         house,
         title: L(title),
+        // said to every visitor, whether anybody is there or not, so that it tells nothing of that
+        ...(isVisit ? {visit: true, notice: L("Whoever works here can see you from behind the glass.")} : {}),
         ...(appTitle ? {appTitle} : {}),
         ...(isOpen ? {path: app} : {}),
         layout,
@@ -236,7 +251,7 @@ function view(sri, house) {
         characters: layout.characters.map(({id, station, title: name}) => {
             const of = appOf(id),
                 {text, pages: known = []} = (of === app ? cards : ofApp(of)).characters[id] || {},
-                asked = cast.askAt(house, id, name => (name === app ? isOpen : doors.door(name, doors.apps(sri)).door === "open"), said), // prettier-ignore
+                asked = !isVisit && cast.askAt(house, id, name => (name === app ? isOpen : doors.door(name, doors.apps(sri)).door === "open"), said), // prettier-ignore
                 other = asked?.fallback && find(asked.fallback.slice(asked.fallback.indexOf("/") + 1), of)
             return {
                 id,
@@ -244,13 +259,13 @@ function view(sri, house) {
                 title: name,
                 text: L(text) || "",
                 // how they are asked, and the page to read where Assist does not open
-                ask: asked && {agentId: asked.agentId, other: other ? {title: other.title, path: other.path} : null},
+                ask: asked ? {agentId: asked.agentId, other: other ? {title: other.title, path: other.path} : null} : null,
                 links: [
                     ...known
                         .map(name => find(name, of))
                         .filter(Boolean)
                         .map(({title: label, path}) => ({label, path, parameters: {}})),
-                    ...counters.filter(one => one.station === station).map(({label, url}) => ({label, url}))
+                    ...counters.filter(one => one.station === station).map(linkOf)
                 ]
             }
         })
@@ -353,6 +368,8 @@ function text(room, {readings, scope, acts} = {}) {
         parameters: reading.parameters,
         open: reading.open || (reading.state === "missing" && reading.path ? L("Open it") : null),
         openPath: reading.path,
+        // out of the apps, on the public site
+        url: (["ok", "zero"].includes(reading.state) && reading.url) || null,
         rows: rowsOf(reading)
     })
     const station = ({id, title, books, slips, readings: keys, card}) => {

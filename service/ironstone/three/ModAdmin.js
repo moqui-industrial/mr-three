@@ -18,7 +18,7 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/VillageSettings
 const {find, checkedCall: call} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
     {check} = ec.resource.script("component://mr-three/service/ironstone/three/StreetAdmin.js"),
-    {mayEnter} = ec.resource.script("component://mr-three/script/Entry.js"),
+    {mayEnter, mayCome} = ec.resource.script("component://mr-three/script/Entry.js"),
     {fits, twinsOf} = ec.resource.script("component://mr-three/script/ThemeCheck.js"),
     mods = ec.resource.script("component://mr-three/script/Mods.js"),
     themes = ec.resource.script("component://mr-three/script/Themes.js"),
@@ -286,7 +286,7 @@ function saveSettings(worldId, {id}, settings) {
 /** The look they have the village in: the id of one that they are offered, or "" for the installation's. One that is not offered to them is refused in the same
  *  words as one that is not there. */
 function storeLook({worldId, themeId}) {
-    if (!mayEnter()) return refuse("You may not enter the village")
+    if (!mayCome()) return refuse("You may not enter the village")
     const id = String(themeId || ""),
         pack = id && id !== themes.BUILT_IN ? themes.packs(worldId).find(one => one.id === id) : null,
         isTheirs = pack && pack.of.every(ec.resource.script("component://mr-three/script/Town.js").told().hasMod)

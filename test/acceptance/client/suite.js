@@ -26,6 +26,7 @@ suite(
         "Venue",
         "VenuePictures",
         "VillageVisit",
+        "Visitor",
         "WarehouseRacks"
     ],
     {
@@ -35,7 +36,12 @@ suite(
             specs: ["WalkPeople"],
             conf: "conf/MoquiDevConf.xml",
             // the call's media on a free port, beside a server that has the usual one
-            properties: {moqui_conf__three__pass_site: "ZIZI_SHOP", moqui_conf__media_server__port: "0"}
+            properties: {
+                moqui_conf__three__pass_site: "ZIZI_SHOP",
+                moqui_conf__media_server__port: "0",
+                // the village is here, for who has its counters open in the village (Visitor)
+                moqui_conf__pass__frame_origins: "http://127.0.0.1:*"
+            }
         }
     }
 )

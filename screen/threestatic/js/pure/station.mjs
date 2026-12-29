@@ -122,18 +122,20 @@ function notStanding({kind, rows}, t) {
 
 /**
  * The card of a station or of a character, or null. hrefOf(path, parameters) makes an address of the apps, and t translates.
- * {id, kind ("station" or "character"), title, text, readings: [{key, text, href, open, state, note, since, rows: [{title, href}]}], unread ("asked" or
+ * isFramed: whether this browser can have a page of the public site in a frame; what has a page of the village for that leads there, and else out.
+ * {id, kind ("station" or "character"), title, text, readings: [{key, text, href, isOut, open, state, note, since, rows: [{title, href}]}], unread ("asked" or
  * "failed" where nothing of what it reads is known, else ""), unchosen, acts: [{key, act, parameters, title, note, confirm}],
  * books: [{title, href}], slips: [{title, href}], links: [{title, href, isOut}], characters:
  * [{id, title}], isEmpty}, and of a character `ask` where the person can ask it, {agentId, state, other} (ask.mjs), else null; what isOut leads out of the apps, in a tab of its own. `since` is when it was read, where its text does not say that it is old.
  */
-export function cardOf(id, {room, view, readings = {}, stateOf, acts = [], scope}, hrefOf, t = text => text) {
+export function cardOf(id, {room, view, readings = {}, stateOf, acts = [], scope, isFramed = false}, hrefOf, t = text => text) {
     const linked = ({path, parameters}) => (path ? hrefOf(path, parameters) : ""),
-        linkOf = ({label, title, path, parameters, url}) => ({
-            title: label || title,
-            href: url || linked({path, parameters}),
-            isOut: !!url
-        }),
+        // where it leads: {href, isOut}
+        wayOf = ({path, parameters, url, page}) => {
+            if (!url) return {href: linked({path, parameters}), isOut: false}
+            return isFramed && page ? {href: linked(page), isOut: false} : {href: url, isOut: true}
+        },
+        linkOf = ({label, title, ...way}) => ({title: label || title, ...wayOf(way)}),
         who = (view.characters || []).find(one => one.id === id),
         none = {readings: [], unread: "", unchosen: null, acts: [], books: [], slips: [], characters: [], isEmpty: false}
     if (who) {
@@ -163,7 +165,7 @@ export function cardOf(id, {room, view, readings = {}, stateOf, acts = [], scope
             key: reading.key,
             text: reading.text || reading.label,
             // what may not be read or could not be has nothing to open; its book is among those below
-            href: isKnown(reading) && !reading.open ? linked(reading) : "",
+            ...(isKnown(reading) && !reading.open ? wayOf(reading) : {href: "", isOut: false}),
             // a page that is not the list of just this is named beside the sentence
             open: isKnown(reading) && reading.open ? {title: reading.open, href: linked(reading)} : null,
             state: reading.state,

@@ -42,7 +42,7 @@ along with this software (see the LICENSE.md file). If not, see
             isOnPaper = sri.getRenderMode() === 'html-print'
         ]]></script>
         <!-- anew: the page is opened again by who comes back from a list, where they may have done what waited -->
-        <if condition="houseRoom?.path">
+        <if condition="houseRoom &amp;&amp; (houseRoom.path || houseRoom.stations.some(({readings}) =&gt; readings.length))">
             <service-call name="ironstone.three.SpaceServices.get#SpaceState" out-map="houseState" optional="true"
                     failure-field="houseStateFailure" in-map="{room:house, anew:'Y'}"/>
         </if>
@@ -94,6 +94,7 @@ along with this software (see the LICENSE.md file). If not, see
             <render-mode><text type="qvt"><![CDATA[<m-three-who place="${WebUtilities.encodeHtml(house)}"></m-three-who>]]></text><text type="tui" template="false">[]</text></render-mode>
             <label type="p" text="Who is here is shown in the app in a browser. There is no sound here." condition="sri.getRenderMode() !== 'qvt'"/>
             <label type="p" text="You see the front of the house. What is behind the glass is not open to you." condition="houseRoom.zones.back === 'closed'"/>
+            <label type="p" text="${houseRoom.notice}" condition="houseRoom.notice"/>
             <section-iterate name="RoomZones" list="houseZones" entry="houseZone"><widgets><container-box>
                 <!-- not the box's own title, which is no heading, or not one between the two others -->
                 <box-header><label text="${houseZone.title}" type="h4" style="text-subtitle1 text-weight-medium q-my-none"/></box-header><box-body>
@@ -113,7 +114,8 @@ along with this software (see the LICENSE.md file). If not, see
                         <section-iterate name="RoomLines" list="houseStation.lines" entry="houseLine"><widgets>
                             <container>
                                 <link url="//${houseLine.path}" text="${houseLine.text}" link-type="anchor" parameter-map="houseLine.parameters" condition="houseLine.path"/>
-                                <label text="${houseLine.text}" type="span" condition="!houseLine.path"/>
+                                <link url="${houseLine.url}" url-type="plain" target-window="_blank" text="${houseLine.text}" link-type="anchor" condition="!houseLine.path &amp;&amp; houseLine.url"/>
+                                <label text="${houseLine.text}" type="span" condition="!houseLine.path &amp;&amp; !houseLine.url"/>
                                 <link url="//${houseLine.openPath}" text="${houseLine.open}" link-type="anchor" parameter-map="houseLine.parameters"
                                         style="q-ml-xs text-no-wrap" condition="houseLine.open &amp;&amp; !isOnPaper"/>
                             </container>

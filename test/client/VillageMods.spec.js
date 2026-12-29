@@ -522,13 +522,13 @@ feature(
                 const village = {
                     state: {station: "saw"},
                     ...{inside: {house: "yard", readings: {logs: {value: 3}}}, baskets: {}, tell() {}},
-                    others: {people: {me: "me", roster: new Map([["a", {name: "Ann"}]])}}
+                    others: {people: {me: "me", roster: new Map([["a", {name: "Ann"}], ["o", {name: "Olaf", isOutside: true}], ["p", {name: "", isOutside: true}]])}}
                 }
                 let go
                 const gate = new Promise(done => (go = done)),
                     EVENTS = ["world.enter", "space.enter", "place.near", "presence.join", "reading"]
                 const listen = (name, api) => {
-                    for (const event of EVENTS) api.on(event, ({id, space, key}) => heard.push([name, event, key || id || space || ""].join(" ").trim())) // prettier-ignore
+                    for (const event of EVENTS) api.on(event, ({id, space, key, name: called}) => heard.push([name, event, key || id || space || "", called || ""].join(" ").trim())) // prettier-ignore
                     return () => heard.push(`${name} ends`)
                 }
                 const modules = {
@@ -572,7 +572,7 @@ feature(
             }, "/files/component/mr-three/screen/threestatic/js/")
         },
         then({first, early, late, ticks, anew, again, gone, closed}) {
-            const all = ["world.enter", "space.enter yard", "place.near saw", "presence.join a", "reading logs"],
+            const all = ["world.enter", "space.enter yard", "place.near saw", "presence.join a Ann", "presence.join o Olaf (visitor)", "presence.join p Visitor", "reading logs"], // prettier-ignore
                 of = name => all.map(one => `${name} ${one}`)
             assert.deepEqual(first, of("soon"))
             assert.deepEqual([early, ticks], [[], ["late tick"]])

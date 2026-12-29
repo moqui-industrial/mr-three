@@ -28,12 +28,14 @@ const roomFault = ({zones}) => (Array.isArray(zones) && zones.length ? null : "a
 /** What of the town the user may be told: isThere(house), isOpen(house), hasMod(id), hasApp(app), and house(id) and room(id), which are what layout() and room()
  *  have of it, or null. Whatever answers a person of a house or a room by its name asks here, as those two have the town of everybody, whoever asks. The
  *  town's own houses are the same in every installation, so each of them may be named, whatever its door is. Of a mod's it is worked out once and only where it
- *  comes to that: by the menus of sri, the calling screen's, or without one by a request to the village, and anybody who may not enter that is told of none. */
+ *  comes to that: by the menus of sri, the calling screen's, or without one by a request to the village, and anybody who may not enter that is told of none. So is a
+ *  visitor, and of no patch of a room either. */
 function told(sri = null) {
-    const {mayEnter} = ec.resource.script("component://mr-three/script/Entry.js"),
+    const {mayEnter, mayVisit} = ec.resource.script("component://mr-three/script/Entry.js"),
         known = {},
+        isVisit = () => (known.isVisit ??= mayVisit()),
         said = () =>
-            (known.said ||= sri
+            (known.said ||= sri && !isVisit()
                 ? modsFor(sri)
                 : mayEnter()
                   ? ec.resource.script("component://mr-three/script/Doors.js").asked("mods")
@@ -47,7 +49,7 @@ function told(sri = null) {
         hasApp: app => said().apps.includes(app),
         house: id => layout().houses.find(house => house.id === id && isThere(id)) || null,
         // of what mods put into it nothing is there of one that is hidden from them
-        room: id => (isThere(id) ? room(id, ({mod}) => !hasMod(mod)) : null)
+        room: id => (isThere(id) ? room(id, ({mod}) => isVisit() || !hasMod(mod)) : null)
     }
 }
 /** What `told` asks: the mods that are there for the user (Mods.js, knownTo), their houses, and those of these whose app is open to them. */
@@ -127,9 +129,11 @@ function names() {
  *  town; `still`, that nothing in it moves by itself; `walk`, that a long way is walked whole; `turns`, that the small map turns with
  *  the view; `door`, whether a door leads to the app or into the room, where there is one; `paths`, the paths of the business that are
  *  shown, as their ids; `sound`, that what they do is heard; `tour`, the guided walk they are on or left, with its stop ("distribution 3"); `figure`, how they
- *  look, or {chance} for by chance. Settings, the map and the town's own page write them. */
-function choices() {
-    const paths = Array.from(layout().paths || [], ({id}) => id),
+ *  look, or {chance} for by chance; and of a visitor `showsName`, whether everybody is told their name, and `recordedName`, which that is or null. Settings, the
+ *  map and the town's own page write them. */
+function choices(isVisit = false) {
+    const seen = ec.resource.script("component://mr-three/script/Seen.js"),
+        paths = Array.from(layout().paths || [], ({id}) => id),
         // written by the shell too, with whatever text it is sent
         chosen = new Set(
             String(ec.user.getPreference("THREE_PATHS") || "")
@@ -149,7 +153,8 @@ function choices() {
         door: of("DOOR", ["app", "room"]),
         sound: of("SOUND", ["N", "Y"]) === "Y",
         tour: /^[\w-]{1,40} \d{1,2}$/.exec(ec.user.getPreference("THREE_TOUR") || "")?.[0] || "",
-        ...ec.resource.script("component://mr-three/script/Seen.js").chosen(),
+        ...seen.chosen(),
+        ...(isVisit ? {showsName: !!seen.publicName(), recordedName: seen.recordedName()} : {}),
         paths: paths.filter(id => chosen.has(id))
     }
 }
@@ -175,9 +180,11 @@ const nameOf = ({title, appTitle}, how = "both") =>
 function view(sri) {
     // a look that was just chosen is the one of this answer
     words.forget()
-    const doors = ec.resource.script("component://mr-three/script/Doors.js"),
+    const isVisit = ec.resource.script("component://mr-three/script/Entry.js").mayVisit(),
+        doors = ec.resource.script("component://mr-three/script/Doors.js"),
         apps = doors.apps(sri),
-        isHidden = ({app}) => !!app && doors.door(app, apps).door === "garden",
+        // of what mods build nothing is there for a visitor
+        isHidden = ({app}) => isVisit || (!!app && doors.door(app, apps).door === "garden"),
         // all below is of this one, its version too: nothing says that a mod's house is hidden
         file = mods.shownTo(whole(), isHidden, WORLD),
         palette = kept(PALETTE)
@@ -206,18 +213,24 @@ function view(sri) {
         const {title, meeting, app, component, emblem, landmark, build, ahead, ...lot} = house
         return lot
     })
-    return {
+    // no app, no meeting and no path of the business is named to a visitor
+    if (isVisit) Object.assign(plan, {paths: [], houses: plan.houses.map(({app, component, meeting, ...house}) => house)})
+    const common = {
         world: WORLD,
         title: L(file.json.title),
         version: ec.resource.digestText(file.hash + palette.hash).slice(0, 12),
         layout: plan,
         roles: palette.json.roles,
         names: names(),
-        choices: choices(),
+        choices: choices(isVisit),
         districts: file.json.districts.map(({id, title}) => ({id, title: L(title)})),
         houses,
+        theme: ec.resource.script("component://mr-three/script/Themes.js").forUser(sri, WORLD, isVisit ? ({app}) => !!app : isHidden)
+    }
+    if (isVisit) return {...common, visit: true, mods: [], asks: {}, mapsPath: null, otherApps: []}
+    return {
+        ...common,
         mods: mods.forUser(sri, WORLD, isHidden),
-        theme: ec.resource.script("component://mr-three/script/Themes.js").forUser(sri, WORLD, isHidden),
         // whom of the cast in the street they can ask, by the id of its thing
         asks: ec.resource.script("component://mr-three/script/Cast.js").inStreet(app => apps.open.has(app)),
         mapsPath: apps.open.has(MAPS) ? MAPS : null,

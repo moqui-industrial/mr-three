@@ -116,7 +116,7 @@ e067d1643597 a closed floor
 d26ec6a0abec the things of a meeting
 8a65fea73c96 hats and cloaks
 181bc06ea405 people from afar
-8ef9b3dc9610 marks at the feet
+a8efedd46b82 marks at the feet
 e3210371c7bd cue stone
 20b0d22505f5 cue wood
 a2be1243d1f0 cue door

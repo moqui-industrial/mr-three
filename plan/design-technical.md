@@ -482,7 +482,7 @@ by request, is in the [attack surface](../docs/security/Attack-Surface-Apps-THRE
 
 | Layer | Opens | Decided by |
 | --- | --- | --- |
-| The world grant | The exterior, every front office, the general meeting rooms | Membership of the world's user group, and being staff until visitors are let in |
+| The world grant | The exterior, every front office, the general meeting rooms | Membership of the world's user group and being staff; for a visitor, that of the visitors' group and being a customer with a verified address, and then the exterior and the front offices with an open counter alone |
 | An app's authorization | That building's back office | The app's place in the user's own menu, as in the 2D apps |
 | A section's authorization | A secured bay inside a back office | The section's place in that menu, and its permission |
 
@@ -497,13 +497,22 @@ by request, is in the [attack surface](../docs/security/Attack-Surface-Apps-THRE
   therefore never a member of `THREE_WORLD`.
 - **It opens no app.** With only the grant a person can walk the exterior, enter front offices, use general meeting
   rooms they are a member of, and see closed doors. Everything else needs what it needed before.
-- **Staff now, visitors later.** The entry check refuses external users, project clients and accounts without an
-  organization. With the visitors' phase (P10) a PASS public account (a customer, a supplier contact, a community
-  member) can hold the grant too, after a security review of its own. The grant is a framework user group, not a PASS
-  site role, because the world is not a site.
+- **Visitors have a grant of their own** (P10). `mayEnter` refuses external users, project clients and accounts without an
+  organization, as before. A PASS public account (a customer, a supplier contact) is let in by the group
+  `THREE_WORLD_VISITORS`, whose permission `THREE_WORLD_VISIT` and artifact group open a list of pages, transitions and
+  services by name, and never that of the staff. `mayVisit` decides it: an account of its owner alone, with a verified
+  address, of no household and no organization of ours. A second lock, the list `VISITS` in `script/Entry.js`, holds
+  whatever is granted besides. The group is a framework user group, not a PASS site role, because the world is not a site.
+- **A visitor is told less by the same transitions**, not by others: the town, a room and its state are made for them on the
+  server, and the page has one switch (`village.isVisit`) for what it neither asks for nor shows.
 - **Checked by the server**, on the village screen before any screen or transition under it runs, in its services, and
   later on joining town presence. One script (`script/Entry.js`) decides all of it, the menu and the boot script
   included. The venue screen, venue services and venue presence check admission to the named call.
+
+**One exception: the counters.** Under the world grant, and without an app's, the village reads four services of Mantle that count what waits for
+the person on the public site. That is no way around a grant: the numbers are the person's own, which the site shows them without any app; they are
+asked for the signed-in user alone; and the table that names service, page and words is fixed in `FrontSources.js`. Their keys are `front.*`; they
+stand in no layout, and the app's own readings stay behind the app's grant.
 
 ### 9.2 Doors
 
@@ -787,10 +796,12 @@ with P7.
   Presence is never written to the database, never reported, and never counted per person.
 - **Identity.** Staff have the names the framework's own rule gives each viewer: in full within an organization, the username across
   two, and none where they may not know it, which reads *Someone*. An external user (P10) appears to everyone as
-  "Visitor" unless they turn on `THREE_SHOW_NAME` (*proposed*), which shows the name registered on their account. There
+  "Visitor" unless they turn on `THREE_SHOW_NAME`, which shows the first and last name recorded on the person of their account,
+  always with the word that they are one and a paper tag over the head, which no look can take away. There
   is no other name to enter. A visitor sees staff as unnamed figures unless they share a call or a chat with them, as
   the framework's own rule for presence has it. The server writes the name into each record; a browser never supplies
-  one, and a private visitor's user is not in the records others receive.
+  one, and a visitor's user is not in the records others receive. A visitor is told nothing of who is behind the glass, and is
+  told that they are seen from there.
 - **Who moves the figure.** The browser does, and reports; the server relays. The server sets the identity (user,
   name, and the look they chose, six ids of a fixed list), limits the rate and the size of what a browser sends, and refuses
   positions inside a zone that is closed to that user. Nothing of value depends on a position, so this is enough.
@@ -1219,7 +1230,7 @@ December 26, 2026.
 | Decision | Notes |
 | --- | --- |
 | The suite is IronStone THREE (Three-d Hosted-Roleplay Enterprise Ensuite) in the `mr-three` component | Services and entities in `ironstone.three`, preferences and groups `THREE_*`, the static mount `threestatic`; "the village" is the world mode's everyday name |
-| Entering the town needs the world grant, for internal and external users, given in Admin › Access | It opens the exterior and front offices and no app. External users from the visitors' phase ([§9.1](#91-the-world-grant)) |
+| Entering the town needs the world grant, for internal and external users, given in Admin › Access | It opens the exterior and front offices and no app. External users by a group of their own ([§9.1](#91-the-world-grant)) |
 | One access gate for everything the world reads or does | Each source and act is declared on its app's root with the screen that guards it; the world grant hands nothing on (C1, [§10](#10-functional-decorations)) |
 | Doors come from the user's own menu: open, shuttered or a garden | Installations may turn shuttered houses into gardens; a lock is drawn only inside (C2, [§9.2](#92-doors)) |
 | A building is a PASS front office open to the world and a BOSS back office behind a door and privacy glass | The glass is enforced by what the server sends ([§9.3](#93-front-office-back-office-and-the-glass)) |

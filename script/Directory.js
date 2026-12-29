@@ -291,6 +291,10 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
                 return hidden.has(house.id) ? [] : [rowOf(house)]
             })
     )
+    const found = houses.filter(row => fits(row.houseNames) && (!waiting || row.houseWaiting))
+    // for a visitor there are the houses and nothing else
+    if (view.visit)
+        return {houses: found, others: [], stops: [], walks: [], own: [], isDayFailed: false, guided: [], cast: [], meetings: [], street: []}
     const others = [...(view.mapsPath ? [{title: L("Maps"), path: view.mapsPath}] : []), ...view.otherApps]
     // what waits is said at its stop, and by itself where the path is not there for them, as when it has no other house of theirs
     const carts = new Set(street?.handoffs || [])
@@ -300,7 +304,7 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
         return here.map(streetLine)
     })
     return {
-        houses: houses.filter(row => fits(row.houseNames) && (!waiting || row.houseWaiting)),
+        houses: found,
         others: waiting ? [] : others.filter(({title}) => fits(title)),
         ...paths,
         own: ownRows(hud),

@@ -7,8 +7,9 @@
         is there. pass-site is the public site of mr-pass (its siteId) whose pages the counters in the rooms open, each in a tab of its
         own: Billing at the cashier's, Smithy in the public smithy. With none, or one that is not published, no counter opens anything.
         default-theme is the look the village has for who chose none: "millrace", which is built in, or the id of a theme pack of a mod that is
-        on (docs/Village.md, Mods). One that is not there is as "millrace". -->
-    <three locked-doors="show" pass-site="" default-theme="millrace"/>
+        on (docs/Village.md, Mods). One that is not there is as "millrace". pass-window is whether a counter's page that mr-pass lets this village
+        frame (pass@frame-origins) opens in a page of the village: only "true" turns it on, and then too it can be opened in a tab of its own. -->
+    <three locked-doors="show" pass-site="" default-theme="millrace" pass-window="false"/>
     <!-- nobody's browser reports what they do in the village or at a meeting in 3D: no click, form, error, time or recording
         (docs/tools/Monitoring.md of mr-moqui, Private paths). threestatic is the engine, whose errors would tell the same, also where the
         town lies behind the page of an app -->
@@ -24,10 +25,12 @@
         <token-path pattern="/**/qapps/venue/{token}" min-length="1"/>
     </webapp></webapp-list>
     <!-- whether others see a person in the village is chosen by that person alone, whichever way the preference is set; that nobody sees them may
-        be chosen for them. How they look to these is theirs alone too -->
+        be chosen for them. How they look to these is theirs alone too, and so is that a visitor's name is told to everybody there: others may
+        turn that off and never on -->
     <user-facade><authz>
         <own-preference name="THREE_SHOWN" others-may-set="none"/>
         <own-preference name="THREE_FIGURE"/>
+        <own-preference name="THREE_SHOW_NAME" others-may-set="N"/>
     </authz></user-facade>
     <screen-facade>
         <!-- the engine's files (screen/threestatic/: the three.js build, the modules, the styles and the models), sent to anyone
@@ -35,11 +38,11 @@
         <screen location="component://webroot/screen/webroot.xml">
             <subscreens-item name="threestatic" location="component://mr-three/screen/threestatic.xml" menu-include="false"/>
         </screen>
-        <!-- the village (screen/village.xml), in the menu, and so on the App List, for who may enter it: the grant alone would
+        <!-- the village (screen/village.xml), in the menu, and so on the App List, for who may enter or visit it: the grant alone would
             leave a tile that is then refused -->
         <screen location="component://webroot/screen/webroot/apps.xml">
             <subscreens-item name="village" menu-title="Village" menu-index="98" location="component://mr-three/screen/village.xml"
-                    menu-include="ec.resource.script('component://mr-three/script/Entry.js').mayEnter()"/>
+                    menu-include="ec.resource.script('component://mr-three/script/Entry.js').mayCome()"/>
             <!-- a meeting in 3D (screen/venue.xml), at /qapps/venue?chatRoomId=, for who may join the call of that chat room and nobody else -->
             <subscreens-item name="venue" menu-title="Meeting" location="component://mr-three/screen/venue.xml" menu-include="false"/>
         </screen>

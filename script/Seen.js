@@ -50,7 +50,19 @@ function chosen() {
     return {shown: SHOWN.includes(shown) ? shown : "", figure: look.body ? look : byChance()}
 }
 
+/** The name that is recorded for them here, or null where the first or the last is not: that of the party of their account and of nothing else, as nobody has
+ *  confirmed that a contact with the same address is theirs. */
+function recordedName() {
+    const partyId = ec.user.userAccount?.partyId,
+        {firstName, lastName} =
+            (partyId && ec.entity.find("mantle.party.Person").condition("partyId", partyId).disableAuthz().one()) || {},
+        [first, last] = [firstName, lastName].map(name => String(name ?? "").trim())
+    return first && last ? ec.resource.script("component://mr-mantle/service/mantle/party/PartyNames.js").personName(first, null, last) : null // prettier-ignore
+}
+/** The name that everybody is told of a visitor, or null: only one that they chose to show themselves. */
+const publicName = () => (own("THREE_SHOW_NAME") === "Y" ? recordedName() : null)
+
 /** Whether a choice shows them in a place, a street or a house. */
 const isShownIn = (shown, isStreet) => shown === "all" || (shown === "town" && isStreet)
 
-;({SHOWN, chosen, isShownIn})
+;({SHOWN, chosen, isShownIn, recordedName, publicName})

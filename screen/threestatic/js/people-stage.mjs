@@ -122,7 +122,7 @@ export class PeopleStage {
             figure.show([one.x, one.z], one.heading, one.speed, still ? 0 : seconds, lively, one.isSeated)
         }
         this.mark(people, now, still, spotOf)
-        this.crowd.show(far, [...this.signs, ...this.rings(person, chosen)])
+        this.crowd.show(far, [...this.signs, ...this.rings(person, chosen), ...this.tags(people, person)])
         const bodies = [...stands.values()].filter(({figure}) => figure)
         world.extra = {
             calls: this.crowd.calls + bodies.length + bodies.filter(({isShaded}) => isShaded).length,
@@ -270,6 +270,14 @@ export class PeopleStage {
             ...(isAmong ? [{what: "own", x: person.at[0], z: person.at[1], heading: person.heading}] : []),
             ...(picked ? [{what: "chosen", x: picked.x, z: picked.z}] : [])
         ]
+    }
+    /** Over everybody who is a visitor from outside, the person themselves too, a tag that says so, turned to who looks on. No look takes it away. */
+    tags(people, person) {
+        if (!people) return []
+        const {position} = this.world.camera,
+            all = [...this.stands.values()].filter(one => people.roster.get(one.id)?.isOutside && this.isInView(one)),
+            own = people.isOutside && person ? [{x: person.at[0], z: person.at[1]}] : []
+        return [...all, ...own].map(({x, z}) => ({what: "visitor", x, z, heading: Math.atan2(position.x - x, position.z - z)}))
     }
 
     // ---- the pointer ----

@@ -52,10 +52,13 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
 
     <actions>
-        <service-call name="ironstone.three.SpaceServices.get#Baskets" out-map="townWaits" optional="true" failure-field="townWaitsFailure"/>
-        <service-call name="ironstone.three.StreetServices.get#StreetState" out-map="townStreet" optional="true" failure-field="townStreetFailure"/>
-        <service-call name="ironstone.three.TrackerServices.get#HudState" out-map="townHud" optional="true" failure-field="townHudFailure"
-                in-map="{anew:'Y', todaySources:ec.resource.script('component://mr-three/service/ironstone/three/Tracker.js').todaySources(sri)}"/>
+        <!-- a visitor has the houses alone, and nothing is asked for them that is refused -->
+        <if condition="!isVisit">
+            <service-call name="ironstone.three.SpaceServices.get#Baskets" out-map="townWaits" optional="true" failure-field="townWaitsFailure"/>
+            <service-call name="ironstone.three.StreetServices.get#StreetState" out-map="townStreet" optional="true" failure-field="townStreetFailure"/>
+            <service-call name="ironstone.three.TrackerServices.get#HudState" out-map="townHud" optional="true" failure-field="townHudFailure"
+                    in-map="{anew:'Y', todaySources:ec.resource.script('component://mr-three/service/ironstone/three/Tracker.js').todaySources(sri)}"/>
+        </if>
         <script><![CDATA[
             townRows = ec.resource.script('component://mr-three/script/Directory.js')
                 .rows(sri, townWaits?.baskets, {text: townText, waiting: townWaiting === 'Y', street: townStreet, hud: townHud, walk: townWalk})
@@ -77,7 +80,7 @@ along with this software (see the LICENSE.md file). If not, see
             <!-- hemp: mr-three:outline/TownDirectory#enq8u -->
             <form-single name="TownFind" transition="." map="context">
                 <field name="townText"><default-field title="Name"><text-line size="24"/></default-field></field>
-                <field name="townWaiting"><default-field title=""><check><option key="Y" text="Only where something waits"/></check></default-field></field>
+                <field name="townWaiting" hide="isVisit"><default-field title=""><check><option key="Y" text="Only where something waits"/></check></default-field></field>
                 <field name="findButton"><default-field title="Find"><submit/></default-field></field>
                 <field-layout><field-row-big><field-ref name="townText"/><field-ref name="townWaiting"/><field-ref name="findButton"/></field-row-big></field-layout>
             </form-single>
@@ -130,7 +133,7 @@ along with this software (see the LICENSE.md file). If not, see
                 </default-field>
             </field>
             <!-- never left out where the window is narrow: it is what the list is for -->
-            <field name="houseWaits" print-width="34" priority="1">
+            <field name="houseWaits" print-width="34" priority="1" hide="isVisit">
                 <!-- hemp: mr-three:outline/TownDirectory#eqhbn -->
                 <!-- the terminal draws the links and texts of a cell, a line each, and not what a container in it holds -->
                 <conditional-field condition="sri.getRenderMode() === 'tui'" title="What waits">
@@ -257,7 +260,7 @@ along with this software (see the LICENSE.md file). If not, see
                 </container>
             </widgets></section-iterate>
         </widgets></section-iterate>
-        <section name="TownGuided" condition="!isOnPaper"><widgets>
+        <section name="TownGuided" condition="!isOnPaper &amp;&amp; !isVisit"><widgets>
             <container style="m-paper-heading"><label type="h6" id="TownGuidedTitle" text="Guided walks"/></container>
             <section-iterate name="TownGuidedWalks" list="townRows.guided" entry="townWalkRow"><widgets>
                 <container style="q-mb-xs">

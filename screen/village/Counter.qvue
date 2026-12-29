@@ -1,0 +1,64 @@
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- A page of the public site as a counter of the village opens it (Counter.xml). The site is another place with an account of its own, so the way
+    to it in a tab is always here: a page cannot tell that a browser or the site refused to show the frame. The frame may run the site's own
+    page with its session, send its forms and open tabs. It may not lead the village away, and is told nothing of it. A client of its own
+    for the desktop shows no page of another site, so there the way to the tab is all there is. -->
+<!-- hemp: mr-three:outline/HouseRoom -->
+<template><div class="m-page-fill column no-wrap q-gutter-y-sm" id="VillageCounter">
+    <div v-if="failed" role="alert">
+        <p>{{ failed }}</p>
+        <q-btn unelevated no-caps color="primary" :label="t('Try again')" @click="load"></q-btn>
+    </div>
+    <div v-else-if="!place"><q-spinner size="2em" :aria-label="t('Loading…')"></q-spinner></div>
+    <template v-else>
+        <div class="row items-center q-gutter-x-md">
+            <h1 class="text-h5 q-my-none">{{ place.title }}</h1>
+            <a id="CounterOut" :href="place.url" target="_blank" rel="noopener">{{ t('Open in a new tab') }}</a>
+        </div>
+        <p class="m-muted q-my-none">{{ t('Your account there may be another one than here.') }}</p>
+        <iframe v-if="isShown" id="CounterFrame" class="col full-width" style="min-height: 60vh; border: 0" :src="place.url" :title="place.title" referrerpolicy="no-referrer" allow=""
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+    </template>
+</div></template>
+<script>
+module.exports = {
+    name: 'ThreeCounter',
+    inject: { mScreen: { default: null } },
+    data() { return { place: null, failed: '' }; },
+    computed: {
+        asked() {
+            const { house = '', counter = '', key = '' } = (this.mScreen && this.mScreen.parameters) || {};
+            return { house, counter, key };
+        },
+        isShown() { return !!this.place.isFramed && !window.moquiDesktop; }
+    },
+    watch: { asked(to, from) { if (JSON.stringify(to) !== JSON.stringify(from)) this.load(); } },
+    mounted() { this.load(); },
+    methods: {
+        t(text, values) { return window.moqui.t(text, values); },
+        async load() {
+            const asked = this.asked;
+            this.failed = '';
+            this.place = null;
+            try {
+                const { json } = await window.moqui.request(((this.mScreen && this.mScreen.path) || '/qapps/village/Counter') + '/place', { params: asked });
+                if (asked === this.asked) this.place = json;
+            } catch (err) {
+                if (asked === this.asked) this.failed = err && err.status === 404 ? this.t('There is no counter here.') : this.t('The page did not load.');
+            }
+        }
+    }
+};
+</script>

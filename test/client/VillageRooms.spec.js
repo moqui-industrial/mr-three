@@ -531,6 +531,15 @@ const words = () =>
                 nameOfThing({kind: "decoration", id: "billsHeld"}, {room, view, readings: of()}),
                 nameOfThing({kind: "book", id: "Approvals", station: "payables"}, {room, view})
             ],
+            // what has a page of the village for the public site's leads there where the browser can have it in a frame, and else out
+            framed: [false, true].map(isFramed => {
+                const url = "https://pay.example.com/bills",
+                    page = {path: "village/Counter", parameters: {house: "counting"}},
+                    front = {...view, counters: [{id: "a", station: "cashier", label: "A", url, page}, {id: "b", station: "cashier", label: "B", url}]}, // prettier-ignore
+                    ownRoom = {...front, stations: front.stations.map(one => (one.id === "cashier" ? {...one, readings: ["due"]} : one))}, // prettier-ignore
+                    card = cardOf("cashier", {room, view: ownRoom, isFramed, readings: {due: {key: "due", text: "2", state: "ok", url, page}}}, String) // prettier-ignore
+                return [...card.readings, ...card.links].map(({href, isOut}) => `${href} ${isOut}`)
+            }),
             close: [named("back"), named("close")],
             spots: Object.fromEntries(Object.entries(spots).map(([id, {form, x, stem}]) => [id, form === "full" ? x + stem[0] : form])) // prettier-ignore
         }
@@ -729,7 +738,7 @@ feature(
             })
             return {card, covered, kept, ask, bay, ...words()}
         },
-        then({card, covered, kept, ask, bay, marks, unchosen, said, whole, known, things, close, spots}) {
+        then({card, covered, kept, ask, bay, marks, unchosen, said, whole, known, things, framed, close, spots}) {
             // a name has the first count that waits, never a sum or an amount
             assert.deepEqual(marks, [[6, false, false], [2, false, false], [0, false, true], [2, false, false], [31, true, false], null]) // prettier-ignore
             assert.deepEqual(unchosen, {text: "Choose an organization", href: "/Accounting/Home"})
@@ -745,6 +754,10 @@ feature(
             ])
             assert.deepEqual(covered, [768, []])
             assert.deepEqual(things, ["2 bills are on hold.", "Approvals"])
+            assert.deepEqual(framed, [
+                Array(3).fill("https://pay.example.com/bills true"),
+                ["village/Counter false", "village/Counter false", "https://pay.example.com/bills true"]
+            ])
             assert.deepEqual(close, [["door-close"], ["close", "door-close-back"]])
             // a name is over its own station, and over no other's dot nor the person
             assert.deepEqual(spots, {one: 60, two: "dot", three: "dot", last: 300})
@@ -1543,6 +1556,29 @@ feature("someone without the app has the front alone, and the door to the staff 
             await until(() => one(".m-three-station a"))
             const link = one(".m-three-station a")
             seen.counter = [link.getAttribute("href"), link.target, link.rel]
+            // for a visitor there is the bell and no knock, and what they are told of the glass is there with the card and without
+            const seconds = async spot => {
+                walker.stand(spot.stand, spot.heading)
+                village.inside.where(true)
+                await Vue.nextTick()
+                return state.action?.second?.kind || ""
+            }
+            const doings = async () => [await seconds(village.inside.room.portalOf("staff")), await seconds(village.inside.room.stationOf("cashier"))].join() // prettier-ignore
+            village.others.people.place = "three/counting"
+            seen.visit = [await doings()]
+            const {view} = village
+            village.view = {...view, visit: true}
+            village.inside.view = {...village.inside.view, notice: "Whoever works here can see you from behind the glass."}
+            village.tell("view")
+            await Vue.nextTick()
+            seen.visit.push(await doings(), plain(".m-three-station .m-three-soft"), !!one(".m-three-behind"))
+            village.look(null)
+            await until(() => one(".m-three-behind"))
+            seen.visit.push(plain(".m-three-behind"))
+            village.view = view
+            village.tell("view")
+            village.others.people.place = ""
+            document.activeElement.blur()
             press("g", document.body)
             await until(() => !village.inside)
             await until(() => /^Enter Go in/.test(plain(".m-three-act")))
@@ -1621,6 +1657,13 @@ feature("someone without the app has the front alone, and the door to the staff 
                 done: [["wave a", "knock 7.6,11", "point 6,12", "follow b", "unfollow b"], ["ANN"]] // prettier-ignore
             },
             counter: ["/pub/Billing", "_blank", "noopener"],
+            visit: [
+                "knock,ring",
+                ",ring",
+                "Whoever works here can see you from behind the glass.",
+                false,
+                "Whoever works here can see you from behind the glass."
+            ],
             street: ["Enter Go in", "Its front is open to you"],
             offered: ["Go in: Counting house", "", "", ""],
             still: 1,
