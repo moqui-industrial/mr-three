@@ -42,9 +42,12 @@ A customer's or supplier's own account in the group `THREE_WORLD_VISITORS` may v
 - Mantle's own rule of who acts for themselves (`selfOf` of `ExternalAccess.js`): the account's address is verified and still the same, and its party has no relationship to one of our organizations as an employee, agent,
   member or representative. An account without a party needs the verified address alone.
 
-The group has a row in the capability registry (`data/ThreeSetupInitialData.xml`), so that Admin › Access gives it (`AccessServices.store#Membership`, `ADMIN_ACCESS_MANAGE`). The registry checks neither the
-address nor who somebody is: `mayVisit` does. Admin offers the group for no account of staff (mr-boss, `outsideGroups` of `Admin.js`), but an account of staff that is put in it all the same loses
-what `EXTERNAL_USER` closes, until the membership is ended.
+The group has a row in the capability registry (`data/ThreeSetupInitialData.xml`), so that Admin › Access gives it (`AccessServices.store#Membership`, `ADMIN_ACCESS_MANAGE`). Whose account
+may have it is one rule of Mantle's (`CustomerAccounts.js`), which Admin's choice of a member, the giving and `mayVisit` ask: nobody who works for or acts for an organization of ours, now or
+from a later day, and nobody in a group that is not for customers. A SECA of Mantle's (`AccountGroups.secas.xml`) refuses any other account a new membership of a group that grants
+`EXTERNAL_USER`, by `store#Membership` and in a proposal, and refuses that permission to a group with a member who has it from no other. An address that is not verified is told in the
+choice and refused by `mayVisit` alone. **Not held by it**: rows written without these services, as on the account's page in System › Security (*Add Group*), by the data tools or a data file.
+An account of staff put in the group so loses what `EXTERNAL_USER` closes, until the membership is ended.
 
 **Two locks, each enough by itself.** The artifact group `THREE_WORLD_VISIT` names each screen, transition and service, with no pattern and `inheritAuthz` N. And `check` of `Entry.js` has its own list, `VISITS`,
 of the page and the transition that are asked for, so nothing more opens by a grant that an administrator adds. It refuses any further name in the path. What every screen has without
@@ -99,7 +102,8 @@ Off as shipped (`llm-facade/outside-answers@enabled`), and then no page has the 
 - **What is read**: `service/ironstone/three/VisitorHelp.js` asks Mantle's services of the public site's Support as the visitor, once for the list and again for each article, so Mantle's rule of who reads what holds, and no other. An article counts by a word of its own title. The title
   of a folder that Mantle's search also goes by finds none, as a folder's name could be an internal one. At most three articles, 3,000 characters of each.
 - **What is told of a failure**: nothing of an article or a title. The log names the service of Mantle that failed, and never the question.
-- **Where the question goes**: in the body of a POST, never in an address. The village is a private path of telemetry ([below](#what-is-recorded-of-a-request)). `Room/askHelp` loads the page again, so what came of it waits in the web session (`villageAnswer`) for the same user, and is taken out as it is shown.
+- **Where the question goes**: in the body of a POST, never in an address. The village is a private path of telemetry ([below](#what-is-recorded-of-a-request)). `Room/askHelp` loads the page again, so what came of it waits in the web session (`villageAnswer`), which is a row of the database, for the same user and at most five minutes, and is taken out as it is shown. An older one is
+  dropped unread by the next page of a room of theirs that offers the question; until then, or until the session ends, the answer lies in that row.
   The question is in it only where it is to be asked again.
 - **What is shown**: the answer as text, never as HTML, and only links that the service returned. The host in the notice goes back with the question as `shownHost`, so a question is not sent to a host the visitor was not told of.
 - **How often**: the limits count accepted questions. Pressing the button at all has a tarpit, `THREE_VISITOR_ASK`: 10 in a minute for one user on each of the two transitions, then 429 for a minute.

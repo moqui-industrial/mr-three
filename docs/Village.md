@@ -326,21 +326,25 @@ you from behind the glass." Staff can wave to a visitor in the street or in the 
 **Letting somebody in** is to add their account to the group `THREE_WORLD_VISITORS`, *Village: visitors from outside*. An administrator does it (a member of `ADMIN`,
 as an account of nobody who works here is in no other's reach), in one of two places:
 
-- **Admin › Access › Groups**: open the group and choose *Add member*. Type a part of the customer's name, username or address: who works here is not offered,
-  and an account says so when its *address is not verified*. The four conditions below stand in the dialog in short. The membership can have an end, and a reason for the audit
+- **Admin › Access › Groups**: open the group, *Village: visitors from outside*, and choose *Add member*. Type a part of the customer's name, username or address: nothing is listed
+  before. Only a customer's account is found: not one of somebody who works for an organization of ours, will from a later day, or acts for one, nor one in a group that is not for customers.
+  Such an account is refused here in any case, with the reason; what stands against it has to be ended first. An account that is found says so when its *address is not verified*, and is not
+  refused for that. The conditions below stand in the dialog in short. The membership can have an end, and a reason for the audit
   log, and is ended on the same page. The group is offered in no other place of Admin: not for a new account of staff, on a user's page or in an invitation.
-- **System › Security**, on the account's own page, as any group. It offers the group for every account, and tells no condition but what the group's own description says.
+- **System › Security › Users**, on the account's own page with *Add Group*, as any group. It offers the group for every account, tells no condition but what the group's own description says,
+  and **checks none of them**: it takes an account of staff, which from then on is one from outside everywhere, until a *Thru Date* ends it there.
 
-Neither place refuses an account that does not meet the conditions. It is no visitor then, as the village asks for each of them with every request, but it is one from outside everywhere, so mind them first:
+The village asks for each of these conditions with every request, so who does not meet them is no visitor, in the group or not:
 
-1. **Their address is verified first.** They make the account at the public site and follow the link they are sent, before it is given any group. An
-   account that has a group already can no longer verify its address, also after the group is ended.
+1. **Their address is verified first.** They make the account at the public site, on *Register*, and enter the code (or follow the link) they are sent, before it is given any group. An
+   account that has a group already can no longer verify its address, also after the group is ended. Then they sign in at `/qapps` with the address as the username.
 2. **It is the account of a customer and of nobody else.** One who works for an organization of ours, or acts for one, an administrator, a client of a
-   project, a guarded account and anybody of a household is refused, in the group or not. The group makes its member somebody from outside everywhere: no Assist, no record rooms, no drives. So
+   project, a guarded account and anybody of a household is none. The group makes its member somebody from outside everywhere: no Assist, no record rooms, no drives. So
    never give it to an account of staff. To see the town as a visitor does, make a second account with a party of its own.
-3. **Record their name**, if they are to be able to show one: first and last name of the person of that account. An account made at the public site has a person of
-   its own, called "Community member", and not the contact that Sales may have for the same address. Without both names there is none to show, and nobody
-   looks one up by the address.
+3. **Record their name**, if they are to be able to show one: first and last name of the person of that account. An account just made at the public site has no person yet, and then
+   there is nowhere to record one: they visit without a name. It gets one of its own, called "Community member", when they join the site or its community: signed in there, they open *Register* again and
+   choose *Join this site*. It is not the contact that Sales may have for the same address, and nobody looks a name up by the address. Then find the person in Marble ERP › Parties by the *username*
+   (Contacts of BOSS do not list it) and change first and last name there. Until that is done the name they could show is "Community member".
 4. **Who loses their second factor asks an administrator.** An account in a group gets no link for that by mail, for a month after the group ended too, and the
    public site does not tell them so.
 
@@ -372,7 +376,7 @@ answer it says why, and the link to Support stays.
    </llm-facade>
    ```
 
-4. Try it with an account of a visitor. `moqui accept mr-three --spec VisitorHelpLive` asks a bound model three questions and prints the answers.
+4. Try it with an account of a visitor: every member of the visitors' group may ask, as the group has the permission `AgentAskOutside`. `moqui accept mr-three --spec VisitorHelpLive` asks a bound model three questions and prints the answers.
 
 The limits are 3 questions in a minute and 20 a day for one person, and 300 a day for all, and are attributes of the same element. Whoever presses the
 button more than ten times in a minute waits for one.
