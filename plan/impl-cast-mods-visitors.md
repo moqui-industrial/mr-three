@@ -191,6 +191,14 @@ house with their own queues. A test pack of plain boxes passes the check, and on
   meeting, district, emblem, build}], `sources` [name], `acts` {name: {title, takes, needs, confirm}}, `words` {word: {spaces, text, seconds}}, `state`
   {space: "app"}. Beside it `world/<house>.json`, `rooms/<app>.js`, `walks/`, `patch/<space>.json`, `cast/<id>/`, `theme/<themeId>/theme.json`,
   `venues/<worldId>/`. Ids are `^[a-z][a-z0-9-]{1,39}$`.
+  One house for a mod, as `lotId` is one. `sources` are `<app>.hud.<what>`, and of its own app for a mod with one, which also has no `venues/`: either would
+  tell somebody from whom the app is hidden that the mod is there.
+- A slot of a room's layout: {id, zone, area: [x, z, wide, deep], takes: ["station", "character"], most}. A patch: {slot, app, stations, decorations, characters},
+  in metres from the corner of the slot and without a zone. Its readings are `<app>.<key>` in that room, the app in lower case.
+- `theme.json` has a member `mods`, {modId: {words, buildings, trades}}, for what a pack says of another mod's house. The server lays it over the
+  rest for who may know of that mod and never sends it. `data.settings` is sent as {name: value}, and a color with a `role` is in `data.roles` already.
+- More of `Town/`: `modState` GET (`mod`, `scope` user, space or world, `space`, `key`) answers {values}, and POST with `value` as JSON keeps one; `look` POST
+  (`theme`) answers {theme} as `view.theme`; `mods` is the server's own question.
 - `view.mods`: [{id, client: [address with its version], words: ["cheer"], settings: {}}], those the person has on; none is `[]`. `view.theme`: {id, data (the
   theme.json), modules: {town, rooms}} or null for Millrace. The server names both, the engine loads both.
 - `village.mods.hud`, for the page: `slots` {map, tracker, satchel, talk}, each [{mod, id, component, props}]; `labels` [{id, mod, title, at: [x, z]}];
