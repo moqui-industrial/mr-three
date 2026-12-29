@@ -123,3 +123,22 @@ const pennant = mesh => {
     mesh.faceTo(cloth, [0, 0, 1], ["clothRed", 5])
     mesh.faceTo(cloth, [0, 0, -1], ["clothRed", 4])
 }
+
+/** The load of the barn's sling, a crate for each step of the reading that the cart at the landing has too; its foot is the pan. */
+export function buildLoad(reading) {
+    const crates = reading?.state === "ok" ? stepsOf(reading) : 0
+    if (!crates) return null
+    return meshOf(mesh => {
+        const at = [
+            [-0.24, 0, 0.05, 0.62, 0.1],
+            [0.32, 0, -0.12, 0.5, 0.5],
+            [-0.04, 0.5, 0, 0.5, -0.3]
+        ]
+        at.slice(0, crates).forEach(([x, y, z, size, turn], index) =>
+            mesh.at(x, y, z, turn, () => {
+                mesh.box(0, 0, 0, size, size * 0.8, size * 0.85, ["straw", 4 + index * 0.5], {skip: "bottom"})
+                for (const level of [0.05, 0.6]) mesh.box(0, size * level, 0, size + 0.04, size * 0.14, size * 0.85 + 0.04, ["oakDark", 5], {skip: "bottom"}) // prettier-ignore
+            })
+        )
+    })
+}

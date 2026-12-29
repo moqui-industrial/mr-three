@@ -38,15 +38,44 @@ import {buildBannerStaff, buildBeacon, buildHourglass, drawBanner, drawFire, dra
 /** How wide a tower of the gate is, which the camera and a person keep out of. */
 export const GATE_TOWER = 2
 
-/** The buildings by their kind, from the layout's house and what every builder is told. */
+const around = ([x, y, z], [wide, high, deep]) => ({min: [x - wide, y - high, z - deep], max: [x + wide, y + high, z + deep]})
+/** The two towers of the gate, each up to the edge of its cap and narrower above, so that what is seen over the slope of a cap can be clicked. */
+function gateBlocks(gate, top) {
+    const half = GATE_TOWER / 2,
+        edge = top - 0.7
+    return [-1, 1].flatMap(way =>
+        [
+            [half, 0, edge],
+            [half * 0.6, edge, top]
+        ].map(([reach, low, high]) => around([way * (gate / 2 + half), (low + high) / 2, 0], [reach, (high - low) / 2, reach]))
+    )
+}
+
+/** The buildings by their kind, from the layout's house and what every builder is told. What reaches out of a house is part of it (`reach`): the hoist
+ *  over the water, the wheel in the race. The camera keeps out of all of its place up to its top, but for what says otherwise (`blocks`): the gate is
+ *  open between its towers, and the steps are lower than a person. */
 export const BUILDINGS = {
-    barn: ({size}, more) => buildBarn({width: size[0], depth: size[1], ...more}),
+    barn: ({size}, more) => ({
+        ...buildBarn({width: size[0], depth: size[1], ...more}),
+        reach: [around([0, 5.2, size[1] / 2 + 2.6], [2.3, 3, 2.3])]
+    }),
     clockhouse: ({size}, more) => buildClockHouse({width: size[0], depth: size[1], ...more}),
-    gatehouse: ({gate, size}, more) =>
-        buildGatehouse({gap: gate, tower: GATE_TOWER, wall: (size[0] - gate) / 2 - GATE_TOWER, height: 2.3, ...more}),
-    mill: ({size}, more) => buildMill({width: size[0], depth: size[1], ...more}),
+    gatehouse: ({gate, size}, more) => {
+        const built = buildGatehouse({
+            gap: gate,
+            tower: GATE_TOWER,
+            wall: (size[0] - gate) / 2 - GATE_TOWER,
+            height: 2.3,
+            ...more
+        })
+        return {...built, blocks: gateBlocks(gate, built.bounds.max[1])}
+    },
+    mill: ({size}, more) => ({
+        ...buildMill({width: size[0], depth: size[1], ...more}),
+        reach: [around([size[0] / 2 + 1.1, 2, 0], [2, 2.6, 2])]
+    }),
     market: ({size}, more) => buildMarketHall({width: size[0], depth: size[1], ...more}),
-    forum: (_, more) => buildForum(more),
+    forum: (_, more) => ({...buildForum(more), blocks: []}),
     /** Any other, from the parameters of its `build`. */
     house: ({size, build: {kind, ...build} = {}}, {seed, ...more}) =>
         buildHouse({seed, width: size[0], depth: size[1], ...build, ...more})

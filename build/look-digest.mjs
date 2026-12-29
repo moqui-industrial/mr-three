@@ -112,6 +112,9 @@ const SAID = [
     ...STATES.filter(state => !["ok", "missing"].includes(state)).map(state => [state, {state, value: state === "zero" ? 0 : 9, of: 20, rows: ROWS}]) // prettier-ignore
 ]
 
+/** A building without the boxes for the camera and the pointer, which nobody sees. */
+const drawnOf = ({blocks, reach, ...drawn}) => drawn
+
 function* townPieces(layout) {
     const bare = readLayout(layout),
         stateOf = door => Object.fromEntries(bare.houses.map(({id, app}) => [id, app ? door : "none"])),
@@ -129,7 +132,7 @@ function* townPieces(layout) {
             [" shut", {door: "shuttered"}],
             [" plain", {plain: true}]
         ])
-            yield [`house ${id}${name}`, {at, turn, ...scenery.buildBuilding(house, {...how, report: strict})}]
+            yield [`house ${id}${name}`, {at, turn, ...drawnOf(scenery.buildBuilding(house, {...how, report: strict}))}]
         const moving = scenery.buildBuilding(house, {report: strict}).moving.find(({hands}) => hands)
         if (moving) yield [`house ${id} at 10:38`, handsAt(moving, 638)]
     }
