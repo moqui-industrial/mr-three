@@ -130,9 +130,10 @@ function list({worldId}) {
 /** What is wrong with a file of a mod that is on, which is left out by itself, and what of it does not stand. */
 function faultsIn(on, worldId) {
     const {faultOf} = ec.resource.script("component://mr-three/script/Files.js"),
-        {plainOf} = ec.resource.script("component://mr-three/script/Cast.js"),
+        cast = ec.resource.script("component://mr-three/script/Cast.js"),
         {ofApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js"),
-        houses = ec.resource.script("component://mr-three/script/Town.js").layout().houses,
+        town = ec.resource.script("component://mr-three/script/Town.js"),
+        houses = town.layout().houses,
         inTown = Array.from(houses, ({id}) => id),
         titles = Array.from(houses, ({title}) => title),
         isOn = id => on.some(one => one.id === id)
@@ -142,10 +143,13 @@ function faultsIn(on, worldId) {
         return found ? [{modId: pack.mod.id, component: pack.mod.component, fault: `theme/${pack.id}/theme.json: words: ${found.houses.join(" and ")} are both called ${found.name}`}] : [] // prettier-ignore
     })
     const below = themes.lost(worldId).map(({id, mod, fault}) => ({modId: mod.id, component: mod.component, fault: `theme/${id}/theme.json: ${fault}`})) // prettier-ignore
+    // the stations of the cast are read together, and what is wrong with one is so for all
+    cast.all()
     const inFiles = on.flatMap(({id, place, component, manifest: {app, houses: [house] = []}}) => {
         const rooms = app ? `rooms/${app.toLowerCase()}.js` : null
-        // it is read with a room
-        if (rooms) ofApp(app)
+        // it is read with a room, and so is what a source of it says there
+        const sources = rooms ? Object.keys(ofApp(app).sources).map(name => `${rooms}#${name}`) : []
+        if (house) town.room(house.id)
         const more = [
             house && !inTown.includes(house.id) && L("Its house does not stand, as its lot is not there or another has it: turn the mod off and on again"), // prettier-ignore
             mods.hangsOnApp(id, worldId) && filesIn(place, "venues", name => !name.includes(".")).length && L("Its rooms to meet in are not there: a mod that needs one with an app has none") // prettier-ignore
@@ -155,14 +159,15 @@ function faultsIn(on, worldId) {
             ...filesIn(place, "walks", name => name.endsWith(".json")).map(name => `walks/${name}`),
             ...filesIn(place, "cast", name => !name.includes(".")).map(name => `cast/${name}/station.json`),
             ...filesIn(place, "patch", name => name.endsWith(".json")).map(name => `patch/${name}`),
-            ...(rooms ? [rooms] : [])
+            ...(house ? [`world/${house.id}.json`] : []),
+            ...(rooms ? [rooms, ...sources] : [])
         ]
         return [
             ...more.map(fault => ({modId: id, component, fault})),
             ...files.flatMap(file => {
                 const [, house] = /^patch\/(.*)\.json$/.exec(file) || []
                 // a patch is read with its room
-                if (house && inTown.includes(house)) mods.patchesOf(house, plainOf(house), worldId) // prettier-ignore
+                if (house && inTown.includes(house)) mods.patchesOf(house, cast.plainOf(house), worldId) // prettier-ignore
                 const fault = house && !inTown.includes(house) ? `there is no house ${house}` : faultOf(`${place}/${file}`)
                 return fault ? [{modId: id, component, fault: `${file}: ${fault}`}] : []
             })
