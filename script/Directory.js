@@ -160,12 +160,12 @@ const streetLine = ({text, note, path, parameters}) => ({
     path: path || null,
     parameters: parameters || {}
 })
-/** The house of the app a page is of. */
-const houseOf = path => town.layout().houses.find(({app}) => app === String(path).split("/")[0])?.id
-/** What else stands in the street (get#StreetState), as lists of lines with the page that each opens: the job board, the day, the ridge and the
+/** What else stands in the street (get#StreetState) of these houses, which are the person's, as lists of lines with the page that each opens: the job board, the day, the ridge and the
  *  signs, as sectionsOf of js/pure/street-words.mjs has them. A list with nothing to say is not there. */
-function streetRows(street) {
+function streetRows(street, houses) {
     if (!street) return []
+    // the house of the app a page is of
+    const houseOf = path => houses.find(house => house.path && house.path === String(path).split("/")[0])?.id
     const {jobs, day, terrace, signs} = street,
         {timeOf} = town
     const listLine = list =>
@@ -308,7 +308,10 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
         guided: guidedRows(sri, walk, view.names),
         cast: castRows(sri, view),
         meetings: meetingRows(view.houses, view.names),
-        street: [...(carts.size ? [{title: L("Handcarts"), lines: [...carts].map(streetLine)}] : []), ...streetRows(street)]
+        street: [
+            ...(carts.size ? [{title: L("Handcarts"), lines: [...carts].map(streetLine)}] : []),
+            ...streetRows(street, view.houses)
+        ]
     }
 }
 

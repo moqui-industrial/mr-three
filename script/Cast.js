@@ -20,34 +20,46 @@ const CAST = "component://mr-three/mod/cast",
     SURFACES = "drawer,tui"
 
 /** The stations of the cast in a directory of them. */
-const stationsIn = (place, fault) =>
+const stationsIn = (place, fault, read = oneOf) =>
     Array.from(
         ec.resource.getLocationReference(place).directoryEntries || [],
         ({fileName}) => `${place}/${fileName}/station.json`
     ) // prettier-ignore
         .filter(location => ec.resource.getLocationReference(location).exists)
         .sort()
-        .flatMap(location => oneOf(location, fault)?.json ?? [])
+        .flatMap(location => read(location, fault)?.json ?? [])
 const faultOf = ({agentId, at}) => (agentId && at?.space ? null : "a station has an agentId and a place")
 /** A room without what the mods put into it, by which a patch is judged. */
 function plainOf(space) {
     const room = town.room(space)
     return room?.plain || room?.json || {}
 }
-/** The specialists as they are written, and after them those of the mods that are on. One of a mod stands in its own house, or where its patch put it, so that
- *  none speaks in the place of another; and it is of the app of its mod, whatever it says, so that it goes with that. */
-const all = () => [
-    ...stationsIn(CAST, faultOf),
-    ...mods.enabled(town.WORLD).flatMap(({id, place, manifest: {app, houses: [house] = []}}) => {
-        const isIts = ({space, character}) =>
+/** The village's own specialists as they are written. */
+const own = () => stationsIn(CAST, faultOf)
+/** Those and after them those of the mods that are on. One of a mod stands in its own house, or where its patch put it, so that
+ *  none speaks in the place of another; and it is of the app of its mod, whatever it says, so that it goes with that. said: for somebody, as Town.js has it
+ *  (told): then only the mods are asked that are there for them, as their patches are laid as if there were no others. */
+function all(said = null) {
+    const on = mods.enabled(town.WORLD),
+        some = said ? on.filter(({id}) => said.hasMod(id)) : on,
+        isAll = some.length === on.length
+    return [
+        ...own(),
+        ...some.flatMap(({id, place, manifest: {app, houses: [house] = []}}) => {
+            const isIts = ({space, character}) =>
             !!character &&
-            (space === house?.id || mods.patchesOf(space, plainOf(space), town.WORLD).some(({mod, patch}) => mod === id && patch.characters?.some(one => one.id === character))) // prettier-ignore
-        return stationsIn(
-            `${place}/cast`,
-            one => faultOf(one) || (isIts(one.at) ? null : "at: it is no character of its mod's own house or patch")
-        ).map(one => ({...one, app: app || one.app}))
-    })
-]
+            (space === house?.id || mods.patchesOf(space, plainOf(space), town.WORLD, isAll ? null : some).some(({mod, patch}) => mod === id && patch.characters?.some(one => one.id === character))) // prettier-ignore
+            return stationsIn(
+                `${place}/cast`,
+                one =>
+                    faultOf(one) ||
+                    (one.fallback != null && typeof one.fallback !== "string" ? "fallback: it is a page of an app" : null) ||
+                    (isIts(one.at) ? null : "at: it is no character of its mod's own house or patch"),
+                isAll ? oneOf : mods.quietly
+            ).map(one => ({...one, app: app || one.app}))
+        })
+    ]
+}
 
 /** Whether Assist is there for the user, as the shell asks for its drawer (webroot's QvtConfig.js). An agent at work asks no other. */
 const hasAssist = () => isThemselves() && !!ec.llm?.isEnabled() && ec.user.hasPermission("AgentUse")
@@ -65,9 +77,9 @@ function isOffered(agentId) {
 }
 
 /** What the user asks who stands there by, {agentId, fallback}, or null: `space` and `id` as in `at` of its station.json. isOpen(app) is
- *  whether an app is open to them. */
-function askAt(space, id, isOpen) {
-    const one = all().find(({at}) => at.space === space && (at.character || at.object) === id)
+ *  whether an app is open to them, and said as in all, or those who stand there. */
+function askAt(space, id, isOpen, said) {
+    const one = (Array.isArray(said) ? said : all(said)).find(({at}) => at.space === space && (at.character || at.object) === id)
     if (!one || (one.app && !isOpen(one.app)) || !hasAssist() || !isOffered(one.agentId)) return null
     return {agentId: one.agentId, fallback: one.fallback || null}
 }
@@ -75,9 +87,10 @@ function askAt(space, id, isOpen) {
 /** Those in the street whom the user can ask, each {agentId} by the id of its thing. */
 const inStreet = isOpen =>
     Object.fromEntries(
-        all()
+        // none of a mod stands there
+        own()
             .filter(({at}) => at.space === STREET)
-            .map(({at}) => [at.object, askAt(STREET, at.object, isOpen)])
+            .map(({at}, _, there) => [at.object, askAt(STREET, at.object, isOpen, there)])
             .filter(([, ask]) => ask)
             .map(([id, {agentId}]) => [id, {agentId}])
     )
@@ -92,11 +105,12 @@ function list(sri, {houses, names, otherApps = []}) {
             if (!menus.has(path)) menus.set(path, sri.getMenuItems("/apps/" + path))
             return menus.get(path)
         },
-        isOpen = app => [...houses, ...otherApps].some(({path}) => path === app)
-    return all()
+        isOpen = app => [...houses, ...otherApps].some(({path}) => path === app),
+        there = all(town.told(sri))
+    return there
         .flatMap(({at, title, place}) => {
             const {space, character, object} = at,
-                ask = askAt(space, character || object, isOpen)
+                ask = askAt(space, character || object, isOpen, there)
             if (!ask) return []
             const {agentId} = ask
             if (space === STREET) return [{agentId, title: L(title), place: L(place), house: null, station: object, number: 0}]

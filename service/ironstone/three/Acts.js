@@ -39,7 +39,7 @@ const saidBy = error => refusedBy(error).replace(/^[A-Z][A-Z0-9_]+: /, "")
 function run({act, house: houseId, parameters}) {
     const town = ec.resource.script("component://mr-three/script/Town.js"),
         // at a mod's house whose app is hidden from them it is answered as where there is none
-        house = town.layout().houses.find(({id}) => id === houseId && town.told().isThere(id)),
+        house = town.told().house(houseId),
         rules = ec.resource.script("component://mr-three/script/Acts.js"),
         known = rules.find(act, house?.app)
     if (!known) return refuse(L("That cannot be done here"))

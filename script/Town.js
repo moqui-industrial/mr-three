@@ -25,21 +25,29 @@ const layout = () => whole().json
 
 /** What is wrong with a room for all who read it; js/pure/room-check.mjs has the rest, for the specs. */
 const roomFault = ({zones}) => (Array.isArray(zones) && zones.length ? null : "a room has one zone or more")
-/** What of the mods the user may be told, for what has no screen to ask the doors by: isThere(house), isOpen(house), hasMod(id) and hasApp(app). The town's own houses are the same in
- *  every installation, so each of them may be named; of a mod's the village is asked, once and only where it comes to that, and anybody who may not enter it
- *  is told of none. */
-function told() {
+/** What of the town the user may be told: isThere(house), isOpen(house), hasMod(id), hasApp(app), and house(id) and room(id), which are what layout() and room()
+ *  have of it, or null. Whatever answers a person of a house or a room by its name asks here, as those two have the town of everybody, whoever asks. The
+ *  town's own houses are the same in every installation, so each of them may be named, whatever its door is. Of a mod's it is worked out once and only where it
+ *  comes to that: by the menus of sri, the calling screen's, or without one by a request to the village, and anybody who may not enter that is told of none. */
+function told(sri = null) {
     const {mayEnter} = ec.resource.script("component://mr-three/script/Entry.js"),
         known = {},
         said = () =>
-            (known.said ||= mayEnter()
-                ? ec.resource.script("component://mr-three/script/Doors.js").asked("mods")
-                : {mods: [], apps: [], houses: [], open: []})
+            (known.said ||= sri
+                ? modsFor(sri)
+                : mayEnter()
+                  ? ec.resource.script("component://mr-three/script/Doors.js").asked("mods")
+                  : {mods: [], apps: [], houses: [], open: []}),
+        isThere = house => !mods.isOfMod(house, WORLD) || said().houses.includes(house),
+        hasMod = id => !mods.hangsOnApp(id, WORLD) || said().mods.includes(id)
     return {
-        isThere: house => !mods.isOfMod(house, WORLD) || said().houses.includes(house),
+        isThere,
         isOpen: house => said().open.includes(house),
-        hasMod: id => !mods.hangsOnApp(id, WORLD) || said().mods.includes(id),
-        hasApp: app => said().apps.includes(app)
+        hasMod,
+        hasApp: app => said().apps.includes(app),
+        house: id => layout().houses.find(house => house.id === id && isThere(id)) || null,
+        // of what mods put into it nothing is there of one that is hidden from them
+        room: id => (isThere(id) ? room(id, ({mod}) => !hasMod(mod)) : null)
     }
 }
 /** What `told` asks: the mods that are there for the user (Mods.js, knownTo), their houses, and those of these whose app is open to them. */
@@ -58,8 +66,8 @@ function modsFor(sri) {
     }
 }
 
-/** The room behind a house's door as it is written, `{json}`, or null for a house that is not in the town, or has none that can be read. isHidden(of) says
- *  of what a mod put into it whether its app is hidden from the person whose room it is to be. */
+/** The room behind a house's door as it is written, `{json}`, or null for a house that is not in the town, or has none that can be read. isHidden(mod.json)
+ *  is for told() alone: without it everything is in it, for what is asked of the room and not of a person's. */
 function room(house, isHidden) {
     if (!layout().houses.some(({id, app}) => id === house && app)) return null
     const location = mods.locate("room", house, WORLD) || `component://mr-three/mod/${WORLD}/world/${house}.json`,

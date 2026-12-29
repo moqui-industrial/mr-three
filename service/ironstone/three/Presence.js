@@ -56,7 +56,7 @@ function groundOf(name) {
         return {bounds, zones: [{id: STREET, boxes: [bounds], sees: "full", enters: true, sound: STREET}], hasFront: false}
     }
     // only a house of the plan is asked for
-    const file = town.room(name),
+    const file = town.told().house(name) && town.room(name),
         found = file && asked("zones", {house: name}).room
     if (!found) return null
     // a bay the person is not told of is one still: who is in it is not behind the glass to them

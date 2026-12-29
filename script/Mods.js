@@ -253,7 +253,7 @@ function shownTo(town, isHidden, worldId) {
 /** Whether a house is a mod's, and not the town's own, which is the same in every installation. */
 const isOfMod = (house, worldId) => enabled(worldId).some(({manifest}) => manifest.houses?.[0]?.id === house)
 
-/** A patch as somebody has it from whom a mod is hidden. What is wrong with it for them alone, or no longer is, is not said. */
+/** A file of a mod as somebody has it from whom another is hidden. What is wrong with it for them alone, or no longer is, is not said. */
 function quietly(location, fault) {
     try {
         const made = kept(location)
@@ -375,6 +375,7 @@ const sources = worldId =>
     enabled,
     isOptional,
     turnedOff,
+    quietly,
     knownTo,
     hangsOnApp,
     hiding,

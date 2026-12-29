@@ -20,7 +20,6 @@ along with this software (see the LICENSE.md file). If not, see
 const town = ec.resource.script("component://mr-three/script/Town.js"),
     doors = ec.resource.script("component://mr-three/script/Doors.js"),
     cast = ec.resource.script("component://mr-three/script/Cast.js"),
-    mods = ec.resource.script("component://mr-three/script/Mods.js"),
     words = ec.resource.script("component://mr-three/script/Words.js"),
     {cut} = ec.resource.script("component://mr-three/script/RoomCut.js"),
     {ofApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js"),
@@ -129,14 +128,15 @@ function stationsFor(sri, {app, json, isOpen, menuOf}) {
     return cut(json, {closed, plain}).stations.map(({id}) => id)
 }
 
-/** The room of a house as it is written, for the person: of what mods put into it nothing is there whose app is hidden from them. */
-const fileOf = (sri, house) => town.room(house, mods.hiding(sri))
+/** The room of a house as it is written, for the person: with what the mods put into it that they may know of, and null for a house that they may not. */
+const fileOf = (sri, house) => town.told(sri).room(house)
 /** The house of a room that is there for the person, and what of it is theirs: `isOpen`, whether they have its app, and `hasFront`. Null where
  *  there is no room for them: a house without one, a garden, and a room that is all staff room to someone without the app. */
 function roomOf(sri, house) {
-    const file = fileOf(sri, house)
+    const said = town.told(sri),
+        file = said.room(house)
     if (!file) return null
-    const {app, title} = town.layout().houses.find(({id}) => id === house),
+    const {app, title} = said.house(house),
         {json} = file,
         {door, appTitle} = doors.door(app, doors.apps(sri)),
         isOpen = door === "open",
@@ -172,7 +172,8 @@ function zonesOf(sri, house) {
 function view(sri, house) {
     const found = roomOf(sri, house)
     if (!found) return null
-    const {app, title, json, appTitle, isOpen, hasFront} = found
+    const {app, title, json, appTitle, isOpen, hasFront} = found,
+        said = town.told(sri)
 
     const {index, find: own} = isOpen ? booksOf(sri, app) : {index: [], find: () => null},
         find = finderOf(sri, {app, json, isOpen}, own),
@@ -235,9 +236,7 @@ function view(sri, house) {
         characters: layout.characters.map(({id, station, title: name}) => {
             const of = appOf(id),
                 {text, pages: known = []} = (of === app ? cards : ofApp(of)).characters[id] || {},
-                asked = cast.askAt(house, id, name =>
-                    name === app ? isOpen : doors.door(name, doors.apps(sri)).door === "open"
-                ),
+                asked = cast.askAt(house, id, name => (name === app ? isOpen : doors.door(name, doors.apps(sri)).door === "open"), said), // prettier-ignore
                 other = asked?.fallback && find(asked.fallback.slice(asked.fallback.indexOf("/") + 1), of)
             return {
                 id,

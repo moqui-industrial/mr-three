@@ -179,11 +179,10 @@ const titlesOf = meetings => {
         ])
     )
 }
-function toldAll(meetings) {
+function toldAll(meetings, {isThere} = town.told()) {
     if (!meetings.length) return []
     const titles = titlesOf(meetings),
-        isOfTown = mayEnter(),
-        {isThere} = town.told()
+        isOfTown = mayEnter()
     return meetings.map(meeting => told(meeting, titles, isOfTown, isThere)).sort((a, b) => a.title.localeCompare(b.title))
 }
 
@@ -191,12 +190,13 @@ function toldAll(meetings) {
 const mine = () => toldAll(open(Array.from(find(ROOM).list())))
 
 /** The meeting doors of the town: at each house that is there for the user and has one, what is theirs of it, and for anybody else that there is a
- *  door and nothing more. isThere(house) is whether that house is there for them. */
+ *  door and nothing more. isThere(house) is what the caller knows of the door itself; of the house it is asked here. */
 function doors(isThere) {
-    const rows = Array.from(find(ROOM).condition("placeId", "not-equals", null).list()).filter(
-            ({placeId}) => houseOf(placeId) && isThere(placeId)
+    const said = town.told(),
+        rows = Array.from(find(ROOM).condition("placeId", "not-equals", null).list()).filter(
+            ({placeId}) => said.house(placeId) && isThere(placeId)
         ),
-        theirs = new Map(toldAll(open(rows)).map(meeting => [meeting.house, meeting]))
+        theirs = new Map(toldAll(open(rows), said).map(meeting => [meeting.house, meeting]))
     return rows.map(({placeId}) => theirs.get(placeId) || {house: placeId}).sort((a, b) => a.house.localeCompare(b.house))
 }
 
