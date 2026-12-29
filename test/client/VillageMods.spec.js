@@ -63,6 +63,56 @@ feature(
 )
 
 feature(
+    "a look is worn whole or not at all: the last one asked for stays, one from elsewhere is refused, and its hats are seen far off too",
+    {
+        when() {
+            return page.evaluate(async at => {
+                const [{Looks}, {Theme}, {Throng}, {lookOf}] = await Promise.all(
+                        ["looks", "pure/theme", "pure/crowd", "pure/figures"].map(
+                            name => import(`${at}screen/threestatic/js/${name}.mjs`)
+                        )
+                    ),
+                    pack = await import(at + "test/client/BoxPack.mjs"),
+                    choices = await (await fetch(at + "screen/threestatic/kits/figures.json")).json(),
+                    theme = new Theme(),
+                    waiting = {},
+                    look = (id, town) => ({id, data: {roles: {}}, modules: {town}}),
+                    worn = () => theme.layers.map(one => one.by).join(),
+                    looks = new Looks({theme, ask: address => new Promise(done => (waiting[address] = done))})
+                // the module of the first comes after another look was chosen
+                const slow = looks.wear(look("slow", "/x/slow.mjs")),
+                    plain = await looks.wear(look("plain"))
+                while (!waiting["/x/slow.mjs"]) await new Promise(done => setTimeout(done, 5))
+                waiting["/x/slow.mjs"]({default: pack.town()})
+                const seen = {order: [await slow, plain], after: worn()}
+                seen.far = await looks.wear(look("far", "https://example.com/far.mjs")).catch(err => err.message)
+                seen.none = [worn(), looks.isOut, Object.keys(waiting).length]
+                const cornersOf = theme => {
+                    const throng = new Throng(theme)
+                    throng.begin()
+                    throng.person({x: 0, z: 0, heading: 0, gait: 0, phase: 0, look: lookOf(choices, {hat: "straw"})}, false)
+                    return throng.vertices
+                }
+                const faults = [],
+                    strange = new Theme((id, err) => faults.push(err.message))
+                strange.add("pack", {hat: {straw: mesh => mesh.box(0, 1.5, 0, 1, 1, 1, "oak")}})
+                const own = cornersOf(strange)
+                strange.add("pack", {hat: {straw: () => { throw new Error("no straw") }}}) // prettier-ignore
+                seen.hats = [own < cornersOf(null), cornersOf(strange) === cornersOf(null), faults.join()]
+                return seen
+            }, "/files/component/mr-three/")
+        },
+        then({order, after, far, none, hats}) {
+            order == [false, true]
+            after == "plain"
+            assert.ok(/is no .mjs of this site/.test(far), far)
+            none == ["", true, 1]
+            hats == [true, true, "no straw"]
+        }
+    }
+)
+
+feature(
     "a mod has its api and no more: what it puts in goes with it, what it throws is its own, and nothing it asks for leads elsewhere",
     {
         when() {
