@@ -78,6 +78,18 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#axwuc" pin="1ff1633c"/>
             <link type="code" file="screen/threestatic/js/ask.mjs"/>
         </element>
+        <element id="ehelp" kind="form" label="Ask Grok">
+            <shows>on Grok's card at the help counter, only to a visitor from outside, and only where the installation has turned it on; to anyone else nothing is said of
+                it. Above the field: that a machine answers, how long questions are kept, that staff can read them, and the host they are sent to where that is outside</shows>
+            <response>one question is answered from the published help articles, as text, with the links to them and that it is no promise; or it is said why there
+                is no answer. The answer goes when the card is closed</response>
+            <link type="designs" ref="story/LetPeopleIn#aahr0" pin="11cb4caa"/>
+            <link type="code" file="screen/threestatic/js/ask.mjs"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#askHelp:post"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Room.xml#askHelp:post"/>
+            <link type="code" file="script/Help.js"/>
+            <link type="code" file="service/ironstone/three/VisitorHelp.js"/>
+        </element>
         <element id="ewho1" kind="label" label="Who is here">
             <shows>who else is in the room, by name, with who is away, busy or in a call, and how many are behind its glass; it changes by itself. It is there where the user is in that
                 place in the town in 3D and is seen there; else it says why it is empty, with the way to the choice</shows>

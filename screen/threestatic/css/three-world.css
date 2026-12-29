@@ -143,6 +143,26 @@ body.m-three-town .m-assist-canvas { background:var(--m-page-bg); }
 .m-three-told .m-three-ask-one { margin:8px 0; }
 .m-three-hud .m-three-ask-one a { text-decoration:underline; text-underline-offset:3px; }
 :is(.is-touch, .is-small) .m-three-ask-one .q-btn { min-height:44px; }
+/* a visitor's question to Grok, on his card and on the room as text. A long answer scrolls within his card */
+.m-three-ask-help { display:grid; gap:6px; margin:8px 0; }
+.m-three-ask-help p, .m-three-told .m-three-ask-help p { margin:0; overflow-wrap:anywhere; }
+.m-three-ask-help label { font-weight:600; }
+.m-three-ask-help textarea { width:100%; padding:6px 8px; border:1px solid currentColor; border-radius:8px; background:transparent; color:inherit; font:inherit; font-size:1rem; line-height:1.35; resize:vertical; }
+.m-three-ask-help textarea:focus-visible { outline:3px solid var(--q-primary); outline-offset:1px; }
+.m-three-help-ask { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 10px; }
+.m-three-help-ask .q-btn[aria-disabled=true] { opacity:.6; }
+.m-three-help-note { font-size:.8rem; line-height:1.35; }
+.m-three-help-said { display:grid; gap:6px; }
+.m-three-help-said ul { margin:0; padding:0; list-style:none; }
+.m-three-help-answer { white-space:pre-line; }
+:is(.is-touch, .is-small) .m-three-ask-help .q-btn { min-height:44px; }
+.m-three-told:has(.m-three-ask-help) { display:flex; flex-direction:column; width:min(26rem, calc(100% - 24px)); max-height:calc(100% - 76px); }
+/* on a phone it stays below the line that says who can see them */
+.is-small .m-three-told:has(.m-three-ask-help) { max-height:calc(100% - 122px); }
+@media (max-height:480px) { .is-small .m-three-told:has(.m-three-ask-help) { max-height:calc(100% - 24px); } }
+.m-three-told:has(.m-three-ask-help) > * { flex:none; }
+/* with room for the ring of what has the focus */
+.m-three-told > .m-three-ask-help { flex:0 1 auto; min-height:0; margin:4px -6px; padding:4px 6px; overflow:auto; overscroll-behavior:contain; }
 .m-three-told ul { display:flex; flex-wrap:wrap; gap:4px; }
 .m-three-told li :is(a, button) { display:block; min-height:32px; padding:6px 10px; border:1px solid var(--m-town-line) !important; border-radius:8px; }
 

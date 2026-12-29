@@ -126,7 +126,7 @@ function notStanding({kind, rows}, t) {
  * {id, kind ("station" or "character"), title, text, readings: [{key, text, href, isOut, open, state, note, since, rows: [{title, href}]}], unread ("asked" or
  * "failed" where nothing of what it reads is known, else ""), unchosen, acts: [{key, act, parameters, title, note, confirm}],
  * books: [{title, href}], slips: [{title, href}], links: [{title, href, isOut}], characters:
- * [{id, title}], isEmpty}, and of a character `ask` where the person can ask it, {agentId, state, other} (ask.mjs), else null; what isOut leads out of the apps, in a tab of its own. `since` is when it was read, where its text does not say that it is old.
+ * [{id, title}], isEmpty}, and of a character `ask` where the person can ask it, {agentId, state, other} (ask.mjs), else null, and `help` where a visitor can ask it, {days, host}, else null; what isOut leads out of the apps, in a tab of its own. `since` is when it was read, where its text does not say that it is old.
  */
 export function cardOf(id, {room, view, readings = {}, stateOf, acts = [], scope, isFramed = false}, hrefOf, t = text => text) {
     const linked = ({path, parameters}) => (path ? hrefOf(path, parameters) : ""),
@@ -147,7 +147,7 @@ export function cardOf(id, {room, view, readings = {}, stateOf, acts = [], scope
                 other: other && linkOf(other),
                 state: {house: view.house, station: who.station, facilityId, organizationPartyId}
             }
-        return {...none, id, kind: "character", title: who.title, text: who.text || "", ask: ask || null, links: (who.links || []).map(linkOf)} // prettier-ignore
+        return {...none, id, kind: "character", title: who.title, text: who.text || "", ask: ask || null, help: who.help || null, links: (who.links || []).map(linkOf)} // prettier-ignore
     }
     const own = (view.stations || []).find(one => one.id === id)
     if (!own) return null

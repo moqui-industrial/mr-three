@@ -462,6 +462,7 @@
             )
         late("m-three-who", "seen.mjs", "WhoIsHere")
         late("m-three-ask-one", "ask.mjs", "AskOne")
+        late("m-three-ask-help", "ask.mjs", "AskHelp")
     }
 
     // the shell mounts once its catalog is there, which this script does not wait for
