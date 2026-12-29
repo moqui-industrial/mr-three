@@ -113,6 +113,8 @@ In an [mr-moqui](https://github.com/moqui/mr-moqui#quick-start) checkout:
 node --test runtime/components/addon/mr-three/build/kits/kits.test.mjs   # what the kits' pipeline refuses
 ```
 
+One live question to each of the specialists, with a model and its key: `moqui test mr-three --agents --llm-profile claude-sonnet` (`test/agent/`).
+
 The acceptance specs run when asked, one at a time with `./moq accept mr-three --spec <name>`:
 
 | Spec | What it does |
