@@ -123,6 +123,7 @@ feature(
                     told = [],
                     errors = [],
                     does = [],
+                    kept = [],
                     wait = () => new Promise(done => setTimeout(done))
                 console.error = (...all) => errors.push(all.join(" "))
                 console.warn = () => {}
@@ -252,6 +253,14 @@ feature(
                 host.heard({what: "mod.yard.shout", from: "a"})
                 await wait()
                 seen.told = told.splice(0)
+                // from the street it is kept for the mod's own house, which the server knows
+                window.moqui.request = async (url, {params}) => (kept.push(params ? [params.scope, params.space] : url.split("?")[1]), {json: {values: {plan: 1}}}) // prettier-ignore
+                village.three = {townUrl: () => ""}
+                seen.kept = [
+                    await api.state.get("plan"),
+                    await api.state.set("plan", 2),
+                    await api.state.set("plan", 2, {scope: "world"})
+                ]
                 seen.unbuilt = ["emblem", "object"].map(what => refused(() => api.build.define(what, "saw", () => {})))
                 // a stage that is built anew has it too
                 village.street.stage = {group: group()}
@@ -272,10 +281,10 @@ feature(
                 api.on("tick", () => { throw new Error("no time") }) // prettier-ignore
                 for (let at = 0; at < 5; at++) host.framed(at * 16)
                 seen.failed = errors.splice(0)
-                return {seen, heard, does}
+                return {seen, heard, does, kept}
             }, "/files/component/mr-three/screen/threestatic/js/")
         },
-        then({seen, heard, does}) {
+        then({seen, heard, does, kept}) {
             const {members, has, begun, refused, unasked, put, toast, travel, told, again, cleared, after, failed} = seen
             members ==
                 "THREE,act,ask,audio,build,decor,figure,has,hud,label,net,node,on,open,panel,prefs,settings,source,state,toast,travel"
@@ -291,6 +300,8 @@ feature(
                 put.hud.includes('"id":"yard.logs"') && put.hud.includes("<b>Logs</b>") && !put.hud.includes("bad"),
                 put.hud
             )
+            seen.kept == [1, true, true]
+            assert.deepEqual(kept, ["mod=yard&scope=space&space=&key=plan", ["space", ""], ["world", ""]])
             seen.unbuilt == ["a mod builds no emblem", "a mod builds no object"]
             assert.deepEqual(does, [
                 ["Example/Work", {a: 1}],

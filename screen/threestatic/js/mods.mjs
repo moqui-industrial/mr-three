@@ -30,7 +30,8 @@
 //   label(id, {title, at, space, run}), hud.marker(id, {at, space}), hud.slot(place, component, {id, props})   each answers what takes it away
 //   panel({id, title, component, props, closed})   one at a time; null closes it
 //   toast(text), ask(agentId, state)   a line to the person; Assist at somebody whom they can ask where they are
-//   state, prefs                       {get(key), set(key, value)} with the server: for all who have the mod's app or everybody, and for the person
+//   state, prefs                       {get(key), set(key, value)} with the server: for the mod's house, or everybody with {scope: "world"} after the rest, and
+//                                      for the person
 //   net.send(word, data, {to, at}), net.on(word, run)   the words of its mod.json, to and from those who are there: data is somebody else's, and not to be trusted
 //   figure.emote(word, {seconds, like, bends})     what a figure does as its person says that word; without a second argument says it.
 //                                      bends: [[bone, "x", "y" or "z", (seconds) => radians]]
@@ -309,7 +310,7 @@ export class ModHost {
                     return show("marker", {id: own(nameOf(name, "a marker")), at: [...at], space: space(where)})
                 }
             }),
-            state: all(kept(({scope = "space", space: where = this.space} = {}) => ({scope: scope === "world" ? "world" : "space", space: where}))), // prettier-ignore
+            state: all(kept(({scope = "space", space: where = ""} = {}) => ({scope: scope === "world" ? "world" : "space", space: where}))), // prettier-ignore
             prefs: all(kept(() => ({scope: "user"}))),
             net: all({
                 send: (word, data, {to, at} = {}) => {
@@ -391,7 +392,7 @@ export class ModHost {
             {json} = await window.moqui.request(isPost ? url : `${url}?${new URLSearchParams(parameters)}`, isPost ? {method: "POST", params: parameters} : {}) // prettier-ignore
         return json || {}
     }
-    /** What the server keeps for a mod; with a value it is written. */
+    /** What the server keeps for a mod; with a value it is written. Without a space it is that of the mod's own house. */
     keep({mod, key, scope, space = ""}, ...value) {
         const parameters = {mod, scope, space: scope === "space" ? space : "", key: String(key)}
         return value.length
