@@ -262,10 +262,11 @@ const MARKS = {
 
 const degrees = turn => n((-turn * 180) / Math.PI)
 
-/** One building where it stands. `buildings` is what a theme pack says of houses by their ids: a roof it names is drawn in place of the house's own kind. */
+/** One building where it stands. `buildings` is what a theme pack says of houses by their ids, and of all by "*": where it names a roof, that is drawn in
+ *  place of the house's own kind, as in the streets (pack.mjs). */
 export function drawHouse(house, ink, buildings = null) {
     const {at, turn, size, landmark} = house,
-        worn = buildings?.[house.id] || {},
+        worn = {...buildings?.["*"], ...buildings?.[house.id]},
         build = {...house.build, ...worn}
     const own = worn.roof ? null : KINDS[build.kind],
         turned = turn < 0

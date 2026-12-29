@@ -37,7 +37,7 @@
 //   home        {title?, build?, on?, screens?, readings?}: the desk in the middle, with the app's Home, or what else it opens with
 //   motion      {station, build, at?}: what moves by itself (pure/motions.mjs), at the back of that station, or where `at` has it, as a
 //               layout says: for a large one, which needs an end of the station to itself
-//   character   {id, title, build, station}: in its place, one of pure/cast.mjs
+//   character   {id, title, build, station}: in its place, one of pure/cast.mjs, or one that a mod brings (<mod>.<name>)
 //   hangs, stands   what is on the walls and in the corners, where the trade's own do not do
 // A venue with rows of seats has a file too, build/venues/<venue>.json, for mod/venues/<venue>/room.json: a layout as any other, and in it
 //   rows        {zone, build, count, seats, from, pitch, aisle, arc?, deep, plaque}: `count` rows from the front, all of so many `seats` or each of
@@ -155,7 +155,7 @@ function marksOf(station, {readings = [], create}, trade, say) {
         {marks, top} = buildFitting({...{shape, build, on, create}, id: station.id, width, depth}, null, trade)
     if (!readings.length) return {top, decorations: []}
     const looks = readings.map(({kind, look, reading, size: own}) => {
-            const found = LOOKS[kind]?.[look] || (own?.length === 3 && look.includes(".") ? {size: own} : null)
+            const found = LOOKS[kind]?.[look] || (own?.length === 3 && isOfMod(look) ? {size: own} : null)
             if (!found) throw new Error(say(`${station.id}: ${reading} has no look ${look} of the kind ${kind}`))
             return found
         }),
@@ -209,6 +209,9 @@ const without = (stretch, taken) =>
         [stretch]
     )
 
+/** What a mod defines in the browser has its name before it, <mod>.<name>, and is not known here. */
+const isOfMod = name => String(name).includes(".")
+
 /** What a file asks for that there is not, or that has no room, each with the station it is of. */
 function faultsOf({trade, front, stations, bay, home, motion, character, hangs = [], stands = []}) {
     const all = [front?.station, ...stations, bay && {...bay, isBay: true}, {id: "home", ...home}].filter(Boolean)
@@ -224,7 +227,9 @@ function faultsOf({trade, front, stations, bay, home, motion, character, hangs =
         ...hangs.filter(name => !HANGS[name]).map(name => `nothing that hangs is called ${name}`),
         ...stands.filter(name => !STANDS[name]).map(name => `nothing that stands about is called ${name}`),
         ...(motion && !MOTIONS[motion.build] ? [`${motion.station}: nothing that moves is called ${motion.build}`] : []),
-        ...(character && !CAST[character.build] ? [`${character.id}: there is no character ${character.build}`] : []),
+        ...(character && !CAST[character.build] && !isOfMod(character.build)
+            ? [`${character.id}: there is no character ${character.build}`]
+            : []),
         ...(motion && character ? [`${motion.station}: a motion has the place of the character ${character.id}`] : [])
     ]
 }
