@@ -64,7 +64,7 @@ A field that is not in this list is refused.
 
 The house gets a lot when the mod is turned on, one in its `district` where there is one, and keeps it. The town has six; the mod does not choose. `title`, `meeting` (what the
 room behind its meeting door is called) and `emblem` may be nobody else's. `build` has the parameters of the ordinary house: `walls`, `roof`, `eaves`, `door`,
-`chimneys` and others, at the top of `js/pure/house.mjs`. `emblem` is one of `js/pure/emblems.mjs`, or one of the look.
+`chimneys` and others, at the top of `js/pure/house.mjs`. `emblem` is one of `js/pure/emblems.mjs`, or one of the look. The house of a mod without an `app` has a name and no more: no door to open, and no room.
 
 What waits there is a **source**, an entry of `shell-providers` on the root screen of the app, with a service of the app:
 
@@ -129,7 +129,7 @@ A module of `client` has one default export, which gets `api`. It is called when
 past that, such as a timer, a listener on `window` or a request that goes on, is its own to end: answer a function from the default export, and it is called then.
 
 What it throws is caught and named in the console, and the town goes on. What its start throws puts the script away at once, with all it had put in; of what runs later, the
-third failure does. What a member refuses, such as a name with a space in it, it throws. Events and words come only after the default export has ended, or what it answers has resolved, so it
+third failure does. A start that has not ended after ten seconds is named in the console. What a member refuses, such as a name with a space in it, it throws. Events and words come only after the default export has ended, or what it answers has resolved, so it
 must not wait for one: ask for them by `on` and `net.on`, and go on there.
 
 | Member | Does |
@@ -246,5 +246,5 @@ An endless loop in a script stops the page. Nothing can prevent that.
 
 ## Testing one
 
-`moqui check <component>`, then specs of the component's own: `test/ExampleYard.spec.js` of the example compares the reading with the page it leads to, asks as somebody without
+`moqui check <directory of the component>`, then specs of the component's own: `test/ExampleYard.spec.js` of the example compares the reading with the page it leads to, asks as somebody without
 the app, and checks that what the files name is there. `test/acceptance/client/ModsVisit.spec.js` here turns the example on, visits it with two people and turns it off again.
