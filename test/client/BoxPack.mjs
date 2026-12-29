@@ -12,7 +12,7 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // A look of plain boxes, as a theme pack's module has it: every building, thing, tree, station and decoration is one or two of them. It is what the
-// specs hold the check of packs against and change a village to while somebody is in it. faults: one of the names in WRONG, which breaks one rule.
+// specs hold the check of packs against and change a village to while somebody is in it. fault: one of the names in WRONG, which breaks one rule, or in HIDDEN.
 const THINGS = {
     ...{fountain: [3.4, 1, 3.4], "map-table": [1.8, 0.9, 1], swallow: [0.5, 1.6, 0.5], fingerpost: [0.3, 2.4, 0.3]},
     ...{
@@ -45,6 +45,14 @@ export const WRONG = [
     "material",
     "built"
 ]
+/** And those that break a rule in a way that is easily missed, by what the check says of each. */
+export const HIDDEN = {
+    moving: "walk house counting",
+    unplaced: "built house counting",
+    basket: "built ground basket",
+    board: "built standing job-board",
+    blank: "built look stack/crates"
+}
 
 export const data = {
     ...{theme: "boxes", title: "Plain boxes", api: 1, fits: ["millrace"]},
@@ -79,8 +87,10 @@ export const town =
             if (is("triangles")) return {...many(mesh), footprint: [w, d], door}
             if (is("material"))
                 return {...mesh, colors: new Float32Array((mesh.positions.length / 3) * 4), footprint: [w, d], door}
+            const vane = {name: "vane", mesh: boxes([0, 0, 0, 1, 1.5, 0.5, "stone"])}
             return {
                 ...mesh,
+                ...(is("moving") ? {moves: [{...vane, at: [0, 0, d / 2 + 1.6]}]} : is("unplaced") ? {moves: [vane]} : {}),
                 footprint: is("footprint") ? [w - 1, d] : [w, d],
                 door: is("door") ? {...door, at: [x + oz * 0.3, 0, z - ox * 0.3]} : door,
                 nameHigh: high + 0.7
@@ -126,7 +136,9 @@ export const town =
                 hedge: object => long(object, 0.9, ["leafDark", 4]),
                 bed: object => long(object, 0.3, ["leaf", 5])
             },
+            ...(fault === "board" ? {standing: {"job-board"() {}}} : {}),
             ground: {
+                ...(fault === "basket" ? {basket() {}} : {}),
                 tree: () => crown(1.7, 5),
                 tuft: () => boxes([0, 0, 0, 0.1, 0.2, 0.1, ["grass", 6]]),
                 garden: ({width, depth}) => boxes([0, 0, 0, width, 0.1, depth, ["grass", 5]], ...[-1, 1].map(way => [(way * (width - 0.2)) / 2, 0, 0, 0.2, 0.9, depth, ["oak", 4]]), ...[-1, 1].map(way => [0, 0, (way * (depth - 0.2)) / 2, width, 0.9, 0.2, ["oak", 4]])) // prettier-ignore
@@ -151,5 +163,5 @@ export const rooms =
                 }
             ])
         ),
-        look: {stack: {size: [0.6, 0.5, 0.5], draw: (mesh, {level}) => { for (let at = 0; at < level; at++) mesh.box(0, at * 0.16, 0, 0.5, 0.14, 0.4, ["straw", 4 + at]) }}} // prettier-ignore
+        look: {stack: {size: [0.6, 0.5, 0.5], draw: (mesh, {level}) => { if (fault !== "blank") for (let at = 0; at < level; at++) mesh.box(0, at * 0.16, 0, 0.5, 0.14, 0.4, ["straw", 4 + at]) }}} // prettier-ignore
     })

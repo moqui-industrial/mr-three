@@ -15,7 +15,7 @@
 // is held beside Millrace's own at the same place. build/theme-check.mjs says it to who writes a pack. No page and no three.js here.
 //
 //   data        a color, a light, a parameter or a sound is none, or the names of two houses are one
-//   built       a builder failed, or answers what cannot be drawn
+//   built       a builder failed, answers what cannot be drawn, or draws nothing for what waits
 //   footprint   a building is not as large as its place, or does not say so
 //   door        its door or its gate is elsewhere
 //   walk        something stands where people walk
@@ -36,7 +36,18 @@ import {readPack} from "./pack.mjs"
 import {placeTrees} from "./planting.mjs"
 import {readRoom, roomGrid} from "./room.mjs"
 import {SIDES} from "./room-shell.mjs"
-import {boxPlaced, buildBuilding, doorOf, greatTree, placed, streetParts, structureOf} from "./scenery.mjs"
+import {
+    boxPlaced,
+    buildBaskets,
+    buildBuilding,
+    buildStanding,
+    doorOf,
+    greatTree,
+    placed,
+    streetParts,
+    structureOf
+} from "./scenery.mjs"
+import {loadOf} from "./street-states.mjs"
 import {Theme} from "./theme.mjs"
 import {TOWN} from "./theme-millrace.mjs"
 import {ROOMS} from "./theme-millrace-rooms.mjs"
@@ -143,6 +154,13 @@ function surfaceUnder({positions, indices}, [x, z], most) {
 
 const isSame = (a, b) =>
     !!a && !!b && a.triangles === b.triangles && a.positions.length === b.positions.length && a.positions.every((value, at) => value === b.positions[at]) // prettier-ignore
+/** Whether the same moves of two buildings, at the same places. */
+const isAlike = (mine, theirs) =>
+    mine.length === theirs.length &&
+    mine.every(({name, mesh, at}, one) => {
+        const other = theirs[one]
+        return name === other.name && at.every((value, axis) => value === other.at[axis]) && (mesh ? isSame(mesh, other.mesh) : !other.mesh) // prettier-ignore
+    })
 const trianglesOf = parts => parts.reduce((sum, {mesh}) => sum + mesh.indices.length / 3, 0)
 
 // ---- the check ----
@@ -240,7 +258,7 @@ export function checkTheme(
             tops[name].set(id, whole.top)
             counts[name] += trianglesOf([{mesh: whole.mesh}])
         }
-        if (isSame(mine.whole.mesh, theirs.whole.mesh)) continue
+        if (isSame(mine.whole.mesh, theirs.whole.mesh) && isAlike(mine.whole.moving, theirs.whole.moving)) continue
         const {footprint, door, gate} = mine.shape,
             was = theirs.shape
         if (!footprint || footprint.some((value, axis) => Math.abs(value - size[axis]) > 0.01)) say("footprint", `house ${id}`, footprint ? `it is ${footprint.join(" by ")} m, and its place ${size.join(" by ")}` : "it does not say how large it is") // prettier-ignore
@@ -256,14 +274,15 @@ export function checkTheme(
         if (was.gate && gate?.width !== was.gate.width) say("door", `house ${id}`, `its gate is ${gate?.width ?? 0} m wide, and not ${was.gate.width}`) // prettier-ignore
         const partsOf = ({mesh, moving}) => [
             {mesh, at: placed(house, [0, 0, 0]), turn},
-            ...moving.filter(part => part.mesh).map(part => ({mesh: part.mesh, at: placed(house, part.at), turn}))
+            // the hoist's sling hangs so far below the point it turns on
+            ...moving.filter(({mesh}) => mesh).map(({mesh, at: [x, y, z], drop = 0}) => ({mesh, at: placed(house, [x, y - drop, z]), turn})) // prettier-ignore
         ]
-        compare(`house ${id}`, partsOf(mine.whole).slice(0, 1), partsOf(theirs.whole), {
+        const moved = trianglesOf(partsOf(mine.whole).slice(1))
+        compare(`house ${id}`, partsOf(mine.whole), partsOf(theirs.whole), {
             isFree,
-            most: LIMITS.building,
+            most: LIMITS.building + moved,
             box: house.box
         })
-        const moved = trianglesOf(partsOf(mine.whole).slice(1))
         if (moved > LIMITS.moving) say("triangles", `house ${id}`, `what moves of it has ${moved} of them, and ${LIMITS.moving} are the most`) // prettier-ignore
         const plain = built(`house ${id}`, () => buildBuilding(house, {plain: true, theme: base}))?.top || 0,
             most = Math.max(plain + HIGHER, theirs.whole.top) + 0.05
@@ -327,6 +346,19 @@ export function checkTheme(
         const [mine, was] = [worn, base].map(theme => built("the great tree", () => greatTree(town, theme)))
         if (mine && was) compare("the great tree", ...[mine, was].map(({mesh, places: [{at, turn}]}) => [{mesh, at: [at[0], 0, at[1]], turn}]), {isFree, most: LIMITS.building}) // prettier-ignore
     }
+    // what waits, where nobody may see nothing: a builder that draws none of it is passed over in the town, and named here
+    const some = {state: "ok", value: 9},
+        street = {
+            ...{handoffs: [{...some, cart: "it"}], signs: [{...some, place: "it"}]},
+            jobs: {lists: [some], slips: [{late: false}, {late: false}], more: 2},
+            terrace: {organization: {name: "Millrace"}, month: some, checks: some}
+        }
+    for (const kind of Object.keys(TOWN.standing))
+        if (isOwn("standing", kind))
+            built(`standing ${kind}`, () => buildStanding({objects: [{id: "it", kind, at: [0, 0], size: [1, 1]}]}, street, worn))
+    if (isOwn("ground", "basket") && town.houses.length)
+        built("ground basket", () => buildBaskets(town, new Map([[town.houses[0].id, {count: 3, stale: true}]]), worn))
+    if (isOwn("ground", "load")) built("ground load", () => loadOf(worn, some))
     if (counts.mine > counts.theirs * LIMITS.town) say("triangles", "the town", `it has ${counts.mine} of them, and ${Math.round(counts.theirs * LIMITS.town)} are the most`) // prettier-ignore
 
     // ----- the rooms -----
@@ -389,6 +421,8 @@ export function checkTheme(
             if (!isOwn("look", `${kind}/${look}`, kind)) continue
             const reading = {kind, look, state: "ok", value: 40, of: 50, other: 4, before: 31, rows: []},
                 [mine, was] = [worn, base].map(theme => built(id, () => buildDecoration(reading, theme)))
+            for (const state of [{state: "zero", value: 0}, {late: 3}])
+                built(id, () => buildDecoration({...reading, ...state}, worn))
             if (!mine || !was) continue
             compare(id, [{mesh: mine}], [{mesh: was}], {isFree: () => false, most: LIMITS.look})
             const isLarger = [0, 2].some(axis => mine.bounds.max[axis] > was.bounds.max[axis] + 0.25 || mine.bounds.min[axis] < was.bounds.min[axis] - 0.25) // prettier-ignore
