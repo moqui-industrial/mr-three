@@ -10,9 +10,28 @@ design](design-technical.md) and the [world design](design-world.md).
 | [P11 The cast speaks](#p11-the-cast-speaks) | mr-moqui, mr-three | Built and reviewed December 28, 2026; not in a full run yet |
 | [Browser privacy](#browser-privacy), beside P11 | mr-moqui, mr-three | Built and reviewed December 28, 2026; not in a full run yet |
 | [P12 Mods opened](#p12-mods-opened) | mr-three, mr-marble, the example component | Built and reviewed December 28, 2026; not in a full run yet |
-| [P10 Visitors](#p10-visitors) | mr-moqui, mr-mantle, mr-pass, mr-three | Next |
-| [The visitors' specialist](#the-visitors-specialist) | mr-moqui, mr-three | |
+| [P10 Visitors](#p10-visitors) | mr-moqui, mr-mantle, mr-pass, mr-three | Built and reviewed December 29, 2026; not offered in Admin › Access yet; not in a full run yet |
+| [The visitors' specialist](#the-visitors-specialist) | mr-moqui, mr-three | The framework's half is built and off, without its security review; the town's half is next ([design](impl-visitors-specialist.md)) |
 | [P13 Finish](#p13-finish) | mr-three, mr-l10n | |
+
+## Where it stands
+
+December 29, 2026. Next, in this order:
+
+1. **The visitors' group in Admin › Access:** its `CapabilityBundle`, with the words of *Letting somebody in* in the [guide](../docs/Village.md#visitors).
+   Until then an administrator adds an account to `THREE_WORLD_VISITORS` in System › Security.
+2. **The visitors' specialist:** the town's half by its [design](impl-visitors-specialist.md) (3.2), and the staff's page of what was asked, which is written but
+   was never run (local branch `grok/staff-page` of mr-moqui). Then the security review of both halves, first of `target`, `take` and `checked` in
+   `crates/moqui-llm/src/outside.rs`; that the limits hold across servers was not tried on PostgreSQL. Nobody turns
+   `<outside-answers enabled="true">` on before that.
+3. **P13**, and at its end the full run. No commit of these phases has been in one.
+
+*For the owner to decide:*
+
+- Whether an account from outside may store files and notes on the server (`files/capture` and `wiki/capture` under `/rest/s1/moqui`). They go to its own drive
+  and notes, for which no limit is set as shipped, so one account can fill the disk. Refusing is recommended; it would take *Keep this page* and sharing to
+  Files in the desktop and phone apps from project clients and guests too.
+- The time of the server specs: 15.8 s alone on December 29, against a budget of 12. `Mods` takes 3.3 of it.
 
 ## Decisions
 
@@ -265,6 +284,21 @@ text to a visitor. `accountSite` in mr-mantle leaves the new group out of accoun
 **Usable when:** a customer with the grant walks to the cashier, sees how many invoices are open and opens them. They learn nothing of a back room,
 of whether anyone is in it, of staff they share no chat with, or of another visitor who has not chosen to show a name. (The spec publishes a PASS
 site with invoices of its own customer, and is skipped without mr-pass.)
+
+*As built.* A visitor's transitions are the staff's own, told less by the server, and open by name in two places: the rows of the group and the list
+`VISITS` of `script/Entry.js`. The framework says who is from outside, by the account and not by what the service answers. Four services of mr-mantle count
+what waits at a counter, by the filter of the list it leads to. `VisitorAccess` (acceptance) asks every page, transition and service as four kinds of account,
+and `Visitor` walks with two visitors and one of staff; its last step, the page in a window, needs `moqui_conf__three__pass_window=true`.
+
+*What the reviews found.* Three reviewers who had built none of it tried to break it. None found a way to learn of a back room or of staff. What they found
+is fixed: an account of staff without a person could count as a visitor; a long name cut off what says that somebody is one; a hand-made message could put
+the bell's flag into the staff's room; the list of cases could name one that did not open. The gravest was older than the village: the framework's wiki
+took every account that is signed in for one of ours, so somebody from outside could read and change what no space restricts. For them every space is
+restricted now, but by a row of their own or a room's rights.
+
+*Open.* A visitor who loses their second factor asks an administrator. The page of the public site in a window was seen, but not with somebody signed in
+there. A cluster of two servers was not tried. `Map.qvue` has no regression test for a visitor. The shell asks for calls that a visitor may not have, and
+is refused.
 
 ## The visitors' specialist
 
