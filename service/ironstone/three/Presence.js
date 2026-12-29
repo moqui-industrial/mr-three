@@ -86,7 +86,7 @@ function meetingGround(chatRoomId) {
 /** What a person may say there with a word: at a counter also its bell, which those behind the glass hear without learning whose it is, and what the
  *  mods say to each other in this space; none do in a meeting's, for which space is null. */
 const saysAt = ({hasFront}, space) => ({
-    ...(space ? mods.words(town.WORLD, space) : {}),
+    ...(space ? mods.words(town.WORLD, space, id => town.told().hasMod(id)) : {}),
     ...{wave: {}, nod: {}, shrug: {}, point: {}, follow: {}, unfollow: {}},
     ...(hasFront ? {knock: {seconds: 5}, bell: {crosses: true, seconds: 10}} : {})
 })
