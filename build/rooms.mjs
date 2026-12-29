@@ -16,6 +16,8 @@
 // plan/design-world.md §3:
 //     node build/rooms.mjs            write the layouts
 //     node build/rooms.mjs --check    fail where a layout is not what its file gives
+//     node build/rooms.mjs --mod <mod directory> [--check]    the same for the rooms of a mod in any component (docs/Mods.md): from build/<house>.json in
+//                                     that directory to world/<house>.json there, for the houses of its mod.json
 // test/client/Rooms.spec.js compares the two in the test browser, which is why Node is asked for only at the end. A layout is changed in
 // its file here, never by hand; a room that needs a hand's own placing has a layout and no file here.
 //
@@ -29,13 +31,13 @@
 //                 {id, title, build, screens, create?, acts?, on?, wide?, readings?}: build one of desk, counter, table, bench, lectern, wallboard,
 //                 cabinet, shelf, rack and hearth (pure/fittings-trades.mjs); on up to three small things of pure/props.mjs; wide its width
 //                 where that of its kind does not do; screens and create as in a layout: true has room for two forms, so three are named
-//     readings    [{reading, kind, look, id?, late?}], from left to right on it: late where it can say that some are overdue, for the
-//                 room of its tag
+//     readings    [{reading, kind, look, id?, late?, size?}], from left to right on it: late where it can say that some are overdue, for the
+//                 room of its tag; size, [wide, high, deep] in metres, of a look that a mod brings (<mod>.<look>), which is not known here
 //   bay         a secured corner for one station more: {id, title, build, screens, ...}
 //   home        {title?, build?, on?, screens?, readings?}: the desk in the middle, with the app's Home, or what else it opens with
 //   motion      {station, build, at?}: what moves by itself (pure/motions.mjs), at the back of that station, or where `at` has it, as a
 //               layout says: for a large one, which needs an end of the station to itself
-//   character   {id, title, build, station}: in its place, one of pure/cast.mjs
+//   character   {id, title, build, station}: in its place, one of pure/cast.mjs, or one that a mod brings (<mod>.<name>)
 //   hangs, stands   what is on the walls and in the corners, where the trade's own do not do
 // A venue with rows of seats has a file too, build/venues/<venue>.json, for mod/venues/<venue>/room.json: a layout as any other, and in it
 //   rows        {zone, build, count, seats, from, pitch, aisle, arc?, deep, plaque}: `count` rows from the front, all of so many `seats` or each of
@@ -152,8 +154,8 @@ function marksOf(station, {readings = [], create}, trade, say) {
         [width, depth] = isAcross ? size : [size[1], size[0]],
         {marks, top} = buildFitting({...{shape, build, on, create}, id: station.id, width, depth}, null, trade)
     if (!readings.length) return {top, decorations: []}
-    const looks = readings.map(({kind, look, reading}) => {
-            const found = LOOKS[kind]?.[look]
+    const looks = readings.map(({kind, look, reading, size: own}) => {
+            const found = LOOKS[kind]?.[look] || (own?.length === 3 && isOfMod(look) ? {size: own} : null)
             if (!found) throw new Error(say(`${station.id}: ${reading} has no look ${look} of the kind ${kind}`))
             return found
         }),
@@ -207,6 +209,9 @@ const without = (stretch, taken) =>
         [stretch]
     )
 
+/** What a mod defines in the browser has its name before it, <mod>.<name>, and is not known here. */
+const isOfMod = name => String(name).includes(".")
+
 /** What a file asks for that there is not, or that has no room, each with the station it is of. */
 function faultsOf({trade, front, stations, bay, home, motion, character, hangs = [], stands = []}) {
     const all = [front?.station, ...stations, bay && {...bay, isBay: true}, {id: "home", ...home}].filter(Boolean)
@@ -222,7 +227,9 @@ function faultsOf({trade, front, stations, bay, home, motion, character, hangs =
         ...hangs.filter(name => !HANGS[name]).map(name => `nothing that hangs is called ${name}`),
         ...stands.filter(name => !STANDS[name]).map(name => `nothing that stands about is called ${name}`),
         ...(motion && !MOTIONS[motion.build] ? [`${motion.station}: nothing that moves is called ${motion.build}`] : []),
-        ...(character && !CAST[character.build] ? [`${character.id}: there is no character ${character.build}`] : []),
+        ...(character && !CAST[character.build] && !isOfMod(character.build)
+            ? [`${character.id}: there is no character ${character.build}`]
+            : []),
         ...(motion && character ? [`${motion.station}: a motion has the place of the character ${character.id}`] : [])
     ]
 }
@@ -534,17 +541,22 @@ export function written(layout) {
 }
 
 if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("/build/rooms.mjs")) {
-    const [{readFileSync, readdirSync, writeFileSync, existsSync}, {fileURLToPath}] = await Promise.all([
-        import("node:fs"),
-        import("node:url")
-    ])
-    const at = path => fileURLToPath(new URL("../" + path, import.meta.url)),
+    const [{readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync}, {fileURLToPath}, {resolve, join, dirname}] =
+        await Promise.all([import("node:fs"), import("node:url"), import("node:path")])
+    const asked = process.argv.indexOf("--mod"),
+        mod = asked < 0 ? null : resolve(process.argv[asked + 1] || "."),
+        // a mod's are where it is, all others in this component
+        at = path => (mod ? join(mod, path) : fileURLToPath(new URL("../" + path, import.meta.url))),
         read = path => readFileSync(at(path), "utf8"),
-        {houses} = JSON.parse(read(WORLD + "exterior.json"))
+        [groups, world] = mod ? ["build/", "world/"] : [GROUPS, WORLD],
+        {houses, app} = JSON.parse(read(mod ? "mod.json" : WORLD + "exterior.json"))
     const isCheck = process.argv.includes("--check"),
         listOf = folder => readdirSync(at(folder)).filter(name => name.endsWith(".json")).sort() // prettier-ignore
     const keep = (file, from, made) => {
-        if (!isCheck) writeFileSync(at(file), made)
+        if (!isCheck) {
+            mkdirSync(dirname(at(file)), {recursive: true})
+            writeFileSync(at(file), made)
+        }
         else if (!existsSync(at(file)) || read(file) !== made) throw new Error(`${file} is not what ${from} gives: run node build/rooms.mjs`) // prettier-ignore
     }
     const attempt = async what => {
@@ -555,17 +567,18 @@ if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("/build/rooms.
             process.exitCode = 1
         }
     }
-    for (const name of listOf(GROUPS))
+    for (const name of listOf(groups))
         await attempt(() => {
             const space = name.replace(".json", ""),
-                house = houses.find(({id}) => id === space)
-            if (!house?.app) throw new Error(`${space}: the town has no such house of an app`)
-            keep(WORLD + name, GROUPS + name, written(furnish(house, JSON.parse(read(GROUPS + name)))))
+                found = houses.find(({id}) => id === space),
+                house = found && {app, ...found}
+            if (!house?.app) throw new Error(`${space}: ${mod ? "mod.json" : "the town"} has no such house of an app`)
+            keep(world + name, groups + name, written(furnish(house, JSON.parse(read(groups + name)))))
         })
-    for (const name of listOf(SEATED))
+    for (const name of mod ? [] : listOf(SEATED))
         await attempt(() => keep(`${VENUES}${name.replace(".json", "")}/room.json`, SEATED + name, written(seated(JSON.parse(read(SEATED + name)))))) // prettier-ignore
     // and every venue, by hand or not
-    const folders = readdirSync(at(VENUES), {withFileTypes: true}).filter(entry => entry.isDirectory())
+    const folders = mod ? [] : readdirSync(at(VENUES), {withFileTypes: true}).filter(entry => entry.isDirectory())
     for (const {name: id} of folders.sort((a, b) => (a.name < b.name ? -1 : 1)))
         await attempt(async () => {
             const [world, room] = ["world", "room"].map(name => JSON.parse(read(`${VENUES}${id}/${name}.json`))),

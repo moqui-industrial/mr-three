@@ -6,6 +6,7 @@ suite([
     "PackViewer",
     "RackViewer",
     "Rooms",
+    "ThemeCheck",
     "VillageBuilders",
     "VillageEngine",
     "VillageFigures",

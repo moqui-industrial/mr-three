@@ -41,7 +41,7 @@ import {chosenOf, laid, pathsOf, shownOf} from "../screen/threestatic/js/pure/pa
 import {placeTrees, treesAround} from "../screen/threestatic/js/pure/planting.mjs"
 import {buildDots, buildRibbon} from "../screen/threestatic/js/pure/ribbon.mjs"
 import {SHAPES, readRoom} from "../screen/threestatic/js/pure/room.mjs"
-import * as shell from "../screen/threestatic/js/pure/room-shell.mjs"
+import {SIDES, buildDaylight, buildVeiledFloor} from "../screen/threestatic/js/pure/room-shell.mjs"
 import * as scenery from "../screen/threestatic/js/pure/scenery.mjs"
 import * as sky from "../screen/threestatic/js/pure/sky.mjs"
 import {MILLRACE} from "../screen/threestatic/js/pure/theme-millrace.mjs"
@@ -112,6 +112,9 @@ const SAID = [
     ...STATES.filter(state => !["ok", "missing"].includes(state)).map(state => [state, {state, value: state === "zero" ? 0 : 9, of: 20, rows: ROWS}]) // prettier-ignore
 ]
 
+/** A building without the boxes for the camera and the pointer, which nobody sees. */
+const drawnOf = ({blocks, reach, ...drawn}) => drawn
+
 function* townPieces(layout) {
     const bare = readLayout(layout),
         stateOf = door => Object.fromEntries(bare.houses.map(({id, app}) => [id, app ? door : "none"])),
@@ -129,7 +132,7 @@ function* townPieces(layout) {
             [" shut", {door: "shuttered"}],
             [" plain", {plain: true}]
         ])
-            yield [`house ${id}${name}`, {at, turn, ...scenery.buildBuilding(house, {...how, report: strict})}]
+            yield [`house ${id}${name}`, {at, turn, ...drawnOf(scenery.buildBuilding(house, {...how, report: strict}))}]
         const moving = scenery.buildBuilding(house, {report: strict}).moving.find(({hands}) => hands)
         if (moving) yield [`house ${id} at 10:38`, handsAt(moving, 638)]
     }
@@ -193,17 +196,23 @@ function* townPieces(layout) {
 
 async function* roomPieces(name, layout) {
     const room = readRoom(layout),
+        theme = MILLRACE_ROOMS,
+        shell = (part, ...args) => theme.build("shell", [`${part}/${room.trade}`, part], ...args),
         {size, stations, furniture, characters, motion, decorations, dressing} = room,
-        outside = await loadOutside(room.outside),
+        outside = await loadOutside(room.outside, theme),
         placeOf = ({at, turn}) => ({at, turn}),
         fitted = thing => ({...placeOf(thing), ...buildFitting(thing, KIT, room.trade)})
-    yield [`${name}: floor`, shell.buildFloor(room, outside)]
+    yield [`${name}: floor`, shell("floor", room, outside, {theme})]
     if (!room.open)
-        yield [`${name}: walls`, shell.SIDES.map(side => [shell.buildFoot(room, side), shell.buildWall(room, side, {kit: KIT})])] // prettier-ignore
-    if (room.partitions.length) yield [`${name}: partitions`, room.partitions.map((_, at) => shell.buildPartition(room, at))]
-    yield [`${name}: doors`, room.portals.map(portal => [false, true].map(isShut => shell.buildDoor(room, portal, {isShut})))]
+        yield [`${name}: walls`, SIDES.map(side => [shell("foot", room, side, {theme}), shell("wall", room, side, {kit: KIT, theme})])] // prettier-ignore
+    if (room.partitions.length)
+        yield [`${name}: partitions`, room.partitions.map((_, at) => shell("partition", room, at, {theme}))]
+    yield [
+        `${name}: doors`,
+        room.portals.map(portal => [false, true].map(isShut => shell("door", room, portal, {isShut, theme})))
+    ]
     const bays = room.portals.filter(({to}) => room.bays.some(({id}) => id === to))
-    if (bays.length) yield [`${name}: latches`, bays.map(portal => [false, true].map(isOpen => shell.buildLatch(portal, isOpen)))]
+    if (bays.length) yield [`${name}: latches`, bays.map(portal => [false, true].map(isOpen => shell("latch", portal, isOpen)))]
     for (const station of stations) {
         const made = fitted(station)
         yield [`${name}: station ${station.id}`, made]
@@ -214,10 +223,10 @@ async function* roomPieces(name, layout) {
     if (furniture.length) yield [`${name}: furniture`, furniture.map(fitted)]
     const lying = dressing.filter(({wall}) => !wall)
     if (lying.length)
-        yield [`${name}: dressing`, lying.map(thing => [placeOf(thing), meshOf(mesh => lay(mesh, thing, {kit: KIT, random: randomOf(thing.piece + thing.at)}))])] // prettier-ignore
+        yield [`${name}: dressing`, lying.map(thing => [placeOf(thing), meshOf(mesh => lay(mesh, thing, {theme, kit: KIT, random: randomOf(thing.piece + thing.at)}))])] // prettier-ignore
     if (characters.length || motion) yield [`${name}: who is there`, [...characters, ...(motion ? [motion] : [])].map(({build, at, turn}) => ({build, at, turn}))] // prettier-ignore
     if (decorations.length) yield [`${name}: decorations`, decorations.map(({id, kind, look, station, at, turn}) => ({id, kind, look, station, at, turn}))] // prettier-ignore
-    yield [`${name}: light`, [shell.buildDaylight(room), room.lights || []]]
+    yield [`${name}: light`, [buildDaylight(room), room.lights || []]]
     if (outside)
         for (const dark of [false, true])
             yield [`${name}: around it by ${dark ? "evening" : "day"}`, [outside.build(size, {dark}), outside.around(dark), LIGHTS[room.outside][dark ? "dark" : "day"]]] // prettier-ignore
@@ -235,7 +244,7 @@ function* commonPieces(roles) {
         const thing = {shape, size: [2, 1], at: [3, 4]}
         yield [`shape ${shape}`, [buildShape(thing), buildCovered(thing)]]
     }
-    yield ["a closed floor", shell.buildVeiledFloor([1, 2, 6, 4])]
+    yield ["a closed floor", buildVeiledFloor([1, 2, 6, 4])]
     yield ["a dial", [glassOnWall(3), glassOnWall(3, true), handsOnWall(3, 638), lightOnFloor([2, 2, 6, 6]), shadowOnFloor([2, 2, 6, 6], 638)]] // prettier-ignore
     const {buildQuill, buildRecord, buildAgenda, buildSand, buildPegs, buildRecorded, buildNotes} = meeting
     yield ["the things of a meeting", [buildQuill(), ...[true, false].flatMap(is => [buildRecord(is), buildAgenda(is), buildNotes(is)]), ...[0, 6].map(buildSand), buildPegs(), buildRecorded()]] // prettier-ignore

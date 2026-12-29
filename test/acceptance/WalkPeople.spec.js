@@ -4,10 +4,11 @@
 // rooms: three@pass-site names it (suite.js).
 // Two that the demo has not are there for NewHire: someone new with the rights of the ordinary people of five apps, and none in Marketing, and
 // one who sees the cases of Customer Service as its agents do and may only look at them. Two more are there for TwoPeople, who meet in the town: one
-// of them has Accounting and the other has not.
+// of them has Accounting and the other has not. And two for ModsVisit: both have the app of the example mod, and one of them buys in Marble.
 const SITE = "ZIZI_SHOP",
     fromDate = "2026-01-01 00:00:00",
-    VIEWERS = "THREE_CASE_VIEWERS"
+    VIEWERS = "THREE_CASE_VIEWERS",
+    YARD = "THREE_YARD_USERS"
 const NEW = {
     "new.hire": {
         name: ["Nora", "Newhall"],
@@ -21,7 +22,9 @@ const NEW = {
     },
     "new.viewer": {name: ["Victor", "Viewell"], groups: [VIEWERS, "BOSS_CUSTOMER_SERVICE_AGENT"]},
     "new.walker": {name: ["Wanda", "Walker"], groups: ["BOSS_ACCOUNTING", "BOSS_ACCOUNTING_AR"]},
-    "new.porter": {name: ["Peter", "Porter"], groups: ["BOSS_WAREHOUSE", "BOSS_WAREHOUSE_PICK"]}
+    "new.porter": {name: ["Peter", "Porter"], groups: ["BOSS_WAREHOUSE", "BOSS_WAREHOUSE_PICK"]},
+    "new.sawyer": {name: ["Sam", "Sawyer"], groups: [YARD, "MarbleErpBuy"]},
+    "new.joiner": {name: ["Jo", "Joiner"], groups: [YARD]}
 }
 spec({
     setupSpec() {
@@ -39,6 +42,8 @@ spec({
             .one()
         store("moqui.security.UserGroup", {userGroupId: VIEWERS, description: "May look at Customer Service"})
         store("moqui.security.ArtifactAuthz", {artifactAuthzId: VIEWERS, userGroupId: VIEWERS, artifactGroupId, authzTypeEnumId: "AUTHZT_ALLOW", authzActionEnumId: "AUTHZA_VIEW"}) // prettier-ignore
+        store("moqui.security.UserGroup", {userGroupId: YARD, description: "The example mod's app"})
+        store("moqui.security.ArtifactAuthz", {artifactAuthzId: YARD, userGroupId: YARD, artifactGroupId: "EXAMPLE_YARD", authzTypeEnumId: "AUTHZT_ALLOW", authzActionEnumId: "AUTHZA_ALL"}) // prettier-ignore
         for (const [username, {name, groups}] of Object.entries(NEW)) {
             const partyId = "THREE_" + username.replace(".", "_").toUpperCase(),
                 [firstName, lastName] = name
@@ -71,7 +76,9 @@ feature("#name of the demo data can sign in", {
         {name: "new.hire"},
         {name: "new.viewer"},
         {name: "new.walker"},
-        {name: "new.porter"}
+        {name: "new.porter"},
+        {name: "new.sawyer"},
+        {name: "new.joiner"}
     ],
     expect({name}) {
         login(name)

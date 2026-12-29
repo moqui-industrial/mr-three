@@ -262,9 +262,13 @@ export class Presence {
         if (sent && now - sent.now < (text === sent.text ? STILL : EARLY)) return
         if (this.send({room: "at", ...spot})) this.sent = {text, now}
     }
-    /** A word to those there, or to the one of an id: one of the eight every place knows (wave, nod, point ...). */
-    say(what, {to, at} = {}) {
-        return this.state === "in" && this.send({room: "say", what, ...(to ? {to} : {}), ...(at ? {at} : {})})
+    /** A word to those there, or to the one of an id: one of the eight every place knows (wave, nod, point ...), or one of a mod, which may have a text
+     *  of up to 80 characters. */
+    say(what, {to, at, text} = {}) {
+        return (
+            this.state === "in" &&
+            this.send({room: "say", what, ...(to ? {to} : {}), ...(at ? {at} : {}), ...(text === undefined ? {} : {text})})
+        )
     }
 
     // ---- what is told ----

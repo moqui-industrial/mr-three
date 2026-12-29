@@ -426,6 +426,8 @@ Where the browser has no WebGL 2, or the drawing is lost and does not come back,
 
 ## Extending it
 
+A component adds a house for its own app, a look, a walk and more without a change here, as a [mod](Mods.md). What follows is about the town's own files.
+
 ### A house for an app
 
 The town's plan is `mod/millrace/world/exterior.json`. A house there names its `app` (the screen's name under `/apps`), its
@@ -695,7 +697,7 @@ The rules of all this are in `js/pure/meeting-view.mjs`. `MeetingStage` (`test/c
 
 ### Mods on the server
 
-What another component adds to the town is a mod, `mod/<modId>/mod.json` in that component and what lies beside it. `script/Mods.js` finds them,
+What another component adds to the town is a mod, `mod/<modId>/mod.json` in that component and what lies beside it. How to write one is in [Mods](Mods.md). `script/Mods.js` finds them,
 `script/ModCheck.js` has the members of `mod.json`, and the one sentence that names the member where something is wrong. A mod with a fault is
 logged, listed on the page Mods and left out; the others and the town are as they were.
 
@@ -803,7 +805,8 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/acts.mjs` | An act and what came of it, for the map and the town; `script/PageActs.js` is the same for the pages of text |
 | `js/sounds.mjs`, `js/pure/cues.mjs` | The sounds, each made of noise and tones when it is played |
 | `js/pure/theme.mjs`, `js/pure/theme-millrace.mjs`, `js/pure/theme-millrace-rooms.mjs` | Who builds each thing of the town and the rooms, by its slot and its key: the look that is built in, over which mods and a pack may be put |
-| `js/mods.mjs`, `js/mod-hud.mjs` | The host of mods and their places on the page. No mod is loaded yet |
+| `js/pure/pack.mjs`, `js/pure/theme-check.mjs`, `js/pure/chrome.mjs` | A [look](Mods.md#a-look) as slots of that, what is wrong with one, and its colors for the page |
+| `js/mods.mjs`, `js/mod-hud.mjs` | The host of [mods](Mods.md), and their places on the page |
 | `css/three-world.css`, `css/three-hud.css` | The styles; the colors are those of the map, `css/three-map.css` |
 
 - An element that takes the pointer needs `data-three-controls`; without it a click goes through to the town.

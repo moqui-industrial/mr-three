@@ -37,12 +37,12 @@ const kept = [
 ]
 export const lastOf = isRoom => kept[isRoom ? 1 : 0]
 
-/** The town from above as an SVG file, with the pixels it is to be painted in and the corner it begins at. */
-export function townPicture(town, roles, doors, dark) {
+/** The town from above as an SVG file, with the pixels it is to be painted in and the corner it begins at. theme: the pack that the person wears. */
+export function townPicture(town, roles, doors, dark, theme = null) {
     const [left, top] = town.extent.min.map(value => value - AROUND),
         [right, bottom] = town.extent.max.map(value => value + AROUND),
         [w, h] = [right - left, bottom - top]
-    const drawing = drawTown(town, inksOf(roles, {dark}), {doors, frame: {min: [left, top], max: [right, bottom]}})
+    const drawing = drawTown(town, inksOf(roles, {dark}), {doors, theme, frame: {min: [left, top], max: [right, bottom]}})
     return {
         svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w * FINE}" height="${h * FINE}" viewBox="${left} ${top} ${w} ${h}">${drawing}</svg>`,
         width: w * FINE,

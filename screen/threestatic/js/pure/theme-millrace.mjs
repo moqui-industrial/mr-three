@@ -13,11 +13,14 @@
  */
 // The look that is built in, of the town: under every pack and every mod, so that whatever these do not know is built as it is here. What the rooms have
 // is in theme-millrace-rooms.mjs, which is asked for with the first room and not with the town.
+import {buildLoad} from "./carts.mjs"
 import {CUES} from "./cues.mjs"
 import {EMBLEMS, buildEmblem} from "./emblems.mjs"
+import {buildCeiba} from "./forum.mjs"
 import {buildLand, buildStreets, buildTuft, buildWater} from "./ground.mjs"
 import {drawDoor} from "./meeting-doors.mjs"
 import {buildTree} from "./nature.mjs"
+import {drawBunting} from "./signs.mjs"
 import {buildClouds, buildCottage, buildRidges, buildSky} from "./sky.mjs"
 import {buildGarden, buildWorksWall, drawBasket} from "./street.mjs"
 import {Theme} from "./theme.mjs"
@@ -39,6 +42,7 @@ export const TOWN = {
     shade: SHADES,
     ground: {
         ...{land: buildLand, water: buildWater, ways: buildStreets, ridges: buildRidges, tuft: buildTuft, tree: buildTree},
+        ...{greatTree: buildCeiba, bunting: drawBunting, load: buildLoad},
         ...{garden: buildGarden, wall: buildWorksWall, basket: drawBasket, meetingDoor: drawDoor},
         ...{cottage: buildCottage, sky: buildSky, clouds: buildClouds}
     },

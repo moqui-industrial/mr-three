@@ -1,5 +1,5 @@
 // Who builds what in the village (js/pure/theme.mjs): the pack that is worn before the mods and these before Millrace, and all of it taken out
-// again. No server and no 3D.
+// again. And what a mod is given, and that nothing of it stays. No server and no 3D.
 spec({
     server: false,
     timeout: 60,
@@ -58,6 +58,243 @@ feature(
             seen.sky == "#FFF8EA"
             seen.none == [null, null]
             faults == ["look stack of office: no wood"]
+        }
+    }
+)
+
+feature(
+    "a look is worn whole or not at all: the last one asked for stays, one from elsewhere is refused, and its hats are seen far off too",
+    {
+        when() {
+            return page.evaluate(async at => {
+                const [{Looks}, {Theme}, {Throng}, {lookOf}] = await Promise.all(
+                        ["looks", "pure/theme", "pure/crowd", "pure/figures"].map(
+                            name => import(`${at}screen/threestatic/js/${name}.mjs`)
+                        )
+                    ),
+                    pack = await import(at + "test/client/BoxPack.mjs"),
+                    choices = await (await fetch(at + "screen/threestatic/kits/figures.json")).json(),
+                    theme = new Theme(),
+                    waiting = {},
+                    look = (id, town) => ({id, data: {roles: {}}, modules: {town}}),
+                    worn = () => theme.layers.map(one => one.by).join(),
+                    looks = new Looks({theme, ask: address => new Promise(done => (waiting[address] = done))})
+                // the module of the first comes after another look was chosen
+                const slow = looks.wear(look("slow", "/x/slow.mjs")),
+                    plain = await looks.wear(look("plain"))
+                while (!waiting["/x/slow.mjs"]) await new Promise(done => setTimeout(done, 5))
+                waiting["/x/slow.mjs"]({default: pack.town()})
+                const seen = {order: [await slow, plain], after: worn()}
+                seen.far = await looks.wear(look("far", "https://example.com/far.mjs")).catch(err => err.message)
+                seen.none = [worn(), looks.isOut, Object.keys(waiting).length]
+                const cornersOf = theme => {
+                    const throng = new Throng(theme)
+                    throng.begin()
+                    throng.person({x: 0, z: 0, heading: 0, gait: 0, phase: 0, look: lookOf(choices, {hat: "straw"})}, false)
+                    return throng.vertices
+                }
+                const faults = [],
+                    strange = new Theme((id, err) => faults.push(err.message))
+                strange.add("pack", {hat: {straw: mesh => mesh.box(0, 1.5, 0, 1, 1, 1, "oak")}})
+                const own = cornersOf(strange)
+                strange.add("pack", {hat: {straw: () => { throw new Error("no straw") }}}) // prettier-ignore
+                seen.hats = [own < cornersOf(null), cornersOf(strange) === cornersOf(null), faults.join()]
+                return seen
+            }, "/files/component/mr-three/")
+        },
+        then({order, after, far, none, hats}) {
+            order == [false, true]
+            after == "plain"
+            assert.ok(/is no .mjs of this site/.test(far), far)
+            none == ["", true, 1]
+            hats == [true, true, "no straw"]
+        }
+    }
+)
+
+feature(
+    "a mod has its api and no more: what it puts in goes with it, what it throws is its own, and nothing it asks for leads elsewhere",
+    {
+        when() {
+            return page.evaluate(async js => {
+                const {ModHost} = await import(js + "mods.mjs"),
+                    {Theme} = await import(js + "pure/theme.mjs"),
+                    theme = new Theme(),
+                    told = [],
+                    errors = [],
+                    does = [],
+                    wait = () => new Promise(done => setTimeout(done))
+                console.error = (...all) => errors.push(all.join(" "))
+                console.warn = () => {}
+                window.moqui = {t: (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name])}
+                const group = () => ({children: [], add(one) { this.children.push(one); one.parent = this }}) // prettier-ignore
+                class Group {
+                    constructor() {
+                        Object.assign(this, {children: [], parent: null})
+                    }
+                    removeFromParent() {
+                        if (this.parent) this.parent.children = this.parent.children.filter(one => one !== this)
+                        this.parent = null
+                    }
+                    traverse() {}
+                    clear() {}
+                }
+                const village = {
+                    ...{
+                        state: {house: "yard"},
+                        inside: null,
+                        baskets: {},
+                        street: {stage: {group: group()}},
+                        tell: what => told.push(what)
+                    },
+                    ...{
+                        openPage: (path, how) => does.push([path, how]),
+                        run: (offer, house) => (does.push([offer.act, offer.confirm, house]), true)
+                    },
+                    ...{
+                        placeOf: id => id === "yard" && {},
+                        goTo: at => does.push(["goTo", at]),
+                        sounds: {play: name => does.push(["cue", name])}
+                    },
+                    ...{acts: {notice: {undo: {}}, tell: ({text}) => does.push(["toast", text])}, world: {wake() {}}},
+                    others: {
+                        people: {me: "me", roster: new Map([["a", {name: "Ann"}]])},
+                        mean: (...all) => (does.push(all), true)
+                    }
+                }
+                let api, pressed = true // prettier-ignore
+                const modules = {
+                    "/x/yard.mjs": given => (api = given),
+                    "/x/bad.mjs": ({hud}) => {
+                        hud.slot("map", {})
+                        throw new Error("half done")
+                    }
+                }
+                const host = new ModHost(
+                    {world: "millrace", theme, village},
+                    [
+                        {id: "yard", client: ["/x/yard.mjs"], words: ["cheer"], settings: {color: {of: "red"}}},
+                        {id: "bad", client: ["/x/bad.mjs"]},
+                        {id: "far", client: ["https://example.com/far.mjs"]}
+                    ],
+                    {ask: async address => ({default: modules[address]}), isPressed: () => pressed}
+                )
+                host.kit = async () => ({Group, Object3D: Group})
+                await host.load()
+                host.ready()
+                const heard = [],
+                    refused = run => {
+                        try {
+                            run()
+                            return "done"
+                        } catch (err) {
+                            return err.message.slice(0, 24)
+                        }
+                    }
+                const seen = {
+                    members: Object.keys(api).sort().join(),
+                    has: ["net.send", "physics", "constructor"].map(api.has),
+                    begun: errors.splice(0)
+                }
+                seen.refused = [
+                    () => api.open("https://example.com"),
+                    () => api.open("//example.com/x"),
+                    () => api.open("Example/../Admin"),
+                    () => api.act("delete#Everything"),
+                    () => api.net.send("shout"),
+                    () => api.net.send("cheer", "x".repeat(90)),
+                    () => api.audio.define("horn", [{of: "sine", at: 0, long: 1, gain: 9, from: 200, to: 200}]),
+                    () => api.label("x", {title: "No place"})
+                ].map(refused)
+                api.settings.color.of = "blue"
+                seen.color = api.settings.color.of
+                pressed = false
+                seen.unasked = [() => api.open("Example/Work"), () => api.act("yard.act.saw")].map(refused)
+                pressed = true
+                // what it puts in
+                const node = api.node("street")
+                api.decor.define("planks", {kind: "stack", size: [1, 1, 1], draw() {}})
+                api.audio.define("saw", [{of: "sine", at: 0, long: 1, gain: 0.1, from: 200, to: 200}])
+                api.figure.emote("cheer", {seconds: 2, like: "wave"})
+                api.label("logs", {title: "<b>Logs</b>", at: [1, 2], run: () => heard.push("label")})
+                api.hud.marker("logs", {at: [1, 2]})
+                api.hud.slot("talk", {})
+                api.panel({id: "logs", title: "Logs", component: {}, closed: () => heard.push("closed")})
+                api.on("place.select", "saw", ({id}) => heard.push(id))
+                api.net.on("cheer", ({data, name}) => heard.push([data, name]))
+                seen.put = {
+                    layers: theme.layers.length,
+                    nodes: village.street.stage.group.children.length,
+                    hud: JSON.stringify(host.hud),
+                    own: node.parent.children.length
+                }
+                api.open("/qapps/Example/Work", {a: 1})
+                api.act("yard.act.saw", {}, {title: "Saw"})
+                api.audio.cue("saw")
+                api.audio.cue("door")
+                api.net.send("cheer", {n: 1})
+                seen.toast = api.toast("Sawn")
+                seen.travel = [api.travel("yard"), api.travel("nowhere")]
+                host.choose("yard.logs")
+                host.closePanel()
+                village.state.looking = "saw"
+                host.told("look")
+                for (const text of ['{"n":2}', "no json"]) host.heard({what: "mod.yard.cheer", from: "a", text})
+                host.heard({what: "mod.yard.shout", from: "a"})
+                await wait()
+                seen.told = told.splice(0)
+                // a stage that is built anew has it too
+                village.street.stage = {group: group()}
+                host.place()
+                seen.again = village.street.stage.group.children.length
+                // a picture that throws loses what the mod put into it, and three failures are enough
+                seen.cleared = host.clearScene(new Error("no picture"))
+                seen.after = {
+                    layers: theme.layers.length,
+                    nodes: village.street.stage.group.children.length,
+                    hud: JSON.stringify(host.hud),
+                    label: api.label("late", {title: "Late", at: [0, 0]})
+                }
+                errors.length = 0
+                host.changed([{id: "tick", client: ["/x/yard.mjs"]}])
+                await wait()
+                await wait()
+                api.on("tick", () => { throw new Error("no time") }) // prettier-ignore
+                for (let at = 0; at < 5; at++) host.framed(at * 16)
+                seen.failed = errors.splice(0)
+                return {seen, heard, does}
+            }, "/files/component/mr-three/screen/threestatic/js/")
+        },
+        then({seen, heard, does}) {
+            const {members, has, begun, refused, unasked, put, toast, travel, told, again, cleared, after, failed} = seen
+            members ==
+                "THREE,act,ask,audio,build,decor,figure,has,hud,label,net,node,on,open,panel,prefs,settings,source,state,toast,travel"
+            has == [true, false, false]
+            assert.ok(begun.length === 4 && /bad failed in its beginning.*half done/.test(begun[0] + begun[2]) && begun.some(text => /far failed.*of this site/.test(text)), begun.join("; ")) // prettier-ignore
+            assert.ok(!refused.includes("done"), refused.join("; "))
+            seen.color == "red"
+            unasked == ["a page is opened only ri", "an act is done only righ"]
+            assert.deepEqual([put.layers, put.nodes, put.own], [3, 1, 0])
+            assert.ok(
+                put.hud.includes('"id":"yard.logs"') && put.hud.includes("<b>Logs</b>") && !put.hud.includes("bad"),
+                put.hud
+            )
+            assert.deepEqual(does, [
+                ["Example/Work", {a: 1}],
+                ["yard.act.saw", "Saw: do this now?", "yard"],
+                ["cue", "yard.saw"],
+                ["cue", "door"],
+                ["mod.yard.cheer", {text: '{"n":1}'}],
+                ["goTo", "yard"]
+            ])
+            assert.deepEqual([toast, travel], [false, [true, false]])
+            assert.deepEqual(heard, ["label", "closed", "saw", [{n: 2}, "Ann"]])
+            told == ["mods"]
+            again == 1
+            cleared == true
+            assert.deepEqual([after.layers, after.nodes, after.label ?? null], [0, 0, null])
+            after.hud == '{"slots":{"map":[],"tracker":[],"satchel":[],"talk":[]},"labels":[],"markers":[],"panel":null}'
+            assert.deepEqual(failed, ["Village: the mod tick failed in tick Error: no time", "Village: the mod tick is put away"])
         }
     }
 )

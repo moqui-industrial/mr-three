@@ -17,7 +17,8 @@
 import {meshOf, randomOf} from "./mesh.mjs"
 import {BOOK, blankSlips, bookRow} from "./fitting.mjs"
 import {SHAPES, placeIn} from "./room.mjs"
-import {MILLRACE_ROOMS, styleOf} from "./theme-millrace-rooms.mjs"
+import {MILLRACE_ROOMS} from "./theme-millrace-rooms.mjs"
+import {styleOf} from "./trade-styles.mjs"
 
 export const isFitting = (name, theme = MILLRACE_ROOMS) => !!theme.find("fitting", name)
 

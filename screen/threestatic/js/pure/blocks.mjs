@@ -18,6 +18,13 @@ import {stretchesOf} from "./layout.mjs"
 /** What a tree is called there. */
 export const treeId = ({at}) => "tree " + at.map(value => value.toFixed(1)).join(" ")
 
+/** How high each thing of the street is that can be clicked, in metres, and by how much it is wider than its foot. */
+export const TALL = {
+    ...{"map-table": 1.2, swallow: 2, ceiba: 5, "notice-board": 2.6, fountain: 3.6},
+    ...{handcart: 1.7, "job-board": 3, sign: 2.5, banner: 6.5, hourglass: 4, beacon: 4.6}
+}
+export const WIDER = {sign: 1}
+
 /** Metres: half a wall, an arch with what is over it, and how far its leaves stand out on the side of the lesser coordinate. */
 const WALL = 0.45,
     ARCH = 6,
@@ -26,8 +33,9 @@ const WALL = 0.45,
 const around = ([x, z], half, low, high) => ({min: [x - half, low, z - half], max: [x + half, high, z + half]})
 const crownOf = ({at, size, y = 0}, half) => around(at, half * size, y + 2.6 * size, y + 6.5 * size)
 
-/** trees: those of the town (placeTrees); woods: those around it, among which nobody walks and the view may go. */
-export function blocksOf(town, {trees = [], woods = []} = {}) {
+/** trees: those of the town (placeTrees); woods: those around it, among which nobody walks and the view may go; own: {blocks} by the id of
+ *  a thing, where its builder says itself what is to be kept out of. */
+export function blocksOf(town, {trees = [], woods = [], own = new Map()} = {}) {
     return [
         ...(town.walls || []).flatMap(wallBlocks),
         ...trees.map(tree => ({id: treeId(tree), ...crownOf(tree, 2.7)})),
@@ -48,6 +56,7 @@ export function blocksOf(town, {trees = [], woods = []} = {}) {
                 })
             ),
         ...(town.objects || []).flatMap(({id, kind, at}) => {
+            if (own.get(id)?.blocks) return own.get(id).blocks.map(block => ({...(kind === "fountain" ? {id} : {}), ...block}))
             if (kind === "fountain") return {id, ...around(at, 2.1, 0, 4)}
             // its crown is wide, and people meet under it
             return kind === "ceiba" ? {id: treeId({at}), isOpen: true, ...around(at, 5.4, 4.6, 11.5)} : []
