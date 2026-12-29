@@ -1,17 +1,28 @@
 // Which apps are open to the user, and so which doors of the village are. It is worked out as the App List is, for the screen that
 // asks, and never from the village's own grant: open, shuttered (there, but not open to this user), garden (not installed, or
 // hidden by the installation; the two are not told apart) or none (a house that stands for no app). Why a door is shut, and who
-// could open it, is never said.
+// could open it, is never said. For a visitor from outside no menu is asked: a house whose counter is open is shuttered with its front open to them, without the
+// name of its app, and every other one a garden.
 // hemp: mr-three:outline/TownDirectory
+const {mayVisit} = ec.resource.script("component://mr-three/script/Entry.js")
 
 const named = items => new Map(Array.from(items || []).map(item => [String(item.name), item]))
 const titleOf = item => String(ec.resource.expand(item.title, "") || item.name)
 
 const listed = items => named(Array.from(items || []).filter(item => !item.disabled && !item.hasRequiredParameters))
 
+/** The apps of the houses that have an open counter, which is the same for everybody (FrontSources.js). */
+function frontsOf() {
+    const working = ec.resource.script("component://mr-three/service/ironstone/three/FrontSources.js").workingHouses(),
+        {houses} = ec.resource.script("component://mr-three/script/Town.js").layout()
+    return new Set(houses.filter(({id, app}) => app && working.has(id)).map(({app}) => app))
+}
+
 /** The apps under the apps root for the calling screen's sri, each a Map by name: `open`, the user's; `shown`, what the installation
- *  shows, whether or not it is open to the user; `mounted`, the hidden ones as well. */
+ *  shows, whether or not it is open to the user; `mounted`, the hidden ones as well. For a visitor these are empty, and `fronts` are the apps whose
+ *  houses have a counter for them. */
 function apps(sri) {
+    if (mayVisit()) return {open: new Map(), shown: new Map(), mounted: new Set(), fronts: frontsOf()}
     const open = listed(sri.getMenuItems("/apps"))
     // only names and titles are taken from the lists made with authorization off
     const artifacts = ec.artifactExecution,
@@ -24,8 +35,10 @@ function apps(sri) {
 }
 
 /** The state of a house's door and, unless it is a garden, the title of its app. */
-function door(app, {open, shown, mounted}) {
+function door(app, {open, shown, mounted, fronts = null}) {
     if (!app) return {door: "none"}
+    // for a visitor whatever apps the account has, and whatever the installation says of locked doors
+    if (fronts) return {door: fronts.has(app) ? "shuttered" : "garden"}
     if (open.has(app)) return {door: "open", appTitle: titleOf(open.get(app))}
     if (mounted.has(app) && !shown.has(app)) return {door: "garden"}
     // in neither: not installed, or shown to some users only

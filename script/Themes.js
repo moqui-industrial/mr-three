@@ -123,6 +123,13 @@ function offered(sri, worldId, isHidden) {
     return [{id: BUILT_IN, title: "Millrace"}, ...packs(worldId).filter(pack => isTheirs(there, pack)).map(({id, title}) => ({id, title: ec.l10n.localize(title)}))] // prettier-ignore
 }
 
+/** What somebody is told by a look of other mods, `isSaidOf(pack, id)`: a visitor of those alone that the look itself is made of, as they would learn by it which
+ *  others are on. */
+function sayingOf() {
+    const isVisit = ec.resource.script("component://mr-three/script/Entry.js").mayVisit()
+    return (pack, id) => !isVisit || pack.of.includes(id)
+}
+
 /** What of a pack somebody is sent. there are the mods they may know of: what the pack says of another is not in it. Its words are not either, as no page reads
  *  them: the server says them (wordsFor), and they may name what is a mod's. */
 function dataFor({id, title, data: {mods: parts = {}, words, ...data}}, there) {
@@ -141,9 +148,10 @@ function forUser(sri, worldId, isHidden) {
     const pack = packs(worldId).find(one => one.id === id),
         there = pack ? mods.shown(sri, worldId, isHidden) : []
     if (!pack || !isTheirs(there, pack)) return null
+    const isSaidOf = sayingOf()
     return {
         id,
-        data: dataFor(pack, there),
+        data: dataFor(pack, there.filter(({id: mod}) => isSaidOf(pack, mod))),
         modules: Object.fromEntries(
             Object.entries(pack.modules).map(([name, {mod, path}]) => [name, mods.addressesOf(sri, mod, [path])[0]])
         )
@@ -162,15 +170,18 @@ function wordsFor(worldId) {
     if (!pack || !mods.chosenOf(all).some(mod => mod.id === pack.mod.id)) return {}
     // whether a mod is theirs may hang on an app, which only the village's own pages can ask
     const {hasMod} = ec.resource.script("component://mr-three/script/Town.js").told()
-    return pack.of.every(hasMod) ? allWords(pack, one => all.some(mod => mod.id === one) && hasMod(one)) : {}
+    if (!pack.of.every(hasMod)) return {}
+    const isSaidOf = sayingOf()
+    return allWords(pack, one => isSaidOf(pack, one) && all.some(mod => mod.id === one) && hasMod(one))
 }
 /** What the packs that are on call a text, whichever look the user has: for a search. Nothing of a mod that they may not know of. */
 const alsoCalled = (sri, worldId, isHidden) => {
     const there = mods.enabled(worldId).length ? mods.shown(sri, worldId, isHidden) : [],
+        isSaidOf = there.length ? sayingOf() : null,
         tables = there.length
             ? packs(worldId)
                   .filter(pack => isKnown(there, pack))
-                  .map(pack => allWords(pack, one => there.some(({id}) => id === one)))
+                  .map(pack => allWords(pack, one => isSaidOf(pack, one) && there.some(({id}) => id === one)))
             : []
     return text => tables.map(table => table[text]).filter(Boolean)
 }

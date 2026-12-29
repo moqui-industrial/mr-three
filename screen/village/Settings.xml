@@ -53,6 +53,13 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>if (!ec.message.hasError()) ec.message.addMessage(ec.l10n.localize('Saved'), 'success')</script></actions>
         <default-response url="."/>
     </transition>
+    <!-- whether everybody is told the name of a visitor, who alone is asked -->
+    <transition name="saveShowName" method="post">
+        <parameter name="townShowName"/>
+        <service-call name="ironstone.three.PresenceServices.store#Presence" in-map="{showName:townShowName === 'Y' ? 'Y' : 'N'}"/>
+        <actions><script>if (!ec.message.hasError()) ec.message.addMessage(ec.l10n.localize('Saved'), 'success')</script></actions>
+        <default-response url="."/>
+    </transition>
     <!-- hemp: mr-three:outline/VillageSettings#efigu -->
     <transition name="saveFigure" method="post">
         <parameter name="lookHow"/><parameter name="lookBody"/><parameter name="lookCoat"/><parameter name="lookSkin"/><parameter name="lookHair"/><parameter name="lookHat"/><parameter name="lookCloak"/>
@@ -68,7 +75,7 @@ along with this software (see the LICENSE.md file). If not, see
         <actions>
             <!-- nothing comes of a look that they chose and that is not offered just now: it stays theirs -->
             <if condition="townLook"><service-call name="ironstone.three.ModServices.store#Look" in-map="{worldId, themeId:townLook === '_installation' ? '' : townLook}"/></if>
-            <service-call name="ironstone.three.ModServices.store#OwnMods" in-map="{worldId, modIds:townMods}"/>
+            <if condition="!isVisit"><service-call name="ironstone.three.ModServices.store#OwnMods" in-map="{worldId, modIds:townMods}"/></if>
             <script>if (!ec.message.hasError()) ec.message.addMessage(ec.l10n.localize('Saved'), 'success')</script>
         </actions>
         <default-response url="."/>
@@ -92,7 +99,9 @@ along with this software (see the LICENSE.md file). If not, see
         const town = ec.resource.script('component://mr-three/script/Town.js'), view = town.view(sri)
         const {door, hud, still, walk, turns, sound, shown} = view.choices, flag = (on) => on ? 'Y' : 'N'
         settings = {townNames: view.names, townSeen: shown, townDoor: door, townHud: hud, townStill: flag(still), townWalk: flag(walk), townTurns: flag(turns), townSound: flag(sound),
-            startHere: flag(ec.user.getPreference('SHELL_START_APP') === 'village')}
+            townShowName: flag(view.choices.showsName), startHere: flag(ec.user.getPreference('SHELL_START_APP') === 'village')}
+        // of a visitor: the name that everybody is told if they say so, or none
+        recordedName = view.choices.recordedName || ''
         isInvisible = ec.resource.script('component://mr-three/service/ironstone/three/Presence.js').isInvisible()
         const figures = ec.resource.script('component://mr-three/script/Figures.js'), looks = figures.choices(), look = view.choices.figure,
             fieldOf = (part) => 'look' + part[0].toUpperCase() + part.slice(1)
@@ -105,7 +114,7 @@ along with this software (see the LICENSE.md file). If not, see
             .map(([value, label]) => ({value, label: ec.l10n.localize(label)}))).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
         // what the mods that are on offer them; with none there is nothing to choose
         const mods = ec.resource.script('component://mr-three/script/Mods.js'), themes = ec.resource.script('component://mr-three/script/Themes.js'),
-            isHidden = mods.hiding(sri), own = mods.shown(sri, worldId, isHidden).filter(mods.isOptional), off = mods.turnedOff(),
+            isHidden = mods.hiding(sri), own = isVisit ? [] : mods.shown(sri, worldId, isHidden).filter(mods.isOptional), off = mods.turnedOff(),
             offered = themes.offered(sri, worldId, isHidden), chosen = ec.user.getPreference(themes.CHOSEN)
         // no id of a look has this key
         lookChoices = [{id: '_installation', title: ec.l10n.localize('As it is set for everybody')}, ...offered]
@@ -119,8 +128,9 @@ along with this software (see the LICENSE.md file). If not, see
         example = Object.fromEntries(['both', 'trade', 'app'].map((how) => [how, house ? ': ' + town.nameOf(house, how) : '']))
     ]]></script></actions>
     <widgets>
+        <!-- a visitor has the town, its look, what others are told of them and their figure -->
         <container-row><row-col lg="6" md="8">
-            <container-box><box-header title="Names"/><box-body>
+            <section name="NamesOfHouses" condition="!isVisit"><widgets><container-box><box-header title="Names"/><box-body>
                 <form-single name="TownNames" transition="saveNames" background-submit="true" map="settings">
                     <field name="townNames"><default-field title="Name a house by"><radio>
                         <option key="both" text="${ec.l10n.localize('Both names')}${example.both}"/>
@@ -129,10 +139,10 @@ along with this software (see the LICENSE.md file). If not, see
                     </radio></default-field></field>
                     <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                 </form-single>
-            </box-body></container-box>
+            </box-body></container-box></widgets></section>
             <container-box><box-header title="The town in 3D"/><box-body>
                 <form-single name="TownWalk" transition="saveTown" background-submit="true" map="settings">
-                    <field name="townDoor"><default-field title="A door leads"><radio>
+                    <field name="townDoor" hide="isVisit"><default-field title="A door leads"><radio>
                         <option key="app" text="To the app"/>
                         <option key="room" text="Into the room behind it, where there is one"/>
                     </radio></default-field></field>
@@ -159,13 +169,14 @@ along with this software (see the LICENSE.md file). If not, see
                 ]]></text><text type="tui" template="false">[]</text></render-mode>
             </box-body></container-box>
             <section name="LookAndMods" condition="hasLooks || modChoices.length"><widgets>
-                <container-box><box-header title="Look and mods"/><box-body>
+                <container-box><box-header title="${isVisit ? 'Look' : 'Look and mods'}"/><box-body>
                     <form-single name="TownLook" transition="saveLook" map="settings">
                         <field name="townLook"><conditional-field condition="hasLooks" title="The town looks like"><radio><list-options list="lookChoices" key="${id}" text="${title}"/></radio></conditional-field></field>
                         <field name="townMods"><conditional-field condition="modChoices.length" title="Show what these add"><check><list-options list="modChoices" key="${id}" text="${title}"/></check></conditional-field></field>
                         <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                     </form-single>
-                    <label type="p" text="A look is yours alone: others in the same town see their own, and you stand in the same place to them. A house that a mod adds stays where it is." style="text-caption m-muted q-mb-none"/>
+                    <label type="p" text="A look is yours alone: others in the same town see their own, and you stand in the same place to them. A house that a mod adds stays where it is." style="text-caption m-muted q-mb-none" condition="!isVisit"/>
+                    <label type="p" text="A look is yours alone: others in the same town see their own, and you stand in the same place to them." style="text-caption m-muted q-mb-none" condition="isVisit"/>
                 </box-body></container-box>
             </widgets></section>
             <container-box><box-header title="People"/><box-body>
@@ -179,8 +190,19 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                 </form-single>
                 <label type="p" text="You see others only where they can see you. In the back of a house those without its app see that somebody is there, and not who. While you have an app open you stand at its house, and others see which one; if you chose the streets only, they do not see you meanwhile. Where you are is not kept, and nobody can look it up later."
-                        style="text-caption m-muted q-mb-none"/>
+                        style="text-caption m-muted q-mb-none" condition="!isVisit"/>
+                <label type="p" text="A visitor from outside sees your figure, and your name only if you share a chat." style="text-caption m-muted q-mt-sm q-mb-none" condition="!isVisit"/>
+                <label type="p" text="You see others only where they can see you. They see a figure with the mark of a visitor, and read “Visitor”, or your name if you show it. Where you are is not kept, and nobody can look it up later."
+                        style="text-caption m-muted q-mb-none" condition="isVisit"/>
                 <label type="p" text="Your chat status is invisible, so nobody sees you now, and you see nobody." style="text-caption q-mt-sm q-mb-none" condition="isInvisible"/>
+                <!-- the name that is recorded on their own party is the only one there is to show -->
+                <section name="VisitorName" condition="isVisit &amp;&amp; recordedName"><widgets>
+                    <form-single name="TownShowName" transition="saveShowName" background-submit="true" map="settings">
+                        <field name="townShowName"><default-field title="Your name"><check><option key="Y" text="${ec.resource.expand('Show my name to everybody: ${name}', '', {name: recordedName})}"/></check></default-field></field>
+                        <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
+                    </form-single>
+                </widgets></section>
+                <label type="p" text="No name is recorded for you here. Whoever gave you access can record one." style="text-caption q-mt-sm q-mb-none" condition="isVisit &amp;&amp; !recordedName"/>
             </box-body></container-box>
             <container-box><box-header title="Your figure"/><box-body>
                 <!-- hemp: mr-three:outline/VillageSettings#efigu -->
@@ -203,14 +225,14 @@ along with this software (see the LICENSE.md file). If not, see
                 </form-single>
                 <label type="p" text="Whoever sees you in the village sees you so. Nothing of your account chooses it for you." style="text-caption m-muted q-mb-none"/>
             </box-body></container-box>
-            <container-box><box-header title="Start"/><box-body>
+            <section name="StartHere" condition="!isVisit"><widgets><container-box><box-header title="Start"/><box-body>
                 <form-single name="TownStart" transition="saveStart" background-submit="true" map="settings">
                     <field name="startHere"><default-field title="When the apps open"><check>
                         <option key="Y" text="Start in the village"/></check></default-field></field>
                     <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                 </form-single>
                 <label type="p" text="Without it the list of apps opens first, or the app chosen in your preferences." style="text-caption m-muted q-mb-none"/>
-            </box-body></container-box>
+            </box-body></container-box></widgets></section>
             <section name="ForEverybody" condition="ec.user.hasPermission('THREE_WORLD_ADMIN')"><widgets>
                 <container-box><box-header title="For everybody"/><box-body>
                     <link url="../SettingsSigns" text="Signs in the town" icon="sym_o_signpost"/>

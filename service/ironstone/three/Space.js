@@ -100,9 +100,21 @@ function baskets({facilityId}) {
 // the longest a page is told to wait before it asks again, also where there is nothing to ask
 const LONGEST = 600
 
+const frontSources = () => ec.resource.script("component://mr-three/service/ironstone/three/FrontSources.js")
+
+/** The same for a visitor: what waits for them at the counters and nothing else. No app is asked, not even for its name, whatever the account may open. */
+function stateOfVisit(room) {
+    const {scopeText} = ec.resource.script("component://mr-three/script/Room.js"),
+        house = ec.resource.script("component://mr-three/script/Town.js").told().house(room),
+        {readings, refreshSeconds} = house ? frontSources().read(house.id) : {readings: [], refreshSeconds: LONGEST}
+    return {room, scope: scopeText({}), asOf: oldestOf(readings), acts: [], readings, refreshSeconds}
+}
+const oldestOf = readings => readings.map(({asOf}) => asOf).filter(Boolean).sort()[0] || null // prettier-ignore
+
 /** What the stations of a room read for the user, or those of one secured bay of it: nothing for someone whose room it is not, as no
  *  source of its app is open to them. */
 function state({room, part, facilityId, organizationPartyId, anew}) {
+    if (ec.resource.script("component://mr-three/script/Entry.js").mayVisit()) return stateOfVisit(room)
     const {wordsOf, scopeText} = ec.resource.script("component://mr-three/script/Room.js"),
         town = ec.resource.script("component://mr-three/script/Town.js"),
         said = town.told(),
@@ -145,7 +157,7 @@ function state({room, part, facilityId, organizationPartyId, anew}) {
             part || !house?.app ? [] : ec.resource.script("component://mr-three/service/ironstone/three/Tracker.js").offers(room, house.app, parameters, said) // prettier-ignore
         ]),
         // what waits for them at its counters as for anybody who comes there, after what the app says
-        front = part || !house ? null : ec.resource.script("component://mr-three/service/ironstone/three/FrontSources.js").read(house.id)
+        front = part || !house ? null : frontSources().read(house.id)
     if (front) {
         readings.push(...front.readings)
         refreshSeconds = Math.min(refreshSeconds, front.refreshSeconds)
@@ -153,7 +165,7 @@ function state({room, part, facilityId, organizationPartyId, anew}) {
     return {
         room,
         scope: scopeText(scope),
-        asOf: readings.map(({asOf}) => asOf).filter(Boolean).sort()[0] || null, // prettier-ignore
+        asOf: oldestOf(readings),
         acts,
         readings,
         // what a bay reads is read as someone goes in, and never again by itself

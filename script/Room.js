@@ -21,6 +21,7 @@ const town = ec.resource.script("component://mr-three/script/Town.js"),
     doors = ec.resource.script("component://mr-three/script/Doors.js"),
     cast = ec.resource.script("component://mr-three/script/Cast.js"),
     words = ec.resource.script("component://mr-three/script/Words.js"),
+    {mayVisit} = ec.resource.script("component://mr-three/script/Entry.js"),
     {cut} = ec.resource.script("component://mr-three/script/RoomCut.js"),
     {ofApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js"),
     {say, number} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
@@ -148,14 +149,18 @@ function roomOf(sri, house) {
 /** The zones of a room for who may stand where and who sees whom there (Presence.js), or null where there is no room for the person: each with
  *  its area, whether they may enter it, and how they see those in it. The front is seen in full by all; the back in full with the app, and
  *  through the glass without it; a bay by nobody but those who may enter it. The first that holds a place is its zone, so a bay comes before
- *  the back it is in, and the line of the glass is the back's. A bay that the room as it is sent has not (RoomCut.js) is not here either. */
+ *  the back it is in, and the line of the glass is the back's. A bay that the room as it is sent has not (RoomCut.js) is not here either. A visitor
+ *  is told nothing of who is behind the glass, though those see them (`seen`). */
 function zonesOf(sri, house) {
     const found = roomOf(sri, house)
     if (!found) return null
     const {app, json, isOpen} = found,
         {closed, plain} = shutOf(json, isOpen, finderOf(sri, {app, json, isOpen})),
         there = cut(json, {closed, plain}).zones.map(({id}) => id),
-        ORDER = ["bay", "back", "front"]
+        ORDER = ["bay", "back", "front"],
+        isVisit = mayVisit(),
+        // how those in a zone are seen by who may not enter it
+        through = access => (access !== "back" ? {sees: "none"} : isVisit ? {sees: "none", seen: true} : {sees: "veiled"})
     return {
         size: json.size,
         zones: json.zones
@@ -163,7 +168,7 @@ function zonesOf(sri, house) {
             .sort((a, b) => ORDER.indexOf(a.access) - ORDER.indexOf(b.access))
             .map(({id, access, area}) => {
                 const enters = access === "front" || (isOpen && !closed.includes(id))
-                return {id, access, area, enters, sees: enters ? "full" : access === "back" ? "veiled" : "none"}
+                return {id, access, area, enters, ...(enters ? {sees: "full"} : through(access))}
             })
     }
 }
@@ -173,7 +178,8 @@ function view(sri, house) {
     const found = roomOf(sri, house)
     if (!found) return null
     const {app, title, json, appTitle, isOpen, hasFront} = found,
-        said = town.told(sri)
+        said = town.told(sri),
+        isVisit = mayVisit()
 
     const {index, find: own} = isOpen ? booksOf(sri, app) : {index: [], find: () => null},
         find = finderOf(sri, {app, json, isOpen}, own),
@@ -232,6 +238,8 @@ function view(sri, house) {
     return {
         house,
         title: L(title),
+        // said to every visitor, whether anybody is there or not, so that it tells nothing of that
+        ...(isVisit ? {visit: true, notice: L("Whoever works here can see you from behind the glass.")} : {}),
         ...(appTitle ? {appTitle} : {}),
         ...(isOpen ? {path: app} : {}),
         layout,
@@ -243,7 +251,7 @@ function view(sri, house) {
         characters: layout.characters.map(({id, station, title: name}) => {
             const of = appOf(id),
                 {text, pages: known = []} = (of === app ? cards : ofApp(of)).characters[id] || {},
-                asked = cast.askAt(house, id, name => (name === app ? isOpen : doors.door(name, doors.apps(sri)).door === "open"), said), // prettier-ignore
+                asked = !isVisit && cast.askAt(house, id, name => (name === app ? isOpen : doors.door(name, doors.apps(sri)).door === "open"), said), // prettier-ignore
                 other = asked?.fallback && find(asked.fallback.slice(asked.fallback.indexOf("/") + 1), of)
             return {
                 id,
@@ -251,7 +259,7 @@ function view(sri, house) {
                 title: name,
                 text: L(text) || "",
                 // how they are asked, and the page to read where Assist does not open
-                ask: asked && {agentId: asked.agentId, other: other ? {title: other.title, path: other.path} : null},
+                ask: asked ? {agentId: asked.agentId, other: other ? {title: other.title, path: other.path} : null} : null,
                 links: [
                     ...known
                         .map(name => find(name, of))

@@ -12,8 +12,8 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The village's app root. The THREE_WORLD grant opens it to staff only (script/Entry.js); it says nothing of any app a building
-    stands for. -->
+<!-- The village's app root. The THREE_WORLD grant opens it to staff, and THREE_WORLD_VISIT a part of it to visitors from outside (script/Entry.js); it
+    says nothing of any app a building stands for. -->
 <!-- hemp: mr-three:outline/VillageSettings -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
@@ -21,9 +21,11 @@ along with this software (see the LICENSE.md file). If not, see
     <!-- history: a page of the village asks for this one with its own parameters, and the town's say which room the person is in -->
     <!-- run before each screen and transition below -->
     <always-actions>
-        <script>ec.resource.script('component://mr-three/script/Entry.js').check('component://mr-three/screen/village.xml')</script>
-        <!-- the organizations the grant's filters go by; its own right, since the village hands none on -->
-        <service-call name="mantle.party.PartyServices.setup#UserOrganizationInfo" disable-authz="true"/>
+        <script>ec.resource.script('component://mr-three/script/Entry.js').check('component://mr-three/screen/village.xml', sri)</script>
+        <!-- whether it is a visitor from outside, for whom every page below has less -->
+        <script>isVisit = ec.resource.script('component://mr-three/script/Entry.js').mayVisit()</script>
+        <!-- the organizations the grant's filters go by; its own right, since the village hands none on. A visitor has none -->
+        <if condition="!isVisit"><service-call name="mantle.party.PartyServices.setup#UserOrganizationInfo" disable-authz="true"/></if>
     </always-actions>
     <!-- what is done from any page of the village (SpaceServices do#Act), in a transaction of its own that ends before the answer -->
     <!-- hemp: mr-three:outline/TownWalk#eacte -->
