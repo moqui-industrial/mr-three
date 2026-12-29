@@ -97,7 +97,15 @@ Then open `https://localhost:8443/qapps/village` as `john.doe`, one of the demo 
 published and named ([setting it up](docs/Village.md#setting-it-up)).
 
 A new database has THREE's setup data from its first start. For one that was made before THREE was there, stop the server and run
-`moqui load components=mr-three`.
+`moqui load components=mr-three` once. After an upgrade, load only the seed: `moqui load components=mr-three types=seed`.
+
+A load puts what it names back as shipped, and leaves the rest as it is, such as the messages and members of the rooms, a specialist that you
+disabled and the job when you paused it:
+
+- Seed: the village's permissions and grants, the texts and tool rules of the specialists, the times of the job that keeps the two general
+  rooms, and how often a visitor may press *Ask*.
+- The whole command, besides: the names, topics and doors of the two general rooms, the page a visitor starts in, what *Admin › Access* says of the
+  two groups, and the filters of the village's grants.
 
 ## Tests
 

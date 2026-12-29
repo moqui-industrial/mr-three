@@ -44,13 +44,15 @@ along with this software (see the LICENSE.md file). If not, see
     <!-- The two rooms that are everybody's who may enter the village, rooms of the chat like any other: an administrator may have others meet at
         their doors. Bound to a record, so that the chat keeps everybody from outside out of them, and their calls are their members'
         alone (callMembersOnly): no link leads into one and nobody is added by hand. Who is in them follows the grant,
-        and who moderates them THREE_WORLD_ADMIN (service/ironstone/three/MeetingMembers.js). -->
+        and who moderates them THREE_WORLD_ADMIN (service/ironstone/three/MeetingMembers.js).
+        Neither row names lastEventSeq: a new room has none, which is read as 0, and a load of this file into a room that is in use would set it back,
+        so that its next event has the number of one that is there and nothing more could be written. -->
     <moqui.chat.ChatRoom chatRoomId="THREE_TRAVELLERS" roomTypeEnumId="CrtRecord" visibilityEnumId="CrvMembers" roomName="Travellers’ table"
             topic="The table by the gate of the village, for everybody who may enter it" recordEntityName="ironstone.three.WorldRoom" recordId="THREE_TRAVELLERS"
-            callMembersOnly="Y" lastEventSeq="0"/>
+            callMembersOnly="Y"/>
     <moqui.chat.ChatRoom chatRoomId="THREE_SPEAKERS" roomTypeEnumId="CrtRecord" visibilityEnumId="CrvMembers" roomName="Speakers’ room"
             topic="The room behind the forum steps of the village, for everybody who may enter it" recordEntityName="ironstone.three.WorldRoom" recordId="THREE_SPEAKERS"
-            callMembersOnly="Y" lastEventSeq="0"/>
+            callMembersOnly="Y"/>
     <ironstone.three.WorldRoom worldRoomId="THREE_TRAVELLERS" chatRoomId="THREE_TRAVELLERS" placeId="gatehouse"/>
     <ironstone.three.WorldRoom worldRoomId="THREE_SPEAKERS" chatRoomId="THREE_SPEAKERS" placeId="forum"/>
 </entity-facade-xml>

@@ -53,9 +53,10 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.basic.Enumeration enumId="WmsWorld" enumTypeId="WorldModScope" description="Everybody in the world" sequenceNum="3"/>
 
     <!-- the members of the Travellers' table and the Speakers' room, for what changes with no change of a group: a date that passes, an organization
-        that somebody works in no more. A changed grant is followed at once (entity/MeetingRooms.eecas.xml) -->
+        that somebody works in no more. A changed grant is followed at once (entity/MeetingRooms.eecas.xml). It says nothing of paused, which is not paused
+        in a new database: a load after an upgrade leaves it so for who paused it -->
     <moqui.service.job.ServiceJob jobName="keep_VillageGeneralMembers" description="Keep the village's two general rooms to those who may enter it"
-            serviceName="ironstone.three.MeetingServices.keep#GeneralMembers" cronExpression="0 4/15 * * * ?" paused="N"/>
+            serviceName="ironstone.three.MeetingServices.keep#GeneralMembers" cronExpression="0 4/15 * * * ?"/>
 
     <!-- A meeting in 3D, for everybody who is signed in: the screen and its transitions refuse each request that is not about a meeting whose call the
         user may join (script/Meetings.js). The village's grant is not asked for and not given. Only the transitions of the call hand the right on, to what

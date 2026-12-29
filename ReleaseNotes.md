@@ -20,7 +20,7 @@ and for whom.
 **To set up**
 
 - Load the setup data. A new database has it from its first start; for another, stop the server and run
-  `moqui load components=mr-three`.
+  `moqui load components=mr-three` once. A later load puts some of it back as shipped ([Get it](README.md#get-it)).
 - Administrators have the village. Give it to staff with the group `THREE_WORLD_USERS`.
 - For texts in Spanish or simplified Chinese, install mr-l10n and load that language.
 

@@ -582,6 +582,59 @@ feature(
 )
 
 feature(
+    "the setup data loaded a second time leaves the general rooms in use: a message goes, one person comes in and another out; and what an administrator turned off stays off",
+    {
+        when() {
+            signIn("john.doe")
+            ec.artifactExecution.disableAuthz()
+            const [TABLE] = GENERAL,
+                userId = idOf(MEMBER),
+                JOB = ["moqui.service.job.ServiceJob", {jobName: "keep_VillageGeneralMembers"}],
+                AGENT = ["moqui.agent.AgentDefinition", {agentId: "three-swallow"}],
+                set = ([entity, key], fields) => ec.entity.find(entity).condition(key).updateAll(fields),
+                last = () => Number(rowsOf("moqui.chat.ChatRoom", {chatRoomId: TABLE})[0].lastEventSeq),
+                isIn = () => rowsOf(CHAT_MEMBER, {chatRoomId: TABLE, userId}).some(({leftDate}) => !leftDate),
+                write = () => call(CHAT + "send#Message", {chatRoomId: TABLE, body: "<p>Spec</p>"}),
+                failures = []
+            ec.entity.find(CHAT_MEMBER).condition("chatRoomId", "in", GENERAL).condition({userId}).deleteAll()
+            const admin = accountOf("john.doe").userId
+            call(THREE + "MeetingServices.keep#GeneralMembers", {userIds: [admin]})
+            write()
+            const before = last()
+            set(JOB, {paused: "Y"})
+            set(AGENT, {disabled: "Y"})
+            ec.entity
+                .makeDataLoader()
+                .locationList(
+                    ["ThreeAgentData", "ThreeSetupData", "ThreeSetupInitialData"].map(
+                        name => `component://mr-three/data/${name}.xml`
+                    )
+                )
+                .load([], failures)
+            const isSame = last() === before
+            write()
+            const grant = ec.entity.makeValue(GROUP_MEMBER).setAll({userGroupId: "THREE_WORLD_USERS", userId, fromDate: ec.user.nowTimestamp}).setSequencedIdPrimary().create(), // prettier-ignore
+                people = [isIn()]
+            grant.delete()
+            people.push(isIn())
+            const off = [rowsOf(...JOB)[0].paused, rowsOf(...AGENT)[0].disabled]
+            set(JOB, {paused: null})
+            set(AGENT, {disabled: null})
+            return {failures: failures.map(({reason}) => reason), before, isSame, written: last() - before, people, off}
+        },
+        then({failures, before, isSame, written, people, off}) {
+            assert.deepEqual(failures, [])
+            before > 0
+            isSame
+            // the message, and each of the two as they came and went
+            written == 3
+            assert.deepEqual(people, [true, false])
+            assert.deepEqual(off, ["Y", "Y"])
+        }
+    }
+)
+
+feature(
     "an administrator has chat rooms of several people they are in meet at one door each, and nobody becomes a member by it",
     {
         when() {
