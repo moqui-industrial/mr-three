@@ -1038,7 +1038,10 @@ class Village {
         else if (room !== (this.entering || (inside ? inside.house : ""))) {
             if (room) this.enter(room)
             else this.leaveRoom()
-        } else if (wasOpen) reading.load()
+        } else if (wasOpen) {
+            reading.load()
+            if (inside) this.data.renew()
+        }
         if (!isTown || wasOpen) this.readStreet()
         if (!isTown) this.tracker.pause()
         else if (isFirst || wasOpen) this.tracker.load(wasOpen)
