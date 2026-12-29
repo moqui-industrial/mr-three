@@ -17,6 +17,7 @@
 // face to +z. They are lively and say nothing yet: no speech mark is on them.
 import {plate} from "./marks.mjs"
 import {meshOf} from "./mesh.mjs"
+import {amount, arrays, seen} from "./theme.mjs"
 
 const low = {skip: "bottom"}
 
@@ -158,5 +159,17 @@ export const CAST = {
         })
     })
 }
+/** A character, or what moves by itself, by who has it in a theme; slot: "cast" or "motion". Null where nobody has it. What is wrong with one of a look or a
+ *  mod is found out here, so that the next is asked. */
+export const memberOf = (theme, slot, name) =>
+    theme.use(slot, [name], (build, isBase) => {
+        const made = build()
+        if (isBase) return made
+        seen(made?.moving)
+        if (made.still) arrays(made.still)
+        amount(made.hang, "what it hangs from", 0, 5)
+        amount(made.top, "its foot", 0, 5)
+        return made
+    })
 /** How high a character is, for its name and for what a click finds. */
 export const highOf = ({still = null, moving, top = 0}) => Math.max(still ? still.bounds.max[1] : 0, top + moving.bounds.max[1])

@@ -698,8 +698,8 @@ feature(
                 }
                 // a pack whose paints, sky and partition are none shuts no room: each part it cannot build is as without it
                 const js = "/files/component/mr-three/screen/threestatic/js/pure/",
-                    [{Theme}, {ROOMS}] = await Promise.all(
-                        ["theme", "theme-millrace-rooms"].map(name => import(`${js}${name}.mjs`))
+                    [{Theme}, {ROOMS}, {meshOf}] = await Promise.all(
+                        ["theme", "theme-millrace-rooms", "mesh"].map(name => import(`${js}${name}.mjs`))
                     ),
                     said = [],
                     theme = new Theme(id => said.push(id)),
@@ -717,12 +717,15 @@ feature(
                             }
                         },
                         outside: {city: () => ({...{base() {}, around: () => "#FFFFFF"}, build: () => ({})})},
-                        shell: {partition: () => ({solid: null})}
+                        shell: {partition: () => ({solid: meshOf(mesh => mesh.box(0, 0, 0, 1, 1, 1, "oak")), pane: {}})},
+                        // nobody else has this one: what stands there is seen all the same
+                        fitting: {"yard.saw": () => ({books: {}})}
                     },
                     "office"
                 )
-                const stage = await RoomStage.make(make(), {room: readRoom({...layout, outside: "city"}), theme, report: id => said.push(id)}), // prettier-ignore
+                const stage = await RoomStage.make(make(), {room: readRoom({...layout, outside: "city", stations: layout.stations.map((one, at) => (at ? one : {...one, build: "yard.saw"}))}), theme, report: id => said.push(id)}), // prettier-ignore
                     worn = {
+                        saw: stage.solids.get(`station ${layout.stations[0].id}`).group.children.length > 0,
                         said: [...new Set(said)].sort().join(),
                         walls: stage.walls.size,
                         isOut: !!stage.outside.build([9, 9], {}).ground
@@ -732,7 +735,7 @@ feature(
             })
         },
         then({answers, worn}) {
-            assert.deepEqual(worn, {said: "outside city of office,shell partition of office,the door,the floor,the foot,the wall", walls: 4, isOut: true}) // prettier-ignore
+            assert.deepEqual(worn, {saw: true, said: "outside city of office,shell partition of office,shop,the door,the floor,the foot,the wall", walls: 4, isOut: true}) // prettier-ignore
             for (const {
                 house,
                 faults,

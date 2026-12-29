@@ -17,6 +17,7 @@
 import {meshOf, randomOf} from "./mesh.mjs"
 import {BOOK, blankSlips, bookRow} from "./fitting.mjs"
 import {SHAPES, placeIn} from "./room.mjs"
+import {amount, isPoint, seen} from "./theme.mjs"
 import {MILLRACE_ROOMS} from "./theme-millrace-rooms.mjs"
 import {styleOf} from "./trade-styles.mjs"
 
@@ -62,10 +63,17 @@ export function buildCovered({shape, size: [wide, deep], at: [x, z]}) {
  */
 export function buildFitting(thing, kit = null, trade = "", theme = MILLRACE_ROOMS) {
     const {build, shape, width, depth} = thing
-    const made = theme.use("fitting", [build, `shape:${shape}`], draw => {
+    const made = theme.use("fitting", [build, `shape:${shape}`], (draw, isBase) => {
         const how = {...thing, kit, trade: styleOf(theme, trade), random: randomOf(thing.id || build)}
         let told = {}
         const mesh = meshOf(whole => (told = draw(whole, how) || {}))
+        if (!isBase) {
+            const {books, slips, tall} = told
+            seen(mesh)
+            amount(tall, "how tall it is", 0, 20)
+            for (const row of books ? books.rows || [books] : []) if (!(isPoint(row?.at) && row.wide > 0 && row.wide < 20)) throw new Error("its books have no place") // prettier-ignore
+            if (slips && !isPoint(slips)) throw new Error("its slips have no place")
+        }
         return {...told, mesh}
     })
     if (!made) return {mesh: buildShape({...thing, size: [width, depth], at: [0, 0]}), books: [], slips: null}

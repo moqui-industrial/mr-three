@@ -19,6 +19,7 @@ import {lateTag} from "./marks.mjs"
 import {meshOf} from "./mesh.mjs"
 import {BOARD} from "./signs.mjs"
 import {drawOld} from "./street.mjs"
+import {arrays} from "./theme.mjs"
 import {MILLRACE} from "./theme-millrace.mjs"
 
 const isBuiltIn = (theme, slot, key) => theme.find(slot, key) === MILLRACE.find(slot, key)
@@ -45,7 +46,9 @@ export function drawWaiting(theme, slot, key, mesh, ...args) {
 /** What hangs on the barn's sling of the cart at the landing, as arrays or null. */
 export function loadOf(theme, reading) {
     const there = MILLRACE.build("ground", ["load"], reading)
-    return isBuiltIn(theme, "ground", "load") || !there ? there : waiting(theme, "ground", "load", there, build => build(reading))
+    return isBuiltIn(theme, "ground", "load") || !there
+        ? there
+        : waiting(theme, "ground", "load", there, build => arrays(build(reading)))
 }
 
 /** What waits at a door. mark: markOf's answer (map.mjs). */
@@ -55,7 +58,8 @@ export function drawDoorstep(theme, mesh, mark, seed) {
     if (mark.stale) drawOld(mesh, bounds)
 }
 
-/** By kind of what stands in the street: what is left of what is told for who draws it, null for nothing, and what is drawn beside it: (mesh). */
+/** By kind of what stands in the street: what is left of what is told for who draws it, null for nothing, and what is drawn beside it: (mesh, how
+ *  far what somebody else drew reaches). */
 const MARKED = {
     handcart({id}, told) {
         const load = told.loads.get(id)
@@ -63,7 +67,14 @@ const MARKED = {
         if (!(load?.state === "ok" && load.late > 0)) return {left: told}
         return {
             left: {...told, loads: new Map(told.loads).set(id, {...load, late: 0})},
-            marks: mesh => lateTag(mesh, LATE, stepsOf({value: load.late}), 0.4)
+            // beside what somebody else has on it, however large
+            marks: (mesh, bounds) =>
+                lateTag(
+                    mesh,
+                    [Math.max(LATE[0], (bounds?.max[0] ?? 0) + 0.2), ...LATE.slice(1)],
+                    stepsOf({value: load.late}),
+                    0.4
+                )
         }
     },
     "job-board"(object, told) {
@@ -73,8 +84,14 @@ const MARKED = {
         if (!late && !failed.length) return {left: told}
         return {
             left: {...told, jobs: {...told.jobs, lists: lists.filter(list => !hasFailed(list)), slips: slips.map(slip => ({...slip, late: false}))}}, // prettier-ignore
-            marks(mesh) {
-                if (late) lateTag(mesh, [-BOARD.wide / 2 - 0.3, 1.3, 0.2], stepsOf({value: late}), 0.4)
+            marks(mesh, bounds) {
+                if (late)
+                    lateTag(
+                        mesh,
+                        [Math.min(-BOARD.wide / 2 - 0.3, (bounds?.min[0] ?? 0) - 0.2), 1.3, 0.2],
+                        stepsOf({value: late}),
+                        0.4
+                    )
                 // of a list that failed alone it draws the mark alone
                 if (failed.length) MILLRACE.draw("standing", ["job-board"], mesh, object, {...told, jobs: {lists: failed}})
             }
@@ -89,6 +106,6 @@ export function drawStanding(theme, mesh, object, told) {
     if (isBuiltIn(theme, "standing", kind)) return void MILLRACE.draw("standing", [kind], mesh, object, told)
     const {left, marks} = MARKED[kind]?.(object, told) || {left: told}
     if (!left) return void MILLRACE.draw("standing", [kind], mesh, object, told)
-    drawWaiting(theme, "standing", kind, mesh, object, left)
-    marks?.(mesh)
+    const bounds = drawWaiting(theme, "standing", kind, mesh, object, left)
+    marks?.(mesh, bounds)
 }

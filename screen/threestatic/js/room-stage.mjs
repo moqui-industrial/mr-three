@@ -16,9 +16,9 @@
 // one flat tone behind the glass. It knows no person; what it draws comes from js/pure as arrays.
 import {THREE, arraysOf, kit} from "./kits.mjs"
 import {geometryOf, glowTexture} from "./material.mjs"
-import {highOf} from "./pure/cast.mjs"
+import {highOf, memberOf} from "./pure/cast.mjs"
 import {glassOnWall, handsOnWall, lightOnFloor, shadowOnFloor} from "./pure/dial.mjs"
-import {buildDecoration, lookOf} from "./pure/decorations.mjs"
+import {buildDecoration} from "./pure/decorations.mjs"
 import {lay} from "./pure/dressing.mjs"
 import {buildCovered, buildFitting, buildShape, laySlips, standBooks} from "./pure/fittings.mjs"
 import {meshOf, randomOf} from "./pure/mesh.mjs"
@@ -199,9 +199,9 @@ export class RoomStage {
                 for (const thing of lying)
                     this.try(thing.piece, () => mesh.at(...thing.at, ((thing.turn || 0) * Math.PI) / 180, () => lay(mesh, thing, {theme, kit, random: randomOf(thing.piece + thing.at)}))) // prettier-ignore
             }), {name: "dressing"}) // prettier-ignore
-        for (const one of room.characters) this.try(one.id, () => this.cast(one, this.theme.build("cast", [one.build])))
+        for (const one of room.characters) this.try(one.id, () => this.cast(one, memberOf(this.theme, "cast", one.build)))
         const {motion} = room
-        if (motion) this.try(motion.build, () => this.cast({...motion, id: MOTION}, this.theme.build("motion", [motion.build])))
+        if (motion) this.try(motion.build, () => this.cast({...motion, id: MOTION}, memberOf(this.theme, "motion", motion.build)))
         this.lamps()
         this.motion.set(() => this.perform())
     }
@@ -248,9 +248,14 @@ export class RoomStage {
         mesh.renderOrder = order
         this.changing[name] = mesh
     }
+    /** What stands at a place, in its plain shape where nobody can build it: it is in the way there, seen or not. */
+    fitting(thing) {
+        const {width, depth} = thing,
+            made = this.try(thing.id || thing.build, () => buildFitting(thing, this.kit, this.room.trade, this.theme))
+        return made || {mesh: buildShape({...thing, size: [width, depth], at: [0, 0]}), books: [], slips: null}
+    }
     fit(thing, id) {
-        const made = this.try(thing.id || thing.build, () => buildFitting(thing, this.kit, this.room.trade, this.theme))
-        if (!made) return null
+        const made = this.fitting(thing)
         if (made.tall) this.highs.set(id, made.tall)
         const mesh = this.add(made.mesh, {to: this.solid(id).group, name: thing.id || thing.build})
         mesh.position.set(thing.at[0], 0, thing.at[1])
@@ -262,7 +267,7 @@ export class RoomStage {
         if (!seats.length) return
         const made = meshOf(whole => {
             for (const seat of seats)
-                this.try(seat.build, () => whole.at(seat.at[0], 0, seat.at[1], seat.turn, () => whole.append(buildFitting(seat, this.kit, this.room.trade, this.theme).mesh))) // prettier-ignore
+                this.try(seat.build, () => whole.at(seat.at[0], 0, seat.at[1], seat.turn, () => whole.append(this.fitting(seat).mesh))) // prettier-ignore
         })
         this.add(made, {name: "seats"})
     }
@@ -410,7 +415,7 @@ export class RoomStage {
         const pivot = new THREE.Group(),
             swing = new THREE.Group(),
             // what covers or stands for a sling does not hang
-            hang = ["ok", "zero", "stale"].includes(reading.state) ? lookOf(kind, look, this.theme).hang || 0 : 0
+            hang = ["ok", "zero", "stale"].includes(reading.state) ? arrays.hang : 0
         pivot.position.set(at[0], at[1] + hang, at[2])
         pivot.rotation.y = turn
         pivot.add(swing)
