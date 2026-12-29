@@ -48,7 +48,8 @@ function knock({house}) {
         last = known(key),
         said = L("You knock. Whoever is inside hears your name.")
     // the same words at a door that is not there, and for who may not stand at one
-    if (!isThemselves() || !mayEnter() || !town.layout().houses.some(({id}) => id === house)) return said
+    if (!isThemselves() || !mayEnter() || !town.layout().houses.some(({id}) => id === house && town.told().isThere(id)))
+        return said
     if (last && now - last.at < PAUSE) return L("You just knocked")
     const row = find(ROOM).condition("placeId", house).one(),
         knockId = StringUtilities.getRandomString(20)

@@ -87,6 +87,35 @@ along with this software (see the LICENSE.md file). If not, see
                 in-map="{worldId:ec.resource.script('component://mr-three/script/Town.js').WORLD, source:source}"/>
         <default-response type="none"/>
     </transition>
+    <!-- the mods that the user may know of, with their houses, by which a service answers of the others as of what is not there (script/Town.js told) -->
+    <transition name="mods" method="get" read-only="true" begin-transaction="false">
+        <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-three/script/Town.js').modsFor(sri))</script></actions>
+        <default-response type="none"/>
+    </transition>
+    <!-- what a mod remembers (api.state, api.prefs): a value by its key, or all of a scope -->
+    <transition name="modState" method="get" read-only="true">
+        <parameter name="mod"/><parameter name="scope"/><parameter name="space"/><parameter name="key"/>
+        <service-call name="ironstone.three.ModServices.get#ModState" web-send-json-response="true"
+                in-map="{worldId:ec.resource.script('component://mr-three/script/Town.js').WORLD, modId:mod, scope:scope, space:space, key:key}"/>
+        <default-response type="none"/>
+    </transition>
+    <transition name="modState" method="post">
+        <parameter name="mod"/><parameter name="scope"/><parameter name="space"/><parameter name="key"/><parameter name="value"/>
+        <service-call name="ironstone.three.ModServices.store#ModState" web-send-json-response="true"
+                in-map="{worldId:ec.resource.script('component://mr-three/script/Town.js').WORLD, modId:mod, scope:scope, space:space, key:key, value:value}"/>
+        <default-response type="none"/>
+    </transition>
+    <!-- the look the user has the town in, chosen while they are there: what the page then loads of it, as `theme` of the town -->
+    <transition name="look" method="post">
+        <parameter name="theme"/>
+        <service-call name="ironstone.three.ModServices.store#Look" in-map="{worldId:ec.resource.script('component://mr-three/script/Town.js').WORLD, themeId:theme}"/>
+        <actions><script><![CDATA[
+            // where it was refused the answer has the reason, as of every transition
+            if (!ec.message.hasError()) ec.web.sendJsonResponse({theme: ec.resource.script('component://mr-three/script/Themes.js')
+                .forUser(sri, ec.resource.script('component://mr-three/script/Town.js').WORLD)})
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
     <!-- the guided walks as they are for the user (script/Walks.js) -->
     <!-- hemp: mr-three:outline/TownWalk#eguid -->
     <transition name="walks" method="get" read-only="true" begin-transaction="false">

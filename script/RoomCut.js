@@ -46,14 +46,16 @@ function cut(json, {closed = [], plain = [], isRead = () => true, counters = jso
         portals: (json.portals || [])
             .filter(({from, to}) => !gone.has(to) && !isShut(from))
             .map(portal => (isShut(portal.to) ? only(portal, CLOSED.portal) : titled(portal))),
-        stations: kept.map(({screens, create, acts, ...station}) => titled(station)),
+        stations: kept.map(({screens, create, acts, app, ...station}) => titled(station)),
         shapes: [...(json.stations || []), ...(json.furniture || [])].filter(isPlain).map(thing => only(thing, CLOSED.shape)),
         furniture: (json.furniture || []).filter(({zone}) => !isShut(zone)),
         dressing: (json.dressing || []).filter(({zone}) => !isShut(zone)),
         lights: (json.lights || []).filter(({zone}) => !isShut(zone)),
         clear: (json.clear || []).filter(({zone}) => !isShut(zone)),
         decorations: (json.decorations || []).filter(one => isAt(one) && isRead(one.reading)),
-        characters: (json.characters || []).filter(one => !isShut(one.zone) && (!one.station || isAt(one))).map(titled),
+        characters: (json.characters || [])
+            .filter(one => !isShut(one.zone) && (!one.station || isAt(one)))
+            .map(({app, ...one}) => titled(one)),
         ...(motion && isAt(motion) ? {motion} : {}),
         counters: counters.map(({id, station}) => ({id, station}))
     }

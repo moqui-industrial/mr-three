@@ -21,9 +21,12 @@ const town = ec.resource.script("component://mr-three/script/Town.js"),
     doors = ec.resource.script("component://mr-three/script/Doors.js"),
     mods = ec.resource.script("component://mr-three/script/Mods.js"),
     rooms = ec.resource.script("component://mr-three/script/Room.js"),
+    words = ec.resource.script("component://mr-three/script/Words.js"),
     {oneOf, leaveOut} = ec.resource.script("component://mr-three/script/Files.js")
-const L = text => (text ? ec.l10n.localize(text) : text)
-const WALKS = "component://mr-three/mod/millrace/walks"
+const L = text => words.say(text, town.WORLD)
+const WALKS = "component://mr-three/mod/millrace/walks",
+    /** The place in the list of a walk that says none. */
+    LAST = 1000
 
 /** What is wrong with a walk for who reads it here; js/pure/guided.mjs has the rest, for the specs. */
 const faultOf = ({id, stops}) =>
@@ -40,7 +43,9 @@ const written = (places = [WALKS]) =>
                 .filter(({fileName}) => fileName.endsWith(".json"))
                 .flatMap(({fileName}) => oneOf(`${place}/${fileName}`, faultOf)?.json ?? [])
         )
-        .sort((a, b) => a.sequence - b.sequence)
+        // of two of one id the first is there, which is the village's own
+        .filter(({id}, at, all) => all.findIndex(one => one.id === id) === at)
+        .sort((a, b) => (a.sequence ?? LAST) - (b.sequence ?? LAST))
 
 /** What run answers by a key, asked for once. */
 function once(run) {
@@ -88,11 +93,12 @@ function view(sri) {
         behind = new Set(town.shutIn(seen).flatMap(shut => shut.map(({id}) => id))),
         // the walks go through the same apps
         menuOf = once(path => Array.from(sri.getMenuItems("/apps/" + path) || [])),
-        houseOf = id => houses.find(house => house.id === id)
+        houseOf = id => houses.find(house => house.id === id),
+        places = new Set([...houses, ...(layout.anchors || []), ...(layout.objects || [])].map(({id}) => id))
     const stationsOf = once(id => {
         const {door, room} = houseOf(id),
             {app} = town.layout().houses.find(house => house.id === id)
-        return room ? rooms.stationsFor(sri, {app, json: town.room(id).json, isOpen: door === "open", menuOf}) : []
+        return room ? rooms.stationsFor(sri, {app, json: rooms.fileOf(sri, id).json, isOpen: door === "open", menuOf}) : []
     })
     /** What of the station of a stop there is for them. */
     function placeOf(at, station) {
@@ -122,7 +128,10 @@ function view(sri) {
     }
     const walkOf = ({id, title, about, path, stops}) => {
         const along = path && layout.paths.find(one => one.id === path),
-            there = stops.map((stop, index) => stopOf(stop, index, along)).filter(({door}) => door !== "garden"),
+            // at a house that is not in the town as they have it there is no stop, and nothing says whether it is a mod's
+            there = stops
+                .flatMap((stop, index) => (places.has(stop.at) ? [stopOf(stop, index, along)] : []))
+                .filter(({door}) => door !== "garden"),
             numbered = numbersOf(there, !!along, behind)
         return {
             id,
