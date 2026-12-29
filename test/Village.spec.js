@@ -216,7 +216,8 @@ feature(
                 .create()
             membership(PUBLIC_ID, "BOSS_USERS")
             membership(PUBLIC_ID, "THREE_WORLD_USERS")
-            const alone = as("three.public", () => ({menu: inMenu(), answers: answers()}))
+            // one address of all, as each asks the same of who is there (Entry.js)
+            const alone = as("three.public", () => ({menu: inMenu(), may: mayEnter(), map: ask("Map/town").errorMessages.length}))
             // who has a household here and no work: in a request of the household too, in which somebody of the staff is what they are
             const {KEY} = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
             const householdPartyId = atHome("THREE_TEST_HOME")
@@ -243,7 +244,7 @@ feature(
             assert.deepEqual(marked, [false, false, false])
             assert.deepEqual(home, {one: [false, false], staff: [true, true]})
             unmarked == true
-            assert.deepEqual(alone, {menu: false, answers: {refused: 41, others: 0}})
+            assert.deepEqual(alone, {menu: false, may: false, map: 1})
         }
     }
 )

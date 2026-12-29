@@ -73,6 +73,9 @@
         {"id": "voicemail", "station": "tube", "kind": "stack", "look": "tubes", "reading": "voicemail", "at": [0.58, 0.865, 0.24]}
     ],
     "characters": [],
+    "slots": [
+        {"id": "floor", "zone": "back", "area": [10.2, 2.8, 3, 2.2], "takes": ["station", "character"], "most": 1}
+    ],
     "motion": {"station": "pigeonholes", "build": "pigeon", "at": [1.15, 1.02, -0.335]},
     "counters": []
 }

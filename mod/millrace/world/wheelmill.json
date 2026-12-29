@@ -71,6 +71,9 @@
         {"id": "completed", "station": "finished", "kind": "stack", "look": "cartons", "reading": "completed", "at": [0, 0.84, 0.125]}
     ],
     "characters": [],
+    "slots": [
+        {"id": "floor", "zone": "back", "area": [10.2, 2.8, 3, 2.2], "takes": ["station", "character"], "most": 1}
+    ],
     "motion": {"station": "shaft", "build": "gear", "at": [0.68, 0.865, -0.34]},
     "counters": []
 }
