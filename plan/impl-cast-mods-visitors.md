@@ -192,12 +192,15 @@ house with their own queues. A test pack of plain boxes passes the check, and on
   {space: "app"}. Beside it `world/<house>.json`, `rooms/<app>.js`, `walks/`, `patch/<space>.json`, `cast/<id>/`, `theme/<themeId>/theme.json`,
   `venues/<worldId>/`. Ids are `^[a-z][a-z0-9-]{1,39}$`.
 - `view.mods`: [{id, client: [address with its version], words: ["cheer"], settings: {}}], those the person has on; none is `[]`. `view.theme`: {id, data (the
-  theme.json), modules: {town, rooms}} or null for Millrace. The server names both, the engine loads both.
+  theme.json), modules: {town, rooms}} or null for Millrace. The server names both, the engine loads both. A page that changes the look gives the
+  answer to `village.wear(theme)`; a look that cannot be loaded is `null` in `village.view.theme` from then on.
 - `village.mods.hud`, for the page: `slots` {map, tracker, satchel, talk}, each [{mod, id, component, props}]; `labels` [{id, mod, title, at: [x, z]}];
   `markers` [{mod, id, at}]; `panel` {mod, id, title, component, props} or null. The host puts another object there and tells `"mods"`. The page calls
   `failed(mod, err)`, `choose(id)` and `closePanel()`.
 - A mod's `api`: `THREE`, `node(space)`, `decor.define`, `build.define`, `on`, `source`, `act`, `open`, `travel`, `label`, `panel`, `toast`, `hud.slot`,
-  `hud.marker`, `ask`, `state`, `prefs`, `net.send`, `net.on`, `figure.emote`, `audio.cue`, `audio.define`, `has`. What it defines is named `<mod>.<name>`,
+  `hud.marker`, `ask`, `state`, `prefs`, `net.send`, `net.on`, `figure.emote`, `audio.cue`, `audio.define`, `has`, and `settings`, which it had no way to
+  read. The head of `js/mods.mjs` has the arguments of each. `ask` takes an agent that the person can ask where they are, but none of the town's
+  own (`three-...`). `act` and `open` work only right after the person pressed something. What it defines is named `<mod>.<name>`, a gesture by its word,
   goes into `theme.add("mod", slots, mod)`, and out by what that answers.
 - A word between pages is `mod.<mod>.<word>`: 8 for a mod, 40 in all, `seconds` 2 or more, never `crosses`.
 - Every shared function has the world as an argument. `Town.js` exports the `WORLD` it is of.
