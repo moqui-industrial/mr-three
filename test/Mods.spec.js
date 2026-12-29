@@ -73,6 +73,11 @@ function as(username, run) {
     }
 }
 /** An app that has no house, is open to the administrator and not to the staff. */
+const HALL = {
+        slots: [{id: "east", zone: "back", area: [12, 2, 3, 3], takes: ["station", "character"], most: 2}],
+        stations: [{id: "desk", title: "Desk"}]
+    },
+    BENCH = {id: "bench", title: "Bench", at: [1, 1], size: [2, 1], face: "south", screens: ["Work"]}
 let APP = null
 /** The yard: a mod of that app with all that a mod may have. */
 const yard = () => ({
@@ -88,15 +93,21 @@ const yard = () => ({
         }),
         "world/zorbhouse.json": {
             ...{space: "zorbhouse", title: "Zorbhouse", trade: "shed", size: [10, 8]},
-            zones: [{id: "back", title: "Zorbfloor", access: "back", area: [0, 0, 10, 8]}],
+            zones: [{id: "back", title: "Zorbfloor", access: "back", area: [0, 0, 10, 8]}, {id: "front", title: "Zorbfront", access: "front", area: [0, 7, 10, 1]}], // prettier-ignore
             slots: [{id: "corner", zone: "back", area: [6, 5, 3, 2], takes: ["station", "character"], most: 1}],
             stations: [{id: "bench", zone: "back", title: "Zorbbench", kind: "index", at: [2, 2], size: [2, 1], face: "south"}],
             characters: [{id: "rule", zone: "back", title: "Zorbrule", station: "bench", at: [2, 0, 3]}]
         },
         "walks/yard.json": {id: "zorbwalk", sequence: 90, title: "Round the yard", about: "Zorbwork", stops: [{at: "gate", title: "Gate", say: "Here."}, {at: "zorbhouse", station: "bench", say: "Zorbsaying."}]}, // prettier-ignore
+        "patch/barn.json": {slot: "east", app: APP, stations: [{...BENCH, title: "Zorbplank"}]},
         "cast/rule/station.json": {agentId: "three-tallystick", at: {space: "zorbhouse", character: "rule"}},
         "cast/thief/station.json": {agentId: "three-tallystick", at: {space: "barn", character: "tallystick"}},
-        "theme/zorblook/theme.json": {theme: "zorblook", title: "Zorblook", api: 1, words: {Zorbhouse: "Zorbhall"}}
+        "theme/zorblook/theme.json": {
+            theme: "zorblook",
+            title: "Zorblook",
+            api: 1,
+            words: {Zorbhouse: "Zorbhall", "Receiving barn": "Zorbbarn"}
+        }
     }
 })
 /** Mods without an app: a look which names the house of the yard as well, a walk that goes there, and something for the slot in its room. */
@@ -318,6 +329,9 @@ feature(
             const standing = call("ModServices.store#ModLot", {modId: "lot-b"})
             call("ModServices.store#ModLot", {modId: "lot-a"})
             turn("lot-g")
+            // on without the page having been asked, as after a mod got more words: the forty-first is not there
+            for (const modId of ["lot-a", "says-more"])
+                ec.entity.makeValue(SETTING).setAll({worldId: WORLD, modId, enabled: "Y"}).createOrUpdate()
             return {
                 refused,
                 without,
@@ -350,7 +364,7 @@ feature(
             standing == "Turn the mod off first: its house stands there"
             last["lot-g"] == "E"
             last["lot-a"] == null
-            words == 32
+            words == 40
             audited.some(line => line.startsWith("enabled "))
             audited.some(line => line.startsWith("lotId "))
             same == "a"
@@ -372,6 +386,8 @@ function answers(apps, isWhole = true) {
         town: get("Map/town"),
         directory: JSON.stringify(listOf(apps, {walk: "zorbwalk"})),
         search: JSON.stringify(listOf(apps, {text: "Zorbhall"}).houses),
+        // a house of the town by what a look of the mod calls it
+        renamed: listOf(apps, {text: "Zorbbarn"}).houses.map(({houseId}) => houseId),
         room: get("Town/room", {house}),
         act: get("act", {act: `${APP.toLowerCase()}.act.saw`, house, parameters: '{"pieceId": "1"}'}, "post"),
         look: call("ModServices.store#Look", {themeId: "zorblook"}),
@@ -457,6 +473,7 @@ feature(
             theme == null
             admin.directory.includes("Zorbsaying")
             admin.search.includes("Zorbhouse")
+            assert.deepEqual(admin.renamed, ["barn"])
             !admin.search.includes("Receiving barn")
             JSON.parse(admin.directory).guided.find(({id}) => id === "zorbwalk").stops[1].say == "Zorbsaying."
             // a stop at what is not there is none
@@ -508,6 +525,8 @@ feature(
                     readings: !!mods.locate("app", APP.toLowerCase(), WORLD),
                     cast: three("Cast").all().length,
                     in: call("PresenceServices.admit#Person", {place: "three/zorbhouse"}).admitted,
+                    // in a room that others may be in, for who may know of the mod and for who may not
+                    guest: [false, true].map(isHidden => mods.patched("barn", {json: HALL}, WORLD, () => isHidden).json.stations.length), // prettier-ignore
                     patched: three("Town").room("zorbhouse")?.json.stations.length ?? 0
                 }
             }
@@ -521,7 +540,7 @@ feature(
             return {all, own, one, none: of()}
         },
         then({all, own, one, none}) {
-            assert.deepEqual(all, {mods: ["zorb-mod", "office-mod"], house: true, walks: ["zorbwalk", "office-tour"], words: ["mod.zorb-mod.cheer", "mod.office-mod.hello"], sources: 1, acts: 1, room: true, readings: true, cast: 8, in: true, patched: 2}) // prettier-ignore
+            assert.deepEqual(all, {mods: ["zorb-mod", "office-mod"], house: true, walks: ["zorbwalk", "office-tour"], words: ["mod.zorb-mod.cheer", "mod.office-mod.hello"], sources: 1, acts: 1, room: true, readings: true, cast: 8, in: true, guest: [2, 1], patched: 2}) // prettier-ignore
             assert.deepEqual(own, {
                 ...all,
                 mods: ["office-mod"],
@@ -530,7 +549,7 @@ feature(
                 sources: 0
             })
             assert.deepEqual(one, {...all, mods: ["zorb-mod"], walks: ["zorbwalk"], words: ["mod.zorb-mod.cheer"], patched: 1})
-            assert.deepEqual(none, {mods: [], house: false, walks: [], words: [], sources: 0, acts: 0, room: false, readings: false, cast: 7, in: false, patched: 0}) // prettier-ignore
+            assert.deepEqual(none, {mods: [], house: false, walks: [], words: [], sources: 0, acts: 0, room: false, readings: false, cast: 7, in: false, guest: [1, 1], patched: 0}) // prettier-ignore
         },
         cleanup() {
             ec.user.setPreference("THREE_MODS", null)
@@ -659,11 +678,6 @@ feature(
     }
 )
 
-const HALL = {
-        slots: [{id: "east", zone: "back", area: [12, 2, 3, 3], takes: ["station", "character"], most: 2}],
-        stations: [{id: "desk", title: "Desk"}]
-    },
-    BENCH = {id: "bench", title: "Bench", at: [1, 1], size: [2, 1], face: "south", screens: ["Work"]}
 feature("a patch stays in its slot, of the app of its mod, with its readings beside those of the room", {
     when() {
         const {patchFault, laid} = three("ModPatch"),
