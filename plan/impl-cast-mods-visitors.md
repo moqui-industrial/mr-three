@@ -70,7 +70,8 @@ The owner decided on December 28, 2026:
 - December 29: every account from outside is refused `files/capture` and `wiki/capture` under `/rest/s1/moqui`, as one account could fill the disk. Project clients
   and guests lose *Keep this page* and sharing to Files in the desktop and phone apps by it. The whole acceptance suite of mr-three may run once, at the end.
   The same day: they get no drive and no notes of their own either, so a guest of HOME makes no board of their own; Grok finds articles by their text; `ADMIN` has `AgentAudit`; and a name that a
-  customer types once at the checkout may be shown in the village, always with "(visitor)".
+  customer types once at the checkout may be shown in the village, always with "(visitor)". Only staff
+  enter the venues, as built; everybody else who may join such a call has the ordinary call page.
 - THREE is in the 0.1.0 release. So each phase ends in a state that can be released, and what is not finished is off or not there. The security review of the
   whole component before the release is unit E8 of the framework's `plans/Security-Review2.md`; the reviews of these phases do not take its place.
 
