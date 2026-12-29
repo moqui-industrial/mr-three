@@ -73,11 +73,9 @@ function lackText(mod, on, all) {
         .join(". ")
 }
 
-/** The mods of a world for the page of the administrator, and what is wrong with others. It looks for them anew, so that a component that was just
- *  loaded is there. */
+/** The mods of a world for the page of the administrator, and what is wrong with others. */
 function list({worldId}) {
     check(WHAT)
-    mods.look()
     const all = ofWorld(worldId),
         said = mods.saidOf(worldId),
         on = mods.enabled(worldId),
@@ -154,7 +152,6 @@ function save(worldId, modId, values) {
 /** Turns a mod on or off. The house of one that is turned on gets a lot, which stays its own from then on, also while the mod is off. */
 function store({worldId, modId, isOn}) {
     check(WHAT)
-    mods.look()
     const all = ofWorld(worldId),
         mod = all.find(({id}) => id === modId),
         said = mods.saidOf(worldId),

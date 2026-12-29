@@ -57,9 +57,12 @@ function answers() {
         "Map/street",
         "Town/street",
         "Town/hud",
-        "Town/walks"
+        "Town/walks",
+        "Town/mods",
+        "Town/reading",
+        "Town/modState"
     ]
-        .concat(["SettingsSigns", "SettingsNormals", "SettingsNormals/scopeOptions"])
+        .concat(["SettingsSigns", "SettingsNormals", "SettingsNormals/scopeOptions", "SettingsMods"])
         .map(path => ask(path))
         .concat(["Room", "Town/room", "Town/zones", "Town/state"].map(path => ask(path, {house: "counting"})))
         .concat(
@@ -70,12 +73,19 @@ function answers() {
             ask("Town/seen", {shown: "all"}, "post"),
             ask("Settings/saveFigure", {lookHow: "chance"}, "post"),
             ask("act", {act: "none", house: "mending"}, "post"),
+            ask("Settings/saveLook", {townLook: "millrace"}, "post"),
+            ask("Town/look", {theme: "millrace"}, "post"),
+            ask("Town/modState", {mod: "none", scope: "user", key: "a", value: "1"}, "post"),
             ask("Town/pin", {entity: "none", id: "none"}, "post"),
             ...[
                 "SettingsSigns/storeSign",
                 "SettingsSigns/endSign",
                 "SettingsNormals/storeNormal",
-                "SettingsNormals/deleteNormal"
+                "SettingsNormals/deleteNormal",
+                "SettingsMods/storeMod",
+                "SettingsMods/giveUpLot",
+                "SettingsMods/storeSettings",
+                "SettingsMods/storeLookSetting"
             ].map(path => ask(path, {}, "post"))
         )
     const refused = all.filter(({errorMessages}) => /is not authorized for/.test(errorMessages.join()))
@@ -98,12 +108,23 @@ function served() {
             "StreetServices.get#StreetState",
             "TrackerServices.get#HudState",
             "TrackerServices.store#Pin",
-            "PresenceServices.store#Presence"
+            "PresenceServices.store#Presence",
+            "ModServices.get#Reading",
+            "ModServices.store#Look",
+            "ModServices.store#OwnMods"
         ].map(name => {
             ec.service
                 .sync()
                 .name("ironstone.three." + name)
-                .parameters({room: "counting", act: "none", house: "mending", entity: "none", id: "none"})
+                .parameters({
+                    room: "counting",
+                    act: "none",
+                    house: "mending",
+                    entity: "none",
+                    id: "none",
+                    worldId: "millrace",
+                    source: "none"
+                })
                 .call()
             const said = ec.message.getErrorsString()
             ec.message.clearErrors()
@@ -152,7 +173,8 @@ spec({
 
 feature("a user without the grant finds no village: no tile, no script and no answer from any of its screens", {
     when() {
-        const settings = () => ec.service.sync().name("org.moqui.monitor.MonitorServices.get#BrowserSettings").disableAuthz().call()
+        const settings = () =>
+            ec.service.sync().name("org.moqui.monitor.MonitorServices.get#BrowserSettings").disableAuthz().call()
         return as(STAFF, () => ({
             menu: inMenu(),
             page: screenTest().render("qapps").output,
@@ -166,7 +188,7 @@ feature("a user without the grant finds no village: no tile, no script and no an
         page.includes("/threestatic/js/three-view.js")
         page.includes('"world":false')
         !page.includes("three-boot.js")
-        assert.deepEqual(answers, {refused: 30, others: 0})
+        assert.deepEqual(answers, {refused: 41, others: 0})
         // nobody's browser reports what they do in the village or at a meeting (MoquiConf.xml, private-path)
         unreported.filter(path => ["/apps/village", "/apps/venue", "/threestatic"].includes(path)).length == 3
     }
@@ -217,11 +239,11 @@ feature(
         then({staff, external, marked, alone, home, unmarked}) {
             assert.deepEqual(staff, {menu: true, town: true})
             const no = "You may not enter the village"
-            assert.deepEqual(external, {menu: false, answers: {refused: 30, others: 0}, served: [no, no, no, no, no, no, no]})
+            assert.deepEqual(external, {menu: false, answers: {refused: 41, others: 0}, served: Array(10).fill(no)})
             assert.deepEqual(marked, [false, false, false])
             assert.deepEqual(home, {one: [false, false], staff: [true, true]})
             unmarked == true
-            assert.deepEqual(alone, {menu: false, answers: {refused: 30, others: 0}})
+            assert.deepEqual(alone, {menu: false, answers: {refused: 41, others: 0}})
         }
     }
 )
