@@ -18,7 +18,8 @@ spec({
     setupSpec() {
         for (const person of [PAYER, GUEST, STAFF]) {
             const page = (person.page = browser.newPage({user: person.username, viewport: {width: 1280, height: 860}, timeout: 30}))
-            page.allowProblems(/userPhoto\?userId=|GPU stall|GL Driver/)
+            // the shell asks each account for its calls, and one from outside has no Comms
+            page.allowProblems(/activeCalls|userPhoto\?userId=|GPU stall|GL Driver/)
         }
         // all that is sent to the page of the first visitor, by the server's answers and by its socket
         PAYER.page.addInitScript(`(() => {
@@ -143,9 +144,12 @@ feature("at the counting house a visitor reads what waits for them and rings, st
     when() {
         const {page} = PAYER,
             // what the socket says to them, without its numbers: the same words whoever is behind the glass
-            kinds = () => {
+            kinds = (meanwhile = () => {}) => {
                 page.evaluate(() => (window.mark = window.heard.frames.length))
-                sleep(4000)
+                for (let second = 0; second < 4; second++) {
+                    meanwhile(second)
+                    sleep(1000)
+                }
                 return page.evaluate(() => [...new Set(window.heard.frames.slice(window.mark).filter(text => text.includes("three/counting")).map(text => text.replace(/-?\d+(\.\d+)?/g, "#")))].sort()) // prettier-ignore
             }
         page.evaluate(() => Object.assign(window.heard, {frames: [], answers: []}))
@@ -158,7 +162,8 @@ feature("at the counting house a visitor reads what waits for them and rings, st
         goIn(STAFF, HOUSE)
         // the middle of the back, where there is ground
         const [x, z, wide, deep] = JSON.parse(files.read(`mod/millrace/world/${HOUSE}.json`)).zones.find(({id}) => id === "back").area
-        STAFF.page.evaluate(at => void moqui.three.village.walker.stand(at, 0), [x + wide / 2, z + deep / 2 + 1])
+        const standAt = off => STAFF.page.evaluate(at => void moqui.three.village.walker.stand(at, 0), [x + wide / 2 + off, z + deep / 2 + 1])
+        standAt(0)
         const seen = STAFF.page.waitFor(() => {
             const {others, presence, state} = moqui.three.village,
                 names = others.people.all.map(({id}) => others.nameOf(id))
@@ -168,7 +173,10 @@ feature("at the counting house a visitor reads what waits for them and rings, st
             window.bells = 0
             moqui.three.village.presence.on(({type, what}) => void (type === "say" && what === "bell" && window.bells++))
         })
-        const beside = kinds()
+        // they came in by the front, where a visitor may see them as somebody without a name, and went out of sight: from then on they walk about there
+        page.waitFor(() => !moqui.three.village.presence.people.length)
+        sleep(1500)
+        const beside = kinds(second => standAt(second % 2 ? 0.5 : -0.5))
 
         page.evaluate(() => moqui.three.village.goTo("cashier"))
         page.waitFor(() => moqui.three.village.state.action?.second?.kind === "ring")
@@ -196,7 +204,9 @@ feature("at the counting house a visitor reads what waits for them and rings, st
         assert.deepEqual([marks, people], [0, 0])
         assert.deepEqual(beside, alone)
         const all = [...frames, ...answers].join("\n")
-        assert.deepEqual([STAFF.name, "Wanda", STAFF.username, STAFF.userId, "Accounting", "apps/", '"app":', "yard"].filter(text => all.includes(text)), []) // prettier-ignore
+        // of the menu the village's own pages alone
+        assert.deepEqual([...new Set(all.match(/apps\/(?!village\b)[^"]*/g) || [])], [])
+        assert.deepEqual([STAFF.name, "Wanda", STAFF.username, STAFF.userId, "Accounting", '"app":', "yard"].filter(text => all.includes(text)), []) // prettier-ignore
     }
 })
 
@@ -231,7 +241,9 @@ feature("where the installation lets the village show the site's page, the numbe
         const {page} = PAYER,
             {href} = PAYER.reading
         if (!href.includes("/village/Counter")) skip("three@pass-window is off: run with moqui_conf__three__pass_window=true in the environment")
-        page.goto(new URL(href).pathname + new URL(href).search)
+        // the site's own address has nobody to answer it here, until the frame is led to the port of the test's server
+        page.allowProblems(/ERR_CONNECTION_REFUSED/)
+        page.goto(href.replace(/^https?:\/\/[^/]+/, ""))
         const frame = page.waitFor(() => {
             const one = document.querySelector("#CounterFrame")
             return one && {src: one.src, sandbox: one.getAttribute("sandbox"), out: document.querySelector("#CounterOut").href, target: document.querySelector("#CounterOut").target}
@@ -239,12 +251,12 @@ feature("where the installation lets the village show the site's page, the numbe
         // the site is at the port of the test's server, and so is what its answer allows
         page.evaluate(src => new Promise(done => Object.assign(document.querySelector("#CounterFrame"), {onload: () => done(true), src})), atPort(frame.src))
         shot(PAYER, "counter")
-        return {frame, policy: http.get(atPort(frame.src)).header("content-security-policy")}
+        return {frame, policy: session().get(atPort(frame.src)).header("content-security-policy")}
     },
     then({frame, policy}) {
         frame.src == frame.out
         frame.target == "_blank"
         !frame.sandbox.includes("allow-top-navigation")
-        !!policy.match(/frame-ancestors [^;]*http:\/\/localhost:/)
+        !!policy.match(/frame-ancestors [^;]*http:\/\/127\.0\.0\.1:/)
     }
 })

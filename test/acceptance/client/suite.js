@@ -40,7 +40,7 @@ suite(
                 moqui_conf__three__pass_site: "ZIZI_SHOP",
                 moqui_conf__media_server__port: "0",
                 // the village is here, for who has its counters open in the village (Visitor)
-                moqui_conf__pass__frame_origins: "http://localhost:*"
+                moqui_conf__pass__frame_origins: "http://127.0.0.1:*"
             }
         }
     }
