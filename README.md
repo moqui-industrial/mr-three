@@ -2,8 +2,7 @@
 
 > **Not ready for production (before 0.1.0).** [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the IronStone suites
 > THREE builds on are in early development, and their data model changes without migrations. Each part of THREE was reviewed as it was
-> built; the security review of the whole component before the release, unit E8 of
-> [Security-Review2](https://github.com/moqui/mr-moqui/blob/master/plans/Security-Review2.md), has not been done. Run it only on
+> built; the security review of the whole component has not been done. Run it only on
 > development machines, with no real data or credentials, and not exposed to the internet. The full
 > notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
 
@@ -89,7 +88,13 @@ In an [mr-moqui](https://github.com/moqui/mr-moqui#quick-start) checkout:
 ```sh
 ./moq component-get mr-three   # With mr-boss and mr-mantle, which it depends on
 ./moq component-get mr-pass    # Optional: the pages behind the counters of the town
+./moq build
+./moq load                     # The setup and demo data, into the development database
+./moq run
 ```
+
+Then open `https://localhost:8443/qapps/village` as `john.doe`, one of the demo data's users, and choose *Walk*. The counters open once a public site is
+published and named ([setting it up](docs/Village.md#setting-it-up)).
 
 A new database has THREE's setup data from its first start. For one that was made before THREE was there, stop the server and run
 `moqui load components=mr-three`.

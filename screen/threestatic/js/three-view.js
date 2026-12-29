@@ -525,7 +525,7 @@
                 : h(
                       "p",
                       {class: "text-caption m-muted"},
-                      L("At each visit you look another way. Choose any of these to look so always.")
+                      L("You look another way on another day. Choose any of these to look so always.")
                   )
         }
     }

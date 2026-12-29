@@ -427,7 +427,8 @@ A customer or a supplier with an account at the public site can be let into the 
 counters. It is an account of the installation's own host then: they sign in at `/qapps` with it, and start in the village.
 
 **Letting somebody in** is to add their account to the group `THREE_WORLD_VISITORS`, *Village: visitors from outside*. A member of `ADMIN` does it,
-as an account of nobody who works here is in no other's reach:
+as an account of nobody who works here is in no other's reach. Steps 1 and 2 need the public site's Account app with its registration open, and a mail
+server with a From address:
 
 1. The customer opens *Register* at the public site and types their address.
 2. They enter the code that is mailed to them (or follow the link) and choose a password. Only then can they be found.
