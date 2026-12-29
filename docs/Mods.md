@@ -226,11 +226,16 @@ that it was not looked at.
 | ----------------------- | ---------------------------------------------------------------------------------------------- |
 | `file`                  | What the server refuses of `theme.json` and `mod.json`: the look is not there at all           |
 | `data`, `built`         | A color, light, parameter or sound that is none, two houses of one name; a builder that failed |
-| `footprint`, `door`     | A house that is not as large as its place, or whose door or gate is elsewhere                  |
+| `footprint`, `door`     | A house not as large as its place, or with its door or gate elsewhere; a body that is too broad |
 | `walk`, `solid`         | Something where people walk; nothing drawn where nobody can                                    |
-| `height`, `landmark`    | A house higher than there may be; one that hides what people find the way by                   |
+| `height`, `landmark`    | A house or a body higher than there may be; one that hides what people find the way by         |
 | `table`, `anchor`       | Nothing under what lies on a station; a station without a place for its books or slips         |
 | `triangles`, `material` | More than a view has room for; colors that are not the palette's                               |
+
+A look's own `body`, by the id of the clothes a person chose, is `{bones, parts}`: `bones` is somebody near by, each builder drawn where it is with the arms out to the sides and moved with the bone
+it is named for (`BONES` in `js/pure/figures.mjs`), and `parts` one of a crowd, drawn as `CROWD` there is, with an arm and a leg about their joint. The check refuses (`built`) a bone or a part that there is not and a
+body that draws nothing; (`height`) one over 1.95 m or whose feet are not on the ground; (`footprint`) one broader than 1.9 m or with a part for far off that is not where somebody has it; and (`triangles`) more than
+4,500 near by or 600 far off. What it leaves out of the two is drawn as Millrace has it.
 
 The seal of a zero, the tag of what is late and the look of what failed cannot be changed: they say the same in every look. A module imports nothing, since a second
 copy of the engine would be loaded; it gets what it needs. `test/client/BoxPack.mjs` is a small one that builds everything.

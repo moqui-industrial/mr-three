@@ -16,11 +16,11 @@
 //
 //   data        a color, a light, a parameter or a sound is none, or the names of two houses are one
 //   built       a builder failed, answers what cannot be drawn, or draws nothing for what waits
-//   footprint   a building is not as large as its place, or does not say so
+//   footprint   a building is not as large as its place, or does not say so; a body is broader than somebody can be
 //   door        its door or its gate is elsewhere
 //   walk        something stands where people walk
 //   solid       nothing is drawn where nobody can walk
-//   height      it is higher than the house there may be
+//   height      it is higher than the house there may be, or somebody with it, or it does not stand on the ground
 //   landmark    what one finds the way by is hidden, from the gate or from where the layout says it is seen
 //   table       there is no surface under what lies on a station
 //   anchor      a station has no place for its books or its slips
@@ -31,6 +31,7 @@ import {START, cameraOf, crosses} from "./camera.mjs"
 import {buildDecoration, lookOf} from "./decorations.mjs"
 import {buildFitting} from "./fittings.mjs"
 import {readLayout, walkGrid} from "./layout.mjs"
+import {BONES, CROWD} from "./figures.mjs"
 import {LOOKS} from "./looks.mjs"
 import {meshOf} from "./mesh.mjs"
 import {readPack} from "./pack.mjs"
@@ -53,14 +54,30 @@ import {Theme} from "./theme.mjs"
 import {TOWN} from "./theme-millrace.mjs"
 import {ROOMS} from "./theme-millrace-rooms.mjs"
 
-/** The most triangles of a piece by what it is, and of all buildings and things of the town, and all of a room, beside those of Millrace. */
-export const LIMITS = {building: 5000, moving: 800, thing: 3000, fitting: 3000, look: 3000, tree: 1200, town: 1.15, room: 60000}
+/** The most triangles of a piece by what it is (a body near by, and one of a crowd), and of all buildings and things of the town, and all of a room, beside
+ *  those of Millrace. */
+export const LIMITS = {
+    body: 4500,
+    crowd: 600,
+    building: 5000,
+    moving: 800,
+    thing: 3000,
+    fitting: 3000,
+    look: 3000,
+    tree: 1200,
+    town: 1.15,
+    room: 60000
+}
 /** What stands between these heights is in the way of somebody, in metres; and how fine it is looked at. */
 const KNEE = 0.35,
     HEAD = 2.05,
     CELL = 0.25
 /** A house may be so much higher than the plain one of Millrace there. */
 const HIGHER = 2.5
+/** Within what a body is, in metres: with the arms out to the sides, as it is drawn on its bones. The names stand above it, and people pass each other. */
+const BODY = {min: [-0.95, -0.05, -0.75], max: [0.95, 1.95, 0.75]},
+    /** So much farther a part of somebody far off may go than Millrace's own. */
+    PART = 0.25
 
 // ---- what a piece takes of the ground ----
 
@@ -434,11 +451,53 @@ export function checkTheme(
             const made = built(`${slot} ${name}`, () => memberOf(worn, slot, name) && build())
             if (made && !made.moving?.positions) say("built", `${slot} ${name}`, "it answers nothing that moves")
         }
-    for (const slot of ["hat"])
-        for (const [name, draw] of Object.entries({...slots[slot], ...townSlots?.[slot]})) {
-            const mesh = built(`${slot} ${name}`, () => meshOf(draw))
-            if (mesh && mesh.triangles > 400)
-                say("triangles", `${slot} ${name}`, `it has ${mesh.triangles} of them, and 400 are the most`)
+    const brought = slot => Object.entries({...townSlots?.[slot], ...roomSlots?.[slot]})
+    for (const [name, draw] of brought("hat")) {
+        const mesh = built(`hat ${name}`, () => meshOf(draw))
+        if (mesh && mesh.triangles > 400)
+            say("triangles", `hat ${name}`, `it has ${mesh.triangles} of them, and 400 are the most`)
+    }
+    for (const [name, made] of brought("body")) checkBody(`body ${name}`, made)
+    /** Somebody in the look's own body: near by it hangs on the bones of the kit, far off its parts are turned as Millrace's are. Where one of the two is not
+     *  there the village's own is drawn. */
+    function checkBody(id, made) {
+        const {bones, parts} = made || {},
+            namesOf = (all, known, what) => {
+                const other = Object.keys(all || {}).find(name => !known.includes(name))
+                if (other) say("built", id, `there is no ${what} ${other}`)
+                return Object.entries(all || {}).filter(([name]) => name !== other)
+            },
+            near = namesOf(bones, BONES, "bone").flatMap(([bone, draw]) => built(id, () => ({mesh: meshOf(draw), bone})) || []),
+            far = namesOf(parts, Object.keys(CROWD), "part").flatMap(([part, draw]) => built(id, () => ({mesh: meshOf(draw), was: CROWD[part](), part})) || []) // prettier-ignore
+        if (!bones && !parts) return say("built", id, "it has neither bones nor parts")
+        const isEmpty = [bones && near, parts && far].some(all => all && !all.some(({mesh}) => mesh.triangles))
+        if (isEmpty) return say("built", id, "it draws nothing")
+        const reach = (all, side) => [0, 1, 2].map(axis => Math[side](...all.map(({mesh}) => mesh.bounds[side][axis]))),
+            drawn = near.filter(({mesh}) => mesh.triangles)
+        if (drawn.length) {
+            const [min, max] = [reach(drawn, "min"), reach(drawn, "max")]
+            if (max[1] > BODY.max[1]) say("height", id, `it is ${max[1].toFixed(2)} m high, and ${BODY.max[1]} m are the most`)
+            if (min[1] < BODY.min[1] || min[1] > 0.1)
+                say("height", id, `its feet are at ${min[1].toFixed(2)} m, and the ground at 0`)
+            if ([0, 2].some(axis => min[axis] < BODY.min[axis] || max[axis] > BODY.max[axis]))
+                say("footprint", id, "it is broader than somebody can be")
         }
+        for (const {mesh, was, part} of far)
+            if (
+                mesh.triangles &&
+                [0, 1, 2].some(
+                    axis =>
+                        mesh.bounds.min[axis] < was.bounds.min[axis] - PART || mesh.bounds.max[axis] > was.bounds.max[axis] + PART
+                )
+            )
+                // prettier-ignore
+                say("footprint", id, `its ${part} for far off is not where that of somebody is`)
+        for (const [all, most, where] of [
+            [near, LIMITS.body, "near by"],
+            [far, LIMITS.crowd, "far off"]
+        ])
+            // prettier-ignore
+            if (trianglesOf(all) > most) say("triangles", id, `it has ${trianglesOf(all)} of them ${where}, and ${most} are the most`)
+    }
     return {problems, missing: [...missing]}
 }
