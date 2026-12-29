@@ -649,7 +649,13 @@ feature("the town has the person at the house of the open screen, takes what the
             // nothing is painted, and no fade is waited for
             world.renderer.render = () => {}
             world.canvas.animate = null
+            // the rest of the town comes a step at a time and asks for the street as it is whole: before all that is counted here, and its
+            // level is judged further down
+            village.judge = () => {}
+            await stage.stages.full
             await turn()
+            delete village.judge
+            village.isFull = false
             // a path that is not offered is not turned on, and leaves what is kept
             village.togglePath("sale")
             const starts = [isAt({step: village.space.entry.at}), village.left, stage.marks.get("bargain").count, moqui.threePaths.ids.join()], // prettier-ignore
