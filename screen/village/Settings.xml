@@ -152,7 +152,7 @@ along with this software (see the LICENSE.md file). If not, see
                         <option key="minimal" text="Small map and prompt"/>
                         <option key="off" text="Only the names"/>
                     </radio></default-field></field>
-                    <field name="townStill"><default-field title="Movement"><check><option key="Y" text="Still world: nothing moves by itself"/></check></default-field></field>
+                    <field name="townStill"><default-field title="Movement##Town"><check><option key="Y" text="Still world: nothing moves by itself"/></check></default-field></field>
                     <field name="townWalk"><default-field title="Walking"><check><option key="Y" text="Walk all the way, however far"/></check></default-field></field>
                     <field name="townTurns"><default-field title="Small map"><check><option key="Y" text="Turns with the view"/></check></default-field></field>
                     <field name="townSound"><default-field title="Sound"><check><option key="Y" text="Steps, doors and paper can be heard"/></check></default-field></field>

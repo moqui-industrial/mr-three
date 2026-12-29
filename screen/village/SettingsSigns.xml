@@ -58,7 +58,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="panelText"><default-field title="Shows"><display/></default-field></field>
                     <field name="title"><default-field title="Title"><display/></default-field></field>
                     <field name="stateText"><default-field title="State"><status-chip text="${stateText}" color="${state === 'up' ? 'positive' : state === 'later' ? 'info' : 'grey-7'}"/></default-field></field>
-                    <field name="fromDate"><default-field title="From"><display format="yyyy-MM-dd HH:mm"/></default-field></field>
+                    <field name="fromDate"><default-field title="From##TownTime"><display format="yyyy-MM-dd HH:mm"/></default-field></field>
                     <field name="thruDate"><default-field title="Until"><display format="yyyy-MM-dd HH:mm"/></default-field></field>
                     <field name="endButton"><default-field title="Take down"><link url="endSign" text="Take down" icon="sym_o_delete" btn-type="danger" condition="state !== 'down'" confirmation="Take down the sign ${signName} at ${placeTitle}?"><parameter name="worldSignId"/></link></default-field></field>
                     <columns type="mobile">
@@ -74,7 +74,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="placeId"><default-field title="Place##Town"><drop-down allow-empty="false"><list-options list="placeOptions" key="${placeId}" text="${title}"/></drop-down></default-field></field>
                     <field name="panelKey"><default-field title="Shows"><drop-down allow-empty="false"><list-options list="panelOptions" key="${panelKey}" text="${text}"/></drop-down></default-field></field>
                     <field name="title"><default-field title="Title" tooltip="The panel's own when empty"><text-line size="40" maxlength="60"/></default-field></field>
-                    <field name="fromDate"><default-field title="From" tooltip="Now when empty"><date-time type="date-time"/></default-field></field>
+                    <field name="fromDate"><default-field title="From##TownTime" tooltip="Now when empty"><date-time type="date-time"/></default-field></field>
                     <field name="thruDate"><default-field title="Until"><date-time type="date-time"/></default-field></field>
                     <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                     <field name="otherButton"><conditional-field condition="sign.worldSignId" title="Another"><link url="." text="Put up another"/></conditional-field></field>

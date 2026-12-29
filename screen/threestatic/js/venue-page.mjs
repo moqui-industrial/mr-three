@@ -691,7 +691,7 @@ const MeetingView = {
             <q-btn v-if="stage.follows" outline dense no-caps icon="sym_o_open_in_new" :label="t('Open here')" @click="follow"></q-btn>
             <a v-if="stage.href" :href="stage.href" @click="onLink($event, stage.href)">{{ t('Open its page') }}</a></div>
 
-        <template v-if="meeting.event"><h3 data-part="agenda" tabindex="-1">{{ t('Agenda') }}</h3>
+        <template v-if="meeting.event"><h3 data-part="agenda" tabindex="-1">{{ t('Agenda##Town') }}</h3>
             <p><a :href="meeting.event.url" @click="onLink($event, meeting.event.url)"><bdi>{{ meeting.event.title }}</bdi></a></p>
             <p v-if="left !== null" role="timer">{{ left ? (left === 1 ? t('1 minute left') : t('{count} minutes left', { count: left })) : t('Its time is over') }}</p></template>
 
