@@ -4,6 +4,7 @@ suite(
     [
         "BoxPictures",
         "BoxTypeViewer",
+        "CastAsk",
         "CounterPages",
         "FramedCall",
         "NewHire",
