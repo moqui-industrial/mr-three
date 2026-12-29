@@ -2,47 +2,19 @@
 // OutsideServices.ask#Question (docs/ai/Outside-Answers.md of mr-moqui). It runs as the visitor, and Mantle says what is theirs to read, as on the
 // pages of the public site: articles for everybody, and those for customers where they act for one. It is asked twice, for the list and for each article.
 //
-// - An article is found by its title alone, in Latin letters. A folder's name finds none.
+// - Which articles a question finds, and in which order, is Mantle's to say too (helpSearch of its Knowledge.js): by title and text.
+// - From a long article the part around the question's words is given.
 // - Nothing of the question, and no title, is in an error or in the log.
 
 // hemp: mr-three:outline/HouseRoom#ehelp
 const {probe} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
     {plain} = ec.resource.script("component://mr-mantle/service/mantle/request/Knowledge.js"),
+    {passage} = ec.resource.script("component://mr-mantle/service/mantle/request/ArticleSearch.js"),
     {mayVisit} = ec.resource.script("component://mr-three/script/Entry.js"),
     {ways} = ec.resource.script("component://mr-three/script/Help.js")
 
-const WORDS = 8,
-    ARTICLES = 3,
+const ARTICLES = 3,
     LONGEST = 3000
-/** Words that find nothing: those of Mantle's search (stopWords of its Knowledge.js), and what is said in any question to a help counter. */
-const PLAIN_WORDS = new Set(
-    (
-        "the and for with that this from have has had not are was were you your our can cant does doesnt dont how what when why who where wont will " +
-        "into out about after before help support please need want question article"
-    ).split(" ")
-)
-/** The words of a text, in small letters and without accents. */
-const wordsOf = text => [
-    ...new Set(
-        String(text || "")
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .split(/[^a-z0-9]+/)
-            .filter(word => word.length >= 3 && !PLAIN_WORDS.has(word))
-    )
-]
-/** The words an article is looked for by: the longest, which say most. */
-const askedOf = question =>
-    wordsOf(question)
-        .sort((a, b) => b.length - a.length)
-        .slice(0, WORDS)
-/** Whether two words are the same but for an ending: refund, refunds. */
-const isLike = (one, other) => {
-    const [short, long] = one.length < other.length ? [one, other] : [other, one]
-    return short === long || (short.length >= 4 && long.startsWith(short))
-}
-const isOf = (title, asked) => wordsOf(title).some(word => asked.some(one => isLike(word, one)))
 
 /** What a customer's service of Mantle answers, or null where it refuses or fails: an error of its own would be one of the question. */
 function read(name, input) {
@@ -53,15 +25,11 @@ function read(name, input) {
         return null
     }
 }
-const cut = text => {
-    const letters = Array.from(text)
-    return letters.length > LONGEST ? letters.slice(0, LONGEST).join("") + " (cut)" : text
-}
 /** An article as it is published, as text, or null for one without a text or a page of the site. */
-function articleOf(siteId, {wikiPageId}) {
+function articleOf(siteId, question, {wikiPageId, localeLanguage}) {
     const {title, body, url} = read("mantle.request.KnowledgeServices.get#CustomerArticle", {siteId, wikiPageId})?.article || {},
         text = plain(body)
-    return url && text ? {id: wikiPageId, title, text: cut(text), url} : null
+    return url && text ? {id: wikiPageId, title, text: passage(text, question, localeLanguage, LONGEST), url} : null
 }
 
 /** find#HelpSources: the articles for a question, the best first, and the way to Support. */
@@ -73,17 +41,14 @@ function find({question}) {
     }
     const siteId = ec.factory.getConfValue("three@pass-site"),
         // none where no site is named, or it is not published or has no Support
-        links = ways().map(way => ({id: "support", ...way})),
-        asked = askedOf(question)
-    if (!links.length || !asked.length) return {articles: [], links}
-    // Mantle looks for a word anywhere in a page's path: without its plural s it finds both
-    const query = asked.map(word => (word.length > 4 ? word.replace(/s$/, "") : word)).join(" "),
-        found = read("mantle.request.SupportCaseServices.get#SupportHome", {siteId, query})
+        links = ways().map(way => ({id: "support", ...way}))
+    // Mantle answers a question without a letter with its first articles
+    if (!links.length || !String(question || "").trim()) return {articles: [], links}
+    const found = read("mantle.request.SupportCaseServices.get#SupportHome", {siteId, query: question})
     return {
         articles: Array.from(found?.articleList || [])
-            .filter(({title}) => isOf(title, asked))
             .slice(0, ARTICLES)
-            .map(one => articleOf(siteId, one))
+            .map(one => articleOf(siteId, question, one))
             .filter(Boolean),
         links
     }

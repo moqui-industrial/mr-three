@@ -99,9 +99,10 @@ Off as shipped (`llm-facade/outside-answers@enabled`), and then no page has the 
 
 - **Who**: the group has the permission `AgentAskOutside`, which counts only together with `EXTERNAL_USER`, and rows for the two transitions, `ask#Question` and `find#HelpSources`, each with `inheritAuthz` N. `find#HelpSources`
   asks `mayVisit` again. `VisitorAccess` has a customer without the group, a project's client and a child refused.
-- **What is read**: `service/ironstone/three/VisitorHelp.js` asks Mantle's services of the public site's Support as the visitor, once for the list and again for each article, so Mantle's rule of who reads what holds, and no other. An article counts by a word of its own title. The title
-  of a folder that Mantle's search also goes by finds none, as a folder's name could be an internal one. At most three articles, 3,000 characters of each.
-- **What is told of a failure**: nothing of an article or a title. The log names the service of Mantle that failed, and never the question.
+- **What is read**: `service/ironstone/three/VisitorHelp.js` asks Mantle's services of the public site's Support as the visitor, once for the list and again for each article, so Mantle's rule of who reads what holds, and no other. Mantle finds an article by the words of its own title
+  and of its published text (`helpSearch` in `mr-mantle/service/mantle/request/Knowledge.js`): never by a folder's name, which could be an internal one, nor by a newer text that is not published. Which articles count is read
+  from the rows with each question, and one that the visitor may not read is neither found nor counted. At most three articles, 3,000 characters of each.
+- **What is told of a failure**: nothing of an article or a title. The log names the service of Mantle that failed, or the article whose published text could not be read, and never the question.
 - **Where the question goes**: in the body of a POST, never in an address. The village is a private path of telemetry ([below](#what-is-recorded-of-a-request)). `Room/askHelp` loads the page again, so what came of it waits in the web session (`villageAnswer`), which is a row of the database, for the same user and at most five minutes, and is taken out as it is shown. An older one is
   dropped unread by the next page of a room of theirs that offers the question; until then, or until the session ends, the answer lies in that row.
   The question is in it only where it is to be asked again.
