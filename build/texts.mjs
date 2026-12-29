@@ -134,7 +134,8 @@ export function literalsOf(source, first = 1) {
             after(/^(return|typeof|case|in|of|await|else)$/.test(name) ? "=" : "x", name)
         } else {
             if (char === "(") stack.push({name: sign === "x" ? word : "", place: 0})
-            else if (char === "[" || char === "{") stack.push({name: "", place: 0, isInner: true, table: /([\w$]+)\s*[=:]\s*$/.exec(source.slice(Math.max(0, at - 60), at))?.[1]}) // prettier-ignore
+            else if (char === "[" || char === "{")
+                stack.push({name: "", place: 0, isInner: true, table: /([\w$]+)\s*[=:]\s*$/.exec(source.slice(Math.max(0, at - 60), at))?.[1]}) // prettier-ignore
             else if (char === ")" || char === "]" || char === "}") stack.pop()
             else if (char === "," && stack.length) stack.at(-1).place++
             after(char === ")" || char === "]" ? "x" : char === "}" ? ";" : char)

@@ -24,7 +24,10 @@ spec({
         const modelId = ec.factory.getConfValue("llm-facade/bind[outside-answer]@model")
         if (!modelId) skip("no model is bound to the feature outside-answer")
         // an environment name makes an element of the conf but does not write its feature with the dash, so the binding is a row here
-        bound = ec.entity.makeValue("moqui.llm.LlmFeatureBinding").setAll({featureId: "outside-answer", modelId, reasoningLevel: "none"}).createOrUpdate()
+        bound = ec.entity
+            .makeValue("moqui.llm.LlmFeatureBinding")
+            .setAll({featureId: "outside-answer", modelId, reasoningLevel: "none"})
+            .createOrUpdate()
         // a model of the built-in engine that is not loaded yet may take longer than a question is given (docs/ai/Outside-Answers.md of mr-moqui)
         try {
             ec.llm.complete({model: modelId, prompt: "Say yes."})
