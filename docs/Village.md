@@ -196,6 +196,13 @@ or its number, and the name comes as you point at it or come to it by the Tab ke
   are read only as you go in, and as you come back from a page to it. Its card names those that are not clear.
 - **A counter** at the front has a link to the public site, which opens in a tab of its own. Without such a site, or
   where the site has not the app for it, the counter says that it is closed.
+- **What waits for you at a counter** is said on its card, whoever you are: your open invoices at the cashier, your open quotes, your open cases
+  and returns at Help, and the quotes and orders you are asked to answer as a supplier. They are the numbers of your own lists on the public site,
+  for whom you act there, and lead to these lists. Who acts for nobody there has none. A number that cannot be read says so.
+- **In a window of the village.** With `<three pass-window="true">` the number, and a counter whose page is one of the six below, open that page
+  inside the village, always with a link to open it in a tab. Six lists can be shown so: Billing's invoices, Sales' quotes, Support's home, cases
+  and returns, and the supplier's home. A link in them opens a tab. The site must name the village's origin in `<pass frame-origins="…">`
+  (mr-pass, Deployment). The desktop client has the link alone. Your account on the site may be another one than in the village.
 
 Someone without the app can go into the front of the Market hall, the Counting house, the Bargain hall, the Print yard, the Mending
 porch, the Factors' scales and the Proof yard. What is behind the glass is plain shapes to them, and its door says that it is not

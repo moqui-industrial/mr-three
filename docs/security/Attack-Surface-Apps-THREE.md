@@ -176,6 +176,19 @@ A number stands in the street only where the page it opens has exactly the rows 
 - What the Period Close bay reads runs every check of the close. It is read only when it is asked for by name, `part=close`, and by who may open the section and close a period.
 - The layouts (`mod/millrace/world/<house>.json`) are not served as files.
 - Counters open pages of a public site of mr-pass: Billing, Marketing, Sales, Shop, Smithy, Supplier and Support. Which site is the installation's setting, `<three pass-site="">` (`moqui_conf__three__pass_site`), empty as delivered. The address is made on the server from the site's own host and mount (`PublicApps.js`), only for a published site, and never from anything the browser sent. It opens in a tab of its own, where the site asks for its own sign-in.
+- What waits for a person at a counter (`FrontSources.js`) is the one reading in the village that needs no app. It is for who is signed in
+  themselves, not an agent or a narrowed key, and only where the counter is open. Four services of Mantle (`get#PortalCounts` of Billing, Sales,
+  Support and Supplier) count by the filter of the list on the site, for the parties the person acts for there. They answer numbers alone: no
+  title, amount, name or id. They are not remote, and no operation of mr-pass calls them. Which service, page and words belong to a counter is a
+  fixed table for the town's own houses; a mod's house has none. Nothing is kept, so a grant that ended counts for nothing at the next ask. A
+  failure is said as "unavailable" and leaves the others.
+- `Counter/place` (GET) answers title, address and whether the page may be framed, by house, counter and key, after `Room.view` has found the room
+  for the person. No address is read from the request. The frame is there only with `three@pass-window` = `true` and for the six pages in
+  `FRAMED`, which mr-pass has too (`Headers.js`) and `Counters.spec` compares. It is sandboxed (scripts, same origin, forms, popups; no top
+  navigation) and sends no referrer.
+- An installation that sets `frame-src` in `csp-append` must list the site's origin there. A frame has the site's session only where both are
+  hosts of one domain (`SameSite=Lax`); on two domains it shows nobody signed in, so leave the window off. An origin listed in
+  `pass@frame-origins` can lay its own page over these six lists, so list only the village's.
 
 ## What can be done from the village
 

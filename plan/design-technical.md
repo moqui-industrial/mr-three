@@ -509,6 +509,11 @@ by request, is in the [attack surface](../docs/security/Attack-Surface-Apps-THRE
   later on joining town presence. One script (`script/Entry.js`) decides all of it, the menu and the boot script
   included. The venue screen, venue services and venue presence check admission to the named call.
 
+**One exception: the counters.** Under the world grant, and without an app's, the village reads four services of Mantle that count what waits for
+the person on the public site. That is no way around a grant: the numbers are the person's own, which the site shows them without any app; they are
+asked for the signed-in user alone; and the table that names service, page and words is fixed in `FrontSources.js`. Their keys are `front.*`; they
+stand in no layout, and the app's own readings stay behind the app's grant.
+
 ### 9.2 Doors
 
 - **Doors come from the menu.** `script/Doors.js` works out which apps are open to the user as the App List does, from
