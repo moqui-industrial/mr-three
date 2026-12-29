@@ -101,6 +101,21 @@ export class TownData extends Reader {
         if (this.due !== ASKED) this.due = 0
         await this.goOn()
     }
+    /** Asks for the town alone, for who is in a room of it: a look or a mod may be another. What waits at the doors is read as they come out. */
+    async renew() {
+        const at = performance.now()
+        try {
+            const {json} = await this.ask("town")
+            if (this.stopped || !json?.layout) return
+            window.moqui.threeTown = {user: this.user, town: json, baskets: this.baskets}
+            this.at = at
+            if (JSON.stringify(this.town) !== JSON.stringify(json)) this.show(json)
+        } catch (err) {
+            if (this.stopped) return
+            console.info("The village was not read again", err?.status)
+            if (err?.status === 403) this.drop()
+        }
+    }
     show(town, baskets) {
         this.town = town
         if (baskets) this.baskets = baskets

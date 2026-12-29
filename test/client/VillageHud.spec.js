@@ -349,7 +349,6 @@ feature("the page names what is near as links, says where the person is, and doe
                 look: id => set({looking: id}, "look"),
                 standing: {street: null},
                 mods: new ModHost({world: "millrace"}),
-                mods: new ModHost({world: "millrace"}),
                 toldAt: thing => words.toldAt(village.standing.street, thing),
                 says: thing => !words.SAYS.includes(thing.kind) || !!village.toldAt(thing),
                 tracker: {hud: null, isPinned: () => false},
@@ -421,7 +420,23 @@ feature("the page names what is near as links, says where the person is, and doe
                 return moqui.keymap.handle(event)
             }
             const said = () => calls.splice(0).map(call => call.join(" "))
-            Object.assign(window, {root, village, set, calls, said, kept, one, all, plain, full, until, press, labelOf, told})
+            Object.assign(window, {
+                root,
+                village,
+                three,
+                set,
+                calls,
+                said,
+                kept,
+                one,
+                all,
+                plain,
+                full,
+                until,
+                press,
+                labelOf,
+                told
+            })
             window.look = look
             await until(() => one(".m-three-wait [role=alert]"))
             const seen = {failed: [...failed, plain(".m-three-wait [role=alert]")]}
@@ -838,3 +853,145 @@ feature("the page names what is near as links, says where the person is, and doe
         assert.deepEqual(seen.left, [null, 0, true, true, 0])
     }
 })
+
+feature(
+    "what mods show stands in its places, is come to by the keyboard and is named; a part that throws is gone by the name of its mod; and a look that can be read is on the page and the roofs",
+    {
+        when() {
+            page.setViewport(1280, 900)
+            const wide = page.evaluate(async () => {
+                const seen = {},
+                    {mods} = village,
+                    failed = [],
+                    chosen = [],
+                    tick = async (times = 3) => {
+                        for (; times; times--) await Vue.nextTick()
+                    }
+                set({looking: null, house: null, at: [0, 12], yaw: 0})
+                three.enter(village)
+                await until(() => one(".m-three-small") && !root.$refs.page.isSmall)
+                const town = root.$refs.page
+                town.setHud("full")
+                village.voices = null
+                village.others = null
+                const say = text => ({template: `<div><h3>${text}</h3><p>Donaudampfschifffahrtselektrizitaetenhauptbetriebswerkbauunterbeamtengesellschaft</p><button type="button">Do ${text}</button></div>`}) // prettier-ignore
+                const broken = {render() { throw new Error("no wood") }} // prettier-ignore
+                mods.failed = (id, err) => failed.push(`${id}: ${err.message}`)
+                mods.choose = id => chosen.push(id)
+                const show = more => {
+                    mods.hud = {...mods.hud, ...more}
+                    set({}, "mods")
+                }
+                mods.closePanel = () => show({panel: null})
+                const slots = {
+                map: [{mod: "yard", id: "m", component: say("the map")}, {mod: "barn", id: "m", component: broken}],
+                tracker: [{mod: "yard", id: "t", component: say("the day")}],
+                satchel: [{mod: "yard", id: "s", component: null}],
+                talk: []
+            } // prettier-ignore
+                show({slots, labels: [{id: "yard.pile", mod: "yard", title: "Wood pile", at: [2, 6]}]})
+                await tick()
+                seen.parts = all(".m-three-mods .m-three-mod h3").map(({innerText}) => innerText)
+                seen.failed = failed.splice(0)
+                // the broken one is mended, and is there again
+                slots.map[1] = {...slots.map[1], component: say("the barn")}
+                show({slots: {...slots}})
+                await tick()
+                seen.mended = [all("[data-mod=barn] h3").length, failed.splice(0).length]
+                seen.over = all(".m-three-mods").filter(({scrollWidth, clientWidth}) => scrollWidth > clientWidth).length
+                // its name is among those of the places and in the order of the Tab key
+                const label = labelOf("mod-yard.pile")
+                seen.name = [label.getAttribute("aria-label"), !!label.closest("[data-near]")]
+                label.focus()
+                label.click()
+                seen.chosen = chosen
+                // the panel is in the place of a card: who opened it by the keyboard goes on in it, Esc closes it, and they are where they were
+                village.look("swallow")
+                await until(() => one(".m-three-told"))
+                const link = one(".m-three-told a"),
+                    panel = {mod: "yard", id: "p", title: "The yard", component: say("the panel")}
+                link.focus()
+                const isKept = HTMLElement.prototype.matches
+                link.matches = function (what) { return what === ":focus-visible" || isKept.call(this, what) } // prettier-ignore
+                show({panel})
+                await tick()
+                seen.panel = [plain(".m-three-told h2"), all(".m-three-told").length, document.activeElement === one(".m-three-mod-panel")] // prettier-ignore
+                moqui.back.pop({popups: false})
+                await tick()
+                seen.closed = [all(".m-three-mod-panel").length, plain(".m-three-told h2").split(" ").slice(-2).join(" "), one(".m-three-told").contains(document.activeElement)] // prettier-ignore
+                // another card takes its place, and one that throws leaves none
+                show({panel})
+                await tick()
+                village.look("ceiba")
+                await tick()
+                seen.other = all(".m-three-mod-panel").length
+                show({panel: {...panel, id: "q", component: broken}})
+                await tick()
+                seen.thrown = [failed.splice(0), all(".m-three-mod-panel").length]
+                village.look(null)
+                // the colors and the roofs of a look
+                const paper = () => getComputedStyle(one(".m-three-hud")).getPropertyValue("--m-town-paper"),
+                    picture = () =>
+                        town.picture && town.picture.image.getContext("2d").getImageData(0, 0, 900, 900).data.join().length,
+                    was = [paper(), town.picture],
+                    theme = {id: "office", data: {roles: {roofOchre: "#59636B"}, buildings: {barn: {roof: "flat"}}, chrome: {"--m-town-paper": "#EEF3F7", "--m-town-person": "#A83A22", dark: {"--m-town-ink": "#203040"}}}}, // prettier-ignore
+                    warn = console.warn,
+                    warned = []
+                console.warn = text => warned.push(text)
+                village.view = {...village.view, theme}
+                set({}, "view")
+                await until(() => town.picture !== was[1])
+                console.warn = warn
+                seen.look = [was[0], paper(), warned]
+                document.body.classList.add("body--dark")
+                seen.dark = paper()
+                document.body.classList.remove("body--dark")
+                const {drawTown, inksOf, rolesOf} = await import(at + "screen/threestatic/js/pure/plan.mjs"),
+                    drawn = look => drawTown(town.village.town, inksOf(rolesOf({...view, theme: look})), {theme: look})
+                seen.drawn = [drawn(null) === drawTown(village.town, inksOf(view.roles)), drawn(theme) !== drawn(null)]
+                show({panel})
+                await tick()
+                return seen
+            })
+            if (params.shots) page.screenshot("mods-wide")
+            page.setViewport(375, 700)
+            const phone = page.evaluate(async () => {
+                await until(() => one(".m-three-open-side"))
+                const seen = {small: all(".m-three-mod-panel button").filter(element => element.offsetHeight < 44).length, wide: Math.max(0, document.documentElement.scrollWidth - innerWidth)} // prettier-ignore
+                village.mods.closePanel()
+                await Vue.nextTick()
+                one(".m-three-open-side").click()
+                await until(() => one(".m-three-parts .m-three-mod"))
+                seen.drawer = all(".m-three-parts .m-three-mod h3").map(({innerText}) => innerText)
+                return seen
+            })
+            if (params.shots) {
+                page.screenshot("mods-phone-drawer")
+                page.evaluate(() => {
+                    document.body.classList.add("body--dark")
+                    root.$refs.page.$refs.side.close()
+                    one(".m-three-compass").click()
+                })
+                page.screenshot("mods-phone-map")
+            }
+            page.evaluate(() => void (root.shown = false))
+            return {...wide, phone}
+        },
+        then(seen) {
+            assert.deepEqual(seen.parts, ["the map", "the day"])
+            assert.deepEqual(seen.failed.sort(), ["barn: no wood", "yard: s has no component"])
+            assert.deepEqual(seen.mended, [1, 0])
+            seen.over == 0
+            assert.deepEqual(seen.name, ["Wood pile, 5 metres, ahead", true])
+            assert.deepEqual(seen.chosen, ["yard.pile"])
+            assert.deepEqual(seen.panel, ["The yard", 1, true])
+            assert.deepEqual(seen.closed, [0, "Brass Swallow", true])
+            seen.other == 0
+            assert.deepEqual(seen.thrown, [["yard: no wood"], 0])
+            assert.deepEqual(seen.look, ["#fdf8ea", "#EEF3F7", ["Village: the look office: chrome: ink on paper has a contrast of 1.08 (dark), and 4.5 is the least"]]) // prettier-ignore
+            seen.dark == "#1f2b29"
+            assert.deepEqual(seen.drawn, [true, true])
+            assert.deepEqual(seen.phone, {small: 0, wide: 0, drawer: ["the day"]})
+        }
+    }
+)

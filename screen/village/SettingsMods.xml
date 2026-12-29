@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- The mods of the town, for an administrator of the village (THREE_WORLD_ADMIN): which there are, what each adds, whether it is on and what is set of it
+    (ModAdmin.js), and what is wrong with one that was left out. Each change is in the audit log of ironstone.three.WorldModSetting. -->
+<!-- hemp: mr-three:outline/VillageSettings -->
+<screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
+        require-authentication="true" default-menu-title="Mods" default-menu-index="13" menu-image="sym_o_extension" menu-image-type="icon"
+        default-menu-include="ec.user.hasPermission('THREE_WORLD_ADMIN')"
+        description="What other components add to the town, and whether it is on">
+    <transition name="storeMod" method="post">
+        <parameter name="modId"/><parameter name="isOn"/>
+        <service-call name="ironstone.three.ModServices.store#Mod" in-map="{worldId, modId, isOn:isOn === 'Y'}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/>
+    </transition>
+    <transition name="giveUpLot" method="post">
+        <parameter name="modId"/>
+        <service-call name="ironstone.three.ModServices.store#ModLot" in-map="{worldId, modId}"/>
+        <default-response url="."/>
+    </transition>
+    <transition name="storeSettings" method="post">
+        <parameter name="modId"/><parameter name="settings"/>
+        <service-call name="ironstone.three.ModServices.store#ModSettings" in-map="{worldId, modId, settings}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/>
+    </transition>
+    <transition name="storeLookSetting" method="post">
+        <parameter name="modId"/><parameter name="themeId"/><parameter name="name"/><parameter name="value"/>
+        <service-call name="ironstone.three.ModServices.store#LookSetting" in-map="{worldId, modId, themeId, name, value}"/>
+        <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
+        <default-response url="."/>
+    </transition>
+    <always-actions><script>
+        ec.resource.script('component://mr-three/service/ironstone/three/StreetAdmin.js').check('the mods of the town')
+        worldId = ec.resource.script('component://mr-three/script/Town.js').WORLD
+    </script></always-actions>
+    <actions>
+        <service-call name="ironstone.three.ModServices.get#Mods" in-map="{worldId}" out-map="found"/>
+        <script><![CDATA[
+            modList = found.mods.map((mod) => ({...mod, addsText: mod.adds.join('. ') + '.',
+                stateText: [mod.stateText, mod.isAsked ? mod.lacks : '', mod.lotId ? ec.resource.expand('Lot ${lotId}', '', mod) : ''].filter(Boolean).join('. ')}))
+            scriptList = modList.filter(({isOn, hasScript}) => isOn && hasScript)
+            lookList = modList.flatMap(({looks}) => looks)
+            problemList = found.problems
+        ]]></script>
+    </actions>
+    <widgets>
+        <container-row><row-col lg="10" md="12">
+            <container style="q-mb-sm"><link url="../Settings" text="Settings" icon="sym_o_arrow_back"/></container>
+            <container-box><box-header title="Mods"/><box-body>
+                <label type="p" style="text-caption m-muted" text="A mod is a part of a component of this server that adds to the town. It gives nobody a right: whoever may not open its app is shown nothing more than before. A script of a mod runs in the page of each person who has it on, with all that they may do themselves, so turn on only what you trust as you trust the component."/>
+                <form-list name="ModList" list="modList" skip-form="true" paginate="false">
+                    <field name="title"><default-field title="Mod"><display text="${title} (${component})"/></default-field></field>
+                    <field name="addsText"><default-field title="What it adds"><display/></default-field></field>
+                    <field name="stateText"><default-field title="State"><display/></default-field></field>
+                    <field name="onButton">
+                        <conditional-field condition="!isAsked" title="Turn on or off"><link url="storeMod" text="Turn on" icon="sym_o_toggle_on" confirmation="Turn on ${title} for everybody? It adds: ${addsText}"><parameter name="modId"/><parameter name="isOn" value="Y"/></link></conditional-field>
+                        <default-field title="Turn on or off"><link url="storeMod" text="Turn off" icon="sym_o_toggle_off" confirmation="Turn off ${title} for everybody? All that it adds is gone from the town until it is on again."><parameter name="modId"/><parameter name="isOn" value="N"/></link></default-field>
+                    </field>
+                    <field name="lotButton"><conditional-field condition="!isAsked &amp;&amp; lotId" title="Its lot"><link url="giveUpLot" text="Give up lot ${lotId}" confirmation="Give up the lot of ${title}? Another house may stand there then, and its own elsewhere."><parameter name="modId"/></link></conditional-field></field>
+                    <columns type="mobile">
+                        <column><field-ref name="title"/><field-ref name="stateText"/></column>
+                        <column><field-ref name="addsText"/><field-ref name="onButton"/><field-ref name="lotButton"/></column>
+                    </columns>
+                </form-list>
+                <label type="p" style="text-caption m-muted" text="No component of this server has a mod for the town." condition="!modList.length"/>
+            </box-body></container-box>
+            <section name="Looks" condition="lookList.length"><widgets>
+                <container-box><box-header title="Settings of their looks"/><box-body>
+                    <form-list name="LookSettings" list="lookList" transition="storeLookSetting" paginate="false">
+                        <field name="modId"><default-field><hidden/></default-field></field>
+                        <field name="themeId"><default-field><hidden/></default-field></field>
+                        <field name="name"><default-field><hidden/></default-field></field>
+                        <field name="text"><default-field title="Setting"><display/></default-field></field>
+                        <field name="value"><default-field title="Value"><text-line size="16" maxlength="60"/></default-field></field>
+                        <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
+                    </form-list>
+                </box-body></container-box>
+            </widgets></section>
+            <section name="Scripts" condition="scriptList.length"><widgets>
+                <container-box><box-header title="Settings of their scripts"/><box-body>
+                    <label type="p" style="text-caption m-muted" text="A JSON map, as the guide of the mod says. It is sent to each person who has the mod on, so write no secret in it."/>
+                    <form-list name="ScriptSettings" list="scriptList" transition="storeSettings" paginate="false">
+                        <field name="modId"><default-field><hidden/></default-field></field>
+                        <field name="title"><default-field title="Mod"><display/></default-field></field>
+                        <field name="settings"><default-field title="Settings"><text-area rows="2" cols="50" maxlength="4000"/></default-field></field>
+                        <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
+                    </form-list>
+                </box-body></container-box>
+            </widgets></section>
+            <section name="Problems" condition="problemList.length"><widgets>
+                <container-box><box-header title="Left out"/><box-body>
+                    <label type="p" style="text-caption m-muted" text="Something is wrong with these, so they are not there. All else of the town is."/>
+                    <form-list name="ModProblems" list="problemList" skip-form="true" paginate="false">
+                        <field name="modId"><default-field title="Mod"><display text="${modId} (${component})"/></default-field></field>
+                        <field name="fault"><default-field title="What is wrong"><display/></default-field></field>
+                    </form-list>
+                </box-body></container-box>
+            </widgets></section>
+        </row-col></container-row>
+    </widgets>
+</screen>

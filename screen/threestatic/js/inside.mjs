@@ -81,6 +81,7 @@ export class Inside {
         const report = (id, err) => console.error(`Village: ${id} in the room ${this.house} was not built`, err)
         // the look of the rooms that is built in, once for them all
         if (theme && !theme.layers.some(({slots}) => slots === ROOMS)) theme.add("base", ROOMS, "millrace")
+        if (village.wearInRooms) await village.wearInRooms()
         const stage = await RoomStage.make(world, {room, view, level: world.level, theme, report})
         Object.assign(this, {view, room, whereInRoom, zoneAt})
         this.isBayOpen = Object.fromEntries(room.bays.map(({id}) => [id, (view.bays || {})[id] === "open"]))
@@ -93,7 +94,7 @@ export class Inside {
             grid: roomGrid(room, {closed}),
             entry: {at: entry.at, heading: TURN[entry.face] ?? Math.PI},
             stage,
-            blocks: blocksOfRoom(room),
+            blocks: blocksOfRoom(room, stage.highs),
             curve: curveOf(room),
             // near a station whose card takes part of the window the person is looked at, else the room
             aim: (at, goal) => this.aim(at, goal)

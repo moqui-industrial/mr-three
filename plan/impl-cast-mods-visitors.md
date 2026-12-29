@@ -196,13 +196,24 @@ house with their own queues. A test pack of plain boxes passes the check, and on
   meeting, district, emblem, build}], `sources` [name], `acts` {name: {title, takes, needs, confirm}}, `words` {word: {spaces, text, seconds}}, `state`
   {space: "app"}. Beside it `world/<house>.json`, `rooms/<app>.js`, `walks/`, `patch/<space>.json`, `cast/<id>/`, `theme/<themeId>/theme.json`,
   `venues/<worldId>/`. Ids are `^[a-z][a-z0-9-]{1,39}$`.
+  One house for a mod, as `lotId` is one. `sources` are `<app>.hud.<what>`, and of its own app for a mod with one, which also has no `venues/`: either would
+  tell somebody from whom the app is hidden that the mod is there.
+- A slot of a room's layout: {id, zone, area: [x, z, wide, deep], takes: ["station", "character"], most}. A patch: {slot, app, stations, decorations, characters},
+  in metres from the corner of the slot and without a zone. Its readings are `<app>.<key>` in that room, the app in lower case.
+- `theme.json` has a member `mods`, {modId: {words, buildings, trades}}, for what a pack says of another mod's house. The server lays it over the
+  rest for who may know of that mod and never sends it. `data.settings` is sent as {name: value}, and a color with a `role` is in `data.roles` already.
+- More of `Town/`: `modState` GET (`mod`, `scope` user, space or world, `space`, `key`) answers {values}, and POST with `value` as JSON keeps one; `look` POST
+  (`theme`) answers {theme} as `view.theme`; `mods` is the server's own question.
 - `view.mods`: [{id, client: [address with its version], words: ["cheer"], settings: {}}], those the person has on; none is `[]`. `view.theme`: {id, data (the
-  theme.json), modules: {town, rooms}} or null for Millrace. The server names both, the engine loads both.
+  theme.json), modules: {town, rooms}} or null for Millrace. The server names both, the engine loads both. A page that changes the look gives the
+  answer to `village.wear(theme)`; a look that cannot be loaded is `null` in `village.view.theme` from then on.
 - `village.mods.hud`, for the page: `slots` {map, tracker, satchel, talk}, each [{mod, id, component, props}]; `labels` [{id, mod, title, at: [x, z]}];
   `markers` [{mod, id, at}]; `panel` {mod, id, title, component, props} or null. The host puts another object there and tells `"mods"`. The page calls
   `failed(mod, err)`, `choose(id)` and `closePanel()`.
-- A mod's `api`: `THREE`, `node(space)`, `decor.define`, `build.define`, `on`, `source`, `act`, `open`, `travel`, `label`, `panel`, `toast`, `hud.slot`,
-  `hud.marker`, `ask`, `state`, `prefs`, `net.send`, `net.on`, `figure.emote`, `audio.cue`, `audio.define`, `has`. What it defines is named `<mod>.<name>`,
+- A mod's `api`: `THREE`, `node(space)`, `decor.define`, `build.define`, `build.mesh`, `on`, `source`, `act`, `open`, `travel`, `label`, `panel`, `toast`, `hud.slot`,
+  `hud.marker`, `ask`, `state`, `prefs`, `net.send`, `net.on`, `figure.emote`, `audio.cue`, `audio.define`, `has`, and `settings`, which it had no way to
+  read. The head of `js/mods.mjs` has the arguments of each. `ask` takes an agent that the person can ask where they are, but none of the town's
+  own (`three-...`). `act` and `open` work only right after the person pressed something. What it defines is named `<mod>.<name>`, a gesture by its word,
   goes into `theme.add("mod", slots, mod)`, and out by what that answers.
 - A word between pages is `mod.<mod>.<word>`: 8 for a mod, 40 in all, `seconds` 2 or more, never `crosses`.
 - Every shared function has the world as an argument. `Town.js` exports the `WORLD` it is of.

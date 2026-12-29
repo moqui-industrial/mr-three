@@ -31,7 +31,9 @@ export const STATUSES = {
 }
 
 export class People {
-    constructor() {
+    /** lastsFor(what): for how long a word is seen that is none of SHOWN_FOR, in milliseconds, or nothing where nobody knows it. */
+    constructor(lastsFor = () => 0) {
+        this.lastsFor = what => (Object.hasOwn(SHOWN_FOR, what) ? SHOWN_FOR[what] : lastsFor(what))
         this.clear()
     }
     clear() {
@@ -84,7 +86,8 @@ export class People {
         for (const id of this.acts.keys()) if (id !== this.me && !this.roster.has(id)) this.acts.delete(id)
     }
     heard({from, what, to, at}, now) {
-        if (!(what in SHOWN_FOR) || (from && from !== this.me && !this.roster.has(from))) return ""
+        if ((!Object.hasOwn(SHOWN_FOR, what) && !this.lastsFor(what)) || (from && from !== this.me && !this.roster.has(from)))
+            return ""
         const act = {what, to: to || "", at: Array.isArray(at) && at.length === 2 && at.every(Number.isFinite) ? at : null, from: from || "", since: now} // prettier-ignore
         if (from) this.acts.set(from, act)
         // of whom nothing is told only what they did is known, and that only where it has a place
@@ -93,7 +96,7 @@ export class People {
     }
     /** What is over by now is left out; true while something is not. */
     pass(now) {
-        for (const [id, {what, since}] of this.acts) if (now - since >= SHOWN_FOR[what]) this.acts.delete(id)
+        for (const [id, {what, since}] of this.acts) if (now - since >= (this.lastsFor(what) || 0)) this.acts.delete(id)
         if (this.signs.some(({what, since}) => now - since >= SHOWN_FOR[what]))
             this.signs = this.signs.filter(({what, since}) => now - since < SHOWN_FOR[what])
         return this.acts.size > 0 || this.signs.length > 0

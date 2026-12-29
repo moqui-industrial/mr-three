@@ -10,27 +10,39 @@
 // hemp: mr-three:outline/HouseRoom
 const town = ec.resource.script("component://mr-three/script/Town.js"),
     mods = ec.resource.script("component://mr-three/script/Mods.js"),
+    words = ec.resource.script("component://mr-three/script/Words.js"),
     {isThemselves} = ec.resource.script("component://mr-three/script/Entry.js"),
     {oneOf} = ec.resource.script("component://mr-three/script/Files.js")
-const L = text => (text ? ec.l10n.localize(text) : text)
+const L = text => words.say(text, town.WORLD)
 const CAST = "component://mr-three/mod/cast",
     STREET = "exterior",
     /** The surfaces that an agent serves which names none, as the framework has it. */
     SURFACES = "drawer,tui"
 
-const faultOf = ({agentId, at}) => (agentId && at?.space ? null : "a station has an agentId and a place")
-/** The specialists as they are written, those of the mods too. */
-const all = () =>
-    [CAST, ...mods.places("cast", town.WORLD)]
-        .flatMap(place =>
-            Array.from(
-                ec.resource.getLocationReference(place).directoryEntries || [],
-                ({fileName}) => `${place}/${fileName}/station.json`
-            )
-        )
+/** The stations of the cast in a directory of them. */
+const stationsIn = (place, fault) =>
+    Array.from(
+        ec.resource.getLocationReference(place).directoryEntries || [],
+        ({fileName}) => `${place}/${fileName}/station.json`
+    ) // prettier-ignore
         .filter(location => ec.resource.getLocationReference(location).exists)
         .sort()
-        .flatMap(location => oneOf(location, faultOf)?.json ?? [])
+        .flatMap(location => oneOf(location, fault)?.json ?? [])
+const faultOf = ({agentId, at}) => (agentId && at?.space ? null : "a station has an agentId and a place")
+/** The specialists as they are written, and after them those of the mods that are on. One of a mod stands in its own house, or where its patch put it, so that
+ *  none speaks in the place of another; and it is of the app of its mod, whatever it says, so that it goes with that. */
+const all = () => [
+    ...stationsIn(CAST, faultOf),
+    ...mods.enabled(town.WORLD).flatMap(({id, place, manifest: {app, houses: [house] = []}}) => {
+        const isIts = ({space, character}) =>
+            !!character &&
+            (space === house?.id || mods.patchesOf(space, town.room(space)?.json || {}, town.WORLD).some(({mod, patch}) => mod === id && patch.characters?.some(one => one.id === character))) // prettier-ignore
+        return stationsIn(
+            `${place}/cast`,
+            one => faultOf(one) || (isIts(one.at) ? null : "at: it is no character of its mod's own house or patch")
+        ).map(one => ({...one, app: app || one.app}))
+    })
+]
 
 /** Whether Assist is there for the user, as the shell asks for its drawer (webroot's QvtConfig.js). An agent at work asks no other. */
 const hasAssist = () => isThemselves() && !!ec.llm?.isEnabled() && ec.user.hasPermission("AgentUse")
@@ -67,15 +79,15 @@ const inStreet = isOpen =>
 
 /** Everyone the user can ask, for the directory: {agentId, title, place, house, station}, the street first and then by the numbers of the houses.
  *  view is the town as it is for them (Town.js). */
-function list(sri, {houses, names}) {
+function list(sri, {houses, names, otherApps = []}) {
     if (!hasAssist()) return []
-    const {stationsFor} = ec.resource.script("component://mr-three/script/Room.js"),
+    const {stationsFor, fileOf} = ec.resource.script("component://mr-three/script/Room.js"),
         menus = new Map(),
         menuOf = path => {
             if (!menus.has(path)) menus.set(path, sri.getMenuItems("/apps/" + path))
             return menus.get(path)
         },
-        isOpen = app => houses.some(({path}) => path === app)
+        isOpen = app => [...houses, ...otherApps].some(({path}) => path === app)
     return all()
         .flatMap(({at, title, place}) => {
             const {space, character, object} = at,
@@ -84,10 +96,12 @@ function list(sri, {houses, names}) {
             const {agentId} = ask
             if (space === STREET) return [{agentId, title: L(title), place: L(place), house: null, station: object, number: 0}]
             const house = houses.find(({id}) => id === space),
-                {json} = town.room(space),
-                one = json.characters.find(({id}) => id === character)
+                json = house && fileOf(sri, space)?.json,
+                one = json?.characters?.find(({id}) => id === character)
+            // a mod's may name a room or a character that is not there, or not for them
+            if (!one) return []
             // it goes with its station, which is there for who has a section of it
-            if (!stationsFor(sri, {app: house.path, json, isOpen: true, menuOf}).includes(one.station)) return []
+            if (!stationsFor(sri, {app: house.path, json, isOpen: house.door === "open", menuOf}).includes(one.station)) return []
             const station = json.stations.find(({id}) => id === one.station)
             return [
                 {

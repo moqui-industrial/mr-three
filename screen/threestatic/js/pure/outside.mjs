@@ -79,15 +79,18 @@ export const LIGHTS = {
         dark: {sky: "#8C98CC", ground: "#6B4E36", all: 0.72, sun: "#8FA6D6", strength: 0.5, window: "#4A5A92", glow: 1, lamps: 26}
     }
 }
-const OUTSIDES = {
+export const OUTSIDES = {
     city: () =>
         import("./city.mjs").then(({buildCity, drawTower, hazeOf}) => ({build: buildCity, base: drawTower, around: hazeOf})),
     cloud: () => import("./outside-cloud.mjs"),
     sea: () => import("./outside-sea.mjs"),
     park: () => import("./outside-park.mjs")
 }
-/** What is around a room by its name, {base, build, around}, or null where there is nothing. */
-export const loadOutside = async name => (OUTSIDES[name] ? OUTSIDES[name]() : null)
+/** What is around a room by its name in a theme (theme.mjs), {base, build, around}, or null where there is nothing. */
+export async function loadOutside(name, theme = null) {
+    const load = theme ? theme.find("outside", name) : OUTSIDES[name]
+    return load ? load() : null
+}
 
 export const FULL = 2 * Math.PI
 const RAD = Math.PI / 180

@@ -1,0 +1,213 @@
+# Mods and looks
+
+A mod is a part of any component that adds to the town: a house for its app with a room behind the door, what waits there, a guided walk, somebody to
+ask, a part of the page, a word that people send each other, or a look of the whole town. It is a directory of files, `mod/<mod id>/`, and most of them
+need no code. This page is for who writes one. The town itself is in [Village.md](Village.md).
+
+The example is `runtime/components/dev/example/mod/example-yard` of mr-moqui, one small file of each kind with comments: copy it. A mod without any code is
+Marble's coach house, `mod/coach-house` of mr-marble.
+
+## Turning one on
+
+A mod does nothing until an administrator of the village turns it on, for everybody, at `/qapps/village/SettingsMods`. The page says what each adds, what it
+lacks, and what is wrong with one that was left out.
+
+**A script of a mod runs in the page of each person who has it on, with all that they may do themselves.** It can read what they can read and press what
+they can press; nothing here can prevent that. Turn on only what you trust as you trust the component it came with. A mod without `client`, without `modules` in a
+look, and so without a script, is data alone.
+
+A mod is made of two kinds of things:
+
+| Ground, the same for all | Each person's own |
+| --- | --- |
+| The house and its room, what stands in the slots of other rooms, who can be asked, venues | The script and what it shows, the look, the sounds, the walks, the words |
+
+A person can turn off their part of a mod whose `optional` is `"user"`, in the settings of the village. The house stays: they would walk through what the others see.
+
+**An app that is hidden stays hidden.** With `three@locked-doors` on `hide`, somebody who may not open the app of a mod gets exactly the town that they would get
+if the mod were not installed: the bare lot, without a name, a number, an entry in a list or a word. The files under `static` are public all the same,
+as those of every component, so write nothing in them that nobody may know.
+
+## The directory
+
+```text
+mod/example-yard/
+    mod.json                      what it is
+    world/exampleyard.json        the room of its house, by the house's id
+    rooms/exampleyard.js          what the room says, by the app's name in small letters
+    walks/example-yard.json       guided walks
+    cast/folding-rule/            somebody to ask: AGENT.md and station.json
+    theme/blueprint/theme.json    a look
+    patch/<house>.json            what it puts into the slots of another room
+    venues/<id>/                  a place to meet in
+    build/exampleyard.json        what the room is made from; only the tool reads it
+```
+
+`mod.json`, of which only the first four are needed:
+
+| Field | Says |
+| --- | --- |
+| `mod` | Its id, the name of the directory: small letters, digits and `-`, 2 to 40 of them |
+| `title` | Its name, for people |
+| `api` | `1`. It may change until 0.1.0 |
+| `world` | The world it is for, `millrace` |
+| `app` | The app of the mod, by the screen's name under `/apps`. Without it the mod is for everybody in the village |
+| `requires` | `{"components": [...], "mods": [...]}`: without one of them it is off |
+| `optional` | `"user"`: each person may turn it off for themselves |
+| `static`, `client` | Where the component mounts its files for the browser, and up to four modules (`.mjs`) below it |
+| `houses` | One: `{id, title, meeting, district, emblem, build}`, below |
+| `sources` | The sources that its script may read, `<app>.hud.<what>` |
+| `acts` | `{"<app>.act.<what>": {title, takes, needs, confirm}}`: what can be done at its house, [as an app's own](Village.md#what-can-be-done-from-here) |
+| `words` | `{"cheer": {"spaces": ["exampleyard"], "text": true, "seconds": 5}}`: what its scripts send each other, below |
+| `state` | `{"space": "app"}`: its script may keep something for all who have the app |
+
+A field that is not in this list is refused, as it is a misspelled one as a rule.
+
+## A house
+
+The house gets a lot when the mod is turned on, one in its `district` where there is one, and keeps it. The town has six; the mod does not choose. `title`, `meeting` (what the
+room behind its meeting door is called) and `emblem` may be nobody else's. `build` has the parameters of the ordinary house: `walls`, `roof`, `eaves`, `door`,
+`chimneys` and others, at the top of `js/pure/house.mjs`. `emblem` is one of `js/pure/emblems.mjs`, or one of the look.
+
+What waits there is a **source**, an entry of `shell-providers` on the root screen of the app, with a service of the app:
+
+```xml
+<world-source name="exampleyard.door.open" service="example.YardServices.get#OpenWork" screen="exampleYard/Work"/>
+```
+
+The name is `<app>.door.<what>` for the door, `<app>.room.<what>` for the room and `<app>.hud.<what>` for the script, the app in small letters. **`screen` is the page that
+guards it**: whoever may not open that page is not asked for. The framework refuses a source without one. The service runs as the app, with its filters, and answers
+
+```js
+{refreshSeconds: 60, readings: [{key: "open", kind: "stack", label: "Open examples", state: "ok", value: 11, unit: "count",
+    screen: "exampleYard/Work", path: "exampleYard/Work", parameters: {isOpen: "Y"},
+    rows: [{title: "Oak door", path: "exampleYard/Piece", parameters: {exampleId: "100"}}]}]}
+```
+
+- `state` is `ok`, `zero`, `missing` (it cannot be known) or `failed`. Only `ok` and `zero` have a number.
+- `screen` is what a door takes and `path` what a room takes; give both, and one service does for both.
+- **A number is that of exactly the rows on the page it leads to.** Count as the page finds. Where you cannot, give none.
+- A part of the readings that is not for the person is left out, not answered as zero: Marble's coach house asks of each queue whether it is shared with them.
+
+None of this needs mr-three, and none of it is called where that is not installed.
+
+## A room
+
+`world/<house>.json` is a layout as those of the town's own rooms ([A room behind a door](Village.md#a-room-behind-a-door)). Do not write it by hand. Write `build/<house>.json`, which
+names the stations and the pages each has, and let the tool furnish it:
+
+```sh
+node runtime/components/addon/mr-three/build/rooms.mjs --mod <mod dir>            # writes world/<house>.json
+node runtime/components/addon/mr-three/build/rooms.mjs --mod <mod dir> --check    # says whether it is as the build file has it
+```
+
+`rooms/<app>.js` answers `({sources, words, characters})`: the sources of the room with their readings, what each reading is called with its sentence for none, one and
+many, and what the card of who stands there says. A `look` of a reading that the mod's script draws has its name with the mod's before it, `example-yard.planks`,
+and its `size` in the build file. Without the script it is drawn as the plain one of its kind.
+
+Another mod's things can stand in a room that has `slots`. `patch/<house>.json` is `{slot, app, stations, decorations, characters}`, in metres from the corner of the slot. It
+stays inside, and its stations open pages of the mod's own app.
+
+## A walk, and somebody to ask
+
+`walks/<id>.json` is a [guided walk](Village.md#a-guided-walk). `cast/<id>/` is a specialist as the seven of the town ([Who can be asked](Village.md#who-can-be-asked)): `AGENT.md`, the brief, and
+`station.json`, where they stand and what one may ask. The agent is a record of the component's own data, with the rules of what it may use. Have it read and
+change nothing, as these do: what it is told comes from pages that others write.
+
+## The script
+
+A module of `client` has one default export, which gets `api`. It is called when the town opens, and all that it did is undone when it goes.
+
+What it throws is caught and named in the console; after three failures the mod's script is put away and the town goes on. What a member refuses, such as a name with
+a space in it, it throws.
+
+| Member | Does |
+| --- | --- |
+| `settings` | What the administrator set of the mod, a map |
+| `decor.define(name, {kind, size, draw})` | What a reading of that kind looks like whose `look` is `<mod>.<name>`. `size` is `[wide, high, deep]` in metres; `draw(mesh, {level, value, ...})` draws it with palette colors, `level` from 0, the tidy empty place, to 3. What is late, failed or withheld the town marks itself |
+| `build.define(what, name, draw)` | A `fitting`, `cast`, `motion`, `object` or `emblem` that a layout calls `<mod>.<name>` |
+| `build.mesh(draw)` | What `draw(mesh)` draws, as a `cast`, a `motion`, an `object` and an `emblem` have to answer it: `() => ({still: null, moving: api.build.mesh(draw)})` |
+| `on(event, [of], run)` | `world.enter`, `space.enter`, `space.leave`, `place.near`, `place.focus`, `place.select`, `reading`, `route`, `presence.join`, `presence.leave`, `call.state`, `tick`. `of` narrows it to one place or reading |
+| `source(name)` | Resolves to what a source of `sources` answers, to the reading of that key where the person is, or to null |
+| `act(name, parameters, {title, confirm, house})` | Does an act of `acts`, right after the person pressed something. The person is asked first, unless `confirm` is false |
+| `open(path, parameters)`, `travel(place)` | Opens a page of an app, right after the person pressed something; walks to a house, a thing or a point |
+| `label(id, {title, at, space, run})` | A name at a point, among those of the houses |
+| `hud.slot(place, component, {id, props})` | A part of the page, a component of Vue: under the small map (`map`), above the day (`tracker`), above the satchel (`satchel`) or in *Talk* (`talk`) |
+| `hud.marker(id, {at, space})` | A dot on the small map. It has no text, so put a label there too |
+| `panel({id, title, component, props, closed})` | A card at the bottom, one at a time; `panel(null)` closes it |
+| `toast(text)`, `ask(agentId, state)` | A line to the person; Assist at the mod's specialist, where they can be asked |
+| `state`, `prefs` | `get(key)` and `set(key, value)` on the server, 50 values of 4,000 characters: for who has the app (`state` in `mod.json`), and for the person. Never keep where somebody is |
+| `net.send(word, data, {to, at})`, `net.on(word, run)` | A word of `words` to who is there. False where nobody could be told |
+| `figure.emote(word, {seconds, like, bends})` | What a figure does as its person says that word, `like` one the town has, such as `wave` |
+| `audio.define(name, parts)`, `audio.cue(name)` | A sound, made of tones and noise, played where the person wants sounds |
+| `THREE`, `node(space)` | three.js, and a group in the street or in a room for what is drawn freely. A click goes through it: what is to be pressed is a label or a station |
+| `has(name)` | Whether there is such a member |
+
+`label`, `hud.slot`, `hud.marker`, `on` and the `define`s answer a function that takes back what they did.
+
+- **What comes by `net.on` was written by somebody else's page.** `{data, from, name, toMe, at}` has a name from the server; `data` may be anything. Compare it with what
+  you know, and show it as text, never as markup. Send an id or a number and let each read the words in their own language, as the example does.
+- `data` is 80 characters of JSON at most. Everybody in the place receives it, those without the mod too, so a mod with an app has words in its own house alone.
+- A slot has to be read at 375 px, in the dark, and by keyboard and screen reader: use the shell's own components (`q-btn` and others), which are all of that. The tracker and the
+  satchel are there only while all is shown over the town, on a phone and in a room behind the button of the day; *Talk* is there only where the server has voices.
+- Whatever the picture says has to be on the page in words too.
+- Do not import a file of the engine: a second copy would be loaded.
+
+## A look
+
+`theme/<id>/theme.json` is how the town looks and is called. It changes no place: a door stays where it is.
+
+| Field | Says |
+| --- | --- |
+| `theme`, `title`, `api` | Its id, the name of the directory; its name; `1` |
+| `extends`, `fits` | The look below it, `millrace` where none is said; and the worlds it is for |
+| `roles` | `{"limewash": "#EEF3F8"}`: colors by the role of the palette, `kits/palette.json` |
+| `light` | `{"day": {"sky": "#DCE8F5"}}`: `day` and `dark` for the town, `room/day`, `cloud/dark` and others for the rooms |
+| `buildings` | `{"repair": {"roof": "hip"}}`: parameters by house, `*` for all. The map draws these roofs too |
+| `trades`, `cues` | The style of the rooms by trade, and the sounds |
+| `words` | `{"Repair shed": "Tool store"}`: what the town calls something. No two houses may have one name. The search finds both |
+| `chrome` | The colors of what lies over the town, below |
+| `settings` | `{"accent": {"type": "color", "title": "Accent", "role": "doorBlue", "default": "#1F4E86"}}`: what an administrator may set; `type` is `color`, `number`, `flag` or `choice` |
+| `mods` | `{"example-yard": {"words": {...}}}`: `words`, `buildings` and `trades` for what a mod brought. It is told only to who may know of that mod, so say nothing of one above |
+| `modules` | `{"town": "js/town.mjs", "rooms": "js/rooms.mjs"}`: scripts that build things themselves |
+
+`chrome` names `--m-town-paper`, `-ink`, `-soft`, `-straw`, `-person` and `-ground`, and under `dark` the same for the dark theme. Lines and halos follow from them. Texts have to
+be readable: where ink, soft or person is below a contrast of 4.5 on the paper, all colors of that theme are left out and the console says so.
+
+What is wrong in a pack is left out and the rest holds. Ask before the town does:
+
+```sh
+node runtime/components/addon/mr-three/build/theme-check.mjs <mod dir>/theme/<id>            # the faults: rule, piece, what is wrong
+node runtime/components/addon/mr-three/build/theme-check.mjs <mod dir>/theme/<id> --missing  # and what still looks as in Millrace
+```
+
+A pack that builds is held beside Millrace, piece by piece:
+
+| Rule | What is refused |
+| --- | --- |
+| `data`, `built` | A color, light, parameter or sound that is none, two houses of one name; a builder that failed |
+| `footprint`, `door` | A house that is not as large as its place, or whose door or gate is elsewhere |
+| `walk`, `solid` | Something where people walk; nothing drawn where nobody can |
+| `height`, `landmark` | A house higher than there may be; one that hides what people find the way by |
+| `table`, `anchor` | Nothing under what lies on a station; a station without a place for its books or slips |
+| `triangles`, `material` | More than a view has room for; colors that are not the palette's |
+
+The seal of a zero, the tag of what is late and the look of what failed cannot be changed: they say the same in every look. A module imports nothing, since a second
+copy of the engine would be loaded; it gets what it needs. `test/client/BoxPack.mjs` is a small one that builds everything.
+
+## What is refused
+
+| Where | What happens |
+| --- | --- |
+| `mod.json` is wrong, or its house, app, emblem or name is somebody's already | The mod is left out and named, on the page where it is turned on and in the log. The others and the town are there |
+| A walk, a patch, a look or a specialist is wrong | That file is left out and named in the log |
+| A source without `screen`, or one that the mod did not declare | It is not asked |
+| The script fails, or a part it shows | It is caught and named in the console, the part is gone, and after three failures all of the mod's script is |
+| A picture cannot be drawn with what the mods put in | It is drawn again without them |
+
+An endless loop in a script stops the page. Nothing can prevent that.
+
+## Testing one
+
+`moqui check <component>`, then specs of the component's own: `test/ExampleYard.spec.js` of the example compares the reading with the page it leads to, asks as somebody without
+the app, and checks that what the files name is there. `test/acceptance/client/ModsVisit.spec.js` here turns the example on, visits it with two people and turns it off again.

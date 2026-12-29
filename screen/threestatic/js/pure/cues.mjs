@@ -47,3 +47,21 @@ export const CUES = {
         {of: "noise", at: 0.16, long: 0.05, gain: 0.1, pass: "bandpass", from: 900, to: 500, q: 1.5}
     ]
 }
+
+const isAmount = (value, most) => Number.isFinite(value) && value >= 0 && value <= most
+/** Whether a sound is one that can be played: up to eight parts and four seconds, and no louder than the bell's twice. */
+export const isCue = cue =>
+    Array.isArray(cue) &&
+    cue.length > 0 &&
+    cue.length <= 8 &&
+    cue.every(
+        ({of, at, long, gain, from, to, pass, q} = {}) =>
+            ["noise", "sine", "square", "triangle", "sawtooth"].includes(of) &&
+            isAmount(at, 4) &&
+            isAmount(long, 4) &&
+            long > 0 &&
+            isAmount(gain, 0.4) &&
+            gain > 0 &&
+            [from, to].every(pitch => pitch >= 20 && pitch <= 20000) &&
+            (of !== "noise" || (["lowpass", "highpass", "bandpass"].includes(pass) && isAmount(q, 20)))
+    )

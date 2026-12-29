@@ -50,7 +50,7 @@ spec({
             // a stage as the village and the world use one: nothing to see, and it knows whether it was drawn and given back
             const {THREE} = await import(files + "js/kit.mjs")
             class Stand {
-                static async make(world, given) {
+                static make(world, given) {
                     return new this(world, given)
                 }
                 constructor(world, {town, room}) {
@@ -78,7 +78,7 @@ spec({
                 }
             }
             Stand.prototype.setPaths = function (laid) { this.laid = laid } // prettier-ignore
-            for (const name of ["setView", "setBaskets", "setReadings", "setStreet", "setDark", "setLevel", "fade", "nudge"]) Stand.prototype[name] = () => {} // prettier-ignore
+            for (const name of ["setView", "setBaskets", "setReadings", "setStreet", "setMeetings", "setDark", "setLevel", "fade", "nudge"]) Stand.prototype[name] = () => {} // prettier-ignore
             window.standIns = {TownStage: Stand, RoomStage: Stand, figureMaker: () => new Promise(() => {})}
             const isHere = ({id}) => ["counting", "bargain", "barn"].includes(id)
             // what the server says of the town, and of the room for who has the app and for who has not
@@ -765,7 +765,12 @@ feature(
                 over: ["Accounting/Lists/billsHeld?organizationPartyId=ORG", true, true, "payables", 0],
                 way: [-42, -42, 104],
                 titles: ["Bills", "Counting house · Accounting"],
-                back: ["village/Town?room=counting", "No bill is on hold.", false, "hud anew,room counting,state counting anew"],
+                back: [
+                    "village/Town?room=counting",
+                    "No bill is on hold.",
+                    false,
+                    "hud anew,room counting,state counting anew,town"
+                ],
                 due: 6,
                 pushed: true,
                 walked: true,
@@ -786,7 +791,7 @@ feature(
                 failed: [FAILED + " Try again", FAILED, false],
                 // a check that is clear is not named
                 read: ["6 of 10 checks passed. Bank lines: blocks the close", "state counting,state counting,state counting close,state counting close", true, false], // prettier-ignore
-                old: ["6 of 10 checks passed. As of TIME Bank lines: blocks the close", "hud anew,room counting,state counting anew,state counting close anew"], // prettier-ignore
+                old: ["6 of 10 checks passed. As of TIME Bank lines: blocks the close", "hud anew,room counting,state counting anew,state counting close anew,town"], // prettier-ignore
                 other: [FAILED + " Try again", false],
                 closed: ["not open to you", 0],
                 kept: [["No bill is on hold. As of TIME", "What is due could not be read."], true]
@@ -1384,17 +1389,18 @@ feature(
 feature("someone without the app has the front alone, and the door to the staff room stays shut", {
     when() {
         return page.evaluate(async () => {
-            // the right is gone while a page lies over the room: the room is another when they are back
+            // the right is gone while a page lies over the room, and another look was chosen there: the room is another when they are back
             root.setUrl("/qapps/Accounting/Payables")
             Object.assign(answers, {
-                town: town("shuttered"),
+                town: {...town("shuttered"), theme: {id: "office", data: {roles: {limewash: "#FFFFFF"}}, modules: {}}},
                 "room counting": inside(false),
                 "state counting": {room: "counting", readings: []}
             })
             three.closeScreen()
-            await until(() => !one("[data-place=payables]"))
+            await until(() => !one("[data-place=payables]") && village.looks.worn)
             await calm()
             const seen = {
+                look: [village.looks.worn.id, village.inside.house],
                 zone: state.zone,
                 names: all(".m-three-name")
                     .map(({dataset}) => dataset.place)
@@ -1582,6 +1588,7 @@ feature("someone without the app has the front alone, and the door to the staff 
     },
     then(seen) {
         assert.deepEqual(seen, {
+            look: ["office", "counting"],
             zone: "front",
             names: "cashier counterfoil door-staff door-street",
             door: "Door: Staff only, not open to you",

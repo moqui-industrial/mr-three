@@ -42,10 +42,10 @@ task keeps a 2D route.
 
 ## Themes, mods and other worlds
 
-How Millrace looks is a theme pack: palette colors and no textures. There is one at first, and a second waits for
-someone who wants another look. What the town contains will come from mods: an add-on component gives its own app a building, live decorations and a character through a `mod/`
-directory, and the town's own characters will be built the same way. The role briefs of the first seven are in
-[mod/cast](mod/cast). Beyond the town are [venues](plan/design-world-venues.md), small worlds for a meeting, with a
+Any component can add to the town by a [mod](docs/Mods.md), a directory of files: a house for its app with a room behind the door, what waits
+there, a guided walk, somebody to ask, a script, or a look of the whole town, with palette colors and no textures. Each person chooses their look, and
+two with different ones walk in the same town. An administrator turns a mod on. Marble ERP has a coach house that way, and mr-moqui's `example` component one
+to copy. The role briefs of the town's own seven characters are in [mod/cast](mod/cast). Beyond the town are [venues](plan/design-world-venues.md), small worlds for a meeting, with a
 big screen for the app being shown.
 
 ## State
