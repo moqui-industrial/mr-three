@@ -150,6 +150,8 @@ The third command of the block above is run by hand, with the pipeline. After a 
 or to a path of the business (`mod/millrace/world/exterior.json`), `node build/plan.mjs` draws the atlas's plan again and says how long
 each path is; `VillageLayout` fails until it has. After a change to what a room holds (`build/rooms/<house>.json`) or
 a venue with rows of seats (`build/venues/<venue>.json`), or to what makes them, `node build/rooms.mjs` makes the layouts again; `Rooms` fails until it has.
+`node build/look-digest.mjs --check` names each piece of the town and the rooms that is drawn otherwise than `build/look-digest.txt` says: after a
+change that is to change no look it says nothing else, and after one that is, the file is written again without `--check`.
 
 ## License and Contributing
 

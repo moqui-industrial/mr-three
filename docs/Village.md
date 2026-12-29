@@ -695,7 +695,7 @@ An object of the plan is drawn, named and answers by its `kind`, which stands in
 
 | Place | Gives |
 | --- | --- |
-| `OBJECTS` in `js/pure/scenery.mjs` | What is drawn (the ceiba is `greatTree` there) |
+| `OBJECTS` in `js/pure/town-parts.mjs` | What is drawn (the ceiba is `greatTree` there) |
 | `TALL` in `js/town-stage.mjs` | Its height, and with it what a click finds |
 | `THINGS` in `js/village.mjs` | What Enter and a click do there, and the words of the prompt |
 | `THINGS` in `js/pure/places.mjs` | Its name over the town, and the text of its card |
@@ -767,7 +767,9 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/knocks.mjs` | A knock and its answer, on whatever page is open |
 | `js/people-demo.mjs` | Made-up people, for measuring and pictures |
 | `js/acts.mjs` | An act and what came of it, for the map and the town; `script/PageActs.js` is the same for the pages of text |
-| `js/sounds.mjs` | The sounds, each made of noise and tones when it is played |
+| `js/sounds.mjs`, `js/pure/cues.mjs` | The sounds, each made of noise and tones when it is played |
+| `js/pure/theme.mjs`, `js/pure/theme-millrace.mjs`, `js/pure/theme-millrace-rooms.mjs` | Who builds each thing of the town and the rooms, by its slot and its key: the look that is built in, over which mods and a pack may be put |
+| `js/mods.mjs`, `js/mod-hud.mjs` | The host of mods and their places on the page. No mod is loaded yet |
 | `css/three-world.css`, `css/three-hud.css` | The styles; the colors are those of the map, `css/three-map.css` |
 
 - An element that takes the pointer needs `data-three-controls`; without it a click goes through to the town.

@@ -169,6 +169,39 @@ and left out. A source without a screen is refused. Two people with different lo
 mod's message passes between them. Whoever may not know of Marble gets the same answer as where it is not installed; whoever may finds the coach
 house with their own queues. A test pack of plain boxes passes the check, and one fault per rule is named.
 
+**Who owns what in 12.1**, as 12.0 left it. A hook is in its file already and answers as without mods. One agent writes in a file; another asks its owner.
+
+| Owner | File | The hook in it |
+| --- | --- | --- |
+| Server | `script/Mods.js`, `script/Themes.js` | All answers about mods and packs; every function takes the world and refuses to do without. Empty now |
+| | `script/Town.js` | `whole` (merge), `mods.shownTo` and the version in `view`, `room` (locate, patches), `meetingRoom` and `venues`, `mods` and `theme` of the view |
+| | `script/Walks.js`, `script/Cast.js`, `script/Acts.js`, `script/Room.js` | Directories of walks and of specialists; `known` acts; a reading without words is called by its key |
+| | `service/.../RoomSources.js`, `Presence.js`, `Space.js`, `Tracker.js`, `ModServices.xml`; `screen/village/Town.xml` | `placeOf` (rooms/<app>.js of a mod); `saysAt(ground, space)`; `reading`; the transition `reading` |
+| | entities, setup data, `MoquiConf.xml`, `SettingsMods.xml`, `Words.js`, `Directory.js`, `Meetings.js` | `WorldModSetting`, `WorldModState`, `WorldModScope` and the grant of `ModServices.(get\|store)#.*` are there |
+| Engine | `js/mods.mjs`, `js/pure/theme*.mjs` | `ModHost`; the registry and Millrace as its base |
+| | `js/village.mjs` | `theme`, `mods`; `load` before the stage is made; `told`, `framed`, `routed`, `heard`, `changed`, `close` |
+| | `js/world.mjs` | `draw` with `onFault`: a picture that throws is tried once more after `clearScene` |
+| | `js/inside.mjs`, `js/venue-world.mjs`, `js/town-stage.mjs`, `js/room-stage.mjs`, `js/sounds.mjs`, `js/presence.mjs`, `js/pure/` but for the page's | The theme of the rooms, put in with the first; `theme` of both stages and of the sounds. `say` has no `text` yet |
+| Page | `screen/village/Town.qvue`, `js/mod-hud.mjs`, `js/tracker.mjs`, `js/pure/minimap.mjs`, `js/pure/plan.mjs`, css | Four slots, `ModPanel`, labels among the names (`withLabels`), `markers` of `paint`; hears `"mods"` |
+| | `docs/Mods.md`, the example, the coach house | The emblem `coach` is drawn |
+
+**What they hold each other to**
+
+- `mod.json`: `mod`, `title`, `api` (1), `world`, `app`, `requires` {components, mods}, `optional` ("user"), `static`, `client` [.mjs], `houses` [{id, title,
+  meeting, district, emblem, build}], `sources` [name], `acts` {name: {title, takes, needs, confirm}}, `words` {word: {spaces, text, seconds}}, `state`
+  {space: "app"}. Beside it `world/<house>.json`, `rooms/<app>.js`, `walks/`, `patch/<space>.json`, `cast/<id>/`, `theme/<themeId>/theme.json`,
+  `venues/<worldId>/`. Ids are `^[a-z][a-z0-9-]{1,39}$`.
+- `view.mods`: [{id, client: [address with its version], words: ["cheer"], settings: {}}], those the person has on; none is `[]`. `view.theme`: {id, data (the
+  theme.json), modules: {town, rooms}} or null for Millrace. The server names both, the engine loads both.
+- `village.mods.hud`, for the page: `slots` {map, tracker, satchel, talk}, each [{mod, id, component, props}]; `labels` [{id, mod, title, at: [x, z]}];
+  `markers` [{mod, id, at}]; `panel` {mod, id, title, component, props} or null. The host puts another object there and tells `"mods"`. The page calls
+  `failed(mod, err)`, `choose(id)` and `closePanel()`.
+- A mod's `api`: `THREE`, `node(space)`, `decor.define`, `build.define`, `on`, `source`, `act`, `open`, `travel`, `label`, `panel`, `toast`, `hud.slot`,
+  `hud.marker`, `ask`, `state`, `prefs`, `net.send`, `net.on`, `figure.emote`, `audio.cue`, `audio.define`, `has`. What it defines is named `<mod>.<name>`,
+  goes into `theme.add("mod", slots, mod)`, and out by what that answers.
+- A word between pages is `mod.<mod>.<word>`: 8 for a mod, 40 in all, `seconds` 2 or more, never `crosses`.
+- Every shared function has the world as an argument. `Town.js` exports the `WORLD` it is of.
+
 ## P10: visitors
 
 **10.1 Who comes in (M).** Group `THREE_WORLD_VISITORS` with `THREE_WORLD_VISIT` and `EXTERNAL_USER`, given by an administrator per account.
