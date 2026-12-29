@@ -332,6 +332,8 @@ you from behind the glass." Staff can wave to a visitor in the street or in the 
 3. **Record their name**, if they are to be able to show one: first and last name of the person of that account. An account made at the public site has a person of
    its own, called "Community member", and not the contact that Sales may have for the same address. Without both names there is none to show, and nobody
    looks one up by the address.
+4. **Who loses their second factor asks an administrator.** An account in a group gets no link for that by mail, for a month after the group ended too, and the
+   public site does not tell them so.
 
 Whoever is no visitor any more, as the group ended or the address was changed, is out of a room within ten minutes and of the street within five, and of the sight of
 others within one.
