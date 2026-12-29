@@ -8,20 +8,20 @@ THREE draws a town behind the application shell and reads what a building shows 
 
 | Path | Screen | Who |
 | --- | --- | --- |
-| `/qapps/village`, `/apps/village` | `screen/village.xml` | Staff who may enter the village ([Who may enter](#who-may-enter)) |
+| `/qapps/village`, `/apps/village` | `screen/village.xml` | Staff who may enter the village ([Who may enter](#who-may-enter)), and of some of its pages a customer who may visit it ([Visitors](#visitors)) |
 | `/qapps/venue`, `/apps/venue` | `screen/venue.xml` | Whoever is signed in and may join the call of the chat room that a request names ([Meetings](#meetings)). Not in the menu |
 | `/threestatic` | `screen/threestatic.xml` | Anyone (`anonymous-view`): scripts, styles, the 3D library and the art kits (`.glb`). No data |
 
 `screen-extend/webroot/screen/webroot/qapps.xml` adds to the shell's page, and never to a page of the password vault:
 
 - for every signed-in user, `threestatic/js/three-view.js`, which registers the component `m-three-view`, and the setting `three`: `base`, where the engine's files are (a path of this origin), and `world`, whether this user may enter the village. Neither says anything of an app;
-- for a user who may enter the village only, the town's boot script and its styles.
+- for a user who may enter or visit the village only, the town's boot script and its styles.
 
 As for every app, `/qapps/village` itself answers any signed-in user with the shell's page, and what the village shows is asked for under `/apps/village`, where the rules below hold. For a user who may not enter, that page has nothing of the village but its path, in the list of where no browser reports anything ([What is recorded of a request](#what-is-recorded-of-a-request)), which every page is given.
 
 ## Who may enter
 
-A user needs both of these, and the root screen refuses anyone else (403) before a screen or a transition under it runs:
+A user needs both of these, and the root screen refuses anyone else but a [visitor](#visitors) (403) before a screen or a transition under it runs:
 
 - the grant on the artifact group `THREE_WORLD`, which the groups `THREE_WORLD_USERS` and `ADMIN` have (`data/ThreeSetupData.xml`);
 - a yes of `script/Entry.js`, which asks for the permission `THREE_WORLD_ENTER` and for staff: a member of an organization of the installation that is no household, or an administrator (`worksHere`; the same in a request of a household). A user with the permission `EXTERNAL_USER` or `PROJECT_CLIENT` is refused, and so is a guarded account (`GUARDED_ACCOUNT`, such as that of a child who works for the business too), whom nobody in the street or in a room of everybody is to talk to while nothing can say that who looks after them allows it, and an account without an organization, as the public site makes them, even in a group that has the grant.
@@ -29,6 +29,60 @@ A user needs both of these, and the root screen refuses anyone else (403) before
 The same script decides whether the village is in the menu, whether the shell's page has its script, and whether its services answer, so none of them says more than another. `test/Village.spec.js` asks every screen and transition as each kind of user.
 
 The group `THREE_WORLD_USERS` has a row in the capability registry, which describes it in Admin › Access as for staff only (`data/ThreeSetupInitialData.xml`). Its grant has the filter set `MANTLE_USER_ORG`, and that of `ADMIN` has `MANTLE_ACTIVE_ORG`: the village reads no app's records itself, and a service that came to do so would be bound to the user's organizations.
+
+## Visitors
+
+A customer's or supplier's own account in the group `THREE_WORLD_VISITORS` may visit the village. `mayVisit` of `script/Entry.js` says who that is, and it is never true together with
+`mayEnter`. It is asked anew with every request, and a read that fails refuses. All of these are needed (`test/Visitors.spec.js` takes each of them away):
+
+- both permissions of the group, `THREE_WORLD_VISIT` and `EXTERNAL_USER`. The second makes the account one from outside for the whole framework: no agent, no record room, no drive, no voice, and
+  names only by a shared chat;
+- none of `PROJECT_CLIENT`, `GUARDED_ACCOUNT` and `THREE_WORLD_ENTER`;
+- no place of work here, no administrator, no member of a household or of its group;
+- Mantle's own rule of who acts for themselves (`selfOf` of `ExternalAccess.js`): the account's address is verified and still the same, and its party has no relationship to one of our organizations as an employee, agent,
+  member or representative. An account without a party needs the verified address alone.
+
+**Two locks, each enough by itself.** The artifact group `THREE_WORLD_VISIT` names each screen, transition and service, with no pattern and `inheritAuthz` N. And `check` of `Entry.js` has its own list, `VISITS`,
+of the page and the transition that are asked for, so nothing more opens by a grant that an administrator adds. It refuses any further name in the path. What every screen has without
+declaring it (`actions`, `formSaveFind` and so on) is refused by the list alone. For `admit#Person` and `store#Presence`, which are granted to every user for the meetings, what they ask themselves is the one lock.
+`Visitors.spec` reads the screens' files: a new page or transition fails it until somebody says whether it is open.
+
+| Thing | For a visitor |
+| --- | --- |
+| `Map`, `Town`, `Directory`, `Room` | Open. The town is `Map/town` with each front that has an open counter `shuttered` and every other house of an app a `garden`, whatever the account may open and whatever `locked-doors` says; of no house its app, component, meeting or path; no mod, path of the business, other app or specialist. It is the same answer with a mod on or off, and what a look says of a mod that it is not made of is left out |
+| `Town/room`, `Town/zones` | Open, for a front with an open counter. No book, slip or index. Any other house is answered as one that is not there |
+| `Town/state` | Open: what waits for them at the counters and nothing else. No source of an app is asked, also where the account is in the groups of one |
+| `Town/seen` GET and POST, `Town/look` | Open: their own preferences |
+| `Settings` with `saveTown`, `savePeople`, `saveShowName`, `saveFigure`, `saveLook` | Open. `saveLook` sets the look alone |
+| `Counter`, `Counter/place` | Open |
+| The root's `actions` | Open: the shell cannot draw the village without it |
+| `act`, `Map/baskets`, `Map/street`; `Town/street`, `hud`, `pin`, `reading`, `mods`, `modState`, `walks`, `meetings`, `knock`; `Room/act`, `undoAct`; `Directory/act`, `undoAct`, `unpin`, `knock`; `Settings/saveNames`, `saveStart` | Refused (403) |
+| `Viewers`, `SettingsSigns`, `SettingsNormals`, `SettingsRooms`, `SettingsMods` and all they have | Refused |
+| `actions`, `formSelectColumns`, `formSaveFind`, `screenDoc`, `scanResolve` of any page | Refused |
+| The services `admit#Person`, `store#Presence`, `get#SpaceState`, `store#Look` | Open, changed as above and below. Every other service of the village is refused, and so are the sources, which run as an app |
+| The rooms of people `three/street` and `three/<front with an open counter>` | Open ([below](#who-sees-whom)). Any other place is refused as one that is not there, a meeting's too |
+| `/apps/venue` | Refused: a meeting is joined by its call |
+| The specialists, the travellers' table, the terminal | Refused by the framework: an account from outside has none of them |
+| The list of the apps and the menu | One app, the village |
+
+**What a visitor is told of people.** The answer of `admit#Person` has no `sound`, no user id, `saysOnly` with three gestures and the bell, none of which can be said to one person, and for the back of a house
+`sees: "none"` with `seen`: who stands there is told of the visitor, and they are told nothing, not that somebody is there. The page says the sentence that this is so in every front, by the server (`notice`), whether anybody is
+there or not. Everybody is told of a visitor by `publicName`, or by none: never by the user id, the username or the letters of a tab, and always with `outside`, which the page draws as a tag and says after the name.
+`publicName` is the first and last name of the account's own person, both needed, where the user's own row of `THREE_SHOW_NAME` is `Y`; a group's row counts for nothing, and others may
+turn it off and not on (`own-preference`). No name is looked up by an address.
+
+**When it ends.** The page of a visitor asks for the town every five minutes and in a room for its state at least every ten, and a refusal closes the village. The rooms of people ask within a minute.
+
+**Accepted:**
+
+- Which apps are installed can be found out by any signed-in account: `/menuData`, `/extItems` and `/apps/<Name>` answer 403 for one that is there and 404 for none, and the shell's settings name the app of the calls.
+- `/rest/s1/moqui` is open to every signed-in user, and so to a visitor, at `files/capture` and `wiki/capture`, which store in the user's own drive and notes, `fill`, `git`, `hosting` and `terminal`, each by its own rules. The village opens
+  none of them. `VisitorAccess` (`test/acceptance`) has the two captures in its table as they are.
+- Staff behind the glass see a visitor who is told nothing of them, and hear the bell. The sentence says so.
+- Of staff they share a chat with, a visitor is told the username, and nothing where that is an email address.
+- Staff with an app open stand at its house in the street, for a visitor a figure without a name, also before a garden. A visitor so sees that somebody goes there, and not to what. They also see staff walk to the glass and vanish.
+- A recorded name can equal that of a manager, as its owner may have typed it at a checkout. So it is shown nowhere without the word and the tag.
+- A look by chance lasts for half a day, so two visits without a name can be linked by it.
 
 ## What the village reads
 
@@ -184,7 +238,7 @@ People who are in the village at the same time can see each other walk there. Th
 
 | The user | What they are told |
 | --- | --- |
-| May not enter the village, comes from outside, has a guarded account | Refused, by the service, and so nobody hears them nor they anybody. In a meeting's place the right is that of the meeting ([Meetings](#meetings)) |
+| May not enter the village and is no [visitor](#visitors), has a guarded account | Refused, by the service, and so nobody hears them nor they anybody. In a meeting's place the right is that of the meeting ([Meetings](#meetings)) |
 | Is an agent at work, an access token, an app password or a key of one use, a presenter's tab, or an administrator who signed in as the user (Login as) | Refused, by the framework's rooms, which take nobody but the user themselves ([Attack-Surface-Comms.md](https://github.com/moqui/mr-moqui/blob/master/docs/security/Attack-Surface-Comms.md)); an agent, a token and a key of one use by the service as well |
 | In the street | The whole street is one zone, which each of them sees |
 | In a house whose app they have | The front and the back. A bay (Period Close) is theirs to enter by the rule of `Town/room`, and of who is in one that is not theirs they are told nothing. Who is in it is told nothing of them either, and sees only those who may enter it too |

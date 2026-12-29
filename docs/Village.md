@@ -17,7 +17,8 @@ of its list; of the town and of a room in 3D the names of what is there, as a li
 
 `/qapps/village` opens the map, or the town for a user who was there last. The village is for administrators and for the
 staff in the group `THREE_WORLD_USERS`, but for a child's account
-([who may enter](security/Attack-Surface-Apps-THREE.md#who-may-enter)). No task needs it: whatever a house opens is an
+([who may enter](security/Attack-Surface-Apps-THREE.md#who-may-enter)). A customer or a supplier can be let in as a
+[visitor](#visitors), who has the streets and the counters. No task needs it: whatever a house opens is an
 ordinary screen of its app, with that app's rules.
 
 ## Using the town
@@ -290,8 +291,45 @@ What others do is told in a line, and to a screen reader after what was said las
 from one person no more than once in 20 seconds, and what is for all only now and then, where nothing else is said.
 
 *Who is here* in the directory (the streets) and in a room as text has the names as a list that changes as they come and go. A terminal, plain
-HTML and paper have a line in its place: who reads there is not in the town. Nor are agents, people from outside, and an
-administrator who signed in as somebody else.
+HTML and paper have a line in its place: who reads there is not in the town. Nor are agents, people from outside who are no
+[visitors](#visitors), and an administrator who signed in as somebody else.
+
+### Visitors
+
+A customer or a supplier with an account at the public site can be let into the village, to walk in the streets and to come to the
+counters. It is an account of the installation's own host then: they sign in at `/qapps` with it, and start in the village.
+
+**What a visitor has:**
+
+- The streets, and the front of each house whose counter leads to a page of the site: what waits there for them is a number they alone
+  are told, and opens the page. Every other house is a garden, whether it is that of an app or not, and the town does not tell which. (That an app is installed can
+  be found out in other ways.)
+- The map, the directory, a room as text, and of the settings what is about the town in 3D, the look, their figure and who sees them.
+- No app, nothing of what waits for staff, no path of the business, no guided walk, no mod, nobody to ask, no meeting, and no talk: they hear nobody and
+  nobody hears them.
+- *Wave*, *Nod* and *Shrug* for all to see, and the bell of a counter. They can say nothing to one person, and walk with nobody.
+
+**Who sees whom.** A visitor is asked as everybody is, and is seen only where they chose it. Over their head is a paper tag, which no look takes away, and
+their name always says that they are one: *Visitor*, or *Ann Baker (visitor)* once they turn on *Show my name to everybody*, in *People* or in
+the settings. The name is the one that is recorded for them. They can type none here. Of staff a visitor sees the figure, and the name only of whom they share a chat with; that somebody is
+behind the glass they are not told. As staff see and hear them from there, each front says so to them, always: "Whoever works here can see
+you from behind the glass." Staff can wave to a visitor in the street or in the front, and no more.
+
+**Letting somebody in** is to add their account to the group `THREE_WORLD_VISITORS`, on the user's page in System › Security:
+
+1. **Their address is verified first.** They make the account at the public site and follow the link they are sent, before it is given any group. An
+   account that has a group already can no longer verify its address, also after the group is ended.
+2. **It is the account of a customer and of nobody else.** One who works for an organization of ours, or acts for one, an administrator, a client of a
+   project, a guarded account and anybody of a household is refused, in the group or not. The group makes its member somebody from outside everywhere: no Assist, no record rooms, no drives. So
+   never give it to an account of staff. To see the town as a visitor does, make a second account with a party of its own.
+3. **Record their name**, if they are to be able to show one: first and last name of the person of that account. An account made at the public site has a person of
+   its own, called "Community member", and not the contact that Sales may have for the same address. Without both names there is none to show, and nobody
+   looks one up by the address.
+
+Whoever is no visitor any more, as the group ended or the address was changed, is out of a room within ten minutes and of the street within five, and of the sight of
+others within one.
+
+The counters are those of the site that `<three pass-site="..."/>` names, once it is published; without it a visitor has the streets alone.
 
 ### Talking to who is near
 
@@ -396,6 +434,7 @@ who signed in as somebody else have no figure in it. In a browser that cannot dr
 | Small map turns with the view | `THREE_MAP_ROTATE` | `Y` |
 | Sound | `THREE_SOUND` | `Y`: steps, doors, paper, a crate and a bell can be heard |
 | Others see you | `THREE_SHOWN` | `all`: in the streets and in the houses; `town`: in the streets only; `none`. Without it nobody does, and the town asks |
+| Show my name to everybody | `THREE_SHOW_NAME` | For a [visitor](#visitors) alone: `Y`, the name recorded for them; else they are read as *Visitor* |
 | Your figure | `THREE_FIGURE` | Body, coat, skin, hair, hat and cloak, by the ids of `screen/threestatic/kits/figures.json`; empty: a look by chance, the same until you were away for half a day, made of nothing about you |
 | The town looks like | `THREE_THEME` | `millrace`, or the id of a theme pack of a mod that is on; empty: the installation's (`<three default-theme="..."/>`) |
 | Show what these add | `THREE_MODS` | The ids of the mods the user does without, with commas between them, of those that each person may turn off |
@@ -511,7 +550,9 @@ The framework's rooms of people (Rooms in mr-moqui's `docs/tools/Comms.md`) carr
 
 - `ironstone.three.PresenceServices.admit#Person` answers them who may be in a place, in which of its zones, and how each zone is seen (`full`, `veiled`,
   `none`). It is the zones of the layout by the rule of the doors: a new house or room needs nothing here.
-- `script/Seen.js` has what a person chose; `says` in `service/ironstone/three/Presence.js` the words that may be said in a place.
+- A [visitor](#visitors) is told less there: `forVisitor` in `Presence.js` makes that answer. `saysOnly` has their words be the whole list, and `seen` on a back has
+  who stands there see them.
+- `script/Seen.js` has what a person chose, and the name that a visitor shows; `says` in `service/ironstone/three/Presence.js` the words that may be said in a place.
 - `js/presence.mjs` is the page's side: `Village.presence`. It has the `people` who are there, the `marks` behind the glass, and where each is at a
   time, `at(id, now)`: `x` and `z` in metres, `turn` in radians as the walker's `heading`, and `gait` (0 stands, 1 walks, 2 runs, 3 sits), a quarter of a
   second behind so that it is smooth (`js/pure/tracks.mjs`). `on(listener)` tells of each frame, and `say(what, {to, at})` says a word.
