@@ -127,6 +127,8 @@ The acceptance specs run when asked, one at a time with `./moq accept mr-three -
 | `SlingWalk` | A receipt entered and received in Warehouse shows in the sling of the barn; about two minutes of waiting |
 | `Venue` | A meeting of three browsers with made-up cameras: walked into without a ring, its shared screen and boards on the wall and flat, out by the door, over another page, loaded again, in two tabs of one person, and from the page of the call by *Join in 3D*; `--param shots=true` takes its pictures |
 | `TwoPeople` | Two people in the town, each in a browser: asked first, then seen; a mark behind the glass whatever a script asks for; a right that ends; two tabs of one; and nothing of it in the database or the log |
+| `Visitor` | Two customers from outside and one of staff, each in a browser: the village as they start in it, by what name they are read, what waits for them at a counter and the page it opens, and that nothing they are sent tells of who is behind the glass. The page in the village itself is walked with `moqui_conf__three__pass_window=true` in the environment |
+| `VisitorAccess` | Every page, transition and service of the village asked by a visitor, a customer without the group, a project's client and a child, against one table |
 | `TwoVoices` | Two people who talk there, with made-up microphones over the server's media: what each hears by distance, behind a door, after a block, a lost line or a call, and with a changed page; and nothing of it in the database or the log; two and a half minutes |
 | `FramedCall` | The apps over the town, a room and the street with a call open |
 | `CounterPages` | The pages of the public site behind the counters of the rooms, for a visitor and for a customer |
