@@ -505,7 +505,7 @@ feature(
                 // the town did not open, and the map stands in for it
                 moqui.three = {said: "So here is the map."}
                 const app = Vue.createApp({
-                    data: () => ({linkBasePath: "/qapps", shellCounts: {}, shown: true}),
+                    data: () => ({linkBasePath: "/qapps", userId: "STAFF", shellCounts: {}, shown: true}),
                     methods: {setUrl: url => gone.push(url), setPreference: (...pair) => kept.push(pair.join("="))},
                     template: "<town-map v-if='shown' ref='map'/>"
                 })
@@ -821,6 +821,7 @@ feature(
                 await until(() => one(".m-town-message[role=alert]"))
                 seen.refused = [!!one(".m-town-message[role=alert]"), all(".m-town-basket").length, moqui.threeTown]
                 window.setTimeout = soon
+                Object.assign(window, {mapOf: {root, answers, asked, remount, until}})
                 return {...seen, gone}
             })
         },
@@ -910,3 +911,77 @@ feature(
         }
     }
 )
+
+feature("a visitor's map names the fronts that are open to them and offers no app, path or street, and asks for the town alone", {
+    when() {
+        // the page of the feature before, come to by somebody else
+        return page.evaluate(async () => {
+            const {root, answers, asked, remount, until} = mapOf,
+                fronts = ["counting", "postloft"],
+                one = selector => document.querySelector(selector),
+                texts = selector => [...document.querySelectorAll(selector)].map(({innerText}) => innerText.trim())
+            // as script/Town.js answers one: of the town no app, meeting or path is named, and what has no counter is a garden
+            answers.town = {
+                visit: true,
+                title: "Millrace",
+                layout: {...town, paths: [], houses: town.houses.map(({app, component, meeting, ...house}) => house)},
+                roles: JSON.parse(await read("screen/threestatic/kits/palette.json")).roles,
+                names: "both",
+                choices: {view: "map", showsName: false},
+                districts: town.districts,
+                houses: town.houses.map(
+                    ({id, title, district, app}) =>
+                    fronts.includes(id) ? {id, title, district, door: "shuttered", room: "front"} : {id, district, door: app ? "garden" : "none", ...(app ? {} : {title})} // prettier-ignore
+                ),
+                mods: [],
+                asks: {},
+                mapsPath: null,
+                otherApps: []
+            }
+            root.userId = "GUEST"
+            // the switches and the street are open as this window was left
+            root.$refs.map.store({paths: true, street: true})
+            asked.length = 0
+            await remount()
+            await until(() => one(".m-town-names.is-placed"))
+            // what would be asked for beside the town would be by now
+            await new Promise(done => setTimeout(done, 50))
+            const said = {
+                asked: [...asked],
+                tools: texts(".m-town-tool > span:not(.m-visually-hidden)"),
+                panels: [
+                    "#TownPaths",
+                    "#TownStreet",
+                    ".m-town-row",
+                    ".m-town-basket",
+                    "[data-name=table]",
+                    "[data-name=works]"
+                ].filter(one),
+                names: [...document.querySelectorAll(".m-town-names [data-name] > a.m-town-name")].map(name => [name.getAttribute("aria-label"), name.getAttribute("href")]), // prettier-ignore
+                rooms: [...document.querySelectorAll(".m-town-in")].map(link => link.getAttribute("href")),
+                find: one("#TownSearch").getAttribute("placeholder"),
+                key: moqui.keymap.active().some(({binding}) => binding.action === "paths")
+            }
+            root.$refs.map.query = "accounting"
+            await Vue.nextTick()
+            said.found = [texts(".m-town-match").length]
+            root.$refs.map.query = "counting"
+            await Vue.nextTick()
+            said.found.push(...texts(".m-town-match").map(text => text.replace(/\s+/g, " ")))
+            return said
+        })
+    },
+    then({asked, tools, panels, names, rooms, find, key, found}) {
+        assert.deepEqual(asked, ["town"])
+        assert.deepEqual(tools, ["Directory", "Walk"])
+        assert.deepEqual(panels, [])
+        assert.deepEqual(names, [
+            ["Post loft, its front is open to you", null],
+            ["Counting house, its front is open to you", null]
+        ])
+        assert.deepEqual(rooms, ["/qapps/village/Town?room=postloft", "/qapps/village/Town?room=counting"])
+        find == "Find a building"
+        key == false
+        assert.deepEqual(found, [0, "Counting house Its front is open to you"])
+    }
+})
