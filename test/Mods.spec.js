@@ -13,7 +13,7 @@ along with this software (see the LICENSE.md file). If not, see
 */
 // What the village is given in files, by itself and by a mod: what cannot be read is left out by its name, and all else is there. A mod is on once an
 // administrator turned it on; whoever has its app hidden from them gets the same answers as without it, and nobody loses more than the mod by what is wrong
-// with it. The mods are made here, in a folder of the run, and looked for there: those that the components have are nobody's here.
+// with it. The mods are made here, in a folder of the run, and looked for there; one feature has those of the components.
 const three = path => ec.resource.script(`component://mr-three/script/${path}.js`)
 const service = name => ec.resource.script(`component://mr-three/service/ironstone/three/${name}.js`)
 const FOLDER = "runtime://tmp/VillageModsSpec",
@@ -674,6 +674,49 @@ feature(
         },
         cleanup() {
             ec.user.setPreference("THREE_THEME", null)
+        }
+    }
+)
+
+feature(
+    "the mods of the components that are here stand, and a source of theirs is one that a screen guards: the framework takes no other",
+    {
+        when() {
+            forgetAll()
+            // a component of another suite may not be loaded, so what is said is of those that are
+            const {mods, problems} = three("Mods").look(),
+                taken = ec.service.sync().name("org.moqui.ui.ShellServices.get#Providers").parameters({hook: "world-source"}).call().providerList, // prettier-ignore
+                sources = mods.flatMap(({manifest}) => manifest.sources || []),
+                read = source => call("ModServices.get#Reading", {source}).reading
+            const turned = mods.map(({id}) => turn(id)),
+                {houses, mods: told} = ask("Map/town").jsonObject,
+                homes = mods.flatMap(({manifest}) => (manifest.houses || []).map(({id}) => id))
+            const stand = homes.map(house => [houses.find(({id}) => id === house)?.door, ask("Town/room", {house}).jsonObject?.stations.length > 0]), // prettier-ignore
+                readings = sources.map(source => read(source)?.readings?.[0]?.state)
+            // one that a mod names and no app has with a screen, as it was left out or never there
+            look(give("whole", yard()))
+            turn("zorb-mod")
+            return {
+                problems: Array.from(problems),
+                turned,
+                unguarded: sources.filter(source => !Array.from(taken).some(({sourceId}) => sourceId === source)),
+                told: told.length === mods.length,
+                stand,
+                readings,
+                lost: read(`${APP.toLowerCase()}.hud.open`)
+            }
+        },
+        then({problems, turned, unguarded, told, stand, readings, lost}) {
+            assert.deepEqual(problems, [])
+            assert.deepEqual(turned, turned.map(() => ({}))) // prettier-ignore
+            assert.deepEqual(unguarded, [])
+            told == true
+            assert.deepEqual(stand, stand.map(() => ["open", true])) // prettier-ignore
+            assert.ok(
+                readings.every(state => ["ok", "zero"].includes(state)),
+                readings.join()
+            )
+            lost == null
         }
     }
 )
