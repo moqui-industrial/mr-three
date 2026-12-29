@@ -64,10 +64,10 @@ along with this software (see the LICENSE.md file). If not, see
                 <label type="p" style="text-caption m-muted" text="A mod is a part of a component of this server that adds to the town. It gives nobody a right: whoever may not open its app is shown nothing more than before."/>
                 <label type="p" style="text-caption m-muted" text="A script of a mod runs in the page of each person who has it on, with all that they may do themselves, so turn on only what you trust as you trust the component."/>
                 <form-list name="ModList" list="modList" skip-form="true" paginate="false">
-                    <field name="title"><default-field title="Mod"><display text="${nameText}"/></default-field></field>
+                    <field name="title" priority="1"><default-field title="Mod"><display text="${nameText}"/></default-field></field>
                     <field name="addsText"><default-field title="What it adds"><display/></default-field></field>
-                    <field name="stateText"><default-field title="State"><display/></default-field></field>
-                    <field name="onButton">
+                    <field name="stateText" priority="1"><default-field title="State"><display/></default-field></field>
+                    <field name="onButton" priority="1">
                         <conditional-field condition="!isAsked &amp;&amp; !isGone" title="Turn on or off"><link url="storeMod" text="Turn on" icon="sym_o_toggle_on" confirmation="Turn on ${title} for everybody? It adds: ${addsText}"><parameter name="modId"/><parameter name="isOn" value="Y"/></link></conditional-field>
                         <default-field title="Turn on or off"><link url="storeMod" text="Turn off" icon="sym_o_toggle_off" condition="isAsked" confirmation="Turn off ${title} for everybody? All that it adds is gone from the town until it is on again."><parameter name="modId"/><parameter name="isOn" value="N"/></link></default-field>
                     </field>

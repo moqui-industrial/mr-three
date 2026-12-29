@@ -170,12 +170,14 @@ function told({row, call}, titles, isOfTown, isThere) {
         text: stateText(call)
     }
 }
+/** What a chat room is called: its members named it, and the two that come with the village are a text of ours until somebody names them otherwise. */
+const nameOf = ({chatRoomId, roomName}) => (GENERAL.includes(chatRoomId) && roomName ? L(roomName) : roomName)
 const titlesOf = meetings => {
     const ids = meetings.map(({row}) => row.chatRoomId)
     return new Map(
         Array.from(find(CHAT_ROOM).condition("chatRoomId", "in", ids).selectField("chatRoomId,roomName").list(), row => [
             row.chatRoomId,
-            row.roomName
+            nameOf(row)
         ])
     )
 }
@@ -362,6 +364,7 @@ const titled = json =>
 ;({
     ROOM,
     GENERAL,
+    nameOf,
     isBrowser,
     meetingOf,
     inside,

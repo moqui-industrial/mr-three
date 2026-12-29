@@ -143,6 +143,9 @@ body.m-three-town .m-assist-canvas { background:var(--m-page-bg); }
 .m-three-told .m-three-ask-one { margin:8px 0; }
 .m-three-hud .m-three-ask-one a { text-decoration:underline; text-underline-offset:3px; }
 :is(.is-touch, .is-small) .m-three-ask-one .q-btn { min-height:44px; }
+/* in the lists of the directory a long name and the state of a door take a second line where a phone has no room for them, and are not cut */
+.q-table .tbody .td .m-three-ask-one .q-btn, #TownHouses_table :is(.q-chip, .q-chip__content) { white-space:normal; }
+#TownHouses_table .q-chip { height:auto; min-height:1.5em; }
 .m-three-told ul { display:flex; flex-wrap:wrap; gap:4px; }
 .m-three-told li :is(a, button) { display:block; min-height:32px; padding:6px 10px; border:1px solid var(--m-town-line) !important; border-radius:8px; }
 

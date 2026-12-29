@@ -182,6 +182,7 @@ feature(
                     viewsOf,
                     heldView,
                     viewWith,
+                    besideCard,
                     houseAt,
                     frameOf,
                     builtOf,
@@ -213,6 +214,22 @@ feature(
                     const {x, y} = viewWith(near, {x: 1200, y: -380, width: 100, height: 60}, size, covers)
                     return [1200 + x, -380 + y]
                 }
+                // names of 100 by 40 pixels, the first of them under a card of 300 by 150 that lies over the woods: how far the map goes to the right
+                const names = [
+                        [250, 20],
+                        [200, 300],
+                        [600, 20]
+                    ].map(([x, y]) => ({x, y, width: 100, height: 40})),
+                    besides = [
+                        [names, 1280],
+                        // no more room than that at the right, and none that is needed, and a card as wide as a phone, which the view goes below
+                        [names, 750],
+                        [names.slice(1), 1280],
+                        [names, 400]
+                    ].map(
+                        ([names, width]) =>
+                            besideCard({x: 0, y: 0, k: 1}, names, {width: 300, height: 150}, {width, height: 800}).x
+                    )
                 const at = ([x, z], {x: left, y: top, k}) => [x * UNIT * k + left, z * UNIT * k + top]
                 // the switches of the paths open over the corner, on windows and with text of any size: the town keeps seven tenths of its scale,
                 // and the stops are in view beside the card or under it, but for one window that is too low for that (a tablet, text at 150 %);
@@ -323,6 +340,7 @@ feature(
                     ],
                     roof: [houseAt(plan.houses, [39, -11])?.id, houseAt(plan.houses, [0, -3])],
                     crowded,
+                    besides,
                     wide: wide[1] / wide[0],
                     said,
                     listed
@@ -346,6 +364,7 @@ feature(
             seen,
             roof,
             crowded,
+            besides,
             wide,
             said,
             listed
@@ -395,6 +414,7 @@ feature(
             ])
             assert.deepEqual(roof, ["barn", null])
             assert.deepEqual(crowded, [])
+            assert.deepEqual(besides, [72, 40, 0, 0])
             wide == 2
             assert.deepEqual(said, Array(2).fill(["", "", "", "", "Its front is open to you", "Not open to you"]))
             for (const [directory, map] of listed) assert.equal(directory, map)
