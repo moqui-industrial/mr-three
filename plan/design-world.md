@@ -300,6 +300,7 @@ Meant once, and left out or done otherwise:
 
 - A speech mark on who can be asked: their card and the directory say *Ask* instead.
 - A messenger pigeon that brings notifications, a pose for who is away or in a call, and a sign that a colleague has an app open.
+- Counters at the gate and at the Forum steps, for Account, Members, Sites and the Forum of the public site.
 - “Meet here” at a counter, “What is this?” on a label, and “Open here” for a slip of the satchel at a station.
 - Packed shipments not yet invoiced, on a cart of Distribution: no service of the apps counts them.
 - Shutters closed on holidays, a crate on the cart that opens a new receipt, an opaque pane, and ambient sound.
