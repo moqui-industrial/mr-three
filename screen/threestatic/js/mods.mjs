@@ -12,8 +12,8 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // What of a component's own runs in the page over the town: the modules that the server names as `mods` of the town (script/Mods.js). Each has one default
-// export and gets its `api`, which is all that it has of the engine. The village makes one ModHost with the town and tells it what happens; the page over
-// the town (screen/village/Town.qvue) shows what is in `hud` and hears "mods" when that is another.
+// export and gets its `api`, which is all that it has of the engine; a function that it answers is called as the mod goes. The village makes one ModHost
+// with the town and tells it what happens; the page over the town (screen/village/Town.qvue) shows what is in `hud` and hears "mods" when that is another.
 //
 // All that a mod puts in is taken out with it. What it throws is caught, and named once; after three failures it is put away and the town goes on. It is
 // no wall against a bad one: a module runs as the page does, which who turns a mod on is told (docs/Mods.md).
@@ -70,6 +70,8 @@ const SLOW = {tick: 8, other: 60}
 /** An answer of a source is good for so long, in milliseconds. */
 const FRESH = 15000
 const STREET = "street"
+/** What is so where the person is: `told` looks at each of it. */
+const HERE = ["space", "place", "people", "readings"]
 
 const emptyHud = () => ({slots: Object.fromEntries(SLOTS.map(name => [name, []])), labels: [], markers: [], panel: null})
 /** A copy that nobody else has, and none of what cannot be copied. */
@@ -107,7 +109,7 @@ export class ModHost {
     ) {
         if (!host.world) throw new Error("A mod is of a world")
         Object.assign(this, {host, mods, ask, isPressed, hud: emptyHud(), closed: false, isReady: false})
-        /** Those that run, by id: {id, words, settings, offs, heard, shown, fails, isOut}. */
+        /** Those there are, by id: {id, words, offs, heard, told, fails, as, api, isBegun: whether its start has ended, isOut}. */
         this.all = new Map()
         this.shows = []
         this.nodes = []
@@ -135,9 +137,13 @@ export class ModHost {
             mod.api = this.apiOf(mod, settings)
             for (const {default: start} of modules) {
                 if (typeof start !== "function") throw new Error("its module has no default export that takes the api")
-                await start(mod.api)
+                const end = await start(mod.api),
+                    isOver = this.closed || mod.isOut
+                // what it did beside its api it ends itself, also where it was gone before it had begun
+                if (typeof end === "function") isOver ? this.end(mod, end) : mod.offs.add(() => end())
+                if (isOver) return
             }
-            if (this.isReady) this.tellTo(mod, "world.enter", "", {world: this.host.world})
+            this.begun(mod)
         } catch (err) {
             // half of a mod is none
             if (!this.closed && !mod.isOut) this.putAway(mod, err)
@@ -467,11 +473,27 @@ export class ModHost {
         this.isReady = true
         if (!this.all.size) return
         this.place()
-        for (const mod of this.all.values()) if (mod.api) this.tellTo(mod, "world.enter", "", {world: this.host.world})
-        for (const what of ["space", "place", "people"]) this.told(what)
+        for (const mod of this.all.values()) this.tellTo(mod, "world.enter", "", {world: this.host.world})
+        for (const what of HERE) this.told(what)
     }
-    /** Tells one mod, or all that hear it. of: what it is about. */
+    /** The start of a mod has ended: it hears what happens from now on, and where the town is open already what is so by now. */
+    begun(mod) {
+        // the others hear first what is new to them, so that nobody hears it twice
+        for (const what of HERE) this.told(what)
+        mod.isBegun = true
+        if (!this.isReady) return
+        const {space} = this,
+            {near, people, readings} = this.known
+        this.tellTo(mod, "world.enter", "", {world: this.host.world})
+        this.tellTo(mod, "space.enter", space, {space})
+        if (near) this.tellTo(mod, "place.near", near, {id: near, space})
+        for (const [id, name] of people) this.tellTo(mod, "presence.join", id, {id, name})
+        const now = this.readings()
+        for (const key of readings.keys()) if (now.has(key)) this.tellTo(mod, "reading", key, {key, reading: now.get(key)})
+    }
+    /** Tells one mod, or all that hear it. of: what it is about. One whose start has not ended is told by `begun`. */
     tellTo(mod, event, of, told) {
+        if (!mod.isBegun) return
         for (const one of [...mod.heard])
             if (one.event === event && (!one.of || one.of === of)) this.run(mod, event, () => one.run(frozen(copyOf(told))))
     }
@@ -634,15 +656,17 @@ export class ModHost {
         console.error(`Village: the mod ${mod.id} is put away`)
         this.takeOut(mod)
     }
+    end(mod, off) {
+        try {
+            off()
+        } catch (err) {
+            console.error(`Village: the mod ${mod.id} was not taken out whole`, err)
+        }
+    }
     /** All that a mod put in, the last first. */
     takeOut(mod) {
         mod.isOut = true
-        for (const off of [...mod.offs].reverse())
-            try {
-                off()
-            } catch (err) {
-                console.error(`Village: the mod ${mod.id} was not taken out whole`, err)
-            }
+        for (const off of [...mod.offs].reverse()) this.end(mod, off)
         mod.heard = []
         this.trial.left = this.trial.left.filter(one => one !== mod)
         if (this.trial.now === mod) this.trial.now = null

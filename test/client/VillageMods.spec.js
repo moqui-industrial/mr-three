@@ -310,6 +310,74 @@ feature(
     }
 )
 
+feature(
+    "a mod that begins in an open town hears once what is so by now, and what its start answers ends what it did beside its api",
+    {
+        when() {
+            return page.evaluate(async js => {
+                const {ModHost} = await import(js + "mods.mjs"),
+                    {Theme} = await import(js + "pure/theme.mjs"),
+                    heard = [],
+                    wait = () => new Promise(done => setTimeout(done))
+                console.error = () => {}
+                const village = {
+                    state: {station: "saw"},
+                    ...{inside: {house: "yard", readings: {logs: {value: 3}}}, baskets: {}, tell() {}},
+                    others: {people: {me: "me", roster: new Map([["a", {name: "Ann"}]])}}
+                }
+                let go
+                const gate = new Promise(done => (go = done)),
+                    EVENTS = ["world.enter", "space.enter", "place.near", "presence.join", "reading"]
+                const listen = (name, api) => {
+                    for (const event of EVENTS) api.on(event, ({id, space, key}) => heard.push([name, event, key || id || space || ""].join(" ").trim())) // prettier-ignore
+                    return () => heard.push(`${name} ends`)
+                }
+                const modules = {
+                    "/x/soon.mjs": api => listen("soon", api),
+                    // it hears from before its start has ended
+                    "/x/late.mjs": async api => {
+                        const end = listen("late", api)
+                        await gate
+                        return end
+                    },
+                    "/x/new.mjs": api => listen("new", api)
+                }
+                const of = id => ({id, client: [`/x/${id}.mjs`]}),
+                    host = new ModHost({world: "millrace", theme: new Theme(), village}, [of("soon"), of("late")], {
+                        ask: async address => ({default: modules[address]})
+                    })
+                host.kit = async () => ({})
+                host.load()
+                await wait()
+                host.ready()
+                const seen = {first: heard.splice(0)}
+                go()
+                await wait()
+                seen.late = heard.splice(0)
+                host.changed([of("soon"), of("late"), of("new")])
+                await wait()
+                seen.anew = heard.splice(0)
+                host.told("readings")
+                host.told("space")
+                seen.again = heard.splice(0)
+                host.changed([of("soon")])
+                seen.gone = heard.splice(0)
+                host.close()
+                seen.closed = heard.splice(0)
+                return seen
+            }, "/files/component/mr-three/screen/threestatic/js/")
+        },
+        then({first, late, anew, again, gone, closed}) {
+            const all = ["world.enter", "space.enter yard", "place.near saw", "presence.join a", "reading logs"],
+                of = name => all.map(one => `${name} ${one}`)
+            assert.deepEqual(first, of("soon"))
+            assert.deepEqual(late, of("late"))
+            assert.deepEqual(anew, of("new"))
+            assert.deepEqual([again, gone, closed], [[], ["late ends", "new ends"], ["soon ends"]])
+        }
+    }
+)
+
 feature("without a mod nothing is shown over the town and nothing is taken out of it, and there is no mod without its world", {
     when() {
         return page.evaluate(async js => {
