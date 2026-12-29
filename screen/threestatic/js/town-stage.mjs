@@ -63,7 +63,7 @@ export class TownStage {
      * (pure/theme.mjs); report(id, err): what was not built. The town
      * stands plain when this returns; `stages.full` is a promise of the rest, which is built a little at a time after it.
      */
-    static async make(world, {view, town, level = "high", theme = MILLRACE, report = say}) {
+    static make(world, {view, town, level = "high", theme = MILLRACE, report = say}) {
         const stage = new TownStage(world, {view, town, level, theme, report})
         stage.plain()
         stage.stages = {plain: Promise.resolve(stage), full: stage.finish()}

@@ -77,7 +77,9 @@ const STANDS = ["idle", "walk", "run", "sit"],
 const plainOf = name => name.replace(/\W/g, "")
 
 export class Figure {
-    constructor(world, {object = null, clips = []} = {}) {
+    /** theme: who has what a word looks like that is none of DOES (pure/theme.mjs, slot "emote"). */
+    constructor(world, {object = null, clips = [], theme = null} = {}) {
+        this.theme = theme
         this.group = new THREE.Group()
         this.phase = 0
         this.idle = 0
@@ -119,9 +121,15 @@ export class Figure {
     }
     /** Begin to do something of DOES, or go on with it when it began so many seconds ago; "" for nothing. */
     does(what, since = 0) {
-        const isKnown = !!DOES[what] && since < DOES[what].seconds
+        const how = this.howOf(what),
+            isKnown = !!how && since < how.seconds
         this.doing = isKnown ? what : ""
         this.since = isKnown ? since : 0
+    }
+    /** What is known of what someone does: {seconds, clip, bends}, or null. */
+    howOf(what) {
+        const emote = DOES[what] ? null : this.theme?.find("emote", what)
+        return emote ? {clip: DOES[emote.like]?.clip, bends: emote.bends || BENDS[emote.like], ...emote} : DOES[what] || null
     }
     /** Stand at a point with a heading, moving at a speed, so many seconds after the last time; standing takes as much of these as it is lively. */
     show([x, z], heading, speed, seconds, lively = 1, isSeated = false) {
@@ -129,7 +137,7 @@ export class Figure {
         this.group.rotation.y = heading
         if (this.doing) {
             this.since += seconds
-            if (this.since >= DOES[this.doing].seconds) this.does("")
+            if (!(this.since < this.howOf(this.doing)?.seconds)) this.does("")
         }
         if (!this.mixer) return
         const gait = gaitOf(speed),
@@ -143,7 +151,7 @@ export class Figure {
             action.time = name === "idle" || name === "sit" ? this.idle % duration : this.phase * duration
         }
         const {doing, since} = this,
-            {clip, seconds: whole = 0} = DOES[doing] || {},
+            {clip, seconds: whole = 0, bends = BENDS[doing]} = this.howOf(doing) || {},
             part = doing ? swell(since, whole) : 0
         for (const [name, action] of Object.entries(this.arms)) {
             // beside the weight of 1 that all of the rest has: this much more of the arm is the movement's
@@ -155,7 +163,7 @@ export class Figure {
         for (const [bone, was] of this.bent) bone.quaternion.copy(was)
         this.bent = []
         this.mixer.update(0)
-        for (const [name, axis, far] of BENDS[doing] || []) {
+        for (const [name, axis, far] of bends || []) {
             const bone = this.bones[name]
             if (!bone) continue
             this.bent.push([bone, bone.quaternion.clone()])
@@ -173,7 +181,7 @@ const plainly = attribute =>
     )
 
 /** A body with its colors, its hat and its cloak as one geometry on the kit's skeleton. */
-function dressed(body, skeleton, look) {
+function dressed(body, skeleton, look, theme = null) {
     const lists = Object.fromEntries(["position", "normal", "uv", "skinIndex", "skinWeight"].map(name => [name, [plainly(body.getAttribute(name))]])), // prettier-ignore
         indices = [...body.index.array]
     lists.uv = [repainted(lists.uv[0], look)]
@@ -188,7 +196,19 @@ function dressed(body, skeleton, look) {
         for (const index of own) indices.push(first + index)
         first += count
     }
-    if (HATS[look.hat.id]) wear(HATS[look.hat.id], "head")
+    // a pack may have another body or another hat for the same id: whoever wears it is told of the id alone
+    const own = theme?.find("body", look.body.id)?.bones
+    if (own) {
+        for (const list of Object.values(lists)) list.length = 0
+        indices.length = first = 0
+        for (const [bone, draw] of Object.entries(own)) {
+            if (!skeleton.bones.some(one => plainOf(one.name) === bone)) throw new Error(`the skeleton has no bone ${bone}`)
+            wear(draw, bone)
+        }
+        lists.uv = lists.uv.map(uvs => repainted(uvs, look))
+    }
+    const hat = theme?.find("hat", look.hat.id) || HATS[look.hat.id]
+    if (hat) wear(mesh => hat(mesh, false), "head")
     if (look.cloak.paint) wear(mesh => cloak(mesh, look.cloak.paint), "chest")
     const geometry = new THREE.BufferGeometry()
     for (const [name, parts] of Object.entries(lists)) {
@@ -205,10 +225,11 @@ function dressed(body, skeleton, look) {
 const KEPT = 24
 
 /** Makes figures of a look (lookOf), in full or as they are drawn a few metres off; says once why when it can only make pegs. What it answers
+ *  theme: whose hats and bodies they have, by the ids of a look (pure/theme.mjs), or none. What it answers
  *  has lookOf(figure, visit), which is null where not even the choices are there, and dispose(). */
-export async function figureMaker(world) {
+export async function figureMaker(world, theme = null) {
     const made = new Map()
-    let make = () => new Figure(world),
+    let make = () => new Figure(world, {theme}),
         all = null
     try {
         all = await figureChoices()
@@ -222,6 +243,15 @@ export async function figureMaker(world) {
             })
         const bodyOf = (look, isFar) => people.scene.getObjectByName(look.body.figure + (isFar ? "-far" : ""))
         if (all.body.some(body => !bodyOf({body}))) throw new Error("The people kit has not every body")
+        const clothed = ({geometry, skeleton}, look) => {
+            try {
+                return dressed(geometry, skeleton, look, theme)
+            } catch (err) {
+                if (!theme) throw err
+                theme.report(`the figure ${keyOf(look)}`, err)
+                return dressed(geometry, skeleton, look)
+            }
+        }
         make = (look, isFar = false) => {
             // the bodies stand beside the one skeleton they share: a figure is a copy of the skeleton and of one body
             const object = cloneSkinned(people.scene),
@@ -231,7 +261,7 @@ export async function figureMaker(world) {
                 .filter(child => child.isSkinnedMesh && child.name !== source.name)
                 .forEach(child => object.remove(child))
             const mesh = object.children.find(child => child.isSkinnedMesh)
-            const geometry = made.get(key) || dressed(source.geometry, source.skeleton, look)
+            const geometry = made.get(key) || clothed(source, look)
             made.delete(key)
             made.set(key, geometry)
             for (const [old, one] of made) {
@@ -241,7 +271,7 @@ export async function figureMaker(world) {
                 one.dispose()
             }
             Object.assign(mesh, {geometry, material: world.material, frustumCulled: false, castShadow: true, receiveShadow: true})
-            return new Figure(world, {object, clips})
+            return new Figure(world, {object, clips, theme})
         }
     } catch (err) {
         console.warn("The village's people are pegs: " + ((err && err.message) || err))

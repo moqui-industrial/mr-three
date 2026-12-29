@@ -81,6 +81,7 @@ export class Inside {
         const report = (id, err) => console.error(`Village: ${id} in the room ${this.house} was not built`, err)
         // the look of the rooms that is built in, once for them all
         if (theme && !theme.layers.some(({slots}) => slots === ROOMS)) theme.add("base", ROOMS, "millrace")
+        if (village.wearInRooms) await village.wearInRooms()
         const stage = await RoomStage.make(world, {room, view, level: world.level, theme, report})
         Object.assign(this, {view, room, whereInRoom, zoneAt})
         this.isBayOpen = Object.fromEntries(room.bays.map(({id}) => [id, (view.bays || {})[id] === "open"]))

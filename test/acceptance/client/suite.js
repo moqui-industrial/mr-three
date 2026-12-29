@@ -16,6 +16,7 @@ suite(
         "SlingWalk",
         "StreetWalk",
         "TownBuilt",
+        "TownLooks",
         "TownPeople",
         "TownPictures",
         "TownWalks",

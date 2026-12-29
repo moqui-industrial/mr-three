@@ -34,7 +34,10 @@
 //   shell      "<part>/<trade>", part                      the builder of a part of a room: floor, foot, wall, partition, door, latch (room-shell.mjs)
 //   piece      "wall/<piece>", "floor/<piece>"             (mesh, thing, how): what hangs on a wall or lies about (dressing.mjs)
 //   outside    name                                        () → what is around a room, {base, build, around} (outside.mjs)
-//   hat, body  id                                          how a figure's hat or body is drawn in place of the kit's (figures.mjs)
+//   hat        id                                          (mesh, isFar): a hat in place of the village's of that id, on a head of the kit
+//   body       id                                          {bones: {bone: (mesh)}, parts: {part of CROWD: (mesh)}}: a body in place of the kit's of that id,
+//                                                          near by and far off (figures.mjs)
+//   emote      name                                        {seconds, like, bends}: what somebody does as they say that word (figures.mjs)
 //   cast, motion   build                                   () → {still, moving, ...}
 //   trade      "*", name                                   a map as TRADES has them (trade-styles.mjs), merged
 

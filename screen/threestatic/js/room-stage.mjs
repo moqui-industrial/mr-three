@@ -14,7 +14,7 @@
 // A room as a space's stage (world.mjs): its floor and walls, what stands in it, the books and slips of its stations, its decorations, its
 // character, and a light of its own. It draws what the server sent this person: what is closed to them comes as shapes, and lies under
 // one flat tone behind the glass. It knows no person; what it draws comes from js/pure as arrays.
-import {THREE, kit} from "./kits.mjs"
+import {THREE, arraysOf, kit} from "./kits.mjs"
 import {geometryOf, glowTexture} from "./material.mjs"
 import {highOf} from "./pure/cast.mjs"
 import {glassOnWall, handsOnWall, lightOnFloor, shadowOnFloor} from "./pure/dial.mjs"
@@ -74,31 +74,6 @@ const kitArrays = () =>
             pieces = null
             throw err
         }))
-function arraysOf(mesh) {
-    mesh.updateMatrix()
-    const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrix),
-        read = (name, size) => {
-            const attribute = geometry.getAttribute(name),
-                list = new Float32Array(attribute.count * size)
-            for (let at = 0; at < attribute.count; at++)
-                for (let part = 0; part < size; part++) list[at * size + part] = attribute.getComponent(at, part)
-            return list
-        }
-    geometry.computeBoundingBox()
-    const {min, max} = geometry.boundingBox,
-        indices = Uint32Array.from(geometry.index.array)
-    const arrays = {
-        positions: read("position", 3),
-        normals: read("normal", 3),
-        uvs: read("uv", 2),
-        indices,
-        triangles: indices.length / 3,
-        bounds: {min: min.toArray(), max: max.toArray()}
-    }
-    geometry.dispose()
-    return arrays
-}
-
 export class RoomStage {
     /**
      * room: readRoom(view.layout) (pure/room.mjs); view: the server's answer for the room; level: high, medium or low; theme: who builds what
@@ -132,7 +107,8 @@ export class RoomStage {
         this.material.emissive = new THREE.Color("#FFFFFF")
         this.material.emissiveIntensity = 0
         this.pane = this.own(world.material.clone())
-        Object.assign(this.pane, {transparent: true, opacity: 0.5, depthWrite: false})
+        // the same picture, but its own: that of the street may be given back while this room is seen
+        Object.assign(this.pane, {transparent: true, opacity: 0.5, depthWrite: false, emissiveMap: this.material.emissiveMap})
         // the light behind the windows is none of the room's
         this.sky = this.own(new THREE.MeshBasicMaterial({color: "#FFFFFF"}))
         this.pooled = this.own(new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false}))
