@@ -249,6 +249,13 @@ function faultsOf({trade, front, stations, bay, home, motion, character, hangs =
         ...(character && !CAST[character.build] && !isOfMod(character.build)
             ? [`${character.id}: there is no character ${character.build}`]
             : []),
+        // how high what a mod builds is nobody can say here
+        ...all
+            .filter(({build}) => isOfMod(build))
+            .flatMap(({id, build}) => [
+                ...(character?.station === id ? [`${character.id}: nobody can stand on ${build}, which is a mod's`] : []),
+                ...(motion?.station === id && !motion.at ? [`${id}: a motion on ${build}, which is a mod's, needs its at`] : [])
+            ]),
         ...(motion && character ? [`${motion.station}: a motion has the place of the character ${character.id}`] : [])
     ]
 }
@@ -298,7 +305,7 @@ export function furnish(house, group) {
         })
         first += count
     })
-    add(placed({build: "desk", title: "Home desk", screens: ["Home"], ...home, id: "home", kind: "home"}, middle, "south", "back", [home.wide || 2.4, 1.2]), home) // prettier-ignore
+    add(placed({build: "desk", title: "Home desk", screens: ["Home"], ...home, id: "home", kind: "home"}, middle, "south", "back", [home.wide || 2.4, home.deep || 1.2]), home) // prettier-ignore
     const aside = [WIDE - 0.65, round(deep - (settings ? 3.65 : 2.6))]
     add({id: "index", kind: "index", zone: "back", title: "Index cabinet", shape: "cabinet", build: "index", at: aside, size: [1, 2.6], face: "west", screens: []}) // prettier-ignore
     if (settings) add({id: "settings", kind: "settings", zone: "back", title: "Settings cupboard", shape: "cabinet", build: "cupboard", at: [WIDE - 0.5, round(deep - 1.4)], size: [0.8, 1.2], face: "west", screens: ["Settings"]}) // prettier-ignore
@@ -320,7 +327,7 @@ export function furnish(house, group) {
     }
 
     // the corners, and what one waits on
-    const furniture = [{zone: "back", shape: "seat", build: "chair", at: [middle[0], round(middle[1] - 1.05)], size: [0.7, 0.7], face: "south"}] // prettier-ignore
+    const furniture = [{zone: "back", shape: "seat", build: "chair", at: [middle[0], round(middle[1] - (home.deep || 1.2) / 2 - 0.45)], size: [0.7, 0.7], face: "south"}] // prettier-ignore
     if (front) furniture.push({zone: "front", shape: "seat", build: "settle", at: [12.9, whole - 3.35], size: [2.4, 0.8], face: "south"}) // prettier-ignore
     const corners = [
         ["back", 0.15, 0.15, 1, 1],

@@ -477,6 +477,7 @@ feature(
                     const slips = [true, ["a", "b", "c"]].map(slipsOf)
                     for (const [name, one] of Object.entries(MOTIONS)) if (!(one().moving.triangles > 10 && one().act)) faults.push(name) // prettier-ignore
                     const desk = {id: "a", title: "A", build: "desk", screens: []},
+                        saw = {build: "yard.saw", shape: "table", wide: 2, deep: 1},
                         refused = [
                             {stations: Array.from({length: 12}, (_, at) => ({...desk, id: "a" + at, wide: 3}))},
                             {stations: [{...desk, build: "throne"}]},
@@ -490,6 +491,11 @@ feature(
                             {stations: [desk], motion: {station: "a", build: "gear"}, character: {id: "tag", title: "Tag", build: "tallystick", station: "a"}}, // prettier-ignore
                             {stations: [{...desk, build: "yard.saw", wide: 2}]},
                             {stations: [{...desk, build: "yard.saw", shape: "table", wide: 2, deep: 1, readings: [{reading: "one", kind: "slips", look: "slips"}]}]}, // prettier-ignore
+                            {
+                                stations: [{...desk, ...saw}],
+                                character: {id: "tag", title: "Tag", build: "tallystick", station: "a"}
+                            },
+                            {stations: [{...desk, ...saw}], motion: {station: "a", build: "gear"}},
                             {stations: [desk], hangs: ["moon"]},
                             {stations: [desk], trade: "circus"}
                         ].map(group => {
@@ -500,8 +506,8 @@ feature(
                             }
                         })
                     // what a mod builds is taken as its file says it
-                    const {stations: [saw], motion} = furnish(houses[0], {trade: "hall", stations: [{...desk, build: "yard.saw", shape: "table", wide: 2, deep: 1}], motion: {station: "a", build: "yard.wheel", at: [0, 1, 0]}}), // prettier-ignore
-                        ofMod = [saw.build, saw.shape, saw.size.toSorted().join(), motion.build].join(" ")
+                    const {stations: [table, home], motion} = furnish(houses[0], {trade: "hall", stations: [{...desk, ...saw}], home: {...saw, screens: [], deep: 2.2}, motion: {station: "a", build: "yard.wheel", at: [0, 1, 0]}}), // prettier-ignore
+                        ofMod = [table.build, table.shape, table.size.toSorted().join(), home.size.join(), motion.build].join(" ")
                     return {made, faults, refused, ofMod, slips, seatedAs, sound, unsound, seenThrough}
                 },
                 // as text: lists that lie so deep do not arrive
@@ -524,9 +530,9 @@ feature(
             assert.deepEqual(seenThrough, [[true, "", "", "screen,screen2", ""], [true, "", "", "screen", ""]]) // prettier-ignore
             for (const [house, text] of made) assert.equal(text, files.read(`mod/millrace/world/${house}.json`), `${house}: run node build/rooms.mjs`) // prettier-ignore
             assert.deepEqual(faults, [])
-            const wanted = [/do not fit along the walls/, /no furniture throne/, /no look cakes/, /need .* m more than it has/, /no station attic/, /a: 4 small things/, /a: .* called unicorn/, /a: 4 forms/, /b: it is 4 m wide/, /a: a motion has the place of the character tag/, /a: yard\.saw is a mod's, which needs its shape/, /a: no reading has a place on yard\.saw/, /called moon/, /no trade circus/] // prettier-ignore
+            const wanted = [/do not fit along the walls/, /no furniture throne/, /no look cakes/, /need .* m more than it has/, /no station attic/, /a: 4 small things/, /a: .* called unicorn/, /a: 4 forms/, /b: it is 4 m wide/, /a: a motion has the place of the character tag/, /a: yard\.saw is a mod's, which needs its shape/, /a: no reading has a place on yard\.saw/, /tag: nobody can stand on yard\.saw/, /a: a motion on yard\.saw.* needs its at/, /called moon/, /no trade circus/] // prettier-ignore
             assert.equal(refused.length, wanted.length)
-            ofMod == "yard.saw table 1,2 yard.wheel"
+            ofMod == "yard.saw table 1,2 2,2.2 yard.wheel"
             for (const {left, right} of slips) assert.ok(left > -0.02 && right < 1.3, JSON.stringify(slips))
             wanted.forEach((pattern, at) => assert.match(refused[at], pattern))
         }
@@ -698,8 +704,8 @@ feature(
                 }
                 // a pack whose paints, sky and partition are none shuts no room: each part it cannot build is as without it
                 const js = "/files/component/mr-three/screen/threestatic/js/pure/",
-                    [{Theme}, {ROOMS}] = await Promise.all(
-                        ["theme", "theme-millrace-rooms"].map(name => import(`${js}${name}.mjs`))
+                    [{Theme}, {ROOMS}, {meshOf}] = await Promise.all(
+                        ["theme", "theme-millrace-rooms", "mesh"].map(name => import(`${js}${name}.mjs`))
                     ),
                     said = [],
                     theme = new Theme(id => said.push(id)),
@@ -717,12 +723,15 @@ feature(
                             }
                         },
                         outside: {city: () => ({...{base() {}, around: () => "#FFFFFF"}, build: () => ({})})},
-                        shell: {partition: () => ({solid: null})}
+                        shell: {partition: () => ({solid: meshOf(mesh => mesh.box(0, 0, 0, 1, 1, 1, "oak")), pane: {}})},
+                        // nobody else has this one: what stands there is seen all the same
+                        fitting: {"yard.saw": () => ({books: {}})}
                     },
                     "office"
                 )
-                const stage = await RoomStage.make(make(), {room: readRoom({...layout, outside: "city"}), theme, report: id => said.push(id)}), // prettier-ignore
+                const stage = await RoomStage.make(make(), {room: readRoom({...layout, outside: "city", stations: layout.stations.map((one, at) => (at ? one : {...one, build: "yard.saw"}))}), theme, report: id => said.push(id)}), // prettier-ignore
                     worn = {
+                        saw: stage.solids.get(`station ${layout.stations[0].id}`).group.children.length > 0,
                         said: [...new Set(said)].sort().join(),
                         walls: stage.walls.size,
                         isOut: !!stage.outside.build([9, 9], {}).ground
@@ -732,7 +741,7 @@ feature(
             })
         },
         then({answers, worn}) {
-            assert.deepEqual(worn, {said: "outside city of office,shell partition of office,the door,the floor,the foot,the wall", walls: 4, isOut: true}) // prettier-ignore
+            assert.deepEqual(worn, {saw: true, said: "outside city of office,shell partition of office,shop,the door,the floor,the foot,the wall", walls: 4, isOut: true}) // prettier-ignore
             for (const {
                 house,
                 faults,

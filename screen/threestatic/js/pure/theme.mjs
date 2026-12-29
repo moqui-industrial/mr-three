@@ -55,8 +55,9 @@ const ARRAYS = {
     ground: ["land", "ways", "ridges", "tuft", "tree", "greatTree", "garden", "wall", "cottage", "sky", "clouds"],
     shell: ["floor", "foot", "door", "latch"]
 }
-/** What answers a map with these in it. */
+/** What answers a map with these in it, and what may be there besides. */
 const PARTS = {"ground water": ["water", "banks", "verges"], "shell wall": ["wall"], "shell partition": ["solid"]}
+const BESIDE = {"shell wall": ["sky"], "shell partition": ["pane"]}
 const isArrays = made => !!made && ArrayBuffer.isView(made.positions)
 /** Throws where arrays, or those in a map, are none that a card can draw: they come from somebody else's builder, and would be missed only there. */
 export function sound(made) {
@@ -71,6 +72,7 @@ export function sound(made) {
     if (!isWhole(positions, 3)) throw new Error("its corners are not numbers, three each")
     if (colors ? !isWhole(colors, 4) : !isWhole(normals, 3) || !isWhole(uvs, 2)) throw new Error("a corner has no paint")
     if (!ArrayBuffer.isView(indices) || indices.length % 3 || indices.some(at => !(at < count))) throw new Error("a triangle has no corner") // prettier-ignore
+    if (bounds && count && !(isPoint(bounds.min) && isPoint(bounds.max))) throw new Error("it does not say how far it reaches")
     // what is lit by itself alone has neither
     if (!colors && !(triangles === indices.length / 3 && bounds?.min && bounds.max))
         throw new Error("it was not drawn with meshOf")
@@ -81,6 +83,25 @@ export function sound(made) {
 export function arrays(made) {
     if (!isArrays(made)) throw new Error("it answers no arrays")
     return sound(made)
+}
+
+export const isPoint = at => (Array.isArray(at) || ArrayBuffer.isView(at)) && at.length === 3 && at.every(Number.isFinite)
+/** Throws where the boxes that a builder has of its thing are none; there may be none at all. */
+export function boxes(all) {
+    if (all === undefined || all === null) return all
+    if (!Array.isArray(all) || !all.every(box => isPoint(box?.min) && isPoint(box.max)))
+        throw new Error("a box of it has no two corners")
+    return all
+}
+/** Throws where a number that a builder may say of its thing is none, or not from low to high. */
+export function amount(value, what, low = -20, high = 100) {
+    if (value !== undefined && value !== null && !(Number.isFinite(value) && value >= low && value <= high)) throw new Error(`${what} is not from ${low} to ${high} m`) // prettier-ignore
+    return value
+}
+/** Throws where nothing is drawn: a thing that is to be there would be in the way and not be seen. */
+export function seen(made) {
+    if (!arrays(made).triangles) throw new Error("it draws nothing")
+    return made
 }
 
 export class Theme {
@@ -127,6 +148,7 @@ export class Theme {
                     parts = PARTS[`${slot} ${name}`]
                 if (all === true || all?.includes(name)) return arrays(built)
                 if (parts && !parts.every(part => isArrays(built?.[part]))) throw new Error(`it answers no ${parts.join(", ")}`)
+                for (const part of BESIDE[`${slot} ${name}`] || []) if (built[part]) arrays(built[part])
                 return sound(built)
             } catch (err) {
                 if (at === makers.length - 1) throw err

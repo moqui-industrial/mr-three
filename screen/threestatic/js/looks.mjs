@@ -57,11 +57,11 @@ export class Looks {
         const {readPack} = await import("./pure/pack.mjs"),
             {slots, faults} = readPack({...data, modules})
         for (const fault of faults) this.warn(`the look ${id}: ${fault.id}: ${fault.text}`)
-        const pack = {id, layers: [slots], offs: [], roomsAt: modules.rooms || "", rooms: null}
-        if (modules.town) pack.layers.push(await this.built(modules.town, "town"))
+        const pack = {id, layers: [slots], offs: [], roomsAt: modules.rooms || "", rooms: null, settings: data?.settings}
+        if (modules.town) pack.layers.push(await this.built(modules.town, "town", pack.settings))
         if (withRooms && modules.rooms) {
             // without what it has for the rooms the town is worn all the same: `rooms` asks for it again, and says so where it cannot
-            const slots = await this.built(modules.rooms, "rooms").catch(() => null)
+            const slots = await this.built(modules.rooms, "rooms", pack.settings).catch(() => null)
             if (slots) {
                 pack.layers.push(slots)
                 pack.rooms = Promise.resolve()
@@ -69,8 +69,8 @@ export class Looks {
         }
         return pack
     }
-    /** What a module of a pack answers for the town or the rooms. */
-    async built(address, of) {
+    /** What a module of a pack answers for the town or the rooms. settings: what is set of the pack. */
+    async built(address, of, settings = {}) {
         const at = fileAddress(address),
             [{slotsOf, TOWN_SLOTS, ROOM_SLOTS}, base, made] = await Promise.all([
                 import("./pure/pack.mjs"),
@@ -80,7 +80,7 @@ export class Looks {
         const kit = async file =>
             (await import("./kits.mjs")).piecesOf(fileAddress(new URL(file, new URL(at, location.origin)).href, ".glb"))
         return slotsOf(made.default, of === "town" ? base.TOWN : base.ROOMS, {
-            kit,
+            ...{kit, settings},
             slots: of === "town" ? TOWN_SLOTS : ROOM_SLOTS
         })
     }
@@ -89,7 +89,7 @@ export class Looks {
     async rooms() {
         const {worn} = this
         if (!worn || !worn.roomsAt) return
-        worn.rooms ||= this.built(worn.roomsAt, "rooms").then(slots => {
+        worn.rooms ||= this.built(worn.roomsAt, "rooms", worn.settings).then(slots => {
             if (this.worn === worn) worn.offs.push(this.theme.add("pack", slots, worn.id))
         })
         await worn.rooms

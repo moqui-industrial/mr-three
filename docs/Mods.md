@@ -89,7 +89,16 @@ guards it**: whoever may not open that page is not asked for. The framework refu
 -   **A number is that of exactly the rows on the page it leads to.** Count as the page finds. Where you cannot, give none.
 -   A part of the readings that is not for the person is left out, not answered as zero: Marble's coach house asks of each queue whether it is shared with them.
 
-None of this needs mr-three, and none of it is called where that is not installed.
+None of this needs mr-three, and none of it is called where that is not installed. The app and its files are the component's own: its `MoquiConf.xml` mounts the screen of the app
+below `apps.xml` and that of `static` below `webroot.xml`, and an `artifactGroups` record says who may open the app, as for every app. The example has all three.
+
+What can be done there is a **`world-act`** beside the sources, with a service of the app, and the same name in `acts` of `mod.json`:
+
+```xml
+<world-act name="orchard.act.pick" service="orchard.TreeServices.pick#Tree" screen="orchard/Ripe"/>
+```
+
+The service checks what it is asked and answers `text`, what was done in words, and may answer `undo`, the act that takes it back (`{act, parameters}`, one of `acts` too). A script does it by `api.act`.
 
 ## A room
 
@@ -119,20 +128,23 @@ change nothing, as these do: what it is told comes from pages that others write.
 A module of `client` has one default export, which gets `api`. It is called when the town opens, and all that it did by `api` is undone when it goes. What it does
 past that, such as a timer, a listener on `window` or a request that goes on, is its own to end: answer a function from the default export, and it is called then.
 
-What it throws is caught and named in the console; after three failures the mod's script is put away and the town goes on. What a member refuses, such as a name with
-a space in it, it throws.
+What it throws is caught and named in the console, and the town goes on. What its start throws puts the script away at once, with all it had put in; of what runs later, the
+third failure does. What a member refuses, such as a name with a space in it, it throws.
+
+Events and words come only after the default export has ended, or what it answers has resolved, so it must not wait for one: ask for them by `on` and `net.on`, and go on there.
+A start that has not ended after ten seconds is named in the console.
 
 | Member                                                | Does                                                                                                                                                                                                                                                                                                                                                  |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `settings`                                            | What the administrator set of the mod, a map                                                                                                                                                                                                                                                                                                          |
 | `decor.define(name, {kind, size, draw})`              | What a reading of that kind looks like whose `look` is `<mod>.<name>`. `size` is `[wide, high, deep]` in metres; `draw(mesh, {level, value, ...})` draws it with palette colors, `level` from 0, the tidy empty place, to 3. What is late, failed or withheld the town marks itself                                                                   |
-| `build.define(what, name, draw)`                      | A `fitting`, a `cast` or a `motion` that the layout of a room calls `<mod>.<name>`. In the build file a fitting then says its `shape`, `wide` and `deep`, and has no readings on it. The things of the street and the emblems are the town's and the look's                                                                                           |
+| `build.define(what, name, draw)`                      | A `fitting`, a `cast` or a `motion` that the layout of a room calls `<mod>.<name>`. In the build file a fitting then says its `shape`, `wide` and `deep`, has no readings on it, nobody stands on it, and a motion there needs its `at`. The things of the street and the emblems are the town's and the look's                                       |
 | `build.mesh(draw)`                                    | What `draw(mesh)` draws, as a `cast` and a `motion` have to answer it: `() => ({still: null, moving: api.build.mesh(draw)})`                                                                                                                                                                                                                          |
 | `on(event, [of], run)`                                | `world.enter`, `space.enter`, `space.leave`, `place.near`, `place.focus`, `place.select`, `reading`, `route`, `presence.join`, `presence.leave`, `call.state`, `tick`. `of` narrows it to one place or reading                                                                                                                                        |
 | `source(name)`                                        | Resolves to what a source of `sources` answers, to the reading of that key where the person is, or to null                                                                                                                                                                                                                                            |
 | `act(name, parameters, {title, confirm, house})`      | Does an act of `acts`, right after the person pressed something. The person is asked first, unless `confirm` is false                                                                                                                                                                                                                                 |
 | `open(path, parameters)`, `travel(place)`             | Opens a page of an app, right after the person pressed something; walks to a house, a thing or a point                                                                                                                                                                                                                                                |
-| `label(id, {title, at, space, run})`                  | A name at a point, among those of the houses                                                                                                                                                                                                                                                                                                          |
+| `label(id, {title, at, space, run})`                  | A name at a point, among those of the houses. `at` is `[x, z]`, in metres as the layout of the room and the plan of the town have it, here and wherever a point is asked for; `space` the id of a house or `street`, and without it where the person is as it is called. `run` is what a click does                                                   |
 | `hud.slot(place, component, {id, props})`             | A part of the page, a component of Vue: under the small map (`map`), above the day (`tracker`), above the satchel (`satchel`) or in _Talk_ (`talk`)                                                                                                                                                                                                   |
 | `hud.marker(id, {at, space})`                         | A dot on the small map. It has no text, so put a label there too                                                                                                                                                                                                                                                                                      |
 | `panel({id, title, component, props, closed})`        | A card at the bottom, one at a time; `panel(null)` closes it                                                                                                                                                                                                                                                                                          |
@@ -160,22 +172,38 @@ a space in it, it throws.
 
 `theme/<id>/theme.json` is how the town looks and is called. It changes no place: a door stays where it is.
 
-| Field                   | Says                                                                                                                                                                                                                                               |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `theme`, `title`, `api` | Its id, the name of the directory; its name; `1`                                                                                                                                                                                                   |
-| `extends`, `fits`       | The look below it, whose settings it has too, `millrace` where none is said; and the worlds it is for. A look on top of one of a mod with an app is offered only to who may know of that app                                                       |
-| `roles`                 | `{"limewash": "#EEF3F8"}`: colors by the role of the palette, `kits/palette.json`                                                                                                                                                                  |
-| `light`                 | `{"day": {"sky": "#DCE8F5"}}`: `day` and `dark` for the town, `room/day`, `cloud/dark` and others for the rooms                                                                                                                                    |
-| `buildings`             | `{"repair": {"roof": "hip"}}`: parameters by house of the town, `*` for all; a mod's house goes under `mods`. The map draws these roofs too                                                                                                        |
-| `trades`, `cues`        | The style of the rooms by trade, and the sounds                                                                                                                                                                                                    |
-| `words`                 | `{"Repair shed": "Tool store"}`: what the town calls something. No two houses may have one name. The search finds both. A `${name}` in it stands for something only where the town's own text has the same one; with any other the look is refused |
-| `chrome`                | The colors of what lies over the town, below                                                                                                                                                                                                       |
-| `settings`              | `{"accent": {"type": "color", "title": "Accent", "role": "doorBlue", "default": "#1F4E86"}}`: what an administrator may set; `type` is `color`, `number`, `flag` or `choice`                                                                       |
-| `mods`                  | `{"example-yard": {"words": {...}}}`: `words`, `buildings` and `trades` for what a mod brought. It is told only to who may know of that mod, so say nothing of one above                                                                           |
-| `modules`               | `{"town": "js/town.mjs", "rooms": "js/rooms.mjs"}`: scripts that build things themselves                                                                                                                                                           |
+| Field                   | Says                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `theme`, `title`, `api` | Its id, the name of the directory; its name; `1`                                                                                                                                                                                                                                                                                         |
+| `extends`, `fits`       | The look below it, whose settings it has too, `millrace` where none is said; and the worlds it is for. A look on top of one of a mod with an app is offered only to who may know of that app                                                                                                                                             |
+| `roles`                 | `{"limewash": "#EEF3F8"}`: colors by the role of the palette, `kits/palette.json`                                                                                                                                                                                                                                                        |
+| `light`                 | `{"day": {"sky": "#DCE8F5"}}`: `day` and `dark` for the town, `room/day`, `cloud/dark` and others for the rooms                                                                                                                                                                                                                          |
+| `buildings`             | `{"repair": {"roof": "hip"}}`: parameters by house of the town, `*` for all; a mod's house goes under `mods`. The map draws these roofs too                                                                                                                                                                                              |
+| `trades`, `cues`        | The style of the rooms by trade, and the sounds                                                                                                                                                                                                                                                                                          |
+| `words`                 | `{"Repair shed": "Tool store"}`: what the town calls something. No two houses may have one name. The search finds both. A `${name}` in it stands for something only where the town's own text has the same one; with any other the look is refused                                                                                       |
+| `chrome`                | The colors of what lies over the town, below                                                                                                                                                                                                                                                                                             |
+| `settings`              | `{"accent": {"type": "color", "title": "Accent", "role": "doorBlue", "default": "#1F4E86"}}`: what an administrator may set; `type` is `color`, `number` (with `min` and `max`), `flag` or `choice` (with `options`). A color with a `role` colors that role; every setting reaches the builders of `modules` as `settings`, by its name |
+| `mods`                  | `{"example-yard": {"words": {...}}}`: `words`, `buildings` and `trades` for what a mod brought. It is told only to who may know of that mod, so say nothing of one above                                                                                                                                                                 |
+| `modules`               | `{"town": "js/town.mjs", "rooms": "js/rooms.mjs"}`: scripts that build things themselves, below                                                                                                                                                                                                                                          |
 
 `chrome` names `--m-town-paper`, `-ink`, `-soft`, `-straw`, `-person` and `-ground`, and under `dark` the same for the dark theme. Lines and halos follow from them. Texts have to
-be readable: where ink, soft or person is below a contrast of 4.5 on the paper, all colors of that theme are left out and the console says so.
+be readable: where ink, soft or person is below a contrast of 4.5 on the paper, or straw is too dark for the dark numbers on it (`#22302C`), all colors of that theme are left out and the console says so.
+
+A module of `modules`, a file below the `static` of the mod, has one default export. It gets what it draws with, and the look's settings as they are now, and answers builders by slot and
+by what they build:
+
+```js
+export default ({meshOf, settings}) => ({
+    object: {
+        bollard: () => meshOf(mesh => mesh.box(0, 0, 0, 0.3, settings.height, 0.3, [settings.wood, 4]))
+    }
+})
+```
+
+`mesh.box(x, y, z, width, height, depth, [color, shade])` stands on `y` with its middle at `x` and `z`; the other forms are in `js/pure/mesh.mjs`. A color is a role of the palette and the
+shade 0 to 7. The slots, their names and what each builder gets and answers are at the top of `js/pure/theme.mjs`, what a module gets in `helpersOf` of `js/pure/pack.mjs`: `town` may build
+`building`, `front`, `object`, `caster`, `standing`, `shade`, `ground` and `emblem`, `rooms` `fitting`, `look`, `cast`, `motion`, `shell`, `piece` and `outside`, and both `plan`, `light`,
+`cue`, `trade`, `hat` and `body`. What it does not build looks as in the look below. The script of a mod draws with the same `mesh`.
 
 **What is wrong in the file leaves out the whole look**: a field, role, color, name or setting that is none, or a look below it that is not there. It is then not among those to
 choose, the log names the fault, and whoever wore it has Millrace. What only the browser can judge is left out piece by piece, and the rest holds: a light, the
@@ -206,13 +234,13 @@ copy of the engine would be loaded; it gets what it needs. `test/client/BoxPack.
 
 ## What is refused
 
-| Where                                                                        | What happens                                                                                                       |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `mod.json` is wrong, or its house, app, emblem or name is somebody's already | The mod is left out and named, on the page where it is turned on and in the log. The others and the town are there |
-| A walk, a patch, the file of a look or a specialist is wrong                 | That file is left out and named in the log                                                                         |
-| A source without `screen`, or one that the mod did not declare               | It is not asked                                                                                                    |
-| The script fails, or a part it shows                                         | It is caught and named in the console, the part is gone, and after three failures all of the mod's script is       |
-| A picture cannot be drawn with what the mods put in                          | It is drawn again without them                                                                                     |
+| Where                                                                        | What happens                                                                                                                                   |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mod.json` is wrong, or its house, app, emblem or name is somebody's already | The mod is left out and named, on the page where it is turned on and in the log. The others and the town are there                             |
+| A walk, a patch, the file of a look or a specialist is wrong                 | That file is left out and named in the log                                                                                                     |
+| A source without `screen`, or one that the mod did not declare               | It is not asked                                                                                                                                |
+| The script fails, or a part it shows                                         | It is caught and named in the console and the part is gone; a failure of its start, or the third one later, takes all of the mod's script away |
+| A picture cannot be drawn with what the mods put in                          | It is drawn again without them                                                                                                                 |
 
 An endless loop in a script stops the page. Nothing can prevent that.
 

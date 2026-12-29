@@ -156,6 +156,76 @@ feature(
 )
 
 feature(
+    "what a look or a mod says of a thing beside what it draws is looked at, and where it cannot be, who comes next has the thing",
+    {
+        when() {
+            return page.evaluate(async js => {
+                const [{Theme}, {ROOMS}, {TOWN}, {meshOf}, {buildDecoration}] = await Promise.all(["theme", "theme-millrace-rooms", "theme-millrace", "mesh", "decorations"].map(name => import(`${js}pure/${name}.mjs`))), // prettier-ignore
+                    theme = new Theme(),
+                    crate = mesh => mesh.box(0, 0, 0, 0.5, 0.5, 0.5, "oak"),
+                    stateOf = more => buildDecoration({kind: "stack", look: "crates", state: "ok", value: 9, ...more}, theme),
+                    seen = {}
+                for (const slots of [ROOMS, TOWN]) theme.add("base", slots, "millrace")
+                // about what is drawn, whatever its look says of its own size and of where they are: before it, beside it or over it
+                const marksOf = (look, more) => {
+                    const off = theme.add("pack", {look: {stack: {size: [0.6, 0.6, 0.6], draw: mesh => mesh.box(0, 0, 0, 0.6, 0.6, 0.6, "oak"), ...look}}}, "office"), // prettier-ignore
+                        {positions, triangles} = stateOf(more)
+                    off()
+                    // the corners of the box come first
+                    const rest = [...positions.subarray(24 * 3)],
+                        reach = axis => rest.filter((_, at) => at % 3 === axis).reduce(([low, high], value) => [Math.min(low, value), Math.max(high, value)], [9, -9]) // prettier-ignore
+                    return {x: reach(0), z: reach(2), triangles}
+                }
+                const zero = {state: "zero", value: 0}
+                seen.about = [
+                    ...[{size: [0.1, 0.1, 0.1]}, {sealAt: [0, 0.1, 0]}, {sealAt: [0, 0.1, -0.6]}].map(look => { const {z} = marksOf(look, zero); return z[0] > 0.25 && z[1] < 0.8 }), // prettier-ignore
+                    ...[{size: [0.1, 0.1, 0.1]}, {tagAt: [0, 0.3, 0]}].map(look => { const {x} = marksOf(look, {late: 3}); return x[0] > 0.25 && x[1] < 0.8 }), // prettier-ignore
+                    // an old one has its sleeve about all of it, and a place that can be seen is taken
+                    marksOf({size: [0.1, 0.1, 0.1]}, {state: "stale"}).x[1] > 0.3,
+                    marksOf({sealAt: [0.5, 0.1, 0]}, zero).x[1] > 0.6
+                ]
+                // what says that it is 60 m wide has none of it, and the next is asked
+                const ours = stateOf(zero).triangles
+                seen.large = [marksOf({size: [60, 40, 30]}, zero).triangles === ours, marksOf({draw: mesh => mesh.box(0, 0, 0, 9, 1, 1, "oak")}, zero).triangles === ours] // prettier-ignore
+                // a thing that says a wrong box or draws nothing is the next one's, and one whose shadow fails is there without it
+                const {mergeStreets, streetParts} = await import(js + "pure/scenery.mjs"),
+                    {loadOf} = await import(js + "pure/street-states.mjs"),
+                    bench = () => {
+                        const [{mesh, caster} = {}] = mergeStreets(streetParts({objects: [{id: "it", kind: "bench", at: [0, 0], size: [2, 0.6]}], lots: [], houses: [], walls: []}, new Map(), theme), () => {}) // prettier-ignore
+                        return [mesh?.triangles, !!caster].join(" ")
+                    },
+                    wood = meshOf(crate),
+                    wearing = (slots, run) => { const off = theme.add("pack", slots, "office"); try { return run() } finally { off() } }, // prettier-ignore
+                    plain = bench()
+                seen.things = [{...wood, reach: {}}, {...wood, blocks: [{min: [0, 0, 0]}]}, meshOf(() => {})].map(arrays => wearing({object: {bench: () => arrays}}, bench) === plain) // prettier-ignore
+                seen.shade = wearing({object: {bench: () => wood}, caster: {bench: () => { throw new Error("no shade") }}}, bench) // prettier-ignore
+                const due = {state: "ok", value: 9}
+                seen.load = wearing({ground: {load: () => ({triangles: 3})}}, () => loadOf(theme, due).triangles === loadOf(theme, due).indices.length / 3) // prettier-ignore
+                // so is what stands in a room, and who does
+                const {buildFitting} = await import(js + "pure/fittings.mjs"),
+                    {memberOf} = await import(js + "pure/cast.mjs"),
+                    desk = () => buildFitting({id: "d", build: "desk", shape: "desk", width: 2.2, depth: 1.2}, null, "counting", theme).mesh.triangles, // prettier-ignore
+                    ourDesk = desk()
+                seen.desk = [{books: {at: [0, 1]}}, {slips: "left"}, {tall: NaN}].map(told => wearing({fitting: {desk: mesh => (crate(mesh), told)}}, desk) === ourDesk) // prettier-ignore
+                const stick = () => memberOf(theme, "cast", "tallystick").moving.triangles,
+                    ourStick = stick()
+                seen.stick = [{moving: null}, {moving: wood, still: {}}, {moving: wood, hang: "high"}].map(one => wearing({cast: {tallystick: () => one}}, stick) === ourStick) // prettier-ignore
+                return seen
+            }, "/files/component/mr-three/screen/threestatic/js/")
+        },
+        then(seen) {
+            seen.about == [true, true, true, true, true, true, true]
+            seen.large == [true, true]
+            seen.things == [true, true, true]
+            seen.shade == "12 false"
+            seen.load == true
+            seen.desk == [true, true, true]
+            seen.stick == [true, true, true]
+        }
+    }
+)
+
+feature(
     "a look is worn whole or not at all: the last one asked for stays, one from elsewhere is refused, and its hats are seen far off too",
     {
         when() {
@@ -181,25 +251,43 @@ feature(
                 seen.far = await looks.wear(look("far", "https://example.com/far.mjs")).catch(err => err.message)
                 seen.none = [worn(), looks.isOut, Object.keys(waiting).length]
                 // worn in a room, a look whose module for the rooms does not come has the town all the same, and it is said with the next room
+                // what is set of a look is told to what builds it, in the town and in the rooms
+                const given = [],
+                    set = new Looks({theme, ask: async () => ({default: ({settings}) => (given.push(settings), {})})})
+                await set.wear({id: "set", data: {settings: {snow: true, lamps: 3, trim: "gilt"}}, modules: {town: "/x/town.mjs", rooms: "/x/rooms.mjs"}}) // prettier-ignore
+                await set.rooms()
+                set.close()
+                seen.given = given
                 const half = new Looks({theme, ask: async address => { if (address.includes("rooms")) throw new Error("no rooms"); return {default: pack.town()} }}) // prettier-ignore
                 seen.half = [await half.wear({id: "half", data: {}, modules: {town: "/x/town.mjs", rooms: "/x/rooms.mjs"}}, {withRooms: true}).catch(err => err.message), worn(), await half.rooms().catch(err => err.message)] // prettier-ignore
                 half.close()
-                const cornersOf = theme => {
+                const cornersOf = (theme, isPlain = false) => {
                     const throng = new Throng(theme)
                     throng.begin()
-                    throng.person({x: 0, z: 0, heading: 0, gait: 0, phase: 0, look: lookOf(choices, {hat: "straw"})}, false)
+                    throng.person({x: 0, z: 0, heading: 0, gait: 0, phase: 0, look: lookOf(choices, {hat: "straw"})}, isPlain)
                     return throng.vertices
                 }
                 const faults = [],
                     strange = new Theme((id, err) => faults.push(err.message))
                 strange.add("pack", {hat: {straw: mesh => mesh.box(0, 1.5, 0, 1, 1, 1, "oak")}})
                 const own = cornersOf(strange)
+                // a part of a body that is called as what is on the heads takes no hat away
+                const bare = new Theme()
+                bare.add("pack", {
+                    body: {[lookOf(choices, {hat: "straw"}).body.id]: {parts: {hats: mesh => mesh.box(0, 0, 0, 1, 1, 1, "oak")}}}
+                })
+                seen.kept = cornersOf(bare, true) === cornersOf(null, true)
                 strange.add("pack", {hat: {straw: () => { throw new Error("no straw") }}}) // prettier-ignore
                 seen.hats = [own < cornersOf(null), cornersOf(strange) === cornersOf(null), faults.join()]
                 return seen
             }, "/files/component/mr-three/")
         },
-        then({order, after, far, none, half, hats}) {
+        then({order, after, far, none, half, hats, given, kept}) {
+            kept == true
+            assert.deepEqual(
+                given,
+                Array.from({length: 2}, () => ({snow: true, lamps: 3, trim: "gilt"}))
+            )
             assert.deepEqual(half, [true, "half,half", "no rooms"])
             order == [false, true]
             after == "plain"
@@ -447,6 +535,7 @@ feature(
                     "/x/soon.mjs": api => listen("soon", api),
                     // it hears from before its start has ended
                     "/x/late.mjs": async api => {
+                        api.on("tick", () => heard.push("late tick"))
                         const end = listen("late", api)
                         await gate
                         return end
@@ -462,9 +551,13 @@ feature(
                 await wait()
                 host.ready()
                 const seen = {first: heard.splice(0)}
+                host.framed(16)
+                seen.early = heard.splice(0)
                 go()
                 await wait()
                 seen.late = heard.splice(0)
+                host.framed(32)
+                seen.ticks = heard.splice(0)
                 host.changed([of("soon"), of("late"), of("new")])
                 await wait()
                 seen.anew = heard.splice(0)
@@ -478,10 +571,11 @@ feature(
                 return seen
             }, "/files/component/mr-three/screen/threestatic/js/")
         },
-        then({first, late, anew, again, gone, closed}) {
+        then({first, early, late, ticks, anew, again, gone, closed}) {
             const all = ["world.enter", "space.enter yard", "place.near saw", "presence.join a", "reading logs"],
                 of = name => all.map(one => `${name} ${one}`)
             assert.deepEqual(first, of("soon"))
+            assert.deepEqual([early, ticks], [[], ["late tick"]])
             assert.deepEqual(late, of("late"))
             assert.deepEqual(anew, of("new"))
             assert.deepEqual([again, gone, closed], [[], ["late ends", "new ends"], ["soon ends"]])
