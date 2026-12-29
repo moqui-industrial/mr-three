@@ -38,6 +38,7 @@
 //   motion      {station, build, at?}: what moves by itself (pure/motions.mjs), at the back of that station, or where `at` has it, as a
 //               layout says: for a large one, which needs an end of the station to itself
 //   character   {id, title, build, station}: in its place, one of pure/cast.mjs, or one that a mod brings (<mod>.<name>)
+//   slot        true for a staff house with ground for a station of a mod (script/ModPatch.js), between its desk and the wall on the right
 //   hangs, stands   what is on the walls and in the corners, where the trade's own do not do
 // A venue with rows of seats has a file too, build/venues/<venue>.json, for mod/venues/<venue>/room.json: a layout as any other, and in it
 //   rows        {zone, build, count, seats, from, pitch, aisle, arc?, deep, plaque}: `count` rows from the front, all of so many `seats` or each of
@@ -66,6 +67,9 @@ export const SEATED = "build/venues/"
 export const VENUES = "mod/venues/"
 /** As many as a call holds. */
 const MOST_PEOPLE = 50
+
+/** The ground for a mod's station: wherever it stands there, one gets to all else (test/client/ModTown.spec.js). */
+const SLOT = {id: "floor", zone: "back", area: [10.2, 2.8, 3, 2.2], takes: ["station", "character"], most: 1}
 
 /** By build: the shape it has from afar, and its width and depth. */
 const BUILDS = {
@@ -372,6 +376,7 @@ export function furnish(house, group) {
         ],
         decorations,
         characters: [],
+        ...(group.slot ? {slots: [SLOT]} : {}),
         ...(motion ? {motion: {...motion, at: motion.at || topOf(motion, "the motion")}} : {}),
         counters: (front?.counters || []).map(({id, ...counter}) => ({id, station: front.station.id, ...counter}))
     }

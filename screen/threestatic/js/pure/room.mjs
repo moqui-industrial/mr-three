@@ -54,6 +54,7 @@
 //   peaks       [[x, y, z]]: what rises over the walls and is to be seen with the room
 //   counters    {id, station, app, path?}: a page of the public site, by its app there and a place in it: `sitePages` of the app's own file
 //   anchors     {id, at, face}: "entry" is where one arrives
+//   slots       ground for the stations of mods, for the server alone (script/ModPatch.js)
 // A turn is in degrees, counterclockwise as seen from above.
 //
 // What a browser has of it is what script/RoomCut.js leaves for the person: of a closed zone its id, access and area, of what stands in it

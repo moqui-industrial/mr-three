@@ -56,5 +56,6 @@
         "wide": 2.6,
         "readings": [{"reading": "myOrders", "kind": "slips", "look": "slips"}]
     },
-    "motion": {"station": "rounds", "build": "grindstone"}
+    "motion": {"station": "rounds", "build": "grindstone"},
+    "slot": true
 }

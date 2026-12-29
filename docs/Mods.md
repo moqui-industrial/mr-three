@@ -105,7 +105,7 @@ node runtime/components/addon/mr-three/build/rooms.mjs --mod <mod dir> --check  
 many, and what the card of who stands there says. A `look` of a reading that the mod's script draws has its name with the mod's before it, `example-yard.planks`,
 and its `size` in the build file. Without the script it is drawn as the plain one of its kind.
 
-Another mod's things can stand in a room that has `slots`. `patch/<house>.json` is `{slot, app, stations, decorations, characters}`, in metres from the corner of the slot. It
+Another mod's things can stand in a room that has `slots`: the wheel mill, the repair shed, the drawing office and the post loft have one, `floor`, 3 × 2.2 m. `patch/<house>.json` is `{slot, app, stations, decorations, characters}`, in metres from the corner of the slot. It
 stays inside, and its stations open pages of the mod's own app.
 
 ## A walk, and somebody to ask

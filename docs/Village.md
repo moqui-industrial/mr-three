@@ -716,7 +716,8 @@ logged, listed on the page Mods and left out; the others and the town are as the
 - **Hidden apps.** A mod with an app is not there for a person from whom that app is hidden (a [garden](#closed-houses-and-the-works)): its lot is bare, and
   the plan, its version, the directory, the walks, a room, an act, a knock, a reading, what it keeps and a meeting behind its door are answered as where it is not
   installed. So such a mod speaks to other pages in its own house only, reads sources of its own app only, and has no venue.
-- **Patches.** `patch/<house>.json` puts stations into a slot that a room's layout offers (`slots`); the format of both is at the top of
+- **Patches.** `patch/<house>.json` puts a station into a slot that a room's layout offers: the wheel mill, the repair shed, the drawing office and the post loft have
+  one, `floor`, 3 × 2.2 m (`"slot": true` in `build/rooms/<house>.json`). A house with a front office has no such floor to spare, and neither has the barn. The format of both is at the top of
   `script/ModPatch.js`. A reading of it is called `<app>.<key>` in that room.
 - **Looks.** `theme/<themeId>/theme.json` is a theme pack; its members are at the top of `script/ThemeCheck.js`. `words` calls a text of the town otherwise,
   on the page, in the directory and in the terminal, before it is translated (`script/Words.js`). The directory finds a house by the names of

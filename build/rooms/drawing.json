@@ -40,5 +40,6 @@
             {"reading": "restart", "kind": "bell", "look": "desk"}
         ]
     },
-    "motion": {"station": "proving", "build": "plumb"}
+    "motion": {"station": "proving", "build": "plumb"},
+    "slot": true
 }

@@ -38,5 +38,6 @@
         {"id": "warden", "title": "Warden's shelf", "build": "shelf", "screens": ["Consent", "Moderation"], "on": ["bell"]}
     ],
     "home": {"title": "Sorting table", "on": ["lamp", "inkwell", "stamps"]},
-    "motion": {"station": "pigeonholes", "build": "pigeon"}
+    "motion": {"station": "pigeonholes", "build": "pigeon"},
+    "slot": true
 }
