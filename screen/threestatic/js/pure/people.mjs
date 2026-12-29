@@ -37,7 +37,7 @@ export class People {
         this.clear()
     }
     clear() {
-        Object.assign(this, {place: "", me: "", tab: "", isShown: false, more: 0})
+        Object.assign(this, {place: "", me: "", tab: "", isShown: false, isOutside: false, more: 0})
         // who they are, by the id they have for this visit; the ids of those there is a place for by now; and of those only told to be there
         this.roster = new Map()
         this.seen = new Set()
@@ -52,7 +52,7 @@ export class People {
         if (type === "joined") {
             // the same place again, as what the person may see there changed: who is there stays
             if (place !== this.place || frame.me !== this.me) this.clear()
-            Object.assign(this, {place, me: frame.me, tab: frame.tab || "", isShown: !!frame.shown})
+            Object.assign(this, {place, me: frame.me, tab: frame.tab || "", isShown: !!frame.shown, isOutside: !!frame.outside})
             this.roster = new Map()
             this.come(frame.people)
             this.forget()
@@ -79,7 +79,7 @@ export class People {
         return type === "say" ? this.heard(frame, now) : ""
     }
     come(people) {
-        for (const {id, name, username, figure, status, userId, tab, own, hears, speaks} of people || []) if (id !== this.me) this.roster.set(id, {id, name: name || "", username: username || "", figure: figure || {}, status: status || "available", userId: userId || "", tab: tab || "", isOwn: !!own, hears: !!hears, speaks: !!speaks}) // prettier-ignore
+        for (const {id, name, username, figure, status, userId, tab, own, hears, speaks, outside} of people || []) if (id !== this.me) this.roster.set(id, {id, name: name || "", username: username || "", figure: figure || {}, status: status || "available", userId: userId || "", tab: tab || "", isOwn: !!own, hears: !!hears, speaks: !!speaks, isOutside: !!outside}) // prettier-ignore
     }
     /** What nobody does any more who is gone. */
     forget() {
@@ -121,17 +121,23 @@ export class People {
 }
 
 /** A person as they are called: by the server's name for them, or as somebody. One who is there in more than one tab has the letters of the tab after
- *  the name, and the person's own other tabs are called by these. */
+ *  the name, and the person's own other tabs are called by these. A visitor from outside is always said to be one: the name is their own word. */
 export function nameOf(person, t = text => text) {
-    const {name, tab, isOwn} = person || {}
+    const {name, tab, isOwn, isOutside} = person || {}
     if (isOwn) return tab ? t("Your tab {tab}", {tab}) : t("Your other tab")
+    if (isOutside) return name ? t("{name} (visitor)", {name}) : t("Visitor")
     return name ? (tab ? `${name} · ${tab}` : name) : t("Someone")
 }
 
 /** What can be done with a person: of `chat` and `call` only what the server allows, which it says by their `userId`. hasChat, hasCall: the
- *  viewer's own shell has them. A person behind the glass is no person here. */
-export function offersFor(person, {hasChat = false, hasCall = false, isFollowed = false} = {}) {
-    if (!person) return []
+ *  viewer's own shell has them. A person behind the glass is no person here. isVisit: the viewer is a visitor, who can say nothing to one alone;
+ *  isBehind: the viewer stands behind the glass themselves, where no visitor is told of them. */
+export function offersFor(
+    person,
+    {hasChat = false, hasCall = false, isFollowed = false, isVisit = false, isBehind = false} = {}
+) {
+    if (!person || isVisit) return []
+    if (person.isOutside) return isBehind ? [] : [{what: "wave", title: "Wave", icon: "sym_o_waving_hand"}]
     const offers = [
         {what: "wave", title: "Wave", icon: "sym_o_waving_hand"},
         isFollowed

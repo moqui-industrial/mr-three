@@ -423,10 +423,11 @@ feature(
             )
             return {...all, figured: inPage(figures)}
         },
-        then({asked, texts, phases, kept, again, faulty, links, figured: {states, drawn, left}}) {
+        then({asked, texts, phases, kept, again, faulty, links, figured: {states, drawn, tags, left}}) {
             assert.deepEqual(states, ["chance,false,true", "chance,false,true", "own,true,false", "chance,false,true"])
             // five of six with a body, two of them with a shadow, and the crowd in two; then one body with its shadow
             assert.deepEqual(drawn, [5, 9, 1, 4])
+            assert.deepEqual(tags, [["visitor 1 0", "visitor 30 4"], 4, true, true])
             assert.deepEqual(left, [1, true, false, 1, 0])
             texts[0].includes("There is nothing to show here.")
             texts[1].includes("Box x No size that can be drawn")
@@ -556,6 +557,13 @@ async function figures({at}) {
     world.spent = {calls: 116, triangles: 40000}
     update(LIMITS.room)
     drawn.push(bodies().length, world.extra.calls)
+    // a visitor from outside among them, and the person themselves one: each has the tag over the head, which costs no call, and nobody else has
+    people.hear({type: "joined", place, me: "ME", shown: true, outside: true, people: ids.map(id => ({id, outside: id === "b", figure: {body: "coat"}}))}, 0) // prettier-ignore
+    people.hear({type: "snap", place, at: ids.map(id => [id])}, 0)
+    stage.update(presence, (now += 1000), "high", {people, limits: LIMITS.room, person: {at: [30, 4], heading: 0, isStanding: true}}) // prettier-ignore
+    const {positions} = stage.crowd.throng.drawn.get("shape visitor") || {positions: []},
+        highs = Array.from(positions).filter((_, at) => at % 3 === 1),
+        tags = [stage.tags(people, {at: [30, 4]}).map(({what, x, z}) => [what, x, z].join(" ")), world.extra.calls, Math.min(...highs) > 1.6, Math.max(...highs) < 2.5] // prettier-ignore
     const bones = []
     for (const {figure} of bodies()) figure.group.traverse(({skeleton}) => skeleton && bones.push(skeleton.computeBoneTexture()))
     const had = bones.every(({boneTexture}) => boneTexture)
@@ -564,5 +572,5 @@ async function figures({at}) {
     const left = [bones.length, had, bones.some(({boneTexture}) => boneTexture), stage.group.children.length, world.extra.calls]
     stage.dispose()
     make.dispose()
-    return {states, drawn, left}
+    return {states, drawn, tags, left}
 }

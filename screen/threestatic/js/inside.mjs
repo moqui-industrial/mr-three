@@ -223,8 +223,8 @@ export class Inside {
                 label: isShut ? t("Not open to you") : to === "exterior" ? t("Go out") : t("Go to {place}", {place: zone.title}), // prettier-ignore
                 run: () => this.pass(id)
             }
-            // whoever is behind it may open
-            if (isShut && village.others.people.place)
+            // whoever is behind it may open, but to a visitor nobody does
+            if (isShut && !village.isVisit && village.others.people.place)
                 action.second = {kind: "knock", label: t("Knock"), run: () => village.others.knock(portal.at)}
         } else if (station) {
             const {id, title} = station

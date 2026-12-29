@@ -20,12 +20,16 @@ import {STATUSES, behindText, countText, nameOf, ownText} from "./pure/people.mj
 const t = (text, values) => window.moqui.t(text, values)
 
 /** Where others see the person, as it is offered here, and what comes of it while they work; the settings of the village have the same words. */
-export const choices = () => [
-    {value: "all", label: t("In the streets and in the houses"), note: t("And at the house of the app you have open")},
+export const choices = (isVisit = false) => [
+    {
+        value: "all",
+        label: t("In the streets and in the houses"),
+        note: isVisit ? "" : t("And at the house of the app you have open")
+    },
     {
         value: "town",
         label: t("In the streets only"),
-        note: t("Not while you have an app open, and you come back where you stood")
+        note: isVisit ? "" : t("Not while you have an app open, and you come back where you stood")
     },
     {value: "none", label: t("Nowhere")}
 ]
@@ -55,9 +59,9 @@ export function whoIn(place, presence) {
     const {more, marks, tab} = presence,
         own = presence.people.filter(person => person.own).length,
         people = presence.people
-            .map(({id, name, status, tab, own}) => ({
+            .map(({id, name, status, tab, own, outside}) => ({
                 id,
-                name: nameOf({name, tab, isOwn: own}, t),
+                name: nameOf({name, tab, isOwn: own, isOutside: outside}, t),
                 state: STATUSES[status] ? t(STATUSES[status].text) : ""
             }))
             .sort((a, b) => a.name.localeCompare(b.name)),
@@ -68,16 +72,43 @@ export function whoIn(place, presence) {
     return {people, notes: notes.filter(Boolean), isChosen: true}
 }
 
+/** What a visitor is told of what others see and read of them. */
+export const visitText = () =>
+    t("Others see a figure with the mark of a visitor. They read “Visitor”, or your name if you show it.")
+
+/** Whether a visitor's name is told to everybody: a box where one is recorded for them, and else why there is none. */
+export const ShowName = {
+    name: "ThreeShowName",
+    props: {name: {type: String, default: ""}, isShown: Boolean},
+    emits: ["show"],
+    methods: {
+        t,
+        // as the server has it until it says otherwise
+        choose({target}) {
+            const isShown = target.checked
+            target.checked = this.isShown
+            this.$emit("show", isShown)
+        }
+    },
+    template: `
+<label v-if="name" class="m-three-show-name"><input type="checkbox" :checked="isShown" @change="choose"><span>{{ t('Show my name to everybody: {name}', { name }) }}</span></label>
+<p v-else class="m-three-show-name">{{ t('No name is recorded for you here. Whoever gave you access can record one.') }}</p>`
+}
+
 /** The question whether others may see the person, asked once: it lies beside the town and is in nobody's way. */
 export const SeenAsk = {
     name: "ThreeSeenAsk",
-    emits: ["choose", "later"],
-    methods: {t, choices},
+    components: {ShowName},
+    props: {isVisit: Boolean, recordedName: {type: String, default: ""}, showsName: Boolean},
+    emits: ["choose", "later", "name"],
+    methods: {t, choices, visitText},
     template: `
 <section class="m-town-notice m-three-ask" aria-labelledby="TownSeenAsk">
     <h2 id="TownSeenAsk">{{ t('May others in the town see you?') }}</h2>
-    <p>{{ t('Others see your name and where you walk, and you see theirs. While you have an app open you stand at its house, so they see which one, unless you choose the streets only. Where you are is not kept. Until you choose, nobody sees you and you see nobody.') }}</p>
-    <div><button v-for="one in choices()" :key="one.value" type="button" class="m-town-do" @click="$emit('choose', one.value)">{{ one.label }}</button></div>
+    <template v-if="isVisit"><p>{{ visitText() }} {{ t('You see others only where they can see you. Where you are is not kept. Until you choose, nobody sees you and you see nobody.') }}</p>
+        <ShowName :name="recordedName" :is-shown="showsName" @show="is => $emit('name', is)"></ShowName></template>
+    <p v-else>{{ t('Others see your name and where you walk, and you see theirs. While you have an app open you stand at its house, so they see which one, unless you choose the streets only. Where you are is not kept. Until you choose, nobody sees you and you see nobody.') }} {{ t('A visitor from outside sees your figure, and your name only if you share a chat.') }}</p>
+    <div><button v-for="one in choices(isVisit)" :key="one.value" type="button" class="m-town-do" @click="$emit('choose', one.value)">{{ one.label }}</button></div>
     <q-btn flat round dense size="sm" icon="sym_o_close" :aria-label="t('Ask me later')" @click="$emit('later')"></q-btn>
 </section>`
 }

@@ -13,8 +13,8 @@ spec({
         page.addScript("/libs/vue/vue.global.prod.js")
         page.evaluate(async js => {
             window.moqui = {t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name])}
-            const [{Presence}, seen, {People}, {Voices}, talking, people, earshot, hud] = await Promise.all(["presence", "seen", "pure/people", "voices", "talk-page", "people-page", "pure/earshot", "hud"].map(name => import(js + name + ".mjs"))) // prettier-ignore
-            Object.assign(window, {seen, People, Voices, talking, people, earshot, hud})
+            const [{Presence}, seen, {People, nameOf, offersFor}, {Voices}, talking, people, earshot, hud] = await Promise.all(["presence", "seen", "pure/people", "voices", "talk-page", "people-page", "pure/earshot", "hud"].map(name => import(js + name + ".mjs"))) // prettier-ignore
+            Object.assign(window, {seen, People, nameOf, offersFor, Voices, talking, people, earshot, hud})
             // someone at a page: `sent` is what it said since it was last asked, `pass` lets time go by as the page's timer does. `kept` is what
             // the server has of their choice, and `asks` what it was asked about that: it comes to one, and answers it, with `answer`
             window.someone = (choice, place = "street") => {
@@ -432,7 +432,43 @@ feature(
                     text.push(await read(), document.querySelector("#app a").getAttribute("href"))
                     app.unmount()
                     text.push(moqui.three.listeners.size)
-                    return {old, who, marks, elsewhere, steps, moving, left, leap, words, said, text, spoken, events: ann.events}
+                    // a visitor from outside: said to be one by whoever sees them, whatever they are called; and what is offered of them
+                    const guests = [{id: 1, name: "Zoe Ray", outside: true, userId: "Z"}, {id: 2, name: null, outside: true}, {id: 3, name: "Bo", userId: "B"}], // prettier-ignore
+                        there = new People(),
+                        has = {hasChat: true, hasCall: true},
+                        doneBy = how => [1, 3].map(id => offersFor(there.roster.get(id), {...has, ...how}).map(({what}) => what).join(" ")), // prettier-ignore
+                        eve = someone("all")
+                    there.hear({type: "joined", place: "three/street", me: 9, shown: true, outside: true, people: guests}, 0)
+                    eve.joined({outside: true, name: "Eve Lind", voice: true, people: guests})
+                    eve.sent()
+                    const guest = {
+                        is: there.isOutside,
+                        names: [...there.roster.values()].map(person => nameOf(person, moqui.t)),
+                        here: seen.whoIn("street", eve.presence).people.map(({name}) => name),
+                        offers: [doneBy({}), doneBy({isBehind: true}), doneBy({isVisit: true})],
+                        // the server's `voice` is of the place
+                        own: [eve.presence.outside, eve.presence.name, eve.presence.voice]
+                    }
+                    // their choice to be named, made on another page of theirs: the server is asked anew, once
+                    guest.anew = [true, true, false].map(showsName => (eve.tell({topic: "ThreeSeen", message: {shown: "all", figure: {}, showsName}}), eve.kinds().length)) // prettier-ignore
+                    // what they are offered and asked: no pointing, and their name only where one is recorded
+                    const asks = [],
+                        list = {all: [], isHere: true, count: 0, text: "", choice: "all"},
+                        page = Vue.createApp({
+                            components: {PeopleList: people.PeopleList, SeenAsk: seen.SeenAsk},
+                            data: () => ({lists: [null, {name: "", isShown: false}, {name: "Eve Lind", isShown: false}].map(visit => ({...list, visit}))}), // prettier-ignore
+                            methods: {ask: is => asks.push(is)},
+                            template: `<div v-for='(one, at) in lists' :key='at' class='list'><people-list :others='one' text-href='' @name='ask'/></div>
+                                <div class='list'><seen-ask/></div><div class='list'><seen-ask is-visit recorded-name='Eve Lind' @name='ask'/></div>`
+                        })
+                    for (const name of ["q-icon", "q-btn"]) page.component(name, {template: "<i></i>"})
+                    page.mount("#app")
+                    const lists = [...document.querySelectorAll(".list")]
+                    guest.lists = lists.map(one => [/Point/, /mark of a visitor/, /Show my name to everybody: Eve Lind/, /No name is recorded/, /only if you share a chat/, /app/].map(what => (what.test(one.innerText) ? "x" : "-")).join("")) // prettier-ignore
+                    for (const at of [2, 4]) lists[at].querySelector("[type=checkbox]").click()
+                    guest.asks = [asks, lists[2].querySelector("[type=checkbox]").checked]
+                    page.unmount()
+                    return {guest, old, who, marks, elsewhere, steps, moving, left, leap, words, said, text, spoken, events: ann.events}
                 })
             return {...is, even}
         },
@@ -482,6 +518,21 @@ feature(
                 icons: 2,
                 signs: Array(2).fill("sym_o_hearing listens,sym_o_mic microphone on"),
                 pressed: ["read", "listen", "speak", "off"]
+            })
+            assert.deepEqual(is.guest, {
+                is: true,
+                names: ["Zoe Ray (visitor)", "Visitor", "Bo"],
+                here: ["Bo", "Visitor", "Zoe Ray (visitor)"],
+                offers: [
+                    ["wave", "wave follow chat call"],
+                    ["", "wave follow chat call"],
+                    ["", ""]
+                ],
+                own: [true, "Eve Lind", false],
+                anew: [1, 0, 1],
+                // pointing, the mark, the box, why there is none, what staff read of visitors, and an app
+                lists: ["x----x", "-x-x--", "-xx---", "----xx", "-xx---"],
+                asks: [[true, true], false]
             })
             assert.deepEqual(is.events, ["joined", "people", "snap", "snap", "snap", "say", "people", "snap", "left ", "chosen"])
         }

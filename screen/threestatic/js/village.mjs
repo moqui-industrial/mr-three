@@ -213,6 +213,7 @@ class Village {
             client: shell.notificationClient || null,
             choice: choices.shown,
             figure: choices.figure,
+            showsName: !!choices.showsName,
             keep: shown => this.askShown(shown),
             chatStatus: () => window.moqui.chat?.state?.me?.status,
             spot: () => this.standsAt()
@@ -498,6 +499,7 @@ class Village {
             if (data.at) {
                 this.presence.kept.take(this.choices.shown || "", data.at)
                 this.presence.wear(this.choices.figure || {})
+                this.presence.nameBy(!!this.choices.showsName)
             }
             Object.assign(this.choices, {shown: this.presence.choice, figure: this.presence.figure})
             this.others.wearOwn()
@@ -522,6 +524,11 @@ class Village {
         if (stage) stage.setBaskets(this.baskets)
         if (!this.inside) this.world.wake()
         this.tell("baskets")
+    }
+
+    /** Whether the person is a visitor from outside: what there is for staff alone is then neither asked for nor shown. */
+    get isVisit() {
+        return !!this.view.visit
     }
 
     // ---- the others ----
@@ -561,7 +568,19 @@ class Village {
     async askShown(shown) {
         const url = (this.shell.basePath || "/apps") + "/village/Town/seen",
             {json} = await window.moqui.request(url, shown ? {method: "POST", params: {shown}} : {})
+        if (typeof json.showsName === "boolean") this.presence.nameBy(json.showsName)
         return json.shown || ""
+    }
+    /** Whether everybody is told the name that is recorded for a visitor. Resolves to why it was not kept, or "". */
+    async setShowsName(showsName) {
+        const url = (this.shell.basePath || "/apps") + "/village/Town/seen"
+        try {
+            const {json} = await window.moqui.request(url, {method: "POST", params: {showName: showsName ? "Y" : "N"}})
+            this.presence.nameBy(!!json.showsName)
+            return ""
+        } catch (err) {
+            return [].concat((err && err.json && err.json.errors) || t("That did not come through. Try again.")).join(" ")
+        }
     }
 
     // ---- the paths of the business ----
@@ -600,7 +619,7 @@ class Village {
     /** Asks for it once the town is whole, as it stands on what is drawn last; while a page lies over the town or the person is in a room, not. */
     readStreet() {
         const {standing, state} = this
-        if (!this.isFull || this.closed) return
+        if (!this.isFull || this.closed || this.isVisit) return
         if (state.screenOpen || this.inside) standing.pause()
         else {
             if (standing.street && !standing.isRead) this.heardStreet()
@@ -1045,7 +1064,7 @@ class Village {
         }
         if (!isTown || wasOpen) this.readStreet()
         if (!isTown) this.tracker.pause()
-        else if (isFirst || wasOpen) this.tracker.load(wasOpen)
+        else if (!this.isVisit && (isFirst || wasOpen)) this.tracker.load(wasOpen)
         if (isTown && wasOpen && this.stage) this.readPaths()
         this.where(true)
         this.keep()
@@ -1058,6 +1077,7 @@ class Village {
     startWalk(id) {
         const {tour, three} = this
         three.begun()
+        if (this.isVisit) return
         if (!tour.walk || tour.walk.id !== id) tour.start(id, tour.left && tour.left.id === id ? tour.left.index : 0)
     }
     /** The place, for this tab: a page that is loaded again has the person where they were, in a room as in the street. */

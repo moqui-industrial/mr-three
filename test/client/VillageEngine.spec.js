@@ -418,6 +418,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
                 request: url => {
                     const name = url.replace("/qapps/village/", "").split("?")[0]
                     asked.push(name)
+                    if (typeof answers[name] === "number") return Promise.reject(Object.assign(new Error("No " + name), {status: answers[name]})) // prettier-ignore
                     return name in answers ? Promise.resolve({json: answers[name]}) : new Promise(() => {})
                 },
                 webrootVue: {
@@ -772,8 +773,25 @@ feature("the town has the person at the house of the open screen, takes what the
                 {error} = console
             console.error = () => {}
             three.fail = (err, said) => log.push(said)
-            village.heard("refused")
+            // a visitor: of all that is asked for the town alone is not refused, so one forgotten question would close it. They go to an app's page,
+            // to the works and back, and stay for a while; and once the town is refused too, as their right ended, it closes
+            const {houses, ...rest} = viewOf({counting: "shuttered"})
+            answers = new Proxy({"Map/town": {...rest, visit: true, houses: houses.map(({path, appTitle, ...house}) => ({...house, door: "shuttered"}))}}, {has: () => true, get: (own, name) => own[name] || 403}) // prettier-ignore
+            await village.data.renew()
+            // as in a village that a visitor opened: what was asked for before has no answer here
+            village.tracker.due = 0
+            asked.length = 0
+            for (const path of ["/qapps/village/Map", "/qapps/village/Town", "/qapps/village/Town?walk=welcome"]) go(path)
+            await turn()
+            const waited = Math.round((village.data.due - Date.now()) / 60000)
+            village.data.hurry()
+            await turn()
+            const visit = [village.isVisit, asked.join(), waited, log.splice(0).join()]
+            answers["Map/town"] = 403
+            village.data.hurry()
+            await turn()
             const refused = log.splice(0).length
+            answers = {"Map/town": viewOf({})}
             const lose = type => world.canvas.dispatchEvent(new Event("webglcontext" + type, {cancelable: true}))
             lose("lost")
             lose("restored")
@@ -820,13 +838,14 @@ feature("the town has the person at the house of the open screen, takes what the
                 gates,
                 levels,
                 street,
+                visit,
                 refused,
                 lost,
                 none: three.said
             }
         }, AT)
     },
-    then({put, turns, fading, starts, paths, over, behind, back, acts, gates, levels, street, refused, lost, none}) {
+    then({put, turns, fading, starts, paths, over, behind, back, acts, gates, levels, street, visit, refused, lost, none}) {
         assert.deepEqual(fading, ["bargain", "barn", "counting", "fountain", "tree", "works"])
         assert.deepEqual(starts, [true, null, 3, "trade"])
         turns == [false, true]
@@ -840,6 +859,7 @@ feature("the town has the person at the house of the open screen, takes what the
         // a moment to get ready, then a second at each level that is too slow
         assert.deepEqual(levels, [true, "", "high", "low", "high", "high", "medium", "", "medium", "medium"])
         assert.deepEqual(street, [[null, false, null], false, 1, true, ["Bills to pay", true, "cart-bills"], "ridge-banner", true, "Mill", null, false]) // prettier-ignore
+        assert.deepEqual(visit, [true, "Map/town,Map/town", 5, "/qapps/village/Town"])
         refused == 1
         assert.deepEqual(lost, [0, "/qapps/village/Map", "The town could not be drawn any more, so here is the map.", false, 0])
         none == "This browser cannot draw the town, so here is the map."

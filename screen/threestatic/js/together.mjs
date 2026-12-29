@@ -360,8 +360,16 @@ export class Together {
         return offersFor(this.people.roster.get(id), {
             hasChat: !!this.chatPath,
             hasCall: !!(call && call.startCall),
-            isFollowed: this.followed === id
+            isFollowed: this.followed === id,
+            isVisit: this.village.isVisit,
+            isBehind: this.isBehind
         })
+    }
+    /** Whether the person is behind the glass of a room, or in a bay there: no visitor is told of what they do. */
+    get isBehind() {
+        const {inside, state} = this.village,
+            {access} = (inside && inside.room.zoneOf(state.zone)) || {}
+        return access === "back" || access === "bay"
     }
     /** The chat, for who has the app it is in. */
     get chatPath() {

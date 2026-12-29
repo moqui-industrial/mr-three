@@ -52,18 +52,29 @@ function answeredPaths(user, ids = [], at) {
     return isOurs && kept.ids.join() !== ids.join()
 }
 
+/** A visitor's page asks for the town itself again after so many milliseconds: nothing waits at its doors, and one whose grant has ended is to see it. */
+const VISIT_EVERY = 300000
+
 export class TownData extends Reader {
     /** shell: the page's root component. base: where the two addresses are. changed(what, news) is called with "town", "baskets" (news
      *  are the houses where another number waits than before: {house, count}), "stale", "failed" or "refused". */
     constructor({shell, base = (shell.linkBasePath || "/qapps") + "/village/Map", changed = () => {}}) {
         super(shell)
         // `at` is when the town that is shown was asked for (performance.now), and 0 for one that was kept
-        Object.assign(this, {base, changed, town: null, baskets: [], at: 0})
+        Object.assign(this, {base, changed, town: null, baskets: [], at: 0, askedAt: 0})
     }
     get isThere() {
         return !!this.town
     }
-    ask(name = "baskets") {
+    /** Whether it is the town of a visitor, of which there is nothing but itself to ask for: `baskets` would be refused, and close the village. */
+    get isVisit() {
+        return !!this.town?.visit
+    }
+    ask(name) {
+        if (!name) {
+            name = this.isVisit ? "town" : "baskets"
+            this.askedAt = performance.now()
+        }
         return window.moqui.request(`${this.base}/${name}`)
     }
     /** What this page was answered before, for the same user. */
@@ -78,6 +89,7 @@ export class TownData extends Reader {
             isOther = town => JSON.stringify(this.town) !== JSON.stringify(town)
         this.failed = this.asleep = false
         this.at = 0
+        let isNew = false
         if (kept && isOther(kept.town)) this.show(kept.town, kept.baskets)
         try {
             const {json} = await asked
@@ -85,6 +97,7 @@ export class TownData extends Reader {
             if (!json || !json.layout) throw new Error("no town")
             window.moqui.threeTown = {user: this.user, town: json, baskets: kept ? kept.baskets : null}
             this.at = at
+            isNew = true
             const isChanged = answeredPaths(this.user, json.choices?.paths, at)
             if (isChanged || isOther(json)) this.show(json, kept && kept.baskets)
         } catch (err) {
@@ -98,7 +111,7 @@ export class TownData extends Reader {
             }
         }
         // who comes back from an app may have done there what waited
-        if (this.due !== ASKED) this.due = 0
+        if (this.due !== ASKED) this.due = this.isVisit && isNew ? Date.now() + this.every : 0
         await this.goOn()
     }
     /** Asks for the town alone, for who is in a room of it: a look or a mod may be another. What waits at the doors is read as they come out. */
@@ -106,15 +119,19 @@ export class TownData extends Reader {
         const at = performance.now()
         try {
             const {json} = await this.ask("town")
-            if (this.stopped || !json?.layout) return
-            window.moqui.threeTown = {user: this.user, town: json, baskets: this.baskets}
-            this.at = at
-            if (JSON.stringify(this.town) !== JSON.stringify(json)) this.show(json)
+            if (!this.stopped) this.takeTown(json, at)
         } catch (err) {
             if (this.stopped) return
             console.info("The village was not read again", err?.status)
             if (err?.status === 403) this.drop()
         }
+    }
+    /** The town as it was asked for at a time; it is shown where it is another. */
+    takeTown(json, at) {
+        if (!json?.layout) return
+        window.moqui.threeTown = {user: this.user, town: json, baskets: this.baskets}
+        this.at = at
+        if (JSON.stringify(this.town) !== JSON.stringify(json)) this.show(json)
     }
     show(town, baskets) {
         this.town = town
@@ -129,6 +146,10 @@ export class TownData extends Reader {
         this.changed("refused")
     }
     take(json) {
+        if (this.isVisit) {
+            this.takeTown(json, this.askedAt)
+            return
+        }
         const before = this.baskets
         this.baskets = (json && json.baskets) || []
         if (window.moqui.threeTown) window.moqui.threeTown.baskets = this.baskets
@@ -140,11 +161,13 @@ export class TownData extends Reader {
             this.drop()
             return
         }
+        if (this.isVisit) return
         this.stale = true
         this.changed("stale")
     }
     /** The shortest time any basket gives, in milliseconds. */
     get every() {
+        if (this.isVisit) return VISIT_EVERY
         return Math.min(
             ...this.baskets.map(({refreshSeconds}) => pauseOf(refreshSeconds)),
             this.baskets.length ? Infinity : 60000

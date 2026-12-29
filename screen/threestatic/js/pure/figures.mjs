@@ -360,6 +360,16 @@ export const SHAPES = {
                     mesh.beam([x * from, 1.3 + y * from, 0], [x * (from + 0.17), 1.3 + y * (from + 0.17), 0], 0.05, 0.05, ["brass", 5.6], {up: [0, 0, 1]}) // prettier-ignore
                 }
         }),
+    /** Over the head of a visitor from outside: a paper tag on a stick, with its hole and a line on it, dark at the edge. It is told by its shape. */
+    visitor: () =>
+        meshOf(mesh => {
+            const tag = wide => [[-0.26 - wide, 1.98 - wide], [0.26 + wide, 1.98 - wide], [0.26 + wide, 2.26 + wide / 2], [0.1 + wide / 2, 2.42 + wide], [-0.1 - wide / 2, 2.42 + wide], [-0.26 - wide, 2.26 + wide / 2]] // prettier-ignore
+            mesh.cylinder(0, 1.7, 0, 0.022, 0.26, 5, ["oakDark", 4])
+            mesh.group(() => mesh.translate(0, 0, -0.024).extrude(tag(0.04), 0.024, ["ink", 3], {side: ["ink", 3]}))
+            mesh.extrude(tag(0), 0.02, ["paper", 7], {side: ["paper", 5]})
+            mesh.box(0, 2.27, 0.022, 0.075, 0.075, 0.01, ["ink", 3], {skip: "back"})
+            for (const [y, wide] of [[2.16, 0.34], [2.06, 0.22]]) mesh.box(0, y, 0.022, wide, 0.042, 0.01, ["ink", 3], {skip: "back"}) // prettier-ignore
+        }),
     /** The counter's flag: someone is there, and nobody says who. */
     bell: () =>
         meshOf(mesh => {

@@ -40,6 +40,7 @@
 import {fileAddress, pagePath} from "./own-address.mjs"
 import {isCue} from "./pure/cues.mjs"
 import {meshOf} from "./pure/mesh.mjs"
+import {nameOf as personName} from "./pure/people.mjs"
 
 /** The interface a mod is written for (`api` of its mod.json). It may change until 0.1.0. */
 export const API = 1
@@ -90,6 +91,8 @@ const textOf = (value, most, what) => {
     if (!text) throw new Error(`${what} has no text`)
     return text.slice(0, most)
 }
+/** What a mod is told that somebody is called: a visitor from outside never without the word for it, as their name is what they say. */
+const calledOf = person => (person?.isOutside ? personName(person, (text, values) => window.moqui.t(text, values)) : person?.name || "") // prettier-ignore
 const nameOf = (value, what) => {
     if (!/^[A-Za-z][\w-]{0,39}$/.test(value)) throw new Error(`${what} is called by letters, digits and dashes, and not ${value}`)
     return value
@@ -548,7 +551,7 @@ export class ModHost {
                 this.tellAll("reading", key, {key, reading})
             }
         } else if (what === "people" && (this.hears("presence.join") || this.hears("presence.leave"))) {
-            const now = new Map([...(others?.people?.roster || [])].map(([id, {name}]) => [id, name])),
+            const now = new Map([...(others?.people?.roster || [])].map(([id, person]) => [id, calledOf(person)])),
                 was = known.people
             known.people = now
             for (const [id, name] of now) if (!was.has(id)) this.tellAll("presence.join", id, {id, name})
@@ -595,7 +598,7 @@ export class ModHost {
             // no mod's own module sent this
             return
         }
-        this.tellTo(mod, what, "", {data, from: from || "", name: people?.roster?.get(from)?.name || "", toMe: !!to && to === people?.me, at: isPoint(at) ? at : null}) // prettier-ignore
+        this.tellTo(mod, what, "", {data, from: from || "", name: calledOf(people?.roster?.get(from)), toMe: !!to && to === people?.me, at: isPoint(at) ? at : null}) // prettier-ignore
     }
     /** How the call of the page stands, once a mod wants to know. */
     watchCall() {

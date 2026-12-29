@@ -36,7 +36,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <!-- hemp: mr-three:outline/TownWalk#eopen -->
                 <a class="m-town-tool" :href="siblingOf('Town')" @click="go($event, siblingOf('Town'))"><q-icon name="sym_o_directions_walk" size="1.35em"></q-icon><span>{{ t('Walk') }}</span><q-tooltip>{{ t('Walk in the town in 3D') }}</q-tooltip></a>
                 <!-- hemp: mr-three:outline/TownDirectory#epway -->
-                <button ref="pathsButton" type="button" class="m-town-tool" :aria-expanded="pathsShown ? 'true' : 'false'" :aria-controls="pathsShown ? 'TownPaths' : undefined" @click="openPaths(!pathsShown)">
+                <button v-if="!town.visit" ref="pathsButton" type="button" class="m-town-tool" :aria-expanded="pathsShown ? 'true' : 'false'" :aria-controls="pathsShown ? 'TownPaths' : undefined" @click="openPaths(!pathsShown)">
                     <q-icon name="sym_o_conversion_path" size="1.35em"><span v-if="shownCount && !pathsShown" class="m-town-on" aria-hidden="true">{{ shownCount }}</span></q-icon><span>{{ t('Paths') }}</span>
                     <span v-if="shownCount && !pathsShown" class="m-visually-hidden">{{ t('{count} shown', { count: shownCount }) }}</span>
                     <q-tooltip>{{ t('Paths of the business through the town') }}</q-tooltip></button>
@@ -271,7 +271,7 @@ module.exports = {
             { keys: '+', action: 'zoomIn', label: this.t('Zoom in'), run: () => this.zoom(1.4) },
             { keys: '-', action: 'zoomOut', label: this.t('Zoom out'), run: () => this.zoom(1 / 1.4) },
             { keys: '0', action: 'fit', label: this.t('Show the whole town'), run: () => this.fit() },
-            { keys: 'p', action: 'paths', label: this.t('Paths of the business through the town'), run: () => this.openPaths(!this.pathsShown, true) }
+            { keys: 'p', action: 'paths', label: this.t('Paths of the business through the town'), when: () => !this.town || !this.town.visit, run: () => this.openPaths(!this.pathsShown, true) }
         ]);
         this.measureFrame();
         const { three } = window.moqui;
@@ -338,7 +338,7 @@ module.exports = {
                 if (!this.shown) return;
                 await this.answers.load(asked, at);
                 // nothing waits for it, and it for the rest
-                if (this.shown && this.town) this.streetReader.load();
+                if (this.shown && this.town && !this.town.visit) this.streetReader.load();
             } catch (err) {
                 if (!this.shown) return;
                 console.error('The village map did not load', err);
@@ -368,7 +368,8 @@ module.exports = {
             this.town = Vue.markRaw(town);
             this.wearChrome(town.theme);
             this.keptIds = this.keptPaths(this.$root, (town.choices || {}).paths);
-            if (first && this.stored().paths) this.openPaths(true);
+            if (town.visit) this.pathsOpen = this.streetOpen = false;
+            else if (first && this.stored().paths) this.openPaths(true);
             else if (first && this.stored().street) this.openStreet(true);
             this.ready = true;
             // who comes to the map finds it the next time they open the village, not who has it in place of a town that did not open

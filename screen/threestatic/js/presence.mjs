@@ -52,9 +52,9 @@ export const isShownIn = (choice, place, isAtWork = false) =>
  *
  * `state` is "off" (they are in no place, or chose not to be shown), "asked", "in", "away" (the page is hidden or the connection is lost) or
  * "refused", with the server's word in `why`: "elsewhere" where a tab that came later has its place. While it is "in": `place`; `shown`, false while the server shows them to nobody, for their chat status where `isInvisible`;
- * `voice`, whether those there can talk to each other (voices.mjs);
- * `people`, each {id, name or null, figure, status, userId?, memberId? the user in a meeting's place, which is no leave to write to them, tab? where the page is told of more than one tab of theirs, own? for one of the person's
- * own other tabs}; `tab`, what tells this one apart from those; `marks`, the ids of those behind a glass, of whom nothing else is known; and
+ * `outside`, whether they are a visitor from outside, and then `name`, what the others are told they are called, or null; `voice`, whether those there can talk to each other (voices.mjs);
+ * `people`, each {id, name or null, figure, status, userId?, memberId? the user in a meeting's place, which is no leave to write to them, tab? where the page is told of more than one tab of theirs, outside? for a visitor
+ * from outside, own? for one of the person's own other tabs}; `tab`, what tells this one apart from those; `marks`, the ids of those behind a glass, of whom nothing else is known; and
  * `more`, how many are there besides. Where each is, is at(id, now).
  *
  * A listener is given {type: "joined" | "people" | "snap" | "say" | "left", ...the frame's own}, and {type: "chosen", shown, figure} as they chose
@@ -66,6 +66,7 @@ export class Presence {
         spot,
         choice = "",
         figure = {},
+        showsName = false,
         tab = window.moqui.tab?.id || "",
         keep = async () => this.choice,
         chatStatus = () => "",
@@ -77,6 +78,7 @@ export class Presence {
             spot,
             choice,
             figure,
+            showsName,
             ownTab: tab,
             chatStatus,
             now,
@@ -121,6 +123,8 @@ export class Presence {
             me: null,
             tab: "",
             shown: false,
+            outside: false,
+            name: null,
             voice: false,
             full: [],
             veiled: [],
@@ -176,6 +180,13 @@ export class Presence {
         this.figure = figure
         if (this.isThere()) this.renew()
         this.tell({type: "chosen", shown: this.choice, figure})
+    }
+    /** Whether a visitor's name is told to everybody (THREE_SHOW_NAME), as they chose here or on another page of theirs: from now on it is so. */
+    nameBy(showsName) {
+        if (showsName === this.showsName) return
+        this.showsName = showsName
+        if (this.isThere()) this.renew()
+        this.tell({type: "chosen", shown: this.choice, figure: this.figure})
     }
     isWanted() {
         return !!this.wanted && !this.closed && isShownIn(this.choice, this.wanted, this.isAtWork)
@@ -277,9 +288,10 @@ export class Presence {
         if (this.closed || !message) return
         const {room, topic} = message
         if (topic === CHOSEN) {
-            const {shown, figure} = messageOf(message)
+            const {shown, figure, showsName} = messageOf(message)
             this.kept.told(shown || "")
             if (figure) this.wear(figure)
+            if (typeof showsName === "boolean") this.nameBy(showsName)
         } else if (topic === "userStatus") this.hearStatus(messageOf(message))
         else if (room === "joined") this.joined(message)
         else if (room === "left") this.left(message)
@@ -303,7 +315,7 @@ export class Presence {
         this.renew()
     }
     joined(message) {
-        const {place, no, me, tab, full, veiled, shown, voice, people} = message
+        const {place, no, me, tab, full, veiled, shown, voice, people, outside, name} = message
         // an answer to a place that was left meanwhile, or to an earlier time in this one
         if (!this.isThere() || no !== this.number || place !== "three/" + this.wanted) return
         Object.assign(this, {
@@ -314,7 +326,10 @@ export class Presence {
             full: full || [],
             veiled: veiled || [],
             shown: !!shown,
-            voice: !!voice,
+            outside: !!outside,
+            name: name || null,
+            // the server speaks of the place: a visitor hears nobody
+            voice: !!voice && !outside,
             more: 0
         })
         this.isInvisible = !shown && (this.isInvisible || this.chatStatus() === "invisible")

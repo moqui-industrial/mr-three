@@ -180,6 +180,9 @@ body.m-three-town .m-assist-canvas { background:var(--m-page-bg); }
 .m-three-books li :is(a, button) { display:flex; align-items:center; gap:6px; min-height:32px; padding:5px 10px; border:1px solid var(--m-town-line) !important; border-radius:8px; }
 .m-three-books.is-slips li a { border-style:dashed !important; }
 
+/* where what is of the person's own is for staff: a visitor has none of it */
+.m-three-hud > .m-three-behind { left:12px; top:58px; max-width:min(22rem, calc(100% - 270px)); margin:0; padding:7px 12px; border:1px solid var(--m-town-line); border-radius:10px; background:var(--m-town-paper); box-shadow:0 2px 10px var(--m-town-shade); }
+.is-small.m-three-hud > .m-three-behind { left:8px; right:8px; top:62px; max-width:none; }
 .m-three-stale { left:44px; bottom:12px; display:flex; align-items:center; gap:6px; max-width:22rem; padding:3px 6px 3px 10px; font-size:.84rem; }
 .m-three-numbers { left:12px; top:64px; padding:8px 10px; font-size:.78rem; font-variant-numeric:tabular-nums; }
 .m-three-numbers dl { display:grid; grid-template-columns:auto auto; gap:0 10px; margin:0 0 6px; }

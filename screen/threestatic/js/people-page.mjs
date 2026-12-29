@@ -20,19 +20,22 @@ import {crosses} from "./pure/camera.mjs"
 import {signsOf} from "./pure/earshot.mjs"
 import {GESTURES, STATUSES, arrangePeople, countText, nameOf} from "./pure/people.mjs"
 import {project, saidMetres, wayTo} from "./pure/places.mjs"
-import {choices, whyNobody} from "./seen.mjs"
+import {ShowName, choices, visitText, whyNobody} from "./seen.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
 /** So many of the nearest may have their name over them, and so many are in the menu before it says how many more there are. */
 const NAMED = 12,
     LISTED = 20
 /** How high over the ground the foot of a name is, in metres. */
-const OVER = 1.92
+const OVER = 1.92,
+    /** The same over a visitor, clear of the tag that marks them (`visitor` of SHAPES). */
+    OVER_TAG = 2.5
 /** The seconds that a line of what somebody did stays. */
 export const NOTED = 6
 
 /** What the page shows of the others, by now: null without a connection by which anybody could be told of. isHere: the person is among them, and
- *  otherwise `text` says why nobody is told of. others: how many of `count` are not the person's own other tabs. choice: where they are seen, "" for not chosen yet; made-up people have none. */
+ *  otherwise `text` says why nobody is told of. others: how many of `count` are not the person's own other tabs. choice: where they are seen, "" for not chosen yet; made-up people have none.
+ *  visit: null for staff, and for a visitor {name: the one that is recorded for them, or "", isShown: whether everybody is told it}. */
 export function readOthers(others) {
     const {presence} = others || {}
     if (!presence || presence.client === null) return null
@@ -49,7 +52,7 @@ export function readOthers(others) {
             const {metres, way} = wayTo(at, yaw, [place.x, place.z]),
                 act = people.acts.get(person.id)
             return {
-                ...{id: person.id, name: nameOf(person, t), status: STATUSES[person.status] || null, metres, way},
+                ...{id: person.id, name: nameOf(person, t), isOutside: person.isOutside, status: STATUSES[person.status] || null, metres, way}, // prettier-ignore
                 signs: signsOf(person),
                 does: (act && (GESTURES.find(({what}) => what === act.what) || (act.what === "point" && POINT))) || null
             }
@@ -63,6 +66,7 @@ export function readOthers(others) {
             (missed && {id: chosen, name: nameOf(missed.person, t), status: null, signs: [], isMissed: true})
     return {
         ...{all, isHere, count, others: count - people.own, followed, isPointing, choice: presence.choice},
+        visit: village.isVisit ? {name: village.choices.recordedName || "", isShown: !!presence.showsName} : null,
         text: why ? why.text : countText(people, t),
         offer: offer && {title: offer.title},
         person: person
@@ -119,13 +123,14 @@ export const PeopleNames = {
                     .map(([id, x, z]) => ({id, ...project([x, OVER, z], view, projection, window_)}))
                     .filter(({deep}) => deep > 1)
                     .map(({id, x, y}) => ({id, x: x - edge.left, y: y - edge.top}))
-            for (const [at, {id}] of this.near.entries()) {
+            for (const [at, {id, isOutside}] of this.near.entries()) {
                 const element = elements[at],
                     place = element && others.placeOf(id)
                 if (!place) continue
+                const over = isOutside ? OVER_TAG : OVER
                 if (!this.sizes.has(id)) this.sizes.set(id, {width: element.offsetWidth, height: element.offsetHeight})
-                const {x, y, deep} = project([place.x, OVER, place.z], view, projection, window_),
-                    metre = (project([place.x, 0, place.z], view, projection, window_).y - y) / OVER,
+                const {x, y, deep} = project([place.x, over, place.z], view, projection, window_),
+                    metre = (project([place.x, 0, place.z], view, projection, window_).y - y) / over,
                     isAsked = id === asked || id === this.chosen,
                     isHidden = solid.some(({blocks}) => blocks.some(block => crosses(eye, [place.x, 1.4, place.z], block)))
                 items.push({...{id, element, metre, x: x - edge.left, y: y - edge.top, isAsked, far: deep, isBefore: deep > 1 && !isHidden}, ...this.sizes.get(id)}) // prettier-ignore
@@ -152,8 +157,9 @@ export const PeopleNames = {
 /** Who is here, what the person can do for all to see, and who sees them. textHref: the same people on a page of text. */
 export const PeopleList = {
     name: "ThreePeopleList",
+    components: {ShowName},
     props: {others: {type: Object, required: true}, isInside: Boolean, textHref: {type: String, required: true}},
-    emits: ["choose", "gesture", "point", "see", "text"],
+    emits: ["choose", "gesture", "point", "see", "name", "text"],
     data: () => ({GESTURES, POINT, order: []}),
     computed: {
         // in the order they had as the list was opened, and who came since after them: nobody moves away from under a pointer
@@ -175,19 +181,20 @@ export const PeopleList = {
             }
         }
     },
-    methods: {t, whereabouts, choices},
+    methods: {t, whereabouts, choices, visitText},
     template: `
 <div class="m-three-folk">
     <p>{{ others.text }}</p>
     <div v-if="others.isHere" class="m-three-gestures" role="group" :aria-label="t('For all to see')">
         <button v-for="one in GESTURES" :key="one.what" type="button" @click="$emit('gesture', one.what)"><q-icon :name="one.icon" size="1.25rem"></q-icon><span>{{ t(one.title) }}</span></button>
-        <button type="button" @click="$emit('point')"><q-icon :name="POINT.icon" size="1.25rem"></q-icon><span>{{ t('Point') }}</span></button>
+        <button v-if="!others.visit" type="button" @click="$emit('point')"><q-icon :name="POINT.icon" size="1.25rem"></q-icon><span>{{ t('Point') }}</span></button>
     </div>
     <ul v-if="shown.length"><li v-for="one in shown" :key="one.id"><button type="button" @click="$emit('choose', one.id)">
         <q-icon :name="one.status ? one.status.icon : 'sym_o_person'" size="1.2rem"></q-icon><span><b><bdi>{{ one.name }}</bdi></b><small>{{ whereabouts(one, isInside) }}</small>${signs("one")}</span></button></li>
         <li v-if="more > 0" class="m-three-soft">{{ t('and {count} more', { count: more }) }}</li></ul>
     <fieldset v-if="typeof others.choice === 'string'"><legend>{{ t('Others see you') }}</legend>
-        <label v-for="one in choices()" :key="one.value"><input type="radio" name="TownSeen" :value="one.value" :checked="others.choice === one.value" @change="$emit('see', one.value)"><span>{{ one.label }}<small v-if="one.note">{{ one.note }}</small></span></label></fieldset>
+        <label v-for="one in choices(!!others.visit)" :key="one.value"><input type="radio" name="TownSeen" :value="one.value" :checked="others.choice === one.value" @change="$emit('see', one.value)"><span>{{ one.label }}<small v-if="one.note">{{ one.note }}</small></span></label>
+        <template v-if="others.visit"><p>{{ visitText() }}</p><ShowName :name="others.visit.name" :is-shown="others.visit.isShown" @show="is => $emit('name', is)"></ShowName></template></fieldset>
     <a class="m-three-as-text" :href="textHref" @click="$emit('text', $event)">{{ t('Who is here, as text') }}</a>
 </div>`
 }
