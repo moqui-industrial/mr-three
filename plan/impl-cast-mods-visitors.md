@@ -45,7 +45,7 @@ built none of it review it; what they find is fixed and read again before it is 
 | 2 | D, E Texts | Spanish and Chinese in mr-l10n, trade names as they are | |
 | | F Documents | Designs, README, guides, release notes, HEMP, `plans/README.md` of mr-moqui | |
 | | Review | The words of each language, and the documents against the code | |
-| 3 | The whole of THREE | Read by three who built none of it: access, the engine and page, the services and data. Then the fixes, and those read again | |
+| 3 | The whole of THREE | Read by two who built none of it: the engine and page, the services and data. Then the fixes, and those read again. Its security as a whole is not part of this: that is unit E8, for which the owner has other means | |
 | 4 | The full run | Lints, `./moq test-framework`, `./moq test-apps`, once | |
 
 After it the whole acceptance suite of mr-three runs once; what fails is fixed, and only the specs concerned run again. Left for the owner then: the devices and people of [§13](impl-initial.md#13-verification), and turning
