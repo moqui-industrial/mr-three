@@ -148,3 +148,91 @@ feature("another look is put on in the street and in a room and taken off again:
             assert.equal(seen["after room"][what], seen["before room"][what], `${what} after in the room`)
     }
 })
+
+feature(
+    "a mod builds in the street, a picture that it breaks is drawn without it, and put away it leaves nothing with the card",
+    {
+        when() {
+            const page = browser.newPage({user: "john.doe", viewport: {width: 1280, height: 720}, timeout: 60})
+            page.allowProblems(/userPhoto\?userId=|GPU stall|GL Driver|the mod/)
+            page.goto("/qapps/village/Town")
+            page.waitFor(() => !!(window.moqui && moqui.three && moqui.three.village))
+            page.waitFor(() => moqui.three.village.isFull && !!moqui.three.village.walker.figure)
+            const seen = page.evaluate(async () => {
+                const {village} = moqui.three,
+                    {world, mods, looks, theme} = village,
+                    seen = {},
+                    settle = async () => {
+                        for (let frame = 0; frame < 6; frame++) {
+                            world.shaded = 0
+                            world.wake()
+                            await new Promise(done => setTimeout(done, 60))
+                        }
+                    },
+                    anew = async () => {
+                        await village.redraw()
+                        while (village.stage.loaded !== "full") await new Promise(done => setTimeout(done, 50))
+                        await settle()
+                    },
+                    counted = () => ({
+                        ...world.renderer.info.memory,
+                        layers: theme.layers.length,
+                        stage: village.stage.group.children.length
+                    })
+                village.setStill(true)
+                // what the camera saw on its way here is not counted
+                await anew()
+                seen.before = counted()
+                const apis = {}
+                mods.ask = async address => ({default: api => (apis[address] = api)})
+                mods.changed(["yard", "barn"].map(id => ({id, client: [`/x/${id}.mjs`], words: ["cheer"], settings: {}})))
+                while (Object.keys(apis).length < 2) await new Promise(done => setTimeout(done, 20))
+                // each has a box over the head of the person; that of the barn throws as it is drawn, from the third picture on
+                let isBroken = false
+                for (const [address, api] of Object.entries(apis)) {
+                    const {THREE} = api,
+                    box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({map: new THREE.DataTexture(new Uint8Array([200, 60, 40, 255]), 1, 1)})) // prettier-ignore
+                    box.material.map.needsUpdate = true
+                    box.position.set(village.walker.at[0], address.includes("yard") ? 3 : 5, village.walker.at[1])
+                    if (address.includes("barn")) box.onBeforeRender = () => { if (isBroken) throw new Error("no paint") } // prettier-ignore
+                    api.node("street").add(box)
+                }
+                const yard = apis["/x/yard.mjs"]
+                yard.figure.emote("cheer", {seconds: 2, like: "wave"})
+                yard.label("box", {title: "A box", at: [0, 30]})
+                await settle()
+                seen.with = counted()
+                isBroken = true
+                await settle()
+                seen.broken = {...counted(), out: [...mods.all.values()].filter(({isOut}) => isOut).map(({id}) => id), label: mods.labels().length} // prettier-ignore
+                // a node goes with its space, and is there again as the town is built anew
+                await anew()
+                seen.again = counted()
+                mods.changed([])
+                await settle()
+                seen.after = {...counted(), label: mods.labels().length}
+                // a kit of the pack's own comes as arrays alone
+                const start = async ({kit}) => {
+                    const [bench] = (await kit("../threestatic/kits/street.glb")).values()
+                    return {object: {bench: () => bench}}
+                }
+                looks.ask = async () => ({default: start})
+                await village.wear({id: "kit", data: {}, modules: {town: "/x/kit.mjs"}})
+                seen.kit = village.acts.notice?.text || "worn"
+                return seen
+            })
+            page.screenshot("mods")
+            return {seen}
+        },
+        then({seen}) {
+            for (const [name, one] of Object.entries(seen)) log.warn(`${name}: ${JSON.stringify(one)}`)
+            const {before, broken, again, after} = seen,
+                card = ({geometries, textures, layers, stage}) => [geometries, textures, layers, stage]
+            assert.deepEqual(card(seen.with), [before.geometries + 2, before.textures + 2, before.layers + 1, before.stage + 2])
+            assert.deepEqual([card(broken), broken.out, broken.label], [[before.geometries + 1, before.textures + 1, before.layers + 1, before.stage + 1], ["barn"], 1]) // prettier-ignore
+            assert.deepEqual(card(again), card(broken))
+            assert.deepEqual([card(after), after.label], [card(before), 0])
+            assert.equal(seen.kit, "worn")
+        }
+    }
+)
