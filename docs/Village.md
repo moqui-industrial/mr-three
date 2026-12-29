@@ -389,12 +389,13 @@ stop until the next thing you do.
 **Who may enter.** Administrators (`ADMIN`) do. Staff do in the group `THREE_WORLD_USERS`, given in Admin › Access › Groups; it counts only for who works for an organization
 of the installation, and never for a child's account ([the rule](security/Attack-Surface-Apps-THREE.md#who-may-enter)). Customers and suppliers can be let in as [visitors](#visitors).
 
-**The conf.** Attributes of `<three>` in the installation's `MoquiConf.xml`, or in the environment as `moqui_conf__three__pass_site` and so on:
+**The conf.** Attributes of `<three>` in the installation's `MoquiConf.xml`, or in the environment or `runtime/.env` as `moqui_conf__three__pass_site` and so on. In a
+checkout that you start with `./moq run` take `runtime/.env`: a new `runtime/MoquiConf.xml` would be used in place of the development conf.
 
 | Attribute | As shipped | What it does |
 | --- | --- | --- |
 | `locked-doors` | `show` | `hide`: an app that is installed and not open to the user is a garden, as one that is not installed, and nobody learns from the town that it is there |
-| `pass-site` | none | The public site of mr-pass (its site id) whose pages the counters open, once it is published |
+| `pass-site` | none | The public site of mr-pass (its site id) whose pages the counters open, once it is [published](https://github.com/moqui/mr-pass/blob/master/docs/Deployment.md#provisioning-and-publication) with its apps |
 | `pass-window` | `false` | `true`: six lists of that site open inside the village: Billing's invoices, Sales' quotes, Support's home, cases and returns, and the supplier's home. The site must name the village's origin in `<pass frame-origins="…">` (mr-pass, Deployment), and be a host of the same domain, or it shows nobody signed in. The desktop client has the link alone |
 | `default-theme` | `millrace` | The look for who chose none: the id of a look of a [mod](#mods-on-the-server) that is on |
 
@@ -466,8 +467,8 @@ writes a line in the log. It gives the group again at each sign-in, also after y
 
 **Good to know:**
 
-- **When a visitor is hired**, or gets a group of ours, end the visitors' group. It does not end by itself: until then they are kept out of what staff have, and are no visitor. Who invites or hires them, or gives them
-  a group of ours, is told so, but not where an employment that had ended is opened again.
+- **When a visitor is hired**, or gets a group of ours, end the visitors' group. It does not end by itself: until then they are kept out of what staff have, and who works here is no visitor. A group of ours alone does not
+  end the visits of an account that has a person. Who invites or hires them, or gives them a group of ours, is told so, but not where an employment that had ended is opened again.
 - **Their name.** They visit without one until somebody records first and last name of the person of their account. An account just made has no person. It gets one when they join the site: signed in there, they open
   *Register* again and choose *Join this site*. It is called "Community member", which is not shown. Find it in
   Marble ERP › Parties by the *username* (Contacts of BOSS do not list it), and change first and last name there. If they buy in the shop first, the name they type at the checkout takes its place, so it is what
