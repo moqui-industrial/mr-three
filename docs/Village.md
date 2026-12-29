@@ -324,29 +324,35 @@ behind the glass they are not told. As staff see and hear them from there, each 
 you from behind the glass." Staff can wave to a visitor in the street or in the front, and no more.
 
 **Letting somebody in** is to add their account to the group `THREE_WORLD_VISITORS`, *Village: visitors from outside*. An administrator does it (a member of `ADMIN`,
-as an account of nobody who works here is in no other's reach), in one of two places:
+as an account of nobody who works here is in no other's reach):
 
-- **Admin › Access › Groups**: open the group, *Village: visitors from outside*, and choose *Add member*. Type a part of the customer's name, username or address: nothing is listed
-  before. Only a customer's account is found: not one of somebody who works for an organization of ours, will from a later day, or acts for one, nor one in a group that is not for customers.
-  Such an account is refused here in any case, with the reason; what stands against it has to be ended first. An account that is found says so when its *address is not verified*, and is not
-  refused for that. The conditions below stand in the dialog in short. The membership can have an end, and a reason for the audit
-  log, and is ended on the same page. The group is offered in no other place of Admin: not for a new account of staff, on a user's page or in an invitation.
-- **System › Security › Users**, on the account's own page with *Add Group*, as any group. It offers the group for every account, tells no condition but what the group's own description says,
-  and **checks none of them**: it takes an account of staff, which from then on is one from outside everywhere, until a *Thru Date* ends it there.
+1. The customer opens *Register* at the public site and types their address.
+2. They enter the code that is mailed to them (or follow the link) and choose a password. Only then can they be found: before it the account is shut.
+3. The administrator opens the group in **Admin › Access › Groups**, chooses *Add member* and types a part of the customer's name, username or address, as nothing is listed before.
+4. They choose the account, say why, and if the visits are to end some day until when. The group is ended on the same page.
+5. The customer signs in at `/qapps` with their address, and stands in the village.
 
-The village asks for each of these conditions with every request, so who does not meet them is no visitor, in the group or not:
+**Who can be let in.** The village asks for both of these with every request, so who does not meet them is no visitor, in the group or not:
 
-1. **Their address is verified first.** They make the account at the public site, on *Register*, and enter the code (or follow the link) they are sent, before it is given any group. An
-   account that has a group already can no longer verify its address, also after the group is ended. Then they sign in at `/qapps` with the address as the username.
-2. **It is the account of a customer and of nobody else.** One who works for an organization of ours, or acts for one, an administrator, a client of a
-   project, a guarded account and anybody of a household is none. The group makes its member somebody from outside everywhere: no Assist, no record rooms, no drives. So
-   never give it to an account of staff. To see the town as a visitor does, make a second account with a party of its own.
-3. **Record their name**, if they are to be able to show one: first and last name of the person of that account. An account just made at the public site has no person yet, and then
-   there is nowhere to record one: they visit without a name. It gets one of its own, called "Community member", when they join the site or its community: signed in there, they open *Register* again and
-   choose *Join this site*. It is not the contact that Sales may have for the same address, and nobody looks a name up by the address. Then find the person in Marble ERP › Parties by the *username*
-   (Contacts of BOSS do not list it) and change first and last name there. Until that is done the name they could show is "Community member".
-4. **Who loses their second factor asks an administrator.** An account in a group gets no link for that by mail, for a month after the group ended too, and the
-   public site does not tell them so.
+- **Their address is verified**, as by the code above. An account whose address was changed since is found with *address not verified*; it can be added, and is no visitor. An account that has a
+  group can no longer verify its address by itself, also after the group is ended.
+- **It is the account of a customer and of nobody else.** One who works for an organization of ours, or acts for one, an administrator, a client of a project, a guarded account and anybody of a
+  household is none. A group of ours that is given to a customer later does not end the visits by itself, if the account has a person: that says where they work.
+
+The group makes its member somebody from outside everywhere: no Assist, no record rooms, no drives. So who works here, or will from a later day, or is in a group that is not for customers, is not found, and is
+refused the group with the reason, also on the account's own page in System › Security (*Add Group*) and wherever else it could be given; what stands against it has to be ended first. No invitation, hire or
+new account of staff gives it either. Somebody who is from outside already, such as a client of a project, may be given it there, and is no visitor all the same. A single sign-on whose provider names the group is not refused, and
+writes a line in the log. To see the town as a visitor does, make a second account with a party of its own.
+
+**Good to know:**
+
+- **When a visitor is hired**, end the group. It does not end by itself: until then they have no Assist, record rooms or drives, though they work here, and are no visitor. Who invites or hires them, or gives them
+  a group of ours, is told so.
+- **Their name.** They visit without one until somebody records first and last name of the person of their account. An account just made has no person. It gets one when they join the site: signed in there, they open
+  *Register* again and choose *Join this site*. It is called "Community member", which is nobody's name and is not shown. It is not the contact that Sales may have for the same address. Find it in
+  Marble ERP › Parties by the *username* (Contacts of BOSS do not list it), and change first and last name there. The customer then chooses whether to show it.
+- **Who loses their second factor asks an administrator.** An account in a group gets no link for that by mail, for a month after the group ended too, and the
+  public site does not tell them so.
 
 Whoever is no visitor any more, as the group ended or the address was changed, is out of a room within ten minutes and of the street within five, and of the sight of
 others within one.

@@ -44,10 +44,12 @@ A customer's or supplier's own account in the group `THREE_WORLD_VISITORS` may v
 
 The group has a row in the capability registry (`data/ThreeSetupInitialData.xml`), so that Admin › Access gives it (`AccessServices.store#Membership`, `ADMIN_ACCESS_MANAGE`). Whose account
 may have it is one rule of Mantle's (`CustomerAccounts.js`), which Admin's choice of a member, the giving and `mayVisit` ask: nobody who works for or acts for an organization of ours, now or
-from a later day, and nobody in a group that is not for customers. A SECA of Mantle's (`AccountGroups.secas.xml`) refuses any other account a new membership of a group that grants
-`EXTERNAL_USER`, by `store#Membership` and in a proposal, and refuses that permission to a group with a member who has it from no other. An address that is not verified is told in the
-choice and refused by `mayVisit` alone. **Not held by it**: rows written without these services, as on the account's page in System › Security (*Add Group*), by the data tools or a data file.
-An account of staff put in the group so loses what `EXTERNAL_USER` closes, until the membership is ended.
+from a later day, and nobody in a group that is not for customers. Entity ECAs of Mantle's (`AccountGroups.eecas.xml`) refuse any other account a new or resumed membership of a group that grants
+`EXTERNAL_USER`, and refuse that permission to a group with a member who is no customer, on the rows and so whatever writes them: Admin, an invitation, a hire, an import, System's *Add Group* and the data tools.
+Who may not manage access is not told the reason. An address that is not verified is told in the choice and refused by `mayVisit` alone. Who is from outside already is asked only whether they work here.
+**Not held by it**: a load of seed data; a membership of a household (`byHousehold`), which has its own rule; a write with nobody signed in, as by the role map of a single sign-on, which is
+logged as a warning, since a refusal would shut the person out; and a customer who comes to work here later, whose membership stays until it is ended, which who hires them is told.
+Such an account loses what `EXTERNAL_USER` closes, and is no visitor.
 
 **Two locks, each enough by itself.** The artifact group `THREE_WORLD_VISIT` names each screen, transition and service, with no pattern and `inheritAuthz` N. And `check` of `Entry.js` has its own list, `VISITS`,
 of the page and the transition that are asked for, so nothing more opens by a grant that an administrator adds. It refuses any further name in the path. What every screen has without

@@ -271,7 +271,7 @@ feature("a visitor is told of the town the fronts with an open counter and no ap
         // the gate and the steps are the town's own and stand for no app
         assert.deepEqual([of("none"), of("open"), of("garden").length], [["gatehouse", "forum"], [], houses.length - 9])
         assert.deepEqual(houses.find(({id}) => id === "counting"), {id: "counting", number: 6, title: "Money house", district: "market", door: "shuttered", room: "front"}) // prettier-ignore
-        assert.deepEqual([choices.showsName, choices.recordedName], [false, "Community member"])
+        assert.deepEqual([choices.showsName, choices.recordedName], [false, "Vera Visitor"])
         // of no house what it stands for, and no garden is told of but that it is one
         layout.houses.every(house => !["app", "component", "meeting", "appTitle", "path"].some(name => name in house))
         const told = [...town.layout().houses.flatMap(({app, meeting}) => [app, meeting]), "fair-look"].filter(Boolean)
@@ -351,7 +351,8 @@ feature("a visitor is called by the name recorded for them once they say so them
         const group = ec.entity.makeValue("moqui.security.UserGroupPreference").setAll({userGroupId: GROUP, preferenceKey: "THREE_SHOW_NAME", preferenceValue: "Y"}).create(), // prettier-ignore
             unasked = [asVisitor(ONE, () => ec.user.getPreference("THREE_SHOW_NAME")), named()]
         group.delete()
-        const half = person({lastName: null}),
+        // the one name that the public site gives the person of an account that joins it
+        const half = person({firstName: "Community member", lastName: null}),
             odd = choose("yes"),
             byPage = asVisitor(ONE, () => ask("Settings/saveShowName", {townShowName: "Y"}, "post").errorMessages.length),
             shown = [named(), asVisitor(ONE, () => ask("Town/seen").jsonObject.showsName)],
@@ -375,7 +376,7 @@ feature("a visitor is called by the name recorded for them once they say so them
         assert.deepEqual(half, ["No name is recorded for you here", null])
         odd == "Choose whether your name is shown"
         byPage == 0
-        assert.deepEqual(shown, ["Community member", true])
+        assert.deepEqual(shown, ["Vera Visitor", true])
         lost == null
         assert.deepEqual(off, [false, null])
         assert.deepEqual(byOther, ["N", "N"])
