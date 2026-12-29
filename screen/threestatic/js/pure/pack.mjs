@@ -19,7 +19,8 @@
 //   buildings   {id of a house or "*": {...}}     parameters of the ordinary house (house.mjs); one that names a roof is built as such whatever it was
 //   trades      {trade or "*": {...}}             the style of the rooms (trade-styles.mjs)
 //   cues        {name: [part, ...]}               the sounds (cues.mjs)
-//   words, chrome, settings                       the server's and the page's
+//   settings    {name: value}                     what is set of it, for its modules (helpersOf)
+//   words, chrome                                 the server's and the page's
 //
 // A module answers more slots, those of theme.mjs. It imports nothing, so that no second copy of the engine is loaded:
 //   export default ({meshOf, base, ...}) => ({building: {house: (house, how) => ...}, object: {bench: (object, town) => ...}})
@@ -98,15 +99,15 @@ export function readPack(data) {
 }
 
 /** What a module is given. base: the slots that are built in, to build on; kit(address): the pieces of a glTF file of the pack's own as arrays by their
- *  names, each painted by the palette; doorOf(house): where the layout has its door, in the frame it is built in. */
-export const helpersOf = (base, kit) => ({
+ *  names, each painted by the palette; settings: what is set of the look, by the names of its theme.json; doorOf(house): where the layout has its door, in the frame it is built in. */
+export const helpersOf = (base, kit, settings = {}) => ({
     ...{meshOf: mesh.meshOf, joined: mesh.joined, randomOf: mesh.randomOf, mesh, parts, roof, house, fitting, marks, palette},
-    ...{base, kit, doorOf}
+    ...{base, kit, settings: Object.freeze({...settings}), doorOf}
 })
 /** What a module answers, once it is sure to be slots of builders and none that a pack has no say in. */
-export async function slotsOf(makes, base, {kit = null, slots = [...TOWN_SLOTS, ...ROOM_SLOTS]} = {}) {
+export async function slotsOf(makes, base, {kit = null, settings = {}, slots = [...TOWN_SLOTS, ...ROOM_SLOTS]} = {}) {
     if (typeof makes !== "function") throw new Error("the module has no default export that answers its builders")
-    const made = await makes(helpersOf(base, kit))
+    const made = await makes(helpersOf(base, kit, settings))
     if (!isMap(made)) throw new Error("the module answers no slots")
     for (const [slot, all] of Object.entries(made)) {
         if (!slots.includes(slot) && !BOTH.includes(slot)) throw new Error(`the module may not bring ${slot}`)
