@@ -51,6 +51,13 @@ feature("turned on, a mod is there with all it brings, for each as they may", {
         const before = [told(SAWYER), told(JOINER)]
         turn(YARD, true)
         turn(COACH, true)
+        if (params.shots) {
+            const page = browser.newPage({user: "john.doe", viewport: {width: 1280, height: 1100}, timeout: 30})
+            page.goto("/qapps/village/SettingsMods")
+            page.getByText("Coach house").first().waitFor()
+            page.screenshot("settings-mods")
+            page.close()
+        }
         return {before, during: [told(SAWYER), told(JOINER)]}
     },
     then({before, during}) {
@@ -95,6 +102,9 @@ feature("two people walk in one town, one of them takes another look while there
             const {view, redrawing, isFull} = moqui.three.village
             return view.theme?.id === "blueprint" && !redrawing && isFull
         })
+        // and it is drawn: the pictures from here on are of the other look
+        const {frames} = sawyer.evaluate(() => ({frames: moqui.three.village.world.frames}))
+        sawyer.waitFor(from => moqui.three.village.world.frames > from + 1, {arg: frames})
         const seen = {before, looks: looks(), isSame: sawyer.evaluate(() => window.stays === moqui.three.village)}
         joiner.waitFor(() => moqui.three.village.presence.people[0]?.name)
         seen.place = place()
