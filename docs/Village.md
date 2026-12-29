@@ -710,20 +710,24 @@ logged, listed on the page Mods and left out; the others and the town are as the
   that was loaded on a running server, are found within a minute, on each server by itself (the cache `mr-three.mods`).
 - **Lots.** The house gets a lot when its mod is turned on, in the district it asks for where one is free, and keeps it, also while the mod is off. So no
   house ever moves. Its number is the lot's: 24 for A to 29 for F. Where no lot is left the page says for which mods they are kept, and an
-  administrator can give up the lot of one that is off.
+  administrator can give up the lot of one that is off. A mod whose component was taken away, or whose `mod.json` has a fault now, stays on the page while
+  it is on or has a lot, so that both can be taken back.
 - **Whose it is.** Houses, rooms, patches and specialists are the same for everybody. The script, the words, the walks and the looks of a mod with
   `"optional": "user"` are gone for a person who turned it off.
 - **Hidden apps.** A mod with an app is not there for a person from whom that app is hidden (a [garden](#closed-houses-and-the-works)): its lot is bare, and
   the plan, its version, the directory, the walks, a room, an act, a knock, a reading, what it keeps and a meeting behind its door are answered as where it is not
   installed. So such a mod speaks to other pages in its own house only, reads sources of its own app only, and has no venue.
+  A mod that `requires` such a one is hidden with it and has no venue either, and so is a look that stands on the look of one (`knownTo` in `script/Mods.js`).
 - **Patches.** `patch/<house>.json` puts a station into a slot that a room's layout offers: the wheel mill, the repair shed, the drawing office and the post loft have
   one, `floor`, 3 × 2.2 m (`"slot": true` in `build/rooms/<house>.json`). A house with a front office has no such floor to spare, and neither has the barn. The format of both is at the top of
   `script/ModPatch.js`. A reading of it is called `<app>.<key>` in that room.
 - **Looks.** `theme/<themeId>/theme.json` is a theme pack; its members are at the top of `script/ThemeCheck.js`. `words` calls a text of the town otherwise,
   on the page, in the directory and in the terminal, before it is translated (`script/Words.js`). The directory finds a house by the names of
   every pack that is on. What a pack says of another mod's house belongs into its member `mods`, by the id of that mod: it is sent only to who may know of that one.
+  At the top `buildings` has the town's own houses alone. A text with a place in it, such as `Others: ${count}`, can be said otherwise with that place and no
+  other; it is filled by `fill` of `script/Words.js` and never run. A look has the settings of the one it extends, under its own.
 - **What it keeps.** `Town/modState` keeps small values, 4,000 characters of JSON each and 50 for a scope: `user`, for one person; `space`, for who
-  has the app of its house, where `mod.json` has `"state": {"space": "app"}`; `world`, for everybody who has the mod, written by an administrator of
+  has the app of its house, wherever they stand, where `mod.json` has `"state": {"space": "app"}`; `world`, for everybody who has the mod, written by an administrator of
   the village. Where a person is never belongs there.
 
 ### A thing with a card
