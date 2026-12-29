@@ -37,11 +37,14 @@ test("what the server leaves a look out for is named, and a look that it stands 
         return [...problems.map(({rule, text}) => `${rule}: ${text}`), ...(note ? [note] : [])]
     }
     assert.deepEqual(await told({}), [])
+    assert.deepEqual(await told({buildings: {repair: {roof: "hip"}}}), [])
     for (const [more, wanted] of [
         [{colours: {}}, /^file: colours: there is no such field/],
         [{theme: "other"}, /^file: theme: it is other, and its directory is slate/],
         [{title: undefined}, /^file: title: /],
         [{settings: {accent: {type: "color", title: "Accent"}}}, /^file: settings\.accent\.default/],
+        [{buildings: {yardhouse: {roof: "hip"}}}, /^file: buildings/],
+        [{words: {"Others: ${count}": "Folk: ${1 + 1}"}}, /^file: words/],
         [{mods: {yard: {wrods: {}}}}, /^file: mods: /],
         [{extends: "nothing"}, /^extends: nothing is no look of this mod/]
     ])
