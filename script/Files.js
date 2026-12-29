@@ -49,7 +49,8 @@ function leaveOut(location, fault) {
 const isRight = location => void cacheOf().remove(`fault ${location}`)
 /** What was wrong with a file when it was last read as one of several, or null. */
 function faultOf(location) {
-    const {exists} = ec.resource.getLocationReference(location)
+    // a part of it may be named, after a #
+    const {exists} = ec.resource.getLocationReference(location.split("#")[0])
     return (exists && cacheOf().get(`fault ${location}`)) || null
 }
 

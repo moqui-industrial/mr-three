@@ -106,10 +106,10 @@ function state({room, part, facilityId, organizationPartyId, anew}) {
     const {wordsOf, scopeText} = ec.resource.script("component://mr-three/script/Room.js"),
         town = ec.resource.script("component://mr-three/script/Town.js"),
         said = town.told(),
-        house = town.layout().houses.find(({id}) => id === room && said.isThere(id)),
+        house = said.house(room),
         sources = roomSources(),
         // of the mods that have a station there
-        guests = ((house?.app && town.room(room)?.json.guests) || []).filter(said.hasApp),
+        guests = ((house?.app && said.room(room)?.json.guests) || []).filter(said.hasApp),
         found = open().filter(({sourceId, app}) => house?.app && [house.app, ...guests].includes(app) && IN_ROOM.test(sourceId)),
         appOf = new Map(found.map(({sourceId, app}) => [sourceId, app])),
         names = found.map(({sourceId}) => sourceId).filter(name => sources.partOf(name) === (part || null)),
@@ -131,16 +131,18 @@ function state({room, part, facilityId, organizationPartyId, anew}) {
                     ...wordsOf(app, {about, ...reading}),
                     ...(isGuest ? {key: keyIn(app, reading.key)} : {})
                 }))
-        if (answer.failed) return told(sources.failed(name))
         // what is said of the room is of its own app
-        if (!isGuest) scope = Object.keys(scope).length ? scope : {...answer.scope}
-        refreshSeconds = Math.min(refreshSeconds, answer.refreshSeconds || 60)
-        return told(withNormals(name, answer.readings, answer.scope))
+        if (!isGuest && !answer.failed) scope = Object.keys(scope).length ? scope : {...answer.scope}
+        const read = () => told(answer.failed ? sources.failed(name) : withNormals(name, answer.readings, answer.scope)),
+            // what the script of a mod says of its readings may fail, and the room is not the mod's
+            readings = isGuest ? sources.guarded(name, read) || [] : read()
+        if (!answer.failed) refreshSeconds = Math.min(refreshSeconds, answer.refreshSeconds || 60)
+        return readings
     }
     const {together} = ec.resource.script("component://mr-three/service/ironstone/three/Kept.js"),
         [readings, acts] = together(() => [
             names.flatMap(answerOf),
-            part || !house?.app ? [] : ec.resource.script("component://mr-three/service/ironstone/three/Tracker.js").offers(room, house.app, parameters) // prettier-ignore
+            part || !house?.app ? [] : ec.resource.script("component://mr-three/service/ironstone/three/Tracker.js").offers(room, house.app, parameters, said) // prettier-ignore
         ])
     return {
         room,
