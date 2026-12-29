@@ -141,7 +141,7 @@ Q4, Q7 and Q8 are answered too; Q3, Q9 and Q10 can wait for later phases ([§9](
 | P8 Meetings | Bound meeting rooms, the first venue with big screen and board | part of T5 | mr-moqui (N4, N6, N13, N15), mr-three | M | Built on December 28, 2026, by a [plan of its own](impl-rooms-people-venues.md) |
 | P9 Sound and venues | Distance sound; the other three venues | rest of T5 | mr-moqui (N4, N15), mr-three | M | Built on December 28, 2026, by a [plan of its own](impl-rooms-people-venues.md) |
 | P10 Visitors | Front counters with PASS pages in the window; external users | T6 | mr-pass (N10), mr-moqui, mr-mantle, mr-three | L | After P12, by a [plan of its own](impl-cast-mods-visitors.md) |
-| P11 The cast speaks | The seven specialists answer through Assist | Later in the design | mr-moqui (N18), mr-three | M | In work, by a [plan of its own](impl-cast-mods-visitors.md) |
+| P11 The cast speaks | The seven specialists answer through Assist | Later in the design | mr-moqui (N18), mr-three | M | Built and reviewed on December 28, 2026, by a [plan of its own](impl-cast-mods-visitors.md) |
 | P12 Mods opened | Scanning, enabling, lots, patches, interface version 1, an example mod | T7 | mr-three, mr-marble | L | After P11, by a [plan of its own](impl-cast-mods-visitors.md) |
 | P13 Finish | Acceptance, load, documentation, review | — | all | M | Last, by a [plan of its own](impl-cast-mods-visitors.md) |
 
@@ -707,7 +707,7 @@ The questions answered so far, December 26, 2026:
 | Q11 | You for now, with community feedback. After P5 you decide from your own use, unless a team works in IronStone by then. |
 
 Q3, Q9 and Q10 were answered on December 28, 2026 ([decisions](impl-cast-mods-visitors.md#decisions)): PASS pages open in a new tab, and in the
-window where an installation chooses it; the texts are translated at P13, with trade names kept as they are; visitors carry `EXTERNAL_USER`, and one
+window where an installation chooses it; the texts are translated at P13, with trade names kept as they are (THREE is in the 0.1.0 release since that day, and has none yet); visitors carry `EXTERNAL_USER`, and one
 specialist answers them by a way of its own.
 
 On December 26 and 27, 2026 you approved the redrawn town with its landmarks and all names (B2, B8), decided to go on with P6 to P9

@@ -6,10 +6,10 @@ design](design-technical.md) and the [world design](design-world.md).
 
 | Phase, in this order | Repositories | State |
 | --- | --- | --- |
-| [Step 0: gaps that exist today](#step-0-gaps-that-exist-today) | mr-moqui, mr-mantle, mr-three | In work |
-| [P11 The cast speaks](#p11-the-cast-speaks) | mr-moqui, mr-three | Next |
-| [Browser privacy](#browser-privacy), beside P11 | mr-moqui, mr-three | Next |
-| [P12 Mods opened](#p12-mods-opened) | mr-three, mr-marble, the example component | |
+| [Step 0: gaps that exist today](#step-0-gaps-that-exist-today) | mr-moqui, mr-mantle, mr-three | Built and reviewed December 28, 2026; not in a full run yet |
+| [P11 The cast speaks](#p11-the-cast-speaks) | mr-moqui, mr-three | Built and reviewed December 28, 2026; not in a full run yet. One live question to each is open |
+| [Browser privacy](#browser-privacy), beside P11 | mr-moqui, mr-three | Built and reviewed December 28, 2026; not in a full run yet |
+| [P12 Mods opened](#p12-mods-opened) | mr-three, mr-marble, the example component | Next |
 | [P10 Visitors](#p10-visitors) | mr-moqui, mr-mantle, mr-pass, mr-three | |
 | [The visitors' specialist](#the-visitors-specialist) | mr-moqui, mr-three | |
 | [P13 Finish](#p13-finish) | mr-three, mr-l10n | |
@@ -26,6 +26,8 @@ The owner decided on December 28, 2026:
 - A visitor is "Visitor", or the name recorded for them if they choose to show it, and then to everyone.
 - The browser records nothing in the village for telemetry. The server's traces of requests stay, and the promise says so.
 - Visitors carry `EXTERNAL_USER` (Q10). Assist stays closed to them.
+- THREE is in the 0.1.0 release. So each phase ends in a state that can be released, and what is not finished is off or not there. The security review of the
+  whole component before the release is unit E8 of the framework's `plans/Security-Review2.md`; the reviews of these phases do not take its place.
 
 **What the code says that the old plan did not**
 
@@ -99,6 +101,10 @@ Tallystick goes first through all of it, then the other six.
 
 **Usable when:** from the station and from the directory the same person reaches the same specialist with a private answer. An agent whose
 permission is withdrawn ends at its next step. A screen outside its list tells it nothing. A paused run keeps its Constitution.
+
+*What the reviews found.* Four reviewers who had built none of it raised 14 points, and a second reading confirmed 11, all of them fixed: among them that a
+visit kept a meeting's id, that the Swallow offered what it cannot see (which meeting room one may join), and that a replay began again with the town behind a
+page. `CastAsk` (acceptance) asks each of the seven in the live client. In a business the staff needs `AgentUse` besides the village's grant.
 
 ## Browser privacy
 
@@ -226,7 +232,7 @@ The same visitor is still refused Assist in every other way.
 5. **The whole acceptance suite, once.** Only with the owner's permission for that run.
 6. The touch comparison of `impl-initial.md` §13 stays open for a real phone, as do the other checks on devices and with people.
 7. A journey and a surface lock for mr-three only if the owner asks for them: they are locked files, and none is recorded unasked.
-8. The full run of the regression suites. Then the owner decides whether mr-three joins a release series.
+8. The full run of the regression suites.
 
 ## Later: the office and warehouse look
 
