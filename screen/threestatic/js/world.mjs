@@ -82,6 +82,7 @@ export class World {
         this.inset = {top: 0, right: 0, bottom: 0, left: 0}
         this.moved = [0, 0]
         this.actors = new Set()
+        this.thrown = new WeakSet() // the actors and stages that threw as they moved
         // who else stands there and can be chosen: a line of sight → {id, distance} or null
         this.persons = () => null
         // what of a picture is theirs, and what the last one took without it that had its shadows drawn too: {calls, triangles}, or null in a
@@ -356,6 +357,16 @@ export class World {
     get isAwake() {
         return !!this.measuring || this.restless || performance.now() - this.stirred < this.rest
     }
+    /** Moves an actor or the stage on. What one throws is said once: the others and the picture go on. */
+    move(one, ...how) {
+        try {
+            return one.update(...how)
+        } catch (err) {
+            if (!this.thrown.has(one)) console.error("Village", err)
+            this.thrown.add(one)
+            return false
+        }
+    }
     frame(now) {
         this.request = 0
         if (this.isCalm && now - this.last < CALM && !this.measuring && !this.rig.isCut) {
@@ -371,14 +382,14 @@ export class World {
         let moving = false,
             others = false
         for (const actor of this.actors) {
-            const moves = actor.update(seconds, {lively})
+            const moves = this.move(actor, seconds, {lively})
             if (actor.isOther) others = moves || others
             else moving = moves || moving
         }
         // to walk is to do something
         if (moving) this.stirred = performance.now()
         const turning = this.follow(seconds),
-            scenery = this.stage ? this.stage.update(seconds, {still, lively}) : false
+            scenery = this.stage ? this.move(this.stage, seconds, {still, lively}) : false
         // the last picture stays, so its shadows are those of what is in it
         this.shadows(now, moving || others || !(turning || scenery || this.measuring))
         const {info, shadowMap} = this.renderer,

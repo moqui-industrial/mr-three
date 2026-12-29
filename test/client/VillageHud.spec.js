@@ -113,6 +113,8 @@ feature(
                     // the nearer one has the room, and the other keeps its number; from afar only what is open is told, and nothing behind the camera
                     near: forms([name("far", 505, 330, {far: 40, waits: 3, width: 500, height: 200}), name("near", 500, 300, {far: 10, width: 500, height: 200})]), // prettier-ignore
                     told: forms([name("shut", 200, 300, {door: "shuttered", far: 60}), name("bird", 500, 300, {kind: "thing", door: "none", far: 20}), name("behind", 300, 100, {before: false})]), // prettier-ignore
+                    // what a mod names has no door, and is told as near as a thing
+                    ofMod: forms([name("logs", 200, 300, {kind: "mod", door: undefined, far: 10}), name("ash", 700, 300, {kind: "mod", door: undefined, far: 20})]), // prettier-ignore
                     // a closed house has no room that an open one further off wants
                     open: forms([name("shut", 500, 300, {door: "shuttered", far: 5, width: 500, height: 200}), name("open", 505, 330, {far: 60, width: 500, height: 200})]), // prettier-ignore
                     // a house whose roof is over the window has its name at the edge, one that is over it as a whole has none
@@ -226,6 +228,7 @@ feature(
             told,
             open,
             edge,
+            ofMod,
             turned,
             stops,
             ways,
@@ -248,6 +251,7 @@ feature(
             assert.deepEqual(grown, [36, 54])
             near == "dot full"
             told == "out out out"
+            ofMod == "full out"
             open == "out full"
             edge == "full out"
             turned == "out"
@@ -952,7 +956,12 @@ feature(
                 document.body.classList.remove("body--dark")
                 const {drawTown, inksOf, rolesOf} = await import(at + "screen/threestatic/js/pure/plan.mjs"),
                     drawn = look => drawTown(town.village.town, inksOf(rolesOf({...view, theme: look})), {theme: look})
-                seen.drawn = [drawn(null) === drawTown(village.town, inksOf(view.roles)), drawn(theme) !== drawn(null)]
+                const roofed = roofRole => drawn({...theme, data: {...theme.data, buildings: {"*": {roof: "gable", roofRole}}}})
+                seen.drawn = [
+                    roofed("gold") === roofed("roofOchre") && roofed("roofSlate") !== roofed("gold"),
+                    drawn(null) === drawTown(village.town, inksOf(view.roles)),
+                    drawn(theme) !== drawn(null)
+                ]
                 show({panel})
                 await tick()
                 return seen
@@ -996,7 +1005,7 @@ feature(
             assert.deepEqual(seen.look, ["#fdf8ea", "#EEF3F7", ["Village: the look office: chrome: ink on paper has a contrast of 1.08 (dark), and 4.5 is the least"]]) // prettier-ignore
             seen.dark == "#1f2b29"
             assert.deepEqual(seen.media, ["screen"])
-            assert.deepEqual(seen.drawn, [true, true])
+            assert.deepEqual(seen.drawn, [true, true, true])
             assert.deepEqual(seen.phone, {small: 0, wide: 0, drawer: ["the day"]})
         }
     }

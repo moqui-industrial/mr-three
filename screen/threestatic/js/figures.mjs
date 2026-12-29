@@ -66,6 +66,7 @@ const swell = (since, seconds) => {
 }
 /** The bones that something without a clip turns, about which of their own axes and how far, for a part of 0 to 1 of the movement. */
 const BENDS = {
+    __proto__: null, // it is asked for names that a mod gives
     nod: [["head", "x", since => Math.max(0, Math.sin(since * 9)) * 0.32]],
     shrug: [["upperarml", "z", () => 0.42], ["upperarmr", "z", () => -0.42], ["head", "z", () => 0.16]] // prettier-ignore
 }
@@ -96,7 +97,7 @@ export class Figure {
             }
             this.actions = Object.fromEntries(clips.filter(({name}) => STANDS.includes(name)).map(actionOf))
             this.arms = Object.fromEntries(clips.filter(({name}) => name.startsWith("arm-")).map(actionOf))
-            this.bones = {}
+            this.bones = Object.create(null)
             this.object = object
             object.traverse(part => {
                 if (part.isBone) this.bones[plainOf(part.name)] = part

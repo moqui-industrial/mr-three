@@ -12,8 +12,8 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // What of a component's own runs in the page over the town: the modules that the server names as `mods` of the town (script/Mods.js). Each has one default
-// export and gets its `api`, which is all that it has of the engine. The village makes one ModHost with the town and tells it what happens; the page over
-// the town (screen/village/Town.qvue) shows what is in `hud` and hears "mods" when that is another.
+// export and gets its `api`, which is all that it has of the engine; a function that it answers is called as the mod goes. The village makes one ModHost
+// with the town and tells it what happens; the page over the town (screen/village/Town.qvue) shows what is in `hud` and hears "mods" when that is another.
 //
 // All that a mod puts in is taken out with it. What it throws is caught, and named once; after three failures it is put away and the town goes on. It is
 // no wall against a bad one: a module runs as the page does, which who turns a mod on is told (docs/Mods.md).
@@ -21,8 +21,8 @@
 //   settings                           what the administrator set of it
 //   THREE, node(space)                 three.js, and a group of its own in the street, "street", or in the room of a house; the one they are in without a name
 //   decor.define(name, {kind, size, draw})     what a reading of that kind looks like whose `look` is "<mod>.<name>" (pure/looks.mjs)
-//   build.define(what, name, draw)     a "fitting", "cast", "motion", "object" or "emblem" that a layout calls "<mod>.<name>" (pure/theme.mjs)
-//   build.mesh(draw)                   what draw(mesh) draws as the arrays that a "cast", "motion", "object" and "emblem" answer
+//   build.define(what, name, draw)     a "fitting", "cast" or "motion" that the layout of a room calls "<mod>.<name>" (pure/theme.mjs)
+//   build.mesh(draw)                   what draw(mesh) draws as the arrays that a "cast" and a "motion" answer
 //   on(event, [of], run)               EVENTS below; answers what ends it
 //   source(name)                       resolves to what a source of the mod answers, or to the reading of that key here, or to null
 //   act(name, parameters, {title, confirm, house})    does an act of the mod's mod.json in its house, right after the person pressed something
@@ -30,9 +30,11 @@
 //   label(id, {title, at, space, run}), hud.marker(id, {at, space}), hud.slot(place, component, {id, props})   each answers what takes it away
 //   panel({id, title, component, props, closed})   one at a time; null closes it
 //   toast(text), ask(agentId, state)   a line to the person; Assist at somebody whom they can ask where they are
-//   state, prefs                       {get(key), set(key, value)} with the server: for all who have the mod's app or everybody, and for the person
+//   state, prefs                       {get(key), set(key, value)} with the server: for the mod's house, or everybody with {scope: "world"} after the rest, and
+//                                      for the person
 //   net.send(word, data, {to, at}), net.on(word, run)   the words of its mod.json, to and from those who are there: data is somebody else's, and not to be trusted
-//   figure.emote(word, {seconds, like, bends})     what a figure does as its person says that word; without a second argument says it
+//   figure.emote(word, {seconds, like, bends})     what a figure does as its person says that word; without a second argument says it.
+//                                      bends: [[bone, "x", "y" or "z", (seconds) => radians]]
 //   audio.define(name, parts), audio.cue(name)     a sound of its own; it or one of the town's, where the person wants sounds
 //   has(name)                          whether there is such a member
 import {fileAddress, pagePath} from "./own-address.mjs"
@@ -59,7 +61,7 @@ export const EVENTS = {
     tick: ""
 }
 /** What a mod may bring to be built, by the slot of the registry. */
-const BUILDS = ["fitting", "cast", "motion", "object", "emblem"]
+const BUILDS = ["fitting", "cast", "motion"]
 /** So long the town waits for their modules, in milliseconds. */
 const PATIENCE = 1500
 /** After so many failures a mod is put away. */
@@ -69,6 +71,8 @@ const SLOW = {tick: 8, other: 60}
 /** An answer of a source is good for so long, in milliseconds. */
 const FRESH = 15000
 const STREET = "street"
+/** What is so where the person is: `told` looks at each of it. */
+const HERE = ["space", "place", "people", "readings"]
 
 const emptyHud = () => ({slots: Object.fromEntries(SLOTS.map(name => [name, []])), labels: [], markers: [], panel: null})
 /** A copy that nobody else has, and none of what cannot be copied. */
@@ -106,7 +110,7 @@ export class ModHost {
     ) {
         if (!host.world) throw new Error("A mod is of a world")
         Object.assign(this, {host, mods, ask, isPressed, hud: emptyHud(), closed: false, isReady: false})
-        /** Those that run, by id: {id, words, settings, offs, heard, shown, fails, isOut}. */
+        /** Those there are, by id: {id, words, offs, heard, told, fails, as, api, isBegun: whether its start has ended, isOut}. */
         this.all = new Map()
         this.shows = []
         this.nodes = []
@@ -134,9 +138,13 @@ export class ModHost {
             mod.api = this.apiOf(mod, settings)
             for (const {default: start} of modules) {
                 if (typeof start !== "function") throw new Error("its module has no default export that takes the api")
-                await start(mod.api)
+                const end = await start(mod.api),
+                    isOver = this.closed || mod.isOut
+                // what it did beside its api it ends itself, also where it was gone before it had begun
+                if (typeof end === "function") isOver ? this.end(mod, end) : mod.offs.add(() => end())
+                if (isOver) return
             }
-            if (this.isReady) this.tellTo(mod, "world.enter", "", {world: this.host.world})
+            this.begun(mod)
         } catch (err) {
             // half of a mod is none
             if (!this.closed && !mod.isOut) this.putAway(mod, err)
@@ -302,7 +310,7 @@ export class ModHost {
                     return show("marker", {id: own(nameOf(name, "a marker")), at: [...at], space: space(where)})
                 }
             }),
-            state: all(kept(({scope = "space", space: where = this.space} = {}) => ({scope: scope === "world" ? "world" : "space", space: where}))), // prettier-ignore
+            state: all(kept(({scope = "space", space: where = ""} = {}) => ({scope: scope === "world" ? "world" : "space", space: where}))), // prettier-ignore
             prefs: all(kept(() => ({scope: "user"}))),
             net: all({
                 send: (word, data, {to, at} = {}) => {
@@ -323,9 +331,9 @@ export class ModHost {
                 emote: (word, how) => {
                     const what = wordOf(word)
                     if (!how) return !!village.others?.mean(what, {})
-                    const {seconds, like, bends} = how
+                    const {seconds, like = "", bends} = how
                     if (!(seconds >= 0.3 && seconds <= 8)) throw new Error(`${word} takes from 0.3 to 8 seconds`)
-                    return undo(theme.add("mod", {emote: {[what]: copyOf({seconds, like, bends})}}, id))
+                    return undo(theme.add("mod", {emote: {[what]: {seconds, like: String(like), bends: this.bendsOf(mod, word, bends)}}}, id)) // prettier-ignore
                 }
             }),
             audio: all({
@@ -337,6 +345,21 @@ export class ModHost {
             })
         })
         return api
+    }
+    /** How a figure bends for a mod, [[bone, "x", "y" or "z", (seconds since it began) => radians]]: it is asked with every picture that the figure is
+     *  in, so what throws there is caught here, and what is no number bends nothing. */
+    bendsOf(mod, word, bends) {
+        if (bends === undefined) return undefined
+        const isBend = one => Array.isArray(one) && typeof one[0] === "string" && ["x", "y", "z"].includes(one[1]) && typeof one[2] === "function" // prettier-ignore
+        if (!Array.isArray(bends) || !bends.every(isBend)) throw new Error(`a bend of ${word} is a bone, "x", "y" or "z", and a function of the seconds`) // prettier-ignore
+        return bends.map(([bone, axis, far]) => [
+            bone,
+            axis,
+            since => {
+                const by = this.run(mod, "an emote", () => far(since))
+                return Number.isFinite(by) ? by : 0
+            }
+        ])
     }
     /** The space the person is in, "street" or a house. */
     get space() {
@@ -369,7 +392,7 @@ export class ModHost {
             {json} = await window.moqui.request(isPost ? url : `${url}?${new URLSearchParams(parameters)}`, isPost ? {method: "POST", params: parameters} : {}) // prettier-ignore
         return json || {}
     }
-    /** What the server keeps for a mod; with a value it is written. */
+    /** What the server keeps for a mod; with a value it is written. Without a space it is that of the mod's own house. */
     keep({mod, key, scope, space = ""}, ...value) {
         const parameters = {mod, scope, space: scope === "space" ? space : "", key: String(key)}
         return value.length
@@ -451,11 +474,27 @@ export class ModHost {
         this.isReady = true
         if (!this.all.size) return
         this.place()
-        for (const mod of this.all.values()) if (mod.api) this.tellTo(mod, "world.enter", "", {world: this.host.world})
-        for (const what of ["space", "place", "people"]) this.told(what)
+        for (const mod of this.all.values()) this.tellTo(mod, "world.enter", "", {world: this.host.world})
+        for (const what of HERE) this.told(what)
     }
-    /** Tells one mod, or all that hear it. of: what it is about. */
+    /** The start of a mod has ended: it hears what happens from now on, and where the town is open already what is so by now. */
+    begun(mod) {
+        // the others hear first what is new to them, so that nobody hears it twice
+        for (const what of HERE) this.told(what)
+        mod.isBegun = true
+        if (!this.isReady) return
+        const {space} = this,
+            {near, people, readings} = this.known
+        this.tellTo(mod, "world.enter", "", {world: this.host.world})
+        this.tellTo(mod, "space.enter", space, {space})
+        if (near) this.tellTo(mod, "place.near", near, {id: near, space})
+        for (const [id, name] of people) this.tellTo(mod, "presence.join", id, {id, name})
+        const now = this.readings()
+        for (const key of readings.keys()) if (now.has(key)) this.tellTo(mod, "reading", key, {key, reading: now.get(key)})
+    }
+    /** Tells one mod, or all that hear it. of: what it is about. One whose start has not ended is told by `begun`. */
     tellTo(mod, event, of, told) {
+        if (!mod.isBegun) return
         for (const one of [...mod.heard])
             if (one.event === event && (!one.of || one.of === of)) this.run(mod, event, () => one.run(frozen(copyOf(told))))
     }
@@ -618,15 +657,17 @@ export class ModHost {
         console.error(`Village: the mod ${mod.id} is put away`)
         this.takeOut(mod)
     }
+    end(mod, off) {
+        try {
+            off()
+        } catch (err) {
+            console.error(`Village: the mod ${mod.id} was not taken out whole`, err)
+        }
+    }
     /** All that a mod put in, the last first. */
     takeOut(mod) {
         mod.isOut = true
-        for (const off of [...mod.offs].reverse())
-            try {
-                off()
-            } catch (err) {
-                console.error(`Village: the mod ${mod.id} was not taken out whole`, err)
-            }
+        for (const off of [...mod.offs].reverse()) this.end(mod, off)
         mod.heard = []
         this.trial.left = this.trial.left.filter(one => one !== mod)
         if (this.trial.now === mod) this.trial.now = null

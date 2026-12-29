@@ -123,6 +123,7 @@ feature(
                     told = [],
                     errors = [],
                     does = [],
+                    kept = [],
                     wait = () => new Promise(done => setTimeout(done))
                 console.error = (...all) => errors.push(all.join(" "))
                 console.warn = () => {}
@@ -204,7 +205,8 @@ feature(
                     () => api.net.send("shout"),
                     () => api.net.send("cheer", "x".repeat(90)),
                     () => api.audio.define("horn", [{of: "sine", at: 0, long: 1, gain: 9, from: 200, to: 200}]),
-                    () => api.label("x", {title: "No place"})
+                    () => api.label("x", {title: "No place"}),
+                    () => api.figure.emote("cheer", {seconds: 2, bends: [["head", "w", () => 1]]})
                 ].map(refused)
                 api.settings.color.of = "blue"
                 seen.color = api.settings.color.of
@@ -216,6 +218,14 @@ feature(
                 api.decor.define("planks", {kind: "stack", size: [1, 1, 1], draw() {}})
                 api.audio.define("saw", [{of: "sine", at: 0, long: 1, gain: 0.1, from: 200, to: 200}])
                 api.figure.emote("cheer", {seconds: 2, like: "wave"})
+                // a figure asks for its bends with every picture
+                const none = () => { throw new Error("no bone") }, // prettier-ignore
+                    calm = api.figure.emote("cheer", {seconds: 2, bends: [["head", "x", since => since / 2], ["head", "y", () => "up"], ["head", "z", none]]}) // prettier-ignore
+                seen.bends = theme
+                    .find("emote", "mod.yard.cheer")
+                    .bends.map(([bone, axis, far]) => [bone, axis, far(1)].join(" "))
+                seen.bent = errors.splice(0)
+                calm()
                 api.label("logs", {title: "<b>Logs</b>", at: [1, 2], run: () => heard.push("label")})
                 api.hud.marker("logs", {at: [1, 2]})
                 api.hud.slot("talk", {})
@@ -243,6 +253,15 @@ feature(
                 host.heard({what: "mod.yard.shout", from: "a"})
                 await wait()
                 seen.told = told.splice(0)
+                // from the street it is kept for the mod's own house, which the server knows
+                window.moqui.request = async (url, {params}) => (kept.push(params ? [params.scope, params.space] : url.split("?")[1]), {json: {values: {plan: 1}}}) // prettier-ignore
+                village.three = {townUrl: () => ""}
+                seen.kept = [
+                    await api.state.get("plan"),
+                    await api.state.set("plan", 2),
+                    await api.state.set("plan", 2, {scope: "world"})
+                ]
+                seen.unbuilt = ["emblem", "object"].map(what => refused(() => api.build.define(what, "saw", () => {})))
                 // a stage that is built anew has it too
                 village.street.stage = {group: group()}
                 host.place()
@@ -262,10 +281,10 @@ feature(
                 api.on("tick", () => { throw new Error("no time") }) // prettier-ignore
                 for (let at = 0; at < 5; at++) host.framed(at * 16)
                 seen.failed = errors.splice(0)
-                return {seen, heard, does}
+                return {seen, heard, does, kept}
             }, "/files/component/mr-three/screen/threestatic/js/")
         },
-        then({seen, heard, does}) {
+        then({seen, heard, does, kept}) {
             const {members, has, begun, refused, unasked, put, toast, travel, told, again, cleared, after, failed} = seen
             members ==
                 "THREE,act,ask,audio,build,decor,figure,has,hud,label,net,node,on,open,panel,prefs,settings,source,state,toast,travel"
@@ -273,12 +292,17 @@ feature(
             assert.ok(begun.length === 4 && /bad failed in its beginning.*half done/.test(begun[0] + begun[2]) && begun.some(text => /far failed.*of this site/.test(text)), begun.join("; ")) // prettier-ignore
             assert.ok(!refused.includes("done"), refused.join("; "))
             seen.color == "red"
+            seen.bends == ["head x 0.5", "head y 0", "head z 0"]
+            seen.bent == ["Village: the mod yard failed in an emote Error: no bone"]
             unasked == ["a page is opened only ri", "an act is done only righ"]
             assert.deepEqual([put.layers, put.nodes, put.own], [3, 1, 0])
             assert.ok(
                 put.hud.includes('"id":"yard.logs"') && put.hud.includes("<b>Logs</b>") && !put.hud.includes("bad"),
                 put.hud
             )
+            seen.kept == [1, true, true]
+            assert.deepEqual(kept, ["mod=yard&scope=space&space=&key=plan", ["space", ""], ["world", ""]])
+            seen.unbuilt == ["a mod builds no emblem", "a mod builds no object"]
             assert.deepEqual(does, [
                 ["Example/Work", {a: 1}],
                 ["yard.act.saw", "Saw: do this now?", "yard"],
@@ -295,6 +319,74 @@ feature(
             assert.deepEqual([after.layers, after.nodes, after.label ?? null], [0, 0, null])
             after.hud == '{"slots":{"map":[],"tracker":[],"satchel":[],"talk":[]},"labels":[],"markers":[],"panel":null}'
             assert.deepEqual(failed, ["Village: the mod tick failed in tick Error: no time", "Village: the mod tick is put away"])
+        }
+    }
+)
+
+feature(
+    "a mod that begins in an open town hears once what is so by now, and what its start answers ends what it did beside its api",
+    {
+        when() {
+            return page.evaluate(async js => {
+                const {ModHost} = await import(js + "mods.mjs"),
+                    {Theme} = await import(js + "pure/theme.mjs"),
+                    heard = [],
+                    wait = () => new Promise(done => setTimeout(done))
+                console.error = () => {}
+                const village = {
+                    state: {station: "saw"},
+                    ...{inside: {house: "yard", readings: {logs: {value: 3}}}, baskets: {}, tell() {}},
+                    others: {people: {me: "me", roster: new Map([["a", {name: "Ann"}]])}}
+                }
+                let go
+                const gate = new Promise(done => (go = done)),
+                    EVENTS = ["world.enter", "space.enter", "place.near", "presence.join", "reading"]
+                const listen = (name, api) => {
+                    for (const event of EVENTS) api.on(event, ({id, space, key}) => heard.push([name, event, key || id || space || ""].join(" ").trim())) // prettier-ignore
+                    return () => heard.push(`${name} ends`)
+                }
+                const modules = {
+                    "/x/soon.mjs": api => listen("soon", api),
+                    // it hears from before its start has ended
+                    "/x/late.mjs": async api => {
+                        const end = listen("late", api)
+                        await gate
+                        return end
+                    },
+                    "/x/new.mjs": api => listen("new", api)
+                }
+                const of = id => ({id, client: [`/x/${id}.mjs`]}),
+                    host = new ModHost({world: "millrace", theme: new Theme(), village}, [of("soon"), of("late")], {
+                        ask: async address => ({default: modules[address]})
+                    })
+                host.kit = async () => ({})
+                host.load()
+                await wait()
+                host.ready()
+                const seen = {first: heard.splice(0)}
+                go()
+                await wait()
+                seen.late = heard.splice(0)
+                host.changed([of("soon"), of("late"), of("new")])
+                await wait()
+                seen.anew = heard.splice(0)
+                host.told("readings")
+                host.told("space")
+                seen.again = heard.splice(0)
+                host.changed([of("soon")])
+                seen.gone = heard.splice(0)
+                host.close()
+                seen.closed = heard.splice(0)
+                return seen
+            }, "/files/component/mr-three/screen/threestatic/js/")
+        },
+        then({first, late, anew, again, gone, closed}) {
+            const all = ["world.enter", "space.enter yard", "place.near saw", "presence.join a", "reading logs"],
+                of = name => all.map(one => `${name} ${one}`)
+            assert.deepEqual(first, of("soon"))
+            assert.deepEqual(late, of("late"))
+            assert.deepEqual(anew, of("new"))
+            assert.deepEqual([again, gone, closed], [[], ["late ends", "new ends"], ["soon ends"]])
         }
     }
 )
