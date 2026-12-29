@@ -1,8 +1,7 @@
 // Everything of the village asked by request as a visitor, a customer without the group, a client of a project and a child's account, against one
 // table: each page and transition (OPEN and CLOSED of VisitorLib, which test/Visitors.spec.js holds to the screens' files) and each service of
 // the component. The pages that are open to a visitor are drawn, and have nothing of an app. The two captures of the framework's own REST
-// services, which every signed-in account may use for its own drive and notes, are here as they are (docs/security/Attack-Surface-Apps-THREE.md,
-// Visitors).
+// services refuse a visitor as every account from outside (docs/security/Attack-Surface-Apps-THREE.md, Visitors).
 // Run: ./moq accept mr-three --spec VisitorAccess
 const {OPEN, CLOSED, pathsOf, visitor, join, publish, unpublish, asVisitor} = ec.resource.script("component://mr-three/test/VisitorLib.js"),
     town = ec.resource.script("component://mr-three/script/Town.js")
@@ -139,19 +138,19 @@ feature("the pages that are open to a visitor are drawn in #mode, with the count
     }
 })
 
-feature("the framework's captures are open to a visitor as to every signed-in account, and keep what is captured in their own", {
+feature("the framework's captures keep no file and no note of a visitor", {
     when() {
         return asVisitor(PEOPLE.visitor, () => {
-            const answers = ["files/capture", "wiki/capture"].map(path => {
-                const {errorMessages} = screenTest("rest").render("s1/moqui/" + path, {}, "post"),
-                    said = errorMessages.join()
-                ec.message.clearErrors()
-                return !REFUSED.test(said)
-            })
+            const given = {contentType: "text/plain", fileName: "visit.txt", data: StringUtilities.base64Encode("Here"), markdown: "Here"},
+                answers = ["files/capture", "wiki/capture"].map(path => {
+                    const {status, output} = screenTest("rest").render("s1/moqui/" + path, given, "post")
+                    ec.message.clearErrors()
+                    return [status, /Your account cannot keep (files|notes) on this server/.test(output)]
+                })
             return {answers}
         })
     },
     then({answers}) {
-        assert.deepEqual(answers, [true, true])
+        assert.deepEqual(answers, [[403, true], [403, true]])
     }
 })

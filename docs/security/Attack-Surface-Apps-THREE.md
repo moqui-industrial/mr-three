@@ -80,8 +80,8 @@ turn it off and not on (`own-preference`). No name is looked up by an address.
 **Accepted:**
 
 - Which apps are installed can be found out by any signed-in account: `/menuData`, `/extItems` and `/apps/<Name>` answer 403 for one that is there and 404 for none, and the shell's settings name the app of the calls. The static files of an app or of a mod answer anybody too.
-- `/rest/s1/moqui` is open to every signed-in user, and so to a visitor, at `files/capture` and `wiki/capture`, which store in the user's own drive and notes, `fill`, `git`, `hosting` and `terminal`, each by its own rules. The village opens
-  none of them. `VisitorAccess` (`test/acceptance`) has the two captures in its table as they are.
+- `/rest/s1/moqui` is open to every signed-in user, and so to a visitor, at `fill`, `git`, `hosting` and `terminal`, each by its own rules, and at `files/capture` and `wiki/capture`, which refuse an account from outside. The village opens
+  none of them. `VisitorAccess` (`test/acceptance`) asks the two captures as a visitor.
 - Staff behind the glass see a visitor who is told nothing of them, and hear the bell. The sentence says so.
 - Of staff they share a chat with, a visitor is told the username, and nothing where that is an email address.
 - Staff with an app open stand at its house in the street, for a visitor a figure without a name, also before a garden. A visitor so sees that somebody goes there, and not to what. They also see staff walk to the glass and vanish.
