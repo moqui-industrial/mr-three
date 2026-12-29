@@ -67,6 +67,35 @@ function unpublish() {
     before = null
 }
 
+// ----- What a visitor asks Grok -----
+
+const SPACE = "THRHELP"
+/** For whom the articles of a part of the help are, by its path. */
+const AUDIENCES = {public: "RecPublic", customers: "RecExternal", staff: "RecInternal"}
+/** Articles of the site's help, as {path: text}, each below one of the parts of AUDIENCES; one whose name begins with Draft is not published. */
+function articles(pages) {
+    const run = (name, parameters) => ec.service.sync().throwOnError(true).name(name).parameters(parameters).call(),
+        WIKI = "org.moqui.resource.WikiServices."
+    if (!ec.entity.find("moqui.resource.wiki.WikiSpace").condition("wikiSpaceId", SPACE).one()) {
+        run(WIKI + "create#WikiSpace", {wikiSpaceId: SPACE, description: "Help of the specs"})
+        // the demo's site takes its help from one space, by a setting of its own
+        for (const {supportAppSettingId} of ec.entity.find("mantle.request.support.SupportAppSetting").condition("organizationPartyId", ORGANIZATION).list())
+            store("mantle.request.support.SupportAppWikiSpace", {supportAppSettingId, wikiSpaceId: SPACE})
+        for (const [pagePathPrefix, audienceEnumId] of Object.entries(AUDIENCES))
+            store("mantle.request.support.ServiceKnowledgeSource", {
+                ...{serviceKnowledgeSourceId: `${SPACE}_${pagePathPrefix}`, organizationPartyId: ORGANIZATION, wikiSpaceId: SPACE},
+                ...{pagePathPrefix, audienceEnumId, localeLanguage: "en", allowSuggestions: "Y", fromDate: "2026-01-01 00:00:00"}
+            })
+    }
+    for (const [path, pageText] of Object.entries(pages)) {
+        if (ec.entity.find("moqui.resource.wiki.WikiPage").condition({wikiSpaceId: SPACE, pagePath: path}).one()) continue
+        const names = path.split("/"),
+            pageName = names.pop(),
+            {wikiPageId, versionName} = run(WIKI + "update#WikiPage", {wikiSpaceId: SPACE, parentPath: names.join("/"), pageName, pageText})
+        if (!pageName.startsWith("Draft")) run(WIKI + "set#PublishedVersion", {wikiPageId, publishedVersionName: versionName})
+    }
+}
+
 /** What run answers as that person, with their own rights as a request of theirs has them; then the user is john.doe again, with authorization off. */
 function asVisitor(username, run) {
     if (!ec.user.internalLoginUser(username)) throw new Error("Unable to sign in as " + username)
@@ -84,9 +113,9 @@ function asVisitor(username, run) {
 const OPEN = {
         "": ["actions"],
         Map: ["town"],
-        Town: ["room", "zones", "state", "seen", "look"],
+        Town: ["room", "zones", "state", "seen", "look", "askHelp"],
         Directory: [],
-        Room: [],
+        Room: ["askHelp"],
         Settings: ["saveTown", "savePeople", "saveShowName", "saveFigure", "saveLook"],
         Counter: ["place"]
     },
@@ -106,4 +135,4 @@ const OPEN = {
     }
 const pathsOf = table => Object.entries(table).flatMap(([page, names]) => names.map(name => [page, name].filter(Boolean).join("/")))
 
-;({SITE, GROUP, OPEN, CLOSED, pathsOf, visitor, join, publish, unpublish, asVisitor})
+;({SITE, GROUP, OPEN, CLOSED, pathsOf, visitor, join, publish, unpublish, articles, asVisitor})

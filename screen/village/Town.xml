@@ -119,6 +119,17 @@ along with this software (see the LICENSE.md file). If not, see
         ]]></script></actions>
         <default-response type="none"/>
     </transition>
+    <!-- a visitor's question to Grok (script/Help.js). No transaction is open, as it waits for a model -->
+    <!-- hemp: mr-three:outline/HouseRoom#ehelp -->
+    <transition name="askHelp" method="post" begin-transaction="false">
+        <parameter name="question"/><parameter name="shownHost"/>
+        <actions><script><![CDATA[
+            const told = ec.resource.script('component://mr-three/script/Help.js').ask({question, shownHost})
+            // where it was refused the answer has the reason, as of every transition
+            if (told) ec.web.sendJsonResponse(told)
+        ]]></script></actions>
+        <default-response type="none"/>
+    </transition>
     <!-- the guided walks as they are for the user (script/Walks.js) -->
     <!-- hemp: mr-three:outline/TownWalk#eguid -->
     <transition name="walks" method="get" read-only="true" begin-transaction="false">

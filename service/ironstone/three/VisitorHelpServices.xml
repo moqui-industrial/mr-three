@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+This software is in the public domain under CC0 1.0 Universal plus a
+Grant of Patent License.
+
+To the extent possible under law, the author(s) have dedicated all
+copyright and related and neighboring rights to this software to the
+public domain worldwide. This software is distributed without any
+warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication
+along with this software (see the LICENSE.md file). If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+-->
+<!-- What the visitors' specialist reads (VisitorHelp.js): named by llm-facade/outside-answers of MoquiConf.xml, and called by the framework alone, as the
+    visitor who asks. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <service verb="find" noun="HelpSources" authz-action="view" transaction="ignore" allow-remote="false">
+        <description>The published articles of the public site's Support whose titles have a word of the question, three at most, as the visitor may read them,
+            and the way to Support. It refuses who is no visitor of the village.</description>
+        <implements service="org.moqui.agent.OutsideServices.find#Sources"/>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/VisitorHelp.js').find({question}))</script></actions>
+    </service>
+</services>

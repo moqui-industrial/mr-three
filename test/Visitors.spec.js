@@ -3,7 +3,7 @@
 // (notws/room_tests.rs), what the counters read is Counters.spec's, and every page, transition and service asked by request, with the pages
 // drawn, is the acceptance spec VisitorAccess'.
 // Run: ./moq test mr-three --spec Visitors
-const {GROUP, OPEN, CLOSED, pathsOf, visitor, join, publish, unpublish, asVisitor} = ec.resource.script("component://mr-three/test/VisitorLib.js"), // prettier-ignore
+const {GROUP, OPEN, CLOSED, pathsOf, visitor, join, publish, unpublish, articles, asVisitor} = ec.resource.script("component://mr-three/test/VisitorLib.js"), // prettier-ignore
     {call, atHome} = ec.resource.script("component://mr-three/test/BasketsLib.js"),
     entry = ec.resource.script("component://mr-three/script/Entry.js"),
     directory = ec.resource.script("component://mr-three/script/Directory.js"),
@@ -350,5 +350,114 @@ feature("a visitor is called by the name recorded for them once they say so them
         assert.deepEqual(off, [false, null])
         assert.deepEqual(byOther, ["N", "N"])
         staff == "Only a visitor chooses whether their name is shown"
+    }
+})
+
+const OUTSIDE = "llm-facade/outside-answers@",
+    QUESTION = "moqui.agent.AgentOutsideQuestion"
+feature("what Grok answers a visitor from is what they may read of the published help, found by a title and never by a folder", {
+    when() {
+        articles({
+            "public/Damaged goods": "<p>Send a photo &amp; the order number.</p>",
+            "public/Refunds": "<p>" + "Paid back. ".repeat(400) + "</p>",
+            "public/warranty/Opening hours": "<p>From nine.</p>",
+            "public/Draft of damaged seals": "<p>Not yet.</p>",
+            "customers/Damaged pallets": "<p>Sign for them.</p>",
+            "staff/Damaged stock": "<p>Write it off.</p>"
+        })
+        const FIND = "ironstone.three.VisitorHelpServices.find#HelpSources",
+            // an account of no party acts for nobody
+            of = (question, username = "help.visitor") => asVisitor(username, () => call(FIND, {question})),
+            titles = (...asked) => of(...asked).articles.map(({title}) => title)
+        visitor("help.visitor", {party: false})
+        const found = of("What if my delivery was dämaged?")
+        return {
+            found,
+            customer: titles("What if my delivery was damaged?", ONE),
+            // another ending of the word on either side, and not another word that begins so
+            ending: ["Do you refund me?", "refunds", "What is the ref?"].map(asked => titles(asked).join()),
+            folder: titles("Is there a warranty?"),
+            none: ["How can you help with this?", "Помогите", "goodsish"].map(asked => titles(asked).length),
+            long: of("refund").articles[0].text,
+            // the site is not published
+            closed: having("mantle.public.PublicSite", {siteId: "ZIZI_SHOP"}, {statusId: "PsiDisabled"}, () => of("damaged")),
+            staff: asVisitor("john.doe", () => {
+                try {
+                    return call(FIND, {question: "damaged"})
+                } catch (error) {
+                    return error.message
+                }
+            })
+        }
+    },
+    then({found, customer, ending, folder, none, long, closed, staff}) {
+        const [{id, url, ...article}] = found.articles
+        assert.deepEqual([found.articles.length, article], [1, {title: "Damaged goods", text: "Send a photo & the order number."}])
+        url.endsWith("CustomerArticle?wikiPageId=" + id)
+        assert.deepEqual(found.links.map(({id, url}) => [id, /^https:.*Support/.test(url)]), [["support", true]])
+        assert.deepEqual(customer.sort(), ["Damaged goods", "Damaged pallets"])
+        assert.deepEqual([ending, folder, none], [["Refunds", "Refunds", ""], [], [0, 0, 0]])
+        long.endsWith(" (cut)") && long.length === 3006
+        assert.deepEqual(JSON.parse(JSON.stringify(closed)), {articles: [], links: []})
+        /not authorized|may not/.test(staff)
+    }
+})
+
+feature("a visitor asks Grok and is answered with the article's link, on his card and on the page; where that is off nothing says so, and staff may not ask", {
+    when() {
+        articles({"public/Damaged goods": "<p>Send a photo &amp; the order number.</p>"})
+        // a scripted model, which answers what the form of the answer allows
+        const rows = [
+            ["moqui.llm.LlmEndpoint", {llmEndpointId: "THREE_FAKE", protocol: "fake", baseUrl: "https://fake.invalid", isLocal: "Y"}],
+            ["moqui.llm.LlmModel", {modelId: "THREE_FAKE", llmEndpointId: "THREE_FAKE", providerModel: "fake"}],
+            ["moqui.llm.LlmFeatureBinding", {featureId: "outside-answer", modelId: "THREE_FAKE", reasoningLevel: "none"}]
+        ].map(([entity, fields]) => ec.entity.makeValue(entity).setAll(fields).create())
+        const asking = (question, page = "Town") => ask(page + "/askHelp", {house: "mending", question, shownHost: ""}, "post"),
+            grok = () => JSON.parse(ask("Town/room", {house: "mending"}).output).characters.find(({id}) => id === "grok"),
+            textOf = () => ask("Room", {house: "mending"}).output
+        const off = asVisitor(ONE, () => ({grok: grok(), page: textOf(), asked: asking("damaged").jsonObject}))
+        setConf(OUTSIDE + "enabled", "true")
+        setConf(OUTSIDE + "user-per-minute", "10")
+        try {
+            const on = asVisitor(ONE, () => ({
+                    grok: grok(),
+                    others: JSON.parse(ask("Town/room", {house: "counting"}).output).characters.filter(one => "help" in one).length,
+                    asked: asking("My goods came late").jsonObject,
+                    none: asking("Where is the moon?").jsonObject,
+                    form: textOf(),
+                    errors: asking("What of the goods?", "Room").errorMessages.join(),
+                    told: textOf(),
+                    again: textOf()
+                })),
+                closed = having("mantle.public.PublicSite", {siteId: "ZIZI_SHOP"}, {statusId: "PsiDisabled"}, () =>
+                    asVisitor(ONE, () => asking("My goods came late").jsonObject.state)
+                ),
+                before = find(QUESTION, {}).count(),
+                staff = asVisitor("john.doe", () => ({
+                    help: ec.resource.script("component://mr-three/script/Help.js").offer(),
+                    refused: ["Town", "Room"].map(page => asking("damaged", page).errorMessages.join())
+                }))
+            return {off, on, closed, staff, more: find(QUESTION, {}).count() - before}
+        } finally {
+            setConf(OUTSIDE + "enabled", null)
+            setConf(OUTSIDE + "user-per-minute", null)
+            rows.reverse().forEach(row => row.delete())
+        }
+    },
+    then({off, on, closed, staff, more}) {
+        "help" in off.grok === false
+        !/machine|Ask Grok/.test(off.page)
+        off.asked.state == "unavailable"
+        assert.deepEqual([on.grok.ask, on.grok.help, on.others], [null, {days: 14, host: ""}, 0])
+        assert.deepEqual([on.asked.state, on.asked.text, on.asked.links.map(({title}) => title)], ["answered", "", ["Damaged goods"]])
+        assert.deepEqual([on.none.state, on.none.text, closed], ["noArticle", "I found no article that answers this. Support can help.", "noArticle"]) // prettier-ignore
+        on.form.includes("A machine answers") && on.form.includes("Ask Grok") && !on.form.includes("From these articles:")
+        on.errors == ""
+        on.told.includes("From these articles:") && on.told.includes("Damaged goods")
+        // it is shown once
+        on.again == on.form
+        staff.help == null
+        staff.refused.every(said => /not authorized|may not/.test(said))
+        more == 0
     }
 })

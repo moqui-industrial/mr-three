@@ -23,6 +23,7 @@ const town = ec.resource.script("component://mr-three/script/Town.js"),
     words = ec.resource.script("component://mr-three/script/Words.js"),
     {mayVisit} = ec.resource.script("component://mr-three/script/Entry.js"),
     {cut} = ec.resource.script("component://mr-three/script/RoomCut.js"),
+    help = ec.resource.script("component://mr-three/script/Help.js"),
     {ofApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js"),
     {say, number} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
 const L = text => words.say(text, town.WORLD)
@@ -204,6 +205,7 @@ function view(sri, house) {
         }),
         linkOf = ({label, url, page}) => ({label, url, ...(page ? {page} : {})}),
         cards = ofApp(app),
+        offered = isVisit ? help.offer() : null,
         // a character that a mod put here is of its app
         appOf = id => (json.characters || []).find(one => one.id === id)?.app || app
     const layout = cut(json, {
@@ -260,6 +262,8 @@ function view(sri, house) {
                 text: L(text) || "",
                 // how they are asked, and the page to read where Assist does not open
                 ask: asked ? {agentId: asked.agentId, other: other ? {title: other.title, path: other.path} : null} : null,
+                // what a visitor asks, of the one who answers them; where that is off nothing says that it could be on
+                ...(offered && help.isAt(house, id) ? {help: offered} : {}),
                 links: [
                     ...known
                         .map(name => find(name, of))
@@ -413,7 +417,7 @@ function text(room, {readings, scope, acts} = {}) {
                         room.layout.stations.find(each => each.id === one.id).kind === "index" ? {...one, books: room.index} : one
                     )
                 ),
-            ...characters(id).map(({title: name, text: said, station: at, ask, links}) => ({
+            ...characters(id).map(({title: name, text: said, station: at, ask, help: offered, links}) => ({
                 title: name,
                 text: said,
                 ask: ask && {
@@ -422,6 +426,7 @@ function text(room, {readings, scope, acts} = {}) {
                     // what Assist is told of where they ask
                     json: JSON.stringify({house: room.house, station: at, facilityId, organizationPartyId})
                 },
+                help: offered || null,
                 lines: [],
                 acts: [],
                 books: links.filter(({path}) => path).map(({label, path}) => ({title: label, path})),

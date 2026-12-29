@@ -43,6 +43,8 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_VISIT" userGroupId="THREE_WORLD_VISITORS" userPermissionId="THREE_WORLD_VISIT" fromDate="0"/>
     <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_VISIT_EXTERNAL" userGroupId="THREE_WORLD_VISITORS" userPermissionId="EXTERNAL_USER" fromDate="0"/>
     <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_VISIT_CUSTOMER" userGroupId="THREE_WORLD_VISITORS" userPermissionId="SITE_CUSTOMER" fromDate="0"/>
+    <!-- to ask Grok, where the installation has turned that on (docs/Village.md, A visitor asks Grok). It opens nothing else of the models -->
+    <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_VISIT_ASK" userGroupId="THREE_WORLD_VISITORS" userPermissionId="AgentAskOutside" fromDate="0"/>
 
     <!-- for whom a mod keeps a value (ironstone.three.WorldModState) -->
     <moqui.basic.EnumerationType enumTypeId="WorldModScope" description="Village: whose a mod's value is"/>
@@ -82,14 +84,24 @@ along with this software (see the LICENSE.md file). If not, see
         <artifacts artifactName="component://mr-three/screen/village/Settings.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="N"/>
         <artifacts artifactName="component://mr-three/screen/village/Counter.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="N"/>
         <artifacts artifactName="component://mr-three/screen/village/Map.xml/town" artifactTypeEnumId="AT_XML_SCREEN_TRANS" inheritAuthz="N"/>
-        <artifacts artifactName="component://mr-three/screen/village/Town.xml/(room|zones|state|seen|look)" artifactTypeEnumId="AT_XML_SCREEN_TRANS" nameIsPattern="Y" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/Town.xml/(room|zones|state|seen|look|askHelp)" artifactTypeEnumId="AT_XML_SCREEN_TRANS" nameIsPattern="Y" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/Room.xml/askHelp" artifactTypeEnumId="AT_XML_SCREEN_TRANS" inheritAuthz="N"/>
         <artifacts artifactName="component://mr-three/screen/village/Settings.xml/(saveTown|savePeople|saveShowName|saveFigure|saveLook)" artifactTypeEnumId="AT_XML_SCREEN_TRANS" nameIsPattern="Y" inheritAuthz="N"/>
         <artifacts artifactName="component://mr-three/screen/village/Counter.xml/place" artifactTypeEnumId="AT_XML_SCREEN_TRANS" inheritAuthz="N"/>
         <artifacts artifactName="ironstone.three.SpaceServices.get#SpaceState" artifactTypeEnumId="AT_SERVICE" inheritAuthz="N"/>
         <artifacts artifactName="ironstone.three.ModServices.store#Look" artifactTypeEnumId="AT_SERVICE" inheritAuthz="N"/>
+        <!-- a question to Grok, and the articles it is answered from, which are found as the visitor -->
+        <artifacts artifactName="org.moqui.agent.OutsideServices.ask#Question" artifactTypeEnumId="AT_SERVICE" inheritAuthz="N"/>
+        <artifacts artifactName="ironstone.three.VisitorHelpServices.find#HelpSources" artifactTypeEnumId="AT_SERVICE" inheritAuthz="N"/>
         <authz artifactAuthzId="THREE_WORLD_VISITORS" userGroupId="THREE_WORLD_VISITORS" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL">
             <filters entityFilterSetId="MANTLE_PRIVATE_CONTACT"/></authz>
     </artifactGroups>
+
+    <!-- how often a visitor may press Ask at all: the limits of the questions (outside-answers of the conf) count those that were accepted, and not what was refused -->
+    <moqui.security.ArtifactGroup artifactGroupId="THREE_VISITOR_ASK" description="IronStone THREE village, a visitor's question to Grok"/>
+    <moqui.security.ArtifactGroupMember artifactGroupId="THREE_VISITOR_ASK" artifactName="component://mr-three/screen/village/(Town|Room).xml/askHelp" nameIsPattern="Y"
+            artifactTypeEnumId="AT_XML_SCREEN_TRANS" inheritAuthz="N"/>
+    <moqui.security.ArtifactTarpit userGroupId="THREE_WORLD_VISITORS" artifactGroupId="THREE_VISITOR_ASK" maxHitsCount="10" maxHitsDuration="60" tarpitDuration="60"/>
 
     <artifactGroups artifactGroupId="THREE_WORLD" description="IronStone THREE village (via root screen)">
         <artifacts artifactName="component://mr-three/screen/village.xml" artifactTypeEnumId="AT_XML_SCREEN" inheritAuthz="N"/>
