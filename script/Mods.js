@@ -55,7 +55,7 @@ const everywhere = () =>
 /** The town of a world as it is written, or null for a world that is not of this component. */
 function townOf(world) {
     const location = `component://mr-three/mod/${world}/world/exterior.json`
-    return check.ID.test(world) && isThere(location) ? kept(location) : null
+    return check.isId(world) && isThere(location) ? kept(location) : null
 }
 /** What a town has already, for clashOf. */
 function takenIn(world) {
@@ -73,7 +73,7 @@ function takenIn(world) {
     return taken
 }
 
-/** Looks for the mods and keeps what is found, {mods, problems}, for a minute, or until this is asked again, as the page of the administrator does. */
+/** Looks for the mods and keeps what is found, {mods, problems}, for a minute: so long a component that is loaded on a running server waits. */
 function look(roots = everywhere()) {
     const mods = [],
         problems = [],
@@ -211,7 +211,7 @@ function choose(ids, worldId, mayKnow) {
             .filter(mod => isOptional(mod) && (!mod.manifest.app || mayKnow(mod.id)))
             .map(({id}) => id),
         // one that is off for all just now, or hidden from them, is left as it was chosen
-        others = turnedOff().filter(id => check.ID.test(id) && !all.includes(id))
+        others = turnedOff().filter(id => check.isId(id) && !all.includes(id))
     ec.user.setPreference(OFF, [...others, ...all.filter(id => !ids.includes(id))].join(",").slice(0, LONG))
 }
 
@@ -268,7 +268,7 @@ function locate(kind, id, worldId) {
         [of, path] = {
             room: [({houses}) => houses?.[0]?.id === name, `world/${name}.json`],
             app: [({app}) => app?.toLowerCase() === name, `rooms/${name}.js`],
-            venue: [() => check.ID.test(name), `venues/${name}`]
+            venue: [() => check.isId(name), `venues/${name}`]
         }[kind]
     const mod = all.find(({place, manifest}) => of(manifest) && isThere(`${place}/${path}`))
     return mod ? `${mod.place}/${path}` : null

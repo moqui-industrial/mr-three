@@ -35,6 +35,7 @@ const FIELDS = ["mod", "title", "api", "world", "app", "requires", "optional", "
 /** What no house may be called: a room of all houses, the ground outside, and what a walk or a place of people is called by. */
 const RESERVED = ["meeting", "exterior", "street"]
 
+const isId = value => typeof value === "string" && ID.test(value)
 const isMap = value => !!value && typeof value === "object" && !Array.isArray(value)
 const isText = (value, most = 100) => typeof value === "string" && value.trim() !== "" && value.length <= most
 const isList = (value, test, most = 20) => Array.isArray(value) && value.length <= most && value.every(test)
@@ -54,11 +55,11 @@ function houseFault(houses) {
         other = strange(house, ["id", "title", "meeting", "district", "emblem", "build"])
     return first([
         [`houses.${other}: there is no such field`, () => other],
-        [`houses.id: ${id} is no id (small letters, digits and -)`, () => !ID.test(id) || RESERVED.includes(id)],
+        [`houses.id: ${id} is no id (small letters, digits and -)`, () => !isId(id) || RESERVED.includes(id)],
         ["houses.title: a house has a name", () => !isText(title)],
         ["houses.meeting: a house has a name for the room behind its meeting door", () => !isText(meeting)],
-        ["houses.district: a house names the district it would stand in", () => !ID.test(district)],
-        ["houses.emblem: a house has an emblem", () => !ID.test(emblem)],
+        ["houses.district: a house names the district it would stand in", () => !isId(district)],
+        ["houses.emblem: a house has an emblem", () => !isId(emblem)],
         [
             "houses.build: it is a map of names, numbers, yes and no",
             () => !isMap(build) || !Object.values(build).every(value => ["string", "number", "boolean"].includes(typeof value))
@@ -103,7 +104,7 @@ function wordFault({app, words, houses = []}) {
             [`${of}.${other}: there is no such field`, () => other],
             [
                 `${of}.spaces: it is a list of the places where it is said, street or a house`,
-                () => !isList(spaces, each => ID.test(each)) || !spaces.length
+                () => !isList(spaces, each => isId(each)) || !spaces.length
             ],
             [
                 `${of}.spaces: a mod with an app speaks in its own house alone`,
@@ -131,19 +132,19 @@ function faultOf(manifest, id, there) {
     return (
         first([
             [`${other}: there is no such field`, () => other],
-            [`mod: ${mod} is no id (small letters, digits and -)`, () => !ID.test(mod)],
+            [`mod: ${mod} is no id (small letters, digits and -)`, () => !isId(mod)],
             [`mod: it is ${mod}, and its directory is ${id}`, () => mod !== id],
             ["title: a mod has a name", () => !isText(title)],
             [`api: it is written for ${api}, and here is ${API}`, () => api !== API],
-            ["world: a mod names the world it is for", () => !ID.test(world)],
-            [`app: ${app} is no name of an app`, () => app !== null && !APP.test(app)],
+            ["world: a mod names the world it is for", () => !isId(world)],
+            [`app: ${app} is no name of an app`, () => app !== null && !(typeof app === "string" && APP.test(app))],
             [
                 "requires: it is {components: [name], mods: [id]}",
                 () =>
                     !isMap(requires) ||
                     strange(requires, ["components", "mods"]) ||
                     !isList(requires.components || [], each => isText(each)) ||
-                    !isList(requires.mods || [], each => ID.test(each))
+                    !isList(requires.mods || [], each => isId(each))
             ],
             ['optional: it is "user", for a mod that each person may turn off for themselves, or not there', () => optional !== undefined && optional !== "user"], // prettier-ignore
             [
@@ -200,4 +201,4 @@ function clashOf({mod, world, app, houses = []}, taken) {
     return null
 }
 
-;({API, ID, MODULE, faultOf, clashOf, isMap, isText, strange, first})
+;({API, isId, MODULE, faultOf, clashOf, isMap, isText, strange, first})

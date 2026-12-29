@@ -25,7 +25,7 @@ along with this software (see the LICENSE.md file). If not, see
 //                           a pack says of another mod's house stands here and not above
 
 // hemp: mr-three:outline/VillageSettings
-const {API, ID, MODULE, isMap, isText, strange, first} = ec.resource.script("component://mr-three/script/ModCheck.js")
+const {API, isId, MODULE, isMap, isText, strange, first} = ec.resource.script("component://mr-three/script/ModCheck.js")
 const FIELDS = ["theme", "title", "api", "extends", "fits", "modules", "roles", "light", "buildings", "trades", "words", "cues", "chrome", "settings", "mods"], // prettier-ignore
     PART = ["words", "buildings", "trades"]
 const COLOR = /^#[0-9A-Fa-f]{6}$/,
@@ -80,12 +80,12 @@ function themeFault(json, id, {roles, houses, hasModule}) {
     const fault =
         first([
             [`${other}: there is no such field`, () => other],
-            [`theme: ${theme} is no id (small letters, digits and -)`, () => !ID.test(theme) || theme === "millrace"],
+            [`theme: ${theme} is no id (small letters, digits and -)`, () => !isId(theme) || theme === "millrace"],
             [`theme: it is ${theme}, and its directory is ${id}`, () => theme !== id],
             ["title: a look has a name", () => !isText(title)],
             [`api: it is written for ${api}, and here is ${API}`, () => api !== API],
-            ["extends: it is the id of the look below it", () => !ID.test(below) || below === id],
-            ["fits: it is a list of worlds", () => !Array.isArray(worlds) || !worlds.every(world => ID.test(world))],
+            ["extends: it is the id of the look below it", () => !isId(below) || below === id],
+            ["fits: it is a list of worlds", () => !Array.isArray(worlds) || !worlds.every(world => isId(world))],
             [
                 "modules: it is {town, rooms}, each a module below static of its mod",
                 () => !isMap(modules) || strange(modules, ["town", "rooms"]) || !Object.values(modules).every(path => MODULE.test(path) && hasModule(path)) // prettier-ignore
@@ -101,7 +101,7 @@ function themeFault(json, id, {roles, houses, hasModule}) {
             ["trades: it is a map of maps, by trade", () => !isMaps(trades)],
             ["cues: it is a map by sound", () => !isMap(cues)],
             [`words: it is a map of texts, ${WORDS} at the most`, () => !isWords(words)],
-            ["mods: it is a map by mod of {words, buildings, trades}", () => !isMap(mods) || !Object.keys(mods).every(mod => ID.test(mod)) || !Object.values(mods).every(isPart)], // prettier-ignore
+            ["mods: it is a map by mod of {words, buildings, trades}", () => !isMap(mods) || !Object.keys(mods).every(mod => isId(mod)) || !Object.values(mods).every(isPart)], // prettier-ignore
             [`it is longer than ${LONG} characters`, () => JSON.stringify(json).length > LONG]
         ]) || settingFault(json.settings, roles)
     if (fault) return fault
