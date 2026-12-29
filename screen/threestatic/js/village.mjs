@@ -36,6 +36,9 @@ import {HudData} from "./tracker.mjs"
 import {Way} from "./way.mjs"
 import {Tour} from "./walks.mjs"
 import {Sounds} from "./sounds.mjs"
+import {ModHost} from "./mods.mjs"
+import {Theme} from "./pure/theme.mjs"
+import {TOWN} from "./pure/theme-millrace.mjs"
 import {Presence} from "./presence.mjs"
 import {Together} from "./together.mjs"
 import {Voices} from "./voices.mjs"
@@ -114,7 +117,12 @@ class Village {
         // what is of the person's own: what is due, and what they do from here
         this.tracker = new HudData({shell, base: three.townUrl(), changed: () => !this.closed && this.tell("hud")})
         this.acts = new Acts({shell, changed: () => !this.closed && this.tell("acts"), stale: houses => this.readAnew(houses)})
-        this.sounds = new Sounds(() => !!this.choices.sound)
+        // who builds each thing and sounds how: the look that is built in, the mods over it, and the pack that the person wears. The rooms' is put in with
+        // the first of them (inside.mjs)
+        this.theme = new Theme((id, err) => console.error(`Village: ${id} was not built`, err))
+        this.theme.add("base", TOWN, "millrace")
+        this.sounds = new Sounds(() => !!this.choices.sound, this.theme)
+        this.mods = new ModHost({world: view.world, theme: this.theme, village: this}, view.mods)
         // the paths of the business there are for the person and the ids of those that are on; what is drawn of these, and at each house
         Object.assign(this, {paths: [], chosen: [], laid: null, stops: {}, isChained: false})
         this.listeners = new Set()
@@ -154,7 +162,8 @@ class Village {
             onPoint: (target, at) => this.pointAt(target, at),
             onGround: at => (this.others.isPointing ? this.others.pointAt(at) : this.goTo(at)),
             onFrame: now => this.framed(now),
-            onLost: isLost => this.lost(isLost)
+            onLost: isLost => this.lost(isLost),
+            onFault: err => this.mods.clearScene(err)
         })
         this.person = this.walker = new Walker(this.space)
         if (isPoint)
@@ -228,9 +237,11 @@ class Village {
 
     /** What stands in the town, plain first; then what takes longer, while the person can walk already. */
     async build() {
-        const {view, town, world, space} = this
+        const {view, town, world, space, theme} = this
         const report = (id, err) => console.error(`Village: ${id} was not built`, err)
-        const stage = await TownStage.make(world, {view, town, level: world.level, report})
+        await this.mods.load()
+        if (this.closed) throw new Error("The village was left")
+        const stage = await TownStage.make(world, {view, town, level: world.level, theme, report})
         if (this.closed) {
             stage.dispose()
             throw new Error("The village was left")
@@ -280,6 +291,7 @@ class Village {
         return () => this.listeners.delete(listener)
     }
     tell(what) {
+        this.mods.told(what)
         for (const listener of this.listeners)
             try {
                 listener(this, what)
@@ -301,6 +313,7 @@ class Village {
             state.moving = walker.moving
             this.tell("state")
         }
+        this.mods.framed(now)
         if (this.onFrame) this.onFrame(now)
     }
     /** What the person is at, looked up when they have moved. */
@@ -392,6 +405,7 @@ class Village {
         }
         if (what === "town") {
             this.view = data.town
+            this.mods.changed(this.view.mods)
             this.byId = new Map(this.view.houses.map(house => [house.id, house]))
             this.state.names = this.view.names
             this.choices = {...this.view.choices}
@@ -434,7 +448,9 @@ class Village {
         return this.working || {at: this.walker.at, heading: this.walker.heading, gait: this.walker.gait}
     }
     /** What of the presence is the person's own: what they chose, and that they are in the place no more. Of those there `others` hears. */
-    heardOthers({type, shown, figure}) {
+    heardOthers(event) {
+        const {type, shown, figure} = event
+        if (type === "say" && !this.closed) this.mods.heard(event)
         if (this.closed || !["chosen", "left"].includes(type)) return
         if (type === "chosen") {
             Object.assign(this.choices, {shown, figure})
@@ -904,6 +920,7 @@ class Village {
             wasOpen = state.screenOpen,
             house = !isApp || inside || this.entering || this.scope ? null : this.houseOfPath(path)
         this.isPlaced = true
+        this.mods.routed(path, isTown)
         this.keys.release()
         state.screenOpen = !isTown
         world.held = !isTown
@@ -1032,6 +1049,7 @@ class Village {
         this.meetings.close()
         this.tracker.stop()
         this.acts.stop()
+        this.mods.close()
         this.sounds.dispose()
         this.voices.close()
         this.presence.close()

@@ -86,6 +86,7 @@ spec({
                 ...{
                     title: plan.title,
                     version: 1,
+                    world: "millrace",
                     roles,
                     names: "both",
                     choices: {hud: "full", ...choices},

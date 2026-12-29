@@ -47,9 +47,11 @@ export class World {
         onGround = () => {},
         onFrame = () => {},
         onLost = () => {},
-        onPoint = () => {}
+        onPoint = () => {},
+        // the drawing threw: true where what may have been the cause is taken out
+        onFault = () => false
     }) {
-        Object.assign(this, {onSelect, onGround, onFrame, onLost, onPoint})
+        Object.assign(this, {onSelect, onGround, onFrame, onLost, onPoint, onFault})
         this.level = LEVELS[level] ? level : "high"
         this.canvas = document.createElement("canvas")
         this.canvas.className = "m-three-canvas"
@@ -352,7 +354,7 @@ export class World {
         this.shadows(now, moving || others || !(turning || scenery || this.measuring))
         const {info, shadowMap} = this.renderer,
             isWhole = shadowMap.needsUpdate || !shadowMap.enabled
-        this.renderer.render(this.scene, this.camera)
+        this.draw()
         if (isWhole) this.spent = {calls: info.render.calls - this.extra.calls, triangles: info.render.triangles - this.extra.triangles} // prettier-ignore
         this.frames++
         // what the page does with a frame does not stop the next one
@@ -385,6 +387,16 @@ export class World {
         this.renderer.shadowMap.needsUpdate = true
     }
 
+    /** Draws the picture. What somebody else put into the scene may throw, and would with every frame: it goes, and the rest is drawn. */
+    draw() {
+        try {
+            this.renderer.render(this.scene, this.camera)
+        } catch (err) {
+            if (!this.onFault(err)) throw err
+            this.renderer.render(this.scene, this.camera)
+        }
+    }
+
     /** The milliseconds between frames for so many milliseconds in which it draws all it can. */
     measure(time) {
         return new Promise(done => {
@@ -397,7 +409,7 @@ export class World {
         const {renderer} = this,
             gl = renderer.getContext(),
             from = performance.now()
-        renderer.render(this.scene, this.camera)
+        this.draw()
         // read back, so the card has drawn it
         gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
         return performance.now() - from

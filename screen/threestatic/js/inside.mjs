@@ -37,8 +37,8 @@ let parts = null
 const loadParts = () =>
     (parts =
         parts ||
-        Promise.all([import("./pure/room.mjs"), import("./room-stage.mjs")]).then(
-            ([room, {RoomStage}]) => ({...room, RoomStage}),
+        Promise.all([import("./pure/room.mjs"), import("./room-stage.mjs"), import("./pure/theme-millrace-rooms.mjs")]).then(
+            ([room, {RoomStage}, {ROOMS}]) => ({...room, RoomStage, ROOMS}),
             err => {
                 parts = null
                 throw err
@@ -70,16 +70,18 @@ export class Inside {
     }
     async build() {
         const {village, data} = this,
-            {world} = village
+            {world, theme} = village
         data.load()
-        const [{readRoom, roomGrid, blocksOfRoom, whereInRoom, zoneAt, RoomStage}] = await Promise.all([
+        const [{readRoom, roomGrid, blocksOfRoom, whereInRoom, zoneAt, RoomStage, ROOMS}] = await Promise.all([
             loadParts(),
             this.answered
         ])
         const {view} = data,
             room = readRoom(view.layout)
         const report = (id, err) => console.error(`Village: ${id} in the room ${this.house} was not built`, err)
-        const stage = await RoomStage.make(world, {room, view, level: world.level, report})
+        // the look of the rooms that is built in, once for them all
+        if (theme && !theme.layers.some(({slots}) => slots === ROOMS)) theme.add("base", ROOMS, "millrace")
+        const stage = await RoomStage.make(world, {room, view, level: world.level, theme, report})
         Object.assign(this, {view, room, whereInRoom, zoneAt})
         this.isBayOpen = Object.fromEntries(room.bays.map(({id}) => [id, (view.bays || {})[id] === "open"]))
         const closed = room.zones.filter(zone => this.isShut(zone)).map(({id}) => id),

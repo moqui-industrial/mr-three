@@ -61,3 +61,29 @@ feature(
         }
     }
 )
+
+feature("without a mod nothing is shown over the town and nothing is taken out of it, and there is no mod without its world", {
+    when() {
+        return page.evaluate(async js => {
+            const {ModHost, SLOTS} = await import(js + "mods.mjs"),
+                host = new ModHost({world: "millrace"}, [])
+            await host.load()
+            let careless = "taken"
+            try {
+                new ModHost({}, [])
+            } catch (err) {
+                careless = err.message
+            }
+            return {
+                careless,
+                cleared: host.clearScene(new Error("no material")),
+                shown: [SLOTS.flatMap(name => host.hud.slots[name]), host.labels(), host.hud.markers, host.hud.panel]
+            }
+        }, "/files/component/mr-three/screen/threestatic/js/")
+    },
+    then({careless, cleared, shown}) {
+        careless == "A mod is of a world"
+        cleared == false
+        shown == [[], [], [], null]
+    }
+})

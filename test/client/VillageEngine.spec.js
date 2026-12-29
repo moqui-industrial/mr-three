@@ -117,6 +117,22 @@ feature("the world is drawn while something moves, and does what a pointer and t
             const settled = counted(200),
                 rest = counted(200),
                 {calls} = renderer.info.render
+            // what somebody put into the scene cannot be drawn: it is taken out and the rest is drawn, and a fault of our own is told as ever
+            let isBroken = true,
+                drawn = 0
+            renderer.render = () => {
+                if (isBroken) throw new Error("no material")
+                drawn++
+            }
+            const faults = [() => false, () => !(isBroken = false)].map(onFault => {
+                world.onFault = onFault
+                try {
+                    world.draw()
+                    return drawn
+                } catch (err) {
+                    return err.message
+                }
+            })
             // they are counted from here on, not painted
             renderer.render = () => {}
             world.turn(1)
@@ -196,7 +212,7 @@ feature("the world is drawn while something moves, and does what a pointer and t
             stage.moves = false
             told.length = 0
             renderer.render = render
-            return {same, settled, rest, calls, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, measured} // prettier-ignore
+            return {same, settled, rest, calls, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, measured, faults} // prettier-ignore
         })
         const input = page.evaluate(() => {
             const {goal} = world
@@ -326,8 +342,9 @@ feature("the world is drawn while something moves, and does what a pointer and t
         return {loop, input}
     },
     then({loop, input}) {
-        const {same, settled, calls, rest, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, measured} = loop // prettier-ignore
+        const {same, settled, calls, rest, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, measured, faults} = loop // prettier-ignore
         same == true
+        faults == ["no material", 1]
         settled < 5
         calls == 1
         rest == 0
@@ -605,7 +622,7 @@ feature("the town has the person at the house of the open screen, takes what the
                 layout = await (await fetch(at.replace("screen/threestatic/", "mod/millrace/world/exterior.json"))).json(),
                 isHere = ({id}) => ["counting", "bargain", "barn"].includes(id)
             const viewOf = (doors, choices = {}) => ({
-                ...{title: "Millrace", roles, names: "app", choices, districts: layout.districts},
+                ...{world: "millrace", title: "Millrace", roles, names: "app", choices, districts: layout.districts},
                 layout: {...layout, houses: layout.houses.filter(isHere), views: [], paths: [], lots: []},
                 houses: layout.houses.filter(isHere).map(({id, number, title, app, district}) => ({
                     ...{id, number, title, district, appTitle: app, door: doors[id] || "open"},

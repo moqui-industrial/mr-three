@@ -267,6 +267,8 @@ export const TownSide = {
             </li></ul>
             <p v-else class="m-three-soft">{{ hud.tracker.isFailed ? t('What is due could not be read.') : t('Nothing is due today') }}</p>
         </section>
+        <!-- what mods have there (mod-hud.mjs) -->
+        <slot name="satchel"></slot>
         <!-- hemp: mr-three:outline/TownWalk#esatc -->
         <section v-if="hud && (hud.isSatchelUnread || pins.length || (isBrief && hud.satchel))" class="m-three-satchel" aria-labelledby="TownSatchel">
             <header><h2 id="TownSatchel">{{ t('Satchel') }}</h2></header>

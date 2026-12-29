@@ -17,6 +17,7 @@
 import {World} from "./world.mjs"
 import {Walker} from "./walker.mjs"
 import {Inside} from "./inside.mjs"
+import {Theme} from "./pure/theme.mjs"
 import {MeetingStage} from "./meeting-stage.mjs"
 import {Presence} from "./presence.mjs"
 import {Together} from "./together.mjs"
@@ -78,6 +79,8 @@ export class VenueWorld {
         this.town = {houses: []}
         this.way = {look() {}, changedSpace() {}}
         this.sounds = {play() {}}
+        // the look of its room (inside.mjs). A venue has no mods of the person's
+        this.theme = new Theme((id, err) => console.error(`Meeting: ${id} was not built`, err))
         Object.assign(this, {
             inside: null,
             inset: {},

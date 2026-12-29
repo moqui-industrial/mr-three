@@ -295,6 +295,7 @@ feature("the page names what is near as links, says where the person is, and doe
     when() {
         page.allowProblems(/nowhere|The village is closed/)
         const seen = page.evaluate(async () => {
+            const {ModHost} = await import("/files/component/mr-three/screen/threestatic/js/mods.mjs")
             const calls = [],
                 gone = [],
                 kept = [],
@@ -347,6 +348,8 @@ feature("the page names what is near as links, says where the person is, and doe
                 cover() {},
                 look: id => set({looking: id}, "look"),
                 standing: {street: null},
+                mods: new ModHost({world: "millrace"}),
+                mods: new ModHost({world: "millrace"}),
                 toldAt: thing => words.toldAt(village.standing.street, thing),
                 says: thing => !words.SAYS.includes(thing.kind) || !!village.toldAt(thing),
                 tracker: {hud: null, isPinned: () => false},
