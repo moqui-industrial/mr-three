@@ -75,7 +75,7 @@ turn it off and not on (`own-preference`). No name is looked up by an address.
 
 **Accepted:**
 
-- Which apps are installed can be found out by any signed-in account: `/menuData`, `/extItems` and `/apps/<Name>` answer 403 for one that is there and 404 for none, and the shell's settings name the app of the calls.
+- Which apps are installed can be found out by any signed-in account: `/menuData`, `/extItems` and `/apps/<Name>` answer 403 for one that is there and 404 for none, and the shell's settings name the app of the calls. The static files of an app or of a mod answer anybody too.
 - `/rest/s1/moqui` is open to every signed-in user, and so to a visitor, at `files/capture` and `wiki/capture`, which store in the user's own drive and notes, `fill`, `git`, `hosting` and `terminal`, each by its own rules. The village opens
   none of them. `VisitorAccess` (`test/acceptance`) has the two captures in its table as they are.
 - Staff behind the glass see a visitor who is told nothing of them, and hear the bell. The sentence says so.

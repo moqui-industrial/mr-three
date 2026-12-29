@@ -103,6 +103,8 @@ feature("a visitor is a customer with an account of their own and a verified add
             administrator = having("moqui.security.UserGroupPermission", {userGroupPermissionId: "THREE_UGP_ADMIN_ENTER"}, {thruDate: fromDate}, () =>
                 withRow("moqui.security.UserGroupMember", {userGroupId: "ADMIN", userId: "THREE_BARE_VISITOR", fromDate}, () => is("bare.visitor"))
             )
+        // nothing says where somebody without a party works, so another group's member is no customer
+        bare.push(withRow("moqui.security.UserGroupMember", {userGroupId: "BOSS_ACCOUNTING", userId: "THREE_BARE_VISITOR", fromDate}, () => is("bare.visitor")))
         join(userId, GROUP)
         return {plain, marked, works, address, household, halves, both, bare, administrator, after: is()}
     },
@@ -110,7 +112,7 @@ feature("a visitor is a customer with an account of their own and a verified add
         plain == "true,true,false"
         assert.deepEqual([marked, works, address, household, halves], [[], [], [false, false], [false, false], []])
         both == true
-        assert.deepEqual(bare, [true, false])
+        assert.deepEqual(bare, [true, false, false])
         administrator == false
         after == true
     }
