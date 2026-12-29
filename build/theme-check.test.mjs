@@ -30,11 +30,11 @@ test("what the server leaves a look out for is named, and a look that it stands 
             mkdirSync(join(mod, path, ".."), {recursive: true})
             writeFileSync(join(mod, path), JSON.stringify(value))
         }
-    put("mod.json", {mod: "yard", title: "Yard", api: 1, world: "millrace"})
+    put("mod.json", {mod: "yard", title: "Yard", api: 1, world: "millrace", app: "yardApp", houses: [{id: "yard-house", title: "Yard house", meeting: "Table", district: "guild", emblem: "saw"}]}) // prettier-ignore
     const told = async (more, id = "slate") => {
         put(`theme/${id}/theme.json`, {...GOOD, ...more})
-        const {problems, note} = await checkPack(join(mod, "theme", id))
-        return [...problems.map(({rule, text}) => `${rule}: ${text}`), ...(note ? [note] : [])]
+        const {problems, notes} = await checkPack(join(mod, "theme", id))
+        return [...problems.map(({rule, text}) => `${rule}: ${text}`), ...notes]
     }
     assert.deepEqual(await told({}), [])
     assert.deepEqual(await told({buildings: {repair: {roof: "hip"}}}), [])
@@ -46,9 +46,20 @@ test("what the server leaves a look out for is named, and a look that it stands 
         [{buildings: {yardhouse: {roof: "hip"}}}, /^file: buildings/],
         [{words: {"Others: ${count}": "Folk: ${1 + 1}"}}, /^file: words/],
         [{mods: {yard: {wrods: {}}}}, /^file: mods: /],
+        [{mods: {yard: {words: {"Yard house": "Repair shed"}}}}, /^data: Repair shed and Yard house are both called Repair shed/],
+        [{mods: {yard: {buildings: {"yard-house": {roof: "nosuch"}}}}}, /^data: /],
+        [{mods: {other: {words: {Barn: "Shed"}}}}, /^mods: what it says of other/],
         [{extends: "nothing"}, /^extends: nothing is no look of this mod/]
     ])
         assert.match((await told(more))[0] || "ok", wanted)
+    // a look that is left out takes with it what stands on it
+    for (const [more, wanted] of [
+        [{colours: {}}, /^file: colours/],
+        [{fits: ["other"]}, /^file: fits: it is not for millrace/]
+    ]) {
+        await told({theme: "low", ...more}, "low")
+        assert.match((await told({extends: "low"}))[0] || "ok", wanted)
+    }
     // what is wrong below is wrong in what stands on it
     await told({theme: "low", chrome: {"--m-town-paper": "#FFFFFF", "--m-town-ink": "#EEEEEE"}}, "low")
     assert.match((await told({extends: "low"}))[0], /^data: ink on paper has a contrast/)
