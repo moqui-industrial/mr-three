@@ -41,14 +41,11 @@ built none of it review it; what they find is fixed and read again before it is 
 | 3 | The whole of THREE | Read by three who built none of it: access, the engine and page, the services and data. Then the fixes, and those read again | |
 | 4 | The full run | Lints, `./moq test-framework`, `./moq test-apps`, once | |
 
-Left for the owner after it: permission for one run of the whole acceptance suite, the devices and people of [§13](impl-initial.md#13-verification), and turning
+After it the whole acceptance suite of mr-three runs once; what fails is fixed, and only the specs concerned run again. Left for the owner then: the devices and people of [§13](impl-initial.md#13-verification), and turning
 on `<outside-answers>`.
 
 *For the owner to decide:*
 
-- Whether an account from outside may store files and notes on the server (`files/capture` and `wiki/capture` under `/rest/s1/moqui`). They go to its own drive
-  and notes, for which no limit is set as shipped, so one account can fill the disk. Refusing is recommended; it would take *Keep this page* and sharing to
-  Files in the desktop and phone apps from project clients and guests too.
 - The time of the server specs: 15.8 s alone on December 29, against a budget of 12. `Mods` takes 3.3 of it.
 
 ## Decisions
@@ -63,6 +60,8 @@ The owner decided on December 28, 2026:
 - A visitor is "Visitor", or the name recorded for them if they choose to show it, and then to everyone.
 - The browser records nothing in the village for telemetry. The server's traces of requests stay, and the promise says so.
 - Visitors carry `EXTERNAL_USER` (Q10). Assist stays closed to them.
+- December 29: every account from outside is refused `files/capture` and `wiki/capture` under `/rest/s1/moqui`, as one account could fill the disk. Project clients
+  and guests lose *Keep this page* and sharing to Files in the desktop and phone apps by it. The whole acceptance suite of mr-three may run once, at the end.
 - THREE is in the 0.1.0 release. So each phase ends in a state that can be released, and what is not finished is off or not there. The security review of the
   whole component before the release is unit E8 of the framework's `plans/Security-Review2.md`; the reviews of these phases do not take its place.
 
