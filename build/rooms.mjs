@@ -572,6 +572,10 @@ if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("/build/rooms.
             process.exitCode = 1
         }
     }
+    if (mod && !existsSync(at(groups))) {
+        console.error(`${mod} has no directory build/, from which its rooms are made. Is it in the component's .gitignore?`)
+        process.exit(1)
+    }
     for (const name of listOf(groups))
         await attempt(() => {
             const space = name.replace(".json", ""),

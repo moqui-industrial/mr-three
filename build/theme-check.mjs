@@ -15,8 +15,9 @@
 //     node build/theme-check.mjs <mod dir>/theme/<theme id>              its faults, one a line: the rule, the piece, and what is wrong with it
 //     node build/theme-check.mjs <mod dir>/theme/<theme id> --missing    and what it does not build itself, which so looks as in Millrace
 // It ends with an error where there is a fault. It loads the pack's modules, so run it for packs you would run. The rules are pure/theme-check.mjs's, held
-// against the town and all rooms of the world the pack is for; what the page's own colors have to be is pure/chrome.mjs's, and what the server refuses
-// is said on the page where an administrator turns mods on.
+// against the town and all rooms of the world the pack is for; what the page's own colors have to be is pure/chrome.mjs's, and what the server refuses of
+// theme.json and mod.json, by which the whole look is not there, are script/ThemeCheck.js's and script/ModCheck.js's. A pack stands on the one that it
+// `extends`; where that is another mod's, which is not known here, a line says that it was not looked at.
 import {existsSync, readFileSync, readdirSync} from "node:fs"
 import {basename, dirname, join, resolve} from "node:path"
 import {fileURLToPath, pathToFileURL} from "node:url"
@@ -48,42 +49,97 @@ const noKit = address => {
     throw new Error(`${address} is a glTF file, which this check does not read: look at that piece in the town`)
 }
 
-/** What is wrong with the pack in a directory: {problems: [{rule, id, text}], missing: [name]}. */
+/** What a script of the server ends with. Those that are asked for here call nothing of the host but this, so they are as they are there. */
+function scriptOf(path) {
+    const ec = {resource: {script: location => scriptOf(location.replace("component://mr-three/", ""))}}
+    return new Function("ec", "text", "return eval(text)")(ec, readFileSync(join(ROOT, path), "utf8"))
+}
+/** How many looks may stand on each other, and which members lie over those of the look below, as script/Themes.js has it. */
+const DEEP = 4,
+    LAYERS = ["roles", "light", "buildings", "trades", "words", "cues", "chrome", "mods"]
+const isMap = value => !!value && typeof value === "object" && !Array.isArray(value)
+const over = (lower, upper) =>
+    isMap(lower) && isMap(upper)
+        ? {...lower, ...Object.fromEntries(Object.entries(upper).map(([name, value]) => [name, over(lower[name], value)]))}
+        : upper
+/** A pack over those it stands on: {data, fault, note}. They are looked for beside it. */
+function standing(place, data) {
+    const chain = [data]
+    let [fault, note] = ["", ""]
+    for (let {extends: below} = data; below && below !== "millrace"; below = chain[0].extends) {
+        const file = join(place, "..", String(below), "theme.json")
+        if (chain.length === DEEP) fault = `extends: more than ${DEEP} looks stand on each other`
+        else if (!existsSync(file))
+            note = `extends: ${below} is no look of this mod, so what it brings was not looked at. Without it on the server this look is not there`
+        if (fault || note) break
+        chain.unshift(json(file))
+    }
+    const layers = LAYERS.flatMap(name => {
+        const said = chain.flatMap(one => (one[name] === undefined ? [] : [one[name]]))
+        return said.length ? [[name, said.reduce((lower, upper) => over(lower, upper))]] : []
+    })
+    return {
+        data: {
+            ...data,
+            ...Object.fromEntries(layers),
+            modules: Object.assign({}, ...chain.map(({modules}) => modules))
+        },
+        fault,
+        note
+    }
+}
+
+/** What is wrong with the pack in a directory: {problems: [{rule, id, text}], missing: [name], note}, note what was not looked at. */
 export async function checkPack(place) {
-    const data = json(join(place, "theme.json")),
+    const own = json(join(place, "theme.json")),
+        {data, fault: standsWrong, note} = standing(place, own),
         mod = resolve(place, "../.."),
         // a component has its mods in mod/, and what the browser loads below screen/
         component = resolve(mod, "../.."),
-        {static: mount = "", world} = json(join(mod, "mod.json")),
+        manifest = json(join(mod, "mod.json")),
+        {static: mount = "", world} = manifest,
+        isThere = (...path) => existsSync(join(component, "screen", ...path)),
         problems = [],
         pack = {id: data.theme, data}
-    for (const [name, own] of Object.entries({town: TOWN_SLOTS, rooms: ROOM_SLOTS})) {
+    // what the server says of the files: one fault of each, and the look or the mod is not there at all
+    const worlds = [own.fits || world].flat().filter(each => existsSync(join(ROOT, "mod", String(each), "world/exterior.json"))),
+        roles = Object.keys(json(join(ROOT, "screen/threestatic/kits/palette.json")).roles),
+        houses = worlds.length ? json(join(ROOT, "mod", worlds[0], "world/exterior.json")).houses.map(({title}) => title) : []
+    for (const [file, fault] of [
+        ["mod.json", scriptOf("script/ModCheck.js").faultOf(manifest, basename(mod), {hasMount: name => isThere(name), hasModule: isThere, has: name => existsSync(join(mod, name))})], // prettier-ignore
+        ["theme.json", scriptOf("script/ThemeCheck.js").themeFault(own, basename(place), {roles, houses, hasModule: path => !!mount && isThere(mount, path)})] // prettier-ignore
+    ])
+        if (fault) problems.push({rule: "file", id: file, text: fault})
+    if (standsWrong) problems.push({rule: "file", id: "theme.json", text: standsWrong})
+    if (!worlds.length) problems.push({rule: "file", id: "theme.json", text: "fits: there is none of its worlds here"})
+    for (const [name, slots] of Object.entries({town: TOWN_SLOTS, rooms: ROOM_SLOTS})) {
         const path = data.modules?.[name]
         if (!path) continue
         try {
             const {default: makes} = await import(pathToFileURL(join(component, "screen", mount, path)).href)
-            pack[name] = await slotsOf(makes, {...TOWN, ...ROOMS}, {kit: noKit, slots: own})
+            pack[name] = await slotsOf(makes, {...TOWN, ...ROOMS}, {kit: noKit, slots})
         } catch (error) {
             problems.push({rule: "built", id: path, text: error.message})
         }
     }
-    for (const scheme of ["light", "dark"])
+    for (const scheme of ["day", "dark"])
         for (const text of chromeOf(data, scheme).faults)
             problems.push({rule: "data", id: `chrome (${scheme})`, text: text.replace(/^chrome: /, "")})
-    for (const each of data.fits || [world]) {
+    for (const each of worlds) {
         const {problems: found, missing} = checkTheme(pack, villageOf(each))
         problems.push(...found)
         pack.missing = missing
     }
-    return {problems, missing: pack.missing || []}
+    return {problems, missing: pack.missing || [], note}
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const [place] = process.argv.slice(2).filter(word => !word.startsWith("--"))
     if (!place) throw new Error("Say which: node build/theme-check.mjs <mod dir>/theme/<theme id>")
-    const {problems, missing} = await checkPack(resolve(place))
+    const {problems, missing, note} = await checkPack(resolve(place))
     for (const {rule, id, text} of problems) console.log(`${rule}: ${id}: ${text}`)
     if (process.argv.includes("--missing")) console.log(`\nAs in Millrace:\n    ${missing.join("\n    ")}`)
+    if (note) console.log(`Not looked at: ${note}`)
     if (problems.length) process.exitCode = 1
     else console.log("ok")
 }
