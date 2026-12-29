@@ -42,7 +42,7 @@ along with this software (see the LICENSE.md file). If not, see
             isOnPaper = sri.getRenderMode() === 'html-print'
         ]]></script>
         <!-- anew: the page is opened again by who comes back from a list, where they may have done what waited -->
-        <if condition="houseRoom?.path">
+        <if condition="houseRoom &amp;&amp; (houseRoom.path || houseRoom.stations.some(({readings}) =&gt; readings.length))">
             <service-call name="ironstone.three.SpaceServices.get#SpaceState" out-map="houseState" optional="true"
                     failure-field="houseStateFailure" in-map="{room:house, anew:'Y'}"/>
         </if>
@@ -113,7 +113,8 @@ along with this software (see the LICENSE.md file). If not, see
                         <section-iterate name="RoomLines" list="houseStation.lines" entry="houseLine"><widgets>
                             <container>
                                 <link url="//${houseLine.path}" text="${houseLine.text}" link-type="anchor" parameter-map="houseLine.parameters" condition="houseLine.path"/>
-                                <label text="${houseLine.text}" type="span" condition="!houseLine.path"/>
+                                <link url="${houseLine.url}" url-type="plain" target-window="_blank" text="${houseLine.text}" link-type="anchor" condition="!houseLine.path &amp;&amp; houseLine.url"/>
+                                <label text="${houseLine.text}" type="span" condition="!houseLine.path &amp;&amp; !houseLine.url"/>
                                 <link url="//${houseLine.openPath}" text="${houseLine.open}" link-type="anchor" parameter-map="houseLine.parameters"
                                         style="q-ml-xs text-no-wrap" condition="houseLine.open &amp;&amp; !isOnPaper"/>
                             </container>

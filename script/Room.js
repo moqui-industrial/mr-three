@@ -89,9 +89,9 @@ function slipsOf(sri, app) {
 /** The page of the public site that a counter of an app's room opens: which app of the site, and where in it. */
 const sitePage = (of, {app, path}) => ofApp(of).sitePages[path ? `${app}/${path}` : app]
 /** The counters of a room that lead somewhere: those of the site the installation names (three@pass-site), once it is published, whose app
- *  the site has. */
+ *  the site has. Whether mr-pass is here is not asked: the site is Mantle's, and another server may be the one that serves it. */
 function countersOf(of, counters, siteId = ec.factory.getConfValue("three@pass-site")) {
-    if (!siteId || !counters?.length || !ec.resource.getLocationReference("component://mr-pass").exists) return []
+    if (!siteId || !counters?.length) return []
     const artifacts = ec.artifactExecution,
         already = artifacts.authzLocked() || artifacts.disableAuthz()
     try {
@@ -190,7 +190,13 @@ function view(sri, house) {
         )
     const bays = json.zones.filter(({access}) => access === "bay").map(({id}) => id),
         {closed, plain} = shutOf(json, isOpen, find),
-        counters = countersOf(app, json.counters),
+        // what waits there for who is signed in themselves, whoever they are (FrontSources.js), and the page of the village a counter opens in, if any
+        front = ec.resource.script("component://mr-three/service/ironstone/three/FrontSources.js"),
+        counters = countersOf(app, json.counters).map(one => {
+            const page = front.pageOf(house, one.id)
+            return page ? {...one, page} : one
+        }),
+        linkOf = ({label, url, page}) => ({label, url, ...(page ? {page} : {})}),
         cards = ofApp(app),
         // a character that a mod put here is of its app
         appOf = id => (json.characters || []).find(one => one.id === id)?.app || app
@@ -215,10 +221,11 @@ function view(sri, house) {
             slips: at ? slips.filter(slip => fits(slip, at)).map(({slip}) => slip) : [],
             readings: layout.decorations.filter(one => one.station === id).map(({reading}) => reading)
         }
+        if (kind === "counter") station.readings.push(...front.keysAt(house, id))
         if (kind === "counter")
             station.card = {
                 text: L(here.length ? cards.counters[id] : "The counter is closed."),
-                links: here.map(({label, url}) => ({label, url}))
+                links: here.map(linkOf)
             }
         return station
     })
@@ -250,7 +257,7 @@ function view(sri, house) {
                         .map(name => find(name, of))
                         .filter(Boolean)
                         .map(({title: label, path}) => ({label, path, parameters: {}})),
-                    ...counters.filter(one => one.station === station).map(({label, url}) => ({label, url}))
+                    ...counters.filter(one => one.station === station).map(linkOf)
                 ]
             }
         })
@@ -353,6 +360,8 @@ function text(room, {readings, scope, acts} = {}) {
         parameters: reading.parameters,
         open: reading.open || (reading.state === "missing" && reading.path ? L("Open it") : null),
         openPath: reading.path,
+        // out of the apps, on the public site
+        url: (["ok", "zero"].includes(reading.state) && reading.url) || null,
         rows: rowsOf(reading)
     })
     const station = ({id, title, books, slips, readings: keys, card}) => {

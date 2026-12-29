@@ -228,9 +228,9 @@ along with this software (see the LICENSE.md file). If not, see
                 <p v-if="station.unchosen" class="m-three-readings"><component :is="station.unchosen.href ? 'a' : 'span'" class="m-three-reading" :href="station.unchosen.href || undefined" @click="station.unchosen.href && follow($event, station.unchosen.href)"><q-icon name="sym_o_help" size="1.15rem"></q-icon><span>{{ station.unchosen.text }}</span><q-icon v-if="station.unchosen.href" class="m-three-go" name="sym_o_chevron_right" size="1.2rem"></q-icon></component></p>
                 <ul v-if="station.readings.length" class="m-three-readings">
                     <li v-for="one in station.readings" :key="one.key" :class="'is-' + one.state">
-                        <component :is="one.href ? 'a' : 'span'" class="m-three-reading" :href="one.href || undefined" @click="one.href && follow($event, one.href)">
+                        <component :is="one.href ? 'a' : 'span'" class="m-three-reading" :href="one.href || undefined" :target="one.isOut ? '_blank' : undefined" :rel="one.isOut ? 'noopener' : undefined" @click="one.href && !one.isOut && follow($event, one.href)">
                             <q-icon v-if="marks[one.state]" :name="marks[one.state]" size="1.15rem"></q-icon><span>{{ one.text }}<small v-if="one.note"> {{ one.note }}</small><small v-if="one.since"> {{ t('As of {time}', { time: timeText(one.since) }) }}</small></span>
-                            <q-icon v-if="one.href" class="m-three-go" name="sym_o_chevron_right" size="1.2rem"></q-icon></component>
+                            <q-icon v-if="one.isOut" class="m-three-go" name="sym_o_open_in_new" size="1rem" role="img" :aria-label="t('Opens in a new tab')"></q-icon><q-icon v-else-if="one.href" class="m-three-go" name="sym_o_chevron_right" size="1.2rem"></q-icon></component>
                         <a v-if="one.open" class="m-three-open" :href="one.open.href" @click="follow($event, one.open.href)">{{ one.open.title }}</a>
                         <ul v-if="one.rows.length" class="m-three-rows"><li v-for="(row, at) in one.rows" :key="at">
                             <a v-if="row.href" :href="row.href" @click="follow($event, row.href)">{{ row.title }}</a><span v-else>{{ row.title }}</span></li></ul>
@@ -238,7 +238,7 @@ along with this software (see the LICENSE.md file). If not, see
                 </ul>
                 <!-- hemp: mr-three:outline/TownWalk#eacte -->
                 <ul v-if="station.acts.length" class="m-three-acts"><li v-for="one in station.acts" :key="one.key"><button type="button" class="m-town-do" :aria-disabled="busy ? 'true' : undefined" :aria-label="[one.title, one.note].filter(Boolean).join(': ')" @click="act(one, room.house, $event)">{{ one.title }}</button><small v-if="one.note" aria-hidden="true">{{ one.note }}</small></li></ul>
-                <ul v-if="station.links.length" class="m-three-books"><li v-for="one in station.links" :key="one.href"><a :href="one.href" target="_blank" rel="noopener">{{ one.title }}<q-icon name="sym_o_open_in_new" size="1rem" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a></li></ul>
+                <ul v-if="station.links.length" class="m-three-books"><li v-for="one in station.links" :key="one.href"><a :href="one.href" :target="one.isOut ? '_blank' : undefined" :rel="one.isOut ? 'noopener' : undefined" @click="!one.isOut && follow($event, one.href)">{{ one.title }}<q-icon v-if="one.isOut" name="sym_o_open_in_new" size="1rem" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a></li></ul>
                 <template v-if="station.books.length"><h3>{{ t('Books') }}</h3>
                     <ul class="m-three-books"><li v-for="one in station.books" :key="one.href"><a :href="one.href" @click="follow($event, one.href)">{{ one.title }}</a></li></ul></template>
                 <template v-if="station.slips.length"><h3>{{ t('Blank slips') }}</h3>
@@ -818,7 +818,7 @@ module.exports = {
             const { inside, view } = this.village;
             if (!inside) return;
             const { house, room, view: shown, readings, data } = inside, own = view.houses.find((one) => one.id === house) || { title: shown.title, appTitle: shown.appTitle };
-            this.room = Vue.markRaw({ house, room, view: shown, readings, stateOf: (part) => data.stateOf(part), scope: data.scope, acts: data.acts, names: this.parts.places.namesOf(own, view.names) });
+            this.room = Vue.markRaw({ house, room, view: shown, readings, stateOf: (part) => data.stateOf(part), scope: data.scope, acts: data.acts, names: this.parts.places.namesOf(own, view.names), isFramed: !window.moquiDesktop });
             this.places = Vue.markRaw(this.withLabels(this.parts.station.placesIn({ room, view: shown, readings, isShut: (zone) => inside.isShut(zone) }, this.t)));
             this.readBaskets();
         },

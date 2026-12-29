@@ -26,6 +26,9 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.ArtifactAuthzFilter artifactAuthzId="THREE_WORLD_USERS" entityFilterSetId="MANTLE_USER_ORG"/>
     <moqui.security.ArtifactAuthzFilter artifactAuthzId="THREE_WORLD_ADMIN" entityFilterSetId="MANTLE_ACTIVE_ORG"/>
 
+    <!-- A visitor starts in the village, which is the one app they have. That Admin › Access offers the group is added after its security review -->
+    <moqui.security.UserGroupPreference userGroupId="THREE_WORLD_VISITORS" preferenceKey="SHELL_START_APP" preferenceValue="village"/>
+
     <!-- The two rooms that are everybody's who may enter the village, rooms of the chat like any other: an administrator may have others meet at
         their doors. Bound to a record, so that the chat keeps everybody from outside out of them, and their calls are their members'
         alone (callMembersOnly): no link leads into one and nobody is added by hand. Who is in them follows the grant,

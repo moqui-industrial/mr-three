@@ -1,6 +1,7 @@
 // Who may enter the village, in one place: the shell's page, the menu, the village's root screen and its services all ask here.
 // Grown staff only: someone from outside, a guarded account (a child's), or one that belongs to no organization of ours, stays out even in a group
 // that has the grant. It opens nothing by itself: the artifact grant is still needed (data/ThreeSetupData.xml).
+// And who may visit it from outside (mayVisit): a customer with an account of their own, in the group for visitors, for whom a part of it is there.
 // hemp: mr-three:outline/VillageSettings
 
 /** The permission that opens it, and those that shut it, whatever else somebody may do here: of who is from outside, and of an account that others look
@@ -50,4 +51,61 @@ function check(location) {
     throw refusal
 }
 
-;({mayEnter, check, isOutside, worksHere, isThemselves, ENTER, OUTSIDE, KEPT_OUT})
+// ----- Visitors -----
+
+/** The permission of the group for visitors (data/ThreeSetupData.xml). */
+const VISIT = "THREE_WORLD_VISIT"
+/** Who holds one of these is no visitor, whatever else they hold: who may enter the village has the grants of its staff behind them. */
+const NO_VISITOR = ["PROJECT_CLIENT", "GUARDED_ACCOUNT", ENTER]
+/** What of the village's own screen is open to a visitor: a page, or a page and its transition. All else is refused, whatever an administrator grants. `actions` is
+ *  what the shell asks of the village's root before it can draw any page of it. */
+const VISITS = [
+    ...["", "actions", "Map", "Map/town", "Town", "Town/room", "Town/zones", "Town/state", "Town/seen", "Town/look"],
+    ...["Directory", "Room", "Settings", "Settings/saveTown", "Settings/savePeople", "Settings/saveShowName"],
+    ...["Settings/saveFigure", "Settings/saveLook", "Counter", "Counter/place"]
+]
+
+/** Whether the account is somebody's own who is a customer and nobody else: with a verified address, of no household and of none of our organizations, in any
+ *  way in which Mantle has people of ours (selfOf). An account without a party has its verified address alone. What it reads must not count on the
+ *  caller's grant. */
+function isOwnCustomer() {
+    const {userId, userAccount} = ec.user,
+        partyId = userAccount?.partyId,
+        households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js"),
+        artifacts = ec.artifactExecution,
+        already = artifacts.authzLocked() || artifacts.disableAuthz()
+    try {
+        if (partyId && households.membershipsOf(partyId).length) return false
+        // who has left a household may still be in its group
+        if (Array.from(ec.user.getUserGroupIdSet()).some(id => households.isHouseholdGroup(id))) return false
+        return partyId
+            ? ec.resource.script("component://mr-mantle/service/mantle/party/ExternalAccess.js").selfOf(partyId)
+            : ec.resource.script("component://mr-mantle/service/mantle/public/ConfirmedAddress.js").verified(userId)
+    } finally {
+        if (!already) artifacts.enableAuthz()
+    }
+}
+
+/** Whether the user visits the village from outside. It is asked anew each time, so whoever is no longer a visitor is out with their next request; and never true
+ *  together with mayEnter. A read that fails is thrown, which refuses. */
+const mayVisit = () =>
+    !!ec.user.userId &&
+    ec.user.hasPermission(VISIT) &&
+    ec.user.hasPermission("EXTERNAL_USER") &&
+    !NO_VISITOR.some(id => ec.user.hasPermission(id)) &&
+    !worksHere() &&
+    isOwnCustomer()
+
+/** Whether the village is there for the user at all, as one of the staff or as a visitor: only for what is open to both. Of a visitor of whom something could not be
+ *  read it is not. */
+function mayCome() {
+    if (mayEnter()) return true
+    try {
+        return mayVisit()
+    } catch (error) {
+        ec.logger.warn(`Village: whether ${ec.user.userId} may visit it could not be read: ${error.message}`)
+        return false
+    }
+}
+
+;({mayVisit, mayCome, VISIT, VISITS, mayEnter, check, isOutside, worksHere, isThemselves, ENTER, OUTSIDE, KEPT_OUT})

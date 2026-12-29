@@ -143,7 +143,13 @@ function state({room, part, facilityId, organizationPartyId, anew}) {
         [readings, acts] = together(() => [
             names.flatMap(answerOf),
             part || !house?.app ? [] : ec.resource.script("component://mr-three/service/ironstone/three/Tracker.js").offers(room, house.app, parameters, said) // prettier-ignore
-        ])
+        ]),
+        // what waits for them at its counters as for anybody who comes there, after what the app says
+        front = part || !house ? null : ec.resource.script("component://mr-three/service/ironstone/three/FrontSources.js").read(house.id)
+    if (front) {
+        readings.push(...front.readings)
+        refreshSeconds = Math.min(refreshSeconds, front.refreshSeconds)
+    }
     return {
         room,
         scope: scopeText(scope),
