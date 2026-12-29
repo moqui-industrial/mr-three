@@ -175,16 +175,16 @@ mod's message passes between them. Whoever may not know of Marble gets the same 
 house with their own queues. A test pack of plain boxes passes the check, and one fault per rule is named.
 
 *What the reviews found.* Five reviewers who had built none of it raised 38 points, and a second reading confirmed every one; three more read the fixes and
-raised 16, one of them brought in by a fix. All are fixed. Among them: a text of a look was run as a script on the server, one wrong part of a look kept the
+raised 16, some of them brought in by the fixes. All are fixed. Among them: a text of a look was run as a script on the server, one wrong part of a look kept the
 town from opening, a mod's name was never seen in the street, and what needs a hidden mod told that it is there. For an app that is hidden one place now says
 which houses and rooms there are (`script/Town.js`), and every answer about one asks it.
 
 *Seen and asked.* `ModsVisit` (acceptance) turns on both mods for two people, of whom one takes another look while there; `TownLooks` does the same with the look
-of plain boxes; with `--param shots=true` both save pictures, which were looked at. The example's Folding Rule answered three questions right on Claude Sonnet
-5.6 (`dev/example/test/agent`).
+of plain boxes; with `--param shots=true` both save pictures, which were looked at. The example's Folding Rule answered a question right three times of three on Claude
+Sonnet 5.6 (`dev/example/test/agent`).
 
 *Open.* The rooms to meet in do not wear a person's look. A look's own bodies have no test, and `checkTheme` does not judge them. That a change reaches
-the other servers of a cluster is not tested. A mod's static files answer anybody, so they can tell that the component is installed. The server specs take 14 s
+the other servers of a cluster is not tested. A mod's static files answer anybody, so they can tell that the component is installed. The server specs take 14 to 16 s
 on a machine with other work, against a budget of 12.
 
 **Who owns what in 12.1**, as 12.0 left it. A hook is in its file already and answers as without mods. One agent writes in a file; another asks its owner.
