@@ -41,6 +41,17 @@ export function boxPlaced(house, {min, max}) {
     return {min: a.map((value, axis) => Math.min(value, b[axis])), max: a.map((value, axis) => Math.max(value, b[axis]))}
 }
 
+/** Where the layout has the door of a house, in the house's own frame: {at, facing}. */
+export function doorOf({at, turn, doorAt, out}) {
+    const [sin, cos] = [Math.sin(turn), Math.cos(turn)],
+        [x, z] = [doorAt[0] - at[0], doorAt[1] - at[1]],
+        fine = value => Math.round(value * 1e6) / 1e6 || 0
+    return {
+        at: [x * cos - z * sin, 0, x * sin + z * cos].map(fine),
+        facing: [Math.sin(out - turn), 0, Math.cos(out - turn)].map(fine)
+    }
+}
+
 /** The house as a theme has it built: with what it says of the parameters of all houses, and of this one's. */
 function plannedBy(theme, house) {
     const plan = theme.merged("plan", "*", house.id)
