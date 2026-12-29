@@ -21,8 +21,8 @@
 //   settings                           what the administrator set of it
 //   THREE, node(space)                 three.js, and a group of its own in the street, "street", or in the room of a house; the one they are in without a name
 //   decor.define(name, {kind, size, draw})     what a reading of that kind looks like whose `look` is "<mod>.<name>" (pure/looks.mjs)
-//   build.define(what, name, draw)     a "fitting", "cast", "motion", "object" or "emblem" that a layout calls "<mod>.<name>" (pure/theme.mjs)
-//   build.mesh(draw)                   what draw(mesh) draws as the arrays that a "cast", "motion", "object" and "emblem" answer
+//   build.define(what, name, draw)     a "fitting", "cast" or "motion" that the layout of a room calls "<mod>.<name>" (pure/theme.mjs)
+//   build.mesh(draw)                   what draw(mesh) draws as the arrays that a "cast" and a "motion" answer
 //   on(event, [of], run)               EVENTS below; answers what ends it
 //   source(name)                       resolves to what a source of the mod answers, or to the reading of that key here, or to null
 //   act(name, parameters, {title, confirm, house})    does an act of the mod's mod.json in its house, right after the person pressed something
@@ -60,7 +60,7 @@ export const EVENTS = {
     tick: ""
 }
 /** What a mod may bring to be built, by the slot of the registry. */
-const BUILDS = ["fitting", "cast", "motion", "object", "emblem"]
+const BUILDS = ["fitting", "cast", "motion"]
 /** So long the town waits for their modules, in milliseconds. */
 const PATIENCE = 1500
 /** After so many failures a mod is put away. */

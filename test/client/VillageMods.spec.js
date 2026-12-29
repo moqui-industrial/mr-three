@@ -252,6 +252,7 @@ feature(
                 host.heard({what: "mod.yard.shout", from: "a"})
                 await wait()
                 seen.told = told.splice(0)
+                seen.unbuilt = ["emblem", "object"].map(what => refused(() => api.build.define(what, "saw", () => {})))
                 // a stage that is built anew has it too
                 village.street.stage = {group: group()}
                 host.place()
@@ -290,6 +291,7 @@ feature(
                 put.hud.includes('"id":"yard.logs"') && put.hud.includes("<b>Logs</b>") && !put.hud.includes("bad"),
                 put.hud
             )
+            seen.unbuilt == ["a mod builds no emblem", "a mod builds no object"]
             assert.deepEqual(does, [
                 ["Example/Work", {a: 1}],
                 ["yard.act.saw", "Saw: do this now?", "yard"],

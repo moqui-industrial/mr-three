@@ -30,12 +30,13 @@
 //   stations    in the order the work goes, which is how they stand, clockwise from the left of the entrance. Each
 //                 {id, title, build, screens, create?, acts?, on?, wide?, readings?}: build one of desk, counter, table, bench, lectern, wallboard,
 //                 cabinet, shelf, rack and hearth (pure/fittings-trades.mjs); on up to three small things of pure/props.mjs; wide its width
-//                 where that of its kind does not do; screens and create as in a layout: true has room for two forms, so three are named
+//                 where that of its kind does not do, or a fitting that a mod brings, <mod>.<name>, which has shape (one of SHAPES of pure/room.mjs), wide
+//                 and deep here, in metres, and no readings; screens and create as in a layout: true has room for two forms, so three are named
 //     readings    [{reading, kind, look, id?, late?, size?}], from left to right on it: late where it can say that some are overdue, for the
 //                 room of its tag; size, [wide, high, deep] in metres, of a look that a mod brings (<mod>.<look>), which is not known here
 //   bay         a secured corner for one station more: {id, title, build, screens, ...}
 //   home        {title?, build?, on?, screens?, readings?}: the desk in the middle, with the app's Home, or what else it opens with
-//   motion      {station, build, at?}: what moves by itself (pure/motions.mjs), at the back of that station, or where `at` has it, as a
+//   motion      {station, build, at?}: what moves by itself (pure/motions.mjs, or <mod>.<name> of a mod), at the back of that station, or where `at` has it, as a
 //               layout says: for a large one, which needs an end of the station to itself
 //   character   {id, title, build, station}: in its place, one of pure/cast.mjs, or one that a mod brings (<mod>.<name>)
 //   slot        true for a staff house with ground for a station of a mod (script/ModPatch.js), between its desk and the wall on the right
@@ -216,13 +217,25 @@ const without = (stretch, taken) =>
 /** What a mod defines in the browser has its name before it, <mod>.<name>, and is not known here. */
 const isOfMod = name => String(name).includes(".")
 
+/** The shape, the width and the depth of what stands at a station. */
+const groundOf = ({build, shape, wide, deep}) => BUILDS[build] || [shape, wide, deep]
+/** What is wrong with a station whose furniture is none of BUILDS: that of a mod is as its file says it, and where a reading has its place on it
+ *  nobody can say here. */
+const furnitureOf = ({id, build, shape, wide, deep, readings = []}) =>
+    !isOfMod(build)
+        ? [`${id}: there is no furniture ${build}`]
+        : [
+              ...(Object.hasOwn(SHAPES, shape) && wide > 0 && deep > 0 ? [] : [`${id}: ${build} is a mod's, which needs its shape, wide and deep here`]), // prettier-ignore
+              ...(readings.length ? [`${id}: no reading has a place on ${build}, which is a mod's`] : [])
+          ]
+
 /** What a file asks for that there is not, or that has no room, each with the station it is of. */
 function faultsOf({trade, front, stations, bay, home, motion, character, hangs = [], stands = []}) {
     const all = [front?.station, ...stations, bay && {...bay, isBay: true}, {id: "home", ...home}].filter(Boolean)
     return [
         ...(TRADES[trade] ? [] : [`there is no trade ${trade}`]),
-        ...all.flatMap(({id, build, wide, on = [], create, isBay}) => [
-            ...(build && !BUILDS[build] ? [`${id}: there is no furniture ${build}`] : []),
+        ...all.flatMap(({id, build, wide, on = [], create, isBay, ...one}) => [
+            ...(build && !BUILDS[build] ? furnitureOf({...one, id, build, wide}) : []),
             ...on.filter(name => !isProp(name)).map(name => `${id}: there is nothing small called ${name}`),
             ...(on.length > MOST ? [`${id}: ${on.length} small things are to stand on it, and ${MOST} have room`] : []),
             ...(create?.length > MOST ? [`${id}: ${create.length} forms are to begin on it, and ${MOST} have room`] : []),
@@ -230,7 +243,9 @@ function faultsOf({trade, front, stations, bay, home, motion, character, hangs =
         ]),
         ...hangs.filter(name => !HANGS[name]).map(name => `nothing that hangs is called ${name}`),
         ...stands.filter(name => !STANDS[name]).map(name => `nothing that stands about is called ${name}`),
-        ...(motion && !MOTIONS[motion.build] ? [`${motion.station}: nothing that moves is called ${motion.build}`] : []),
+        ...(motion && !MOTIONS[motion.build] && !isOfMod(motion.build)
+            ? [`${motion.station}: nothing that moves is called ${motion.build}`]
+            : []),
         ...(character && !CAST[character.build] && !isOfMod(character.build)
             ? [`${character.id}: there is no character ${character.build}`]
             : []),
@@ -251,7 +266,7 @@ export function furnish(house, group) {
     const wrong = faultsOf(group)
     if (wrong.length) throw new Error(say(wrong.join("; ")))
     const placed = (one, at, face, zone = "back", [w, d] = []) => {
-        const [shape, wide, depth] = BUILDS[one.build]
+        const [shape, wide, depth] = groundOf(one)
         const [along, out] = [w || one.wide || wide, d || depth],
             size = face === "south" ? [along, out] : [out, along]
         const {id, title: name, build, screens = [], create, acts, on} = one
@@ -271,14 +286,14 @@ export function furnish(house, group) {
             ...{at: [3.4, whole - 2.7], size: [4, 1], face: "south", screens: []},
             ...(front.station.on ? {on: front.station.on} : {})
         })
-    const widths = group.stations.map(({build, wide}) => wide || BUILDS[build][1]),
+    const widths = group.stations.map(one => one.wide || groundOf(one)[1]),
         shares = sharesOf(widths, walls, say)
     let first = 0
     shares.forEach((count, at) => {
         const row = group.stations.slice(first, first + count),
             places = spread(widths.slice(first, first + count), walls[at])
         row.forEach((one, index) => {
-            const depth = BUILDS[one.build][2]
+            const depth = groundOf(one)[2]
             add(placed(one, walls[at].at(places[index], depth).map(round), walls[at].face), one)
         })
         first += count
@@ -287,7 +302,7 @@ export function furnish(house, group) {
     const aside = [WIDE - 0.65, round(deep - (settings ? 3.65 : 2.6))]
     add({id: "index", kind: "index", zone: "back", title: "Index cabinet", shape: "cabinet", build: "index", at: aside, size: [1, 2.6], face: "west", screens: []}) // prettier-ignore
     if (settings) add({id: "settings", kind: "settings", zone: "back", title: "Settings cupboard", shape: "cabinet", build: "cupboard", at: [WIDE - 0.5, round(deep - 1.4)], size: [0.8, 1.2], face: "west", screens: ["Settings"]}) // prettier-ignore
-    if (bay) add(placed(bay, [WIDE - BAY[0] / 2, BUILDS[bay.build][2] / 2 + 0.05], "south", bay.id, [bay.wide || 2.8]), bay) // prettier-ignore
+    if (bay) add(placed(bay, [WIDE - BAY[0] / 2, groundOf(bay)[2] / 2 + 0.05], "south", bay.id, [bay.wide || 2.8]), bay) // prettier-ignore
 
     // what stands on them
     const decorations = [],
