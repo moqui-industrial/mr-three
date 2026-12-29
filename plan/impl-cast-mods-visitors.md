@@ -193,7 +193,7 @@ house with their own queues. A test pack of plain boxes passes the check, and on
 **What they hold each other to**
 
 - `mod.json`: `mod`, `title`, `api` (1), `world`, `app`, `requires` {components, mods}, `optional` ("user"), `static`, `client` [.mjs], `houses` [{id, title,
-  meeting, district, emblem, build}], `sources` [name], `acts` {name: {title, takes, needs, confirm}}, `words` {word: {spaces, text, seconds}}, `state`
+  meeting, district, emblem, build}], `sources` [name], `acts` {name: {title, takes, needs}}, `words` {word: {spaces, text, seconds}}, `state`
   {space: "app"}. Beside it `world/<house>.json`, `rooms/<app>.js`, `walks/`, `patch/<space>.json`, `cast/<id>/`, `theme/<themeId>/theme.json`,
   `venues/<worldId>/`. Ids are `^[a-z][a-z0-9-]{1,39}$`.
   One house for a mod, as `lotId` is one. `sources` are `<app>.hud.<what>`, and of its own app for a mod with one, which also has no `venues/`: either would

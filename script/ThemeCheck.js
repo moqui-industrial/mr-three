@@ -37,6 +37,21 @@ const LONG = 60000,
 
 const isColors = (value, isName) => isMap(value) && Object.entries(value).every(([name, color]) => isName(name) && COLOR.test(color)) // prettier-ignore
 const isWords = value => isMap(value) && Object.keys(value).length <= WORDS && Object.values(value).every(text => isText(text, 200)) // prettier-ignore
+/** The text whose other words have a place that it has not itself: "Others: ${count}" can be said otherwise with its ${count}, and with nothing else. */
+const misplaced = value => isMap(value) && Object.keys(value).find(text => String(value[text]).split("${").slice(1).some(rest => !/^\w+\}/.test(rest) || !text.includes("${" + rest.split("}")[0] + "}"))) // prettier-ignore
+/** Two houses that have one name in these words, {name, houses: [text, text]}, or null: with that nobody finds the right one. */
+function twinsOf(words, houses) {
+    const names = new Map()
+    for (const house of houses) {
+        const name = (Object.hasOwn(words, house) && words[house]) || house
+        if (names.has(name)) return {name, houses: [names.get(name), house]}
+        names.set(name, house)
+    }
+    return null
+}
+/** A role in the parameters of a building that the palette has not. */
+const roleOf = (parameters, roles) =>
+    Object.entries(parameters).find(([name, role]) => name.endsWith("Role") && !roles.includes(role))?.[1]
 const isMaps = value => isMap(value) && Object.values(value).every(isMap)
 
 /** Whether a value is one that a setting may have. */
@@ -69,12 +84,16 @@ function settingFault(settings = {}, roles) {
 }
 
 /** What is wrong with a pack. id is the name of its directory; there: {roles: the names of the palette, houses: the names of the town's own houses,
- *  hasModule(path)}. */
-function themeFault(json, id, {roles, houses, hasModule}) {
+ *  ids: theirs, hasModule(path)}. */
+function themeFault(json, id, {roles, houses, ids, hasModule}) {
     const {theme, title, api, extends: below = "millrace", fits: worlds = [], modules = {}, light = {}, buildings = {}, trades = {}, words = {}, cues = {}, chrome = {}, mods = {}} = json, // prettier-ignore
         {dark = {}, ...day} = isMap(chrome) ? chrome : {},
         other = strange(json, FIELDS),
         strangeRole = isMap(json.roles) && Object.keys(json.roles).find(name => !roles.includes(name)),
+        built = isMaps(buildings) && Object.keys(buildings).find(name => name !== "*" && !ids.includes(name)),
+        parts = isMap(mods) ? Object.values(mods).filter(isMap) : [],
+        unknown = [buildings, ...parts.map(part => part.buildings || {})].filter(isMaps).flatMap(Object.values).map(one => roleOf(one, roles)).find(Boolean), // prettier-ignore
+        text = [words, ...parts.map(part => part.words)].map(misplaced).find(Boolean),
         isPart = part =>
             isMap(part) && !strange(part, PART) && isWords(part.words || {}) && isMaps(part.buildings || {}) && isMaps(part.trades || {}) // prettier-ignore
     const fault =
@@ -98,21 +117,19 @@ function themeFault(json, id, {roles, houses, hasModule}) {
             ],
             ["light: it is a map by the time of day", () => !isMaps(light)],
             ["buildings: it is a map of maps, by house", () => !isMaps(buildings)],
+            // what it says of another mod's house would be seen to go where that is hidden
+            [`buildings.${built}: it is no house of the town's own; of a mod's it stands in mods`, () => built],
+            [`buildings: the palette has no role ${unknown}`, () => unknown],
             ["trades: it is a map of maps, by trade", () => !isMaps(trades)],
             ["cues: it is a map by sound", () => !isMap(cues)],
             [`words: it is a map of texts, ${WORDS} at the most`, () => !isWords(words)],
             ["mods: it is a map by mod of {words, buildings, trades}", () => !isMap(mods) || !Object.keys(mods).every(mod => isId(mod)) || !Object.values(mods).every(isPart)], // prettier-ignore
+            [`words: "${text}" has only the places of its own text, such as \${count}`, () => text],
             [`it is longer than ${LONG} characters`, () => JSON.stringify(json).length > LONG]
         ]) || settingFault(json.settings, roles)
     if (fault) return fault
-    // with one name for two houses nobody finds the right one
-    const names = new Map()
-    for (const house of houses) {
-        const name = words[house] || house
-        if (names.has(name)) return `words: ${names.get(name)} and ${house} are both called ${name}`
-        names.set(name, house)
-    }
-    return null
+    const twins = twinsOf(words, houses)
+    return twins && `words: ${twins.houses.join(" and ")} are both called ${twins.name}`
 }
 
-;({themeFault, fits})
+;({themeFault, fits, twinsOf})

@@ -29,7 +29,7 @@ const GENERAL = ["THREE_TRAVELLERS", "THREE_SPEAKERS"]
 const MOST = 100
 
 const L = text => words.say(text, town.WORLD)
-const say = (text, values) => ec.resource.expand(L(text), "", values)
+const say = (text, values) => words.fill(text, values, town.WORLD)
 /** The calls, the chat and the wiki are no part of the grants of the village or of a venue: each decides itself what is the user's. */
 const ask = (service, parameters) => ec.service.sync().name(service).parameters(parameters).disableAuthz().call() || {}
 const textOf = value => (typeof value === "string" ? value.trim() : "")

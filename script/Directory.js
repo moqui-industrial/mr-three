@@ -1,7 +1,8 @@
 // The directory's rows: the town's view, the baskets and the paths of the business as text, for the user (screen/village/Directory.xml).
 const town = ec.resource.script("component://mr-three/script/Town.js")
 const words = ec.resource.script("component://mr-three/script/Words.js")
-const L = text => words.say(text, town.WORLD)
+const L = text => words.say(text, town.WORLD),
+    fill = (text, values) => words.fill(text, values, town.WORLD)
 const number = value => ec.l10n.format(value, "#,##0.##")
 // hemp: mr-three:outline/TownDirectory
 
@@ -85,10 +86,10 @@ function ownRows(hud) {
     if (!hud) return []
     const {scope, tracker, satchel, isSatchelUnread} = hud,
         {overdue, today, others, more} = tracker?.counts || {},
-        said = (text, count) => count > 0 && ec.resource.expand(L(text), "", {count: number(count)}),
+        said = (text, count) => count > 0 && fill(text, {count: number(count)}),
         tasks = [said("${count} overdue", overdue), said("${count} due today", today)].filter(Boolean),
         // as dayWords of js/tracker.mjs has it
-        counts = [tasks.length && ec.resource.expand(L("Tasks: ${counts}"), "", {counts: tasks.join(", ")}), said("Others: ${count}", others)].filter(Boolean) // prettier-ignore
+        counts = [tasks.length && fill("Tasks: ${counts}", {counts: tasks.join(", ")}), said("Others: ${count}", others)].filter(Boolean) // prettier-ignore
     const scopeLines = [scope.organization, scope.facility]
         .filter(Boolean)
         .map(({text, path, isChosen}) => streetLine({text, path, note: path && L(isChosen ? "Choose another" : "Choose one")}))
@@ -99,7 +100,7 @@ function ownRows(hud) {
                   streetLine({text: title, note, path, parameters})
               ),
               ...(tracker.lines.length ? [] : [streetLine({text: L("Nothing is due today")})]),
-              ...(more ? [streetLine({text: ec.resource.expand(L("and ${count} more"), "", {count: number(more)}), path: "Commons/Home"})] : []) // prettier-ignore
+              ...(more ? [streetLine({text: fill("and ${count} more", {count: number(more)}), path: "Commons/Home"})] : []) // prettier-ignore
           ]
         : []
     return [
@@ -130,7 +131,7 @@ function guidedRows(sri, open, names) {
             left:
                 id === left
                     ? stops[stop - 1]?.number
-                        ? ec.resource.expand(L("Go on at stop ${number} of ${count}"), "", {
+                        ? fill("Go on at stop ${number} of ${count}", {
                               number: stops[stop - 1].number,
                               count
                           })
@@ -147,7 +148,7 @@ function guidedRows(sri, open, names) {
                           doorText: town.doorWords(one) || (one.isStationShut ? L("The place for this is not open to you") : ""),
                           say: one.say,
                           tryPath: one.try?.path || null,
-                          tryText: one.try ? ec.resource.expand(L("Try it: ${page}"), "", {page: one.try.title}) : "",
+                          tryText: one.try ? fill("Try it: ${page}", {page: one.try.title}) : "",
                           tryParameters: one.try?.parameters || {}
                       }))
         }))
@@ -181,19 +182,15 @@ function streetRows(street) {
         streetLine({
             ...sign,
             text: sign.figure == null ? sign.title : `${sign.title}: ${sign.figure}`,
-            note: [sign.source, sign.asOf && ec.resource.expand(L("As of ${time}"), "", {time: timeOf(sign.asOf)})]
-                .filter(Boolean)
-                .join(" \u00b7 ")
+            note: [sign.source, sign.asOf && fill("As of ${time}", {time: timeOf(sign.asOf)})].filter(Boolean).join(" \u00b7 ")
         })
-    const more = jobs?.more > 0 ? [streetLine({text: ec.resource.expand(L("and ${count} more"), "", {count: number(jobs.more)})})] : [] // prettier-ignore
+    const more = jobs?.more > 0 ? [streetLine({text: fill("and ${count} more", {count: number(jobs.more)})})] : [] // prettier-ignore
     return [
         {title: L("Job board"), lines: jobs ? [...Array.from(jobs.lists, listLine), ...Array.from(jobs.slips, slipLine), ...more] : []}, // prettier-ignore
         {
             title: L("Today"),
             lines: [
-                ...(day.holiday
-                    ? [{...day.holiday, title: ec.resource.expand(L("Your holiday: ${name}"), "", {name: day.holiday.title})}]
-                    : []),
+                ...(day.holiday ? [{...day.holiday, title: fill("Your holiday: ${name}", {name: day.holiday.title})}] : []),
                 ...Array.from(day.events)
             ].map(one => streetLine({...one, text: one.title}))
         },
