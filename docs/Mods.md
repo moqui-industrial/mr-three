@@ -119,14 +119,16 @@ change nothing, as these do: what it is told comes from pages that others write.
 A module of `client` has one default export, which gets `api`. It is called when the town opens, and all that it did by `api` is undone when it goes. What it does
 past that, such as a timer, a listener on `window` or a request that goes on, is its own to end: answer a function from the default export, and it is called then.
 
-What it throws is caught and named in the console; after three failures the mod's script is put away and the town goes on. What a member refuses, such as a name with
-a space in it, it throws.
+What it throws is caught and named in the console, and the town goes on. What its start throws puts the script away at once, with all it had put in; of what runs later, the
+third failure does. What a member refuses, such as a name with a space in it, it throws.
+
+Events and words come only after the default export has ended, or what it answers has resolved, so it must not wait for one: ask for them by `on` and `net.on`, and go on there.
 
 | Member                                                | Does                                                                                                                                                                                                                                                                                                                                                  |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `settings`                                            | What the administrator set of the mod, a map                                                                                                                                                                                                                                                                                                          |
 | `decor.define(name, {kind, size, draw})`              | What a reading of that kind looks like whose `look` is `<mod>.<name>`. `size` is `[wide, high, deep]` in metres; `draw(mesh, {level, value, ...})` draws it with palette colors, `level` from 0, the tidy empty place, to 3. What is late, failed or withheld the town marks itself                                                                   |
-| `build.define(what, name, draw)`                      | A `fitting`, a `cast` or a `motion` that the layout of a room calls `<mod>.<name>`. In the build file a fitting then says its `shape`, `wide` and `deep`, and has no readings on it. The things of the street and the emblems are the town's and the look's                                                                                           |
+| `build.define(what, name, draw)`                      | A `fitting`, a `cast` or a `motion` that the layout of a room calls `<mod>.<name>`. In the build file a fitting then says its `shape`, `wide` and `deep`, has no readings on it, nobody stands on it, and a motion there needs its `at`. The things of the street and the emblems are the town's and the look's                                                                                           |
 | `build.mesh(draw)`                                    | What `draw(mesh)` draws, as a `cast` and a `motion` have to answer it: `() => ({still: null, moving: api.build.mesh(draw)})`                                                                                                                                                                                                                          |
 | `on(event, [of], run)`                                | `world.enter`, `space.enter`, `space.leave`, `place.near`, `place.focus`, `place.select`, `reading`, `route`, `presence.join`, `presence.leave`, `call.state`, `tick`. `of` narrows it to one place or reading                                                                                                                                        |
 | `source(name)`                                        | Resolves to what a source of `sources` answers, to the reading of that key where the person is, or to null                                                                                                                                                                                                                                            |
@@ -175,7 +177,7 @@ a space in it, it throws.
 | `modules`               | `{"town": "js/town.mjs", "rooms": "js/rooms.mjs"}`: scripts that build things themselves                                                                                                                                                           |
 
 `chrome` names `--m-town-paper`, `-ink`, `-soft`, `-straw`, `-person` and `-ground`, and under `dark` the same for the dark theme. Lines and halos follow from them. Texts have to
-be readable: where ink, soft or person is below a contrast of 4.5 on the paper, all colors of that theme are left out and the console says so.
+be readable: where ink, soft or person is below a contrast of 4.5 on the paper, or straw is too dark for the dark numbers on it (`#22302C`), all colors of that theme are left out and the console says so.
 
 **What is wrong in the file leaves out the whole look**: a field, role, color, name or setting that is none, or a look below it that is not there. It is then not among those to
 choose, the log names the fault, and whoever wore it has Millrace. What only the browser can judge is left out piece by piece, and the rest holds: a light, the
@@ -211,7 +213,7 @@ copy of the engine would be loaded; it gets what it needs. `test/client/BoxPack.
 | `mod.json` is wrong, or its house, app, emblem or name is somebody's already | The mod is left out and named, on the page where it is turned on and in the log. The others and the town are there |
 | A walk, a patch, the file of a look or a specialist is wrong                 | That file is left out and named in the log                                                                         |
 | A source without `screen`, or one that the mod did not declare               | It is not asked                                                                                                    |
-| The script fails, or a part it shows                                         | It is caught and named in the console, the part is gone, and after three failures all of the mod's script is       |
+| The script fails, or a part it shows                                         | It is caught and named in the console and the part is gone; a failure of its start, or the third one later, takes all of the mod's script away       |
 | A picture cannot be drawn with what the mods put in                          | It is drawn again without them                                                                                     |
 
 An endless loop in a script stops the page. Nothing can prevent that.
