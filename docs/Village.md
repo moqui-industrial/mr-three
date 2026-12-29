@@ -342,15 +342,15 @@ as an account of nobody who works here is in no other's reach):
 The group makes its member somebody from outside everywhere: no Assist, no record rooms, no drives. So who works here, or will from a later day, or is in a group that is not for customers, is not found, and is
 refused the group with the reason, also on the account's own page in System › Security (*Add Group*) and wherever else it could be given; what stands against it has to be ended first. No invitation, hire or
 new account of staff gives it either. Somebody who is from outside already, such as a client of a project, may be given it there, and is no visitor all the same. A single sign-on whose provider names the group is not refused, and
-writes a line in the log. To see the town as a visitor does, make a second account with a party of its own.
+writes a line in the log. It gives the group again at each sign-in, also after you ended it: take the role away in the directory too. To see the town as a visitor does, make a second account with a party of its own.
 
 **Good to know:**
 
 - **When a visitor is hired**, end the group. It does not end by itself: until then they have no Assist, record rooms or drives, though they work here, and are no visitor. Who invites or hires them, or gives them
-  a group of ours, is told so.
+  a group of ours, is told so, but not where an employment that had ended is opened again.
 - **Their name.** They visit without one until somebody records first and last name of the person of their account. An account just made has no person. It gets one when they join the site: signed in there, they open
   *Register* again and choose *Join this site*. It is called "Community member", which is nobody's name and is not shown. It is not the contact that Sales may have for the same address. Find it in
-  Marble ERP › Parties by the *username* (Contacts of BOSS do not list it), and change first and last name there. The customer then chooses whether to show it.
+  Marble ERP › Parties by the *username* (Contacts of BOSS do not list it), and change first and last name there. If they buy in the shop first, the name they type at the checkout takes its place. The customer then chooses whether to show it.
 - **Who loses their second factor asks an administrator.** An account in a group gets no link for that by mail, for a month after the group ended too, and the
   public site does not tell them so.
 

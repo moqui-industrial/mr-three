@@ -45,11 +45,13 @@ A customer's or supplier's own account in the group `THREE_WORLD_VISITORS` may v
 The group has a row in the capability registry (`data/ThreeSetupInitialData.xml`), so that Admin › Access gives it (`AccessServices.store#Membership`, `ADMIN_ACCESS_MANAGE`). Whose account
 may have it is one rule of Mantle's (`CustomerAccounts.js`), which Admin's choice of a member, the giving and `mayVisit` ask: nobody who works for or acts for an organization of ours, now or
 from a later day, and nobody in a group that is not for customers. Entity ECAs of Mantle's (`AccountGroups.eecas.xml`) refuse any other account a new or resumed membership of a group that grants
-`EXTERNAL_USER`, and refuse that permission to a group with a member who is no customer, on the rows and so whatever writes them: Admin, an invitation, a hire, an import, System's *Add Group* and the data tools.
+`EXTERNAL_USER`, now or from a later day, and refuse that permission to a group with a member who is no customer, on the rows and so whatever writes them: Admin, an invitation, a hire, an import, System's *Add Group* and the data tools.
 Who may not manage access is not told the reason. An address that is not verified is told in the choice and refused by `mayVisit` alone. Who is from outside already is asked only whether they work here.
-**Not held by it**: a load of seed data; a membership of a household (`byHousehold`), which has its own rule; a write with nobody signed in, as by the role map of a single sign-on, which is
-logged as a warning, since a refusal would shut the person out; and a customer who comes to work here later, whose membership stays until it is ended, which who hires them is told.
-Such an account loses what `EXTERNAL_USER` closes, and is no visitor.
+**Not held by it**: a load of seed data; a membership of a household (`byHousehold`), which has its own rule; the role map of a single sign-on, or another write with nobody signed in, which is
+logged as a warning, since a refusal would shut the person out; and a customer who comes to work here later, whose membership stays until it is ended, which who hires them is told (but not where an
+employment or a membership that had ended is opened again). The sign-on gives the group again as long as the directory names the role. An administrator has more ways past it: `byHousehold=Y` sent by hand
+to System's *Add Group*, a load with entity rules switched off, as a snapshot's restore has, and a visitor's account moved to the person of an employee.
+Such an account loses what `EXTERNAL_USER` closes, and is no visitor; none of these gives it a right.
 
 **Two locks, each enough by itself.** The artifact group `THREE_WORLD_VISIT` names each screen, transition and service, with no pattern and `inheritAuthz` N. And `check` of `Entry.js` has its own list, `VISITS`,
 of the page and the transition that are asked for, so nothing more opens by a grant that an administrator adds. It refuses any further name in the path. What every screen has without
