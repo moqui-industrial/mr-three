@@ -512,3 +512,6 @@ export const TRADES = {
 }
 /** The style of a room; that of the counting house for a trade that has none. */
 export const tradeOf = trade => TRADES[trade] || TRADES.counting
+/** The same in a theme (theme.mjs), whose layers may each have a part of it, for one trade or for all ("*"); that built in without a theme. */
+export const styleOf = (theme, trade) =>
+    theme ? theme.merged("trade", "*", theme.find("trade", trade) ? trade : "counting") : tradeOf(trade)

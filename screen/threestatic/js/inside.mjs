@@ -93,7 +93,7 @@ export class Inside {
             grid: roomGrid(room, {closed}),
             entry: {at: entry.at, heading: TURN[entry.face] ?? Math.PI},
             stage,
-            blocks: blocksOfRoom(room),
+            blocks: blocksOfRoom(room, stage.highs),
             curve: curveOf(room),
             // near a station whose card takes part of the window the person is looked at, else the room
             aim: (at, goal) => this.aim(at, goal)

@@ -52,6 +52,8 @@ const ARRAYS = {
     ground: ["land", "ways", "ridges", "tuft", "tree", "greatTree", "garden", "wall", "cottage", "sky", "clouds"],
     shell: ["floor", "foot", "door", "latch"]
 }
+/** What answers a map with these in it. */
+const PARTS = {"ground water": ["water", "banks", "verges"], "shell wall": ["wall"], "shell partition": ["solid"]}
 const isArrays = made => !!made && ArrayBuffer.isView(made.positions)
 /** Throws where arrays, or those in a map, are none that a card can draw: they come from somebody else's builder, and would be missed only there. */
 export function sound(made) {
@@ -105,18 +107,20 @@ export class Theme {
     /** Has run(made) build with the first that can: one that throws is reported and the next is asked. Where the last throws, so does this; without
      *  any it answers null. run builds from nothing each time, or what was half drawn would be left. */
     use(slot, keys, run) {
-        const all = this.all(slot, ...keys)
-        for (const [at, {made, by, key, place}] of all.entries())
+        const makers = this.all(slot, ...keys)
+        for (const [at, {made, by, key, place}] of makers.entries())
             try {
                 const built = run(made)
                 // what is built in is looked at by the specs
                 if (place === BASE) return built
-                const must = ARRAYS[slot]
-                if ((must === true || must?.includes(key.split("/")[0])) && !isArrays(built))
-                    throw new Error("it answers no arrays")
+                const name = key.split("/")[0],
+                    all = ARRAYS[slot],
+                    parts = PARTS[`${slot} ${name}`]
+                if ((all === true || all?.includes(name)) && !isArrays(built)) throw new Error("it answers no arrays")
+                if (parts && !parts.every(part => isArrays(built?.[part]))) throw new Error(`it answers no ${parts.join(", ")}`)
                 return sound(built)
             } catch (err) {
-                if (at === all.length - 1) throw err
+                if (at === makers.length - 1) throw err
                 this.report(`${slot} ${key} of ${by}`, err)
             }
         return null
