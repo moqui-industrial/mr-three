@@ -385,10 +385,10 @@ button more than ten times in a minute waits for one.
 draft or an internal one. An article is found by the words of its **title and text**, as on the site's Support page: the title counts most, several of the question's
 words count more than one, and a rare word more than one that most articles have. Endings do not matter ("refund" finds "Refunds"), and a few words
 that customers use for the same thing find each other ("broken" finds "Damaged goods"). A question that shares only a common word with the articles, such as
-"order" or "today", finds none and reaches no model. A question finds articles in its own language. This works best for English, Spanish, French, German and
+"order" or "today", finds none and reaches no model, unless the article's whole title is in it ("your opening hours on Sunday" finds "Opening hours"). A question finds articles in its own language. This works best for English, Spanish, French, German and
 Chinese, whose common words are known; in another language it takes a word of the title or two of the text. The best three articles are read, 3,000 characters of each:
-of a longer one its opening and the parts around the question's words. A misspelled word, or one that no article has, finds nothing, so write
-articles in the words that customers use.
+of a longer one its opening and the parts around the question's words. A word with one slip in it finds the word of a title ("pasword"), from
+six letters on; any other misspelled word, or one that no article has, finds nothing, so write articles in the words that customers use, in the title above all.
 
 How Grok speaks to visitors is in `mod/cast/grok-the-rock/VISITOR.md`. Write nothing secret in it.
 

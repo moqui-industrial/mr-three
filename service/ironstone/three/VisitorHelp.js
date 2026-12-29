@@ -3,6 +3,7 @@
 // pages of the public site: articles for everybody, and those for customers where they act for one. It is asked twice, for the list and for each article.
 //
 // - Which articles a question finds, and in which order, is Mantle's to say too (helpSearch of its Knowledge.js): by title and text.
+//   It counts for the limits of a question alone, not as a search on the Support page.
 // - From a long article the part around the question's words is given.
 // - Nothing of the question, and no title, is in an error or in the log.
 
@@ -42,9 +43,8 @@ function find({question}) {
     const siteId = ec.factory.getConfValue("three@pass-site"),
         // none where no site is named, or it is not published or has no Support
         links = ways().map(way => ({id: "support", ...way}))
-    // Mantle answers a question without a letter with its first articles
     if (!links.length || !String(question || "").trim()) return {articles: [], links}
-    const found = read("mantle.request.SupportCaseServices.get#SupportHome", {siteId, query: question})
+    const found = read("mantle.request.SupportCaseServices.find#HelpArticles", {siteId, query: question})
     return {
         articles: Array.from(found?.articleList || [])
             .slice(0, ARTICLES)

@@ -400,9 +400,16 @@ feature("what Grok answers a visitor from is what they may read of the published
             of = (question, username = "help.visitor") => asVisitor(username, () => call(FIND, {question})),
             titles = (...asked) => of(...asked).articles.map(({title}) => title)
         visitor("help.visitor", {party: false})
-        const found = of("What if my delivery was dämaged?")
+        const found = of("What if my delivery was dämaged?"),
+            {userId} = find("moqui.security.UserAccount", {username: "help.visitor"}).one(),
+            count = {key: "support-search:user:" + userId, limit: 120, windowMillis: 600000},
+            attempt = input => call("org.moqui.public.AccountServices.record#Attempt", {input}).result.allowed,
+            // his articles are not counted as searches of the Support page, nor held up by them
+            isUncounted = attempt({...count, limit: 1, peek: true})
+        for (let at = 0; at < 121; at++) attempt(count)
         return {
             found,
+            searches: [isUncounted, attempt(count), titles("damaged").join()],
             customer: titles("What if my delivery was damaged?", ONE),
             // another ending of the word on either side, and not another word that begins so
             ending: ["Do you refund me?", "refunds", "What is the ref?"].map(asked => titles(asked).join()),
@@ -422,11 +429,12 @@ feature("what Grok answers a visitor from is what they may read of the published
             })
         }
     },
-    then({found, customer, ending, folder, none, long, within, closed, staff}) {
+    then({found, searches, customer, ending, folder, none, long, within, closed, staff}) {
         const [{id, url, ...article}] = found.articles
         assert.deepEqual([found.articles.length, article], [1, {title: "Damaged goods", text: "Send a photo & the order number."}])
         url.endsWith("CustomerArticle?wikiPageId=" + id)
         assert.deepEqual(found.links.map(({id, url}) => [id, /^https:.*Support/.test(url)]), [["support", true]])
+        assert.deepEqual(searches, [true, false, "Damaged goods"])
         assert.deepEqual(customer.sort(), ["Damaged goods", "Damaged pallets"])
         assert.deepEqual([ending, folder, none], [["Refunds", "Refunds", ""], [], [0, 0, 0]])
         long.startsWith("Paid back.") && long.endsWith("(...)") && long.length <= 3000
