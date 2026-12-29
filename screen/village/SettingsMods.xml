@@ -61,7 +61,8 @@ along with this software (see the LICENSE.md file). If not, see
         <container-row><row-col lg="10" md="12">
             <container style="q-mb-sm"><link url="../Settings" text="Settings" icon="sym_o_arrow_back"/></container>
             <container-box><box-header title="Mods"/><box-body>
-                <label type="p" style="text-caption m-muted" text="A mod is a part of a component of this server that adds to the town. It gives nobody a right: whoever may not open its app is shown nothing more than before. A script of a mod runs in the page of each person who has it on, with all that they may do themselves, so turn on only what you trust as you trust the component."/>
+                <label type="p" style="text-caption m-muted" text="A mod is a part of a component of this server that adds to the town. It gives nobody a right: whoever may not open its app is shown nothing more than before."/>
+                <label type="p" style="text-caption m-muted" text="A script of a mod runs in the page of each person who has it on, with all that they may do themselves, so turn on only what you trust as you trust the component."/>
                 <form-list name="ModList" list="modList" skip-form="true" paginate="false">
                     <field name="title"><default-field title="Mod"><display text="${nameText}"/></default-field></field>
                     <field name="addsText"><default-field title="What it adds"><display/></default-field></field>

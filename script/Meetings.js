@@ -132,7 +132,7 @@ function check(sri, {chatRoomId, callSessionId}) {
 const isBrowser = sri => ["vue", "qvue", "qvt"].includes(sri.getRenderMode())
 /** Marked as the framework's own refusal of a screen (403 in a request). */
 function refuse(text) {
-    const refusal = new Error(text)
+    const refusal = new Error(ec.l10n.localize(text))
     refusal.moquiErrorKind = "Unauthorized"
     throw refusal
 }
