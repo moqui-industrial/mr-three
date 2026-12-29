@@ -126,7 +126,7 @@ a space in it, it throws.
 | --- | --- |
 | `settings` | What the administrator set of the mod, a map |
 | `decor.define(name, {kind, size, draw})` | What a reading of that kind looks like whose `look` is `<mod>.<name>`. `size` is `[wide, high, deep]` in metres; `draw(mesh, {level, value, ...})` draws it with palette colors, `level` from 0, the tidy empty place, to 3. What is late, failed or withheld the town marks itself |
-| `build.define(what, name, draw)` | A `fitting`, a `cast` or a `motion` that a layout calls `<mod>.<name>`. The things of the street and the emblems are the town's and the look's |
+| `build.define(what, name, draw)` | A `fitting`, a `cast` or a `motion` that the layout of a room calls `<mod>.<name>`. In the build file a fitting then says its `shape`, `wide` and `deep`, and has no readings on it. The things of the street and the emblems are the town's and the look's |
 | `build.mesh(draw)` | What `draw(mesh)` draws, as a `cast` and a `motion` have to answer it: `() => ({still: null, moving: api.build.mesh(draw)})` |
 | `on(event, [of], run)` | `world.enter`, `space.enter`, `space.leave`, `place.near`, `place.focus`, `place.select`, `reading`, `route`, `presence.join`, `presence.leave`, `call.state`, `tick`. `of` narrows it to one place or reading |
 | `source(name)` | Resolves to what a source of `sources` answers, to the reading of that key where the person is, or to null |
@@ -139,7 +139,7 @@ a space in it, it throws.
 | `toast(text)`, `ask(agentId, state)` | A line to the person; Assist at the mod's specialist, where they can be asked |
 | `state`, `prefs` | `get(key)` and `set(key, value)` on the server, 50 values of 4,000 characters each: `prefs` for the person; `state` in the mod's own house, for who has its app (`state` in `mod.json`), or with `{scope: "world"}` as the last argument for everybody who has the mod, which administrators of the village alone write. Never keep where somebody is |
 | `net.send(word, data, {to, at})`, `net.on(word, run)` | A word of `words` to who is there, and what runs as one comes. True says that it was sent, not that somebody heard it |
-| `figure.emote(word, {seconds, like, bends})` | What a figure does as its person says that word, `like` one the town has, such as `wave` |
+| `figure.emote(word, {seconds, like, bends})` | What a figure does as its person says that word, `like` one the town has, such as `wave`, or `bends`, a list of `[bone, "x", "y" or "z", seconds => radians]` |
 | `audio.define(name, parts)`, `audio.cue(name)` | A sound, made of tones and noise, played where the person wants sounds |
 | `THREE`, `node(space)` | three.js, and a group in the street or in a room for what is drawn freely. A click goes through it: what is to be pressed is a label or a station |
 | `has(name)` | Whether there is such a member |
