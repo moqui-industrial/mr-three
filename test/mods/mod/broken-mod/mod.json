@@ -1,0 +1,4 @@
+{
+    "mod": "broken-mod", "title": "The broken", "api": 1, "world": "millrace", "app": "brokenApp",
+    "houses": [{"id": "brokenhouse", "title": "Broken house", "meeting": "Broken table", "district": "guild", "emblem": "crack"}]
+}

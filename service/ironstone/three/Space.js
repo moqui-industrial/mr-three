@@ -172,7 +172,7 @@ function reading({worldId, source}) {
     const {sources} = ec.resource.script("component://mr-three/script/Mods.js"),
         mod = sources(worldId).find(one => one.source === source)
     if (!mod) return null
-    return !mod.app || ec.resource.script("component://mr-three/script/Town.js").told().hasMod(mod.id) ? ask(source) : null
+    return ec.resource.script("component://mr-three/script/Town.js").told().hasMod(mod.id) ? ask(source) : null
 }
 
 ;({open, ask, baskets, state, keysOf, reading})

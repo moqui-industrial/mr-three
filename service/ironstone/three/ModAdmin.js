@@ -19,7 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
 const {find, checkedCall: call} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
     {check} = ec.resource.script("component://mr-three/service/ironstone/three/StreetAdmin.js"),
     {mayEnter} = ec.resource.script("component://mr-three/script/Entry.js"),
-    {fits} = ec.resource.script("component://mr-three/script/ThemeCheck.js"),
+    {fits, twinsOf} = ec.resource.script("component://mr-three/script/ThemeCheck.js"),
     mods = ec.resource.script("component://mr-three/script/Mods.js"),
     themes = ec.resource.script("component://mr-three/script/Themes.js"),
     words = ec.resource.script("component://mr-three/script/Words.js")
@@ -81,66 +81,94 @@ function list({worldId}) {
         on = mods.enabled(worldId),
         packs = themes.packs(worldId),
         ids = on.map(({id}) => id)
+    // of one whose component was taken away, or that something is wrong with now, there is what was said of it: it can be turned off, and its lot given up
+    const gone = Array.from(said.values())
+        .filter(({modId, enabled, lotId}) => (enabled === "Y" || lotId) && !all.some(({id}) => id === modId))
+        .map(({modId, enabled, lotId}) => ({
+            ...{modId, title: modId, component: "", isOn: false, isAsked: enabled === "Y", isGone: true, lotId: lotId || null},
+            ...{isOptional: false, stateText: L("Not there, or something is wrong with it"), lacks: "", adds: [], settings: "", hasScript: false, looks: []} // prettier-ignore
+        }))
+    const there = all.map(mod => {
+        const {id, component, manifest} = mod,
+            row = said.get(id),
+            isAsked = row?.enabled === "Y",
+            isOn = ids.includes(id),
+            lacks = lackText(mod, ids, all),
+            {themes: set = {}, ...settings} = on.find(one => one.id === id)?.settings || {}
+        return {
+            modId: id,
+            title: L(manifest.title),
+            component,
+            isOn,
+            isAsked,
+            isGone: false,
+            lotId: row?.lotId || null,
+            isOptional: mods.isOptional(mod),
+            stateText: isOn ? L("On") : isAsked ? L("On, and waits for what it needs") : L("Off"),
+            lacks,
+            adds: addsOf(mod),
+            settings: Object.keys(settings).length ? JSON.stringify(settings) : "",
+            hasScript: !!manifest.client?.length,
+            looks: packs
+                .filter(pack => pack.mod.id === id)
+                .flatMap(({id: themeId, title, json}) =>
+                    Object.entries(json.settings || {}).map(([name, one]) => ({
+                        modId: id,
+                        themeId,
+                        name,
+                        text: `${L(title)}: ${L(one.title || name)}`,
+                        value: String(fits(one, set[themeId]?.[name]) ? set[themeId][name] : one.default)
+                    }))
+                )
+        }
+    })
     return {
-        mods: all.map(mod => {
-            const {id, component, manifest} = mod,
-                row = said.get(id),
-                isAsked = row?.enabled === "Y",
-                isOn = ids.includes(id),
-                lacks = lackText(mod, ids, all),
-                {themes: set = {}, ...settings} = on.find(one => one.id === id)?.settings || {}
-            return {
-                modId: id,
-                title: L(manifest.title),
-                component,
-                isOn,
-                isAsked,
-                lotId: row?.lotId || null,
-                isOptional: mods.isOptional(mod),
-                stateText: isOn ? L("On") : isAsked ? L("On, and waits for what it needs") : L("Off"),
-                lacks,
-                adds: addsOf(mod),
-                settings: Object.keys(settings).length ? JSON.stringify(settings) : "",
-                hasScript: !!manifest.client?.length,
-                looks: packs
-                    .filter(pack => pack.mod.id === id)
-                    .flatMap(({id: themeId, title, json}) =>
-                        Object.entries(json.settings || {}).map(([name, one]) => ({
-                            modId: id,
-                            themeId,
-                            name,
-                            text: `${L(title)}: ${L(one.title || name)}`,
-                            value: String(fits(one, set[themeId]?.[name]) ? set[themeId][name] : one.default)
-                        }))
-                    )
-            }
-        }),
+        mods: [...there, ...gone],
         problems: [...mods.problems().map(({id, component, fault}) => ({modId: id, component, fault})), ...faultsIn(on, worldId)]
     }
 }
-/** What is wrong with a file of a mod that is on, which is left out by itself. */
+/** What is wrong with a file of a mod that is on, which is left out by itself, and what of it does not stand. */
 function faultsIn(on, worldId) {
     const {faultOf} = ec.resource.script("component://mr-three/script/Files.js"),
-        inTown = Array.from(ec.resource.script("component://mr-three/script/Town.js").layout().houses, ({id}) => id)
-    const usable = themes.packs(worldId)
-    const lost = themes.written(worldId).filter(pack => !usable.some(({id}) => id === pack.id))
-    const below = lost.map(({id, mod, json}) => ({modId: mod.id, component: mod.component, fault: `theme/${id}/theme.json: extends: ${json.extends} is not there, or stands on too many others`})) // prettier-ignore
-    const inFiles = on.flatMap(({id, place, component}) => {
+        {plainOf} = ec.resource.script("component://mr-three/script/Cast.js"),
+        {ofApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js"),
+        houses = ec.resource.script("component://mr-three/script/Town.js").layout().houses,
+        inTown = Array.from(houses, ({id}) => id),
+        titles = Array.from(houses, ({title}) => title),
+        isOn = id => on.some(one => one.id === id)
+    // said to the administrator alone: to who may not know of the mod a name that was left out would tell of it
+    const twins = themes.packs(worldId).flatMap(pack => {
+        const found = twinsOf(themes.allWords(pack, isOn), titles)
+        return found ? [{modId: pack.mod.id, component: pack.mod.component, fault: `theme/${pack.id}/theme.json: words: ${found.houses.join(" and ")} are both called ${found.name}`}] : [] // prettier-ignore
+    })
+    const below = themes.lost(worldId).map(({id, mod, fault}) => ({modId: mod.id, component: mod.component, fault: `theme/${id}/theme.json: ${fault}`})) // prettier-ignore
+    const inFiles = on.flatMap(({id, place, component, manifest: {app, houses: [house] = []}}) => {
+        const rooms = app ? `rooms/${app.toLowerCase()}.js` : null
+        // it is read with a room
+        if (rooms) ofApp(app)
+        const more = [
+            house && !inTown.includes(house.id) && L("Its house does not stand, as its lot is not there or another has it: turn the mod off and on again"), // prettier-ignore
+            mods.hangsOnApp(id, worldId) && filesIn(place, "venues", name => !name.includes(".")).length && L("Its rooms to meet in are not there: a mod that needs one with an app has none") // prettier-ignore
+        ].filter(Boolean)
         const files = [
             ...filesIn(place, "theme", name => !name.includes(".")).map(name => `theme/${name}/theme.json`),
             ...filesIn(place, "walks", name => name.endsWith(".json")).map(name => `walks/${name}`),
             ...filesIn(place, "cast", name => !name.includes(".")).map(name => `cast/${name}/station.json`),
-            ...filesIn(place, "patch", name => name.endsWith(".json")).map(name => `patch/${name}`)
+            ...filesIn(place, "patch", name => name.endsWith(".json")).map(name => `patch/${name}`),
+            ...(rooms ? [rooms] : [])
         ]
-        return files.flatMap(file => {
-            const [, house] = /^patch\/(.*)\.json$/.exec(file) || []
-            // a patch is read with its room
-            if (house && inTown.includes(house)) mods.patchesOf(house, ec.resource.script("component://mr-three/script/Town.js").room(house)?.json || {}, worldId) // prettier-ignore
-            const fault = house && !inTown.includes(house) ? `there is no house ${house}` : faultOf(`${place}/${file}`)
-            return fault ? [{modId: id, component, fault: `${file}: ${fault}`}] : []
-        })
+        return [
+            ...more.map(fault => ({modId: id, component, fault})),
+            ...files.flatMap(file => {
+                const [, house] = /^patch\/(.*)\.json$/.exec(file) || []
+                // a patch is read with its room
+                if (house && inTown.includes(house)) mods.patchesOf(house, plainOf(house), worldId) // prettier-ignore
+                const fault = house && !inTown.includes(house) ? `there is no house ${house}` : faultOf(`${place}/${file}`)
+                return fault ? [{modId: id, component, fault: `${file}: ${fault}`}] : []
+            })
+        ]
     })
-    return [...below, ...inFiles]
+    return [...below, ...twins, ...inFiles]
 }
 
 function save(worldId, modId, values) {
@@ -149,12 +177,19 @@ function save(worldId, modId, values) {
     words.forget()
 }
 
+/** What is said of the mods, by the rows themselves and not by those of the cache, and nobody else changes it until this is done: two administrators may give
+ *  the same lot at once. The rows alone would not do, as a mod that is turned on for the first time has none yet, so one is locked that is always there. */
+function locked(worldId) {
+    find("moqui.basic.Enumeration").condition("enumId", "WmsWorld").forUpdate(true).one()
+    return new Map(Array.from(find(SETTING).condition({worldId}).useCache(false).list(), row => [row.modId, row]))
+}
+
 /** Turns a mod on or off. The house of one that is turned on gets a lot, which stays its own from then on, also while the mod is off. */
 function store({worldId, modId, isOn}) {
     check(WHAT)
     const all = ofWorld(worldId),
         mod = all.find(({id}) => id === modId),
-        said = mods.saidOf(worldId),
+        said = locked(worldId),
         row = said.get(modId)
     if (!isOn) {
         if (row?.enabled === "Y") save(worldId, modId, {enabled: "N"})
@@ -162,7 +197,7 @@ function store({worldId, modId, isOn}) {
     }
     if (!mod) return refuse("That mod is not there, or something is wrong with it")
     if (row?.enabled === "Y") return
-    const on = mods.enabled(worldId),
+    const on = mods.enabled(worldId, said),
         lacks = lackText(mod, [...on.map(({id}) => id), modId], all)
     if (lacks) return refuse(lacks)
     if (mods.countOf([...on, mod]) > mods.MOST_WORDS)
@@ -170,10 +205,10 @@ function store({worldId, modId, isOn}) {
     const values = {enabled: "Y"},
         [house] = mod.manifest.houses || []
     if (house) {
-        // the rows themselves and not those of the cache: two administrators may do this at once
-        const kept = lotsOf(new Map(Array.from(find(SETTING).condition({worldId}).useCache(false).forUpdate(true).list(), one => [one.modId, one]))), // prettier-ignore
+        // the lots of the others: its own stays its own, unless another has it too
+        const kept = lotsOf(new Map([...said].filter(([id]) => id !== modId))),
             town = mods.townOf(worldId),
-            isIts = row?.lotId && town.json.lots.some(({id}) => id === row.lotId),
+            isIts = row?.lotId && !kept.has(row.lotId) && town.json.lots.some(({id}) => id === row.lotId),
             lotId = isIts ? row.lotId : mods.lotFor(town.json, house, [...kept.keys()])
         if (!lotId)
             return refuse(
@@ -190,7 +225,7 @@ function store({worldId, modId, isOn}) {
 /** Gives the lot of a mod that is off to whichever house comes next: its own may then stand elsewhere. */
 function giveUpLot({worldId, modId}) {
     check(WHAT)
-    const row = mods.saidOf(worldId).get(modId)
+    const row = locked(worldId).get(modId)
     if (!row?.lotId) return
     if (row.enabled === "Y") return refuse("Turn the mod off first: its house stands there")
     save(worldId, modId, {lotId: null})
@@ -249,7 +284,7 @@ function storeLook({worldId, themeId}) {
     if (!mayEnter()) return refuse("You may not enter the village")
     const id = String(themeId || ""),
         pack = id && id !== themes.BUILT_IN ? themes.packs(worldId).find(one => one.id === id) : null,
-        isTheirs = pack && (!pack.mod.manifest.app || ec.resource.script("component://mr-three/script/Town.js").told().hasMod(pack.mod.id)) // prettier-ignore
+        isTheirs = pack && pack.of.every(ec.resource.script("component://mr-three/script/Town.js").told().hasMod)
     if (id && id !== themes.BUILT_IN && !isTheirs) return refuse("Choose a look that is there")
     ec.user.setPreference(themes.CHOSEN, id)
     words.forget()

@@ -38,17 +38,17 @@ function told() {
     return {
         isThere: house => !mods.isOfMod(house, WORLD) || said().houses.includes(house),
         isOpen: house => said().open.includes(house),
-        hasMod: id => said().mods.includes(id),
+        hasMod: id => !mods.hangsOnApp(id, WORLD) || said().mods.includes(id),
         hasApp: app => said().apps.includes(app)
     }
 }
-/** What `told` asks: the mods whose app is not hidden from the user, their houses, and those of these whose app is open to them. */
+/** What `told` asks: the mods that are there for the user (Mods.js, knownTo), their houses, and those of these whose app is open to them. */
 function modsFor(sri) {
     const doors = ec.resource.script("component://mr-three/script/Doors.js"),
         all = mods.enabled(WORLD),
         apps = all.some(({manifest}) => manifest.app) ? doors.apps(sri) : null,
         doorOf = ({app}) => (app ? doors.door(app, apps).door : "none"),
-        there = all.filter(({manifest}) => doorOf(manifest) !== "garden"),
+        there = mods.knownTo(WORLD, manifest => doorOf(manifest) === "garden"),
         housesOf = some => some.flatMap(({manifest: {houses = []}}) => houses.map(({id}) => id))
     return {
         mods: there.map(({id}) => id),

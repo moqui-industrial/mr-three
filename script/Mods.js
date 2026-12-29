@@ -28,6 +28,7 @@ const {kept, oneOf, leaveOut} = ec.resource.script("component://mr-three/script/
     doors = ec.resource.script("component://mr-three/script/Doors.js")
 const L = text => (text ? ec.l10n.localize(text) : text)
 const SETTING = "ironstone.three.WorldModSetting",
+    PALETTE = "component://mr-three/screen/threestatic/kits/palette.json",
     /** The apps of the village itself and of its map table, which no mod may be of. */
     TAKEN = ["village", "venue", "maps"],
     /** The words of all mods together: a place with more than fifty is refused whole by the framework, and everybody would be out of it. */
@@ -91,7 +92,8 @@ function look(roots = everywhere()) {
                 fault = check.faultOf(manifest, id, {
                     hasMount: name => isThere(`${root}/screen/${name}`),
                     hasModule: (name, path) => isThere(`${root}/screen/${name}/${path}`),
-                    has: name => isThere(`${place}/${name}`)
+                    has: name => isThere(`${place}/${name}`),
+                    roles: Object.keys(kept(PALETTE).json.roles)
                 })
                 if (!fault) {
                     if (!worlds.has(manifest.world)) Object.assign(taken, takenIn(manifest.world))
@@ -168,12 +170,13 @@ function standing(mods) {
         left = mods.filter(mod => Object.values(lacksOf(mod, on)).every(list => !list.length))
     return left.length === mods.length ? mods : standing(left)
 }
-/** Those of a world that an administrator turned on, as `found` has them with their `lotId` and `settings` (WorldModSetting), in their order. */
-function enabled(worldId) {
+/** Those of a world that an administrator turned on, as `found` has them with their `lotId` and `settings` (WorldModSetting), in their order.
+ *  said: as saidOf has it, for who has read the rows themselves. */
+function enabled(worldId, given = null) {
     const world = named(worldId),
         there = found().filter(({manifest}) => manifest.world === world)
     if (!there.length) return []
-    const said = saidOf(world)
+    const said = given || saidOf(world)
     return standing(
         there
             .filter(({id}) => said.get(id)?.enabled === "Y")
@@ -200,15 +203,29 @@ function hiding(sri) {
     const known = {}
     return ({app}) => !!app && doors.door(app, (known.apps ||= doors.apps(sri))).door === "garden"
 }
+/** Those of a world of which somebody may be told, isHidden(mod.json) being whether its app is hidden from them. One that needs a hidden one is not there either,
+ *  as it would not be where that is not installed. */
+const knownTo = (worldId, isHidden) => standing(enabled(worldId).filter(({manifest}) => !isHidden(manifest)))
 /** Those of a world of which the user may be told, whatever they turned off for themselves. */
-const shown = (sri, worldId, isHidden = hiding(sri)) => enabled(worldId).filter(({manifest}) => !isHidden(manifest))
+const shown = (sri, worldId, isHidden = hiding(sri)) => knownTo(worldId, isHidden)
+/** Whether it hangs on an app that a mod is there for somebody: its own, or that of one it needs. Of any other nobody has to be asked. */
+function hangsOnApp(id, worldId) {
+    const all = enabled(worldId),
+        seen = new Set(),
+        hangs = one => {
+            const mod = !seen.has(one) && all.find(each => each.id === one)
+            seen.add(one)
+            return !!mod && (!!mod.manifest.app || (mod.manifest.requires?.mods || []).some(hangs))
+        }
+    return hangs(id)
+}
 /** Those that the user has on. */
 const on = (sri, worldId, isHidden) => chosenOf(shown(sri, worldId, isHidden))
 
 /** Has the user have those of these ids on and the others off, of the mods that each may turn off and that they may know of (mayKnow). */
 function choose(ids, worldId, mayKnow) {
     const all = enabled(worldId)
-            .filter(mod => isOptional(mod) && (!mod.manifest.app || mayKnow(mod.id)))
+            .filter(mod => isOptional(mod) && mayKnow(mod.id))
             .map(({id}) => id),
         // one that is off for all just now, or hidden from them, is left as it was chosen
         others = turnedOff().filter(id => check.isId(id) && !all.includes(id))
@@ -231,51 +248,62 @@ const merge = (town, worldId) => built(town, enabled(worldId))
  *  isHidden(house) is whether it is. */
 function shownTo(town, isHidden, worldId) {
     named(worldId)
-    return town.plain
-        ? built(
-              town.plain,
-              enabled(worldId).filter(({manifest}) => !isHidden(manifest))
-          )
-        : town
+    return town.plain ? built(town.plain, knownTo(worldId, isHidden)) : town
 }
 /** Whether a house is a mod's, and not the town's own, which is the same in every installation. */
 const isOfMod = (house, worldId) => enabled(worldId).some(({manifest}) => manifest.houses?.[0]?.id === house)
 
-/** The patches of a room, {mod, app, patch}, of the mods that are on; one that is not as it has to be is left out by its name. */
-function patchesOf(house, room, worldId) {
-    const found = []
-    for (const {id, place, manifest} of enabled(worldId)) {
+/** A patch as somebody has it from whom a mod is hidden. What is wrong with it for them alone, or no longer is, is not said. */
+function quietly(location, fault) {
+    try {
+        const made = kept(location)
+        return check.isMap(made.json) && !fault(made.json) ? made : null
+    } catch (error) {
+        return null
+    }
+}
+/** The patches of a room as it is written, {mod, app, patch}, of the mods that are on; one that is not as it has to be is left out by its name. some: only
+ *  those of these mods, laid as if there were no others, so that a slot does not tell that a hidden one stands there. */
+function patchesOf(house, room, worldId, some = null) {
+    const found = [],
+        read = some ? quietly : oneOf
+    for (const {id, place, manifest} of some || enabled(worldId)) {
         const location = `${place}/patch/${house}.json`,
             app = manifest.app || null,
-            file = isThere(location) && oneOf(location, patch => patchFault(patch, room, {app, before: found}))
+            file = isThere(location) && read(location, patch => patchFault(patch, room, {app, before: found}))
         if (file) found.push({mod: id, app, patch: file.json})
     }
     return found
 }
-/** A room, {json, hash}, with the patches of the mods in its slots. isHidden: as in shownTo, for a person's own; without it all of them are in it. */
-function patched(house, room, worldId, isHidden = () => false) {
+/** A room, {json, hash}, with the patches of the mods in its slots, and then `plain`, as it is written. isHidden: as in shownTo, for a person's own; without
+ *  it all of them are in it. */
+function patched(house, room, worldId, isHidden = null) {
     named(worldId)
     if (!room.json.slots?.length) return room
-    const patches = patchesOf(house, room.json, worldId).filter(({app}) => !isHidden({app}))
-    return patches.length ? {...room, json: laid(room.json, patches)} : room
+    const all = enabled(worldId),
+        some = isHidden ? knownTo(worldId, isHidden) : all,
+        patches = patchesOf(house, room.json, worldId, some.length < all.length ? some : null)
+    return patches.length ? {...room, json: laid(room.json, patches), plain: room.json} : room
 }
 
 /** Where a mod has something of which there is one by its id: "room" of a house and "app" (the readings of a room, as rooms/<app>.js) are files, "venue"
- *  is a directory. Null where no mod that is on has it. */
+ *  is a directory. Null where no mod that is on has it. A venue is told to whoever is called to a meeting there, so one that hangs on an app has none. */
 function locate(kind, id, worldId) {
     const all = enabled(worldId),
         name = String(id || ""),
         [of, path] = {
-            room: [({houses}) => houses?.[0]?.id === name, `world/${name}.json`],
-            app: [({app}) => app?.toLowerCase() === name, `rooms/${name}.js`],
-            venue: [() => check.isId(name), `venues/${name}`]
+            room: [({manifest: {houses}}) => houses?.[0]?.id === name, `world/${name}.json`],
+            app: [({manifest: {app}}) => app?.toLowerCase() === name, `rooms/${name}.js`],
+            venue: [mod => check.isId(name) && !hangsOnApp(mod.id, worldId), `venues/${name}`]
         }[kind]
-    const mod = all.find(({place, manifest}) => of(manifest) && isThere(`${place}/${path}`))
+    const mod = all.find(one => of(one) && isThere(`${one.place}/${path}`))
     return mod ? `${mod.place}/${path}` : null
 }
 /** The directories in which mods have several of something: "walks", "cast" and "venues". With sri only those of mods that the user has on. */
 const places = (kind, worldId, sri = null) =>
-    (sri ? on(sri, worldId) : enabled(worldId)).map(({place}) => `${place}/${kind}`).filter(isThere)
+    (sri ? on(sri, worldId) : enabled(worldId).filter(({id}) => kind !== "venues" || !hangsOnApp(id, worldId)))
+        .map(({place}) => `${place}/${kind}`)
+        .filter(isThere)
 
 // ----- For the page -----
 
@@ -307,23 +335,24 @@ const forUser = (sri, worldId, isHidden) =>
 const acts = worldId =>
     Object.fromEntries(
         enabled(worldId).flatMap(({manifest: {app, acts: all = {}}}) =>
-            Object.entries(all).map(([name, {title, takes = [], needs = [], confirm}]) => [
+            Object.entries(all).map(([name, {title, takes = [], needs = []}]) => [
                 name,
-                {app, title: () => L(title), takes, needs, confirm: !!confirm}
+                {app, title: () => L(title), takes, needs}
             ])
         )
     )
 /** How many words those mods have. */
 const countOf = mods => mods.reduce((sum, {manifest}) => sum + Object.keys(manifest.words || {}).length, 0)
 /** The words that pages of the user may send each other in a space ("street" or a house), as the framework takes them: {"mod.<modId>.<word>": {text,
- *  seconds}}. Those that come after the fortieth of all are not there, whoever asks and wherever. None ever crosses the glass. */
-function words(worldId, space) {
+ *  seconds}}. Those that come after the fortieth of all are not there, whoever asks and wherever. None ever crosses the glass. mayKnow(id) is whether they may be told of the mod: of one with an app
+ *  they are in its house, where its words are. */
+function words(worldId, space, mayKnow = () => true) {
     const all = enabled(worldId),
         some = all.filter((mod, at) => countOf(all.slice(0, at + 1)) <= MOST_WORDS)
     return Object.fromEntries(
         chosenOf(some).flatMap(({id, manifest}) =>
             Object.entries(manifest.words || {})
-                .filter(([, {spaces}]) => spaces.includes(space))
+                .filter(([, {spaces}]) => spaces.includes(space) && (manifest.app || mayKnow(id)))
                 .map(([word, {text, seconds}]) => [`mod.${id}.${word}`, {text: !!text, seconds}])
         )
     )
@@ -345,6 +374,9 @@ const sources = worldId =>
     lacksOf,
     enabled,
     isOptional,
+    turnedOff,
+    knownTo,
+    hangsOnApp,
     hiding,
     shown,
     on,

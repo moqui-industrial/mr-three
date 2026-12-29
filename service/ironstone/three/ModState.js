@@ -37,14 +37,16 @@ function scopeOf({worldId, modId, scope, space}, isWrite = false) {
     if (!mayEnter()) return null
     const mod = mods.chosenOf(mods.enabled(worldId)).find(({id}) => id === modId)
     if (!mod) return null
-    const {app, houses: [house] = [], state} = mod.manifest,
+    const {houses: [house] = [], state} = mod.manifest,
+        // where the script names none it is the house of its mod, wherever the person is
+        at = space || house?.id,
         told = ec.resource.script("component://mr-three/script/Town.js").told()
-    if (app && !told.hasMod(modId)) return null
+    if (!told.hasMod(modId)) return null
     const [scopeEnumId, scopeId] =
         scope === "user"
             ? ["WmsUser", ec.user.userId]
-            : scope === "space" && state?.space === "app" && house && space === house.id && told.isOpen(space)
-              ? ["WmsSpace", space]
+            : scope === "space" && state?.space === "app" && house && at === house.id && told.isOpen(at)
+              ? ["WmsSpace", at]
               : scope === "world" && (!isWrite || ec.user.hasPermission(ADMIN))
                 ? ["WmsWorld", worldId]
                 : []

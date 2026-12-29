@@ -50,7 +50,8 @@ const {has} = ec.resource.script("component://mr-mantle/service/mantle/Access.js
 const THREE = "component://mr-three/service/ironstone/three/"
 const {kept, L, numberOf} = ec.resource.script(THREE + "RoomMakers.js"),
     {WORLD} = ec.resource.script("component://mr-three/script/Town.js"),
-    mods = ec.resource.script("component://mr-three/script/Mods.js")
+    mods = ec.resource.script("component://mr-three/script/Mods.js"),
+    {leaveOut, isRight} = ec.resource.script("component://mr-three/script/Files.js")
 
 const NOTHING = {sources: {}, words: {}, sections: {}, sitePages: {}, counters: {}, characters: {}},
     files = {}
@@ -60,14 +61,31 @@ function placeOf(name) {
     const own = `${THREE}rooms/${name}.js`
     return ec.resource.getLocationReference(own).exists ? own : mods.locate("app", name, WORLD)
 }
+const isMap = value => !!value && typeof value === "object" && !Array.isArray(value)
+/** The script of a mod. One that cannot be run, or answers something else, is left out by its name: a room of the town in which the mod has a station and the
+ *  settings go on without it. */
+function ofMod(location) {
+    try {
+        const made = ec.resource.script(location) || {},
+            wrong = Object.keys(NOTHING).find(name => made[name] !== undefined && !isMap(made[name])),
+            source = Object.entries(made.sources || {}).find(([, one]) => !isMap(one) || !Array.isArray(one.readings) || !one.readings.every(isMap)) // prettier-ignore
+        if (wrong) return leaveOut(location, `${wrong}: it is no map`)
+        if (source) return leaveOut(location, `sources.${source[0]}: it has no list of readings`)
+        isRight(location)
+        return made
+    } catch (error) {
+        return leaveOut(location, error.message)
+    }
+}
 /** What is an app's own, by the app of its house or the first word of a source's name; nothing for one that has no room. */
 function ofApp(app) {
     const name = String(app || "").toLowerCase()
     if (files[name]) return files[name]
     const location = placeOf(name),
-        made = {...NOTHING, ...(location ? ec.resource.script(location) : {})}
+        isOwn = !!location?.startsWith(THREE),
+        made = {...NOTHING, ...(isOwn ? ec.resource.script(location) : location ? ofMod(location) : {})}
     // a mod may be turned off, and what is the village's own stays
-    return location?.startsWith(THREE) ? (files[name] = made) : made
+    return isOwn ? (files[name] = made) : made
 }
 const sourceOf = name => ofApp(name.split(".")[0]).sources[name]
 
@@ -142,8 +160,12 @@ const partOf = name => sourceOf(name)?.part || null
 /** The keys of the readings that the user has of these sources, before any is read. */
 const keysOf = names =>
     names.flatMap(name => {
-        const source = sourceOf(name)
-        return source && (!source.isFor || source.isFor()) ? source.readings.filter(mayHave).map(({key}) => key) : []
+        try {
+            const source = sourceOf(name)
+            return source && (!source.isFor || source.isFor()) ? source.readings.filter(mayHave).map(({key}) => key) : []
+        } catch (error) {
+            return leaveOut(`the source ${name}`, error.message) || []
+        }
     })
 
 /** What each reading of an app is, by its key: its kind, the screen that guards it, and in what it is counted, one facility, one organization

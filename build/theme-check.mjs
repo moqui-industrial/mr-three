@@ -104,10 +104,11 @@ export async function checkPack(place) {
     // what the server says of the files: one fault of each, and the look or the mod is not there at all
     const worlds = [own.fits || world].flat().filter(each => existsSync(join(ROOT, "mod", String(each), "world/exterior.json"))),
         roles = Object.keys(json(join(ROOT, "screen/threestatic/kits/palette.json")).roles),
-        houses = worlds.length ? json(join(ROOT, "mod", worlds[0], "world/exterior.json")).houses.map(({title}) => title) : []
+        town = worlds.length ? json(join(ROOT, "mod", worlds[0], "world/exterior.json")).houses : [],
+        [houses, ids] = [town.map(({title}) => title), town.map(({id}) => id)]
     for (const [file, fault] of [
-        ["mod.json", scriptOf("script/ModCheck.js").faultOf(manifest, basename(mod), {hasMount: name => isThere(name), hasModule: isThere, has: name => existsSync(join(mod, name))})], // prettier-ignore
-        ["theme.json", scriptOf("script/ThemeCheck.js").themeFault(own, basename(place), {roles, houses, hasModule: path => !!mount && isThere(mount, path)})] // prettier-ignore
+        ["mod.json", scriptOf("script/ModCheck.js").faultOf(manifest, basename(mod), {roles, hasMount: name => isThere(name), hasModule: isThere, has: name => existsSync(join(mod, name))})], // prettier-ignore
+        ["theme.json", scriptOf("script/ThemeCheck.js").themeFault(own, basename(place), {roles, houses, ids, hasModule: path => !!mount && isThere(mount, path)})] // prettier-ignore
     ])
         if (fault) problems.push({rule: "file", id: file, text: fault})
     if (standsWrong) problems.push({rule: "file", id: "theme.json", text: standsWrong})

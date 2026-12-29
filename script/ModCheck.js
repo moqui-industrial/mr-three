@@ -46,13 +46,14 @@ const first = rules => rules.find(([, isWrong]) => isWrong())?.[0] ?? null
 const strange = (value, fields) => Object.keys(value).find(name => !fields.includes(name))
 
 /** What is wrong with its house. A mod has one at the most: one lot is kept for it. */
-function houseFault(houses) {
+function houseFault(houses, roles) {
     if (houses === undefined) return null
     if (!isList(houses, isMap, 1)) return "houses: a mod has one house at the most, in a list"
     const [house] = houses
     if (!house) return null
     const {id, title, meeting, district, emblem, build = {}} = house,
-        other = strange(house, ["id", "title", "meeting", "district", "emblem", "build"])
+        other = strange(house, ["id", "title", "meeting", "district", "emblem", "build"]),
+        dyed = isMap(build) && Object.keys(build).find(name => name.endsWith("Role") && !roles.includes(build[name]))
     return first([
         [`houses.${other}: there is no such field`, () => other],
         [`houses.id: ${id} is no id (small letters, digits and -)`, () => !isId(id) || RESERVED.includes(id)],
@@ -63,7 +64,8 @@ function houseFault(houses) {
         [
             "houses.build: it is a map of names, numbers, yes and no",
             () => !isMap(build) || !Object.values(build).every(value => ["string", "number", "boolean"].includes(typeof value))
-        ]
+        ],
+        [`houses.build.${dyed}: the palette has no role ${build[dyed]}`, () => dyed]
     ])
 }
 
@@ -72,8 +74,8 @@ function actFault({app, acts}) {
     if (acts === undefined) return null
     if (!isMap(acts)) return "acts: it is a map by the names of the acts"
     for (const [name, act] of Object.entries(acts)) {
-        const {title, takes = [], needs = [], confirm} = isMap(act) ? act : {},
-            other = isMap(act) && strange(act, ["title", "takes", "needs", "confirm"]),
+        const {title, takes = [], needs = []} = isMap(act) ? act : {},
+            other = isMap(act) && strange(act, ["title", "takes", "needs"]),
             of = `acts.${name}`
         const fault = first([
             [`${of}: only a mod with an app has acts`, () => !app],
@@ -81,8 +83,7 @@ function actFault({app, acts}) {
             [`${of}.${other}: there is no such field`, () => other],
             [`${of}.title: its button says something`, () => !isText(title)],
             [`${of}.takes: it is a list of the names of its parameters`, () => !isList(takes, each => NAME.test(each))],
-            [`${of}.needs: it is a list of some of those it takes`, () => !isList(needs, each => takes.includes(each))],
-            [`${of}.confirm: it is true or false`, () => !isFlag(confirm)]
+            [`${of}.needs: it is a list of some of those it takes`, () => !isList(needs, each => takes.includes(each))]
         ])
         if (fault) return fault
     }
@@ -122,7 +123,8 @@ function wordFault({app, words, houses = []}) {
 }
 
 /** What is wrong with a mod.json. id is the name of its directory; there answers of the server: hasMount(name), whether the component of the mod mounts
- *  files of that name, hasModule(name, path), whether there is such a module among them, and has(name), whether the mod has that directory. */
+ *  files of that name, hasModule(name, path), whether there is such a module among them, has(name), whether the mod has that directory, and roles,
+ *  the names of the palette. */
 function faultOf(manifest, id, there) {
     if (!isMap(manifest)) return "mod.json is no map"
     const {mod, title, api, world, app = null, requires = {}, optional, static: mount, client = [], houses, sources = [], state} = manifest, // prettier-ignore
@@ -166,7 +168,7 @@ function faultOf(manifest, id, there) {
                 () => app && !sources.every(name => name.startsWith(`${app.toLowerCase()}.`))
             ]
         ]) ||
-        houseFault(houses) ||
+        houseFault(houses, there.roles) ||
         actFault(manifest) ||
         wordFault(manifest) ||
         first([

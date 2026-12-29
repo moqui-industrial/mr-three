@@ -50,8 +50,8 @@ along with this software (see the LICENSE.md file). If not, see
     <actions>
         <service-call name="ironstone.three.ModServices.get#Mods" in-map="{worldId}" out-map="found"/>
         <script><![CDATA[
-            modList = found.mods.map((mod) => ({...mod, addsText: mod.adds.join('. ') + '.',
-                stateText: [mod.stateText, mod.isAsked ? mod.lacks : '', mod.lotId ? ec.resource.expand('Lot ${lotId}', '', mod) : ''].filter(Boolean).join('. ')}))
+            modList = found.mods.map((mod) => ({...mod, addsText: mod.adds.length ? mod.adds.join('. ') + '.' : '', nameText: mod.component ? mod.title + ' (' + mod.component + ')' : mod.title,
+                stateText: [mod.stateText, mod.lacks, mod.lotId ? ec.resource.expand('Lot ${lotId}', '', mod) : ''].filter(Boolean).join('. ')}))
             scriptList = modList.filter(({isOn, hasScript}) => isOn && hasScript)
             lookList = modList.flatMap(({looks}) => looks)
             problemList = found.problems
@@ -63,12 +63,12 @@ along with this software (see the LICENSE.md file). If not, see
             <container-box><box-header title="Mods"/><box-body>
                 <label type="p" style="text-caption m-muted" text="A mod is a part of a component of this server that adds to the town. It gives nobody a right: whoever may not open its app is shown nothing more than before. A script of a mod runs in the page of each person who has it on, with all that they may do themselves, so turn on only what you trust as you trust the component."/>
                 <form-list name="ModList" list="modList" skip-form="true" paginate="false">
-                    <field name="title"><default-field title="Mod"><display text="${title} (${component})"/></default-field></field>
+                    <field name="title"><default-field title="Mod"><display text="${nameText}"/></default-field></field>
                     <field name="addsText"><default-field title="What it adds"><display/></default-field></field>
                     <field name="stateText"><default-field title="State"><display/></default-field></field>
                     <field name="onButton">
-                        <conditional-field condition="!isAsked" title="Turn on or off"><link url="storeMod" text="Turn on" icon="sym_o_toggle_on" confirmation="Turn on ${title} for everybody? It adds: ${addsText}"><parameter name="modId"/><parameter name="isOn" value="Y"/></link></conditional-field>
-                        <default-field title="Turn on or off"><link url="storeMod" text="Turn off" icon="sym_o_toggle_off" confirmation="Turn off ${title} for everybody? All that it adds is gone from the town until it is on again."><parameter name="modId"/><parameter name="isOn" value="N"/></link></default-field>
+                        <conditional-field condition="!isAsked &amp;&amp; !isGone" title="Turn on or off"><link url="storeMod" text="Turn on" icon="sym_o_toggle_on" confirmation="Turn on ${title} for everybody? It adds: ${addsText}"><parameter name="modId"/><parameter name="isOn" value="Y"/></link></conditional-field>
+                        <default-field title="Turn on or off"><link url="storeMod" text="Turn off" icon="sym_o_toggle_off" condition="isAsked" confirmation="Turn off ${title} for everybody? All that it adds is gone from the town until it is on again."><parameter name="modId"/><parameter name="isOn" value="N"/></link></default-field>
                     </field>
                     <field name="lotButton"><conditional-field condition="!isAsked &amp;&amp; lotId" title="Its lot"><link url="giveUpLot" text="Give up lot ${lotId}" confirmation="Give up the lot of ${title}? Another house may stand there then, and its own elsewhere."><parameter name="modId"/></link></conditional-field></field>
                     <columns type="mobile">

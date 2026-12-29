@@ -26,7 +26,13 @@ function say(text, worldId) {
         table = (tables[key] ||= ec.resource.script("component://mr-three/script/Themes.js").wordsFor(worldId))
     return ec.l10n.localize(Object.hasOwn(table, text) ? table[text] : text)
 }
+/** The same for a text with places in it, such as "Others: ${count}". Only these are filled: a look has its own words for the sentence, and nothing in them
+ *  is run. */
+const fill = (text, values, worldId) =>
+    String(say(text, worldId)).replace(/\$\{(\w+)\}/g, (whole, name) =>
+        Object.hasOwn(values, name) ? String(values[name] ?? "") : whole
+    )
 /** To be asked anew: the user has chosen another look, or an administrator another pack. */
 const forget = () => Object.keys(tables).forEach(key => delete tables[key])
 
-;({say, forget})
+;({say, fill, forget})

@@ -18,7 +18,7 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/VillageSettings
 const {kept, oneOf, leaveOut} = ec.resource.script("component://mr-three/script/Files.js"),
     mods = ec.resource.script("component://mr-three/script/Mods.js"),
-    {themeFault, fits} = ec.resource.script("component://mr-three/script/ThemeCheck.js")
+    {themeFault, fits, twinsOf} = ec.resource.script("component://mr-three/script/ThemeCheck.js")
 const BUILT_IN = "millrace",
     /** The person's own choice; none is what the installation has (three@default-theme). */
     CHOSEN = "THREE_THEME",
@@ -43,7 +43,9 @@ const over = (lower = {}, upper = {}) => ({
 /** The packs for a world as they are written, {id, mod, json}, but for those that cannot be used, which are left out by their name. */
 function written(worldId) {
     const packs = [],
-        houses = Array.from(mods.townOf(worldId)?.json.houses || [], ({title}) => title)
+        town = Array.from(mods.townOf(worldId)?.json.houses || []),
+        houses = town.map(({title}) => title),
+        ids = town.map(({id}) => id)
     for (const mod of mods.enabled(worldId))
         for (const {fileName} of Array.from(ec.resource.getLocationReference(`${mod.place}/theme`).directoryEntries || [])) {
             const id = String(fileName),
@@ -56,6 +58,7 @@ function written(worldId) {
                         : themeFault(json, id, {
                               roles: Object.keys(kept(PALETTE).json.roles),
                               houses,
+                              ids,
                               hasModule: path =>
                                   !!mount && ec.resource.getLocationReference(`${mod.root}/screen${mount}/${path}`).exists
                           })
@@ -64,73 +67,81 @@ function written(worldId) {
         }
     return packs
 }
-/** A pack with what is below it: {id, mod, data, modules}, modules by town and rooms the path of each and the mod it is of. Null for one that stands on
- *  a look that is not there. */
-function whole(pack, all) {
+/** A pack with what is below it: {id, mod, of, data, modules}, `of` the ids of the mods of all these, and modules by town and rooms the path of each and the mod
+ *  it is of. Or {id, mod, fault} for one that cannot be worn. */
+function whole(pack, all, houses) {
     const chain = [pack]
     while ((chain[chain.length - 1].json.extends || BUILT_IN) !== BUILT_IN) {
         const below = all.find(({id}) => id === chain[chain.length - 1].json.extends)
         if (!below || chain.length === DEEP)
-            return leaveOut(
-                `the look ${pack.id}`,
-                `extends: ${chain[chain.length - 1].json.extends} is not there, or is too deep`
-            )
+            return {
+                id: pack.id,
+                mod: pack.mod,
+                fault: `extends: ${chain[chain.length - 1].json.extends} is not there, or stands on too many others`
+            }
         chain.push(below)
     }
-    const data = {},
+    const data = {settings: {}},
         modules = {}
-    for (const {mod, json} of chain.reverse()) {
+    for (const {id, mod, json} of chain.reverse()) {
         for (const name of LAYERS) if (json[name]) data[name] = over(data[name], json[name])
         for (const [name, path] of Object.entries(json.modules || {})) modules[name] = {mod, path}
+        // what the administrator set of this one, where it still is one that may be
+        const said = mod.settings.themes?.[id] || {}
+        for (const [name, one] of Object.entries(json.settings || {})) {
+            const value = fits(one, said[name]) ? said[name] : one.default
+            data.settings[name] = value
+            if (one.role) data.roles = {...data.roles, [one.role]: value}
+        }
     }
-    // what the administrator set, where it still is one that may be
-    const said = pack.mod.settings.themes?.[pack.id] || {},
-        settings = Object.fromEntries(
-            Object.entries(pack.json.settings || {}).map(([name, one]) => [
-                name,
-                fits(one, said[name]) ? said[name] : one.default
-            ])
-        )
-    for (const [name, {role}] of Object.entries(pack.json.settings || {}))
-        if (role) data.roles = {...data.roles, [role]: settings[name]}
-    return {id: pack.id, mod: pack.mod, json: pack.json, title: pack.json.title, data: {...data, settings}, modules}
+    const twins = twinsOf(data.words || {}, houses)
+    if (twins) return {id: pack.id, mod: pack.mod, fault: `words: ${twins.houses.join(" and ")} are both called ${twins.name}`}
+    return {id: pack.id, mod: pack.mod, of: chain.map(({mod}) => mod.id), json: pack.json, title: pack.json.title, data, modules}
 }
-/** The packs that there are for a world: [{id, mod, title, data, modules}]. */
-function packs(worldId) {
-    const all = written(worldId)
-    return all.flatMap(pack => whole(pack, all) || [])
+function wholes(worldId) {
+    const all = written(worldId),
+        houses = all.length ? mods.townOf(worldId).json.houses.map(({title}) => title) : []
+    return all.map(pack => whole(pack, all, houses))
 }
+/** The packs that there are for a world: [{id, mod, of, title, data, modules}]. */
+const packs = worldId =>
+    wholes(worldId).flatMap(({fault, ...pack}) => (fault ? leaveOut(`the look ${pack.id}`, fault) || [] : [pack]))
+/** Those that are written as they have to be and cannot be worn, {id, mod, fault}, for the administrator. */
+const lost = worldId => wholes(worldId).filter(({fault}) => fault)
 
 /** The id of the look that the user has: their own choice, else the installation's. It may be of one that is not there. */
 const chosen = () => String(ec.user.getPreference(CHOSEN) || ec.factory.getConfValue("three@default-theme") || BUILT_IN)
 
-const isOfOne = (some, {mod}) => some.some(({id}) => id === mod.id)
+/** Whether a pack is there for somebody who may know of these mods: the look below it says what it is, and is of a mod as well. */
+const isKnown = (there, {of}) => of.every(one => there.some(({id}) => id === one))
+/** The same for who may turn some off for themselves: that of the look below may be off. */
+const isTheirs = (there, pack) => isKnown(there, pack) && mods.chosenOf(there).some(({id}) => id === pack.mod.id)
 /** The looks that the user may choose from, {id, title}, the one that is built in first. */
 function offered(sri, worldId, isHidden) {
     if (!mods.enabled(worldId).length) return [{id: BUILT_IN, title: "Millrace"}]
-    const on = mods.on(sri, worldId, isHidden)
-    return [{id: BUILT_IN, title: "Millrace"}, ...packs(worldId).filter(pack => isOfOne(on, pack)).map(({id, title}) => ({id, title: ec.l10n.localize(title)}))] // prettier-ignore
+    const there = mods.shown(sri, worldId, isHidden)
+    return [{id: BUILT_IN, title: "Millrace"}, ...packs(worldId).filter(pack => isTheirs(there, pack)).map(({id, title}) => ({id, title: ec.l10n.localize(title)}))] // prettier-ignore
 }
 
 /** Every title in a layout, and the texts by which a mod's own things are called. */
 function namesOf({place, manifest: {title, app, houses: [house] = []}}) {
     const found = new Set([title, app, house?.id, house?.title, house?.meeting, house?.emblem].filter(Boolean)),
         room = `${place}/world/${house?.id}.json`,
-        json = house && ec.resource.getLocationReference(room).exists ? oneOf(room)?.json : null
+        json = house && ec.resource.getLocationReference(room).exists ? kept(room).json : null
     for (const list of Object.values(json || {}))
         if (Array.isArray(list)) for (const one of list) if (one?.title) found.add(one.title)
     if (json?.title) found.add(json.title)
     return found
 }
-/** What of a pack somebody is sent. there are the mods they may know of, and all those that are on: what the pack says of one of the others is not in it,
- *  neither where it belongs nor where it does not. */
-function dataFor({id, title, data: {mods: parts = {}, ...data}}, there, all) {
+/** What of a pack somebody is sent. there are the mods they may know of: what the pack says of another is not in it, neither where it belongs nor among the
+ *  words of the town. That goes for each that is installed, whether it is on or not, so that nobody sees by it that one was turned on. */
+function dataFor({id, title, data: {mods: parts = {}, ...data}}, there, worldId) {
     const seen = {...data}
     for (const {id: mod} of there) for (const name of ["words", "buildings", "trades"]) if (parts[mod]?.[name]) seen[name] = over(seen[name], parts[mod][name]) // prettier-ignore
-    for (const mod of all.filter(({id: one}) => !there.some(other => other.id === one))) {
+    const others = seen.words ? mods.found().filter(({id: one, manifest}) => manifest.world === worldId && !there.some(other => other.id === one)) : [] // prettier-ignore
+    for (const mod of others) {
         const names = namesOf(mod)
-        for (const name of ["words", "buildings", "trades"])
-            if (seen[name]) seen[name] = Object.fromEntries(Object.entries(seen[name]).filter(([key]) => !names.has(key)))
+        seen.words = Object.fromEntries(Object.entries(seen.words).filter(([key]) => !names.has(key)))
     }
     return {theme: id, title, api: 1, ...seen}
 }
@@ -144,38 +155,39 @@ function forUser(sri, worldId, isHidden) {
     if (id === BUILT_IN) return null
     const pack = packs(worldId).find(one => one.id === id),
         there = pack ? mods.shown(sri, worldId, isHidden) : []
-    if (!pack || !isOfOne(mods.chosenOf(there), pack)) return null
+    if (!pack || !isTheirs(there, pack)) return null
     return {
         id,
-        data: dataFor(pack, there, all),
+        data: dataFor(pack, there, worldId),
         modules: Object.fromEntries(
             Object.entries(pack.modules).map(([name, {mod, path}]) => [name, mods.addressesOf(sri, mod, [path])[0]])
         )
     }
 }
 
-const allWords = ({data: {words = {}, mods: parts = {}}}) =>
-    Object.assign({}, words, ...Object.values(parts).map(part => part.words))
-/** What the user's look calls the texts of a world, {text: text}, for the server to say them so (Words.js). It is only ever asked for a text that they are
- *  being told, so it has those of every mod. */
+/** The words of a pack with those it has for the mods of which mayKnow(id) holds. */
+const allWords = ({data: {words = {}, mods: parts = {}}}, mayKnow) =>
+    Object.assign({}, words, ...Object.entries(parts).map(([id, part]) => (part.words && mayKnow(id) ? part.words : {})))
+/** What the user's look calls the texts of a world, {text: text}, for the server to say them so (Words.js). What it says of a mod that they may not know of
+ *  is not in it: the town may have the same text. */
 function wordsFor(worldId) {
     const all = mods.enabled(worldId),
         id = all.length ? chosen() : BUILT_IN,
         pack = id === BUILT_IN ? null : packs(worldId).find(one => one.id === id)
     if (!pack || !mods.chosenOf(all).some(mod => mod.id === pack.mod.id)) return {}
-    // whether the pack is theirs hangs on its app, which only the village's own pages can ask
-    const isTheirs =
-        !pack.mod.manifest.app || ec.resource.script("component://mr-three/script/Town.js").told().hasMod(pack.mod.id)
-    return isTheirs ? allWords(pack) : {}
+    // whether a mod is theirs may hang on an app, which only the village's own pages can ask
+    const {hasMod} = ec.resource.script("component://mr-three/script/Town.js").told()
+    return pack.of.every(hasMod) ? allWords(pack, one => all.some(mod => mod.id === one) && hasMod(one)) : {}
 }
-/** What the packs that are on call a text, whichever look the user has: for a search. Not those of a pack whose app is hidden from them. */
+/** What the packs that are on call a text, whichever look the user has: for a search. Nothing of a mod that they may not know of. */
 const alsoCalled = (sri, worldId, isHidden) => {
-    const tables = mods.enabled(worldId).length
-        ? packs(worldId)
-              .filter(({mod}) => !(isHidden || mods.hiding(sri))(mod.manifest))
-              .map(allWords)
-        : []
+    const there = mods.enabled(worldId).length ? mods.shown(sri, worldId, isHidden) : [],
+        tables = there.length
+            ? packs(worldId)
+                  .filter(pack => isKnown(there, pack))
+                  .map(pack => allWords(pack, one => there.some(({id}) => id === one)))
+            : []
     return text => tables.map(table => table[text]).filter(Boolean)
 }
 
-;({BUILT_IN, CHOSEN, written, packs, chosen, offered, forUser, wordsFor, alsoCalled})
+;({BUILT_IN, CHOSEN, packs, lost, allWords, chosen, offered, forUser, wordsFor, alsoCalled})

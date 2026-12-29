@@ -29,6 +29,11 @@ const stationsIn = (place, fault) =>
         .sort()
         .flatMap(location => oneOf(location, fault)?.json ?? [])
 const faultOf = ({agentId, at}) => (agentId && at?.space ? null : "a station has an agentId and a place")
+/** A room without what the mods put into it, by which a patch is judged. */
+function plainOf(space) {
+    const room = town.room(space)
+    return room?.plain || room?.json || {}
+}
 /** The specialists as they are written, and after them those of the mods that are on. One of a mod stands in its own house, or where its patch put it, so that
  *  none speaks in the place of another; and it is of the app of its mod, whatever it says, so that it goes with that. */
 const all = () => [
@@ -36,7 +41,7 @@ const all = () => [
     ...mods.enabled(town.WORLD).flatMap(({id, place, manifest: {app, houses: [house] = []}}) => {
         const isIts = ({space, character}) =>
             !!character &&
-            (space === house?.id || mods.patchesOf(space, town.room(space)?.json || {}, town.WORLD).some(({mod, patch}) => mod === id && patch.characters?.some(one => one.id === character))) // prettier-ignore
+            (space === house?.id || mods.patchesOf(space, plainOf(space), town.WORLD).some(({mod, patch}) => mod === id && patch.characters?.some(one => one.id === character))) // prettier-ignore
         return stationsIn(
             `${place}/cast`,
             one => faultOf(one) || (isIts(one.at) ? null : "at: it is no character of its mod's own house or patch")
@@ -113,4 +118,4 @@ function list(sri, {houses, names, otherApps = []}) {
         .sort((a, b) => a.number - b.number || a.title.localeCompare(b.title))
 }
 
-;({all, askAt, inStreet, list})
+;({plainOf, all, askAt, inStreet, list})
