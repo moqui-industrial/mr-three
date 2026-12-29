@@ -60,8 +60,12 @@ export class Looks {
         const pack = {id, layers: [slots], offs: [], roomsAt: modules.rooms || "", rooms: null}
         if (modules.town) pack.layers.push(await this.built(modules.town, "town"))
         if (withRooms && modules.rooms) {
-            pack.layers.push(await this.built(modules.rooms, "rooms"))
-            pack.rooms = Promise.resolve()
+            // without what it has for the rooms the town is worn all the same: `rooms` asks for it again, and says so where it cannot
+            const slots = await this.built(modules.rooms, "rooms").catch(() => null)
+            if (slots) {
+                pack.layers.push(slots)
+                pack.rooms = Promise.resolve()
+            }
         }
         return pack
     }

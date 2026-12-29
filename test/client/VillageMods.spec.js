@@ -180,6 +180,10 @@ feature(
                 const seen = {order: [await slow, plain], after: worn()}
                 seen.far = await looks.wear(look("far", "https://example.com/far.mjs")).catch(err => err.message)
                 seen.none = [worn(), looks.isOut, Object.keys(waiting).length]
+                // worn in a room, a look whose module for the rooms does not come has the town all the same, and it is said with the next room
+                const half = new Looks({theme, ask: async address => { if (address.includes("rooms")) throw new Error("no rooms"); return {default: pack.town()} }}) // prettier-ignore
+                seen.half = [await half.wear({id: "half", data: {}, modules: {town: "/x/town.mjs", rooms: "/x/rooms.mjs"}}, {withRooms: true}).catch(err => err.message), worn(), await half.rooms().catch(err => err.message)] // prettier-ignore
+                half.close()
                 const cornersOf = theme => {
                     const throng = new Throng(theme)
                     throng.begin()
@@ -195,7 +199,8 @@ feature(
                 return seen
             }, "/files/component/mr-three/")
         },
-        then({order, after, far, none, hats}) {
+        then({order, after, far, none, half, hats}) {
+            assert.deepEqual(half, [true, "half,half", "no rooms"])
             order == [false, true]
             after == "plain"
             assert.ok(/is no .mjs of this site/.test(far), far)
