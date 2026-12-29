@@ -56,12 +56,20 @@ function holders(permissionIds, userIds = null) {
     )
     return new Set(rows.map(({userId}) => userId))
 }
-/** Those of userIds that are from outside, whatever else they may do here. */
-const outsideOf = userIds => holders(OUTSIDE, userIds)
+/** Those of userIds that are from outside, whatever else they may do here: marked so, or in no group but the one everybody is in, as a customer's
+ *  account of a public site (isOutside of Entry.js). */
+function outsideOf(userIds) {
+    const inGroups = userIds.length
+        ? current(GROUP_MEMBER, find => find.condition("userId", "in", userIds))
+              .filter(({userGroupId}) => userGroupId !== EVERYBODY)
+              .map(({userId}) => userId)
+        : []
+    return new Set([...holders(OUTSIDE, userIds), ...userIds.filter(id => !inGroups.includes(id))])
+}
 /** Those of userIds who are of the village's own people, with its grant or without: they work here, are not from outside and no guarded account. */
 function staffOf(userIds) {
     if (!userIds.length) return new Set()
-    const keptOut = holders(KEPT_OUT, userIds)
+    const keptOut = new Set([...holders(KEPT_OUT, userIds), ...outsideOf(userIds)])
     return new Set(
         Array.from(find(ACCOUNT).condition("userId", "in", userIds).list())
             .filter(account => !keptOut.has(account.userId) && worksHere(personOf(account)))

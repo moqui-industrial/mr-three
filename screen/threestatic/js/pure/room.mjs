@@ -54,6 +54,7 @@
 //   peaks       [[x, y, z]]: what rises over the walls and is to be seen with the room
 //   counters    {id, station, app, path?}: a page of the public site, by its app there and a place in it: `sitePages` of the app's own file
 //   anchors     {id, at, face}: "entry" is where one arrives
+//   slots       ground for the stations of mods, for the server alone (script/ModPatch.js)
 // A turn is in degrees, counterclockwise as seen from above.
 //
 // What a browser has of it is what script/RoomCut.js leaves for the person: of a closed zone its id, access and area, of what stands in it
@@ -282,15 +283,17 @@ const beyond = (size, wall) => {
 /** What can stand between a view and a person: the partitions and what is higher than a person's chest, by the id by which it fades
  *  (room-stage.mjs): "partition 0", "station <id>", "furniture 0". The camera looks down into a room and keeps out of nothing there, so
  *  each is only seen past. The outer walls are not among them: they sink where the view comes over them, and what has the wall of a side has
- *  `beyond`, {axis, at, way}, the side of that wall on which the view is behind it. */
-export function blocksOfRoom(room) {
+ *  `beyond`, {axis, at, way}, the side of that wall on which the view is behind it. highs: how high something is by the id of its block, where who
+ *  built it says so. */
+export function blocksOfRoom(room, highs = new Map()) {
     const block = ({min, max}, top, id, by = 0) => ({id, isOpen: true, min: [min[0] - by, 0, min[1] - by], max: [max[0] + by, top, max[1] + by]}) // prettier-ignore
+    const highOf = (id, top) => highs.get(id) ?? top
     return [
         ...room.partitions.map(({line}, at) => block(lineBox(line), PARTITION.high + 0.4, `partition ${at}`, WALL)),
         ...room.stations.map(({box, top, id, wall}) => ({
-            ...block(box, top, `station ${id}`),
+            ...block(box, highOf(`station ${id}`, top), `station ${id}`),
             ...(wall ? {beyond: beyond(room.size, wall)} : {})
         })),
-        ...room.furniture.map(({box, top}, at) => block(box, top, `furniture ${at}`))
+        ...room.furniture.map(({box, top}, at) => block(box, highOf(`furniture ${at}`, top), `furniture ${at}`))
     ].filter(({max}) => max[1] > 1.1)
 }

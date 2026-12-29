@@ -22,6 +22,7 @@ export function satchelButton(three, shell) {
         icon = document.createElement("i")
     button.type = "button"
     button.className = "m-three-keep"
+    button.dataset.noAnalytics = ""
     icon.className = "q-icon notranslate material-symbols-outlined"
     icon.setAttribute("aria-hidden", "true")
     icon.textContent = "backpack"

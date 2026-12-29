@@ -333,11 +333,9 @@ function dayOf() {
     if (!partyId) return {holiday: null, events: []}
     const {capacityList} = probe("mantle.work.ResourceServices.get#PartyCapacity", {partyId, fromDate: today, thruDate: today}),
         day = Array.from(Array.from(capacityList || [])[0]?.dayList || []).find(each => each.day === today)
-    // the last day asked for is one of those answered; what is on a person's own calendar is theirs and hangs no bunting: only an event that is for everybody does
-    const asked = {partyId, start: today, end: today, excludeCancelled: true, includeAllUsers: true},
-        found = Array.from(probe("mantle.work.EventServices.get#FullCalendarData", asked).eventList || []).filter(
-            event => event.workEffortId && !event.freeBusyOnly
-        ),
+    // what is on a person's own calendar is theirs and hangs no bunting: only an event that is for everybody does
+    const {eventsOf} = ec.resource.script(THREE + "TodaysEvents.js"),
+        found = eventsOf(partyId, today, {includeAllUsers: true}).filter(event => event.workEffortId && !event.freeBusyOnly),
         forAll = new Set(
             found.length
                 ? Array.from(

@@ -13,14 +13,14 @@
  */
 // The shell of a room as arrays, by its trade: the floor, the four walls in two parts each (a foot that is always there and the rest, which
 // sinks where the view comes over it, with what hangs on it), the partitions, the doors, and the light that falls through the windows.
-// All in the room's metres.
-import {wallLamp} from "./fitting.mjs"
+// All in the room's metres. These are the builders that are built in; a room asks its theme for them (theme.mjs, slot "shell"), and each takes it for
+// the style of the room's trade and for what hangs there.
 import {TURN} from "./layout.mjs"
 import {meshOf, randomOf} from "./mesh.mjs"
 import {masonry} from "./parts.mjs"
 import {DOOR, PARTITION} from "./room.mjs"
 import {GLAZED, hang, wideOf} from "./dressing.mjs"
-import {tradeOf} from "./trade-styles.mjs"
+import {styleOf} from "./trade-styles.mjs"
 
 export const WALLS = {foot: 0.42, high: 2.9, thick: 0.3}
 /** How high the walls of a room are. */
@@ -258,15 +258,17 @@ const FLOORS = {
 }
 
 /** outside: what is around the room (outside.mjs), which it stands on. */
-export function buildFloor(room, outside = null) {
+export function buildFloor(room, outside = null, {theme = null} = {}) {
     const [wide, deep] = room.size,
         out = WALLS.thick
     return meshOf(mesh => {
         // the slab the room stands on, whose joints show between boards and flags
         if (!room.open) mesh.box(wide / 2, -0.5, deep / 2, wide + 2 * out, 0.49, deep + 2 * out, ["oakDark", 2], {faces: {top: ["oakDark", 3]}}) // prettier-ignore
         if (outside) mesh.group(() => outside.base(mesh, room.size, randomOf(room.outside), room))
-        const style = tradeOf(room.trade),
-            lay = FLOORS[room.trade] || (style.floor ? (...how) => plainFloor(style, ...how) : FLOORS.counting)
+        const style = styleOf(theme, room.trade),
+            lay = style.floor
+                ? (...how) => plainFloor({front: style.floor, ...style}, ...how)
+                : FLOORS[room.trade] || FLOORS.counting
         // a bay lies on the floor of the zone around it, on boards of its own; what is closed has a floor of one tone (buildVeiledFloor)
         for (const zone of room.zones) if (zone.title) mesh.group(() => lay(zone.access === "bay" ? mesh.translate(0, 0.004, 0) : mesh, randomOf(`${room.space} ${zone.id}`), zone)) // prettier-ignore
     })
@@ -437,14 +439,14 @@ const STYLES = {
     counting: panelled({low: ["oakDark", 4], high: ["riverGreen", 4.4], rail: ["brass", 5], beam: ["limewash", 4.6]}), // prettier-ignore
     proofyard: masoned({low: ["ironstone", 2.6], high: ["ironstone", 4.9], beam: ["doorBlue", 4.6], foot: [-1, -0.4, 0.2], stones: [0.9, 1.3, 1.7, 2.1]}) // prettier-ignore
 }
-/** The walls that a trade names (trade-styles.mjs), with its paints: made once each. */
+/** The walls that a trade names (trade-styles.mjs), with its paints: made once for each that says so. */
 const WALLS_OF = {panelled, masoned, timbered, tiled, vaulted},
-    made = new Map()
-function styleOf({trade}) {
-    const {wall} = tradeOf(trade)
+    made = new WeakMap()
+function wallOf({trade}, theme) {
+    const {wall} = styleOf(theme, trade)
     if (!wall) return STYLES[trade] || STYLES.counting
-    if (!made.has(trade)) made.set(trade, WALLS_OF[wall[0]](wall[1]))
-    return made.get(trade)
+    if (!made.has(wall)) made.set(wall, WALLS_OF[wall[0]](wall[1]))
+    return made.get(wall)
 }
 /** The wall's own body behind its face, and its top, which is cut dark so that the room has an edge. */
 const body = (mesh, long, high, paint) =>
@@ -466,34 +468,34 @@ function takenOn({dressing, portals, size, stations, high}, side) {
     return [...hung, ...doors, ...against].map(([at, wide]) => [alongSide(size, side, at) - wide / 2 - 0.04, alongSide(size, side, at) + wide / 2 + 0.04]) // prettier-ignore
 }
 
-export function buildFoot(room, side) {
+export function buildFoot(room, side, {theme = null} = {}) {
     const random = randomOf(`${room.space} ${side} foot`)
     return meshOf(mesh =>
         onSide(mesh, room.size, side, long => {
             body(mesh, long, WALLS.foot, ["oakDark", 3])
-            styleOf(room).foot(mesh, random, long, takenOn(room, side))
+            wallOf(room, theme).foot(mesh, random, long, takenOn(room, side))
         })
     )
 }
 /** The rest of a wall, from the top of its foot up, its foot at y = 0 so that it can sink, and what hangs on it: {wall, sky}, sky being the
  *  panes of its windows. closed: only the wall is there, for the part of it behind the glass. */
-export function buildWall(room, side, {kit = null} = {}) {
+export function buildWall(room, side, {kit = null, theme = null} = {}) {
     const random = randomOf(`${room.space} ${side}`),
         high = highOf(room) - WALLS.foot,
         hung = room.dressing.filter(({wall}) => wall === side)
-    const taken = takenOn(room, side)
+    const taken = takenOn(room, side),
+        style = wallOf(room, theme)
     const draw = part =>
         meshOf(mesh =>
             onSide(mesh, room.size, side, long => {
                 if (part === "wall") {
                     body(mesh, long, high, ["oakDark", 3])
-                    styleOf(room).wall(mesh, random, long, high, taken)
+                    style.wall(mesh, random, long, high, taken)
                 }
                 for (const thing of hung) {
                     const [at, up] = thing.at
                     mesh.at(alongSide(room.size, side, at), up - WALLS.foot, 0, 0, () => {
-                        if (thing.piece === "lamp") part === "wall" && wallLamp(mesh, [0, 0, styleOf(room).out])
-                        else hang(mesh, thing, {part, kit, random})
+                        hang(mesh, thing, {part, kit, random, theme, out: style.out})
                     })
                 }
             })
@@ -553,11 +555,11 @@ const doorsOf = (room, [a, b]) =>
  * A partition: {solid, pane}. The solid part is what one does not see through: all of a wall, the foot and the bars of glass and of a grille. pane is
  * the glass, null where there is none.
  */
-export function buildPartition(room, number) {
+export function buildPartition(room, number, {theme = null} = {}) {
     const {line, kind} = room.partitions[number],
         {low, high} = PARTITION,
         thick = 0.18,
-        wood = tradeOf(room.trade).partition
+        wood = styleOf(theme, room.trade).partition
     // the runs beside its doors
     const runs = long => {
         const parts = []
@@ -621,15 +623,16 @@ export function buildPartition(room, number) {
  * A door, in the room's metres. One in a partition is whole; one to the street stands in the wall that the view comes over, so of it there are the foot,
  * the step and a mat. isShut: it is closed for this person, and plain.
  */
-export function buildDoor(room, portal, {isShut = false} = {}) {
+export function buildDoor(room, portal, {isShut = false, theme = null} = {}) {
     const random = randomOf(portal.id),
-        leaf = isShut ? ["bark", 4] : tradeOf(room.trade).door
+        {door, gate} = styleOf(theme, room.trade),
+        leaf = isShut ? ["bark", 4] : door
     return meshOf(mesh =>
         mesh.at(portal.at[0], 0, portal.at[1], TURN[portal.face], () => {
             if (!portal.lands && room.open) {
                 // where nothing is to have a door in, two stones to go between, and the way out before them
                 for (const side of [-1, 1]) {
-                    mesh.box(side * 1.05, -0.1, -0.05, 0.5, 1.0, 0.44, tradeOf(room.trade).gate, {taper: [0.07, 0.05], chamfer: 0.06, random, uneven: 0.04, skip: "bottom"}) // prettier-ignore
+                    mesh.box(side * 1.05, -0.1, -0.05, 0.5, 1.0, 0.44, gate, {taper: [0.07, 0.05], chamfer: 0.06, random, uneven: 0.04, skip: "bottom"}) // prettier-ignore
                     mesh.cylinder(side * 1.05, 0.87, -0.05, 0.11, 0.05, 8, ["iron", 4])
                     mesh.cylinder(side * 1.05, 0.92, -0.05, 0.075, 0.17, 8, ["glass", 1], {topRadius: 0.05})
                 }
@@ -679,4 +682,14 @@ export function buildLatch(portal, isOpen) {
             })
         })
     )
+}
+
+/** All of it as a theme has it, by its name. */
+export const SHELL = {
+    floor: buildFloor,
+    foot: buildFoot,
+    wall: buildWall,
+    partition: buildPartition,
+    door: buildDoor,
+    latch: buildLatch
 }

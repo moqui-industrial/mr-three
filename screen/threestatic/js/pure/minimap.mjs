@@ -37,12 +37,12 @@ const kept = [
 ]
 export const lastOf = isRoom => kept[isRoom ? 1 : 0]
 
-/** The town from above as an SVG file, with the pixels it is to be painted in and the corner it begins at. */
-export function townPicture(town, roles, doors, dark) {
+/** The town from above as an SVG file, with the pixels it is to be painted in and the corner it begins at. theme: the pack that the person wears. */
+export function townPicture(town, roles, doors, dark, theme = null) {
     const [left, top] = town.extent.min.map(value => value - AROUND),
         [right, bottom] = town.extent.max.map(value => value + AROUND),
         [w, h] = [right - left, bottom - top]
-    const drawing = drawTown(town, inksOf(roles, {dark}), {doors, frame: {min: [left, top], max: [right, bottom]}})
+    const drawing = drawTown(town, inksOf(roles, {dark}), {doors, theme, frame: {min: [left, top], max: [right, bottom]}})
     return {
         svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w * FINE}" height="${h * FINE}" viewBox="${left} ${top} ${w} ${h}">${drawing}</svg>`,
         width: w * FINE,
@@ -304,11 +304,11 @@ function paintLed(context, {line, at}, {toPixel}, size, colors) {
 
 /** Paints the small map: the picture of the town, the chosen paths and the markers over it. `colors` are {paper, ink, straw, person}; `marks` say
  *  what waits at a house (places.mjs, marksOf); `picked` is the id of a place with a ring; `trail` is what is chosen of the paths, {laid, stops
- *  (stopsAt), dark}, or null; `led` the way they are led, {line, at}, or null. */
+ *  (stopsAt), dark}, or null; `led` the way they are led, {line, at}, or null; `markers` what mods point at, each {at}. */
 export function paint(
     context,
     picture,
-    {town, places, marks, person, heading, picked, trail, led, people = [], frame, size, ratio, colors}
+    {town, places, marks, person, heading, picked, trail, led, people = [], markers = [], frame, size, ratio, colors}
 ) {
     const {scale, middle, turn} = frame,
         dot = (x, y, r, fill, line = 1.5) => {
@@ -393,6 +393,20 @@ export function paint(
         if (!isSeen([x, y])) continue
         dot(x, y, 3.4, colors.ink, 0)
         dot(x, y, 1.7, colors.paper, 0)
+    }
+    // what mods point at: on its point, so it is told from all the round ones
+    for (const {at} of markers) {
+        const [x, y] = frame.toPixel(at)
+        if (!isSeen([x, y])) continue
+        context.save()
+        context.translate(x, y)
+        context.rotate(Math.PI / 4)
+        context.fillStyle = colors.paper
+        context.fillRect(-4, -4, 8, 8)
+        context.lineWidth = 1.5
+        context.strokeStyle = colors.ink
+        context.strokeRect(-4, -4, 8, 8)
+        context.restore()
     }
     const ring = places.find(({id}) => id === picked)
     if (ring) {

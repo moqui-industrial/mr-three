@@ -213,6 +213,29 @@ active, and say which on the card of each station. The sentences of outages, boo
 organization, name the active one themselves or say that they are over all of yours, and so do the notes of the handcarts and the doors. The
 Wheel mill reads all of your plants until you choose one in Manufacturing. Products is the whole catalog, and Commons and Comms are your own. Who works in no store reads so in the Market hall, and no number.
 
+### Who can be asked
+
+Seven of the cast answer questions in Assist, each about the pages of its own work. *Ask* is on their card, in the room as text, and in the
+directory under *Who can be asked*, which says where each stands. In a terminal it is a link that opens the Assist pane.
+
+| Who | Where | Reads |
+| --- | --- | --- |
+| **Tallystick** | Warehouse (house 12), at the receiving stand | Warehouse: receipts, putaway, packing |
+| **Survey Glass** | Insights (17), at the attention rack | Insights: its cards and dashboards |
+| **Touchmark** | Projects (16), at the proof bench | The code pages of Projects: what a merge request changes and what it waits for |
+| **Counterfoil** | Accounting (6), at the cashier's counter | Receivables and Payables: invoices, what was applied to them, bills on hold |
+| **Grok the Rock** | Customer Service (9), at the Help counter | Customer Service: cases, returns, warranty claims, articles |
+| **Brass Swallow** | In the street, at the map table by the gate | The directory: which house, whether it is open to you, what waits |
+| **Hai Ikthiss** | In the street, at the reading desk by the Forum steps | Search, requests, knowledge and tasks of Commons |
+
+- *Ask* opens a new conversation with that one. Some questions are offered above the line you write in; nothing is sent until you send it.
+- They read the pages as you do and see nothing that you may not. Your meeting rooms, and who else can be asked, the directory shows to you
+  alone, so the Brass Swallow sends you there for them. **They change nothing**: they name the page where something is done.
+- The conversation is yours alone, and is in the history of Assist as any other. They are not in Assist's list of agents.
+- *Ask* is there for who may use Assist's agents and has the app that is read. For anyone else the card is as it was, with its links. Where Assist does
+  not open, the card says so and has the page to read instead.
+- **An administrator turns one off** in System › LLM › Agents with *Disable*. It is then offered to nobody, and loading the data again leaves it off.
+
 ### Others in the town
 
 Who walks in the town at the same time can see each other, in the street and in a room. The town asks you once whether others may see you: in
@@ -234,6 +257,14 @@ the settings; it holds at once on every page you have open.
 - **Behind the glass** of a room that is not open to you people are gray shapes, all alike, that are there and move. They have no name, are in no list and
   on no map, and cannot be chosen. In the back you are seen so yourself by who stands in the front without the app.
 - **Nothing is kept** of where anybody is. You are gone from the town as you close it, and when its window was hidden for a minute.
+- **Your browser reports nothing** of what you do in the town or at a meeting in 3D: no clicks, times, errors or recordings, also where your
+  administrator has these on for other pages. A recording of the screen that was running stops as you come in, and does not go on
+  until a page is loaded anew without the town behind it. The town makes no count of anyone's use.
+- **The server traces requests** for the town's pages as it does for every page, to find faults. A trace can name your account and the time.
+  Traces are kept 7 days and errors 90, unless your administrator changed that. The address of a meeting is recorded without its id. With
+  `query-values` of `telemetry` set to record every value, a trace can also name the room asked for.
+- **A session's visit** has the first page it asked for and the one that led there. Where that was in the town or at a meeting it has no more than
+  that page: not which room or meeting. Visits are kept until your administrator sets for how many days.
 
 They walk about as you do, each with their name over them, the nearest first. A name never stands over a stop, another name or
 somebody else's head, and over a door only for who is chosen or under the pointer: where there is no room over the head it is beside it, under their feet, or higher up with a line down to
@@ -367,6 +398,8 @@ who signed in as somebody else have no figure in it. In a browser that cannot dr
 | Sound | `THREE_SOUND` | `Y`: steps, doors, paper, a crate and a bell can be heard |
 | Others see you | `THREE_SHOWN` | `all`: in the streets and in the houses; `town`: in the streets only; `none`. Without it nobody does, and the town asks |
 | Your figure | `THREE_FIGURE` | Body, coat, skin, hair, hat and cloak, by the ids of `screen/threestatic/kits/figures.json`; empty: a look by chance, the same until you were away for half a day, made of nothing about you |
+| The town looks like | `THREE_THEME` | `millrace`, or the id of a theme pack of a mod that is on; empty: the installation's (`<three default-theme="..."/>`) |
+| Show what these add | `THREE_MODS` | The ids of the mods the user does without, with commas between them, of those that each person may turn off |
 | Start in the village | `SHELL_START_APP` | `village` |
 
 `THREE_VIEW` (`map` or `town`) is the page the user opened last, and `THREE_PATHS` has the ids of the paths that are on, with commas
@@ -376,7 +409,7 @@ steps, as nobody walks. A system set to reduce motion has the still world, whate
 is chosen. Any other world rests by itself: where you did nothing for about 20 seconds, the wheel, the river and the clouds slow down and
 stop, and the next thing you do lets them go on. What changes meanwhile is still shown, such as the time on the clock or what waits.
 
-Who has the permission `THREE_WORLD_ADMIN` sets three things more, for everybody, on pages of their own beside the settings:
+Who has the permission `THREE_WORLD_ADMIN` sets four things more, for everybody, on pages of their own beside the settings:
 
 - **Signs**: a place of the town, a panel of a dashboard that has a single number, a title, and from when until when it is up. Each person sees
   the number as they may read the dashboard, and nothing where they may not.
@@ -385,12 +418,16 @@ Who has the permission `THREE_WORLD_ADMIN` sets three things more, for everybody
   above. Where nothing is said a pile is small up to 4 and high from 20 on.
 - **Meeting rooms**: which of the chat rooms you are in meets behind which door, in which venue, each with its number of seats, with which pages for notes and board. The page says who comes in by it,
   and how many in the chat room are from outside: they join by the ordinary call. It adds nobody to a chat room.
+- **Mods**: which of the [mods](#mods-on-the-server) of the components are on, on which lot the house of each stands, and what is set of them. The page says what
+  each adds before it is turned on, and what is wrong with one that was left out.
 
 *Detail on this device* is kept in the browser and not for the user: `high`, `medium` or `low`, measured when the town first opens.
 
 Where the browser has no WebGL 2, or the drawing is lost and does not come back, the map opens with a sentence that says so.
 
 ## Extending it
+
+A component adds a house for its own app, a look, a walk and more without a change here, as a [mod](Mods.md). What follows is about the town's own files.
 
 ### A house for an app
 
@@ -574,6 +611,7 @@ themselves. What there is not, and what does not fit, is an error that names the
 | A look for a reading | A look of its kind in `js/pure/looks.mjs` (`looks-stack.mjs` and `looks-desk.mjs` for a `stack`, `looks-signs.mjs` for a balance, a trend, pegs, a tray and a bell), named by `look` in the layout. It draws the kind and the state and no number. `RoomPictures` with `--param rooms=looks-1` shows each in every state |
 | A counter | An entry of `counters` in the layout, and in the app's file its page in `sitePages` and the text of its station's card, by the station's id, in `counters`. The site is the setting `three@pass-site`, and the link is by https to that site's own host, which has to answer there |
 | A character | An entry of `characters` in the layout; its figure in `CAST` of `js/pure/cast.mjs`, by the entry's `build`; and in the app's file the text of its card and the sections it knows, by its id, in `characters` |
+| One that [can be asked](#who-can-be-asked) | A directory of `mod/cast` with its brief, `AGENT.md` (under 2,000 characters), and its `station.json`, whose members are at the top of `script/Cast.js`; and in `data/ThreeAgentData.xml` its agent, the four rules of what it may use and its questions. `Cast.spec` checks that these agree and that each screen the brief names is there and is one it may read |
 
 What such a file of an app holds is at the top of `service/ironstone/three/RoomSources.js`. An app is one of any component: its
 screen is extended where it is, as `screen-extend/tools/screen/System.xml` does.
@@ -658,13 +696,51 @@ The rules of all this are in `js/pure/meeting-view.mjs`. `MeetingStage` (`test/c
 `--param trades=all` shows the small room in the style of every house. `Venue` is a meeting of three browsers in a call of the server's own, with
 `--param shots=true` for its pictures.
 
+### Mods on the server
+
+What another component adds to the town is a mod, `mod/<modId>/mod.json` in that component and what lies beside it. How to write one is in [Mods](Mods.md). `script/Mods.js` finds them,
+`script/ModCheck.js` has the members of `mod.json`, and the one sentence that names the member where something is wrong. A mod with a fault is
+logged, listed on the page Mods and left out; the others and the town are as they were.
+
+- **On and off.** A mod is off until an administrator turns it on. Each change is in the audit log (`ironstone.three.WorldModSetting`). What mr-three
+  itself has in `mod/` has no switch. When it is off, its house, room, readings, walks, acts, words and specialists are gone on the server too. Its
+  component runs on: its app, its public files and its sources are still there for who may open their screens, and so is its agent in Assist.
+- **How soon.** Turning a mod on or off and a change of its settings hold from the next request on the same server, and on the others of a cluster as
+  soon as they hear of the changed row (the entity cache's message, a moment as a rule). A page that is open shows it when it reads the town again; who
+  stands in a place loses a word or the place with the next answer about it, after 35 seconds at the latest. A changed `mod.json`, and the mod of a component
+  that was loaded on a running server, are found within a minute, on each server by itself (the cache `mr-three.mods`).
+- **Lots.** The house gets a lot when its mod is turned on, in the district it asks for where one is free, and keeps it, also while the mod is off. So no
+  house ever moves. Its number is the lot's: 24 for A to 29 for F. Where no lot is left the page says for which mods they are kept, and an
+  administrator can give up the lot of one that is off. A mod whose component was taken away, or whose `mod.json` has a fault now, stays on the page while
+  it is on or has a lot, so that both can be taken back.
+- **Whose it is.** Houses, rooms, patches and specialists are the same for everybody. The script, the words, the walks and the looks of a mod with
+  `"optional": "user"` are gone for a person who turned it off.
+- **Hidden apps.** A mod with an app is not there for a person from whom that app is hidden (a [garden](#closed-houses-and-the-works)): its lot is bare, and
+  the plan, its version, the directory, the walks, a room, an act, a knock, a reading, what it keeps and a meeting behind its door are answered as where it is not
+  installed. So such a mod speaks to other pages in its own house only, reads sources of its own app only, and has no venue.
+  A mod that `requires` such a one is hidden with it and has no venue either, and so is a look that stands on the look of one (`knownTo` in `script/Mods.js`).
+  Whatever answers a person of a house or a room by its name asks `told` of `script/Town.js`, never `layout` or `room`, which have the town of everybody.
+- **Patches.** `patch/<house>.json` puts a station into a slot that a room's layout offers: the wheel mill, the repair shed, the drawing office and the post loft have
+  one, `floor`, 3 × 2.2 m (`"slot": true` in `build/rooms/<house>.json`). A house with a front office has no such floor to spare, and neither has the barn. The format of both is at the top of
+  `script/ModPatch.js`. A reading of it is called `<app>.<key>` in that room. What fails in the script of the mod costs
+  its own readings and characters alone, and is named on the page Mods.
+- **Looks.** `theme/<themeId>/theme.json` is a theme pack; its members are at the top of `script/ThemeCheck.js`. `words` calls a text of the town otherwise,
+  on the page, in the directory and in the terminal, before it is translated (`script/Words.js`). The directory finds a house by the names of
+  every pack that is on. What a pack says of another mod's house belongs into its member `mods`, by the id of that mod: it is said only to who may know of that one.
+  The words themselves are not in the `theme` that a page gets, as the server says them.
+  At the top `buildings` has the town's own houses alone. A text with a place in it, such as `Others: ${count}`, can be said otherwise with that place and no
+  other; it is filled by `fill` of `script/Words.js` and never run. A look has the settings of the one it extends, under its own.
+- **What it keeps.** `Town/modState` keeps small values, 4,000 characters of JSON each and 50 for a scope: `user`, for one person; `space`, for who
+  has the app of its house, wherever they stand, where `mod.json` has `"state": {"space": "app"}`; `world`, for everybody who has the mod, written by an administrator of
+  the village. Where a person is never belongs there.
+
 ### A thing with a card
 
 An object of the plan is drawn, named and answers by its `kind`, which stands in four places:
 
 | Place | Gives |
 | --- | --- |
-| `OBJECTS` in `js/pure/scenery.mjs` | What is drawn (the ceiba is `greatTree` there) |
+| `OBJECTS` in `js/pure/town-parts.mjs` | What is drawn (the ceiba is `greatTree` there) |
 | `TALL` in `js/town-stage.mjs` | Its height, and with it what a click finds |
 | `THINGS` in `js/village.mjs` | What Enter and a click do there, and the words of the prompt |
 | `THINGS` in `js/pure/places.mjs` | Its name over the town, and the text of its card |
@@ -736,7 +812,10 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/knocks.mjs` | A knock and its answer, on whatever page is open |
 | `js/people-demo.mjs` | Made-up people, for measuring and pictures |
 | `js/acts.mjs` | An act and what came of it, for the map and the town; `script/PageActs.js` is the same for the pages of text |
-| `js/sounds.mjs` | The sounds, each made of noise and tones when it is played |
+| `js/sounds.mjs`, `js/pure/cues.mjs` | The sounds, each made of noise and tones when it is played |
+| `js/pure/theme.mjs`, `js/pure/theme-millrace.mjs`, `js/pure/theme-millrace-rooms.mjs` | Who builds each thing of the town and the rooms, by its slot and its key: the look that is built in, over which mods and a pack may be put |
+| `js/pure/pack.mjs`, `js/pure/theme-check.mjs`, `js/pure/chrome.mjs` | A [look](Mods.md#a-look) as slots of that, what is wrong with one, and its colors for the page |
+| `js/mods.mjs`, `js/mod-hud.mjs` | The host of [mods](Mods.md), and their places on the page |
 | `css/three-world.css`, `css/three-hud.css` | The styles; the colors are those of the map, `css/three-map.css` |
 
 - An element that takes the pointer needs `data-three-controls`; without it a click goes through to the town.

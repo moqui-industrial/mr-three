@@ -60,6 +60,9 @@
         {"id": "restart", "station": "home", "kind": "bell", "look": "desk", "reading": "restart", "at": [0.675, 0.825, 0.2]}
     ],
     "characters": [],
+    "slots": [
+        {"id": "floor", "zone": "back", "area": [10.2, 2.8, 3, 2.2], "takes": ["station", "character"], "most": 1}
+    ],
     "motion": {"station": "proving", "build": "plumb", "at": [0.28, 1.025, -0.36]},
     "counters": []
 }

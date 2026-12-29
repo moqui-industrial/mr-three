@@ -7,10 +7,10 @@ is meant is in the [technical design](design-technical.md) and the [world design
 
 | Phase | Repositories | State |
 | --- | --- | --- |
-| [P6 Every room and the street](#p6-every-room-and-the-street) | mr-three, mr-boss, mr-mantle, mr-moqui | Built and reviewed December 27, 2026; not yet in a full run |
-| [P7 People](#p7-people) | mr-moqui, mr-three | Built and reviewed December 27, 2026; not yet in a full run |
-| [P8 Meetings](#p8-meetings) | mr-moqui, mr-three | Built December 28, 2026; not yet in a full run |
-| [P9 Sound and venues](#p9-sound-and-venues) | mr-moqui, mr-three | Built December 28, 2026; not yet in a full run |
+| [P6 Every room and the street](#p6-every-room-and-the-street) | mr-three, mr-boss, mr-mantle, mr-moqui | Built and reviewed December 27, 2026; in the full run of December 28, 2026 |
+| [P7 People](#p7-people) | mr-moqui, mr-three | Built and reviewed December 27, 2026; in the full run of December 28, 2026 |
+| [P8 Meetings](#p8-meetings) | mr-moqui, mr-three | Built December 28, 2026; in the full run of that day |
+| [P9 Sound and venues](#p9-sound-and-venues) | mr-moqui, mr-three | Built December 28, 2026; in the full run of that day |
 
 ## Decisions
 

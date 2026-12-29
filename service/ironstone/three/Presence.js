@@ -17,6 +17,7 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/TownWalk
 const seen = ec.resource.script("component://mr-three/script/Seen.js"),
     town = ec.resource.script("component://mr-three/script/Town.js"),
+    mods = ec.resource.script("component://mr-three/script/Mods.js"),
     {mayEnter, isThemselves} = ec.resource.script("component://mr-three/script/Entry.js"),
     {meetingOf, inside} = ec.resource.script("component://mr-three/script/Meetings.js"),
     {asked} = ec.resource.script("component://mr-three/script/Doors.js"),
@@ -55,7 +56,7 @@ function groundOf(name) {
         return {bounds, zones: [{id: STREET, boxes: [bounds], sees: "full", enters: true, sound: STREET}], hasFront: false}
     }
     // only a house of the plan is asked for
-    const file = town.room(name),
+    const file = town.told().house(name) && town.room(name),
         found = file && asked("zones", {house: name}).room
     if (!found) return null
     // a bay the person is not told of is one still: who is in it is not behind the glass to them
@@ -82,8 +83,10 @@ function meetingGround(chatRoomId) {
     return {bounds, zones: [{id: "room", boxes: [bounds], sees: "full", enters: true}], hasFront: false}
 }
 
-/** What a person may say there with a word: at a counter also its bell, which those behind the glass hear without learning whose it is. */
-const saysAt = ({hasFront}) => ({
+/** What a person may say there with a word: at a counter also its bell, which those behind the glass hear without learning whose it is, and what the
+ *  mods say to each other in this space; none do in a meeting's, for which space is null. */
+const saysAt = ({hasFront}, space) => ({
+    ...(space ? mods.words(town.WORLD, space, id => town.told().hasMod(id)) : {}),
     ...{wave: {}, nod: {}, shrug: {}, point: {}, follow: {}, unfollow: {}},
     ...(hasFront ? {knock: {seconds: 5}, bell: {crosses: true, seconds: 10}} : {})
 })
@@ -106,7 +109,7 @@ function admit({place, name}) {
         status: status || "available",
         bounds: ground.bounds,
         zones: ground.zones,
-        says: saysAt(ground),
+        says: saysAt(ground, chatRoomId ? null : at),
         userIds: true,
         // whoever is in a meeting's place is in its call, which has everybody by their user: so a figure is found in it
         memberIds: !!chatRoomId

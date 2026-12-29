@@ -9,7 +9,8 @@ them. Its texts are in English only. Warehouse shows its box types to scale besi
 pack a shipment step by step; Product 360 shows a product's size beside something everyone knows. The town is there on
 paper, for administrators and the staff they choose: a map and a directory that open the apps and show what waits in each. The same town can be walked in 3D, from house to
 house, with each app opening over it. Every house has a room to go into,
-where each piece of furniture says what waits there and leads to its list. On the map, the small map and in the streets the paths of the
+where each piece of furniture says what waits there and leads to its list. Seven of the characters there answer questions
+through Assist, reading the screens of their app as the person who asks and changing nothing. On the map, the small map and in the streets the paths of the
 business can be shown, from house to house with a number at each stop: procurement, improvement, distribution, and a full walk through
 all three. Others who are in the town and chose to be seen are there as figures with their names, to wave to, point things out to
 and walk with; who has the town open in two tabs is there twice. Each person is asked first, and sees others only where they are seen themselves; how one's own figure looks is chosen in

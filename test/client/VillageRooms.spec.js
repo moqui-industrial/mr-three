@@ -50,7 +50,7 @@ spec({
             // a stage as the village and the world use one: nothing to see, and it knows whether it was drawn and given back
             const {THREE} = await import(files + "js/kit.mjs")
             class Stand {
-                static async make(world, given) {
+                static make(world, given) {
                     return new this(world, given)
                 }
                 constructor(world, {town, room}) {
@@ -78,7 +78,7 @@ spec({
                 }
             }
             Stand.prototype.setPaths = function (laid) { this.laid = laid } // prettier-ignore
-            for (const name of ["setView", "setBaskets", "setReadings", "setStreet", "setDark", "setLevel", "fade", "nudge"]) Stand.prototype[name] = () => {} // prettier-ignore
+            for (const name of ["setView", "setBaskets", "setReadings", "setStreet", "setMeetings", "setDark", "setLevel", "fade", "nudge"]) Stand.prototype[name] = () => {} // prettier-ignore
             window.standIns = {TownStage: Stand, RoomStage: Stand, figureMaker: () => new Promise(() => {})}
             const isHere = ({id}) => ["counting", "bargain", "barn"].includes(id)
             // what the server says of the town, and of the room for who has the app and for who has not
@@ -86,6 +86,7 @@ spec({
                 ...{
                     title: plan.title,
                     version: 1,
+                    world: "millrace",
                     roles,
                     names: "both",
                     choices: {hud: "full", ...choices},
@@ -123,6 +124,10 @@ spec({
                             station: "cashier",
                             title: "Counterfoil",
                             text: "The little book on its green ribbon.",
+                            ask: {
+                                agentId: "three-counterfoil",
+                                other: {title: "Invoices", path: "Accounting/Receivables/Invoices"}
+                            },
                             links: [{label: "My invoices", url: "/pub/Billing"}]
                         }
                     ]
@@ -646,6 +651,27 @@ feature(
                 village.look(null)
                 return seen
             })
+            // one of the cast is asked in Assist, which is told where; where it does not open the card says so, with the page to read instead
+            const ask = page.evaluate(async () => {
+                const opened = [],
+                    {assist} = moqui,
+                    seen = {}
+                assist.openAt = (agentId, {state}) => opened.push([agentId, state])
+                village.look("counterfoil")
+                await until(() => one(".m-three-ask-one"))
+                const button = one(".m-three-told .m-three-ask-one button")
+                seen.first = [button.innerText.trim(), all(".m-three-told a").length]
+                button.click()
+                await Vue.nextTick()
+                seen.opened = [opened, plain(".m-three-ask-one [role=status]")]
+                assist.openAt = () => false
+                button.click()
+                await Vue.nextTick()
+                seen.away = [plain(".m-three-ask-one [role=status]"), one(".m-three-ask-one a").getAttribute("href")]
+                delete assist.openAt
+                village.look(null)
+                return seen
+            })
             const bay = page.evaluate(async () => {
                 const {data} = village.inside,
                     told = () => plain(".m-three-inside").replace(/ (Also here|Books) .*/, ""),
@@ -701,9 +727,9 @@ feature(
                 village.look(null)
                 return seen
             })
-            return {card, covered, kept, bay, ...words()}
+            return {card, covered, kept, ask, bay, ...words()}
         },
-        then({card, covered, kept, bay, marks, unchosen, said, whole, known, things, close, spots}) {
+        then({card, covered, kept, ask, bay, marks, unchosen, said, whole, known, things, close, spots}) {
             // a name has the first count that waits, never a sum or an amount
             assert.deepEqual(marks, [[6, false, false], [2, false, false], [0, false, true], [2, false, false], [31, true, false], null]) // prettier-ignore
             assert.deepEqual(unchosen, {text: "Choose an organization", href: "/Accounting/Home"})
@@ -739,7 +765,12 @@ feature(
                 over: ["Accounting/Lists/billsHeld?organizationPartyId=ORG", true, true, "payables", 0],
                 way: [-42, -42, 104],
                 titles: ["Bills", "Counting house · Accounting"],
-                back: ["village/Town?room=counting", "No bill is on hold.", false, "hud anew,room counting,state counting anew"],
+                back: [
+                    "village/Town?room=counting",
+                    "No bill is on hold.",
+                    false,
+                    "hud anew,room counting,state counting anew,town"
+                ],
                 due: 6,
                 pushed: true,
                 walked: true,
@@ -748,13 +779,19 @@ feature(
                 returned: true,
                 open: ["88,310.00 USD in the bank.", "Open Banking"]
             })
+            assert.deepEqual(ask, {
+                first: ["Ask Counterfoil", 1],
+                // of the facility nothing is known here, and nothing is told
+                opened: [[["three-counterfoil", {house: "counting", station: "cashier", organizationPartyId: "ORG"}]], ""],
+                away: ["Assist is not available here now.", "/qapps/Accounting/Receivables/Invoices"]
+            })
             const FAILED = "What waits could not be read."
             assert.deepEqual(bay, {
                 asked: "Reading what waits…",
                 failed: [FAILED + " Try again", FAILED, false],
                 // a check that is clear is not named
                 read: ["6 of 10 checks passed. Bank lines: blocks the close", "state counting,state counting,state counting close,state counting close", true, false], // prettier-ignore
-                old: ["6 of 10 checks passed. As of TIME Bank lines: blocks the close", "hud anew,room counting,state counting anew,state counting close anew"], // prettier-ignore
+                old: ["6 of 10 checks passed. As of TIME Bank lines: blocks the close", "hud anew,room counting,state counting anew,state counting close anew,town"], // prettier-ignore
                 other: [FAILED + " Try again", false],
                 closed: ["not open to you", 0],
                 kept: [["No bill is on hold. As of TIME", "What is due could not be read."], true]
@@ -1012,7 +1049,8 @@ feature(
                 ]
 
                 // the sounds: each is heard, none is before they are asked for
-                const {CUES, Sounds, play} = await import(files + "js/sounds.mjs"),
+                const {Sounds, play} = await import(files + "js/sounds.mjs"),
+                    {CUES} = await import(files + "js/pure/cues.mjs"),
                     made = []
                 const {AudioContext: Real} = window
                 window.AudioContext = class {
@@ -1025,9 +1063,9 @@ feature(
                 seen.silent = made.length
                 window.AudioContext = Real
                 seen.cues = []
-                for (const name of Object.keys(CUES)) {
+                for (const [name, cue] of Object.entries(CUES)) {
                     const context = new OfflineAudioContext(1, 26400, 22050)
-                    play(context, name)
+                    play(context, cue)
                     const data = (await context.startRendering()).getChannelData(0),
                         peak = data.reduce((most, value) => Math.max(most, Math.abs(value)), 0)
                     if (peak < 0.02 || peak > 1 || Math.abs(data.at(-1)) > 0.001) seen.cues.push(`${name} ${peak}`)
@@ -1351,17 +1389,18 @@ feature(
 feature("someone without the app has the front alone, and the door to the staff room stays shut", {
     when() {
         return page.evaluate(async () => {
-            // the right is gone while a page lies over the room: the room is another when they are back
+            // the right is gone while a page lies over the room, and another look was chosen there: the room is another when they are back
             root.setUrl("/qapps/Accounting/Payables")
             Object.assign(answers, {
-                town: town("shuttered"),
+                town: {...town("shuttered"), theme: {id: "office", data: {roles: {limewash: "#FFFFFF"}}, modules: {}}},
                 "room counting": inside(false),
                 "state counting": {room: "counting", readings: []}
             })
             three.closeScreen()
-            await until(() => !one("[data-place=payables]"))
+            await until(() => !one("[data-place=payables]") && village.looks.worn)
             await calm()
             const seen = {
+                look: [village.looks.worn.id, village.inside.house],
                 zone: state.zone,
                 names: all(".m-three-name")
                     .map(({dataset}) => dataset.place)
@@ -1549,6 +1588,7 @@ feature("someone without the app has the front alone, and the door to the staff 
     },
     then(seen) {
         assert.deepEqual(seen, {
+            look: ["office", "counting"],
             zone: "front",
             names: "cashier counterfoil door-staff door-street",
             door: "Door: Staff only, not open to you",

@@ -12,51 +12,103 @@ const LONG = 400
 /** The app at the map table by the gate; it has no house. */
 const MAPS = "maps"
 
-const L = text => (text ? ec.l10n.localize(text) : text)
+const {kept, oneOf} = ec.resource.script("component://mr-three/script/Files.js"),
+    mods = ec.resource.script("component://mr-three/script/Mods.js"),
+    words = ec.resource.script("component://mr-three/script/Words.js")
+const L = text => words.say(text, WORLD)
 
-// a JSON file, parsed once and kept until the file changes
-function kept(location) {
-    const file = ec.resource.getLocationReference(location),
-        stamp = `${file.lastModified} ${file.size}`,
-        cache = ec.cache.getCache("mr-three.world"),
-        found = cache.get(location)
-    if (found?.stamp === stamp) return found
-    const text = file.getText(),
-        made = {stamp, hash: ec.resource.digestText(text), json: JSON.parse(text)}
-    cache.put(location, made)
-    return made
+/** The town as it is for everybody, {json, hash}: exterior.json with what the mods build. Without that file there is no town, so a fault of it is an
+ *  error. */
+const whole = () => mods.merge(kept(LAYOUT), WORLD)
+/** Its layout, for the server. */
+const layout = () => whole().json
+
+/** What is wrong with a room for all who read it; js/pure/room-check.mjs has the rest, for the specs. */
+const roomFault = ({zones}) => (Array.isArray(zones) && zones.length ? null : "a room has one zone or more")
+/** What of the town the user may be told: isThere(house), isOpen(house), hasMod(id), hasApp(app), and house(id) and room(id), which are what layout() and room()
+ *  have of it, or null. Whatever answers a person of a house or a room by its name asks here, as those two have the town of everybody, whoever asks. The
+ *  town's own houses are the same in every installation, so each of them may be named, whatever its door is. Of a mod's it is worked out once and only where it
+ *  comes to that: by the menus of sri, the calling screen's, or without one by a request to the village, and anybody who may not enter that is told of none. */
+function told(sri = null) {
+    const {mayEnter} = ec.resource.script("component://mr-three/script/Entry.js"),
+        known = {},
+        said = () =>
+            (known.said ||= sri
+                ? modsFor(sri)
+                : mayEnter()
+                  ? ec.resource.script("component://mr-three/script/Doors.js").asked("mods")
+                  : {mods: [], apps: [], houses: [], open: []}),
+        isThere = house => !mods.isOfMod(house, WORLD) || said().houses.includes(house),
+        hasMod = id => !mods.hangsOnApp(id, WORLD) || said().mods.includes(id)
+    return {
+        isThere,
+        isOpen: house => said().open.includes(house),
+        hasMod,
+        hasApp: app => said().apps.includes(app),
+        house: id => layout().houses.find(house => house.id === id && isThere(id)) || null,
+        // of what mods put into it nothing is there of one that is hidden from them
+        room: id => (isThere(id) ? room(id, ({mod}) => !hasMod(mod)) : null)
+    }
+}
+/** What `told` asks: the mods that are there for the user (Mods.js, knownTo), their houses, and those of these whose app is open to them. */
+function modsFor(sri) {
+    const doors = ec.resource.script("component://mr-three/script/Doors.js"),
+        all = mods.enabled(WORLD),
+        apps = all.some(({manifest}) => manifest.app) ? doors.apps(sri) : null,
+        doorOf = ({app}) => (app ? doors.door(app, apps).door : "none"),
+        there = mods.knownTo(WORLD, manifest => doorOf(manifest) === "garden"),
+        housesOf = some => some.flatMap(({manifest: {houses = []}}) => houses.map(({id}) => id))
+    return {
+        mods: there.map(({id}) => id),
+        apps: there.map(({manifest}) => manifest.app).filter(Boolean),
+        houses: housesOf(there),
+        open: housesOf(there.filter(({manifest}) => doorOf(manifest) === "open"))
+    }
 }
 
-/** The layout as it is written, for the server: exterior.json parsed. */
-const layout = () => kept(LAYOUT).json
-
-/** The room behind a house's door as it is written, `{json}`, or null for a house that is not in the town or has none. */
-function room(house) {
+/** The room behind a house's door as it is written, `{json}`, or null for a house that is not in the town, or has none that can be read. isHidden(mod.json)
+ *  is for told() alone: without it everything is in it, for what is asked of the room and not of a person's. */
+function room(house, isHidden) {
     if (!layout().houses.some(({id, app}) => id === house && app)) return null
-    const location = `component://mr-three/mod/${WORLD}/world/${house}.json`
-    return ec.resource.getLocationReference(location).exists ? kept(location) : null
+    const location = mods.locate("room", house, WORLD) || `component://mr-three/mod/${WORLD}/world/${house}.json`,
+        found = ec.resource.getLocationReference(location).exists ? oneOf(location, roomFault) : null
+    return found && mods.patched(house, found, WORLD, isHidden)
 }
 /** The room of a meeting as it is written, `{json}`, or null where there is none: a venue's by its id, else the small one behind the meeting door of
  *  a house, which is furnished as that house is. */
 function meetingRoom({worldId, placeId}) {
-    const location = `component://mr-three/mod/${worldId ? `venues/${worldId}/room` : `${WORLD}/world/meeting`}.json`
+    const own = `${VENUES}/${worldId}`,
+        isOwn = !worldId || ec.resource.getLocationReference(`${own}/world.json`).exists,
+        location = worldId
+            ? `${(!isOwn && mods.locate("venue", worldId, WORLD)) || own}/room.json`
+            : `component://mr-three/mod/${WORLD}/world/meeting.json`
     if ((worldId && !venues().some(venue => venue.worldId === worldId)) || !ec.resource.getLocationReference(location).exists)
         return null
-    const {json} = kept(location),
-        trade = !worldId && placeId && room(placeId)?.json.trade
-    return {json: trade ? {...json, trade} : json}
+    const json = oneOf(location, roomFault)?.json,
+        trade = !worldId && placeId && told().isThere(placeId) && room(placeId)?.json.trade
+    return json ? {json: trade ? {...json, trade} : json} : null
 }
 /** The colors that what is drawn is made of. */
 const roles = () => kept(PALETTE).json.roles
-/** The venues there are, each with its title, what it is and how many seats it has: a directory of mod/venues with a world.json. */
-const venues = () =>
-    Array.from(ec.resource.getLocationReference(VENUES).directoryEntries || [])
-        .map(entry => String(entry.fileName))
-        .filter(name => ec.resource.getLocationReference(`${VENUES}/${name}/world.json`).exists)
-        .sort()
-        .map(worldId => {
-            const {title, about, seats} = kept(`${VENUES}/${worldId}/world.json`).json
-            return {worldId, title: L(title) || worldId, about: L(about) || "", seats}
+/** The venues there are, each with its title, what it is and how many seats it has: a directory of mod/venues, or of a mod's, with a world.json that can
+ *  be read. */
+const venues = (places = [VENUES, ...mods.places("venues", WORLD)]) =>
+    places
+        .flatMap(place =>
+            Array.from(ec.resource.getLocationReference(place).directoryEntries || [], ({fileName}) => ({
+                place,
+                worldId: String(fileName)
+            }))
+        )
+        // of two of one name the first is there, which is the village's own
+        .filter(({worldId}, at, all) => all.findIndex(one => one.worldId === worldId) === at)
+        .filter(({place, worldId}) => ec.resource.getLocationReference(`${place}/${worldId}/world.json`).exists)
+        .sort((a, b) => (a.worldId < b.worldId ? -1 : 1))
+        .flatMap(({place, worldId}) => {
+            const found = oneOf(`${place}/${worldId}/world.json`)
+            if (!found) return []
+            const {title, about, seats} = found.json
+            return [{worldId, title: L(title) || worldId, about: L(about) || "", seats}]
         })
 /** What of a house's room is there for someone: "whole" with its app, "front" without it where the room has one, or null. */
 function roomFor(house, door) {
@@ -121,10 +173,14 @@ const nameOf = ({title, appTitle}, how = "both") =>
 
 /** What a browser needs of the town for the user, in the user's language; sri is the calling screen's. */
 function view(sri) {
+    // a look that was just chosen is the one of this answer
+    words.forget()
     const doors = ec.resource.script("component://mr-three/script/Doors.js"),
-        file = kept(LAYOUT),
-        palette = kept(PALETTE),
-        apps = doors.apps(sri)
+        apps = doors.apps(sri),
+        isHidden = ({app}) => !!app && doors.door(app, apps).door === "garden",
+        // all below is of this one, its version too: nothing says that a mod's house is hidden
+        file = mods.shownTo(whole(), isHidden, WORLD),
+        palette = kept(PALETTE)
     const houses = file.json.houses.map(({number, id, title, district, app}) => {
         const {door, appTitle} = doors.door(app, apps)
         if (door === "garden") return {id, number, district, door}
@@ -160,6 +216,10 @@ function view(sri) {
         choices: choices(),
         districts: file.json.districts.map(({id, title}) => ({id, title: L(title)})),
         houses,
+        mods: mods.forUser(sri, WORLD, isHidden),
+        theme: ec.resource.script("component://mr-three/script/Themes.js").forUser(sri, WORLD, isHidden),
+        // whom of the cast in the street they can ask, by the id of its thing
+        asks: ec.resource.script("component://mr-three/script/Cast.js").inStreet(app => apps.open.has(app)),
         mapsPath: apps.open.has(MAPS) ? MAPS : null,
         otherApps: Array.from(apps.open.values())
             .filter(item => !housed.has(item.name) && item.name !== MAPS && item.location !== VILLAGE)
@@ -167,4 +227,4 @@ function view(sri) {
     }
 }
 
-;({layout, room, meetingRoom, venues, roles, view, names, choices, nameOf, doorWords, timeOf, shutIn})
+;({WORLD, kept, layout, told, modsFor, room, meetingRoom, venues, roles, view, names, choices, nameOf, doorWords, timeOf, shutIn})

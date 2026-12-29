@@ -166,7 +166,8 @@ export function project([x, y, z], view, projection, {width, height}) {
     return {x: ((a / w + 1) / 2) * width, y: ((1 - b / w) / 2) * height, deep: w}
 }
 
-/** How far off a place may be for its name to show in full, in metres: one that is closed is told only near by, a thing nearer still. */
+/** How far off a place may be for its name to show in full, in metres: one that is closed is told only near by, a thing and what a mod names
+ *  nearer still. */
 const REACH = {open: 90, shuttered: 26, none: 26, thing: 14}
 
 /** The pixels one number of a stop takes in its row (.m-three-stops), and the number of what waits in place of a dot, where a rem is 16. */
@@ -214,7 +215,8 @@ export function arrange(items, size, {covers = [], most = 8, was = {}, text = 1}
         width: width + over.right,
         height: height + over.top
     })
-    const reachOf = ({kind, door, stops}) => (stops ? REACH.open : REACH[kind === "thing" ? "thing" : door] || 0)
+    const reachOf = ({kind, door, stops}) =>
+        stops ? REACH.open : REACH[kind === "thing" || kind === "mod" ? "thing" : door] || 0
     const nearest =
         items.some(({stops}) => stops) &&
         items

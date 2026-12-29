@@ -13,7 +13,8 @@ along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
 <!-- What an installation says of the town: which numbers its signs show, what is usual of a pile (StreetServices.xml), and which chat room meets
-    behind which door (MeetingServices.xml). An administrator of the village keeps them in its settings. -->
+    behind which door (MeetingServices.xml). An administrator of the village keeps them in its settings. And what it says of the mods it has
+    (script/Mods.js), with the little that a mod keeps for itself. -->
 <entities xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-entity-definition.xsd">
     <entity entity-name="WorldSign" package="ironstone.three" use="configuration" cache="true">
         <description>A sign in the town: the number of one panel of a dashboard, at a place of the layout. Each person who walks there reads it as
@@ -55,5 +56,25 @@ along with this software (see the LICENSE.md file). If not, see
         <relationship type="one-nofk" title="Board" related="moqui.resource.wiki.WikiPage" short-alias="board"><key-map field-name="boardPage" related="wikiPageId"/></relationship>
         <index name="WORLD_ROOM_CHAT" unique="true"><index-field name="chatRoomId"/></index>
         <index name="WORLD_ROOM_PLACE"><index-field name="placeId"/></index>
+    </entity>
+    <entity entity-name="WorldModSetting" package="ironstone.three" use="configuration" cache="true" enable-audit-log="true">
+        <description>What this installation decided about a mod of a world: whether it is on, and on which lot its house stands. A mod of another
+            component without one is off. The lot is kept from when it was turned on, also while it is off, so that no house ever moves.</description>
+        <field name="worldId" type="id" is-pk="true"><description>The world as its layouts name it (millrace)</description></field>
+        <field name="modId" type="id" is-pk="true"><description>The mod as its mod.json names it</description></field>
+        <field name="enabled" type="text-indicator"><description>Y while it is on</description></field>
+        <field name="lotId" type="id"><description>The lot of the layout on which its house stands</description></field>
+        <field name="settings" type="text-very-long"><description>What an administrator set of it or of its theme pack, a JSON map</description></field>
+    </entity>
+    <entity entity-name="WorldModState" package="ironstone.three" use="nontransactional">
+        <description>What a mod remembers without an entity of its own: a small value by key, for one person, for who has the app of a space, or for
+            everybody in the world. Where a person is or was is never kept here.</description>
+        <field name="worldId" type="id" is-pk="true"/>
+        <field name="modId" type="id" is-pk="true"/>
+        <field name="scopeEnumId" type="id" is-pk="true"/>
+        <field name="scopeId" type="id" is-pk="true"><description>The user, the space or the world, by the scope</description></field>
+        <field name="stateKey" type="id" is-pk="true"/>
+        <field name="stateValue" type="text-very-long"><description>JSON</description></field>
+        <relationship type="one" title="WorldModScope" related="moqui.basic.Enumeration" short-alias="scope"><key-map field-name="scopeEnumId"/></relationship>
     </entity>
 </entities>

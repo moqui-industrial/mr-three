@@ -113,6 +113,8 @@ feature(
                     // the nearer one has the room, and the other keeps its number; from afar only what is open is told, and nothing behind the camera
                     near: forms([name("far", 505, 330, {far: 40, waits: 3, width: 500, height: 200}), name("near", 500, 300, {far: 10, width: 500, height: 200})]), // prettier-ignore
                     told: forms([name("shut", 200, 300, {door: "shuttered", far: 60}), name("bird", 500, 300, {kind: "thing", door: "none", far: 20}), name("behind", 300, 100, {before: false})]), // prettier-ignore
+                    // what a mod names has no door, and is told as near as a thing
+                    ofMod: forms([name("logs", 200, 300, {kind: "mod", door: undefined, far: 10}), name("ash", 700, 300, {kind: "mod", door: undefined, far: 20})]), // prettier-ignore
                     // a closed house has no room that an open one further off wants
                     open: forms([name("shut", 500, 300, {door: "shuttered", far: 5, width: 500, height: 200}), name("open", 505, 330, {far: 60, width: 500, height: 200})]), // prettier-ignore
                     // a house whose roof is over the window has its name at the edge, one that is over it as a whole has none
@@ -226,6 +228,7 @@ feature(
             told,
             open,
             edge,
+            ofMod,
             turned,
             stops,
             ways,
@@ -248,6 +251,7 @@ feature(
             assert.deepEqual(grown, [36, 54])
             near == "dot full"
             told == "out out out"
+            ofMod == "full out"
             open == "out full"
             edge == "full out"
             turned == "out"
@@ -295,6 +299,7 @@ feature("the page names what is near as links, says where the person is, and doe
     when() {
         page.allowProblems(/nowhere|The village is closed/)
         const seen = page.evaluate(async () => {
+            const {ModHost} = await import("/files/component/mr-three/screen/threestatic/js/mods.mjs")
             const calls = [],
                 gone = [],
                 kept = [],
@@ -347,6 +352,7 @@ feature("the page names what is near as links, says where the person is, and doe
                 cover() {},
                 look: id => set({looking: id}, "look"),
                 standing: {street: null},
+                mods: new ModHost({world: "millrace"}),
                 toldAt: thing => words.toldAt(village.standing.street, thing),
                 says: thing => !words.SAYS.includes(thing.kind) || !!village.toldAt(thing),
                 tracker: {hud: null, isPinned: () => false},
@@ -418,7 +424,23 @@ feature("the page names what is near as links, says where the person is, and doe
                 return moqui.keymap.handle(event)
             }
             const said = () => calls.splice(0).map(call => call.join(" "))
-            Object.assign(window, {root, village, set, calls, said, kept, one, all, plain, full, until, press, labelOf, told})
+            Object.assign(window, {
+                root,
+                village,
+                three,
+                set,
+                calls,
+                said,
+                kept,
+                one,
+                all,
+                plain,
+                full,
+                until,
+                press,
+                labelOf,
+                told
+            })
             window.look = look
             await until(() => one(".m-three-wait [role=alert]"))
             const seen = {failed: [...failed, plain(".m-three-wait [role=alert]")]}
@@ -520,9 +542,12 @@ feature("the page names what is near as links, says where the person is, and doe
             press("Enter", chart)
             seen.travel = said()
             // the card of a thing, and back
+            // whom of the street they can ask is with the town
+            village.view = {...village.view, asks: {swallow: {agentId: "three-swallow"}}}
             village.look("swallow")
             await until(() => one(".m-three-told"))
             await tick()
+            seen.ask = one(".m-three-told .m-three-ask-one button").innerText.trim().split("\n").pop()
             seen.card = [one(".m-three-told h2").innerText.split("\n").pop(), all(".m-three-told a").map(link => link.getAttribute("href")), document.activeElement === one(".m-three-told")] // prettier-ignore
             moqui.back.pop({popups: false})
             await tick()
@@ -770,6 +795,7 @@ feature("the page names what is near as links, says where the person is, and doe
         seen.picked == "Market hall"
         assert.deepEqual(seen.travel, ["goTo proofyard", "goTo markethall", "act"])
         assert.deepEqual(seen.card, ["Brass Swallow", ["/qapps/village/Map", "/qapps/village/Directory"], true])
+        seen.ask == "Ask Brass Swallow"
         assert.deepEqual(seen.back, [true, true])
         assert.deepEqual(seen.held, ["face bargain", true, false])
         assert.deepEqual(seen.more, ["Paths", "Guided walks", "Shown over the town"])
@@ -831,3 +857,156 @@ feature("the page names what is near as links, says where the person is, and doe
         assert.deepEqual(seen.left, [null, 0, true, true, 0])
     }
 })
+
+feature(
+    "what mods show stands in its places, is come to by the keyboard and is named; a part that throws is gone by the name of its mod; and a look that can be read is on the page and the roofs",
+    {
+        when() {
+            page.setViewport(1280, 900)
+            const wide = page.evaluate(async () => {
+                const seen = {},
+                    {mods} = village,
+                    failed = [],
+                    chosen = [],
+                    tick = async (times = 3) => {
+                        for (; times; times--) await Vue.nextTick()
+                    }
+                set({looking: null, house: null, at: [0, 12], yaw: 0})
+                three.enter(village)
+                await until(() => one(".m-three-small") && !root.$refs.page.isSmall)
+                const town = root.$refs.page
+                town.setHud("full")
+                village.voices = null
+                village.others = null
+                const say = text => ({template: `<div><h3>${text}</h3><p>Donaudampfschifffahrtselektrizitaetenhauptbetriebswerkbauunterbeamtengesellschaft</p><button type="button">Do ${text}</button></div>`}) // prettier-ignore
+                const broken = {render() { throw new Error("no wood") }} // prettier-ignore
+                mods.failed = (id, err) => failed.push(`${id}: ${err.message}`)
+                mods.choose = id => chosen.push(id)
+                const show = more => {
+                    mods.hud = {...mods.hud, ...more}
+                    set({}, "mods")
+                }
+                mods.closePanel = () => show({panel: null})
+                const slots = {
+                map: [{mod: "yard", id: "m", component: say("the map")}, {mod: "barn", id: "m", component: broken}],
+                tracker: [{mod: "yard", id: "t", component: say("the day")}],
+                satchel: [{mod: "yard", id: "s", component: null}],
+                talk: []
+            } // prettier-ignore
+                show({slots, labels: [{id: "yard.pile", mod: "yard", title: "Wood pile", at: [2, 6]}, {id: "yard.far", mod: "yard", title: "Far pile", at: [-30, -48]}]}) // prettier-ignore
+                await tick()
+                seen.parts = all(".m-three-mods .m-three-mod h3").map(({innerText}) => innerText)
+                seen.failed = failed.splice(0)
+                // the broken one is mended, and is there again
+                slots.map[1] = {...slots.map[1], component: say("the barn")}
+                show({slots: {...slots}})
+                await tick()
+                seen.mended = [all("[data-mod=barn] h3").length, failed.splice(0).length]
+                seen.over = all(".m-three-mods").filter(({scrollWidth, clientWidth}) => scrollWidth > clientWidth).length
+                // its name is among those of the places and in the order of the Tab key
+                const label = labelOf("mod-yard.pile")
+                seen.name = [label.getAttribute("aria-label"), !!label.closest("[data-near]")]
+                // however far it is: its dot on the small map says nothing to who does not see it
+                seen.far = !!labelOf("mod-yard.far").closest("[data-near]")
+                label.focus()
+                label.click()
+                seen.chosen = chosen
+                // the panel is in the place of a card: who opened it by the keyboard goes on in it, Esc closes it, and they are where they were
+                village.look("swallow")
+                await until(() => one(".m-three-told"))
+                const link = one(".m-three-told a"),
+                    panel = {mod: "yard", id: "p", title: "The yard", component: say("the panel")}
+                link.focus()
+                const isKept = HTMLElement.prototype.matches
+                link.matches = function (what) { return what === ":focus-visible" || isKept.call(this, what) } // prettier-ignore
+                show({panel})
+                await tick()
+                seen.panel = [plain(".m-three-told h2"), all(".m-three-told").length, document.activeElement === one(".m-three-mod-panel")] // prettier-ignore
+                moqui.back.pop({popups: false})
+                await tick()
+                seen.closed = [all(".m-three-mod-panel").length, plain(".m-three-told h2").split(" ").slice(-2).join(" "), one(".m-three-told").contains(document.activeElement)] // prettier-ignore
+                // another card takes its place, and one that throws leaves none
+                show({panel})
+                await tick()
+                village.look("ceiba")
+                await tick()
+                seen.other = all(".m-three-mod-panel").length
+                show({panel: {...panel, id: "q", component: broken}})
+                await tick()
+                seen.thrown = [failed.splice(0), all(".m-three-mod-panel").length]
+                village.look(null)
+                // the colors and the roofs of a look
+                const paper = () => getComputedStyle(one(".m-three-hud")).getPropertyValue("--m-town-paper"),
+                    picture = () =>
+                        town.picture && town.picture.image.getContext("2d").getImageData(0, 0, 900, 900).data.join().length,
+                    was = [paper(), town.picture],
+                    theme = {id: "office", data: {roles: {roofOchre: "#59636B"}, buildings: {barn: {roof: "flat"}}, chrome: {"--m-town-paper": "#EEF3F7", "--m-town-person": "#A83A22", dark: {"--m-town-ink": "#203040"}}}}, // prettier-ignore
+                    warn = console.warn,
+                    warned = []
+                console.warn = text => warned.push(text)
+                village.view = {...village.view, theme}
+                set({}, "view")
+                await until(() => town.picture !== was[1])
+                console.warn = warn
+                seen.look = [was[0], paper(), warned]
+                document.body.classList.add("body--dark")
+                seen.dark = paper()
+                // what is printed has the colors of paper
+                seen.media = document.adoptedStyleSheets.flatMap(({cssRules}) => [...cssRules]).filter(({cssText}) => /--m-town/.test(cssText)).map(({media}) => media?.mediaText) // prettier-ignore
+                document.body.classList.remove("body--dark")
+                const {drawTown, inksOf, rolesOf} = await import(at + "screen/threestatic/js/pure/plan.mjs"),
+                    drawn = look => drawTown(town.village.town, inksOf(rolesOf({...view, theme: look})), {theme: look})
+                const roofed = roofRole => drawn({...theme, data: {...theme.data, buildings: {"*": {roof: "gable", roofRole}}}})
+                seen.drawn = [
+                    roofed("gold") === roofed("roofOchre") && roofed("roofSlate") !== roofed("gold"),
+                    drawn(null) === drawTown(village.town, inksOf(view.roles)),
+                    drawn(theme) !== drawn(null)
+                ]
+                show({panel})
+                await tick()
+                return seen
+            })
+            if (params.shots) page.screenshot("mods-wide")
+            page.setViewport(375, 700)
+            const phone = page.evaluate(async () => {
+                await until(() => one(".m-three-open-side"))
+                const seen = {small: all(".m-three-mod-panel button").filter(element => element.offsetHeight < 44).length, wide: Math.max(0, document.documentElement.scrollWidth - innerWidth)} // prettier-ignore
+                village.mods.closePanel()
+                await Vue.nextTick()
+                one(".m-three-open-side").click()
+                await until(() => one(".m-three-parts .m-three-mod"))
+                seen.drawer = all(".m-three-parts .m-three-mod h3").map(({innerText}) => innerText)
+                return seen
+            })
+            if (params.shots) {
+                page.screenshot("mods-phone-drawer")
+                page.evaluate(() => {
+                    document.body.classList.add("body--dark")
+                    root.$refs.page.$refs.side.close()
+                    one(".m-three-compass").click()
+                })
+                page.screenshot("mods-phone-map")
+            }
+            page.evaluate(() => void (root.shown = false))
+            return {...wide, phone}
+        },
+        then(seen) {
+            assert.deepEqual(seen.parts, ["the map", "the day"])
+            assert.deepEqual(seen.failed.sort(), ["barn: no wood", "yard: s has no component"])
+            assert.deepEqual(seen.mended, [1, 0])
+            seen.over == 0
+            assert.deepEqual(seen.name, ["Wood pile, 5 metres, ahead", true])
+            seen.far == true
+            assert.deepEqual(seen.chosen, ["yard.pile"])
+            assert.deepEqual(seen.panel, ["The yard", 1, true])
+            assert.deepEqual(seen.closed, [0, "Brass Swallow", true])
+            seen.other == 0
+            assert.deepEqual(seen.thrown, [["yard: no wood"], 0])
+            assert.deepEqual(seen.look, ["#fdf8ea", "#EEF3F7", ["Village: the look office: chrome: ink on paper has a contrast of 1.08 (dark), and 4.5 is the least"]]) // prettier-ignore
+            seen.dark == "#1f2b29"
+            assert.deepEqual(seen.media, ["screen"])
+            assert.deepEqual(seen.drawn, [true, true, true])
+            assert.deepEqual(seen.phone, {small: 0, wide: 0, drawer: ["the day"]})
+        }
+    }
+)

@@ -60,7 +60,7 @@
     ],
     "lots": [
         {"id": "A", "district": "market", "at": [34.6, 22.6], "size": [8, 6], "front": "west"},
-        {"id": "B", "district": "square", "at": [-5.9, 17.6], "size": [8, 6], "front": "east"},
+        {"id": "B", "district": "square", "at": [-22, -16], "size": [8, 6], "front": "east"},
         {"id": "C", "district": "water", "at": [21.7, -29.55], "size": [7.6, 6], "front": "east"},
         {"id": "D", "district": "water", "at": [28.2, -42.1], "size": [8, 5], "front": "south"},
         {"id": "E", "district": "guild", "at": [-29.8, 9.6], "size": [8, 6], "front": "east"},

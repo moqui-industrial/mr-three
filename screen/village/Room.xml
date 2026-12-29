@@ -104,6 +104,12 @@ along with this software (see the LICENSE.md file). If not, see
                     <row-col xs="12" sm="6" md="4" style="q-mb-md"><container style="m-paper-part">
                         <container style="m-paper-name"><label type="h5" text="${houseStation.title}" style="text-body1 text-weight-bold q-my-none" condition="houseStation.title"/></container>
                         <label type="p" text="${houseStation.text}" style="m-muted q-mb-xs" condition="houseStation.text"/>
+                        <!-- one of the cast: in the terminal a link that opens Assist beside this page, by assistAgent, and in the browser its own button. The
+                            html client and paper have no Assist -->
+                        <section name="RoomAsk" condition="houseStation.ask &amp;&amp; ['qvt', 'tui'].includes(sri.getRenderMode())"><widgets>
+                            <render-mode><text type="qvt"><![CDATA[<m-three-ask-one agent="${WebUtilities.encodeHtml(houseStation.ask.agentId)}" name="${WebUtilities.encodeHtml(houseStation.title)}" state="${WebUtilities.encodeHtml(houseStation.ask.json)}"></m-three-ask-one>]]></text><text type="tui" template="false">[]</text></render-mode>
+                            <link url="." text="${houseStation.ask.title}" link-type="anchor" parameter-map="{house, assistAgent: houseStation.ask.agentId}" condition="sri.getRenderMode() === 'tui'"/>
+                        </widgets></section>
                         <section-iterate name="RoomLines" list="houseStation.lines" entry="houseLine"><widgets>
                             <container>
                                 <link url="//${houseLine.path}" text="${houseLine.text}" link-type="anchor" parameter-map="houseLine.parameters" condition="houseLine.path"/>

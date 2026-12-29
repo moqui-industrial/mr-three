@@ -552,7 +552,7 @@ feature(
                     leg = callLegId => ({callLegId, status: "answered", type: "web"}),
                     line = () => {
                         const one = document.querySelector("[data-kept-over]")
-                        return one && !one.hidden ? one.lastChild.textContent : ""
+                        return one && !one.hidden && one.matches("[data-no-analytics]") ? one.lastChild.textContent : ""
                     }
                 Object.assign(answers, {join: {callSessionId: "CALL", callLegId: "ME"}})
                 Object.assign(state, {current: null, captions: {}, recordingOf: {}, calls: {CALL: {participants: [{displayName: "Ann", userId: "ANN", inCall: true, legs: [leg("ME")]}]}}}) // prettier-ignore

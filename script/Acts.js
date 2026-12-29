@@ -13,6 +13,8 @@ along with this software (see the LICENSE.md file). If not, see
 */
 // What can be done from the village: each act's app, what its button says and what it takes. What it does is its app's (world-act:
 // service/ironstone/three/ActServices.xml), and who may do it the app says as it is done.
+const {WORLD} = ec.resource.script("component://mr-three/script/Town.js"),
+    mods = ec.resource.script("component://mr-three/script/Mods.js")
 const L = text => ec.l10n.localize(text)
 
 /** By name, `app.act.what`: `app`, whose house it is done in; `title`, what its button says, none for one that only takes another
@@ -50,8 +52,16 @@ const acts = {
     "projects.act.discardTimer": {app: "Projects", takes: ["timeEntryId"], needs: ["timeEntryId"]}
 }
 
-/** The act of that name in the house of its app, or null. */
-const find = (name, app) => (Object.hasOwn(acts, name) && app && acts[name].app === app ? acts[name] : null)
+/** The act of that name, of the village or of a mod that is on, or null. */
+function known(name) {
+    const all = {...mods.acts(WORLD), ...acts}
+    return Object.hasOwn(all, name) ? all[name] : null
+}
+/** The same where it is of the app of the house, else null. */
+function find(name, app) {
+    const act = app ? known(name) : null
+    return act?.app === app ? act : null
+}
 
 /** What a page sent as JSON, since a form has text alone; what cannot be read is nothing. */
 function read(text) {
@@ -72,4 +82,4 @@ function given({takes}, parameters) {
     )
 }
 
-;({acts, find, given})
+;({acts, known, find, given})

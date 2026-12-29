@@ -162,6 +162,15 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="code" file="screen/threestatic/js/satchel.mjs"/>
             <link type="code" file="screen/threestatic/js/tracker.mjs"/>
         </element>
+        <element id="emods" kind="label" label="What mods show">
+            <shows>what a mod of this installation has to say over the town, in one of four places: under the small map, above the user's day,
+                above their satchel, and in Talk; a name of its own among the places; a mark on the small map; and a panel in the place of
+                a card. A part that fails is gone, and the rest of the page stays. Where a person wears another look, the roofs of the small map
+                and the colors of the page are those of that look, where they can be read</shows>
+            <interaction>its links and buttons are come to by the keyboard with those around them; Esc closes the panel</interaction>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
+            <link type="code" file="screen/threestatic/js/mod-hud.mjs"/>
+        </element>
         <element id="eguid" kind="button" label="Guided walks">
             <shows>the walks there are, and where one was left; on a walk the stop: its number, what is done there, what waits there with
                 its list, and a page to try. A house that is not open to the user is told as that</shows>
@@ -205,7 +214,8 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="code" file="screen/threestatic/js/hud.mjs"/>
         </element>
         <element id="ecard" kind="label" label="Card of a thing">
-            <shows>of the brass swallow and of the ceiba at the Forum steps: the name, one line, and links</shows>
+            <shows>of the brass swallow and of the ceiba at the Forum steps: the name, one line, Ask where the user can ask it
+                (outline/HouseRoom), and links</shows>
             <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
         </element>
     </section>

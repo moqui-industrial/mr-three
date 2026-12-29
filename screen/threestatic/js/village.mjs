@@ -36,6 +36,11 @@ import {HudData} from "./tracker.mjs"
 import {Way} from "./way.mjs"
 import {Tour} from "./walks.mjs"
 import {Sounds} from "./sounds.mjs"
+import {ModHost} from "./mods.mjs"
+import {Looks, PATIENCE} from "./looks.mjs"
+import {rolesOf} from "./pure/plan.mjs"
+import {Theme} from "./pure/theme.mjs"
+import {TOWN} from "./pure/theme-millrace.mjs"
 import {Presence} from "./presence.mjs"
 import {Together} from "./together.mjs"
 import {Voices} from "./voices.mjs"
@@ -114,7 +119,13 @@ class Village {
         // what is of the person's own: what is due, and what they do from here
         this.tracker = new HudData({shell, base: three.townUrl(), changed: () => !this.closed && this.tell("hud")})
         this.acts = new Acts({shell, changed: () => !this.closed && this.tell("acts"), stale: houses => this.readAnew(houses)})
-        this.sounds = new Sounds(() => !!this.choices.sound)
+        // who builds each thing and sounds how: the look that is built in, the mods over it, and the pack that the person wears. The rooms' is put in with
+        // the first of them (inside.mjs)
+        this.theme = new Theme((id, err) => console.error(`Village: ${id} was not built`, err))
+        this.theme.add("base", TOWN, "millrace")
+        this.looks = new Looks({theme: this.theme})
+        this.sounds = new Sounds(() => !!this.choices.sound, this.theme)
+        this.mods = new ModHost({world: view.world, theme: this.theme, village: this}, view.mods)
         // the paths of the business there are for the person and the ids of those that are on; what is drawn of these, and at each house
         Object.assign(this, {paths: [], chosen: [], laid: null, stops: {}, isChained: false})
         this.listeners = new Set()
@@ -154,7 +165,8 @@ class Village {
             onPoint: (target, at) => this.pointAt(target, at),
             onGround: at => (this.others.isPointing ? this.others.pointAt(at) : this.goTo(at)),
             onFrame: now => this.framed(now),
-            onLost: isLost => this.lost(isLost)
+            onLost: isLost => this.lost(isLost),
+            onFault: err => this.mods.clearScene(err)
         })
         this.person = this.walker = new Walker(this.space)
         if (isPoint)
@@ -228,13 +240,14 @@ class Village {
 
     /** What stands in the town, plain first; then what takes longer, while the person can walk already. */
     async build() {
-        const {view, town, world, space} = this
+        const {view, town, world, space, theme} = this
         const report = (id, err) => console.error(`Village: ${id} was not built`, err)
-        const stage = await TownStage.make(world, {view, town, level: world.level, report})
-        if (this.closed) {
-            stage.dispose()
-            throw new Error("The village was left")
-        }
+        await Promise.all([
+            this.mods.load(),
+            Promise.race([this.wear(view.theme), new Promise(done => setTimeout(done, PATIENCE))])
+        ])
+        if (this.closed) throw new Error("The village was left")
+        const stage = TownStage.make(world, {view, town, level: world.level, theme, report})
         this.stage = space.stage = stage
         this.block()
         this.heard("baskets")
@@ -243,19 +256,100 @@ class Village {
         if (room) world.keep(space)
         if (!room || !(await this.enter(room, {...this.insideKept(room), isFirst: true}))) world.show(space)
         if (this.closed) throw new Error("The village was left")
+        this.mods.ready()
         // where they run takes a moment to find, which nobody waits for before they can walk
         const soon = window.requestIdleCallback ? run => requestIdleCallback(run, {timeout: 1000}) : setTimeout
         soon(() => !this.closed && this.readPaths())
         this.others.dress().then(() => this.others.wearOwn())
+        this.finished(stage)
+    }
+    /** The rest of a town is there, once it is built. */
+    finished(stage) {
         const full = (stage.stages && stage.stages.full) || Promise.resolve()
         full.then(() => {
-            if (this.closed) return
+            if (this.closed || this.stage !== stage) return
             this.block()
-            world.fence()
+            if (!this.inside) this.world.fence()
             this.isFull = true
             this.readStreet()
             this.judge()
-        }).catch(err => report("the town's ornament", err))
+        }).catch(err => console.error("Village: the town's ornament was not built", err))
+    }
+
+    // ---- the look ----
+
+    /** The theme pack the person wears from now on, as the server has it, or null for the look that is built in: loaded, and then the town is drawn anew
+     *  around them. One that cannot be loaded leaves the look that is built in, and they are told. */
+    async wear(pack) {
+        const {looks, acts} = this
+        // the page takes its colors from `theme` too: one that could not be loaded is none
+        if (looks.isWorn(pack)) {
+            if (looks.isOut) this.view.theme = null
+            return
+        }
+        this.view.theme = pack || null
+        try {
+            if (!(await looks.wear(pack, {withRooms: !!(this.inside || this.entering)}))) return
+        } catch (err) {
+            console.error(`Village: the look ${pack.id} was not loaded`, err)
+            if (this.closed || !looks.isWorn(pack)) return
+            this.view.theme = null
+            acts.tell({text: t("The look {name} could not be loaded. The town looks as it always does.", {name: pack.data?.title || pack.id}), isRefused: true}) // prettier-ignore
+        }
+        if (this.inside || this.entering) await this.wearInRooms()
+        if (this.closed) return
+        this.world.paint(this.roles)
+        this.tell("view")
+        await this.redraw()
+    }
+    /** The colors of the town: those of the pack where one is worn. */
+    get roles() {
+        return this.looks.worn ? rolesOf(this.view) : this.view.roles
+    }
+    /** What the look has for the rooms, before one is built. */
+    async wearInRooms() {
+        const {worn} = this.looks
+        try {
+            await this.looks.rooms()
+        } catch (err) {
+            if (worn.isTold || this.closed) return
+            worn.isTold = true
+            console.error(`Village: the rooms of the look ${worn.id} were not loaded`, err)
+            this.acts.tell({text: t("The rooms of this look could not be loaded. They look as they always do."), isRefused: true})
+        }
+    }
+    /** Builds all that is drawn again, as somebody else builds it by now: behind a short fade, with everybody where they are. */
+    redraw() {
+        if (!this.stage || this.redrawing) return this.redrawing || Promise.resolve()
+        this.redrawing = new Promise(done => this.world.change(done)).then(() => {
+            this.redrawing = null
+            if (!this.closed) return this.rebuild()
+        })
+        return this.redrawing
+    }
+    /** Whether the town or the room they are in calls something by this name in its layout. */
+    uses(name) {
+        return [this.view.layout, this.inside?.view?.layout].some(layout => JSON.stringify(layout || null).includes(`"${name}"`))
+    }
+    async rebuild() {
+        const {view, town, world, theme, street, inside} = this
+        const report = (id, err) => console.error(`Village: ${id} was not built`, err)
+        const stage = (this.stage = world.restage(street, () =>
+            TownStage.make(world, {view, town, level: world.level, theme, report})
+        ))
+        stage.setBaskets(this.baskets)
+        stage.setStreet(this.standing.street)
+        stage.setMeetings(this.meetings.placed)
+        stage.setPaths(this.laid)
+        this.block()
+        if (!inside) world.fence()
+        this.mods.place()
+        this.finished(stage)
+        await Promise.all([
+            this.others.dress().then(() => !this.closed && this.others.wearOwn()),
+            inside && !this.entering && this.enter(inside.house, {again: true})
+        ])
+        this.way.look()
     }
     /** They go into a meeting: they stand at its door in the town meanwhile, and come out there. One that meets nowhere in the town leaves them where
      *  they are. */
@@ -269,7 +363,7 @@ class Village {
         const {stage, town, trees} = this
         this.street.blocks = [
             ...stage.houses.flatMap(({id, blocks}) => blocks.map(block => ({...block, id}))),
-            ...blocksOf(town, {trees, woods: stage.woods})
+            ...blocksOf(town, {trees, woods: stage.woods, own: stage.ownBoxes})
         ]
     }
 
@@ -280,6 +374,7 @@ class Village {
         return () => this.listeners.delete(listener)
     }
     tell(what) {
+        this.mods.told(what)
         for (const listener of this.listeners)
             try {
                 listener(this, what)
@@ -301,6 +396,7 @@ class Village {
             state.moving = walker.moving
             this.tell("state")
         }
+        this.mods.framed(now)
         if (this.onFrame) this.onFrame(now)
     }
     /** What the person is at, looked up when they have moved. */
@@ -392,6 +488,8 @@ class Village {
         }
         if (what === "town") {
             this.view = data.town
+            this.mods.changed(this.view.mods)
+            this.wear(this.view.theme)
             this.byId = new Map(this.view.houses.map(house => [house.id, house]))
             this.state.names = this.view.names
             this.choices = {...this.view.choices}
@@ -434,7 +532,9 @@ class Village {
         return this.working || {at: this.walker.at, heading: this.walker.heading, gait: this.walker.gait}
     }
     /** What of the presence is the person's own: what they chose, and that they are in the place no more. Of those there `others` hears. */
-    heardOthers({type, shown, figure}) {
+    heardOthers(event) {
+        const {type, shown, figure} = event
+        if (type === "say" && !this.closed) this.mods.heard(event)
         if (this.closed || !["chosen", "left"].includes(type)) return
         if (type === "chosen") {
             Object.assign(this.choices, {shown, figure})
@@ -904,6 +1004,7 @@ class Village {
             wasOpen = state.screenOpen,
             house = !isApp || inside || this.entering || this.scope ? null : this.houseOfPath(path)
         this.isPlaced = true
+        this.mods.routed(path, isTown)
         this.keys.release()
         state.screenOpen = !isTown
         world.held = !isTown
@@ -938,7 +1039,10 @@ class Village {
         else if (room !== (this.entering || (inside ? inside.house : ""))) {
             if (room) this.enter(room)
             else this.leaveRoom()
-        } else if (wasOpen) reading.load()
+        } else if (wasOpen) {
+            reading.load()
+            if (inside) this.data.renew()
+        }
         if (!isTown || wasOpen) this.readStreet()
         if (!isTown) this.tracker.pause()
         else if (isFirst || wasOpen) this.tracker.load(wasOpen)
@@ -1032,6 +1136,8 @@ class Village {
         this.meetings.close()
         this.tracker.stop()
         this.acts.stop()
+        this.mods.close()
+        this.looks.close()
         this.sounds.dispose()
         this.voices.close()
         this.presence.close()

@@ -31,7 +31,7 @@ Sections: [1 summary](#1-summary) · [2 for approval](#2-for-your-approval) · [
 - Layouts, theme packs and mods as separate kinds of data, and a text directory as the twin of the world.
 - The world grant, the privacy glass enforced by the server, and meeting rooms as the existing calls.
 
-**Four things had to change before anything was built on them,** and they are done; only acts get their guard with P6 (N19):
+**Four things had to change before anything was built on them,** and they are done:
 
 1. **The camera could not see what the atlas relies on.** At the designed 50° pitch, with an ordinary 50° lens, the clock
    and the skyline came into the frame only from so far back that the figure was a speck
@@ -131,26 +131,26 @@ Q4, Q7 and Q8 are answered too; Q3, Q9 and Q10 can wait for later phases ([§9](
 | --- | --- | --- | --- | --- | --- |
 | P0 Spike | Yes or no on every unproven point; the art route chosen from a picture | before T0 | mr-three, mr-moqui (N3, N14, N16, N19) | M | Built and measured on the Mac on December 26, 2026 ([results](#p0-results)); the art route is chosen, Linux and Android wait for another machine |
 | P1 Foundation | The component, library build, `m-three-view`, box type viewer | T0, part of T2 | mr-three | M | Built on December 26, 2026 ([what was built](#p1--foundation)) |
-| P2 The town on paper | Exterior layout, map mode, directory, doors, the world grant, the access gate, the seven baskets that are ready | part of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p2--the-town-on-paper)); the generated plan waits for your approval |
-| P3 The town | World mode, houses, camera, figure, first HUD | rest of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p3--the-town)); its look, landmarks and names wait for your approval, the speed test needs people |
+| P2 The town on paper | Exterior layout, map mode, directory, doors, the world grant, the access gate, the seven baskets that are ready | part of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p2--the-town-on-paper)); the plan is approved, as layout E |
+| P3 The town | World mode, houses, camera, figure, first HUD | rest of T1 | mr-three | L | Built on December 26, 2026 ([what was built](#p3--the-town)); its look, landmarks and names are approved, the speed test needs people |
 | P4 Viewers | Warehouse racks, product size, packing | rest of T2 | mr-three; mr-boss, mr-mantle (the reads) | M | Built on December 26, 2026 ([what was built](#p4--viewers)) |
 | P5 Three rooms | Receiving barn, counting house, proof yard; the station card; the other baskets | first half of T3 | mr-three; mr-boss, mr-mantle, mr-moqui (N17) | L | Built on December 26, 2026 ([what was built](#p5--three-rooms)) |
 | **Use test** | Four weeks of voluntary use before P6 | | | | Left out: on December 26, 2026 you decided to go on |
-| P6 Every room and the street | Generated rooms, remaining kinds, signs, handcarts on the paths, rest of the HUD, guided walks | second half of T3 | mr-three; mr-boss, mr-moqui (N17) | L | [Plan of its own](impl-rooms-people-venues.md) |
-| P7 People | Presence rooms, figures of others, point, follow, the glass | T4 | mr-moqui (N1, N11), mr-three | L | [Plan of its own](impl-rooms-people-venues.md) |
-| P8 Meetings | Bound meeting rooms, the first venue with big screen and board | part of T5 | mr-moqui (N4, N6, N13, N15), mr-three | M | [Plan of its own](impl-rooms-people-venues.md) |
-| P9 Sound and venues | Distance sound; the other three venues | rest of T5 | mr-moqui (N4, N15), mr-three | M | [Plan of its own](impl-rooms-people-venues.md) |
-| P10 Visitors | Front counters with PASS pages in the window; external users | T6 | mr-pass (N10), mr-three | M | |
-| P11 The cast speaks | The seven specialists answer through Assist | Later in the design | mr-moqui (N18), mr-three | M | |
-| P12 Mods opened | Scanning, enabling, lots, patches, interface version 1, an example mod | T7 | mr-three | L | |
-| P13 Finish | Acceptance, load, documentation, review | — | all | M | |
+| P6 Every room and the street | Generated rooms, remaining kinds, signs, handcarts on the paths, rest of the HUD, guided walks | second half of T3 | mr-three; mr-boss, mr-moqui (N17) | L | Built on December 27, 2026, by a [plan of its own](impl-rooms-people-venues.md) |
+| P7 People | Presence rooms, figures of others, point, follow, the glass | T4 | mr-moqui (N1, N11), mr-three | L | Built on December 27, 2026, by a [plan of its own](impl-rooms-people-venues.md) |
+| P8 Meetings | Bound meeting rooms, the first venue with big screen and board | part of T5 | mr-moqui (N4, N6, N13, N15), mr-three | M | Built on December 28, 2026, by a [plan of its own](impl-rooms-people-venues.md) |
+| P9 Sound and venues | Distance sound; the other three venues | rest of T5 | mr-moqui (N4, N15), mr-three | M | Built on December 28, 2026, by a [plan of its own](impl-rooms-people-venues.md) |
+| P10 Visitors | Front counters with PASS pages in the window; external users | T6 | mr-pass (N10), mr-moqui, mr-mantle, mr-three | L | After P12, by a [plan of its own](impl-cast-mods-visitors.md) |
+| P11 The cast speaks | The seven specialists answer through Assist | Later in the design | mr-moqui (N18), mr-three | M | Built and reviewed on December 28, 2026, by a [plan of its own](impl-cast-mods-visitors.md) |
+| P12 Mods opened | Scanning, enabling, lots, patches, interface version 1, an example mod | T7 | mr-three, mr-marble | L | After P11, by a [plan of its own](impl-cast-mods-visitors.md) |
+| P13 Finish | Acceptance, load, documentation, review | — | all | M | Last, by a [plan of its own](impl-cast-mods-visitors.md) |
 
 - **Dependencies.**
   - P1 needs only checks S1, S6 and S7 of P0. P2 and P4 need only P1.
   - P3 needs P2. P5 needs P3 and P4, because the barn's rack table is P4's viewer.
   - P6, P7 and P8 need P5. P7 and P8 do not need each other: before P7 everyone in a meeting room is a plaque.
   - P9 needs P7 and P8. P10 needs P6 for the counters and P7 for the glass.
-  - P11 starts with Tallystick after P5; two of the seven specialists wait for rooms of P6. P12 needs P6, P7 and P11.
+  - P11 starts with Tallystick after P5; two of the seven specialists wait for rooms of P6. P12 needs P6, P7 and P11. P10 goes after P12, so that its security review reads the mods too.
 - **P4 can run beside P2 and P3.** When one thing is built at a time, take it before P3: the viewers are the concept's
   reason to install THREE in a business.
 - **After P5 you decide** whether to go on. If it stops there, the viewers, the map and the baskets stay and are
@@ -632,7 +632,7 @@ walks are `RoomWalks`, `RoomLists` and `RoomPictures` in `test/acceptance/`.
   (`CounterPages`).
 - **Not tried:** a real phone, another browser than Chromium, a screen reader that speaks.
 
-**Then the use test** of [§13](#13-verification), and your decision.
+The use test of [§13](#13-verification) was to follow; you decided to go on without it.
 
 ### P6 — Every room and the street
 
@@ -646,52 +646,15 @@ These four have a plan of their own since December 27, 2026: [rooms, people, mee
 
 ### P10 — Visitors
 
-- Needs Q3, how PASS is deployed beside the village.
-- **N10:** PASS names the origins that may frame it, none by default, and never for its sign-in, account security or
-  payment pages.
-- The nine front counters: PASS pages in the window, and personal readings where the site shares the village's host,
-  with "open in a new tab to sign in" where it does not. A personal reading goes through the PASS operation its page
-  uses, not the access gate, because PASS screens ask for no sign-in and the operation decides what a customer may see.
-- External users with the grant, "Visitor" or their registered name. They see staff as unnamed figures unless they
-  share a call or a chat with them, as the framework's own rule has it.
-- What `/qapps` shows someone whose only app is the village.
-- A focused security review of the grant, the access gate, the glass and the relay before any external account gets
-  access. It also settles second-factor recovery: an account in any user group loses PASS's own and needs an
-  administrator.
-
-**Usable when:** a customer with the grant walks to the cashier and opens their own invoices, and learns nothing of
-another visitor, of a back room, or of which employees are in it.
-
 ### P11 — The cast speaks
-
-- Tallystick first, end to end, then the other six. Their bodies already stand at their places with ordinary screen
-  links.
-- Visitors can ask a specialist only if Q10 is settled that way.
-- Needs **N18**: a function to open Assist at a chosen agent, and per-user control of agents. Today every enabled drawer
-  agent is offered to everyone who may use Assist, so seven specialists would appear in every user's list.
-
-**Usable when:** the binding checks of [design-world-agents](design-world-agents.md#assist-binding) pass from the
-station and from the directory.
 
 ### P12 — Mods opened
 
-- The scan of `mod/` in every component, enabling with an audit trail, lots, slots and patches, and user-optional mods.
-- A mod's `static/` directory is mounted like any other static directory, so types, caching and path safety come from
-  the framework.
-- The interface frozen as version 1 and documented; the administrator's page of mods and theme settings.
-- An example mod in the development set: a building, a source, a look, a walk and a specialist.
-- Marble's coach house as the first real one.
-
-**Usable when:** enabling the example adds all of its parts, disabling it removes them, a broken mod is named and left
-out, and a mod's source without a guarding screen is refused.
-
 ### P13 — Finish
 
-- The acceptance suite run whole, with your permission: walks, both access audiences, two browsers, one meeting.
-- 50 users in town at once, with the time of the street call and of each source.
-- A review by someone who did not build it; the designs corrected to what was built; guides under `docs/`; Spanish and
-  Chinese texts (Q9); `plans/README.md` and the release notes. Before the texts are translated, `LongTexts` with `PagePictures --param
-  locale=de` shows where a longer one does not fit.
+These four have [a plan of their own](impl-cast-mods-visitors.md), in the order P11, P12, P10, P13.
+
+---
 
 ## 8. What other repositories must gain
 
@@ -713,9 +676,9 @@ This replaces the table of technical §20. N14 to N19 are new.
 | N14 | A framed page: a body class honored where `m-layout-open` is, in three places | mr-moqui | **P0a**, P3 | **Built** (P0): `body.m-page-framed` |
 | N15 | Hooks on `moqui.call`: volume per person, wanted video layer | mr-moqui | P8, P9 | **Built** (P8) |
 | N16 | Software WebGL switches for the test client | mr-moqui | none; drawn checks | **Built** (P0), since S7 found no WebGL there |
-| N17 | Small additions to app services. For P5: keys and states on Accounting's work rows, the latest open period, a not-ready count, work assigned to me in Warehouse. For P6: numbers on Manufacturing's measures, a list of firing alerts | mr-boss, mr-mantle, mr-moqui | P5, P6 | For P5 **built**; for P6 missing |
+| N17 | Small additions to app services. For P5: keys and states on Accounting's work rows, the latest open period, a not-ready count, work assigned to me in Warehouse. For P6: numbers on Manufacturing's measures, a list of firing alerts | mr-boss, mr-mantle, mr-moqui | P5, P6 | **Built** (P5, P6) |
 | N18 | Open Assist at a chosen agent; agents offered per user | mr-moqui | P11 | The behavior exists inside the drawer only |
-| N19 | A `world-source` provider kind in `shell-providers`: a name, a service and the screen that guards it, for readings and acts | mr-moqui | **P0d**, P2 | **Built** (P0) for readings; acts come with P6 |
+| N19 | A `world-source` provider kind in `shell-providers`: a name, a service and the screen that guards it, for readings and acts | mr-moqui | **P0d**, P2 | **Built**: readings (P0), acts (P6) |
 
 ## 9. Decisions and open questions
 
@@ -743,19 +706,19 @@ The questions answered so far, December 26, 2026:
 | Q8 | Yes: a small HEMP set, from P1 on (`hemp/`). |
 | Q11 | You for now, with community feedback. After P5 you decide from your own use, unless a team works in IronStone by then. |
 
+Q3, Q9 and Q10 were answered on December 28, 2026 ([decisions](impl-cast-mods-visitors.md#decisions)): PASS pages open in a new tab, and in the
+window where an installation chooses it; the texts are translated at P13, with trade names kept as they are (THREE is in the 0.1.0 release since that day, and has none yet); visitors carry `EXTERNAL_USER`, and one
+specialist answers them by a way of its own.
+
 On December 26 and 27, 2026 you approved the redrawn town with its landmarks and all names (B2, B8), decided to go on with P6 to P9
 (B14), and lifted the condition of Q1 that changes to sockets and calls wait until after 0.1.0: they go on master, each with a security
 review of its own ([the plan](impl-rooms-people-venues.md#decisions)).
 
 The concept and the designs say what these decisions and the findings of [§10](#10-findings) made of them.
 
-**Open questions that can wait:**
+No question is open.
 
-| # | Question | Recommendation | Needed by |
-| --- | --- | --- | --- |
-| Q3 | Is the PASS site on the village's host, or on its own? | Support both: personal pages in the window on one host, a new tab on two | P10 |
-| Q9 | Spanish and Chinese texts: when? (Asked while THREE was outside a release series; it is in 0.1.0 since December 28, 2026, and has none yet) | Write texts so they can be translated, and translate at P13. Keep trade names as proper names; the app name beside them is translated | P13 |
-| Q10 | Do external visitors also hold `EXTERNAL_USER`? | Yes, though it costs something the concept promises. It hides other users' presence, and it withholds every agent permission, so visitors could not ask the five specialists who stand where visitors go; those would only open screens for them. Letting a visitor ask one chosen agent needs a rule of its own in the framework. A no shows visitors the staff's presence | P10; until then the town's presence refuses external accounts |
+---
 
 ## 10. Findings
 
@@ -853,7 +816,7 @@ What the spike changes for the phases:
 
 Panned and server-side distance sound (N5) · an audience role (N12) · props with physics · editing racks and yards
 (N8) · the product model viewer and PASS (N9) · 3D layers for Maps · BOSS's assembly viewer · equipment and plant view
-· the messenger pigeon · a second theme pack and uploaded packs · a world editor · scoring · WebGPU, once three.js
+· the messenger pigeon · the [office and warehouse look](impl-cast-mods-visitors.md#later-the-office-and-warehouse-look) as a second theme pack, and uploaded packs · a world editor · scoring · WebGPU, once three.js
 recommends it over WebGL2. Each needs its own design.
 
 **Live screens on distant signs** may become possible. HTML-in-Canvas shipped in Chrome 157 in November 2026, and

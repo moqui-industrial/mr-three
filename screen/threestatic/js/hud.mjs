@@ -29,6 +29,8 @@ export function returnBar(three, shell = window.moqui.webrootVue) {
     button.className = "m-three-return"
     // where it is a bar at the foot, as on a phone, what of a call lies over a page stands above it (webroot js/WebrootCall.js)
     button.dataset.pageFoot = ""
+    // of the town, and not of the page it stands beside: nothing is counted of it (js/WebrootRum.js), nor of those below
+    button.dataset.noAnalytics = ""
     icon.className = "m-three-return-icon"
     icon.setAttribute("aria-hidden", "true")
     button.append(icon, text)
@@ -88,6 +90,7 @@ function earButton(three, back) {
         said = document.createElement("span")
     element.type = "button"
     element.className = "m-three-ear"
+    element.dataset.noAnalytics = ""
     element.hidden = true
     icon.className = "q-icon notranslate material-symbols-outlined"
     icon.setAttribute("aria-hidden", "true")

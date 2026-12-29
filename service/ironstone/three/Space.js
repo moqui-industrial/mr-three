@@ -24,6 +24,7 @@ const HOOK = "world-source",
  *  (RoomSources.js), and on the street what the scene shows (Street.js). */
 const AT_DOOR = /^\w+\.door\./,
     IN_ROOM = /^\w+\.room\./
+const {keyIn} = ec.resource.script("component://mr-three/script/ModPatch.js")
 const {withNormals} = ec.resource.script("component://mr-three/service/ironstone/three/Normals.js")
 const roomSources = () => ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js")
 
@@ -67,11 +68,13 @@ function failedReadings(sourceId) {
 
 /** What waits at each door, for the houses that have something to say. */
 function baskets({facilityId}) {
-    const houses = ec.resource.script("component://mr-three/script/Town.js").layout().houses,
+    const town = ec.resource.script("component://mr-three/script/Town.js"),
+        {houses} = town.layout(),
+        {isThere} = town.told(),
         found = new Map()
     for (const {sourceId, app} of open()) {
         const house = AT_DOOR.test(sourceId) && houses.find(each => each.app && each.app === app)
-        const answer = house && ask(sourceId, {facilityId: facilityId || null})
+        const answer = house && isThere(house.id) && ask(sourceId, {facilityId: facilityId || null})
         if (!answer) continue
         const parcels = (answer.failed ? failedReadings(sourceId) : Array.from(answer.readings || [])).map(parcelOf)
         if (!parcels.length) continue
@@ -101,15 +104,15 @@ const LONGEST = 600
  *  source of its app is open to them. */
 function state({room, part, facilityId, organizationPartyId, anew}) {
     const {wordsOf, scopeText} = ec.resource.script("component://mr-three/script/Room.js"),
-        house = ec.resource
-            .script("component://mr-three/script/Town.js")
-            .layout()
-            .houses.find(({id}) => id === room),
+        town = ec.resource.script("component://mr-three/script/Town.js"),
+        said = town.told(),
+        house = said.house(room),
         sources = roomSources(),
-        names = open()
-            .filter(({sourceId, app}) => house?.app && app === house.app && IN_ROOM.test(sourceId))
-            .map(({sourceId}) => sourceId)
-            .filter(name => sources.partOf(name) === (part || null)),
+        // of the mods that have a station there
+        guests = ((house?.app && said.room(room)?.json.guests) || []).filter(said.hasApp),
+        found = open().filter(({sourceId, app}) => house?.app && [house.app, ...guests].includes(app) && IN_ROOM.test(sourceId)),
+        appOf = new Map(found.map(({sourceId, app}) => [sourceId, app])),
+        names = found.map(({sourceId}) => sourceId).filter(name => sources.partOf(name) === (part || null)),
         parameters = {
             facilityId: facilityId || null,
             organizationPartyId: organizationPartyId || null,
@@ -120,34 +123,58 @@ function state({room, part, facilityId, organizationPartyId, anew}) {
     const answerOf = name => {
         const answer = ask(name, parameters)
         if (!answer) return []
-        if (answer.failed) return sources.failed(name)
-        scope = Object.keys(scope).length ? scope : {...answer.scope}
-        refreshSeconds = Math.min(refreshSeconds, answer.refreshSeconds || 60)
-        return withNormals(name, answer.readings, answer.scope)
+        const app = appOf.get(name),
+            isGuest = app !== house.app,
+            told = readings =>
+                Array.from(readings || [], ({about, ...reading}) => ({
+                    ...reading,
+                    ...wordsOf(app, {about, ...reading}),
+                    ...(isGuest ? {key: keyIn(app, reading.key)} : {})
+                }))
+        // what is said of the room is of its own app
+        if (!isGuest && !answer.failed) scope = Object.keys(scope).length ? scope : {...answer.scope}
+        const read = () => told(answer.failed ? sources.failed(name) : withNormals(name, answer.readings, answer.scope)),
+            // what the script of a mod says of its readings may fail, and the room is not the mod's
+            readings = isGuest ? sources.guarded(name, read) || [] : read()
+        if (!answer.failed) refreshSeconds = Math.min(refreshSeconds, answer.refreshSeconds || 60)
+        return readings
     }
     const {together} = ec.resource.script("component://mr-three/service/ironstone/three/Kept.js"),
         [readings, acts] = together(() => [
             names.flatMap(answerOf),
-            part || !house?.app ? [] : ec.resource.script("component://mr-three/service/ironstone/three/Tracker.js").offers(room, house.app, parameters) // prettier-ignore
+            part || !house?.app ? [] : ec.resource.script("component://mr-three/service/ironstone/three/Tracker.js").offers(room, house.app, parameters, said) // prettier-ignore
         ])
     return {
         room,
         scope: scopeText(scope),
         asOf: readings.map(({asOf}) => asOf).filter(Boolean).sort()[0] || null, // prettier-ignore
         acts,
-        readings: readings.map(({about, ...reading}) => ({...reading, ...wordsOf(house.app, {about, ...reading})})),
+        readings,
         // what a bay reads is read as someone goes in, and never again by itself
         refreshSeconds: part ? null : refreshSeconds
     }
 }
 
-/** The keys of what the stations of a room read for the user, before any of it is read. A screen of the village asks this, whose
+/** The keys of what the stations of a room read for the user, before any of it is read, those of the mods that have a station there too (guests). A screen of the village asks this, whose
  *  grant hands no right on: the list is asked for with one of its own, and still has only what is open to the user. */
-const keysOf = app =>
-    roomSources().keysOf(
-        Array.from(ec.service.sync().name(PROVIDERS).parameters({hook: HOOK}).disableAuthz().call()?.providerList || [])
-            .filter(source => source.app === app && IN_ROOM.test(source.sourceId))
-            .map(({sourceId}) => sourceId)
-    )
+function keysOf(app, guests = []) {
+    const there = Array.from(
+            ec.service.sync().name(PROVIDERS).parameters({hook: HOOK}).disableAuthz().call()?.providerList || []
+        ),
+        of = name =>
+            roomSources().keysOf(
+                there.filter(source => source.app === name && IN_ROOM.test(source.sourceId)).map(({sourceId}) => sourceId)
+            )
+    return [...of(app), ...guests.flatMap(guest => of(guest).map(key => keyIn(guest, key)))]
+}
 
-;({open, ask, baskets, state, keysOf})
+/** What a mod's part of the page reads by the name of a source (api.source): null for one that no mod of the world which is on declares, for one of a mod
+ *  whose app is hidden from the user or which they turned off, and for one that is not open to them, which is the same to who asks. */
+function reading({worldId, source}) {
+    const {sources} = ec.resource.script("component://mr-three/script/Mods.js"),
+        mod = sources(worldId).find(one => one.source === source)
+    if (!mod) return null
+    return ec.resource.script("component://mr-three/script/Town.js").told().hasMod(mod.id) ? ask(source) : null
+}
+
+;({open, ask, baskets, state, keysOf, reading})

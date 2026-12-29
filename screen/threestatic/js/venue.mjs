@@ -58,7 +58,7 @@ function keptLine(onPress) {
         {classList, style} = document.body
     button.type = "button"
     button.className = "m-meet-rec is-over"
-    button.dataset.keptOver = button.dataset.pageFoot = ""
+    button.dataset.keptOver = button.dataset.pageFoot = button.dataset.noAnalytics = ""
     icon.className = "q-icon material-symbols-outlined"
     icon.setAttribute("aria-hidden", "true")
     icon.textContent = "fiber_manual_record"

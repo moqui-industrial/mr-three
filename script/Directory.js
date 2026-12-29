@@ -1,6 +1,8 @@
 // The directory's rows: the town's view, the baskets and the paths of the business as text, for the user (screen/village/Directory.xml).
 const town = ec.resource.script("component://mr-three/script/Town.js")
-const L = text => ec.l10n.localize(text)
+const words = ec.resource.script("component://mr-three/script/Words.js")
+const L = text => words.say(text, town.WORLD),
+    fill = (text, values) => words.fill(text, values, town.WORLD)
 const number = value => ec.l10n.format(value, "#,##0.##")
 // hemp: mr-three:outline/TownDirectory
 
@@ -84,10 +86,10 @@ function ownRows(hud) {
     if (!hud) return []
     const {scope, tracker, satchel, isSatchelUnread} = hud,
         {overdue, today, others, more} = tracker?.counts || {},
-        said = (text, count) => count > 0 && ec.resource.expand(L(text), "", {count: number(count)}),
+        said = (text, count) => count > 0 && fill(text, {count: number(count)}),
         tasks = [said("${count} overdue", overdue), said("${count} due today", today)].filter(Boolean),
         // as dayWords of js/tracker.mjs has it
-        counts = [tasks.length && ec.resource.expand(L("Tasks: ${counts}"), "", {counts: tasks.join(", ")}), said("Others: ${count}", others)].filter(Boolean) // prettier-ignore
+        counts = [tasks.length && fill("Tasks: ${counts}", {counts: tasks.join(", ")}), said("Others: ${count}", others)].filter(Boolean) // prettier-ignore
     const scopeLines = [scope.organization, scope.facility]
         .filter(Boolean)
         .map(({text, path, isChosen}) => streetLine({text, path, note: path && L(isChosen ? "Choose another" : "Choose one")}))
@@ -98,7 +100,7 @@ function ownRows(hud) {
                   streetLine({text: title, note, path, parameters})
               ),
               ...(tracker.lines.length ? [] : [streetLine({text: L("Nothing is due today")})]),
-              ...(more ? [streetLine({text: ec.resource.expand(L("and ${count} more"), "", {count: number(more)}), path: "Commons/Home"})] : []) // prettier-ignore
+              ...(more ? [streetLine({text: fill("and ${count} more", {count: number(more)}), path: "Commons/Home"})] : []) // prettier-ignore
           ]
         : []
     return [
@@ -129,7 +131,7 @@ function guidedRows(sri, open, names) {
             left:
                 id === left
                     ? stops[stop - 1]?.number
-                        ? ec.resource.expand(L("Go on at stop ${number} of ${count}"), "", {
+                        ? fill("Go on at stop ${number} of ${count}", {
                               number: stops[stop - 1].number,
                               count
                           })
@@ -146,7 +148,7 @@ function guidedRows(sri, open, names) {
                           doorText: town.doorWords(one) || (one.isStationShut ? L("The place for this is not open to you") : ""),
                           say: one.say,
                           tryPath: one.try?.path || null,
-                          tryText: one.try ? ec.resource.expand(L("Try it: ${page}"), "", {page: one.try.title}) : "",
+                          tryText: one.try ? fill("Try it: ${page}", {page: one.try.title}) : "",
                           tryParameters: one.try?.parameters || {}
                       }))
         }))
@@ -158,12 +160,12 @@ const streetLine = ({text, note, path, parameters}) => ({
     path: path || null,
     parameters: parameters || {}
 })
-/** The house of the app a page is of. */
-const houseOf = path => town.layout().houses.find(({app}) => app === String(path).split("/")[0])?.id
-/** What else stands in the street (get#StreetState), as lists of lines with the page that each opens: the job board, the day, the ridge and the
+/** What else stands in the street (get#StreetState) of these houses, which are the person's, as lists of lines with the page that each opens: the job board, the day, the ridge and the
  *  signs, as sectionsOf of js/pure/street-words.mjs has them. A list with nothing to say is not there. */
-function streetRows(street) {
+function streetRows(street, houses) {
     if (!street) return []
+    // the house of the app a page is of
+    const houseOf = path => houses.find(house => house.path && house.path === String(path).split("/")[0])?.id
     const {jobs, day, terrace, signs} = street,
         {timeOf} = town
     const listLine = list =>
@@ -180,19 +182,15 @@ function streetRows(street) {
         streetLine({
             ...sign,
             text: sign.figure == null ? sign.title : `${sign.title}: ${sign.figure}`,
-            note: [sign.source, sign.asOf && ec.resource.expand(L("As of ${time}"), "", {time: timeOf(sign.asOf)})]
-                .filter(Boolean)
-                .join(" \u00b7 ")
+            note: [sign.source, sign.asOf && fill("As of ${time}", {time: timeOf(sign.asOf)})].filter(Boolean).join(" \u00b7 ")
         })
-    const more = jobs?.more > 0 ? [streetLine({text: ec.resource.expand(L("and ${count} more"), "", {count: number(jobs.more)})})] : [] // prettier-ignore
+    const more = jobs?.more > 0 ? [streetLine({text: fill("and ${count} more", {count: number(jobs.more)})})] : [] // prettier-ignore
     return [
         {title: L("Job board"), lines: jobs ? [...Array.from(jobs.lists, listLine), ...Array.from(jobs.slips, slipLine), ...more] : []}, // prettier-ignore
         {
             title: L("Today"),
             lines: [
-                ...(day.holiday
-                    ? [{...day.holiday, title: ec.resource.expand(L("Your holiday: ${name}"), "", {name: day.holiday.title})}]
-                    : []),
+                ...(day.holiday ? [{...day.holiday, title: fill("Your holiday: ${name}", {name: day.holiday.title})}] : []),
                 ...Array.from(day.events)
             ].map(one => streetLine({...one, text: one.title}))
         },
@@ -227,6 +225,20 @@ function meetingRows(houses, names) {
     return [...own, ...others]
 }
 
+/** Whom the user can ask, each with where they stand and what Assist is told of it. */
+const castRows = (sri, view) =>
+    ec.resource
+        .script("component://mr-three/script/Cast.js")
+        .list(sri, view)
+        .map(({agentId, title, place, house, station}) => ({
+            askAgentId: agentId,
+            askTitle: title,
+            askPlace: place,
+            askHouse: house,
+            askText: ec.resource.expand("Ask ${name}", "", {name: title}),
+            askState: JSON.stringify({house, station})
+        }))
+
 /** The houses that fit the search, as rows of the list, and what is open beside them. find: text, part of a name; waiting, only
  *  houses where something waits. The paths of the business are there whole, and so is what stands in the street, whatever is searched for; hud is
  *  get#HudState's answer, and walk the guided walk that is read. */
@@ -234,6 +246,13 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
     const view = town.view(sri),
         waits = new Map(Array.from(baskets || []).map(basket => [basket.house, basket])),
         wanted = plain(text),
+        titles = new Map(town.layout().houses.map(({id, title}) => [id, title])),
+        // what a house is called in another look is a name somebody else may have told them
+        also = wanted ? ec.resource.script("component://mr-three/script/Themes.js").alsoCalled(sri, town.WORLD) : () => [],
+        namesOf = house => [
+            town.nameOf(house),
+            ...(titles.has(house.id) ? [titles.get(house.id), ...also(titles.get(house.id))].map(name => ec.l10n.localize(name)) : []) // prettier-ignore
+        ],
         fits = name => !wanted || plain(name).includes(wanted)
     const rowOf = (house, behind = [house]) => {
         const basket = waits.get(house.id),
@@ -252,8 +271,8 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
             houseParcels: parcelRows(Array.from(basket?.parcels || [])),
             houseWaiting: basket?.state === "ok",
             houseWaitsNone: basket?.state === "zero",
-            // both names, whichever is shown
-            houseNames: [house, ...behind].map(each => town.nameOf(each)).join(" ")
+            // all its names, whichever is shown
+            houseNames: [house, ...behind].flatMap(namesOf).join(" ")
         }
     }
     // behind a wall where no house is open there is one closed gate, not a list of what is behind it
@@ -287,8 +306,12 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
         own: ownRows(hud),
         isDayFailed: hud?.tracker?.isFailed || false,
         guided: guidedRows(sri, walk, view.names),
+        cast: castRows(sri, view),
         meetings: meetingRows(view.houses, view.names),
-        street: [...(carts.size ? [{title: L("Handcarts"), lines: [...carts].map(streetLine)}] : []), ...streetRows(street)]
+        street: [
+            ...(carts.size ? [{title: L("Handcarts"), lines: [...carts].map(streetLine)}] : []),
+            ...streetRows(street, view.houses)
+        ]
     }
 }
 

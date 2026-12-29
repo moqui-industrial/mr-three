@@ -22,6 +22,7 @@
 import {THREE} from "./kit.mjs"
 import {CURVE, FIELD_OF_VIEW, Rig, clampDistance, ease, stepYaw} from "./pure/camera.mjs"
 import {paletteTexture} from "./material.mjs"
+import {paletteBytes} from "./pure/palette.mjs"
 
 /** What each level of detail draws. The level is the viewer's choice, or what measuring picks for them. */
 export const LEVELS = {
@@ -47,13 +48,17 @@ export class World {
         onGround = () => {},
         onFrame = () => {},
         onLost = () => {},
-        onPoint = () => {}
+        onPoint = () => {},
+        // the drawing threw: true where what may have been the cause is taken out
+        onFault = () => false
     }) {
-        Object.assign(this, {onSelect, onGround, onFrame, onLost, onPoint})
+        Object.assign(this, {onSelect, onGround, onFrame, onLost, onPoint, onFault})
         this.level = LEVELS[level] ? level : "high"
         this.canvas = document.createElement("canvas")
         this.canvas.className = "m-three-canvas"
         this.canvas.setAttribute("aria-hidden", "true")
+        // beside a page that lies over it, what is pressed here is none of that page's: nothing is counted of it (js/WebrootRum.js)
+        this.canvas.dataset.noAnalytics = ""
         // asked for here, so a browser without it says so in one sentence and prints nothing
         const {antialias, shadow} = LEVELS[this.level],
             context = this.canvas.getContext("webgl2", {antialias, alpha: false, powerPreference: "high-performance"})
@@ -77,6 +82,7 @@ export class World {
         this.inset = {top: 0, right: 0, bottom: 0, left: 0}
         this.moved = [0, 0]
         this.actors = new Set()
+        this.thrown = new WeakSet() // the actors and stages that threw as they moved
         // who else stands there and can be chosen: a line of sight → {id, distance} or null
         this.persons = () => null
         // what of a picture is theirs, and what the last one took without it that had its shadows drawn too: {calls, triangles}, or null in a
@@ -193,6 +199,34 @@ export class World {
         }
         this.rig.isCut = true
         this.fence()
+    }
+    /** Another stage for a space that is shown or kept, in the place of the one it has. That is given back first: a stage has something of the world, such
+     *  as what shines in the evening, that the next one takes over. make() answers the new one at once. */
+    restage(space, make) {
+        const isShown = this.space === space,
+            glow = this.material.emissiveIntensity
+        if (isShown) this.scene.remove(space.stage.group)
+        if (space.stage.dispose) space.stage.dispose()
+        space.stage = make()
+        if (isShown) {
+            this.scene.add(space.stage.group)
+            this.spent = null
+            this.faded = ""
+            this.shaded = 0
+            this.setDark(this.dark)
+        } else {
+            // what goes about in the space that is shown has the world's material
+            this.material.emissiveIntensity = glow
+            if (this.kept.has(space)) this.keep(space)
+        }
+        this.wake()
+        return space.stage
+    }
+    /** Other colors for all that is painted with the palette, whatever has it by now. */
+    paint(roles) {
+        this.texture.image.data.set(paletteBytes(roles))
+        this.texture.needsUpdate = true
+        this.wake()
     }
     /** A space that is built and is to be shown later. */
     keep(space) {
@@ -323,6 +357,16 @@ export class World {
     get isAwake() {
         return !!this.measuring || this.restless || performance.now() - this.stirred < this.rest
     }
+    /** Moves an actor or the stage on. What one throws is said once: the others and the picture go on. */
+    move(one, ...how) {
+        try {
+            return one.update(...how)
+        } catch (err) {
+            if (!this.thrown.has(one)) console.error("Village", err)
+            this.thrown.add(one)
+            return false
+        }
+    }
     frame(now) {
         this.request = 0
         if (this.isCalm && now - this.last < CALM && !this.measuring && !this.rig.isCut) {
@@ -338,19 +382,19 @@ export class World {
         let moving = false,
             others = false
         for (const actor of this.actors) {
-            const moves = actor.update(seconds, {lively})
+            const moves = this.move(actor, seconds, {lively})
             if (actor.isOther) others = moves || others
             else moving = moves || moving
         }
         // to walk is to do something
         if (moving) this.stirred = performance.now()
         const turning = this.follow(seconds),
-            scenery = this.stage ? this.stage.update(seconds, {still, lively}) : false
+            scenery = this.stage ? this.move(this.stage, seconds, {still, lively}) : false
         // the last picture stays, so its shadows are those of what is in it
         this.shadows(now, moving || others || !(turning || scenery || this.measuring))
         const {info, shadowMap} = this.renderer,
             isWhole = shadowMap.needsUpdate || !shadowMap.enabled
-        this.renderer.render(this.scene, this.camera)
+        this.draw()
         if (isWhole) this.spent = {calls: info.render.calls - this.extra.calls, triangles: info.render.triangles - this.extra.triangles} // prettier-ignore
         this.frames++
         // what the page does with a frame does not stop the next one
@@ -383,6 +427,18 @@ export class World {
         this.renderer.shadowMap.needsUpdate = true
     }
 
+    /** Draws the picture. What somebody else put into the scene may throw, and would with every frame: it goes, and the rest is drawn. */
+    draw() {
+        try {
+            this.renderer.render(this.scene, this.camera)
+        } catch (err) {
+            // it may have stopped while the shadows were drawn, and the next picture would be drawn there
+            this.renderer.setRenderTarget(null)
+            if (!this.onFault(err)) throw err
+            this.renderer.render(this.scene, this.camera)
+        }
+    }
+
     /** The milliseconds between frames for so many milliseconds in which it draws all it can. */
     measure(time) {
         return new Promise(done => {
@@ -395,7 +451,7 @@ export class World {
         const {renderer} = this,
             gl = renderer.getContext(),
             from = performance.now()
-        renderer.render(this.scene, this.camera)
+        this.draw()
         // read back, so the card has drawn it
         gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
         return performance.now() - from

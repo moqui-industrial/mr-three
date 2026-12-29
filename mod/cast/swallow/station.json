@@ -1,0 +1,8 @@
+{
+    "version": 1,
+    "id": "swallow",
+    "agentId": "three-swallow",
+    "at": {"space": "exterior", "object": "swallow"},
+    "title": "Brass Swallow",
+    "place": "At the map table by the gate"
+}

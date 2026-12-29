@@ -14,33 +14,27 @@
 // A room as a space's stage (world.mjs): its floor and walls, what stands in it, the books and slips of its stations, its decorations, its
 // character, and a light of its own. It draws what the server sent this person: what is closed to them comes as shapes, and lies under
 // one flat tone behind the glass. It knows no person; what it draws comes from js/pure as arrays.
-import {THREE, kit} from "./kits.mjs"
+import {THREE, arraysOf, kit} from "./kits.mjs"
 import {geometryOf, glowTexture} from "./material.mjs"
-import {CAST, highOf} from "./pure/cast.mjs"
+import {highOf, memberOf} from "./pure/cast.mjs"
 import {glassOnWall, handsOnWall, lightOnFloor, shadowOnFloor} from "./pure/dial.mjs"
-import {MOTIONS} from "./pure/motions.mjs"
-import {buildDecoration, lookOf} from "./pure/decorations.mjs"
+import {buildDecoration} from "./pure/decorations.mjs"
 import {lay} from "./pure/dressing.mjs"
 import {buildCovered, buildFitting, buildShape, laySlips, standBooks} from "./pure/fittings.mjs"
 import {meshOf, randomOf} from "./pure/mesh.mjs"
-import {LIGHTS, loadOutside} from "./pure/outside.mjs"
-import {SIDES, WALLS, buildDaylight, buildDoor, buildFloor, buildFoot, buildLatch, buildPartition, buildVeiledFloor, buildWall, hungAt} from "./pure/room-shell.mjs" // prettier-ignore
+import {loadOutside} from "./pure/outside.mjs"
+import {SIDES, WALLS, buildDaylight, buildVeiledFloor, hungAt} from "./pure/room-shell.mjs" // prettier-ignore
 import {buildPools} from "./pure/sky.mjs"
+import {MILLRACE_ROOMS} from "./pure/theme-millrace-rooms.mjs"
 import {RoomMotion} from "./room-motion.mjs"
 
-/** The light by day and in the evening: the sky's and the floor's, the sun's, what is around the room and behind its windows, how much what is lit
- *  gives, and how strong the lamps are. */
-const LIGHT = {
-    day: {sky: "#FFF8EA", ground: "#D8B48C", all: 1.75, sun: "#FFE2B4", strength: 2.5, around: "#CFD8C9", window: "#EAF5F0", glow: 0, lamps: 0}, // prettier-ignore
-    dark: {sky: "#8498C4", ground: "#6B4E36", all: 0.72, sun: "#8FA6D6", strength: 0.62, around: "#1B242B", window: "#2A3B58", glow: 1, lamps: 26} // prettier-ignore
-}
-/** In the evening at low detail no lamp is lit: what they give comes from above then, as warm and everywhere the same. */
-const LAMPLESS = {sky: "#FFC48A", ground: "#8A5C3A", all: 1.5, lamps: 0}
 /** Gives a world the light of a room, or of what lies around it (outside.mjs); answers what the room itself is lit by. */
-export function lightRoom({hemisphere, sun, scene}, {dark, level, outside = "", around = null}) {
+export function lightRoom({hemisphere, sun, scene}, {dark, level, outside = "", around = null, theme = MILLRACE_ROOMS}) {
     const time = dark ? "dark" : "day",
-        own = around ? {...LIGHTS[outside][time], around: around.around(dark)} : LIGHT[time],
-        light = {...own, ...(own.lamps && level === "low" ? LAMPLESS : {})}
+        own = around
+            ? {...theme.merged("light", `${outside}/${time}`), around: around.around(dark)}
+            : theme.merged("light", `room/${time}`),
+        light = {...own, ...(own.lamps && level === "low" ? theme.merged("light", "room/lampless") : {})}
     hemisphere.color.set(light.sky)
     hemisphere.groundColor.set(light.ground)
     hemisphere.intensity = light.all
@@ -80,51 +74,27 @@ const kitArrays = () =>
             pieces = null
             throw err
         }))
-function arraysOf(mesh) {
-    mesh.updateMatrix()
-    const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrix),
-        read = (name, size) => {
-            const attribute = geometry.getAttribute(name),
-                list = new Float32Array(attribute.count * size)
-            for (let at = 0; at < attribute.count; at++)
-                for (let part = 0; part < size; part++) list[at * size + part] = attribute.getComponent(at, part)
-            return list
-        }
-    geometry.computeBoundingBox()
-    const {min, max} = geometry.boundingBox,
-        indices = Uint32Array.from(geometry.index.array)
-    const arrays = {
-        positions: read("position", 3),
-        normals: read("normal", 3),
-        uvs: read("uv", 2),
-        indices,
-        triangles: indices.length / 3,
-        bounds: {min: min.toArray(), max: max.toArray()}
-    }
-    geometry.dispose()
-    return arrays
-}
-
 export class RoomStage {
     /**
-     * room: readRoom(view.layout) (pure/room.mjs); view: the server's answer for the room; level: high, medium or low; report(id, err): what
-     * was not built. The furniture kit is asked for here; where it does not come, plain blocks stand for its pieces.
+     * room: readRoom(view.layout) (pure/room.mjs); view: the server's answer for the room; level: high, medium or low; theme: who builds what
+     * (pure/theme.mjs); report(id, err): what was not built. The furniture kit is asked for here; where it does not come, plain blocks stand for its pieces.
      */
-    static async make(world, {room, view = {}, level = "high", report = say}) {
+    static async make(world, {room, view = {}, level = "high", theme = MILLRACE_ROOMS, report = say}) {
         const [kit, outside] = await Promise.all([
             kitArrays().catch(err => (report("the furniture kit", err), new Map())),
-            loadOutside(room.outside).catch(err => (report(`the ${room.outside} around`, err), null))
+            loadOutside(room.outside, theme, room).catch(err => (report(`the ${room.outside} around`, err), null))
         ])
-        return new RoomStage(world, {room, view, level, report, kit, outside})
+        return new RoomStage(world, {room, view, level, theme, report, kit, outside})
     }
-    constructor(world, {room, view, level, report, kit, outside = null}) {
-        Object.assign(this, {world, room, level, report, kit, outside})
+    constructor(world, {room, view, level, theme = MILLRACE_ROOMS, report, kit, outside = null}) {
+        Object.assign(this, {world, room, level, theme, report, kit, outside})
         this.group = new THREE.Group()
         this.owned = new Set() // what is to be given back: geometries, materials, textures
         this.solids = new Map() // by the id of its block (pure/room.mjs): {group, fade}
         this.walls = new Map() // by side: {group, high: how much of it stands, goal}
         this.decorated = new Map() // by decoration: {pivot, swing, mesh, stamp}
         this.fitted = new Map() // by station: {books, slips}: where they go
+        this.highs = new Map() // by the id of its block: how high something is whose builder says so
         this.shelved = [] // the meshes of the books and slips
         this.members = new Map() // by character: {swing, box}
         this.readings = null
@@ -137,7 +107,8 @@ export class RoomStage {
         this.material.emissive = new THREE.Color("#FFFFFF")
         this.material.emissiveIntensity = 0
         this.pane = this.own(world.material.clone())
-        Object.assign(this.pane, {transparent: true, opacity: 0.5, depthWrite: false})
+        // the same picture, but its own: that of the street may be given back while this room is seen
+        Object.assign(this.pane, {transparent: true, opacity: 0.5, depthWrite: false, emissiveMap: this.material.emissiveMap})
         // the light behind the windows is none of the room's
         this.sky = this.own(new THREE.MeshBasicMaterial({color: "#FFFFFF"}))
         this.pooled = this.own(new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false}))
@@ -182,12 +153,25 @@ export class RoomStage {
 
     // ---- building ----
 
+    /** A part of the room itself, by who has it in the theme for its trade or for all. What is built in takes its paints from the theme as well: where it
+     *  cannot be built with them it is as without a look, as there is no room without it. */
+    shell(part, ...args) {
+        const {theme, room} = this,
+            by = (one, ...how) => one.build("shell", [`${part}/${room.trade}`, part], ...how)
+        try {
+            return by(theme, ...args)
+        } catch (err) {
+            if (theme === MILLRACE_ROOMS) throw err
+            this.report(`the ${part}`, err)
+            return by(MILLRACE_ROOMS, ...args.map(one => (one?.theme ? {...one, theme: MILLRACE_ROOMS} : one)))
+        }
+    }
     build() {
-        const {room, kit} = this
-        this.add(buildFloor(room, this.outside), {casts: false, name: "floor"})
+        const {room, kit, theme} = this
+        this.add(this.shell("floor", room, this.outside, {theme}), {casts: false, name: "floor"})
         for (const side of room.open ? [] : SIDES) this.try(side, () => this.raise(side))
         room.partitions.forEach((_, at) => {
-            const {solid, pane} = buildPartition(room, at),
+            const {solid, pane} = this.shell("partition", room, at, {theme}),
                 {group} = this.solid(`partition ${at}`)
             this.add(solid, {to: group, name: "partition"})
             if (pane) this.add(pane, {to: group, casts: false, material: this.pane, name: "glass"})
@@ -198,7 +182,7 @@ export class RoomStage {
                 // a door fades with the partition it is in
                 at = room.partitions.findIndex(({line: [a, b]}) => Math.abs((b[0] - a[0]) * (portal.at[1] - a[1]) - (b[1] - a[1]) * (portal.at[0] - a[0])) < 0.01) // prettier-ignore
             const to = portal.lands && at >= 0 ? this.solid(`partition ${at}`).group : this.group
-            this.add(buildDoor(room, portal, {isShut}), {casts: !!portal.lands, to, name: "door " + portal.id})
+            this.add(this.shell("door", room, portal, {isShut, theme}), {casts: !!portal.lands, to, name: "door " + portal.id})
         }
         if (closed.length) this.veil(closed)
         for (const shape of room.shapes)
@@ -213,18 +197,18 @@ export class RoomStage {
         if (lying.length)
             this.add(meshOf(mesh => {
                 for (const thing of lying)
-                    this.try(thing.piece, () => mesh.at(...thing.at, ((thing.turn || 0) * Math.PI) / 180, () => lay(mesh, thing, {kit, random: randomOf(thing.piece + thing.at)}))) // prettier-ignore
+                    this.try(thing.piece, () => mesh.at(...thing.at, ((thing.turn || 0) * Math.PI) / 180, () => lay(mesh, thing, {theme, kit, random: randomOf(thing.piece + thing.at)}))) // prettier-ignore
             }), {name: "dressing"}) // prettier-ignore
-        for (const one of room.characters) this.try(one.id, () => this.cast(one, CAST[one.build]()))
+        for (const one of room.characters) this.try(one.id, () => this.cast(one, memberOf(this.theme, "cast", one.build)))
         const {motion} = room
-        if (motion) this.try(motion.build, () => this.cast({...motion, id: MOTION}, MOTIONS[motion.build]()))
+        if (motion) this.try(motion.build, () => this.cast({...motion, id: MOTION}, memberOf(this.theme, "motion", motion.build)))
         this.lamps()
         this.motion.set(() => this.perform())
     }
     raise(side) {
-        const {room, kit} = this
-        this.add(buildFoot(room, side), {casts: false, name: side + " foot"})
-        const {wall, sky} = buildWall(room, side, {kit}),
+        const {room, kit, theme} = this
+        this.add(this.shell("foot", room, side, {theme}), {casts: false, name: side + " foot"})
+        const {wall, sky} = this.shell("wall", room, side, {kit, theme}),
             group = new THREE.Group()
         group.position.y = WALLS.foot
         this.group.add(group)
@@ -264,9 +248,15 @@ export class RoomStage {
         mesh.renderOrder = order
         this.changing[name] = mesh
     }
+    /** What stands at a place, in its plain shape where nobody can build it: it is in the way there, seen or not. */
+    fitting(thing) {
+        const {width, depth} = thing,
+            made = this.try(thing.id || thing.build, () => buildFitting(thing, this.kit, this.room.trade, this.theme))
+        return made || {mesh: buildShape({...thing, size: [width, depth], at: [0, 0]}), books: [], slips: null}
+    }
     fit(thing, id) {
-        const made = this.try(thing.id || thing.build, () => buildFitting(thing, this.kit, this.room.trade))
-        if (!made) return null
+        const made = this.fitting(thing)
+        if (made.tall) this.highs.set(id, made.tall)
         const mesh = this.add(made.mesh, {to: this.solid(id).group, name: thing.id || thing.build})
         mesh.position.set(thing.at[0], 0, thing.at[1])
         mesh.rotation.y = thing.turn
@@ -277,7 +267,7 @@ export class RoomStage {
         if (!seats.length) return
         const made = meshOf(whole => {
             for (const seat of seats)
-                this.try(seat.build, () => whole.at(seat.at[0], 0, seat.at[1], seat.turn, () => whole.append(buildFitting(seat, this.kit, this.room.trade).mesh))) // prettier-ignore
+                this.try(seat.build, () => whole.at(seat.at[0], 0, seat.at[1], seat.turn, () => whole.append(this.fitting(seat).mesh))) // prettier-ignore
         })
         this.add(made, {name: "seats"})
     }
@@ -420,12 +410,12 @@ export class RoomStage {
             old.pivot.parent.remove(old.pivot)
             this.decorated.delete(id)
         }
-        const arrays = reading && buildDecoration({...reading, kind, look})
+        const arrays = reading && buildDecoration({...reading, kind, look}, this.theme)
         if (!arrays) return !!old
         const pivot = new THREE.Group(),
             swing = new THREE.Group(),
             // what covers or stands for a sling does not hang
-            hang = ["ok", "zero", "stale"].includes(reading.state) ? lookOf(kind, look).hang || 0 : 0
+            hang = ["ok", "zero", "stale"].includes(reading.state) ? arrays.hang : 0
         pivot.position.set(at[0], at[1] + hang, at[2])
         pivot.rotation.y = turn
         pivot.add(swing)
@@ -445,7 +435,7 @@ export class RoomStage {
         if (old) this.drop(old.mesh)
         const at = this.room.partitions.findIndex(({line: [a, b]}) => Math.abs((b[0] - a[0]) * (portal.at[1] - a[1]) - (b[1] - a[1]) * (portal.at[0] - a[0])) < 0.01), // prettier-ignore
             to = at >= 0 ? this.solid(`partition ${at}`).group : this.group
-        this.latches.set(id, {isOpen, mesh: this.add(buildLatch(portal, isOpen), {to, name: "latch"})})
+        this.latches.set(id, {isOpen, mesh: this.add(this.shell("latch", portal, isOpen), {to, name: "latch"})})
     }
     /** A station that is picked answers with what moves on it. */
     nudge(station) {
@@ -476,11 +466,14 @@ export class RoomStage {
         const {room, view} = this,
             known = Array.isArray(view.stations) ? new Set(view.stations.map(({id}) => id)) : null,
             here = room.stations.filter(({id}) => !known || known.has(id))
-        this.stations = here.map(({id, at, box, high}) => ({
-            id,
-            nameAt: [at[0], high + 0.55, at[1]],
-            box: boxOf({min: [box.min[0], 0, box.min[1]], max: [box.max[0], Math.min(high, 1.9), box.max[1]]})
-        }))
+        this.stations = here.map(({id, at, box, high: told}) => {
+            const high = this.highs.get(`station ${id}`) ?? told
+            return {
+                id,
+                nameAt: [at[0], high + 0.55, at[1]],
+                box: boxOf({min: [box.min[0], 0, box.min[1]], max: [box.max[0], Math.min(high, 1.9), box.max[1]]})
+            }
+        })
         const targets = this.stations.map(({id, box}) => ({kind: "station", id, box}))
         for (const {id, station, box} of this.books || []) targets.push({kind: "book", id, station, box})
         for (const {id, station} of room.decorations) {
@@ -599,7 +592,7 @@ export class RoomStage {
     light() {
         const {world, dark, level} = this,
             {outside, room} = this,
-            {window, glow, lamps} = lightRoom(world, {dark, level, outside: room.outside, around: outside})
+            {window, glow, lamps} = lightRoom(world, {dark, level, outside: room.outside, around: outside, theme: this.theme})
         this.material.emissiveIntensity = glow
         this.sky.color.set(window)
         if (this.haze) this.haze.color.set(dark ? "#33434C" : "#B9C6C3")

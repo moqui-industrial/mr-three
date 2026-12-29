@@ -1,0 +1,8 @@
+{
+    "version": 1,
+    "id": "counterfoil",
+    "agentId": "three-counterfoil",
+    "at": {"space": "counting", "character": "counterfoil"},
+    "app": "Accounting",
+    "fallback": "Accounting/Receivables/Invoices"
+}

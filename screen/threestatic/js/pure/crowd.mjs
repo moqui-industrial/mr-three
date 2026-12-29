@@ -40,7 +40,9 @@ function tinted(arrays, [role, shift = 0]) {
 }
 
 export class Throng {
-    constructor() {
+    /** theme: whose hats and bodies they have (theme.mjs), or none. */
+    constructor(theme = null) {
+        this.theme = theme
         this.drawn = new Map()
         this.made = new Map()
         this.turns = new Float32Array(16 * 6)
@@ -71,14 +73,31 @@ export class Throng {
     figureOf(look, isPlain) {
         const key = keyOf(look) + (isPlain ? " plain" : "")
         if (this.made.has(key)) return this.made.get(key)
-        const all = isPlain ? PLAINER : CROWD,
-            level = isPlain ? "plain " : "",
+        let made
+        try {
+            made = this.put(look, isPlain, this.theme)
+        } catch (err) {
+            if (!this.theme) throw err
+            this.theme.report(`the figure ${key}`, err)
+            made = this.put(look, isPlain, null)
+        }
+        if (this.made.size >= KEPT) this.made.clear()
+        this.made.set(key, made)
+        return made
+    }
+    /** Someone put together of their parts, with what a theme has for their body and their hat. */
+    put(look, isPlain, theme) {
+        const own = theme?.find("body", look.body.id)?.parts || {},
+            ownHat = theme?.find("hat", look.hat.id),
+            // `hats` there is no part, but what is on the heads
+            all = {...(isPlain ? PLAINER : CROWD), ...Object.fromEntries(Object.entries(own).filter(([name]) => name !== "hats").map(([name, draw]) => [name, () => meshOf(draw)]))}, // prettier-ignore
+            level = (isPlain ? "plain " : "") + (Object.keys(own).length ? look.body.id + " " : ""),
             {coat, skin} = look,
             part = (name, paint) => tinted(this.part(level + name, all[name]), paint),
             worn = Object.entries(WORN[look.body.hair]).map(([name, of]) => part(name, look[of].paint)),
             arm = [part("arm", coat.paint), ...(all.hand ? [part("hand", skin.paint)] : [])],
             leg = [this.part(level + "leg", all.leg)],
-            hat = isPlain ? all.hats[look.hat.id] : HATS[look.hat.id],
+            hat = ownHat ? mesh => ownHat(mesh, true) : isPlain ? all.hats[look.hat.id] : HATS[look.hat.id],
             turns = [
                 [part("body", coat.paint), ...(look.cloak.paint ? [meshOf(mesh => cloak(mesh, look.cloak.paint, isPlain))] : [])],
                 arm,
@@ -88,11 +107,8 @@ export class Throng {
                 [part("head", skin.paint), ...worn, ...(hat ? [this.part(level + look.hat.id, () => meshOf(hat))] : [])] // prettier-ignore
             ]
         let end = 0
-        const ends = turns.map(parts => (end += parts.reduce((sum, {positions}) => sum + positions.length / 3, 0))),
-            made = {arrays: joined(...turns.flat()), ends}
-        if (this.made.size >= KEPT) this.made.clear()
-        this.made.set(key, made)
-        return made
+        const ends = turns.map(parts => (end += parts.reduce((sum, {positions}) => sum + positions.length / 3, 0)))
+        return {arrays: joined(...turns.flat()), ends}
     }
     /** Nobody yet. */
     begin() {

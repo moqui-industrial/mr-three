@@ -13,7 +13,7 @@
  */
 // The town seen from straight above, as SVG in the layout's metres: one drawing for the atlas's plan, the map and the small map. It
 // has no text; whoever shows it puts the names on. Its colors are the palette's, as the town's are.
-import {rgbOf, shadeOf} from "./palette.mjs"
+import {ROLES, rgbOf, shadeOf} from "./palette.mjs"
 import {placeTrees, treesAround} from "./planting.mjs"
 import {distanceTo, inArea, isShutFor, stretchesOf} from "./layout.mjs"
 import {randomOf} from "./mesh.mjs"
@@ -29,6 +29,17 @@ export function inksOf(roles, {dark = false} = {}) {
         return hexOf(lit)
     }
 }
+
+/** The roles of the town for who wears a theme pack (`theme` of the town as it is sent): the pack's colors over the town's own. What is no color of a role
+ *  the town has is left out. */
+export const rolesOf = ({roles, theme}) => ({
+    ...roles,
+    ...Object.fromEntries(
+        Object.entries(theme?.data?.roles || {}).filter(
+            ([role, color]) => Object.hasOwn(roles, role) && /^#[0-9a-f]{6}$/i.test(color)
+        )
+    )
+})
 
 /** The same inks with less color in them, for a house that is not open: quiet, and still a house. */
 const quiet =
@@ -92,6 +103,8 @@ function roofOf({roof = "gable", ridge}, width, depth, ink, role, turned = false
             line(a, b)
         )
     }
+    // no house of Millrace has one, but a pack's may: a parapet round it
+    if (roof === "flat") return rect(-w, -d, w, d, shade) + rect(0.35 - w, 0.35 - d, w - 0.35, d - 0.35, light)
     if (roof === "sawtooth") {
         const teeth = 3,
             step = (2 * w) / teeth
@@ -249,12 +262,17 @@ const MARKS = {
 
 const degrees = turn => n((-turn * 180) / Math.PI)
 
-/** One building where it stands. */
-export function drawHouse(house, ink) {
-    const {at, turn, size, build = {}, landmark} = house
-    const own = KINDS[build.kind],
-        turned = turn < 0
-    const body = own ? own(ink, turned) : roofOf(build, size[0], size[1], ink, build.roofRole || "roofOchre", turned)
+/** One building where it stands. `buildings` is what a theme pack says of houses by their ids, and of all by "*": where it names a roof, that is drawn in
+ *  place of the house's own kind, as in the streets (pack.mjs). */
+export function drawHouse(house, ink, buildings = null) {
+    const {at, turn, size, landmark} = house,
+        worn = {...buildings?.["*"], ...buildings?.[house.id]},
+        build = {...house.build, ...worn}
+    const own = worn.roof ? null : KINDS[build.kind],
+        turned = turn < 0,
+        // a role that is none, from a pack, is no reason for a map without houses
+        role = ROLES.includes(build.roofRole) ? build.roofRole : "roofOchre"
+    const body = own ? own(ink, turned) : roofOf(build, size[0], size[1], ink, role, turned)
     const [w, d] = [size[0] / 2 + 0.3, size[1] / 2 + 0.3]
     const shadow =
         own && build.kind === "forum"
@@ -489,8 +507,8 @@ const drawTree = ({at: [x, z], size}, ink, role) => {
 
 /** Everything of the town from above, without a north arrow or a name. `doors` has the state of each house's door by its id, as Town.js
  *  gives it: a garden is drawn as one, a shuttered house in quiet colors, and an open one shows its door. `frame` ({min, max}) is
- *  the ground to draw when it is more than the town's. */
-export function drawTown(town, ink, {doors = null, frame = null} = {}) {
+ *  the ground to draw when it is more than the town's, `theme` the pack the person wears, for its roofs; its colors are the ink's (rolesOf). */
+export function drawTown(town, ink, {doors = null, frame = null, theme = null} = {}) {
     const trees = [...placeTrees(town), ...(frame ? treesAround(town, frame) : [])].map((tree, at) =>
         drawTree(tree, ink, at % 3 ? "leaf" : "leafDark")
     )
@@ -504,7 +522,10 @@ export function drawTown(town, ink, {doors = null, frame = null} = {}) {
     const houses = town.houses.map(house => {
         const door = doors?.[house.id]
         if (door === "garden") return ""
-        return (door === "open" ? drawDoor(house, ink) : "") + drawHouse(house, door === "shuttered" ? closed : ink)
+        return (
+            (door === "open" ? drawDoor(house, ink) : "") +
+            drawHouse(house, door === "shuttered" ? closed : ink, theme?.data?.buildings)
+        )
     })
     return [drawGround(town, ink, {doors, frame}), ...things, ...houses, ...trees].join("")
 }

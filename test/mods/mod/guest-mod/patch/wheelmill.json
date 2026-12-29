@@ -1,0 +1,5 @@
+{
+    "slot": "floor", "app": "exampleYard",
+    "stations": [{"id": "guestbench", "title": "Bench", "at": [1, 1], "size": [2, 1], "face": "south", "screens": ["Work"]}],
+    "decorations": [{"id": "guestplanks", "station": "guestbench", "kind": "stack", "reading": "open"}]
+}

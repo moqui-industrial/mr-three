@@ -61,6 +61,18 @@ along with this software (see the LICENSE.md file). If not, see
         <actions><script>if (!ec.message.hasError()) ec.message.addMessage(ec.l10n.localize('Saved'), 'success')</script></actions>
         <default-response url="."/>
     </transition>
+    <!-- the look they have the town in, and which mods they do without, of those that each person may turn off (ModAdmin.js) -->
+    <!-- hemp: mr-three:outline/VillageSettings#e5twn -->
+    <transition name="saveLook" method="post">
+        <parameter name="townLook"/><parameter name="townMods"/>
+        <actions>
+            <!-- nothing comes of a look that they chose and that is not offered just now: it stays theirs -->
+            <if condition="townLook"><service-call name="ironstone.three.ModServices.store#Look" in-map="{worldId, themeId:townLook === '_installation' ? '' : townLook}"/></if>
+            <service-call name="ironstone.three.ModServices.store#OwnMods" in-map="{worldId, modIds:townMods}"/>
+            <script>if (!ec.message.hasError()) ec.message.addMessage(ec.l10n.localize('Saved'), 'success')</script>
+        </actions>
+        <default-response url="."/>
+    </transition>
     <!-- SHELL_START_APP alone, where the preferences of Commons save it with the rest of the appearance. Another app that was chosen
         there is not touched by leaving the box empty here -->
     <!-- hemp: mr-three:outline/VillageSettings#e7str -->
@@ -75,6 +87,7 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="."/>
     </transition>
 
+    <always-actions><script>worldId = ec.resource.script('component://mr-three/script/Town.js').WORLD</script></always-actions>
     <actions><script><![CDATA[
         const town = ec.resource.script('component://mr-three/script/Town.js'), view = town.view(sri)
         const {door, hud, still, walk, turns, sound, shown} = view.choices, flag = (on) => on ? 'Y' : 'N'
@@ -90,6 +103,17 @@ along with this software (see the LICENSE.md file). If not, see
         // for an attribute of the browser's template
         details = JSON.stringify([['', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]
             .map(([value, label]) => ({value, label: ec.l10n.localize(label)}))).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+        // what the mods that are on offer them; with none there is nothing to choose
+        const mods = ec.resource.script('component://mr-three/script/Mods.js'), themes = ec.resource.script('component://mr-three/script/Themes.js'),
+            isHidden = mods.hiding(sri), own = mods.shown(sri, worldId, isHidden).filter(mods.isOptional), off = mods.turnedOff(),
+            offered = themes.offered(sri, worldId, isHidden), chosen = ec.user.getPreference(themes.CHOSEN)
+        // no id of a look has this key
+        lookChoices = [{id: '_installation', title: ec.l10n.localize('As it is set for everybody')}, ...offered]
+        hasLooks = offered.length > 1
+        modChoices = own.map(({id, manifest}) => ({id, title: ec.l10n.localize(manifest.title)}))
+        // what they chose, and not what they have for want of it
+        settings.townLook = !chosen ? '_installation' : offered.some(({id}) => id === chosen) ? chosen : ''
+        settings.townMods = own.filter(({id}) => !off.includes(id)).map(({id}) => id)
         // a house of an app the user has says what each choice looks like
         const house = view.houses.find((one) => one.path)
         example = Object.fromEntries(['both', 'trade', 'app'].map((how) => [how, house ? ': ' + town.nameOf(house, how) : '']))
@@ -134,6 +158,16 @@ along with this software (see the LICENSE.md file). If not, see
                     </div>
                 ]]></text><text type="tui" template="false">[]</text></render-mode>
             </box-body></container-box>
+            <section name="LookAndMods" condition="hasLooks || modChoices.length"><widgets>
+                <container-box><box-header title="Look and mods"/><box-body>
+                    <form-single name="TownLook" transition="saveLook" map="settings">
+                        <field name="townLook"><conditional-field condition="hasLooks" title="The town looks like"><radio><list-options list="lookChoices" key="${id}" text="${title}"/></radio></conditional-field></field>
+                        <field name="townMods"><conditional-field condition="modChoices.length" title="Show what these add"><check><list-options list="modChoices" key="${id}" text="${title}"/></check></conditional-field></field>
+                        <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
+                    </form-single>
+                    <label type="p" text="A look is yours alone: others in the same town see their own, and you stand in the same place to them. A house that a mod adds stays where it is." style="text-caption m-muted q-mb-none"/>
+                </box-body></container-box>
+            </widgets></section>
             <container-box><box-header title="People"/><box-body>
                 <!-- hemp: mr-three:outline/VillageSettings#eseen -->
                 <form-single name="TownPeople" transition="savePeople" map="settings">
@@ -182,6 +216,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <link url="../SettingsSigns" text="Signs in the town" icon="sym_o_signpost"/>
                     <link url="../SettingsNormals" text="Usual amounts" icon="sym_o_stacked_bar_chart"/>
                     <link url="../SettingsRooms" text="Meeting rooms" icon="sym_o_meeting_room"/>
+                    <link url="../SettingsMods" text="Mods" icon="sym_o_extension"/>
                 </box-body></container-box>
             </widgets></section>
         </row-col></container-row>

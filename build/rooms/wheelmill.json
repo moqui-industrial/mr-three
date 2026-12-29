@@ -71,5 +71,6 @@
         }
     ],
     "home": {"title": "Master's desk", "on": ["lamp", "clock"]},
-    "motion": {"station": "shaft", "build": "gear"}
+    "motion": {"station": "shaft", "build": "gear"},
+    "slot": true
 }

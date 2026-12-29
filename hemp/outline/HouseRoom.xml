@@ -21,6 +21,7 @@ along with this software (see the LICENSE.md file). If not, see
     <link type="implements" artifact="screen:component://mr-three/screen/village/Room.xml"/>
     <link type="code" file="script/Room.js"/>
     <link type="code" file="script/RoomCut.js"/>
+    <link type="code" file="script/Cast.js"/>
     <link type="code" file="service/ironstone/three/RoomSources.js"/>
     <link type="code" file="service/ironstone/three/RoomMakers.js"/>
     <link type="code" file="service/ironstone/three/Kept.js"/>
@@ -68,6 +69,14 @@ along with this software (see the LICENSE.md file). If not, see
                 is closed</shows>
             <response>it opens in a tab of its own; the customer's own account is asked for there</response>
             <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
+        </element>
+        <element id="easks" kind="button" label="Ask">
+            <shows>first on the card of one of the cast, in a room or in the street, only to who may use the agents and has the application it
+                reads; to anyone else nothing is said of it, and the links stay</shows>
+            <response>Assist opens in a conversation of its own with that one, which is told where it was asked. Nothing is sent until the user
+                writes. Where Assist does not open, the card says so and has the page to read instead</response>
+            <link type="designs" ref="story/GoToWork#axwuc" pin="1ff1633c"/>
+            <link type="code" file="screen/threestatic/js/ask.mjs"/>
         </element>
         <element id="ewho1" kind="label" label="Who is here">
             <shows>who else is in the room, by name, with who is away, busy or in a call, and how many are behind its glass; it changes by itself. It is there where the user is in that

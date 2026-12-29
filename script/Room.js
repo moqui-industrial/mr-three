@@ -19,10 +19,12 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/HouseRoom
 const town = ec.resource.script("component://mr-three/script/Town.js"),
     doors = ec.resource.script("component://mr-three/script/Doors.js"),
+    cast = ec.resource.script("component://mr-three/script/Cast.js"),
+    words = ec.resource.script("component://mr-three/script/Words.js"),
     {cut} = ec.resource.script("component://mr-three/script/RoomCut.js"),
     {ofApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomSources.js"),
     {say, number} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
-const L = text => (text ? ec.l10n.localize(text) : text)
+const L = text => words.say(text, town.WORLD)
 
 // ----- The room -----
 
@@ -47,6 +49,19 @@ function booksOf(sri, app, menuOf = path => sri.getMenuItems("/apps/" + path)) {
         return found && {...found, name}
     }
     return {index, find}
+}
+
+/** The pages of a room by their names, find(name, of): of the room's own app, or of that of a mod which has a station there (ModPatch.js); none of an app that
+ *  is not open to the person. */
+function finderOf(sri, {app, json, isOpen, menuOf}, own = isOpen ? booksOf(sri, app, menuOf).find : () => null) {
+    const guests = {}
+    const isTheirs = of => doors.door(of, (guests.apps ||= doors.apps(sri))).door === "open"
+    return (name, of) => {
+        if (!of || of === app) return own(name)
+        if (!json.guests?.includes(of)) return null
+        guests[of] ||= isTheirs(of) ? booksOf(sri, of, menuOf) : {find: () => null}
+        return guests[of].find(name)
+    }
 }
 
 /** The forms for something new that the app offers the person, each with the section it belongs to. */
@@ -94,10 +109,11 @@ function countersOf(of, counters, siteId = ec.factory.getConfValue("three@pass-s
 }
 
 /** What of a room is not for the person: `closed`, the zones they may not enter, a bay among them where none of its sections is theirs, and
- *  `plain`, the stations that have sections and none of theirs. find is booksOf's; it finds nothing for who has not the app. */
+ *  `plain`, the stations that have sections and none of theirs. find is finderOf's; it finds nothing for who has not the app. */
 function shutOf(json, isOpen, find) {
     const stations = json.stations || [],
-        isEmpty = ({kind, screens}) => !OPEN_KINDS.includes(kind) && screens?.length && !screens.some(find),
+        isEmpty = ({kind, screens, app}) =>
+            !OPEN_KINDS.includes(kind) && screens?.length && !screens.some(name => find(name, app)),
         isClosed = isOpen
             ? ({id, access}) => access === "bay" && !stations.some(station => station.zone === id && !isEmpty(station))
             : ({access}) => access === "back"
@@ -108,16 +124,19 @@ function shutOf(json, isOpen, find) {
 }
 /** The stations of a room that are there for the person, by their ids. */
 function stationsFor(sri, {app, json, isOpen, menuOf}) {
-    const {closed, plain} = shutOf(json, isOpen, isOpen ? booksOf(sri, app, menuOf).find : () => null)
+    const {closed, plain} = shutOf(json, isOpen, finderOf(sri, {app, json, isOpen, menuOf}))
     return cut(json, {closed, plain}).stations.map(({id}) => id)
 }
 
+/** The room of a house as it is written, for the person: with what the mods put into it that they may know of, and null for a house that they may not. */
+const fileOf = (sri, house) => town.told(sri).room(house)
 /** The house of a room that is there for the person, and what of it is theirs: `isOpen`, whether they have its app, and `hasFront`. Null where
  *  there is no room for them: a house without one, a garden, and a room that is all staff room to someone without the app. */
 function roomOf(sri, house) {
-    const file = town.room(house)
+    const said = town.told(sri),
+        file = said.room(house)
     if (!file) return null
-    const {app, title} = town.layout().houses.find(({id}) => id === house),
+    const {app, title} = said.house(house),
         {json} = file,
         {door, appTitle} = doors.door(app, doors.apps(sri)),
         isOpen = door === "open",
@@ -134,7 +153,7 @@ function zonesOf(sri, house) {
     const found = roomOf(sri, house)
     if (!found) return null
     const {app, json, isOpen} = found,
-        {closed, plain} = shutOf(json, isOpen, isOpen ? booksOf(sri, app).find : () => null),
+        {closed, plain} = shutOf(json, isOpen, finderOf(sri, {app, json, isOpen})),
         there = cut(json, {closed, plain}).zones.map(({id}) => id),
         ORDER = ["bay", "back", "front"]
     return {
@@ -153,18 +172,28 @@ function zonesOf(sri, house) {
 function view(sri, house) {
     const found = roomOf(sri, house)
     if (!found) return null
-    const {app, title, json, appTitle, isOpen, hasFront} = found
+    const {app, title, json, appTitle, isOpen, hasFront} = found,
+        said = town.told(sri)
 
-    const {index, find} = isOpen ? booksOf(sri, app) : {index: [], find: () => null},
+    const {index, find: own} = isOpen ? booksOf(sri, app) : {index: [], find: () => null},
+        find = finderOf(sri, {app, json, isOpen}, own),
         slips = isOpen ? slipsOf(sri, app) : [],
-        keys = isOpen ? ec.resource.script("component://mr-three/service/ironstone/three/Space.js").keysOf(app) : [],
+        keys =
+            isOpen || json.guests
+                ? ec.resource.script("component://mr-three/service/ironstone/three/Space.js").keysOf(app, json.guests)
+                : [],
         booksAt = Object.fromEntries(
-            (json.stations || []).map(({id, screens}) => [id, (screens || []).map(find).filter(Boolean)])
+            (json.stations || []).map(({id, screens, app: of}) => [
+                id,
+                (screens || []).map(name => find(name, of)).filter(Boolean)
+            ])
         )
     const bays = json.zones.filter(({access}) => access === "bay").map(({id}) => id),
         {closed, plain} = shutOf(json, isOpen, find),
         counters = countersOf(app, json.counters),
-        cards = ofApp(app)
+        cards = ofApp(app),
+        // a character that a mod put here is of its app
+        appOf = id => (json.characters || []).find(one => one.id === id)?.app || app
     const layout = cut(json, {
         closed,
         plain,
@@ -205,15 +234,20 @@ function view(sri, house) {
         index,
         counters,
         characters: layout.characters.map(({id, station, title: name}) => {
-            const {text, pages: known = []} = cards.characters[id] || {}
+            const of = appOf(id),
+                {text, pages: known = []} = (of === app ? cards : ofApp(of)).characters[id] || {},
+                asked = cast.askAt(house, id, name => (name === app ? isOpen : doors.door(name, doors.apps(sri)).door === "open"), said), // prettier-ignore
+                other = asked?.fallback && find(asked.fallback.slice(asked.fallback.indexOf("/") + 1), of)
             return {
                 id,
                 station: station || null,
                 title: name,
                 text: L(text) || "",
+                // how they are asked, and the page to read where Assist does not open
+                ask: asked && {agentId: asked.agentId, other: other ? {title: other.title, path: other.path} : null},
                 links: [
                     ...known
-                        .map(find)
+                        .map(name => find(name, of))
                         .filter(Boolean)
                         .map(({title: label, path}) => ({label, path, parameters: {}})),
                     ...counters.filter(one => one.station === station).map(({label, url}) => ({label, url}))
@@ -225,7 +259,9 @@ function view(sri, house) {
 
 // ----- What a reading says -----
 
-const labelOf = (app, key) => L(ofApp(app).words[key][0])
+/** What the app has for a key; a source of a mod may answer one for which it has none, which is then called by its key and says its figure. */
+const wordsFor = (app, key) => ofApp(app).words[key] || [key]
+const labelOf = (app, key) => L(wordsFor(app, key)[0])
 
 /** What a reading says that was read, whenever that was. A sentence is a function of the reading, or one for none, for one and for many,
  *  or one for a figure of nothing and one for another: a balance and a trend say both of theirs, and a trend has a third for a figure alone,
@@ -233,7 +269,8 @@ const labelOf = (app, key) => L(ofApp(app).words[key][0])
 function saidOf(app, reading) {
     const {kind, value, late, unit, currencyUomId, other, before, of} = reading,
         isTrend = kind === "trend",
-        [, none, one, many, ofLate] = ofApp(app).words[reading.key]
+        [, none, one, many, ofLate] = wordsFor(app, reading.key)
+    if (none === undefined) return `${labelOf(app, reading.key)}: ${number(value)}`
     if (typeof none === "function") return none(reading)
     if (isTrend || !many) {
         const written = each =>
@@ -340,6 +377,7 @@ function text(room, {readings, scope, acts} = {}) {
             links: card?.links || []
         }
     }
+    const {facilityId, organizationPartyId} = scope || {}
     const characters = zone =>
             room.layout.characters.flatMap(({id, zone: of}) => (of === zone ? room.characters.filter(one => one.id === id) : [])),
         zones = room.layout.zones.filter(({title}) => title)
@@ -358,9 +396,15 @@ function text(room, {readings, scope, acts} = {}) {
                         room.layout.stations.find(each => each.id === one.id).kind === "index" ? {...one, books: room.index} : one
                     )
                 ),
-            ...characters(id).map(({title: name, text: said, links}) => ({
+            ...characters(id).map(({title: name, text: said, station: at, ask, links}) => ({
                 title: name,
                 text: said,
+                ask: ask && {
+                    agentId: ask.agentId,
+                    title: say("Ask ${name}", {name}),
+                    // what Assist is told of where they ask
+                    json: JSON.stringify({house: room.house, station: at, facilityId, organizationPartyId})
+                },
                 lines: [],
                 acts: [],
                 books: links.filter(({path}) => path).map(({label, path}) => ({title: label, path})),
@@ -371,4 +415,4 @@ function text(room, {readings, scope, acts} = {}) {
     }))
 }
 
-;({view, zonesOf, stationsFor, countersOf, sitePage, text, sentenceOf, wordsOf, labelOf, scopeText, worded})
+;({view, fileOf, zonesOf, stationsFor, countersOf, sitePage, text, sentenceOf, wordsOf, labelOf, scopeText, worded})

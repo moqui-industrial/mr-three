@@ -117,6 +117,22 @@ feature("the world is drawn while something moves, and does what a pointer and t
             const settled = counted(200),
                 rest = counted(200),
                 {calls} = renderer.info.render
+            // what somebody put into the scene cannot be drawn: it is taken out and the rest is drawn, and a fault of our own is told as ever
+            let isBroken = true,
+                drawn = 0
+            renderer.render = () => {
+                if (isBroken) throw new Error("no material")
+                drawn++
+            }
+            const faults = [() => false, () => !(isBroken = false)].map(onFault => {
+                world.onFault = onFault
+                try {
+                    world.draw()
+                    return drawn
+                } catch (err) {
+                    return err.message
+                }
+            })
             // they are counted from here on, not painted
             renderer.render = () => {}
             world.turn(1)
@@ -183,10 +199,16 @@ feature("the world is drawn while something moves, and does what a pointer and t
             fire("pointerup", 10, 9)
             // somebody walks, and what a frame takes is measured
             world.stirred = -9999
-            const walker = {left: 60, update: () => --walker.left > 0}
-            world.actors.add(walker)
+            const walker = {left: 60, update: () => --walker.left > 0},
+                // one that throws with every frame stops neither the frame nor who comes after it
+                broken = {update() { throw new Error("no bone") }} // prettier-ignore
+            const {error} = console,
+                said = []
+            console.error = (...all) => said.push(all.join(" "))
+            for (const actor of [broken, walker]) world.actors.add(actor)
             const walks = paced(() => world.wake())
-            world.actors.delete(walker)
+            world.actors.clear()
+            console.error = error
             world.measure(4000)
             const measured = counted(200)
             run(400)
@@ -196,7 +218,7 @@ feature("the world is drawn while something moves, and does what a pointer and t
             stage.moves = false
             told.length = 0
             renderer.render = render
-            return {same, settled, rest, calls, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, measured} // prettier-ignore
+            return {same, settled, rest, calls, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, said, measured, faults} // prettier-ignore
         })
         const input = page.evaluate(() => {
             const {goal} = world
@@ -316,7 +338,7 @@ feature("the world is drawn while something moves, and does what a pointer and t
                     const last = gaits[Math.max(0, at - 1)]
                     return Math.abs(idle + walk + run - 1) > 1e-9 || Math.abs(run - last.run) > 0.1 || Math.abs(seconds - last.seconds) > 0.2 // prettier-ignore
                 })
-            const canvases = document.querySelectorAll("canvas").length
+            const canvases = document.querySelectorAll("canvas[data-no-analytics]").length
             world.dispose()
             return {
                 ...{house, tower, gate, ground, faded, drag, pinch, near, fingers, lose, tap, steered, code, jumps: jumps.length},
@@ -326,8 +348,9 @@ feature("the world is drawn while something moves, and does what a pointer and t
         return {loop, input}
     },
     then({loop, input}) {
-        const {same, settled, calls, rest, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, measured} = loop // prettier-ignore
+        const {same, settled, calls, rest, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, said, measured, faults} = loop // prettier-ignore
         same == true
+        faults == ["no material", 1]
         settled < 5
         calls == 1
         rest == 0
@@ -351,6 +374,7 @@ feature("the world is drawn while something moves, and does what a pointer and t
         assert.deepEqual(changes, [0, 1, 1, 1, 1, 1, 0, 1])
         assert.deepEqual(wakes, [true, false, true, true, true])
         walks.frames > 140
+        said == ["Village Error: no bone"]
         measured == 200
         const {house, tower, gate, ground, faded, drag, pinch, near, fingers, lose, tap, steered, code, jumps, canvases} = input
         house == "house"
@@ -378,7 +402,9 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
     when() {
         page.evaluate(at => {
             const node = document.createElement("script"),
-                log = (window.log = [])
+                log = (window.log = []),
+                // the page's look each time its recording was ended
+                ended = (window.ended = [])
             node.type = "application/json"
             node.id = "moqui-config"
             node.textContent = JSON.stringify({three: {base: at, world: true}})
@@ -388,6 +414,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             window.moqui = {
                 t: (text, values) => text.replace(/{(\w+)}/g, (_, name) => values[name]),
                 back: {push: () => () => {}},
+                rum: {endReplay: () => ended.push(classes())},
                 request: url => {
                     const name = url.replace("/qapps/village/", "").split("?")[0]
                     asked.push(name)
@@ -413,7 +440,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
                 field = frame.querySelector("input"),
                 button = frame.querySelector("button"),
                 put = target => target.dispatchEvent(new Event("input", {bubbles: true}))
-            const outside = [log.length, classes()]
+            const outside = [log.length, classes(), ended.length]
             // gone elsewhere before the town has come: the page is as if it had never been asked for
             go("/qapps/village/Town")
             const load = three.loading
@@ -433,7 +460,9 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             const focus = document.activeElement.textContent,
                 before = log.splice(0),
                 way = wayBack(),
-                bar = [!way.hidden]
+                bar = [!way.hidden],
+                // what of the town stands beside a page is not counted as the page's
+                beside = [...document.querySelectorAll("body > :is(button, canvas):not([data-no-analytics])")].length
             three.back()
             const back = log.splice(0)
             bar.push(way.hidden)
@@ -521,6 +550,13 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             const failed = [fail("/qapps/Sales"), fail("/qapps/village/Town")]
             console.error = error
             const end = classes()
+            // a page loaded anew with the town behind it: its recording ends before anything of the town is to be seen
+            ended.length = 0
+            three.store.write({on: true})
+            go("/qapps/Sales")
+            const anew = [...ended.splice(0), classes()]
+            three.store.write({on: false})
+            go("/qapps/AppList")
             // while the person is in a meeting the town is closed, and what lies behind the page and the way back are the meeting's: its frame stays
             const theirBar = Object.assign(document.createElement("button"), {className: "m-three-return"})
             document.body.append(theirBar)
@@ -533,11 +569,13 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             theirBar.remove()
             delete moqui.threeVenue
             document.body.className = ""
-            return {outside, early, town, screen, focus: [focus, ...named], before, back, bar, inField, asks, left, chosen, sent, texts, mine, theirs, failed, end, aside} // prettier-ignore
+            return {outside, anew, beside, early, town, screen, focus: [focus, ...named], before, back, bar, inField, asks, left, chosen, sent, texts, mine, theirs, failed, end, aside} // prettier-ignore
         })
     },
     then({
         outside,
+        anew,
+        beside,
         early,
         town,
         screen,
@@ -557,7 +595,9 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
         end,
         aside
     }) {
-        assert.deepEqual(outside, [0, ""])
+        assert.deepEqual(outside, [0, "", 0])
+        assert.deepEqual(anew, ["", "m-three-on m-page-framed m-three-returns"])
+        beside == 0
         assert.deepEqual(early, ["", false, false, null, 0, ""])
         town == "m-three-on m-three-town"
         assert.deepEqual(screen, ["m-three-on m-page-framed", 0])
@@ -589,7 +629,7 @@ feature("the town has the person at the house of the open screen, takes what the
                 layout = await (await fetch(at.replace("screen/threestatic/", "mod/millrace/world/exterior.json"))).json(),
                 isHere = ({id}) => ["counting", "bargain", "barn"].includes(id)
             const viewOf = (doors, choices = {}) => ({
-                ...{title: "Millrace", roles, names: "app", choices, districts: layout.districts},
+                ...{world: "millrace", title: "Millrace", roles, names: "app", choices, districts: layout.districts},
                 layout: {...layout, houses: layout.houses.filter(isHere), views: [], paths: [], lots: []},
                 houses: layout.houses.filter(isHere).map(({id, number, title, app, district}) => ({
                     ...{id, number, title, district, appTitle: app, door: doors[id] || "open"},
@@ -609,7 +649,13 @@ feature("the town has the person at the house of the open screen, takes what the
             // nothing is painted, and no fade is waited for
             world.renderer.render = () => {}
             world.canvas.animate = null
+            // the rest of the town comes a step at a time and asks for the street as it is whole: before all that is counted here, and its
+            // level is judged further down
+            village.judge = () => {}
+            await stage.stages.full
             await turn()
+            delete village.judge
+            village.isFull = false
             // a path that is not offered is not turned on, and leaves what is kept
             village.togglePath("sale")
             const starts = [isAt({step: village.space.entry.at}), village.left, stage.marks.get("bargain").count, moqui.threePaths.ids.join()], // prettier-ignore
@@ -742,7 +788,28 @@ feature("the town has the person at the house of the open screen, takes what the
             await three.loading
             HTMLCanvasElement.prototype.getContext = getContext
             console.error = error
+            // a house that cannot be put up stands plain, and so do all the others
+            const {TownStage} = await import(at + "js/town-stage.mjs"),
+                {theme} = village
+            // a part of a house that is called hands is not taken for those of the clock, nor in their place
+            const ordinary = theme.find("building", "house"),
+                vane = {name: "hands", at: [0, 1, 0], turns: [0, 1, 0]},
+                off = theme.add("pack", {building: {counting: (house, how) => { const made = ordinary(house, how); return {...made, moves: [{...vane, mesh: made}]} }}}, "office"), // prettier-ignore
+                named = TownStage.make(world, {view: viewOf({}), town: village.town, theme, report() {}}),
+                {moving} = named.built.get("counting"),
+                [[, turning]] = moving
+            named.update(0.1, {lively: 1})
+            const turns = [moving.has("hands"), turning.pivot.rotation.y > 0]
+            named.dispose()
+            off()
+            const broken = Object.create(theme, {merged: {value: (slot, ...keys) => { if (keys.includes("barn")) throw new Error("no plan"); return theme.merged(slot, ...keys) }}}), // prettier-ignore
+                said = [],
+                other = TownStage.make(world, {view: viewOf({}), town: village.town, theme: broken, report: (id, err) => said.push(`${id}: ${err.message}`)}), // prettier-ignore
+                put = [[...other.built.keys()].sort().join(), said.join()]
+            other.dispose()
             return {
+                put,
+                turns,
                 fading: [...fading].sort(),
                 starts,
                 paths,
@@ -759,9 +826,11 @@ feature("the town has the person at the house of the open screen, takes what the
             }
         }, AT)
     },
-    then({fading, starts, paths, over, behind, back, acts, gates, levels, street, refused, lost, none}) {
+    then({put, turns, fading, starts, paths, over, behind, back, acts, gates, levels, street, refused, lost, none}) {
         assert.deepEqual(fading, ["bargain", "barn", "counting", "fountain", "tree", "works"])
         assert.deepEqual(starts, [true, null, 3, "trade"])
+        turns == [false, true]
+        put == ["bargain,barn,counting", "barn: no plan"]
         assert.deepEqual(paths, [1, 1, 1, 0, 4, 0])
         assert.deepEqual(over, [true, true, true, true])
         assert.deepEqual(behind, [true, "bargain", true, true])

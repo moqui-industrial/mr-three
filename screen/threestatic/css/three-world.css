@@ -138,6 +138,11 @@ body.m-three-town .m-assist-canvas { background:var(--m-page-bg); }
 .m-three-told h2 { display:flex; align-items:center; gap:6px; margin:0; padding-right:32px; font-size:1.05rem; font-weight:700; line-height:1.4; letter-spacing:0; }
 .m-three-told p { margin:4px 0 8px; }
 .m-three-told > .q-btn { position:absolute; right:6px; top:6px; }
+/* to ask one of the cast, on its card and on the pages of text, and what stands in its place where Assist does not open */
+.m-three-ask-one { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; }
+.m-three-told .m-three-ask-one { margin:8px 0; }
+.m-three-hud .m-three-ask-one a { text-decoration:underline; text-underline-offset:3px; }
+:is(.is-touch, .is-small) .m-three-ask-one .q-btn { min-height:44px; }
 .m-three-told ul { display:flex; flex-wrap:wrap; gap:4px; }
 .m-three-told li :is(a, button) { display:block; min-height:32px; padding:6px 10px; border:1px solid var(--m-town-line) !important; border-radius:8px; }
 

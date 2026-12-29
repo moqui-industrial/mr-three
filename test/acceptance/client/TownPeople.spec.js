@@ -71,7 +71,8 @@ feature("the others are listed and met by the keyboard, one of them is walked wi
         shot("pointing")
         page.evaluate(() => document.activeElement.blur())
         page.keyboard.press("Enter")
-        rest(700)
+        // the sign stands from the next picture on, however long the machine takes for one, and is gone after 8 seconds
+        page.waitFor(() => moqui.three.village.others.stage.signs.length > 0)
         shot("pointed")
         const pointed = ask(() => {
             const {others, walker} = moqui.three.village

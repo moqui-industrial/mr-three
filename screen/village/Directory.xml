@@ -157,6 +157,26 @@ along with this software (see the LICENSE.md file). If not, see
                 <column><field-ref name="houseDoor"/><field-ref name="houseWaits"/></column>
             </columns>
         </form-list>
+        <!-- whom of the cast they can ask, each where it stands: the same as at its place in the town. There is no Assist in the html client and on paper -->
+        <section name="TownCast" condition="townRows.cast.length &amp;&amp; ['qvt', 'tui'].includes(sri.getRenderMode())"><widgets>
+            <container style="m-paper-heading"><label type="h6" id="TownCastTitle" text="Who can be asked"/></container>
+            <!-- hemp: mr-three:outline/TownDirectory#ecast -->
+            <form-list name="TownAsk" list="townRows.cast" skip-form="true" paginate="false">
+                <field name="askTitle" priority="1"><default-field title="Who"><display/></default-field></field>
+                <field name="askPlace">
+                    <conditional-field condition="askHouse" title="Where"><link url="../Room" text="${askPlace}" link-type="anchor" parameter-map="{house: askHouse}"/></conditional-field>
+                    <default-field title="Where"><display/></default-field>
+                </field>
+                <field name="ask" priority="1">
+                    <conditional-field condition="sri.getRenderMode() === 'tui'" title="Ask"><link url="." text="${askText}" link-type="anchor" parameter-map="{assistAgent: askAgentId}"/></conditional-field>
+                    <default-field title="Ask"><render-mode><text type="qvt"><![CDATA[<m-three-ask-one agent="${WebUtilities.encodeHtml(askAgentId)}" name="${WebUtilities.encodeHtml(askTitle)}" state="${WebUtilities.encodeHtml(askState)}"></m-three-ask-one>]]></text><text type="tui" template="false">[]</text></render-mode></default-field>
+                </field>
+                <columns type="mobile">
+                    <column><field-ref name="askTitle"/><field-ref name="askPlace"/></column>
+                    <column><field-ref name="ask"/></column>
+                </columns>
+            </form-list>
+        </widgets></section>
         <!-- the meeting rooms, each with how it stands for who may join it; another's is a closed door here as in the town -->
         <section name="TownMeetings" condition="townRows.meetings.length &amp;&amp; !isOnPaper"><widgets>
             <container style="m-paper-heading"><label type="h6" id="TownMeetingsTitle" text="Meeting rooms"/></container>

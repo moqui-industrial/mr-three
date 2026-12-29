@@ -1,0 +1,8 @@
+{
+    "version": 1,
+    "id": "tallystick",
+    "agentId": "three-tallystick",
+    "at": {"space": "barn", "character": "tallystick"},
+    "app": "Warehouse",
+    "fallback": "Warehouse/Receiving/Receipts"
+}

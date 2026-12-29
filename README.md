@@ -24,9 +24,9 @@ Inside the barn, its twin tells a warehouse worker how many receipts are waiting
 real Warehouse screen opens. A customer at the counting house sees their own invoices at the front counter.
 The staff ledger stays behind the privacy glass.
 
-Some of the furniture will talk. **Touchmark**, the proof stamp at the Smithy, is to be an Assist specialist you
-can ask about a change under review. It can tell you whether a check failed or whether one has yet to report.
-The characters take their places in the town first, and their conversations come later.
+Some of the furniture talks. **Touchmark**, the proof stamp at the Smithy, is an Assist specialist you can ask
+about a change under review. It can tell you whether a check failed or whether one has yet to report. Seven of
+them stand in the town, and each only reads ([docs/Village.md](docs/Village.md#who-can-be-asked)).
 Walking is optional. The directory takes you straight to the same desks, screens and specialists.
 
 ![Town plan of Millrace, north up: 23 numbered buildings around a square, the river to the east, the works round a walled yard behind the square to the north, and three paths of the business with numbered stops: procurement, improvement and distribution, joined into one full walk.](plan/millrace-plan.svg)
@@ -42,10 +42,10 @@ task keeps a 2D route.
 
 ## Themes, mods and other worlds
 
-How Millrace looks is a theme pack: palette colors and no textures. There is one at first, and a second waits for
-someone who wants another look. What the town contains will come from mods: an add-on component gives its own app a building, live decorations and a character through a `mod/`
-directory, and the town's own characters will be built the same way. The role briefs of the first seven are in
-[mod/cast](mod/cast). Beyond the town are [venues](plan/design-world-venues.md), small worlds for a meeting, with a
+Any component can add to the town by a [mod](docs/Mods.md), a directory of files: a house for its app with a room behind the door, what waits
+there, a guided walk, somebody to ask, a script, or a look of the whole town, with palette colors and no textures. Each person chooses their look, and
+two with different ones walk in the same town. An administrator turns a mod on. Marble ERP has a coach house that way, and mr-moqui's `example` component one
+to copy. The role briefs of the town's own seven characters are in [mod/cast](mod/cast). Beyond the town are [venues](plan/design-world-venues.md), small worlds for a meeting, with a
 big screen for the app being shown.
 
 ## State
@@ -71,6 +71,8 @@ The first parts are built and the rest is design, whose documents are drafts. Fo
   Receiving barn and the Counting house: at each place in them a card says what waits there and leads to its list ([docs/Village.md](docs/Village.md#going-into-a-house)).
   Who walks there at the same time sees each other, where each of them chose to be seen ([docs/Village.md](docs/Village.md#others-in-the-town)),
   and can talk to who is near where the server has voices ([docs/Village.md](docs/Village.md#talking-to-who-is-near)).
+- **Seven of the cast answer**, for who has Assist and the app they stand in: *Ask* on their card, in the room as text and in the directory opens Assist at
+  them. They read a few screens as the person who asks, and change nothing ([docs/Village.md](docs/Village.md#who-can-be-asked)).
 - **Meetings in 3D**, at `/qapps/venue` and behind doors of the town: a chat room's call with a room around it, and the same as text beside it. Whoever may join
   the call may enter, with or without the village ([docs/Village.md](docs/Village.md#meetings)).
 
@@ -87,6 +89,7 @@ The demo data loads `plan/` as the Knowledge space *Plans: mr-three*. THREE depe
   together.
 - [Implementation plan](plan/impl-initial.md): the phases, what the spike found, and the open decisions.
 - [Rooms, people, meetings, sound and venues](plan/impl-rooms-people-venues.md): the plan of the phases P6 to P9.
+- [The cast, mods and visitors](plan/impl-cast-mods-visitors.md): the plan of the phases P10 to P13.
 - `hemp/`: why THREE exists, its stories, requirements and outlines, for Dev AIDE.
 - [The village](docs/Village.md): its map, town and directory: the keys, the settings, and how to add a house or what waits at one.
 - [Viewers](docs/Viewers.md): the viewers in use, and how a component puts one on a screen.
@@ -109,6 +112,8 @@ In an [mr-moqui](https://github.com/moqui/mr-moqui#quick-start) checkout:
 ./moq test-client mr-three --offline     # test/client/: the engine, houses, kits and viewers, in the test browser
 node --test runtime/components/addon/mr-three/build/kits/kits.test.mjs   # what the kits' pipeline refuses
 ```
+
+One live question to each of the specialists, with a model and its key: `moqui test mr-three --agents --llm-profile claude-sonnet` (`test/agent/`).
 
 The acceptance specs run when asked, one at a time with `./moq accept mr-three --spec <name>`:
 
@@ -147,6 +152,8 @@ The third command of the block above is run by hand, with the pipeline. After a 
 or to a path of the business (`mod/millrace/world/exterior.json`), `node build/plan.mjs` draws the atlas's plan again and says how long
 each path is; `VillageLayout` fails until it has. After a change to what a room holds (`build/rooms/<house>.json`) or
 a venue with rows of seats (`build/venues/<venue>.json`), or to what makes them, `node build/rooms.mjs` makes the layouts again; `Rooms` fails until it has.
+`node build/look-digest.mjs --check` names each piece of the town and the rooms that is drawn otherwise than `build/look-digest.txt` says: after a
+change that is to change no look it says nothing else, and after one that is, the file is written again without `--check`.
 
 ## License and Contributing
 

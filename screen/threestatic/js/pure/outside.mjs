@@ -19,8 +19,9 @@
 // In the room's metres.
 import {collect, mixed} from "./city.mjs"
 import {freshAt, rgbOf} from "./palette.mjs"
-import {randomOf} from "./mesh.mjs"
+import {meshOf, randomOf} from "./mesh.mjs"
 import {linear} from "./sky.mjs"
+import {sound} from "./theme.mjs"
 
 /** The light of a room by what is around it: the sky's and the floor's and how strong they are, the sun's, what is behind windows, how much what is lit gives,
  *  and how strong the lamps are. */
@@ -79,15 +80,36 @@ export const LIGHTS = {
         dark: {sky: "#8C98CC", ground: "#6B4E36", all: 0.72, sun: "#8FA6D6", strength: 0.5, window: "#4A5A92", glow: 1, lamps: 26}
     }
 }
-const OUTSIDES = {
+export const OUTSIDES = {
     city: () =>
         import("./city.mjs").then(({buildCity, drawTower, hazeOf}) => ({build: buildCity, base: drawTower, around: hazeOf})),
     cloud: () => import("./outside-cloud.mjs"),
     sea: () => import("./outside-sea.mjs"),
     park: () => import("./outside-park.mjs")
 }
-/** What is around a room by its name, {base, build, around}, or null where there is nothing. */
-export const loadOutside = async name => (OUTSIDES[name] ? OUTSIDES[name]() : null)
+/** What is around a room by its name in a theme (theme.mjs), {base, build, around}, or null where there is nothing. room: that room, which what a pack
+ *  brings is tried with by day and in the evening: one that cannot be built is reported, and the next is asked. */
+export async function loadOutside(name, theme = null, room = null) {
+    if (!theme) return OUTSIDES[name] ? OUTSIDES[name]() : null
+    const all = theme.all("outside", name)
+    for (const [at, {made: load, by}] of all.entries())
+        try {
+            const made = await load()
+            if (at < all.length - 1 && room) {
+                sound(meshOf(mesh => made.base(mesh, room.size, randomOf(name), room)))
+                for (const dark of [false, true]) {
+                    const {ground, lights} = made.build(room.size, {dark})
+                    for (const part of [ground, lights]) if (!ArrayBuffer.isView(sound(part)?.positions)) throw new Error("it answers no arrays") // prettier-ignore
+                    rgbOf(made.around(dark))
+                }
+            }
+            return made
+        } catch (err) {
+            if (at === all.length - 1) throw err
+            theme.report(`outside ${name} of ${by}`, err)
+        }
+    return null
+}
 
 export const FULL = 2 * Math.PI
 const RAD = Math.PI / 180

@@ -73,4 +73,52 @@ export function dress(object, material) {
     })
     return object
 }
+
+/** A piece of a kit where it stands in its file, as plain arrays (pure/mesh.mjs). */
+export function arraysOf(mesh) {
+    mesh.updateMatrix()
+    const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrix),
+        read = (name, size) => {
+            const attribute = geometry.getAttribute(name),
+                list = new Float32Array(attribute.count * size)
+            for (let at = 0; at < attribute.count; at++)
+                for (let part = 0; part < size; part++) list[at * size + part] = attribute.getComponent(at, part)
+            return list
+        }
+    geometry.computeBoundingBox()
+    const {min, max} = geometry.boundingBox,
+        indices = Uint32Array.from(geometry.index.array)
+    const arrays = {
+        positions: read("position", 3),
+        normals: read("normal", 3),
+        uvs: read("uv", 2),
+        indices,
+        triangles: indices.length / 3,
+        bounds: {min: min.toArray(), max: max.toArray()}
+    }
+    geometry.dispose()
+    return arrays
+}
+
+/** The most bytes of a kit that a theme pack brings. */
+const MOST = 4e6
+/** The pieces of a glTF file that is none of the village's own, as arrays by their names. Nothing of the file itself is kept: no geometry, no material
+ *  and no picture of it comes to the card, as all is painted by the palette. */
+export async function piecesOf(address) {
+    const [{GLTFLoader, MeshoptDecoder}, answer] = await Promise.all([models(), fetch(address, {credentials: "same-origin"})])
+    if (!answer.ok) throw new Error(`HTTP ${answer.status} for ${address}`)
+    const bytes = await answer.arrayBuffer()
+    if (bytes.byteLength > MOST) throw new Error(`${address} has ${bytes.byteLength} bytes, and ${MOST} are the most`)
+    const loader = new GLTFLoader()
+    loader.setMeshoptDecoder(MeshoptDecoder)
+    const {scene} = await loader.parseAsync(bytes, ""),
+        pieces = new Map()
+    scene.updateMatrixWorld(true)
+    scene.traverse(part => {
+        if (part.isMesh && part.name) pieces.set(part.name, arraysOf(part))
+        for (const one of [part.geometry, ...[part.material].flat()]) if (one) one.dispose()
+    })
+    return pieces
+}
+
 export {THREE}

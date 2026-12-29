@@ -45,7 +45,7 @@ const PAUSE = {bell: 11000, knock: 6000}
 export class Together {
     constructor(village) {
         this.village = village
-        this.people = new People()
+        this.people = new People(what => (village.theme?.find("emote", what)?.seconds || 0) * 1000)
         this.presence = null
         this.stage = null
         // the one whose card is open, the one under the pointer, the one walked with, and whether the next place that is chosen is pointed at
@@ -68,13 +68,16 @@ export class Together {
         village.world.actors.add(this.actor)
         village.world.persons = ray => (this.stage ? this.stage.pick(ray) : null)
     }
-    /** The bodies come after the town. Resolves with what makes figures. */
+    /** The bodies come after the town. Resolves with what makes figures. Again as another look has others: who is there stays where they are. */
     async dress() {
-        const {world} = this.village,
-            make = await figureMaker(world)
+        const {world, theme} = this.village,
+            make = await figureMaker(world, theme)
         if (this.village.closed) return make
+        if (this.stage) this.stage.dispose()
+        if (this.make) this.make.dispose()
         this.make = make
-        this.stage = PeopleStage.make(world, make)
+        this.stage = PeopleStage.make(world, make, theme)
+        this.worn = ""
         world.wake()
         return make
     }
@@ -245,6 +248,16 @@ export class Together {
         people.hear(act, performance.now())
         world.stir()
         world.wake()
+        return true
+    }
+    /** A word of a mod to those there: their own figure does what the mod has for it. False where it was not sent. */
+    mean(what, {to, at, text}) {
+        const {presence, village, people} = this
+        if (!presence || !people.place || !presence.say(what, {to, at, text})) return false
+        village.walker.figure?.does(what)
+        people.hear({type: "say", place: people.place, from: people.me, what, to, at}, performance.now())
+        village.world.stir()
+        village.world.wake()
         return true
     }
     gesture(what) {

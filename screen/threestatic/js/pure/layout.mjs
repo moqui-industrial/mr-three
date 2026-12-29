@@ -359,7 +359,8 @@ export function checkLayout(layout) {
             say("views", `${from} to ${to} names what is not there`)
             continue
         }
-        const hidden = town.houses.find(other => other !== house && !other.gate && crosses(anchor.at, house.at, other.box))
+        // a lot too, as a house will stand on it
+        const hidden = standing.find(other => other !== house && !other.gate && crosses(anchor.at, house.at, other.box))
         if (hidden) say("views", `${hidden.id} stands between ${from} and ${to}`)
     }
     return problems

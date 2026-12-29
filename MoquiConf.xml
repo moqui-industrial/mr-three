@@ -5,8 +5,24 @@
         app that is installed and not open to the user: "show" its house, shuttered and marked "Not open to you", or "hide" it (as any
         other value does), so that its place is a garden as an app's that is not installed is, and nobody learns from the town that it
         is there. pass-site is the public site of mr-pass (its siteId) whose pages the counters in the rooms open, each in a tab of its
-        own: Billing at the cashier's, Smithy in the public smithy. With none, or one that is not published, no counter opens anything. -->
-    <three locked-doors="show" pass-site=""/>
+        own: Billing at the cashier's, Smithy in the public smithy. With none, or one that is not published, no counter opens anything.
+        default-theme is the look the village has for who chose none: "millrace", which is built in, or the id of a theme pack of a mod that is
+        on (docs/Village.md, Mods). One that is not there is as "millrace". -->
+    <three locked-doors="show" pass-site="" default-theme="millrace"/>
+    <!-- nobody's browser reports what they do in the village or at a meeting in 3D: no click, form, error, time or recording
+        (docs/tools/Monitoring.md of mr-moqui, Private paths). threestatic is the engine, whose errors would tell the same, also where the
+        town lies behind the page of an app -->
+    <telemetry>
+        <private-path path="/apps/village"/>
+        <private-path path="/apps/venue"/>
+        <private-path path="/threestatic"/>
+    </telemetry>
+    <!-- the server's own traces, its log and the visits have the address of a meeting without its chat room, whose id has six digits as a
+        rule. The name of a transition stands in the same place and is left out with it -->
+    <webapp-list><webapp name="webroot">
+        <token-path pattern="/**/apps/venue/{token}" min-length="1"/>
+        <token-path pattern="/**/qapps/venue/{token}" min-length="1"/>
+    </webapp></webapp-list>
     <!-- whether others see a person in the village is chosen by that person alone, whichever way the preference is set; that nobody sees them may
         be chosen for them. How they look to these is theirs alone too -->
     <user-facade><authz>
@@ -38,6 +54,9 @@
             seconds, 600 at most, and as the last known answer while its source fails; bounded, as each change of person,
             organization, facility or right leaves the earlier answers behind -->
         <cache name="mr-three.doors" type="local" max-elements="10000" expire-time-live="3600"/>
+        <!-- the mods that the components of this server have (script/Mods.js), looked for again after a minute. Which of them are on is not
+            here but in the cache of ironstone.three.WorldModSetting, which a change empties on every server of a cluster -->
+        <cache name="mr-three.mods" type="local" max-elements="10" expire-time-live="60"/>
         <!-- how who leaves their look to chance looks for this while (script/Seen.js): random text by user, until they are away for half
             a day -->
         <cache name="mr-three.looks" type="local" max-elements="10000" expire-time-idle="43200"/>

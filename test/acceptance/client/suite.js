@@ -1,11 +1,13 @@
-// The acceptance walks of mr-three (./moq accept mr-three), against mr-three with the demo data it depends on, and the site of WalkPeople
+// The acceptance walks of mr-three (./moq accept mr-three), against mr-three with the demo data it depends on, two components with a mod, and the site of WalkPeople
 // for the counters of the rooms.
 suite(
     [
         "BoxPictures",
         "BoxTypeViewer",
+        "CastAsk",
         "CounterPages",
         "FramedCall",
+        "ModsVisit",
         "NewHire",
         "PackingPlan",
         "PagePictures",
@@ -15,6 +17,7 @@ suite(
         "SlingWalk",
         "StreetWalk",
         "TownBuilt",
+        "TownLooks",
         "TownPeople",
         "TownPictures",
         "TownWalks",
@@ -27,7 +30,8 @@ suite(
     ],
     {
         server: {
-            components: ["mr-three"],
+            // the last two have a mod each, which ModsVisit turns on and off again
+            components: ["mr-three", "example", "mr-marble"],
             specs: ["WalkPeople"],
             conf: "conf/MoquiDevConf.xml",
             // the call's media on a free port, beside a server that has the usual one

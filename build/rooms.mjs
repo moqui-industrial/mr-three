@@ -16,6 +16,8 @@
 // plan/design-world.md §3:
 //     node build/rooms.mjs            write the layouts
 //     node build/rooms.mjs --check    fail where a layout is not what its file gives
+//     node build/rooms.mjs --mod <mod directory> [--check]    the same for the rooms of a mod in any component (docs/Mods.md): from build/<house>.json in
+//                                     that directory to world/<house>.json there, for the houses of its mod.json
 // test/client/Rooms.spec.js compares the two in the test browser, which is why Node is asked for only at the end. A layout is changed in
 // its file here, never by hand; a room that needs a hand's own placing has a layout and no file here.
 //
@@ -28,14 +30,16 @@
 //   stations    in the order the work goes, which is how they stand, clockwise from the left of the entrance. Each
 //                 {id, title, build, screens, create?, acts?, on?, wide?, readings?}: build one of desk, counter, table, bench, lectern, wallboard,
 //                 cabinet, shelf, rack and hearth (pure/fittings-trades.mjs); on up to three small things of pure/props.mjs; wide its width
-//                 where that of its kind does not do; screens and create as in a layout: true has room for two forms, so three are named
-//     readings    [{reading, kind, look, id?, late?}], from left to right on it: late where it can say that some are overdue, for the
-//                 room of its tag
+//                 where that of its kind does not do, or a fitting that a mod brings, <mod>.<name>, which has shape (one of SHAPES of pure/room.mjs), wide
+//                 and deep here, in metres, and no readings; screens and create as in a layout: true has room for two forms, so three are named
+//     readings    [{reading, kind, look, id?, late?, size?}], from left to right on it: late where it can say that some are overdue, for the
+//                 room of its tag; size, [wide, high, deep] in metres, of a look that a mod brings (<mod>.<look>), which is not known here
 //   bay         a secured corner for one station more: {id, title, build, screens, ...}
 //   home        {title?, build?, on?, screens?, readings?}: the desk in the middle, with the app's Home, or what else it opens with
-//   motion      {station, build, at?}: what moves by itself (pure/motions.mjs), at the back of that station, or where `at` has it, as a
+//   motion      {station, build, at?}: what moves by itself (pure/motions.mjs, or <mod>.<name> of a mod), at the back of that station, or where `at` has it, as a
 //               layout says: for a large one, which needs an end of the station to itself
-//   character   {id, title, build, station}: in its place, one of pure/cast.mjs
+//   character   {id, title, build, station}: in its place, one of pure/cast.mjs, or one that a mod brings (<mod>.<name>)
+//   slot        true for a staff house with ground for a station of a mod (script/ModPatch.js), between its desk and the wall on the right
 //   hangs, stands   what is on the walls and in the corners, where the trade's own do not do
 // A venue with rows of seats has a file too, build/venues/<venue>.json, for mod/venues/<venue>/room.json: a layout as any other, and in it
 //   rows        {zone, build, count, seats, from, pitch, aisle, arc?, deep, plaque}: `count` rows from the front, all of so many `seats` or each of
@@ -64,6 +68,9 @@ export const SEATED = "build/venues/"
 export const VENUES = "mod/venues/"
 /** As many as a call holds. */
 const MOST_PEOPLE = 50
+
+/** The ground for a mod's station: wherever it stands there, one gets to all else (test/client/ModTown.spec.js). */
+const SLOT = {id: "floor", zone: "back", area: [10.2, 2.8, 3, 2.2], takes: ["station", "character"], most: 1}
 
 /** By build: the shape it has from afar, and its width and depth. */
 const BUILDS = {
@@ -152,8 +159,8 @@ function marksOf(station, {readings = [], create}, trade, say) {
         [width, depth] = isAcross ? size : [size[1], size[0]],
         {marks, top} = buildFitting({...{shape, build, on, create}, id: station.id, width, depth}, null, trade)
     if (!readings.length) return {top, decorations: []}
-    const looks = readings.map(({kind, look, reading}) => {
-            const found = LOOKS[kind]?.[look]
+    const looks = readings.map(({kind, look, reading, size: own}) => {
+            const found = LOOKS[kind]?.[look] || (own?.length === 3 && isOfMod(look) ? {size: own} : null)
             if (!found) throw new Error(say(`${station.id}: ${reading} has no look ${look} of the kind ${kind}`))
             return found
         }),
@@ -207,13 +214,28 @@ const without = (stretch, taken) =>
         [stretch]
     )
 
+/** What a mod defines in the browser has its name before it, <mod>.<name>, and is not known here. */
+const isOfMod = name => String(name).includes(".")
+
+/** The shape, the width and the depth of what stands at a station. */
+const groundOf = ({build, shape, wide, deep}) => BUILDS[build] || [shape, wide, deep]
+/** What is wrong with a station whose furniture is none of BUILDS: that of a mod is as its file says it, and where a reading has its place on it
+ *  nobody can say here. */
+const furnitureOf = ({id, build, shape, wide, deep, readings = []}) =>
+    !isOfMod(build)
+        ? [`${id}: there is no furniture ${build}`]
+        : [
+              ...(Object.hasOwn(SHAPES, shape) && wide > 0 && deep > 0 ? [] : [`${id}: ${build} is a mod's, which needs its shape, wide and deep here`]), // prettier-ignore
+              ...(readings.length ? [`${id}: no reading has a place on ${build}, which is a mod's`] : [])
+          ]
+
 /** What a file asks for that there is not, or that has no room, each with the station it is of. */
 function faultsOf({trade, front, stations, bay, home, motion, character, hangs = [], stands = []}) {
     const all = [front?.station, ...stations, bay && {...bay, isBay: true}, {id: "home", ...home}].filter(Boolean)
     return [
         ...(TRADES[trade] ? [] : [`there is no trade ${trade}`]),
-        ...all.flatMap(({id, build, wide, on = [], create, isBay}) => [
-            ...(build && !BUILDS[build] ? [`${id}: there is no furniture ${build}`] : []),
+        ...all.flatMap(({id, build, wide, on = [], create, isBay, ...one}) => [
+            ...(build && !BUILDS[build] ? furnitureOf({...one, id, build, wide}) : []),
             ...on.filter(name => !isProp(name)).map(name => `${id}: there is nothing small called ${name}`),
             ...(on.length > MOST ? [`${id}: ${on.length} small things are to stand on it, and ${MOST} have room`] : []),
             ...(create?.length > MOST ? [`${id}: ${create.length} forms are to begin on it, and ${MOST} have room`] : []),
@@ -221,8 +243,19 @@ function faultsOf({trade, front, stations, bay, home, motion, character, hangs =
         ]),
         ...hangs.filter(name => !HANGS[name]).map(name => `nothing that hangs is called ${name}`),
         ...stands.filter(name => !STANDS[name]).map(name => `nothing that stands about is called ${name}`),
-        ...(motion && !MOTIONS[motion.build] ? [`${motion.station}: nothing that moves is called ${motion.build}`] : []),
-        ...(character && !CAST[character.build] ? [`${character.id}: there is no character ${character.build}`] : []),
+        ...(motion && !MOTIONS[motion.build] && !isOfMod(motion.build)
+            ? [`${motion.station}: nothing that moves is called ${motion.build}`]
+            : []),
+        ...(character && !CAST[character.build] && !isOfMod(character.build)
+            ? [`${character.id}: there is no character ${character.build}`]
+            : []),
+        // how high what a mod builds is nobody can say here
+        ...all
+            .filter(({build}) => isOfMod(build))
+            .flatMap(({id, build}) => [
+                ...(character?.station === id ? [`${character.id}: nobody can stand on ${build}, which is a mod's`] : []),
+                ...(motion?.station === id && !motion.at ? [`${id}: a motion on ${build}, which is a mod's, needs its at`] : [])
+            ]),
         ...(motion && character ? [`${motion.station}: a motion has the place of the character ${character.id}`] : [])
     ]
 }
@@ -240,7 +273,7 @@ export function furnish(house, group) {
     const wrong = faultsOf(group)
     if (wrong.length) throw new Error(say(wrong.join("; ")))
     const placed = (one, at, face, zone = "back", [w, d] = []) => {
-        const [shape, wide, depth] = BUILDS[one.build]
+        const [shape, wide, depth] = groundOf(one)
         const [along, out] = [w || one.wide || wide, d || depth],
             size = face === "south" ? [along, out] : [out, along]
         const {id, title: name, build, screens = [], create, acts, on} = one
@@ -260,23 +293,23 @@ export function furnish(house, group) {
             ...{at: [3.4, whole - 2.7], size: [4, 1], face: "south", screens: []},
             ...(front.station.on ? {on: front.station.on} : {})
         })
-    const widths = group.stations.map(({build, wide}) => wide || BUILDS[build][1]),
+    const widths = group.stations.map(one => one.wide || groundOf(one)[1]),
         shares = sharesOf(widths, walls, say)
     let first = 0
     shares.forEach((count, at) => {
         const row = group.stations.slice(first, first + count),
             places = spread(widths.slice(first, first + count), walls[at])
         row.forEach((one, index) => {
-            const depth = BUILDS[one.build][2]
+            const depth = groundOf(one)[2]
             add(placed(one, walls[at].at(places[index], depth).map(round), walls[at].face), one)
         })
         first += count
     })
-    add(placed({build: "desk", title: "Home desk", screens: ["Home"], ...home, id: "home", kind: "home"}, middle, "south", "back", [home.wide || 2.4, 1.2]), home) // prettier-ignore
+    add(placed({build: "desk", title: "Home desk", screens: ["Home"], ...home, id: "home", kind: "home"}, middle, "south", "back", [home.wide || 2.4, home.deep || 1.2]), home) // prettier-ignore
     const aside = [WIDE - 0.65, round(deep - (settings ? 3.65 : 2.6))]
     add({id: "index", kind: "index", zone: "back", title: "Index cabinet", shape: "cabinet", build: "index", at: aside, size: [1, 2.6], face: "west", screens: []}) // prettier-ignore
     if (settings) add({id: "settings", kind: "settings", zone: "back", title: "Settings cupboard", shape: "cabinet", build: "cupboard", at: [WIDE - 0.5, round(deep - 1.4)], size: [0.8, 1.2], face: "west", screens: ["Settings"]}) // prettier-ignore
-    if (bay) add(placed(bay, [WIDE - BAY[0] / 2, BUILDS[bay.build][2] / 2 + 0.05], "south", bay.id, [bay.wide || 2.8]), bay) // prettier-ignore
+    if (bay) add(placed(bay, [WIDE - BAY[0] / 2, groundOf(bay)[2] / 2 + 0.05], "south", bay.id, [bay.wide || 2.8]), bay) // prettier-ignore
 
     // what stands on them
     const decorations = [],
@@ -294,7 +327,7 @@ export function furnish(house, group) {
     }
 
     // the corners, and what one waits on
-    const furniture = [{zone: "back", shape: "seat", build: "chair", at: [middle[0], round(middle[1] - 1.05)], size: [0.7, 0.7], face: "south"}] // prettier-ignore
+    const furniture = [{zone: "back", shape: "seat", build: "chair", at: [middle[0], round(middle[1] - (home.deep || 1.2) / 2 - 0.45)], size: [0.7, 0.7], face: "south"}] // prettier-ignore
     if (front) furniture.push({zone: "front", shape: "seat", build: "settle", at: [12.9, whole - 3.35], size: [2.4, 0.8], face: "south"}) // prettier-ignore
     const corners = [
         ["back", 0.15, 0.15, 1, 1],
@@ -365,6 +398,7 @@ export function furnish(house, group) {
         ],
         decorations,
         characters: [],
+        ...(group.slot ? {slots: [SLOT]} : {}),
         ...(motion ? {motion: {...motion, at: motion.at || topOf(motion, "the motion")}} : {}),
         counters: (front?.counters || []).map(({id, ...counter}) => ({id, station: front.station.id, ...counter}))
     }
@@ -534,17 +568,22 @@ export function written(layout) {
 }
 
 if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("/build/rooms.mjs")) {
-    const [{readFileSync, readdirSync, writeFileSync, existsSync}, {fileURLToPath}] = await Promise.all([
-        import("node:fs"),
-        import("node:url")
-    ])
-    const at = path => fileURLToPath(new URL("../" + path, import.meta.url)),
+    const [{readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync}, {fileURLToPath}, {resolve, join, dirname}] =
+        await Promise.all([import("node:fs"), import("node:url"), import("node:path")])
+    const asked = process.argv.indexOf("--mod"),
+        mod = asked < 0 ? null : resolve(process.argv[asked + 1] || "."),
+        // a mod's are where it is, all others in this component
+        at = path => (mod ? join(mod, path) : fileURLToPath(new URL("../" + path, import.meta.url))),
         read = path => readFileSync(at(path), "utf8"),
-        {houses} = JSON.parse(read(WORLD + "exterior.json"))
+        [groups, world] = mod ? ["build/", "world/"] : [GROUPS, WORLD],
+        {houses, app} = JSON.parse(read(mod ? "mod.json" : WORLD + "exterior.json"))
     const isCheck = process.argv.includes("--check"),
         listOf = folder => readdirSync(at(folder)).filter(name => name.endsWith(".json")).sort() // prettier-ignore
     const keep = (file, from, made) => {
-        if (!isCheck) writeFileSync(at(file), made)
+        if (!isCheck) {
+            mkdirSync(dirname(at(file)), {recursive: true})
+            writeFileSync(at(file), made)
+        }
         else if (!existsSync(at(file)) || read(file) !== made) throw new Error(`${file} is not what ${from} gives: run node build/rooms.mjs`) // prettier-ignore
     }
     const attempt = async what => {
@@ -555,17 +594,22 @@ if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("/build/rooms.
             process.exitCode = 1
         }
     }
-    for (const name of listOf(GROUPS))
+    if (mod && !existsSync(at(groups))) {
+        console.error(`${mod} has no directory build/, from which its rooms are made. Is it in the component's .gitignore?`)
+        process.exit(1)
+    }
+    for (const name of listOf(groups))
         await attempt(() => {
             const space = name.replace(".json", ""),
-                house = houses.find(({id}) => id === space)
-            if (!house?.app) throw new Error(`${space}: the town has no such house of an app`)
-            keep(WORLD + name, GROUPS + name, written(furnish(house, JSON.parse(read(GROUPS + name)))))
+                found = houses.find(({id}) => id === space),
+                house = found && {app, ...found}
+            if (!house?.app) throw new Error(`${space}: ${mod ? "mod.json" : "the town"} has no such house of an app`)
+            keep(world + name, groups + name, written(furnish(house, JSON.parse(read(groups + name)))))
         })
-    for (const name of listOf(SEATED))
+    for (const name of mod ? [] : listOf(SEATED))
         await attempt(() => keep(`${VENUES}${name.replace(".json", "")}/room.json`, SEATED + name, written(seated(JSON.parse(read(SEATED + name)))))) // prettier-ignore
     // and every venue, by hand or not
-    const folders = readdirSync(at(VENUES), {withFileTypes: true}).filter(entry => entry.isDirectory())
+    const folders = mod ? [] : readdirSync(at(VENUES), {withFileTypes: true}).filter(entry => entry.isDirectory())
     for (const {name: id} of folders.sort((a, b) => (a.name < b.name ? -1 : 1)))
         await attempt(async () => {
             const [world, room] = ["world", "room"].map(name => JSON.parse(read(`${VENUES}${id}/${name}.json`))),

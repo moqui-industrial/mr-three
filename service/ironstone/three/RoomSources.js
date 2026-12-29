@@ -48,19 +48,68 @@ along with this software (see the LICENSE.md file). If not, see
 // as Mantle and the apps read a permission: an administrator has each, but for one turned off for their agents
 const {has} = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const THREE = "component://mr-three/service/ironstone/three/"
-const {kept, L, numberOf} = ec.resource.script(THREE + "RoomMakers.js")
+const {kept, L, numberOf} = ec.resource.script(THREE + "RoomMakers.js"),
+    {WORLD} = ec.resource.script("component://mr-three/script/Town.js"),
+    mods = ec.resource.script("component://mr-three/script/Mods.js"),
+    {leaveOut, isRight} = ec.resource.script("component://mr-three/script/Files.js")
 
 const NOTHING = {sources: {}, words: {}, sections: {}, sitePages: {}, counters: {}, characters: {}},
     files = {}
+/** Where that of an app is, in lower case, here or with a mod that is on, or null. */
+function placeOf(name) {
+    if (!/^[a-z]\w*$/.test(name)) return null
+    const own = `${THREE}rooms/${name}.js`
+    return ec.resource.getLocationReference(own).exists ? own : mods.locate("app", name, WORLD)
+}
+const isMap = value => !!value && typeof value === "object" && !Array.isArray(value)
+const isTexts = value => Array.isArray(value) && value.every(one => typeof one === "string")
+/** What is wrong with what the script of a mod answers, by its member, or null. */
+function faultIn(made) {
+    const wrong = Object.keys(NOTHING).find(name => made[name] !== undefined && !isMap(made[name]))
+    if (wrong) return `${wrong}: it is no map`
+    const {sources = {}, words = {}, characters = {}} = made,
+        strange = (all, isRight) => Object.keys(all).find(name => !isRight(all[name])),
+        source = strange(sources, one => isMap(one) && Array.isArray(one.readings) && one.readings.every(isMap)),
+        word = strange(words, one => Array.isArray(one) && typeof one[0] === "string" && one.every(each => ["string", "function"].includes(typeof each))), // prettier-ignore
+        character = strange(characters, one => isMap(one) && ["string", "undefined"].includes(typeof one.text) && (one.pages === undefined || isTexts(one.pages))) // prettier-ignore
+    if (source) return `sources.${source}: it has no list of readings`
+    if (word) return `words.${word}: it is no list of a name and sentences`
+    return character ? `characters.${character}: it is {text, pages: [name]}` : null
+}
+/** What run() makes of a source of a mod that is a guest in a room, or null where that fails: it is said by its name, and the room is there without it. */
+function guarded(name, run) {
+    const location = placeOf(name.split(".")[0]),
+        key = `${location}#${name}`
+    try {
+        const made = run()
+        isRight(key)
+        return made
+    } catch (error) {
+        return leaveOut(key, error.message)
+    }
+}
+/** The script of a mod. One that cannot be run, or answers something else, is left out by its name: a room of the town in which the mod has a station and the
+ *  settings go on without it. */
+function ofMod(location) {
+    try {
+        const made = ec.resource.script(location) || {},
+            fault = faultIn(made)
+        if (fault) return leaveOut(location, fault)
+        isRight(location)
+        return made
+    } catch (error) {
+        return leaveOut(location, error.message)
+    }
+}
 /** What is an app's own, by the app of its house or the first word of a source's name; nothing for one that has no room. */
 function ofApp(app) {
-    const name = String(app || "").toLowerCase(),
-        location = `${THREE}rooms/${name}.js`
-    files[name] = files[name] || {
-        ...NOTHING,
-        ...(/^[a-z]+$/.test(name) && ec.resource.getLocationReference(location).exists ? ec.resource.script(location) : {})
-    }
-    return files[name]
+    const name = String(app || "").toLowerCase()
+    if (files[name]) return files[name]
+    const location = placeOf(name),
+        isOwn = !!location?.startsWith(THREE),
+        made = {...NOTHING, ...(isOwn ? ec.resource.script(location) : location ? ofMod(location) : {})}
+    // a mod may be turned off, and what is the village's own stays
+    return isOwn ? (files[name] = made) : made
 }
 const sourceOf = name => ofApp(name.split(".")[0]).sources[name]
 
@@ -135,8 +184,12 @@ const partOf = name => sourceOf(name)?.part || null
 /** The keys of the readings that the user has of these sources, before any is read. */
 const keysOf = names =>
     names.flatMap(name => {
-        const source = sourceOf(name)
-        return source && (!source.isFor || source.isFor()) ? source.readings.filter(mayHave).map(({key}) => key) : []
+        try {
+            const source = sourceOf(name)
+            return source && (!source.isFor || source.isFor()) ? source.readings.filter(mayHave).map(({key}) => key) : []
+        } catch (error) {
+            return leaveOut(`the source ${name}`, error.message) || []
+        }
     })
 
 /** What each reading of an app is, by its key: its kind, the screen that guards it, and in what it is counted, one facility, one organization
@@ -149,4 +202,4 @@ const kinds = app =>
         })
     )
 
-;({ofApp, read, failed, partOf, keysOf, kinds})
+;({ofApp, faultIn, guarded, read, failed, partOf, keysOf, kinds})

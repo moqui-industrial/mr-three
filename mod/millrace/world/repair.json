@@ -71,6 +71,9 @@
         {"id": "myOrders", "station": "home", "kind": "slips", "look": "slips", "reading": "myOrders", "at": [0, 0.835, 0.39]}
     ],
     "characters": [],
+    "slots": [
+        {"id": "floor", "zone": "back", "area": [10.2, 2.8, 3, 2.2], "takes": ["station", "character"], "most": 1}
+    ],
     "motion": {"station": "rounds", "build": "grindstone", "at": [0.98, 0.865, -0.34]},
     "counters": []
 }

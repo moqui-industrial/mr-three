@@ -705,7 +705,8 @@ mr-three's own services only join what spans apps.
 
 The seven specialists' briefs are in `mod/cast/<name>/AGENT.md` and are never served. Tallystick, Counterfoil and
 Touchmark stand in the first three rooms, and the Brass Swallow and Hai Ikthiss in the street, each with a card and
-links to ordinary screens. They do not speak yet; that is P11.
+links to ordinary screens. Since P11 staff can ask all seven
+([who can be asked](../docs/Village.md#who-can-be-asked)); what follows is the design that was made before.
 
 A specialist's station then gets an `agentId` binding (*proposed*) beside its ordinary links. The directory and the
 world resolve **Ask** through the same authorized place. It reuses Assist's list of offered agents and its choice of an

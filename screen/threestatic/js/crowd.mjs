@@ -26,12 +26,12 @@ const OFTEN = 0x88e8
 export const CALLS = 2
 
 export class Crowd {
-    constructor(world) {
+    constructor(world, theme = null) {
         this.world = world
         this.group = new THREE.Group()
         // what the last picture had of them
         this.calls = this.triangles = 0
-        this.throng = new Throng()
+        this.throng = new Throng(theme)
         this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), world.material)
         this.ground = new THREE.MeshBasicMaterial({color: "#1E2A26", transparent: true, opacity: 0.24, depthWrite: false})
         const spot = new THREE.CircleGeometry(0.36, 10)

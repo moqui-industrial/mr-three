@@ -57,9 +57,12 @@ function answers() {
         "Map/street",
         "Town/street",
         "Town/hud",
-        "Town/walks"
+        "Town/walks",
+        "Town/mods",
+        "Town/reading",
+        "Town/modState"
     ]
-        .concat(["SettingsSigns", "SettingsNormals", "SettingsNormals/scopeOptions"])
+        .concat(["SettingsSigns", "SettingsNormals", "SettingsNormals/scopeOptions", "SettingsMods"])
         .map(path => ask(path))
         .concat(["Room", "Town/room", "Town/zones", "Town/state"].map(path => ask(path, {house: "counting"})))
         .concat(
@@ -70,12 +73,19 @@ function answers() {
             ask("Town/seen", {shown: "all"}, "post"),
             ask("Settings/saveFigure", {lookHow: "chance"}, "post"),
             ask("act", {act: "none", house: "mending"}, "post"),
+            ask("Settings/saveLook", {townLook: "millrace"}, "post"),
+            ask("Town/look", {theme: "millrace"}, "post"),
+            ask("Town/modState", {mod: "none", scope: "user", key: "a", value: "1"}, "post"),
             ask("Town/pin", {entity: "none", id: "none"}, "post"),
             ...[
                 "SettingsSigns/storeSign",
                 "SettingsSigns/endSign",
                 "SettingsNormals/storeNormal",
-                "SettingsNormals/deleteNormal"
+                "SettingsNormals/deleteNormal",
+                "SettingsMods/storeMod",
+                "SettingsMods/giveUpLot",
+                "SettingsMods/storeSettings",
+                "SettingsMods/storeLookSetting"
             ].map(path => ask(path, {}, "post"))
         )
     const refused = all.filter(({errorMessages}) => /is not authorized for/.test(errorMessages.join()))
@@ -98,12 +108,23 @@ function served() {
             "StreetServices.get#StreetState",
             "TrackerServices.get#HudState",
             "TrackerServices.store#Pin",
-            "PresenceServices.store#Presence"
+            "PresenceServices.store#Presence",
+            "ModServices.get#Reading",
+            "ModServices.store#Look",
+            "ModServices.store#OwnMods"
         ].map(name => {
             ec.service
                 .sync()
                 .name("ironstone.three." + name)
-                .parameters({room: "counting", act: "none", house: "mending", entity: "none", id: "none"})
+                .parameters({
+                    room: "counting",
+                    act: "none",
+                    house: "mending",
+                    entity: "none",
+                    id: "none",
+                    worldId: "millrace",
+                    source: "none"
+                })
                 .call()
             const said = ec.message.getErrorsString()
             ec.message.clearErrors()
@@ -152,15 +173,24 @@ spec({
 
 feature("a user without the grant finds no village: no tile, no script and no answer from any of its screens", {
     when() {
-        return as(STAFF, () => ({menu: inMenu(), page: screenTest().render("qapps").output, answers: answers()}))
+        const settings = () =>
+            ec.service.sync().name("org.moqui.monitor.MonitorServices.get#BrowserSettings").disableAuthz().call()
+        return as(STAFF, () => ({
+            menu: inMenu(),
+            page: screenTest().render("qapps").output,
+            answers: answers(),
+            unreported: Array.from(settings().privatePaths, String)
+        }))
     },
-    then({menu, page, answers}) {
+    then({menu, page, answers, unreported}) {
         menu == false
         // the script every signed-in user has, and not the village's
         page.includes("/threestatic/js/three-view.js")
         page.includes('"world":false')
         !page.includes("three-boot.js")
-        assert.deepEqual(answers, {refused: 30, others: 0})
+        assert.deepEqual(answers, {refused: 41, others: 0})
+        // nobody's browser reports what they do in the village or at a meeting (MoquiConf.xml, private-path)
+        unreported.filter(path => ["/apps/village", "/apps/venue", "/threestatic"].includes(path)).length == 3
     }
 })
 
@@ -186,7 +216,8 @@ feature(
                 .create()
             membership(PUBLIC_ID, "BOSS_USERS")
             membership(PUBLIC_ID, "THREE_WORLD_USERS")
-            const alone = as("three.public", () => ({menu: inMenu(), answers: answers()}))
+            // one address of all, as each asks the same of who is there (Entry.js)
+            const alone = as("three.public", () => ({menu: inMenu(), may: mayEnter(), map: ask("Map/town").errorMessages.length}))
             // who has a household here and no work: in a request of the household too, in which somebody of the staff is what they are
             const {KEY} = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js")
             const householdPartyId = atHome("THREE_TEST_HOME")
@@ -209,11 +240,11 @@ feature(
         then({staff, external, marked, alone, home, unmarked}) {
             assert.deepEqual(staff, {menu: true, town: true})
             const no = "You may not enter the village"
-            assert.deepEqual(external, {menu: false, answers: {refused: 30, others: 0}, served: [no, no, no, no, no, no, no]})
+            assert.deepEqual(external, {menu: false, answers: {refused: 41, others: 0}, served: Array(10).fill(no)})
             assert.deepEqual(marked, [false, false, false])
             assert.deepEqual(home, {one: [false, false], staff: [true, true]})
             unmarked == true
-            assert.deepEqual(alone, {menu: false, answers: {refused: 30, others: 0}})
+            assert.deepEqual(alone, {menu: false, may: false, map: 1})
         }
     }
 )
@@ -414,21 +445,29 @@ feature("the directory lists the houses with what waits, and finds them by eithe
 
 feature("in the terminal each line of what waits is a link or a text of the cell itself, all that it draws of one", {
     when() {
-        const picker = membership(STAFF_ID, "BOSS_WAREHOUSE_PICK"),
+        // one who may use agents too
+        const groups = ["BOSS_WAREHOUSE_PICK", "AGENT_MCP_USERS"].map(group => membership(STAFF_ID, group)),
             {jsonObject} = as(STAFF, () => ask("Directory", {townWalk: "distribution"}))
-        picker.delete()
+        groups.forEach(group => group.delete())
         const {rows} = jsonObject.c.find(({id}) => id === "TownHouses"),
             [barn] = rows.map(({cells}) => cells).filter(([number]) => number === "12"),
             named = (node, id) => (node && typeof node === "object" ? (node.id === id ? node : Object.values(node).map(one => named(one, id)).find(Boolean)) : null), // prettier-ignore
-            stops = named(jsonObject, "TownPathStops").rows.map(({cells}) => cells)
+            stops = named(jsonObject, "TownPathStops").rows.map(({cells}) => cells),
+            cast = named(jsonObject, "TownAsk").rows.map(({cells: [who, where, link]}) => [
+                who,
+                where.text || where,
+                link.text,
+                link.url
+            ])
         return {
             waits: barn[4],
             stops,
+            cast,
             said: JSON.stringify(jsonObject),
             kinds: new Set(rows.flatMap(({cells}) => cells.flat().map(part => part.t || "string")))
         }
     },
-    then({waits, stops, said, kinds}) {
+    then({waits, stops, cast, said, kinds}) {
         // no facility is chosen yet, and the link leads to where it is
         waits.t == "link"
         waits.text == "Choose a facility"
@@ -442,6 +481,13 @@ feature("in the terminal each line of what waits is a link or a text of the cell
         JSON.stringify(stops[2][4]).includes("/apps/Warehouse/Home")
         !JSON.stringify(stops[2][4]).includes("container")
         !stops[0][4]
+        // whom of the cast they can ask, where each stands, and the link that the terminal takes for Assist
+        const asked = "/apps/village/Directory?townWalk=distribution&assistAgent=three-"
+        assert.deepEqual(cast, [
+            ["Brass Swallow", "At the map table by the gate", "Ask Brass Swallow", asked + "swallow"],
+            ["Hai Ikthiss", "At the reading desk by the Forum steps", "Ask Hai Ikthiss", asked + "hai-ikthiss"],
+            ["Tallystick", "Receiving barn · Warehouse, Receiving stand", "Ask Tallystick", asked + "tallystick"]
+        ])
         said.includes("Ridge terrace")
         said.includes("Full walk: Procurement, Improvement, Distribution, one after the other.")
         // where the town's own link to them leads (Town.qvue, stopsHref)

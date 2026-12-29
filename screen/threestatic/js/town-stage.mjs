@@ -17,34 +17,28 @@
 import {THREE} from "./kit.mjs"
 import {LoneTrees} from "./lone-trees.mjs"
 import {geometryOf, glowTexture} from "./material.mjs"
-import {buildLand, buildStreets, buildTuft, buildWater, landOf, placeTufts, surfaceOf, waters} from "./pure/ground.mjs"
+import {landOf, placeTufts, surfaceOf, waters} from "./pure/ground.mjs"
+import {TALL, WIDER} from "./pure/blocks.mjs"
 import {distanceTo} from "./pure/layout.mjs"
 import {handsAt} from "./pure/landmarks.mjs"
 import {markOf} from "./pure/map.mjs"
-import {buildTree} from "./pure/nature.mjs"
-import {drawDoor} from "./pure/meeting-doors.mjs"
 import {joined, meshOf} from "./pure/mesh.mjs"
 import {placeTrees, treesAround} from "./pure/planting.mjs"
 import {buildRibbon} from "./pure/ribbon.mjs"
 import {
-    GATE_TOWER,
     buildBaskets,
+    boxPlaced,
     buildBuilding,
-    buildLoad,
     buildStanding,
     greatTree,
     lightsOf,
     mergeStreets,
-    placed,
     streetParts
 } from "./pure/scenery.mjs"
-import {buildClouds, buildCottage, buildPools, buildRidges, buildSky, placeCottages} from "./pure/sky.mjs"
+import {drawWaiting, loadOf} from "./pure/street-states.mjs"
+import {MILLRACE} from "./pure/theme-millrace.mjs"
+import {buildPools, placeCottages} from "./pure/sky.mjs"
 
-/** Late morning, and the last light of an evening: the sky's and the ground's light, the sun's, and the haze of what is far. */
-const LIGHT = {
-    day: {sky: "#BFC8FF", ground: "#E2AC80", all: 1.6, sun: "#FFD79C", strength: 3.55, haze: "#F1D9C4", glow: 0},
-    dark: {sky: "#7384CC", ground: "#5A4252", all: 1.5, sun: "#FF9C66", strength: 0.8, haze: "#5C5878", glow: 1.15}
-}
 const ADDITIVE = 2
 /** The handcart whose reading the barn's hoist carries too. */
 const LANDING = "cart-landing"
@@ -66,17 +60,18 @@ const breathe = () =>
 
 export class TownStage {
     /**
-     * view: Town.view's answer; town: readLayout(view.layout); level: high, medium or low; report(id, err): what was not built. The town
+     * view: Town.view's answer; town: readLayout(view.layout); level: high, medium or low; theme: who builds what
+     * (pure/theme.mjs); report(id, err): what was not built. The town
      * stands plain when this returns; `stages.full` is a promise of the rest, which is built a little at a time after it.
      */
-    static async make(world, {view, town, level = "high", report = say}) {
-        const stage = new TownStage(world, {view, town, level, report})
+    static make(world, {view, town, level = "high", theme = MILLRACE, report = say}) {
+        const stage = new TownStage(world, {view, town, level, theme, report})
         stage.plain()
         stage.stages = {plain: Promise.resolve(stage), full: stage.finish()}
         return stage
     }
-    constructor(world, {view, town, level, report}) {
-        Object.assign(this, {world, town, level, report})
+    constructor(world, {view, town, level, theme, report}) {
+        Object.assign(this, {world, town, level, theme, report})
         this.group = new THREE.Group()
         this.doors = new Map(view.houses.map(({id, door}) => [id, door]))
         this.built = new Map() // by house: {group, meshes, moving}
@@ -148,6 +143,10 @@ export class TownStage {
 
     // ---- building ----
 
+    /** Something of the ground by who has it in the theme. */
+    ground(name, ...args) {
+        return this.theme.build("ground", [name], ...args)
+    }
     /** What is there at once: land, water, ways, sky, and each building without its ornament. */
     plain() {
         const {town} = this
@@ -155,13 +154,13 @@ export class TownStage {
         this.sky = new THREE.Group()
         this.sky.renderOrder = -10
         this.group.add(this.sky)
-        this.add(buildLand(town), {casts: false, material: this.meadow, name: "land"})
-        const {water, banks, verges} = buildWater(town)
+        this.add(this.ground("land", town), {casts: false, material: this.meadow, name: "land"})
+        const {water, banks, verges} = this.ground("water", town)
         this.add(verges, {casts: false, material: this.meadow, name: "verges"})
         this.add(water, {casts: false, name: "water"})
         this.add(banks, {casts: false, name: "banks"})
         this.pave(true)
-        this.add(buildRidges(town), {casts: false, name: "ridge"})
+        this.add(this.ground("ridges", town), {casts: false, name: "ridge"})
         for (const house of town.houses) this.raise(house, true)
         this.describe()
     }
@@ -206,19 +205,33 @@ export class TownStage {
         this.world.wake()
         return this
     }
-    /** Builds a house in place of the one that stands there; a garden is nothing here. */
+    /** Builds a house in place of the one that stands there. One that cannot be put up as it is built stands plain, as it does without a look: the town
+     *  has a building at each of its doors. */
     raise(house, plain = false) {
+        try {
+            this.put(house, plain, this.theme)
+        } catch (err) {
+            this.report(house.id, err)
+            this.put(house, true, MILLRACE)
+        }
+    }
+    /** A garden is nothing here. */
+    put(house, plain, theme) {
         const {id, at, turn} = house,
             old = this.built.get(id),
             door = this.doors.get(id)
         let made = null
         this.raised.set(id, door)
         if (door !== "garden") {
-            const {mesh, moving, top, nameHigh, casts} = buildBuilding(house, {door, plain, report: this.report}),
+            const {mesh, moving, top, nameHigh, casts, blocks, reach} = buildBuilding(house, {
+                    door,
+                    ...{plain, theme},
+                    report: this.report
+                }),
                 group = new THREE.Group()
             group.position.set(at[0], 0, at[1])
             group.rotation.y = turn
-            made = {group, top, nameHigh, meshes: [], moving: new Map()}
+            made = {group, top, nameHigh, blocks, reach, meshes: [], moving: new Map()}
             if (plain) {
                 this.outlines.set(id, mesh)
                 made.meshes.push(this.add(mesh, {to: group, name: id}))
@@ -235,7 +248,7 @@ export class TownStage {
     }
     outlineOf(house) {
         if (!this.outlines.has(house.id))
-            this.outlines.set(house.id, buildBuilding(house, {plain: true, report: this.report}).mesh)
+            this.outlines.set(house.id, buildBuilding(house, {plain: true, theme: this.theme, report: this.report}).mesh)
         return this.outlines.get(house.id)
     }
     clear({group, meshes, moving, ghosts = []}) {
@@ -245,11 +258,11 @@ export class TownStage {
         ghosts.forEach(ghost => ghost.parent && ghost.parent.remove(ghost))
     }
     /** A part that moves hangs or turns on a point of its own. */
-    move(made, {name, mesh, rope, at, drop, hands, faces}) {
+    move(made, {name, mesh, rope, at, drop, hands, faces, turns}) {
         const pivot = new THREE.Group()
         pivot.position.set(...at)
         made.group.add(pivot)
-        const part = {pivot}
+        const part = {pivot, turns}
         if (name === "sling") {
             const line = this.add(rope, {to: pivot, name: "rope"})
             line.scale.y = drop
@@ -259,7 +272,10 @@ export class TownStage {
             Object.assign(part, {pan, foot: mesh.bounds.min[1] + 0.12})
         } else if (hands) Object.assign(part, {hands, faces, minute: -1, extra: []})
         else made.meshes.push(this.add(mesh, {to: pivot, name}))
-        made.moving.set(name, part)
+        // the hands and the sling are the engine's to move: another part of that name, or a second one, has one that nobody asks for
+        let key = name === "hands" && !hands ? "hands'" : name
+        while (made.moving.has(key)) key += "'"
+        made.moving.set(key, part)
     }
     plant() {
         const {town} = this,
@@ -279,14 +295,14 @@ export class TownStage {
         this.simple.visible = false
         // a tree that nobody walks by is always a simple one
         this.grow({seed: 4, far: "woods"}, near.filter(isDeep))
-        const great = greatTree(town)
+        const great = greatTree(town, this.theme)
         if (great) this.lone.add(this.instances(great.mesh, great.places, {name: "great tree", tinted: true}), great.places)
         this.farTrees = [2, 5].map((seed, kind) => {
             const places = far.filter((_, at) => at % 2 === kind),
                 looks = {casts: false, takes: false, tinted: true, name: "far trees"}
-            return this.lone.add(this.instances(buildTree({seed, far: true}), places, looks), places)
+            return this.lone.add(this.instances(this.ground("tree", {seed, far: true}), places, looks), places)
         })
-        this.cottages = this.instances(buildCottage(), placeCottages(this.town, this.height), {
+        this.cottages = this.instances(this.ground("cottage"), placeCottages(this.town, this.height), {
             casts: false,
             takes: false,
             name: "far roofs"
@@ -294,7 +310,7 @@ export class TownStage {
     }
     /** Trees of a kind; what throws their shadow, which nobody sees, is simpler still. */
     grow(spec, places) {
-        const shaded = TownStage.shaded(buildTree(spec), buildTree({seed: 1, shade: true}))
+        const shaded = TownStage.shaded(this.ground("tree", spec), this.ground("tree", {seed: 1, shade: true}))
         return this.lone.add(this.cast(this.instances(shaded.arrays, places, {name: "trees", tinted: true}), shaded), places)
     }
     instances(arrays, places, {casts = true, takes = true, material = this.world.material, name = "", tinted = false} = {}) {
@@ -320,7 +336,7 @@ export class TownStage {
     }
     /** Streets, squares and the paths to the doors. */
     pave(plain = false) {
-        const ways = this.add(buildStreets(this.town, {plain, doors: this.doors}), {casts: false, name: "ways"})
+        const ways = this.add(this.ground("ways", this.town, {plain, doors: this.doors}), {casts: false, name: "ways"})
         this.drop(this.ways)
         this.ways = ways
     }
@@ -331,7 +347,9 @@ export class TownStage {
             this.group.remove(group)
             this.fades.delete(id)
         }
-        const parts = streetParts(this.town, this.doors),
+        // what a builder says itself of what of its thing can be clicked and what the camera keeps out of (blocks.mjs has the rest)
+        this.ownBoxes = new Map()
+        const parts = streetParts(this.town, this.doors, this.theme, (id, boxes) => this.ownBoxes.set(id, boxes)),
             isApart = ({kind}) => kind === "wall" || kind === "fountain"
         const add = (some, to = this.group) =>
             mergeStreets(some, this.report).map(({mesh, caster, casts}) => {
@@ -346,7 +364,7 @@ export class TownStage {
         }
     }
     scatter() {
-        this.tufts = this.instances(buildTuft(), placeTufts(this.town), {casts: false, name: "tufts"})
+        this.tufts = this.instances(this.ground("tuft"), placeTufts(this.town), {casts: false, name: "tufts"})
     }
     /** Pale streaks that drift with the water. */
     glints() {
@@ -393,12 +411,12 @@ export class TownStage {
     describe() {
         const {town} = this
         this.houses = town.houses.map(house => {
-            const {id, number, at, box, doorAt, step, out, gate} = house,
+            const {id, number, at, box, doorAt, step, out} = house,
                 made = this.built.get(id),
                 top = made ? made.top : 0.9
             const solid = {min: [box.min[0], 0, box.min[1]], max: [box.max[0], top, box.max[1]]}
-            // the gate is open between its towers, a garden stands in nobody's way, and the steps are lower than a person
-            const blocks = !made || house.build?.kind === "forum" ? [] : gate ? this.gateBlocks(house, top) : [solid]
+            // a garden stands in nobody's way
+            const blocks = !made ? [] : made.blocks ? made.blocks.map(block => boxPlaced(house, block)) : [solid]
             return {
                 id,
                 number,
@@ -412,24 +430,13 @@ export class TownStage {
                 nameAt: [at[0], made ? made.nameHigh : top + 0.7, at[1]]
             }
         })
-        this.targets = this.houses.filter(({garden}) => !garden).flatMap(({id, box}) => {
-            const house = town.houses.find(one => one.id === id)
-            // what reaches out of a house is part of it: the hoist over the water, the wheel in the race
-            const reaching = {barn: [0, 5.2, house.size[1] / 2 + 2.6, 1.3, 3], mill: [house.size[0] / 2 + 1.1, 2, 0, 1, 2.6]}[house.build?.kind]
-            const boxes = [box]
-            if (reaching) {
-                const [x, y, z, wide, high] = reaching,
-                    [px, , pz] = placed(house, [x, 0, z])
-                boxes.push({min: [px - wide - 1, y - high, pz - wide - 1], max: [px + wide + 1, y + high, pz + wide + 1]})
-            }
-            return boxes.map(one => ({kind: "house", id, box: box3(one)}))
-        }) // prettier-ignore
-        const TALL = {
-            ...{"map-table": 1.2, swallow: 2, ceiba: 5, "notice-board": 2.6, fountain: 3.6},
-            ...{handcart: 1.7, "job-board": 3, sign: 2.5, banner: 6.5, hourglass: 4, beacon: 4.6}
-        }
-        // a sign is wider than its foot
-        const WIDER = {sign: 1}
+        this.targets = this.houses
+            .filter(({garden}) => !garden)
+            .flatMap(({id, box}) => {
+                const house = town.houseOf(id),
+                    reach = (this.built.get(id).reach || []).map(one => boxPlaced(house, one))
+                return [box, ...reach].map(one => ({kind: "house", id, box: box3(one)}))
+            })
         for (const {
             id,
             kind,
@@ -439,21 +446,10 @@ export class TownStage {
         } of town.objects || []) {
             // prettier-ignore
             const more = (WIDER[kind] || 0) / 2
-            if (TALL[kind]) this.targets.push({kind: "thing", id, box: box3({min: [x - w / 2 - more, y, z - d / 2], max: [x + w / 2 + more, y + TALL[kind], z + d / 2]})}) // prettier-ignore
+            const own = this.ownBoxes?.get(id)?.reach
+            if (own) this.targets.push(...own.map(one => ({kind: "thing", id, box: box3(one)})))
+            else if (TALL[kind]) this.targets.push({kind: "thing", id, box: box3({min: [x - w / 2 - more, y, z - d / 2], max: [x + w / 2 + more, y + TALL[kind], z + d / 2]})}) // prettier-ignore
         }
-    }
-    /** The two towers of the gate, each up to the edge of its cap and narrower above, so that what is seen over the slope of a cap can be
-     *  clicked. */
-    gateBlocks({at, gate}, top) {
-        const half = GATE_TOWER / 2,
-            edge = top - 0.7
-        return [-1, 1].flatMap(way => {
-            const [x, z] = [at[0] + way * (gate / 2 + half), at[1]]
-            return [
-                [half, 0, edge],
-                [half * 0.6, edge, top]
-            ].map(([reach, low, high]) => ({min: [x - reach, low, z - reach], max: [x + reach, high, z + reach]}))
-        })
     }
 
     // ---- what changes ----
@@ -481,7 +477,7 @@ export class TownStage {
     }
     showBaskets() {
         const marks = new Map([...(this.marks || [])].filter(([id]) => this.doors.get(id) === "open"))
-        const mesh = buildBaskets(this.town, marks)
+        const mesh = buildBaskets(this.town, marks, this.theme)
         this.drop(this.baskets)
         this.baskets = mesh && this.add(mesh, {name: "baskets"})
         this.world.wake()
@@ -506,7 +502,7 @@ export class TownStage {
     }
     showStreet() {
         const {street} = this,
-            built = buildStanding(this.town, street || {}),
+            built = buildStanding(this.town, street || {}, this.theme),
             old = this.standing,
             shaded = built && TownStage.shaded(built.mesh, built.caster)
         this.standing = built && this.cast(this.add(shaded.arrays, {name: "standing", casts: !!built.caster}), shaded)
@@ -516,7 +512,7 @@ export class TownStage {
             const sling = moving.get("sling")
             if (!sling) continue
             this.drop(sling.load)
-            const load = buildLoad(due)
+            const load = loadOf(this.theme, due)
             sling.load = load && this.add(load, {to: sling.pan, name: "load"})
             if (load) sling.load.position.y = sling.foot
         }
@@ -526,7 +522,11 @@ export class TownStage {
     setMeetings(doors) {
         const old = this.meetings,
             mesh = meshOf(whole =>
-                doors.forEach(door => whole.at(door.at[0], 0, door.at[1], door.turn, () => drawDoor(whole, door)))
+                doors.forEach(door =>
+                    whole.at(door.at[0], 0, door.at[1], door.turn, () =>
+                        drawWaiting(this.theme, "ground", "meetingDoor", whole, door)
+                    )
+                )
             ),
             arrays = mesh.triangles ? mesh : null
         this.meetings = arrays && this.add(arrays, {name: "meetings"})
@@ -590,7 +590,7 @@ export class TownStage {
     setDark(dark) {
         this.dark = !!dark
         const {world} = this,
-            {sky, ground, all, sun, strength, haze, glow} = LIGHT[dark ? "dark" : "day"]
+            {sky, ground, all, sun, strength, haze, glow} = this.theme.merged("light", dark ? "town/dark" : "town/day")
         world.hemisphere.color.set(sky)
         world.hemisphere.groundColor.set(ground)
         world.hemisphere.intensity = all
@@ -601,8 +601,8 @@ export class TownStage {
         if (this.pools) this.pools.visible = this.dark
         for (const old of [this.dome, this.clouds]) this.drop(old)
         const unlit = {casts: false, takes: false, material: this.unlit, to: this.sky}
-        this.dome = this.add(buildSky(this.dark), {...unlit, name: "sky"})
-        this.clouds = this.add(buildClouds(this.dark), {...unlit, name: "clouds"})
+        this.dome = this.add(this.ground("sky", this.dark), {...unlit, name: "sky"})
+        this.clouds = this.add(this.ground("clouds", this.dark), {...unlit, name: "clouds"})
         this.dome.renderOrder = -10
         this.clouds.renderOrder = -9
         for (const mesh of [this.dome, this.clouds]) mesh.frustumCulled = false
@@ -652,8 +652,9 @@ export class TownStage {
         if (!own) return fading
         this.time += own
         for (const {moving} of this.built.values())
-            for (const [name, {pivot}] of moving)
-                if (name === "wheel") pivot.rotation.x += SPEED.wheel * own
+            for (const [name, {pivot, turns}] of moving)
+                if (turns) ["x", "y", "z"].forEach((axis, at) => (pivot.rotation[axis] += (turns[at] || 0) * own))
+                else if (name === "wheel") pivot.rotation.x += SPEED.wheel * own
                 else if (name === "governor") pivot.rotation.y += SPEED.governor * own
                 else if (name === "sling") {
                     pivot.rotation.z = Math.sin(this.time * 0.9) * 0.022
@@ -673,10 +674,17 @@ export class TownStage {
             minute = now.getHours() * 60 + now.getMinutes()
         for (const made of this.built.values()) {
             const clock = made.moving.get("hands")
-            if (!clock || clock.minute === minute) continue
+            if (!clock?.hands || clock.minute === minute || clock.minute === Infinity) continue
             clock.minute = minute
             clock.extra.forEach(mesh => this.drop(mesh))
-            clock.extra = [this.add(handsAt(clock, minute), {to: clock.pivot, name: "hands"})]
+            const {draw} = clock.hands
+            try {
+                clock.extra = [this.add(draw ? draw(minute) : handsAt(clock, minute), {to: clock.pivot, name: "hands"})]
+            } catch (err) {
+                // it would be tried again with every picture
+                clock.minute = Infinity
+                this.report("the hands of the clock", err)
+            }
         }
     }
     flow(seconds) {

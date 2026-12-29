@@ -19,7 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
     screens and their transitions are granted by name and hand nothing on (inheritAuthz N), so an app's service called from one is
     refused by the framework, whatever that service checks itself. So a service one of these screens calls has a row of its own
     here: get#Baskets, get#SpaceState and those of StreetServices, which hand each source to its app and hold the village's own signs, those of
-    MeetingServices, where an administrator says which chat room meets where and a knock at a meeting door is heard, do#Act, which does so with an act,
+    MeetingServices, where an administrator says which chat room meets where and a knock at a meeting door is heard, those of ModServices, do#Act, which does so with an act,
     get#HudState and store#Pin, which ask the apps for the person's own work and records in the same way, admit#Person and store#Presence, who is
     seen where, and the views of the example viewers, get#BoxView,
     get#ProductView, get#RackView and get#PackView, which read the units and are given all else. -->
@@ -27,11 +27,17 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.UserGroup userGroupId="THREE_WORLD_USERS" description="Village: may enter (staff only)"/>
     <moqui.security.UserPermission userPermissionId="THREE_WORLD_ENTER" description="Village: enter it"/>
     <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_USERS_ENTER" userGroupId="THREE_WORLD_USERS" userPermissionId="THREE_WORLD_ENTER" fromDate="0"/>
-    <!-- who puts up the signs of the town and says what is usual of its piles (StreetServices) and where chat rooms meet (MeetingServices), which ask for
+    <!-- who puts up the signs of the town, says what is usual of its piles (StreetServices), where chat rooms meet (MeetingServices) and which mods are on (ModServices), which ask for
         it themselves; they moderate the two general rooms -->
-    <moqui.security.UserPermission userPermissionId="THREE_WORLD_ADMIN" description="Village: its signs, usual amounts and meeting rooms, for everybody"/>
+    <moqui.security.UserPermission userPermissionId="THREE_WORLD_ADMIN" description="Village: its signs, usual amounts, meeting rooms and mods, for everybody"/>
     <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_ADMIN_ADMIN" userGroupId="ADMIN" userPermissionId="THREE_WORLD_ADMIN" fromDate="0"/>
     <moqui.security.UserGroupPermission userGroupPermissionId="THREE_UGP_ADMIN_ENTER" userGroupId="ADMIN" userPermissionId="THREE_WORLD_ENTER" fromDate="0"/>
+
+    <!-- for whom a mod keeps a value (ironstone.three.WorldModState) -->
+    <moqui.basic.EnumerationType enumTypeId="WorldModScope" description="Village: whose a mod's value is"/>
+    <moqui.basic.Enumeration enumId="WmsUser" enumTypeId="WorldModScope" description="One person" sequenceNum="1"/>
+    <moqui.basic.Enumeration enumId="WmsSpace" enumTypeId="WorldModScope" description="Who has the app of a space" sequenceNum="2"/>
+    <moqui.basic.Enumeration enumId="WmsWorld" enumTypeId="WorldModScope" description="Everybody in the world" sequenceNum="3"/>
 
     <!-- the members of the Travellers' table and the Speakers' room, for what changes with no change of a group: a date that passes, an organization
         that somebody works in no more. A changed grant is followed at once (entity/MeetingRooms.eecas.xml) -->
@@ -70,6 +76,8 @@ along with this software (see the LICENSE.md file). If not, see
         <artifacts artifactName="ironstone.three.PresenceServices.store#Presence" artifactTypeEnumId="AT_SERVICE" inheritAuthz="N"/>
         <artifacts artifactName="ironstone.three.MeetingServices.(get|store|delete)#.*" artifactTypeEnumId="AT_SERVICE" nameIsPattern="Y" inheritAuthz="Y"/>
         <artifacts artifactName="ironstone.three.MeetingServices.(knock|answer)#.*" artifactTypeEnumId="AT_SERVICE" nameIsPattern="Y" inheritAuthz="N"/>
+        <!-- the mods: who may turn one on they ask themselves, and whose a value is that a mod keeps -->
+        <artifacts artifactName="ironstone.three.ModServices.(get|store)#.*" artifactTypeEnumId="AT_SERVICE" nameIsPattern="Y" inheritAuthz="Y"/>
         <artifacts artifactName="ironstone.three.ViewerServices.get#BoxView" artifactTypeEnumId="AT_SERVICE" inheritAuthz="Y"/>
         <artifacts artifactName="ironstone.three.ViewerServices.get#ProductView" artifactTypeEnumId="AT_SERVICE" inheritAuthz="Y"/>
         <artifacts artifactName="ironstone.three.RackServices.get#RackView" artifactTypeEnumId="AT_SERVICE" inheritAuthz="Y"/>

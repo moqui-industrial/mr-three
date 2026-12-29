@@ -142,6 +142,17 @@ function join(people) {
                 store("moqui.security.UserGroupMember", {userGroupId, userId, fromDate: ec.user.nowTimestamp})
     }
 }
+/** The event is in the calendar of a household, which is made for it and stays, as those of other specs do. */
+function inHouseholdCalendar(workEffortId) {
+    const householdPartyId = atHome(workEffortId + "_OWNER"),
+        calendarId = workEffortId + "_CALENDAR",
+        make = (entity, fields) => ec.entity.makeValue(entity).setAll(fields).create()
+    make("mantle.work.calendar.Calendar", {
+        ...{calendarId, calendarName: "Family", calendarKindEnumId: "CalkShared"},
+        ...{ownerPartyId: householdPartyId, isDefault: "N"}
+    })
+    make("mantle.work.calendar.CalendarWorkEffort", {calendarId, workEffortId})
+}
 /** A person who has a household on this server and works nowhere here, with an account of that id; the household's id. They stay in the database,
  *  as those of other specs do. */
 function atHome(userId) {
@@ -210,7 +221,8 @@ function askForLeave(day) {
         write,
         party,
         join,
-        atHome
+        atHome,
+        inHouseholdCalendar
     },
     giveRetailWork,
     askForLeave
