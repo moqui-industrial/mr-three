@@ -20,7 +20,7 @@ import {mergeParts, meshOf, randomOf} from "./mesh.mjs"
 import {drawBed} from "./nature.mjs"
 import {drawDoorstep, drawStanding} from "./street-states.mjs"
 import {MILLRACE} from "./theme-millrace.mjs"
-import {arrays} from "./theme.mjs"
+import {amount, arrays, boxes, isPoint, seen} from "./theme.mjs"
 import {turnOf} from "./town-parts.mjs"
 import {YARDS} from "./trades.mjs"
 
@@ -65,15 +65,20 @@ export function structureOf(house, more = {}, theme = MILLRACE) {
     const kind = house.build?.kind || "house"
     if (!theme.find("building", house.id, kind)) throw new Error(`there is no building of kind ${kind}`)
     // what is wrong with one is found out here, so that the next is asked: later nobody could build in its place
-    return theme.use("building", [house.id, kind], build => standing(build(house, {seed: house.number, ...more})))
+    return theme.use("building", [house.id, kind], (build, isBase) => {
+        const built = build(house, {seed: house.number, ...more})
+        return isBase ? built : standing(built)
+    })
 }
-const isPoint = at => (Array.isArray(at) || ArrayBuffer.isView(at)) && at.length === 3 && at.every(Number.isFinite)
 /** A building as its builder answers it. Throws where what it says beside its arrays, what moves of it and its boxes, is nothing that can stand. */
 function standing(built) {
-    const {own, built: rest} = apart(built || {})
-    for (const boxes of [own.blocks, own.reach])
-        if (boxes && !(Array.isArray(boxes) && boxes.every(box => isPoint(box?.min) && isPoint(box.max)))) throw new Error("a box of it has no two corners") // prettier-ignore
-    if (rest.nameHigh !== undefined && !Number.isFinite(rest.nameHigh)) throw new Error("its name has no height")
+    const {own, built: rest} = apart(seen(built)),
+        {nameHigh, emblemAt, footprint, door} = rest
+    for (const all of [own.blocks, own.reach]) boxes(all)
+    amount(nameHigh, "the height of its name")
+    if (emblemAt && !isPoint(emblemAt)) throw new Error("its sign has no place")
+    if (footprint && !(Array.isArray(footprint) && footprint.length === 2 && footprint.every(Number.isFinite))) throw new Error("its footprint is no width and depth") // prettier-ignore
+    if (door && !(isPoint(door.at) && Number.isFinite(door.width))) throw new Error("its door has no place or no width")
     movable(movingParts(rest, own))
     return built
 }
@@ -118,7 +123,8 @@ export function buildBuilding(house, {door = "open", plain = false, theme = MILL
             const {emblem} = house
             const before = meshOf(whole => {
                 whole.append(built)
-                if (!kind || kind === "mill") whole.group(() => drawFront(whole, randomOf(`${house.id} beds`), built, house))
+                if ((!kind || kind === "mill") && built.door && built.footprint)
+                    whole.group(() => drawFront(whole, randomOf(`${house.id} beds`), built, house))
             })
             const setOut = front => {
                 const more = [...moving],
@@ -196,14 +202,31 @@ export function streetParts(town, doors, theme = MILLRACE, boxed = () => {}) {
             turn = object.turn ?? turnOf(object),
             placed = boxes => boxes?.map(box => boxPlaced({at, turn}, box)),
             caster = theme.beside("caster", "object", kind)
+        // without one that cannot be drawn the thing throws its shadow itself
+        const shadeOf = () => {
+            if (!caster) return {}
+            try {
+                return {caster: seen(meshOf(caster))}
+            } catch (err) {
+                theme.report(`caster ${kind}`, err)
+                return {}
+            }
+        }
         parts.push({
             id,
             kind,
             x: at[0],
             build: () => {
-                const {own, built: mesh} = apart(theme.build("object", [kind], {...object, seed: `${id} ${index}`}, town))
+                const made = theme.use("object", [kind], (build, isBase) => {
+                    const built = build({...object, seed: `${id} ${index}`}, town)
+                    if (isBase) return built
+                    boxes(built?.blocks)
+                    boxes(built?.reach)
+                    return seen(built)
+                })
+                const {own, built: mesh} = apart(made)
                 if (own.blocks || own.reach) boxed(id, {blocks: placed(own.blocks), reach: placed(own.reach)})
-                return {mesh, ...(caster ? {caster: meshOf(caster)} : {}), at: [at[0], object.y ?? 0, at[1]], turn}
+                return {mesh, ...shadeOf(), at: [at[0], object.y ?? 0, at[1]], turn}
             }
         })
     })

@@ -89,7 +89,8 @@ export class Throng {
     put(look, isPlain, theme) {
         const own = theme?.find("body", look.body.id)?.parts || {},
             ownHat = theme?.find("hat", look.hat.id),
-            all = {...(isPlain ? PLAINER : CROWD), ...Object.fromEntries(Object.entries(own).map(([name, draw]) => [name, () => meshOf(draw)]))}, // prettier-ignore
+            // `hats` there is no part, but what is on the heads
+            all = {...(isPlain ? PLAINER : CROWD), ...Object.fromEntries(Object.entries(own).filter(([name]) => name !== "hats").map(([name, draw]) => [name, () => meshOf(draw)]))}, // prettier-ignore
             level = (isPlain ? "plain " : "") + (Object.keys(own).length ? look.body.id + " " : ""),
             {coat, skin} = look,
             part = (name, paint) => tinted(this.part(level + name, all[name]), paint),

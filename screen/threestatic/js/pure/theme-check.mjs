@@ -26,6 +26,7 @@
 //   anchor      a station has no place for its books or its slips
 //   triangles   a piece, or all of them, are more than a view has room for
 //   material    it is not painted with the palette alone
+import {memberOf} from "./cast.mjs"
 import {START, cameraOf, crosses} from "./camera.mjs"
 import {buildDecoration, lookOf} from "./decorations.mjs"
 import {buildFitting} from "./fittings.mjs"
@@ -430,7 +431,7 @@ export function checkTheme(
         }
     for (const slot of ["cast", "motion"])
         for (const [name, build] of Object.entries(roomSlots?.[slot] || {})) {
-            const made = built(`${slot} ${name}`, () => build())
+            const made = built(`${slot} ${name}`, () => memberOf(worn, slot, name) && build())
             if (made && !made.moving?.positions) say("built", `${slot} ${name}`, "it answers nothing that moves")
         }
     for (const slot of ["hat"])

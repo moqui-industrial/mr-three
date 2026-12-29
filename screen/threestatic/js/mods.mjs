@@ -68,6 +68,8 @@ const PATIENCE = 1500
 const MOST = 3
 /** A handler that takes longer is named, in milliseconds: one that runs with every frame, and any other. */
 const SLOW = {tick: 8, other: 60}
+/** A mod whose start has not ended after so long is named, in milliseconds. */
+const LONG = 10000
 /** An answer of a source is good for so long, in milliseconds. */
 const FRESH = 15000
 const STREET = "street"
@@ -128,6 +130,8 @@ export class ModHost {
     async begin({id, client = [], words = [], settings = {}}) {
         const mod = {id, words: new Set(words), offs: new Set(), heard: [], told: new Set(), fails: 0, isOut: false, as: JSON.stringify([client, words, settings])} // prettier-ignore
         this.all.set(id, mod)
+        // it may wait for what comes only after it
+        const slow = setTimeout(() => mod.isOut || console.warn(`Village: the start of the mod ${id} has not ended, and until then it hears nothing`), LONG) // prettier-ignore
         try {
             const [kit, ...modules] = await Promise.all([
                 this.THREE || (client.length ? this.kit() : null),
@@ -148,6 +152,8 @@ export class ModHost {
         } catch (err) {
             // half of a mod is none
             if (!this.closed && !mod.isOut) this.putAway(mod, err)
+        } finally {
+            clearTimeout(slow)
         }
     }
     async kit() {
@@ -566,7 +572,7 @@ export class ModHost {
         const seconds = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0
         this.last = now
         let goesOn = false
-        for (const mod of [...this.all.values()])
+        for (const mod of [...this.all.values()].filter(({isBegun}) => isBegun))
             for (const {event, run} of [...mod.heard]) if (event === "tick" && this.run(mod, event, () => run({now, seconds})) === true) goesOn = true // prettier-ignore
         // a mod that moves something has the next frame too, as long as the scenery has it
         if (goesOn && world?.isAwake) world.wake()
