@@ -132,6 +132,7 @@ What it throws is caught and named in the console, and the town goes on. What it
 third failure does. What a member refuses, such as a name with a space in it, it throws.
 
 Events and words come only after the default export has ended, or what it answers has resolved, so it must not wait for one: ask for them by `on` and `net.on`, and go on there.
+A start that has not ended after ten seconds is named in the console.
 
 | Member                                                | Does                                                                                                                                                                                                                                                                                                                                                  |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

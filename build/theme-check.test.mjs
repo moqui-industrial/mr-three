@@ -30,7 +30,9 @@ test("what the server leaves a look out for is named, and a look that it stands 
             mkdirSync(join(mod, path, ".."), {recursive: true})
             writeFileSync(join(mod, path), JSON.stringify(value))
         }
-    put("mod.json", {mod: "yard", title: "Yard", api: 1, world: "millrace", app: "yardApp", houses: [{id: "yard-house", title: "Yard house", meeting: "Table", district: "guild", emblem: "saw"}]}) // prettier-ignore
+    put("mod.json", {mod: "yard", title: "Yard", api: 1, world: "millrace", app: "yardApp", static: "/yardstatic", houses: [{id: "yard-house", title: "Yard house", meeting: "Table", district: "guild", emblem: "saw"}]}) // prettier-ignore
+    mkdirSync(join(root, "yard/screen/yardstatic"), {recursive: true})
+    writeFileSync(join(root, "yard/screen/yardstatic.xml"), "<screen/>")
     const told = async (more, id = "slate") => {
         put(`theme/${id}/theme.json`, {...GOOD, ...more})
         const {problems, notes} = await checkPack(join(mod, "theme", id))
@@ -63,4 +65,15 @@ test("what the server leaves a look out for is named, and a look that it stands 
     // what is wrong below is wrong in what stands on it
     await told({theme: "low", chrome: {"--m-town-paper": "#FFFFFF", "--m-town-ink": "#EEEEEE"}}, "low")
     assert.match((await told({extends: "low"}))[0], /^data: ink on paper has a contrast/)
+    // a module gets the settings as nobody has set them
+    writeFileSync(
+        join(root, "yard/screen/yardstatic/look.mjs"),
+        `export default ({settings: {high}}) => {
+        if (high !== 0.7) throw new Error("high is " + high)
+        return {}
+    }`
+    )
+    const set = {settings: {high: {type: "number", title: "High", default: 0.7}}, modules: {town: "look.mjs"}}
+    assert.deepEqual(await told(set), [])
+    assert.match((await told({...set, settings: {}}))[0] || "ok", /high is undefined/)
 })
