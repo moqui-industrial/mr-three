@@ -326,11 +326,11 @@ feature(
                 {normals, piles} = call("StreetServices.get#Normals")
             broken.push(!!normals && piles.length > 5, Array.from(call("ModServices.get#Mods").problems, ({modId, fault}) => `${modId} ${fault}`).filter(text => /broken/.test(text)).join()) // prettier-ignore
             // one that fails only as it says what it read costs its own reading in a room of the town, and is named by the source
-            const alone = Array.from(call("SpaceServices.get#SpaceState", {room: "wheelmill"}).readings, ({key}) => key)
+            const alone = Array.from(call("SpaceServices.get#SpaceState", {room: "postloft"}).readings, ({key}) => key)
             turn("guest-mod")
-            const beside = call("SpaceServices.get#SpaceState", {room: "wheelmill"}),
+            const beside = call("SpaceServices.get#SpaceState", {room: "postloft"}),
                 guest = {
-                    listed: three("Room").fileOf(menusOf(["Manufacturing", "exampleYard"]), "wheelmill").json.guests,
+                    listed: three("Room").fileOf(menusOf(["Comms", "exampleYard"]), "postloft").json.guests,
                     alone,
                     beside: beside.readings ? Array.from(beside.readings, ({key}) => key) : beside,
                     faults: Array.from(call("ModServices.get#Mods").problems, ({modId, fault}) => `${modId} ${fault}`).filter(text => /guest/.test(text)), // prettier-ignore
@@ -569,7 +569,6 @@ feature(
             look(give("whole", yard()), give("whole2", plain()))
         },
         when() {
-            const hide = run => withConf("three@locked-doors", "hide", run)
             turn("office-mod")
             // the town and a text of it in the look that calls the house otherwise, and on the look that stands on that of the yard
             const wearing = () =>
@@ -582,32 +581,35 @@ feature(
                             ec.user.setPreference("THREE_THEME", null)
                         }
                     }),
-                asStaff = run => hide(() => as(STAFF, run))
-            const plainly = asStaff(wearing),
-                before = asStaff(() => answers(["Warehouse"]))
-            const wrong = [turn("zorb-mod"), turn("leans-mod"), turn("annex-mod")]
-            // the door of its house leads to a meeting of theirs
-            ec.entity
-                .makeValue(ROOM)
-                .setAll({worldRoomId: "THREE_TEST_WEEKLY", chatRoomId: "THREE_TEST_WEEKLY", placeId: "zorbhouse"})
-                .create()
-            const own = JSON.stringify(hide(() => as(STAFF, () => three("Meetings").mine()))),
-                {told} = three("Town")
-            ec.entity.find(ROOM).condition({worldRoomId: "THREE_TEST_WEEKLY"}).deleteAll()
-            // with the look that calls the house otherwise, and with the choice of the look of the yard
-            const worn = asStaff(wearing)
-            const styled = as(STAFF, () => {
-                const data = worn[0][0]
-                ec.user.setPreference("THREE_THEME", "zorblook")
-                const other = hide(() => townOf(["Warehouse"]).theme)
-                ec.user.setPreference("THREE_THEME", null)
-                return {data, other}
+                asStaff = run => as(STAFF, run)
+            // all with the shut doors hidden, by one change of the conf, as the menus are read again after each
+            const hidden = withConf("three@locked-doors", "hide", () => {
+                const plainly = asStaff(wearing),
+                    before = asStaff(() => answers(["Warehouse"]))
+                const wrong = [turn("zorb-mod"), turn("leans-mod"), turn("annex-mod")]
+                // the door of its house leads to a meeting of theirs
+                ec.entity
+                    .makeValue(ROOM)
+                    .setAll({worldRoomId: "THREE_TEST_WEEKLY", chatRoomId: "THREE_TEST_WEEKLY", placeId: "zorbhouse"})
+                    .create()
+                const own = JSON.stringify(asStaff(() => three("Meetings").mine()))
+                ec.entity.find(ROOM).condition({worldRoomId: "THREE_TEST_WEEKLY"}).deleteAll()
+                // with the look that calls the house otherwise, and with the choice of the look of the yard
+                const worn = asStaff(wearing)
+                const styled = asStaff(() => {
+                    const data = worn[0][0]
+                    ec.user.setPreference("THREE_THEME", "zorblook")
+                    const other = townOf(["Warehouse"]).theme
+                    ec.user.setPreference("THREE_THEME", null)
+                    return {data, other}
+                })
+                return {before, wrong, after: asStaff(() => answers(["Warehouse"])), own, plainly, worn, styled}
             })
-            const after = hide(() => as(STAFF, () => answers(["Warehouse"]))),
+            const {told} = three("Town"),
             shut = as(STAFF, () => townOf(["Warehouse"]).houses.find(({id}) => id === "zorbhouse")),
             admin = as("john.doe", () => answers(["Warehouse", APP], false)),
             all = as("john.doe", () => ({doors: three("Meetings").doors(() => true).map(({house}) => house), cast: three("Cast").all().filter(({app}) => app === APP).length, there: told().isThere("zorbhouse"), venues: three("Town").venues().filter(({worldId}) => worldId === "leanshall").length})) // prettier-ignore
-            return {before, wrong, after, own, plainly, worn, styled, shut, admin, all}
+            return {...hidden, shut, admin, all}
         },
         then({before, wrong, after, own, plainly, worn, styled, shut, admin, all}) {
             assert.deepEqual(wrong, [{}, {}, {}])

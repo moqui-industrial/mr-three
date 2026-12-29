@@ -203,7 +203,7 @@ feature(
                 json = parameters => JSON.parse(place(parameters)),
                 refused = parameters => place(parameters) || ""
             const closed = json(asked),
-                shown = withConf(WINDOW, "true", () => ({
+                {pages, ...shown} = withConf(WINDOW, "true", () => ({
                     counter: json({...asked, ...evil}),
                     number: json({house: "mending", counter: "help", key: "front.returns", ...evil}),
                     none: [
@@ -213,7 +213,16 @@ feature(
                         {house: "seal", counter: "invoices"},
                         {house: "none", counter: "invoices"},
                         {}
-                    ].map(refused)
+                    ].map(refused),
+                    // every counter and number there is, as the village would frame it
+                    pages: [...front.workingHouses()].flatMap(house =>
+                        room(house).json.counters.flatMap(({id: counter, station}) =>
+                            [undefined, ...front.keysAt(house, station)].map(key => ({
+                                page: front.windowOf(house, counter, key),
+                                way: front.pageOf(house, counter, key)
+                            }))
+                        )
+                    )
                 }))
             // where locked houses are hidden, who has not Accounting has no such room, and so no counter of it
             const lockedOut = withConf("three@locked-doors", "hide", () => {
@@ -224,17 +233,6 @@ feature(
                 return [own, refused(asked)]
             })
             ec.message.clearErrors()
-            // every counter and number there is, as the village would frame it
-            const pages = withConf(WINDOW, "true", () =>
-                [...front.workingHouses()].flatMap(house =>
-                    room(house).json.counters.flatMap(({id: counter, station}) =>
-                        [undefined, ...front.keysAt(house, station)].map(key => ({
-                            page: front.windowOf(house, counter, key),
-                            way: front.pageOf(house, counter, key)
-                        }))
-                    )
-                )
-            )
             const headers = "component://mr-pass/screen/Shared/Headers.js"
             return {
                 ...{closed, shown, lockedOut, pages},
