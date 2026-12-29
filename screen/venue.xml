@@ -45,7 +45,7 @@ along with this software (see the LICENSE.md file). If not, see
     <!-- the event of the user's calendar that it is for now -->
     <transition name="agenda" method="get" read-only="true">
         <parameter name="chatRoomId"/>
-        <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-three/script/Meetings.js').agenda(sri, meeting))</script></actions>
+        <actions><script>ec.web.sendJsonResponse(ec.resource.script('component://mr-three/script/Meetings.js').agenda(meeting))</script></actions>
         <default-response type="none"/>
     </transition>
     <!-- who sees them there, as the town's page has it -->
@@ -67,7 +67,7 @@ along with this software (see the LICENSE.md file). If not, see
             ec.service.sync().name('ironstone.three.MeetingServices.answer#Knock').parameters({chatRoomId: meeting.row.chatRoomId, knockId, answer}).requireNewTransaction(true).disableAuthz().call()
             const errors = ec.message.hasError() ? ec.message.errorsString : null
             ec.message.clearErrors()
-            ec.web.sendJsonResponse({errors, chatUrl: errors ? null : ec.resource.script('component://mr-three/script/Meetings.js').chatUrlOf(sri, meeting)})
+            ec.web.sendJsonResponse({errors, chatUrl: errors ? null : ec.resource.script('component://mr-three/script/Meetings.js').chatUrlOf(meeting)})
         ]]></script></actions>
         <default-response type="none"/>
     </transition>
@@ -135,7 +135,7 @@ along with this software (see the LICENSE.md file). If not, see
                 meetingPage = ec.resource.script('component://mr-three/script/Meetings.js').page(sri, meeting)
                 meetingList = meetingPage.meetings || []
                 meetingPeople = (meetingPage.people || []).map(({name}) => name).join(', ')
-                const {event} = meeting?.row ? ec.resource.script('component://mr-three/script/Meetings.js').agenda(sri, meeting) : {}
+                const {event} = meeting?.row ? ec.resource.script('component://mr-three/script/Meetings.js').agenda(meeting) : {}
                 meetingPages = [event, meetingPage.notes, meetingPage.board].filter((page) => page?.url)
             }
         ]]></script>

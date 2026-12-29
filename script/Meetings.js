@@ -270,13 +270,18 @@ function pageOf(wikiPageId, urlOf) {
     return page ? {title: String(page.pagePath || "").split("/").pop() || L("Page"), wikiPageId, url: urlOf(encodeURIComponent(wikiPageId))} : null // prettier-ignore
 }
 
-/** The page of the chat room itself, for who has the app. */
-const chatUrl = ({chatRoomId}, apps) =>
-    apps.has("Comms") ? `/qapps/Comms/Chat?chatRoomId=${encodeURIComponent(chatRoomId)}` : null
-function chatUrlOf(sri, {row}) {
-    const {apps} = ec.resource.script("component://mr-three/script/Doors.js")
-    return chatUrl(row, apps(sri).open)
+/** A page of the user's Comms app about a room, the app of the room's suite first (a household's room opens in HOME); null for who may open none. */
+function commsPage(path, chatRoomId) {
+    const comms = ec.resource.script("component://framework/service/org/moqui/ui/CommsLinks.js")
+    return comms.appRoots().length ? comms.linkForAll(path, chatRoomId, [ec.user.userId]) : null
 }
+/** The board of a meeting, for who has an app to open it in. */
+function boardOf({boardPage, chatRoomId}) {
+    const board = pageOf(boardPage, id => commsPage(`/Boards/Board?wikiPageId=${id}`, chatRoomId))
+    return board?.url ? board : null
+}
+/** The page of the chat room itself. */
+const chatUrl = ({chatRoomId}) => commsPage(`/Chat?chatRoomId=${encodeURIComponent(chatRoomId)}`, chatRoomId)
 /** By what the user is in the call, {callLegId, tab, isLive, isHere} each: isLive while a page or a device is connected by it, tab where they have two,
  *  and isHere for that of the browser tab that asks, which is one from before its page was loaded again. tab: the id that page says (moqui.tab). */
 function ownLegs(participants, tab) {
@@ -318,16 +323,13 @@ function view(meeting, apps, tab) {
         },
         isOfTown: mayEnter(),
         ...ec.resource.script("component://mr-three/script/Seen.js").chosen(),
-        chatUrl: chatUrl(row, apps),
+        chatUrl: chatUrl(row),
         notes: apps.has("Commons") ? pageOf(row.notesPage, id => `/qapps/Commons/Knowledge?wikiPageId=${id}`) : null,
-        board: apps.has("Comms") ? pageOf(row.boardPage, id => `/qapps/Comms/Boards/Board?wikiPageId=${id}`) : null
+        board: boardOf(row)
     }
 }
 /** The event this meeting is for now, which takes longer to find than the rest. The app that has the user's calendar answers for it. */
-function agenda(sri, {row}) {
-    const {apps} = ec.resource.script("component://mr-three/script/Doors.js")
-    return {event: apps(sri).open.has("Comms") ? eventOf(row.chatRoomId) : null}
-}
+const agenda = ({row}) => ({event: eventOf(row.chatRoomId)})
 /** What the venue's page is told: the meeting, or without one the user's meetings. */
 function page(sri, meeting, tab = null) {
     const {apps} = ec.resource.script("component://mr-three/script/Doors.js")
@@ -354,7 +356,7 @@ const titled = json =>
     roomCalls,
     page,
     agenda,
-    chatUrlOf,
+    chatUrlOf: ({row}) => chatUrl(row),
     endOf,
     roomOfLink,
     linkTo,
