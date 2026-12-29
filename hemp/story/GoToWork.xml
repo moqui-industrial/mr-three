@@ -75,6 +75,10 @@ along with this software (see the LICENSE.md file). If not, see
         <condition>If they are new</condition>
         <action>follows an order from house to house, and learns who does what</action>
     </activity>
+    <activity id="a9lkw" actors="framework:User" phase="P12">
+        <condition>If they like the town to look otherwise</condition>
+        <action>chooses a look for themselves, and leaves out what was added to it that they do not want</action>
+    </activity>
     <break/>
     <activity id="ahn1x" actors="framework:User">
         <condition>If they do not care for the town</condition>

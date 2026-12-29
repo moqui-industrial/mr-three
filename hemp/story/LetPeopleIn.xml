@@ -27,7 +27,7 @@ along with this software (see the LICENSE.md file). If not, see
     </activity>
     <activity id="aawec" actors="framework:Administrator" phase="P5">
         <condition>If the organization does not want people to know what is closed to them</condition>
-        <action>decides that a closed room inside a house is not shown at all</action>
+        <action>decides that a house or a room that is closed to somebody is not shown to them at all</action>
     </activity>
     <activity id="aahr0" actors="framework:SecurityAdministrator" phase="P10">
         <condition>If a customer, a supplier or a member is to come</condition>

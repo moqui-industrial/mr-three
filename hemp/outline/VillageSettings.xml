@@ -14,14 +14,19 @@ along with this software (see the LICENSE.md file). If not, see
 -->
 <screen-outline title="Way into the village and its settings" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-hemp.xsd">
-    <description>The village is one application among the others, for those who may enter it; nobody else finds a trace of
-        it. Whoever does not care for it leaves it closed and loses nothing. What a user chooses here holds for that user
-        alone.</description>
+    <description>The village is one application among the others, for those who may enter or visit it; nobody else finds a trace of
+        it. Whoever does not care for it leaves it closed and loses nothing. What a user chooses in the settings holds for that user
+        alone; what an administrator turns on under Mods holds for everybody.</description>
     <link type="implements" artifact="screen:component://mr-three/screen/village/Settings.xml"/>
+    <link type="implements" artifact="screen:component://mr-three/screen/village/SettingsMods.xml"/>
     <link type="implements" artifact="screen-extend:component://mr-three/screen-extend/webroot/screen/webroot/apps/AppList.xml"/>
     <link type="implements" artifact="screen:component://mr-three/screen/village.xml"/>
     <link type="code" file="script/Entry.js"/>
     <link type="code" file="script/Seen.js"/>
+    <link type="code" file="script/Themes.js"/>
+    <link type="code" file="script/ThemeCheck.js"/>
+    <link type="code" file="script/Words.js"/>
+    <link type="code" file="service/ironstone/three/ModAdmin.js"/>
     <section id="s4way" title="Way in">
         <element id="e1app" kind="link" label="Village">
             <shows>in the list of applications, in the account menu and in the search of commands, only to who may enter;
@@ -42,11 +47,29 @@ along with this software (see the LICENSE.md file). If not, see
         </element>
         <element id="efigu" kind="field" label="Your figure">
             <shows>the figure as it will look, beside its body, coat, skin, hair, hat and cloak</shows>
-            <interaction>each is chosen, which is to look so, and saved together; or none, for a look by chance that stays for a day</interaction>
+            <interaction>each is chosen, which is to look so, and saved together; or none, for a look by chance that stays until they are away for half a day</interaction>
             <response>the user's figure in the town has that look</response>
             <link type="designs" ref="story/MeetInTown#ah6kv" pin="eaaebc43"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveFigure:post"/>
             <link type="implements" artifact="form:component://mr-three/screen/village/Settings.xml#TownFigure"/>
+        </element>
+        <element id="elook" kind="field" label="Look and mods">
+            <shows>the looks the town may have for this user, and what mods add that each may do without; nothing where there is neither. That
+                others see their own look, and that a house of a mod stays where it is</shows>
+            <interaction>one look is chosen, what is not wanted is left out, and saved</interaction>
+            <response>the town looks and is called so for this user alone; the houses stand where they stood</response>
+            <link type="designs" ref="story/GoToWork#a9lkw" pin="48e90854"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveLook:post"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/Settings.xml#TownLook"/>
+        </element>
+        <element id="evnam" kind="field" label="Your name">
+            <shows>to a visitor from outside alone, the name that is recorded for them, which is the only one they can show; or that none
+                is recorded</shows>
+            <interaction>it is shown to everybody, or not, which it is until they choose</interaction>
+            <response>others read that name with the word that they are a visitor, or “Visitor” alone</response>
+            <link type="designs" ref="story/MeetInTown#aptst" pin="6a604e49"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveShowName:post"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/Settings.xml#TownShowName"/>
         </element>
         <element id="edoor" kind="field" label="A door leads">
             <shows>to the application, or into the room behind the door</shows>
@@ -94,6 +117,28 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
             <link type="designs" ref="story/GoToWork#ahn1x" pin="cdab3392"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveStart:post"/>
+        </element>
+    </section>
+    <section id="s6mod" title="Mods, for an administrator of the village">
+        <element id="emodl" kind="table" label="Mods">
+            <shows>each mod that the components of this server have: what it adds, whether it is on, the lot of its house, and what it
+                lacks; and beside them those that were left out, with what is wrong</shows>
+            <interaction>one is turned on or off, and says first what it adds; the lot of one that is off is given up</interaction>
+            <response>the town has it, or has it no more, for everybody. Its house stands where it stood until its lot was given up. Nobody gets a right
+                by it</response>
+            <link type="designs" ref="story/SetUpTown#a7mdq" pin="90628a80"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/SettingsMods.xml#ModList"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/SettingsMods.xml#ModProblems"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/SettingsMods.xml#storeMod:post"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/SettingsMods.xml#giveUpLot:post"/>
+        </element>
+        <element id="emodv" kind="field" label="Settings of their looks and scripts">
+            <shows>what may be set of the looks and scripts of the mods that are on, each with its value</shows>
+            <interaction>a value is given and saved</interaction>
+            <response>the town is so for everybody who has that look or that script; a value that is none is refused with the reason</response>
+            <link type="designs" ref="story/SetUpTown#a7mdq" pin="90628a80"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/SettingsMods.xml#storeLookSetting:post"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/SettingsMods.xml#storeSettings:post"/>
         </element>
     </section>
 </screen-outline>

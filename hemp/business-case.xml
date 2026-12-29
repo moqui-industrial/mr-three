@@ -21,9 +21,9 @@ along with this software (see the LICENSE.md file). If not, see
         applications it draws what a table of figures leaves to the imagination: a box, a full aisle, a product next to
         something everyone knows. Beside the applications it is a second way in, a small market town where each part of
         the business has a house, work that waits can be seen from the street, and people meet.</narrative>
-    <narrative title="Two sides">The pictures in the applications are the reason to install it. The town is an experiment
-        in making business software less intimidating: whether it grows past its first rooms is decided after people have
-        used it by choice for some weeks.</narrative>
+    <narrative title="Two sides">The pictures in the applications are the reason to install it. The town is to make
+        business software less intimidating, and nobody has to use it: whether people come back to it by choice is what a test with
+        them is to show.</narrative>
     <objective id="oip0l" priority="high">
         <text>Who decides by size or place sees it, and does not have to picture it from figures.</text>
         <objective id="ou7yw" priority="high">
@@ -56,6 +56,11 @@ along with this software (see the LICENSE.md file). If not, see
         <objective id="oypec" priority="low">
             <text>Who is new learns how the parts of the business work together.</text>
             <link type="objective" ref="story/GoToWork#azqy2"/>
+        </objective>
+        <objective id="ovc5t" priority="low">
+            <text>A customer finds in one place what is theirs to settle, and an answer to an ordinary question.</text>
+            <link type="objective" ref="story/MeetInTown#aoqxe"/>
+            <link type="objective" ref="story/MeetInTown#a5grk"/>
         </objective>
     </objective>
     <objective id="oq7d3" priority="medium">

@@ -15,6 +15,7 @@
 // (mods.mjs). And the colors of the page for who wears a theme pack. Styles: css/three-hud.css.
 import {chromeCss, chromeOf} from "./pure/chrome.mjs"
 
+// hemp: mr-three:outline/TownWalk#emods
 /** One place, with the parts of all that have one there: items are [{mod, id, component, props}]. A part that throws is gone, `failed` says whose it was
  *  and what it threw, and the page goes on; it is there again when its mod puts another component in its place. */
 export const ModSlot = {

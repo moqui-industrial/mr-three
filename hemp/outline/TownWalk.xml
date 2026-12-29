@@ -20,6 +20,7 @@ along with this software (see the LICENSE.md file). If not, see
         (outline/TownDirectory). What waits and which houses are open is as on the map.</description>
     <link type="implements" artifact="screen:component://mr-three/screen/village/Town.xml"/>
     <link type="code" file="service/ironstone/three/Presence.js"/>
+    <link type="code" file="service/ironstone/three/ModState.js"/>
     <link type="code" file="service/ironstone/three/Tracker.js"/>
     <link type="code" file="service/ironstone/three/TrackerSources.js"/>
     <link type="code" file="script/Walks.js"/>
@@ -168,7 +169,8 @@ along with this software (see the LICENSE.md file). If not, see
                 a card. A part that fails is gone, and the rest of the page stays. Where a person wears another look, the roofs of the small map
                 and the colors of the page are those of that look, where they can be read</shows>
             <interaction>its links and buttons are come to by the keyboard with those around them; Esc closes the panel</interaction>
-            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
+            <link type="designs" ref="story/SetUpTown#a7mdq" pin="90628a80"/>
+            <link type="designs" ref="story/GoToWork#a9lkw" pin="48e90854"/>
             <link type="code" file="screen/threestatic/js/mod-hud.mjs"/>
         </element>
         <element id="eguid" kind="button" label="Guided walks">

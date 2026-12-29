@@ -54,4 +54,23 @@ along with this software (see the LICENSE.md file). If not, see
         <link type="requires" ref="story/MeetInTown#aajwf"/>
         <link type="requires" ref="story/MeetInTown#awiv5"/>
     </requirement>
+    <requirement id="rv4sq">
+        <text>Somebody from outside comes to the front of the houses and to what is their own, and is told no reading of an
+            application and nothing of who is behind the glass.</text>
+        <link type="requires" ref="story/LetPeopleIn#aahr0"/>
+        <link type="requires" ref="story/MeetInTown#aoqxe"/>
+        <link type="requires" ref="story/MeetInTown#awiv5"/>
+    </requirement>
+    <requirement id="rw8mt">
+        <text>What another component adds to the town gives nobody a right, tells nobody of an application that is hidden from
+            them, and stops neither the town nor another mod when it fails.</text>
+        <link type="requires" ref="story/SetUpTown#a7mdq"/>
+        <link type="requires" ref="story/LetPeopleIn#aawec"/>
+    </requirement>
+    <requirement id="rq2hd">
+        <text>No question of a visitor is answered by a machine until an administrator has turned that on, and who asks reads
+            before that a machine answers, how long it is kept and to which host outside it goes.</text>
+        <link type="requires" ref="story/SetUpTown#a4vgk"/>
+        <link type="requires" ref="story/MeetInTown#a5grk"/>
+    </requirement>
 </requirements>

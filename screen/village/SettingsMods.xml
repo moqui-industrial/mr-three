@@ -20,23 +20,27 @@ along with this software (see the LICENSE.md file). If not, see
         require-authentication="true" default-menu-title="Mods" default-menu-index="13" menu-image="sym_o_extension" menu-image-type="icon"
         default-menu-include="ec.user.hasPermission('THREE_WORLD_ADMIN')"
         description="What other components add to the town, and whether it is on">
+    <!-- hemp: mr-three:outline/VillageSettings#emodl -->
     <transition name="storeMod" method="post">
         <parameter name="modId"/><parameter name="isOn"/>
         <service-call name="ironstone.three.ModServices.store#Mod" in-map="{worldId, modId, isOn:isOn === 'Y'}"/>
         <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
         <default-response url="."/>
     </transition>
+    <!-- hemp: mr-three:outline/VillageSettings#emodl -->
     <transition name="giveUpLot" method="post">
         <parameter name="modId"/>
         <service-call name="ironstone.three.ModServices.store#ModLot" in-map="{worldId, modId}"/>
         <default-response url="."/>
     </transition>
+    <!-- hemp: mr-three:outline/VillageSettings#emodv -->
     <transition name="storeSettings" method="post">
         <parameter name="modId"/><parameter name="settings"/>
         <service-call name="ironstone.three.ModServices.store#ModSettings" in-map="{worldId, modId, settings}"/>
         <actions><if condition="!ec.message.hasError()"><message type="success">Saved</message></if></actions>
         <default-response url="."/>
     </transition>
+    <!-- hemp: mr-three:outline/VillageSettings#emodv -->
     <transition name="storeLookSetting" method="post">
         <parameter name="modId"/><parameter name="themeId"/><parameter name="name"/><parameter name="value"/>
         <service-call name="ironstone.three.ModServices.store#LookSetting" in-map="{worldId, modId, themeId, name, value}"/>
@@ -63,6 +67,7 @@ along with this software (see the LICENSE.md file). If not, see
             <container-box><box-header title="Mods"/><box-body>
                 <label type="p" style="text-caption m-muted" text="A mod is a part of a component of this server that adds to the town. It gives nobody a right: whoever may not open its app is shown nothing more than before."/>
                 <label type="p" style="text-caption m-muted" text="A script of a mod runs in the page of each person who has it on, with all that they may do themselves, so turn on only what you trust as you trust the component."/>
+                <!-- hemp: mr-three:outline/VillageSettings#emodl -->
                 <form-list name="ModList" list="modList" skip-form="true" paginate="false">
                     <field name="title" priority="1"><default-field title="Mod"><display text="${nameText}"/></default-field></field>
                     <field name="addsText"><default-field title="What it adds"><display/></default-field></field>
@@ -105,6 +110,7 @@ along with this software (see the LICENSE.md file). If not, see
             <section name="Problems" condition="problemList.length"><widgets>
                 <container-box><box-header title="Left out"/><box-body>
                     <label type="p" style="text-caption m-muted" text="Something is wrong with these, so they are not there. All else of the town is."/>
+                    <!-- hemp: mr-three:outline/VillageSettings#emodl -->
                     <form-list name="ModProblems" list="problemList" skip-form="true" paginate="false">
                         <field name="modId"><default-field title="Mod"><display text="${modId} (${component})"/></default-field></field>
                         <field name="fault"><default-field title="What is wrong"><display/></default-field></field>
