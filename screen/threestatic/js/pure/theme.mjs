@@ -77,6 +77,12 @@ export function sound(made) {
     return made
 }
 
+/** Throws where it is no arrays, or none that a card can draw; answers them. */
+export function arrays(made) {
+    if (!isArrays(made)) throw new Error("it answers no arrays")
+    return sound(made)
+}
+
 export class Theme {
     /** report(id, err): what one could not build that another then did. */
     constructor(report = () => {}) {
@@ -107,19 +113,19 @@ export class Theme {
     find(slot, ...keys) {
         return this.all(slot, ...keys)[0]?.made ?? null
     }
-    /** Has run(made) build with the first that can: one that throws is reported and the next is asked. Where the last throws, so does this; without
+    /** Has run(made, isBase) build with the first that can: one that throws is reported and the next is asked. Where the last throws, so does this; without
      *  any it answers null. run builds from nothing each time, or what was half drawn would be left. */
     use(slot, keys, run) {
         const makers = this.all(slot, ...keys)
         for (const [at, {made, by, key, place}] of makers.entries())
             try {
-                const built = run(made)
+                const built = run(made, place === BASE)
                 // what is built in is looked at by the specs
                 if (place === BASE) return built
                 const name = key.split("/")[0],
                     all = ARRAYS[slot],
                     parts = PARTS[`${slot} ${name}`]
-                if ((all === true || all?.includes(name)) && !isArrays(built)) throw new Error("it answers no arrays")
+                if (all === true || all?.includes(name)) return arrays(built)
                 if (parts && !parts.every(part => isArrays(built?.[part]))) throw new Error(`it answers no ${parts.join(", ")}`)
                 return sound(built)
             } catch (err) {

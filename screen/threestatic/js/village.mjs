@@ -296,6 +296,7 @@ class Village {
             this.view.theme = null
             acts.tell({text: t("The look {name} could not be loaded. The town looks as it always does.", {name: pack.data?.title || pack.id}), isRefused: true}) // prettier-ignore
         }
+        if (this.inside || this.entering) await this.wearInRooms()
         if (this.closed) return
         this.world.paint(this.roles)
         this.tell("view")

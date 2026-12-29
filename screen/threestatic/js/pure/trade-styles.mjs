@@ -24,6 +24,8 @@
 //   fire           what a hearth is: "chimney", "stove" or "tiled"
 //   face           what a board is of: "slate", "felt" or "paper"
 //   hangs, stands  what the generator hangs between the lamps, and sets in the corners, in turn
+import {ROLES} from "./palette.mjs"
+
 export const TRADES = {
     barn: {
         partition: ["doorBlue", 4],
@@ -515,3 +517,42 @@ export const tradeOf = trade => TRADES[trade] || TRADES.counting
 /** The same in a theme (theme.mjs), whose layers may each have a part of it, for one trade or for all ("*"); that built in without a theme. */
 export const styleOf = (theme, trade) =>
     theme ? theme.merged("trade", "*", theme.find("trade", trade) ? trade : "counting") : tradeOf(trade)
+
+const isMap = value => !!value && typeof value === "object" && !Array.isArray(value),
+    isPaint = value => Array.isArray(value) && value.length === 2 && ROLES.includes(value[0]) && Number.isFinite(value[1]),
+    arePaints = (value, ...names) => isMap(value) && names.every(name => isPaint(value[name])),
+    isPattern = (value, ...names) => Array.isArray(value) && names.includes(value[0]),
+    areShades = value => value === undefined || (Array.isArray(value) && value.length > 0 && value.every(Number.isFinite)),
+    areNames = value => Array.isArray(value) && value.length > 0 && value.every(name => typeof name === "string"),
+    one = (...names) => [value => names.includes(value), `it is one of ${names.join(", ")}`],
+    paint = [isPaint, "it is no paint, [role, shade]"],
+    // a pitch that is much finer would be a floor of a million stones
+    floor = [
+        value => isPattern(value, "boards", "flags", "tiles", "bricks", "herringbone", "paving") && isPaint(value[1]) && (value[2] == null || isPaint(value[2])) && value[3] >= 0.2 && value[3] <= 2.5 && (value[4] === undefined || Number.isFinite(value[4])), // prettier-ignore
+        "it is [pattern, paint, second paint or null, pitch from 0.2 to 2.5 m], of boards, flags, tiles, bricks, herringbone or paving"
+    ]
+/** By key of a style: whether it can be that, and what it has to be. */
+const STYLE = {
+    ...Object.fromEntries(["partition", "door", "plan", "wood", "dark", "drawer", "paint", "cloth", "metal", "shade", "stone", "gate"].map(name => [name, paint])), // prettier-ignore
+    ...{floor, front: floor},
+    wall: [
+        value => isPattern(value, "panelled", "masoned", "timbered", "tiled", "vaulted") && arePaints(value[1], "low", "high", "beam", "rail") && areShades(value[1].foot) && areShades(value[1].stones), // prettier-ignore
+        "it is [pattern, {low, high, beam, rail}] with a paint each, of panelled, masoned, timbered, tiled or vaulted"
+    ],
+    carpet: [value => arePaints(value, "field", "border", "inner"), "it is {field, border, inner} with a paint each"],
+    rose: [value => arePaints(value, "light", "dark"), "it is {light, dark} with a paint each"],
+    stage: [value => Array.isArray(value) && value.length === 3 && value.every(isPaint), "it is three paints"],
+    legs: one("drawers", "trestle", "iron", "panel"),
+    case: one("drawers", "leaves", "holes"),
+    fire: one("chimney", "stove", "tiled"),
+    face: one("slate", "felt", "paper"),
+    ...{hangs: [areNames, "it is no list of names"], stands: [areNames, "it is no list of names"]}
+}
+/** What of a style somebody else brings can be used, and what is wrong with the rest: {style, faults: [{key, text}]}. */
+export function readStyle(told) {
+    const faults = Object.entries(told).flatMap(([key, value]) => {
+        const [is, text] = Object.hasOwn(STYLE, key) ? STYLE[key] : [() => false, "a style has no such key"]
+        return is(value) ? [] : [{key, text}]
+    })
+    return {style: Object.fromEntries(Object.entries(told).filter(([key]) => !faults.some(fault => fault.key === key))), faults}
+}

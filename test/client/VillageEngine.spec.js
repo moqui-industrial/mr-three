@@ -199,10 +199,16 @@ feature("the world is drawn while something moves, and does what a pointer and t
             fire("pointerup", 10, 9)
             // somebody walks, and what a frame takes is measured
             world.stirred = -9999
-            const walker = {left: 60, update: () => --walker.left > 0}
-            world.actors.add(walker)
+            const walker = {left: 60, update: () => --walker.left > 0},
+                // one that throws with every frame stops neither the frame nor who comes after it
+                broken = {update() { throw new Error("no bone") }} // prettier-ignore
+            const {error} = console,
+                said = []
+            console.error = (...all) => said.push(all.join(" "))
+            for (const actor of [broken, walker]) world.actors.add(actor)
             const walks = paced(() => world.wake())
-            world.actors.delete(walker)
+            world.actors.clear()
+            console.error = error
             world.measure(4000)
             const measured = counted(200)
             run(400)
@@ -212,7 +218,7 @@ feature("the world is drawn while something moves, and does what a pointer and t
             stage.moves = false
             told.length = 0
             renderer.render = render
-            return {same, settled, rest, calls, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, measured, faults} // prettier-ignore
+            return {same, settled, rest, calls, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, said, measured, faults} // prettier-ignore
         })
         const input = page.evaluate(() => {
             const {goal} = world
@@ -342,7 +348,7 @@ feature("the world is drawn while something moves, and does what a pointer and t
         return {loop, input}
     },
     then({loop, input}) {
-        const {same, settled, calls, rest, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, measured, faults} = loop // prettier-ignore
+        const {same, settled, calls, rest, turned, scenery, behind, still, cut, yaw, stops, wait, changes, goes, wakes, walks, said, measured, faults} = loop // prettier-ignore
         same == true
         faults == ["no material", 1]
         settled < 5
@@ -368,6 +374,7 @@ feature("the world is drawn while something moves, and does what a pointer and t
         assert.deepEqual(changes, [0, 1, 1, 1, 1, 1, 0, 1])
         assert.deepEqual(wakes, [true, false, true, true, true])
         walks.frames > 140
+        said == ["Village Error: no bone"]
         measured == 200
         const {house, tower, gate, ground, faded, drag, pinch, near, fingers, lose, tap, steered, code, jumps, canvases} = input
         house == "house"
@@ -775,7 +782,16 @@ feature("the town has the person at the house of the open screen, takes what the
             await three.loading
             HTMLCanvasElement.prototype.getContext = getContext
             console.error = error
+            // a house that cannot be put up stands plain, and so do all the others
+            const {TownStage} = await import(at + "js/town-stage.mjs"),
+                {theme} = village,
+                broken = Object.create(theme, {merged: {value: (slot, ...keys) => { if (keys.includes("barn")) throw new Error("no plan"); return theme.merged(slot, ...keys) }}}), // prettier-ignore
+                said = [],
+                other = TownStage.make(world, {view: viewOf({}), town: village.town, theme: broken, report: (id, err) => said.push(`${id}: ${err.message}`)}), // prettier-ignore
+                put = [[...other.built.keys()].sort().join(), said.join()]
+            other.dispose()
             return {
+                put,
                 fading: [...fading].sort(),
                 starts,
                 paths,
@@ -792,9 +808,10 @@ feature("the town has the person at the house of the open screen, takes what the
             }
         }, AT)
     },
-    then({fading, starts, paths, over, behind, back, acts, gates, levels, street, refused, lost, none}) {
+    then({put, fading, starts, paths, over, behind, back, acts, gates, levels, street, refused, lost, none}) {
         assert.deepEqual(fading, ["bargain", "barn", "counting", "fountain", "tree", "works"])
         assert.deepEqual(starts, [true, null, 3, "trade"])
+        put == ["bargain,barn,counting", "barn: no plan"]
         assert.deepEqual(paths, [1, 1, 1, 0, 4, 0])
         assert.deepEqual(over, [true, true, true, true])
         assert.deepEqual(behind, [true, "bargain", true, true])

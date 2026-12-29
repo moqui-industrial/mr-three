@@ -488,6 +488,8 @@ feature(
                             {stations: [{...desk, create: ["a", "b", "c", "d"]}]},
                             {stations: [desk], bay: {...desk, id: "b", wide: 4}},
                             {stations: [desk], motion: {station: "a", build: "gear"}, character: {id: "tag", title: "Tag", build: "tallystick", station: "a"}}, // prettier-ignore
+                            {stations: [{...desk, build: "yard.saw", wide: 2}]},
+                            {stations: [{...desk, build: "yard.saw", shape: "table", wide: 2, deep: 1, readings: [{reading: "one", kind: "slips", look: "slips"}]}]}, // prettier-ignore
                             {stations: [desk], hangs: ["moon"]},
                             {stations: [desk], trade: "circus"}
                         ].map(group => {
@@ -497,7 +499,10 @@ feature(
                                 return err.message
                             }
                         })
-                    return {made, faults, refused, slips, seatedAs, sound, unsound, seenThrough}
+                    // what a mod builds is taken as its file says it
+                    const {stations: [saw], motion} = furnish(houses[0], {trade: "hall", stations: [{...desk, build: "yard.saw", shape: "table", wide: 2, deep: 1}], motion: {station: "a", build: "yard.wheel", at: [0, 1, 0]}}), // prettier-ignore
+                        ofMod = [saw.build, saw.shape, saw.size.toSorted().join(), motion.build].join(" ")
+                    return {made, faults, refused, ofMod, slips, seatedAs, sound, unsound, seenThrough}
                 },
                 // as text: lists that lie so deep do not arrive
                 JSON.stringify({
@@ -509,7 +514,7 @@ feature(
                 })
             )
         },
-        then({made, faults, refused, slips, seatedAs, sound, unsound, seenThrough}) {
+        then({made, faults, refused, ofMod, slips, seatedAs, sound, unsound, seenThrough}) {
             for (const [id, text] of seatedAs) assert.equal(text, files.read(`mod/venues/${id}/room.json`), `${id}: run node build/rooms.mjs`) // prettier-ignore
             assert.ok(venues.length >= 4 && rows.length >= 2)
             assert.deepEqual(sound, venues.map(() => [])) // prettier-ignore
@@ -519,8 +524,9 @@ feature(
             assert.deepEqual(seenThrough, [[true, "", "", "screen,screen2", ""], [true, "", "", "screen", ""]]) // prettier-ignore
             for (const [house, text] of made) assert.equal(text, files.read(`mod/millrace/world/${house}.json`), `${house}: run node build/rooms.mjs`) // prettier-ignore
             assert.deepEqual(faults, [])
-            const wanted = [/do not fit along the walls/, /no furniture throne/, /no look cakes/, /need .* m more than it has/, /no station attic/, /a: 4 small things/, /a: .* called unicorn/, /a: 4 forms/, /b: it is 4 m wide/, /a: a motion has the place of the character tag/, /called moon/, /no trade circus/] // prettier-ignore
+            const wanted = [/do not fit along the walls/, /no furniture throne/, /no look cakes/, /need .* m more than it has/, /no station attic/, /a: 4 small things/, /a: .* called unicorn/, /a: 4 forms/, /b: it is 4 m wide/, /a: a motion has the place of the character tag/, /a: yard\.saw is a mod's, which needs its shape/, /a: no reading has a place on yard\.saw/, /called moon/, /no trade circus/] // prettier-ignore
             assert.equal(refused.length, wanted.length)
+            ofMod == "yard.saw table 1,2 yard.wheel"
             for (const {left, right} of slips) assert.ok(left > -0.02 && right < 1.3, JSON.stringify(slips))
             wanted.forEach((pattern, at) => assert.match(refused[at], pattern))
         }
@@ -690,10 +696,43 @@ feature(
                     stage.dispose()
                     answers.push({house: json.space, faults, calls, triangles, bare, full: kinds(), wanted: {book: view.stations.flatMap(({books}) => books).length + 24, decoration: Math.max(0, room.decorations.length - 1), counter: view.counters.length, character: room.characters.length}, moves: [room.motion?.build, stage.members.has("the motion")], sunk, blocks: blocks.map(({id}) => id), picks: [before > 0, faded, at() - before], ghosts, isStill, seconds, plays, lit: lit === json.lights.length, low, left: [alive, stage.owned.size, stage.group.children.length], had: length > 10, timer: stage.motion.comedy}) // prettier-ignore
                 }
-                return {answers}
+                // a pack whose paints, sky and partition are none shuts no room: each part it cannot build is as without it
+                const js = "/files/component/mr-three/screen/threestatic/js/pure/",
+                    [{Theme}, {ROOMS}] = await Promise.all(
+                        ["theme", "theme-millrace-rooms"].map(name => import(`${js}${name}.mjs`))
+                    ),
+                    said = [],
+                    theme = new Theme(id => said.push(id)),
+                    layout = layouts.find(({partitions}) => partitions.length)
+                theme.add("base", ROOMS, "millrace")
+                theme.add(
+                    "pack",
+                    {
+                        trade: {
+                            "*": {
+                                floor: ["marble", ["oak", 4]],
+                                front: ["marble", ["oak", 4]],
+                                wall: ["papered", {}],
+                                door: "red"
+                            }
+                        },
+                        outside: {city: () => ({...{base() {}, around: () => "#FFFFFF"}, build: () => ({})})},
+                        shell: {partition: () => ({solid: null})}
+                    },
+                    "office"
+                )
+                const stage = await RoomStage.make(make(), {room: readRoom({...layout, outside: "city"}), theme, report: id => said.push(id)}), // prettier-ignore
+                    worn = {
+                        said: [...new Set(said)].sort().join(),
+                        walls: stage.walls.size,
+                        isOut: !!stage.outside.build([9, 9], {}).ground
+                    }
+                stage.dispose()
+                return {answers, worn}
             })
         },
-        then({answers}) {
+        then({answers, worn}) {
+            assert.deepEqual(worn, {said: "outside city of office,shell partition of office,the door,the floor,the foot,the wall", walls: 4, isOut: true}) // prettier-ignore
             for (const {
                 house,
                 faults,

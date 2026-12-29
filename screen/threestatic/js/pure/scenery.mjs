@@ -18,7 +18,9 @@
 import {isShutFor, stretchesOf} from "./layout.mjs"
 import {mergeParts, meshOf, randomOf} from "./mesh.mjs"
 import {drawBed} from "./nature.mjs"
+import {drawDoorstep, drawStanding} from "./street-states.mjs"
 import {MILLRACE} from "./theme-millrace.mjs"
+import {arrays} from "./theme.mjs"
 import {turnOf} from "./town-parts.mjs"
 import {YARDS} from "./trades.mjs"
 
@@ -62,7 +64,34 @@ export function structureOf(house, more = {}, theme = MILLRACE) {
     house = plannedBy(theme, house)
     const kind = house.build?.kind || "house"
     if (!theme.find("building", house.id, kind)) throw new Error(`there is no building of kind ${kind}`)
-    return theme.build("building", [house.id, kind], house, {seed: house.number, ...more})
+    // what is wrong with one is found out here, so that the next is asked: later nobody could build in its place
+    return theme.use("building", [house.id, kind], build => standing(build(house, {seed: house.number, ...more})))
+}
+const isPoint = at => (Array.isArray(at) || ArrayBuffer.isView(at)) && at.length === 3 && at.every(Number.isFinite)
+/** A building as its builder answers it. Throws where what it says beside its arrays, what moves of it and its boxes, is nothing that can stand. */
+function standing(built) {
+    const {own, built: rest} = apart(built || {})
+    for (const boxes of [own.blocks, own.reach])
+        if (boxes && !(Array.isArray(boxes) && boxes.every(box => isPoint(box?.min) && isPoint(box.max)))) throw new Error("a box of it has no two corners") // prettier-ignore
+    if (rest.nameHigh !== undefined && !Number.isFinite(rest.nameHigh)) throw new Error("its name has no height")
+    movable(movingParts(rest, own))
+    return built
+}
+/** Throws where one of the parts that move has no place, or is nothing that a card can draw. */
+function movable(parts) {
+    for (const part of parts) {
+        const {name, at, mesh, rope, drop, turns, hands, faces} = part || {}
+        if (!isPoint(at)) throw new Error(`what moves of it, ${name}, has no place`)
+        if (turns && !isPoint(turns)) throw new Error(`${name} turns by no three numbers`)
+        if (hands) {
+            if (typeof hands.draw !== "function" && ![hands.hour, hands.minute].every(arrays))
+                throw new Error("its clock has no hands")
+            if (!Array.isArray(faces) || !faces.every(face => isPoint(face?.at)))
+                throw new Error("a face of its clock has no place")
+        } else arrays(mesh)
+        if (name === "sling" && !(arrays(rope) && Number.isFinite(drop))) throw new Error("its sling has no rope")
+    }
+    return parts
 }
 
 /**
@@ -91,16 +120,21 @@ export function buildBuilding(house, {door = "open", plain = false, theme = MILL
                 whole.append(built)
                 if (!kind || kind === "mill") whole.group(() => drawFront(whole, randomOf(`${house.id} beds`), built, house))
             })
-            const fronted = theme.use("front", [house.id, emblem], front => {
-                const more = [...moving]
-                return {
-                    mesh: meshOf(whole => {
+            const setOut = front => {
+                const more = [...moving],
+                    mesh = meshOf(whole => {
                         whole.append(before)
                         whole.group(() => front(whole, randomOf(`${house.id} front`), built, house, more))
-                    }),
-                    more
-                }
-            })
+                    })
+                return {mesh, more: movable(more)}
+            }
+            let fronted = null
+            try {
+                fronted = theme.use("front", [house.id, emblem], setOut)
+            } catch (err) {
+                // where nobody else has what stands before it, it has its sign
+                report(`${house.id} ${emblem}`, err)
+            }
             const sign = !fronted && !kind && built.emblemAt && theme.build("emblem", [emblem])
             if (fronted) moving = fronted.more
             mesh = fronted?.mesh || meshOf(whole => {
@@ -284,7 +318,7 @@ export function buildBaskets(town, marks, theme = MILLRACE) {
             const [far, side] = [1.32 + Math.min(ahead, 1), 1.18]
             whole.at(doorAt[0] + sin * far + cos * side, 0, doorAt[1] + cos * far - sin * side, out + 0.25, () => {
                 whole.scale(1.15)
-                theme.draw("ground", ["basket"], whole, mark, number)
+                drawDoorstep(theme, whole, mark, number)
             })
         }
     })
@@ -307,7 +341,9 @@ export function buildStanding(town, {handoffs = [], jobs, day = {}, terrace = {}
             const {kind, at, y = 0} = object
             // the shadow of what is not there would be a pack's or a mod's that has only the thing
             if (slot === "standing" ? theme.find(slot, kind) : theme.beside(slot, "standing", kind))
-                whole.at(at[0], y, at[1], object.turn ?? turnOf(object), () => theme.draw(slot, [kind], whole, object, told))
+                whole.at(at[0], y, at[1], object.turn ?? turnOf(object), () =>
+                    slot === "standing" ? drawStanding(theme, whole, object, told) : theme.draw(slot, [kind], whole, object, told)
+                )
         }
     }
     const caster = meshOf(whole => each(whole, "shade"))

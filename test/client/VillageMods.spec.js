@@ -17,6 +17,9 @@ feature(
             return page.evaluate(async js => {
                 const {Theme} = await import(js + "pure/theme.mjs"),
                     {ROOMS} = await import(js + "pure/theme-millrace-rooms.mjs"),
+                    {TOWN} = await import(js + "pure/theme-millrace.mjs"),
+                    {buildBuilding} = await import(js + "pure/scenery.mjs"),
+                    {meshOf} = await import(js + "pure/mesh.mjs"),
                     {buildDecoration} = await import(js + "pure/decorations.mjs"),
                     faults = [],
                     theme = new Theme((id, err) => faults.push(`${id}: ${err.message}`))
@@ -44,6 +47,79 @@ feature(
                 seen.layers = theme.layers.length
                 seen.sky = theme.merged("light", "room/day").sky
                 seen.none = [theme.find("look", "toString"), theme.build("cast", ["nobody"])]
+                // the seal of a zero and the tag of what is late are the engine's, wherever a look says they are
+                const low = theme.add("pack", {look: {stack: {...box, tagAt: [0, -9, 0]}}}, "office"),
+                    stateOf = more => buildDecoration({...reading, ...more}, theme),
+                    late = stateOf({late: 3})
+                seen.marks = [stateOf({state: "zero", value: 0}).triangles > 12, late.triangles > 12 && late.bounds.min[1] > -0.1]
+                low()
+                // of a style what is none is left out and named, and the rest holds
+                const {readPack} = await import(js + "pure/pack.mjs"),
+                    marble = {
+                        floor: ["marble", ["oak", 4], null, 1],
+                        front: ["tiles", ["oak", 4], null, 0.001],
+                        wall: ["tiled", {low: ["oak", 4]}]
+                    },
+                    style = {...marble, door: ["oak", 4], wood: ["pine", 4], legs: "stilts", case: "holes", glow: 1},
+                    {slots, faults: wrong} = readPack({trades: {"*": style}})
+                seen.style = [Object.keys(slots.trade["*"]).join(), wrong.map(({id}) => id).join()]
+                // what is wrong beside the arrays of a building is found while there is somebody else to build it
+                theme.add("base", TOWN, "millrace")
+                // in the street what failed, is late or old and that something waits is said whoever draws it, and what waits by whoever can
+                const {buildBaskets, buildStanding} = await import(js + "pure/scenery.mjs"),
+                    door = {id: "a", number: 1, doorAt: [0, 0], out: 0},
+                    crate = mesh => mesh.box(0, 0, 0, 0.5, 0.5, 0.5, "oak"),
+                    basket = mark => buildBaskets({houses: [door]}, new Map([["a", mark]]), theme)?.triangles || 0,
+                    on = (kind, told) => buildStanding({objects: [{id: "it", kind, at: [0, 0], size: [1, 1]}]}, told, theme)?.mesh.triangles || 0, // prettier-ignore
+                    cart = more => on("handcart", {handoffs: [{cart: "it", state: "ok", value: 9, ...more}]}),
+                    board = (slips, state = "ok") => on("job-board", {jobs: {lists: [{state}], slips}}),
+                    fire = state => on("beacon", {terrace: {checks: {state, value: 2}}}),
+                    all = () => [basket({count: 3}), basket({count: 3, stale: true}), basket({failed: true}), cart({}), cart({late: 2}), cart({state: "failed"}), board([{late: false}]), board([{late: true}]), board([{late: false}], "failed"), fire("ok"), fire("failed")], // prettier-ignore
+                    ours = all(),
+                    look = draw => ({ground: {basket: draw}, standing: {handcart: draw, "job-board": draw, beacon: draw}})
+                const some = theme.add("pack", look(crate), "office"),
+                    [count, old, failed, load, overdue, lost, slips, sealed, unread, burning, unlit] = all()
+                some()
+                seen.street = [count, load, slips, burning].join()
+                seen.told = [old > count, overdue > load, sealed > slips, unread > slips, [failed, lost, unlit].join() === [ours[2], ours[5], ours[10]].join()] // prettier-ignore
+                const before = faults.length,
+                    none = theme.add(
+                        "pack",
+                        look(() => {}),
+                        "office"
+                    )
+                seen.unseen = all().every((triangles, at) => triangles >= ours[at] * 0.8)
+                none()
+                seen.passed = new Set(faults.splice(before)).size
+                const house = {
+                        id: "shed",
+                        number: 1,
+                        emblem: "sack",
+                        size: [12, 8],
+                        at: [0, 0],
+                        turn: 0,
+                        doorAt: [0, 4.2],
+                        out: 0
+                    },
+                    made = () => buildBuilding(house, {theme, report: (id, err) => faults.push(`${id}: ${err.message}`)}),
+                    whole = made(),
+                    part = meshOf(mesh => mesh.box(0, 0, 0, 1, 1, 1, "oak")),
+                    walls = {...part, footprint: [12, 8], door: {at: [0, 0, 4], width: 1.4, facing: [0, 0, 1]}}
+                seen.built = [
+                    {building: {house: () => ({...walls, moves: [{name: "vane", mesh: part}]})}},
+                    {building: {house: () => ({...walls, moves: [{name: "vane", at: [0, 1, 0], mesh: {}}]})}},
+                    {building: {house: () => ({...walls, wheel: part})}},
+                    {building: {house: () => ({...walls, sling: part, slingAt: [0, 1, 0]})}},
+                    {building: {house: () => ({...walls, hands: {}})}},
+                    {building: {house: () => ({...walls, blocks: [{}]})}},
+                    {front: {sack: (mesh, random, built, place, moving) => moving.push({name: "vane", mesh: part})}},
+                    {building: {house: () => ({...walls, moves: [{name: "vane", at: [0, 1, 0], mesh: part}]})}}
+                ].map(slots => {
+                    const off = theme.add("pack", slots, "office"),
+                        {mesh, moving} = made()
+                    off()
+                    return `${mesh.triangles === whole.mesh.triangles} ${moving.length}`
+                })
                 return {seen, faults}
             }, "/files/component/mr-three/screen/threestatic/js/")
         },
@@ -57,7 +133,24 @@ feature(
             seen.layers == 1
             seen.sky == "#FFF8EA"
             seen.none == [null, null]
-            faults == ["look stack of office: no wood"]
+            seen.style == ["door,case", "trades * floor,trades * front,trades * wall,trades * wood,trades * legs,trades * glow"]
+            seen.marks == [true, true]
+            // 12 of a crate, all of whose sides are drawn
+            seen.street == "12,12,12,12"
+            seen.told == [true, true, true, true, true]
+            seen.unseen == true
+            seen.passed == 4
+            assert.deepEqual(seen.built, [...Array.from({length: 7}, () => "true 0"), "false 1"])
+            assert.deepEqual(faults, [
+                "look stack of office: no wood",
+                "building house of office: what moves of it, vane, has no place",
+                "building house of office: it answers no arrays",
+                "building house of office: what moves of it, wheel, has no place",
+                "building house of office: it answers no arrays",
+                "building house of office: it answers no arrays",
+                "building house of office: a box of it has no two corners",
+                "shed sack: what moves of it, vane, has no place"
+            ])
         }
     }
 )
@@ -87,6 +180,10 @@ feature(
                 const seen = {order: [await slow, plain], after: worn()}
                 seen.far = await looks.wear(look("far", "https://example.com/far.mjs")).catch(err => err.message)
                 seen.none = [worn(), looks.isOut, Object.keys(waiting).length]
+                // worn in a room, a look whose module for the rooms does not come has the town all the same, and it is said with the next room
+                const half = new Looks({theme, ask: async address => { if (address.includes("rooms")) throw new Error("no rooms"); return {default: pack.town()} }}) // prettier-ignore
+                seen.half = [await half.wear({id: "half", data: {}, modules: {town: "/x/town.mjs", rooms: "/x/rooms.mjs"}}, {withRooms: true}).catch(err => err.message), worn(), await half.rooms().catch(err => err.message)] // prettier-ignore
+                half.close()
                 const cornersOf = theme => {
                     const throng = new Throng(theme)
                     throng.begin()
@@ -102,7 +199,8 @@ feature(
                 return seen
             }, "/files/component/mr-three/")
         },
-        then({order, after, far, none, hats}) {
+        then({order, after, far, none, half, hats}) {
+            assert.deepEqual(half, [true, "half,half", "no rooms"])
             order == [false, true]
             after == "plain"
             assert.ok(/is no .mjs of this site/.test(far), far)
@@ -123,6 +221,7 @@ feature(
                     told = [],
                     errors = [],
                     does = [],
+                    kept = [],
                     wait = () => new Promise(done => setTimeout(done))
                 console.error = (...all) => errors.push(all.join(" "))
                 console.warn = () => {}
@@ -204,7 +303,8 @@ feature(
                     () => api.net.send("shout"),
                     () => api.net.send("cheer", "x".repeat(90)),
                     () => api.audio.define("horn", [{of: "sine", at: 0, long: 1, gain: 9, from: 200, to: 200}]),
-                    () => api.label("x", {title: "No place"})
+                    () => api.label("x", {title: "No place"}),
+                    () => api.figure.emote("cheer", {seconds: 2, bends: [["head", "w", () => 1]]})
                 ].map(refused)
                 api.settings.color.of = "blue"
                 seen.color = api.settings.color.of
@@ -216,6 +316,14 @@ feature(
                 api.decor.define("planks", {kind: "stack", size: [1, 1, 1], draw() {}})
                 api.audio.define("saw", [{of: "sine", at: 0, long: 1, gain: 0.1, from: 200, to: 200}])
                 api.figure.emote("cheer", {seconds: 2, like: "wave"})
+                // a figure asks for its bends with every picture
+                const none = () => { throw new Error("no bone") }, // prettier-ignore
+                    calm = api.figure.emote("cheer", {seconds: 2, bends: [["head", "x", since => since / 2], ["head", "y", () => "up"], ["head", "z", none]]}) // prettier-ignore
+                seen.bends = theme
+                    .find("emote", "mod.yard.cheer")
+                    .bends.map(([bone, axis, far]) => [bone, axis, far(1)].join(" "))
+                seen.bent = errors.splice(0)
+                calm()
                 api.label("logs", {title: "<b>Logs</b>", at: [1, 2], run: () => heard.push("label")})
                 api.hud.marker("logs", {at: [1, 2]})
                 api.hud.slot("talk", {})
@@ -243,6 +351,15 @@ feature(
                 host.heard({what: "mod.yard.shout", from: "a"})
                 await wait()
                 seen.told = told.splice(0)
+                // from the street it is kept for the mod's own house, which the server knows
+                window.moqui.request = async (url, {params}) => (kept.push(params ? [params.scope, params.space] : url.split("?")[1]), {json: {values: {plan: 1}}}) // prettier-ignore
+                village.three = {townUrl: () => ""}
+                seen.kept = [
+                    await api.state.get("plan"),
+                    await api.state.set("plan", 2),
+                    await api.state.set("plan", 2, {scope: "world"})
+                ]
+                seen.unbuilt = ["emblem", "object"].map(what => refused(() => api.build.define(what, "saw", () => {})))
                 // a stage that is built anew has it too
                 village.street.stage = {group: group()}
                 host.place()
@@ -262,10 +379,10 @@ feature(
                 api.on("tick", () => { throw new Error("no time") }) // prettier-ignore
                 for (let at = 0; at < 5; at++) host.framed(at * 16)
                 seen.failed = errors.splice(0)
-                return {seen, heard, does}
+                return {seen, heard, does, kept}
             }, "/files/component/mr-three/screen/threestatic/js/")
         },
-        then({seen, heard, does}) {
+        then({seen, heard, does, kept}) {
             const {members, has, begun, refused, unasked, put, toast, travel, told, again, cleared, after, failed} = seen
             members ==
                 "THREE,act,ask,audio,build,decor,figure,has,hud,label,net,node,on,open,panel,prefs,settings,source,state,toast,travel"
@@ -273,12 +390,17 @@ feature(
             assert.ok(begun.length === 4 && /bad failed in its beginning.*half done/.test(begun[0] + begun[2]) && begun.some(text => /far failed.*of this site/.test(text)), begun.join("; ")) // prettier-ignore
             assert.ok(!refused.includes("done"), refused.join("; "))
             seen.color == "red"
+            seen.bends == ["head x 0.5", "head y 0", "head z 0"]
+            seen.bent == ["Village: the mod yard failed in an emote Error: no bone"]
             unasked == ["a page is opened only ri", "an act is done only righ"]
             assert.deepEqual([put.layers, put.nodes, put.own], [3, 1, 0])
             assert.ok(
                 put.hud.includes('"id":"yard.logs"') && put.hud.includes("<b>Logs</b>") && !put.hud.includes("bad"),
                 put.hud
             )
+            seen.kept == [1, true, true]
+            assert.deepEqual(kept, ["mod=yard&scope=space&space=&key=plan", ["space", ""], ["world", ""]])
+            seen.unbuilt == ["a mod builds no emblem", "a mod builds no object"]
             assert.deepEqual(does, [
                 ["Example/Work", {a: 1}],
                 ["yard.act.saw", "Saw: do this now?", "yard"],
@@ -295,6 +417,74 @@ feature(
             assert.deepEqual([after.layers, after.nodes, after.label ?? null], [0, 0, null])
             after.hud == '{"slots":{"map":[],"tracker":[],"satchel":[],"talk":[]},"labels":[],"markers":[],"panel":null}'
             assert.deepEqual(failed, ["Village: the mod tick failed in tick Error: no time", "Village: the mod tick is put away"])
+        }
+    }
+)
+
+feature(
+    "a mod that begins in an open town hears once what is so by now, and what its start answers ends what it did beside its api",
+    {
+        when() {
+            return page.evaluate(async js => {
+                const {ModHost} = await import(js + "mods.mjs"),
+                    {Theme} = await import(js + "pure/theme.mjs"),
+                    heard = [],
+                    wait = () => new Promise(done => setTimeout(done))
+                console.error = () => {}
+                const village = {
+                    state: {station: "saw"},
+                    ...{inside: {house: "yard", readings: {logs: {value: 3}}}, baskets: {}, tell() {}},
+                    others: {people: {me: "me", roster: new Map([["a", {name: "Ann"}]])}}
+                }
+                let go
+                const gate = new Promise(done => (go = done)),
+                    EVENTS = ["world.enter", "space.enter", "place.near", "presence.join", "reading"]
+                const listen = (name, api) => {
+                    for (const event of EVENTS) api.on(event, ({id, space, key}) => heard.push([name, event, key || id || space || ""].join(" ").trim())) // prettier-ignore
+                    return () => heard.push(`${name} ends`)
+                }
+                const modules = {
+                    "/x/soon.mjs": api => listen("soon", api),
+                    // it hears from before its start has ended
+                    "/x/late.mjs": async api => {
+                        const end = listen("late", api)
+                        await gate
+                        return end
+                    },
+                    "/x/new.mjs": api => listen("new", api)
+                }
+                const of = id => ({id, client: [`/x/${id}.mjs`]}),
+                    host = new ModHost({world: "millrace", theme: new Theme(), village}, [of("soon"), of("late")], {
+                        ask: async address => ({default: modules[address]})
+                    })
+                host.kit = async () => ({})
+                host.load()
+                await wait()
+                host.ready()
+                const seen = {first: heard.splice(0)}
+                go()
+                await wait()
+                seen.late = heard.splice(0)
+                host.changed([of("soon"), of("late"), of("new")])
+                await wait()
+                seen.anew = heard.splice(0)
+                host.told("readings")
+                host.told("space")
+                seen.again = heard.splice(0)
+                host.changed([of("soon")])
+                seen.gone = heard.splice(0)
+                host.close()
+                seen.closed = heard.splice(0)
+                return seen
+            }, "/files/component/mr-three/screen/threestatic/js/")
+        },
+        then({first, late, anew, again, gone, closed}) {
+            const all = ["world.enter", "space.enter yard", "place.near saw", "presence.join a", "reading logs"],
+                of = name => all.map(one => `${name} ${one}`)
+            assert.deepEqual(first, of("soon"))
+            assert.deepEqual(late, of("late"))
+            assert.deepEqual(anew, of("new"))
+            assert.deepEqual([again, gone, closed], [[], ["late ends", "new ends"], ["soon ends"]])
         }
     }
 )

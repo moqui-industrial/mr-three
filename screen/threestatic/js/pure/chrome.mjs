@@ -59,7 +59,7 @@ export function chromeOf(data, scheme) {
 const HAVE = ":is(.m-town-map, .m-three-hud, .m-town-paths, .m-three-folk, .m-three-mods)"
 /** The rules for a pack, or "" for one that names no color, and for none. */
 export function chromeCss(data) {
-    return ["day", "dark"]
+    const css = ["day", "dark"]
         .map(scheme => {
             const {colors} = chromeOf(data, scheme),
                 rgba = (hex, much) => `rgba(${rgbOf(hex).join(",")},${much})`,
@@ -74,4 +74,6 @@ export function chromeCss(data) {
                 : ""
         })
         .join("")
+    // paper is white, and has the colors of three-map.css for print
+    return css && `@media screen{${css}}`
 }
