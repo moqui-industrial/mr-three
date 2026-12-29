@@ -29,4 +29,12 @@ along with this software (see the LICENSE.md file). If not, see
         <condition>If a chat room of several people is to have a place to meet</condition>
         <action>says behind which door of the town it meets, or in which venue</action>
     </activity>
+    <activity id="a7mdq" actors="framework:Administrator" phase="P12">
+        <condition>If another component has something to add to the town</condition>
+        <action>reads what it adds, turns it on for everybody, and off again</action>
+    </activity>
+    <activity id="a4vgk" actors="framework:Administrator" phase="P13">
+        <condition>If the ordinary questions of visitors are to be answered at the help counter</condition>
+        <action>turns the answers on, which are off until then, and decides where a question may be sent</action>
+    </activity>
 </process-story>

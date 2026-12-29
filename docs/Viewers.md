@@ -1,10 +1,8 @@
 # Viewers
 
-A viewer shows things of a business screen in 3D: boxes at true proportion beside a person, a product at its recorded
-size beside a thing everyone knows, the racks of a warehouse, or one way to pack a shipment. It is a picture added to what
-the screen already has, so every fact in it is there as text too, and no task needs it. The example screen is
-`/qapps/village/Viewers`, for a user who may enter the village. It shows samples of each viewer, with each reason that
-something is not drawn.
+A viewer adds a 3D picture to a business screen. Every fact in it is there as text too, and no task needs it. The table says what there
+is and where; the rest of this page is for who puts one on a screen or makes another. `/qapps/village/Viewers` shows samples of
+each, with each reason that something is not drawn, to a user who may enter the village.
 
 | Viewer | Section | Shows | In use at |
 | --- | --- | --- | --- |
@@ -34,14 +32,11 @@ with a `screen-extend` (a screen of its own does the same in its `actions` and `
 
 - Take the boxes only from rows the screen has read: its access rules then decide what the viewer can show. A find of
   the viewer's own would need rules of its own.
-- With no boxes the section shows nothing. When the service fails or is refused, the page is as without it, and the user
-  gets the notice "This part of the page could not be loaded". The log has the failure; for a refusal it names only the
-  screens.
+- With no boxes the section shows nothing. When the service fails or is refused, the page is as without it, with a notice; the
+  log has the failure.
 - The service runs with the grant of the screen it is on. A screen granted by name that hands nothing on (`inheritAuthz`
   N), as the village's are, needs a row for each viewer's service in its artifact group.
-- An extension belongs to the screen's file, so it applies wherever an app mounts that file.
-
-`screen-extend/mr-boss/` has the extensions in use.
+- An extension belongs to the screen's file, so it applies wherever an app mounts that file. Those in use are in `screen-extend/mr-boss/`.
 
 ## Putting the product viewer on a screen
 
@@ -58,14 +53,12 @@ with a `screen-extend` (a screen of its own does the same in its `actions` and `
 - A product that is no thing (`productTypeEnumId` of a service, a download, or the use of an asset or a facility) shows nothing
   until a side of it is recorded.
 - What is drawn is all three shipping sides, else the product's own width, depth and height, else its diameter and height
-  as a drum, and never sides of two of these. The title says which. A shipping size is drawn as a carton, and the
-  product's own as a plain block, since no record tells its shape.
+  as a drum, and never sides of two of these. The title says which.
 - The thing beside it is the one nearest in size by proportion: a person (1.7 m), a chair (90 cm), a book (22 cm), a coffee
-  cup (9.5 cm) or a coin (24 mm). The user may choose another, which is kept for that product until the page is left.
-- Without a size the section names each side with what is recorded of it, and loads nothing of the engine. With
+  cup (9.5 cm) or a coin (24 mm). The user may choose another.
+- Without a size the section names each side with what is recorded of it. With
   `threeProductAdd`, the parameters that make the screen open its own dialog for a dimension, there is a button for each side
-  that is missing: the dialog comes with that side filled in, and the unit of a side that is recorded. The viewer itself writes
-  nothing.
+  that is missing. The viewer itself writes nothing.
 
 ## Putting the rack viewer on a screen
 
@@ -78,19 +71,15 @@ with a `screen-extend` (a screen of its own does the same in its `actions` and `
   user. A facility outside their scope is refused there, and the open picks and counts are left out for who may not see them.
 - A screen that has the locations itself, as the example screen, gives `{map}` instead, in the form `get#LocationMap` answers, and
   the section calls `get#RackView`, which reads no location.
-- The table stands above the picture and is an ordinary list: one row for each aisle and for each type of place on the floor. Its
-  sentence says which aisles are full (from 90% of the capacity on), of how many locations a share is when it is not of all, and how
-  many aisles cannot be measured. It says that no aisle is full only when all of them can be. A share below 90% is never rounded up
-  to it.
+- The table above the picture has one row for each aisle and for each type of place on the floor. Its
+  sentence says which aisles are full (from 90% of the capacity on, and a share below that is never rounded up to it), and how
+  many aisles cannot be measured.
 - An aisle's share is of the locations with a capacity whose stock can be measured in its unit, and the table says how many those are
-  when they are not all. Capacities in one unit are added up; with several units each unit's share counts by its number of
-  locations.
-- One click on a location chooses it: its facts are written, with the links *Stock here* and *Edit*, and another click gives it up. A double
-  click, or Enter on the one that is chosen, in the picture and in *Find a location*, does what the first of these links does, so it goes
-  where that goes and to nobody else: to its stock, or to its form where there is no such link. With Ctrl or Cmd it opens in a tab of its own.
+  when they are not all. With several units each unit's share counts by its number of locations.
+- One click on a location chooses it: its facts are written, with the links *Stock here* and *Edit*. A double
+  click, or Enter on the one that is chosen, in the picture and in *Find a location*, opens the first of these links that is there.
 - In a terminal, in plain HTML and on paper there is no location to choose, so a second list has those with stock on hold, open picks or an
-  open count: where each is, and its facts in the browser's words. It has at most 30, then says how many more there are, and is left out
-  where there is none.
+  open count, at most 30.
 - A location with an aisle, a section and a level stands in a rack. Any other is a place on the floor. No sizes are recorded, so all
   racks are standard ones, which the picture says.
 - Up to 300 locations the page carries the view. Above that it has the address `threeRacksUrl`, a read-only transition that answers
@@ -98,7 +87,6 @@ with a `screen-extend` (a screen of its own does the same in its `actions` and `
   many are left out.
 - The 2D drawing is the default, needs no three.js, and stands in for the 3D picture where that cannot be drawn. What is chosen, 2D
   or 3D and the color, is kept in the browser's `localStorage`.
-- `screen-extend/mr-boss/screen/Shared/FacilityDetail/Locations.xml` is the extension in use, with its transition.
 
 ## The packing plan
 
@@ -110,7 +98,7 @@ with a `screen-extend` (a screen of its own does the same in its `actions` and `
 
 - The lines and packages are what the packing screen has read. The sizes are `get#PackSizes` of BOSS's
   `ironstone.warehouse.PackingServices`, for who may pack the shipment. `packIn` is a parameter of the screen that the choice of
-  a box sets, and nothing is recorded. The page then loads again, and opens at the choice.
+  a box sets, and nothing is recorded.
 - `get#PackView` of `ironstone.three.PackServices` arranges the open package's contents and what is left to pack in the package's
   box, so the plan stays the same while it is carried out. Where that does not go in, it is the contents alone. Without a package it
   takes the smallest box of the facility in which an arrangement of everything is found. An empty package can be chosen for what is
@@ -125,11 +113,9 @@ with a `screen-extend` (a screen of its own does the same in its `actions` and `
 - The step that is shown is kept in the tab (`sessionStorage`) for as long as the plan is the same, as the page comes again after
   each scan.
 
-`service/ironstone/three/Packer.js` finds the places, with whole numbers and no reads. Each piece is let down from above to where it
-stands, on the bottom or with its middle and 80 % of its base on others, so the order of the steps can always be followed. It tries
-the pieces by size, by base and by height, each in the positions that suit, and then in random orders from a fixed seed until its
-work is used up, about a fifth of a second for 60 pieces. Where there are many boxes and the first use it all up, only the largest is
-still tried. It knows nothing of what a carton bears, nor of what must stay upright.
+`service/ironstone/three/Packer.js` finds the places. Each piece is let down from above to where it
+stands, on the bottom or with its middle and 80 % of its base on others, so the order of the steps can always be followed. It ends after a fixed amount of
+work. It knows nothing of what a carton bears, nor of what must stay upright.
 
 ## The view
 
@@ -159,7 +145,7 @@ one by one (`type`, `name`, `text`, whether it is `missing`), the `references` (
 `get#RackView` takes the `map` that `get#LocationMap` answers, a `title` and `links`, addresses with `~id~` in place of a location's
 id. A facility may have thousands of locations, so in its view `aisles` and `locations` are lists of lists, in the order that
 `service/ironstone/three/RackView.js` writes and `js/panels/racks.mjs` reads. Beside the view it answers the table's rows (`groups`)
-and its sentence (`summary`), and the rows of the second list (`marked`, `markedTitle` and `markedMore`). The words for a location stand in
+and its sentence (`summary`), and the rows of the second list (`marked`). The words for a location stand in
 both of these files, and a change to one is made in the other.
 
 The box and the product view use `service/ironstone/three/Sizes.js`, for any viewer that needs recorded lengths: `unitReader()` looks
@@ -177,10 +163,7 @@ unit it relates only to inches (a hand, a mil) is not converted until it has a r
 | `html` and print (`html-print`) | A table of the same facts. Of a product without a size, paper has the sides without the ways to add them |
 
 The browser's own print of a page has the picture as it is at that moment, dark on white in every theme, without the buttons and
-choices around it (`@media print` in each style sheet of `screen/threestatic/css/`). It is drawn for paper just before the browser
-prints (`print` in `js/viewer.mjs`), at most 620 pixels wide, so that its names can be read, and on a narrower sheet all of it is made
-smaller in proportion. One that is not drawn yet is left out. While the browser has taken the graphics away, paper has the picture as the
-screen has it, in the colors of the theme.
+choices around it. It is drawn for paper just before the browser prints (`print` in `js/viewer.mjs`); one that is not drawn yet is left out.
 
 ## The component and its presets
 
@@ -195,9 +178,5 @@ two modules, and the list of presets at the top of `three-view.js` has a line fo
 A preset whose things have a page of their own exports `open` from its panel: a double click on one in the picture, and Enter once it is
 chosen, call it.
 
-What is chosen, a color, a step or a mode is the component's state: it changes without a request, and the camera stays. The things a
-viewer lists only in the component stand as text before the preset's module has come, and when it does not.
-
 A large view need not stand in the page: `<m-three-view url="...">` asks a read-only transition for it, which answers the view as JSON.
-When that fails the viewer says so, with a button to ask again. When the `url` changes, the view before it stays until the next one has
-come.
+When that fails the viewer says so, with a button to ask again.

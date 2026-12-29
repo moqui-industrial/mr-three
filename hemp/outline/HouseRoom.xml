@@ -19,12 +19,15 @@ along with this software (see the LICENSE.md file). If not, see
         menu gives this user. A user without the application has the front of the house, where it has one, and is told that the rest
         is not open to them; what is there is not said, by a name or by a number.</description>
     <link type="implements" artifact="screen:component://mr-three/screen/village/Room.xml"/>
+    <link type="implements" artifact="screen:component://mr-three/screen/village/Counter.xml"/>
     <link type="code" file="script/Room.js"/>
     <link type="code" file="script/RoomCut.js"/>
     <link type="code" file="script/Cast.js"/>
+    <link type="code" file="script/ModPatch.js"/>
     <link type="code" file="service/ironstone/three/RoomSources.js"/>
     <link type="code" file="service/ironstone/three/RoomMakers.js"/>
     <link type="code" file="service/ironstone/three/Kept.js"/>
+    <link type="code" file="service/ironstone/three/FrontSources.js"/>
     <section id="sroom" title="Room">
         <element id="eways" kind="link" label="Open the application, Walk in, All places">
             <shows>with the names of the house, and the town only where it can be drawn</shows>
@@ -66,9 +69,11 @@ along with this software (see the LICENSE.md file). If not, see
         </element>
         <element id="esite" kind="link" label="Counter">
             <shows>at the front, a page of the public site, where the installation has one with the app for it; else that the counter
-                is closed</shows>
-            <response>it opens in a tab of its own; the customer's own account is asked for there</response>
+                is closed. At four of them what waits there for this user themselves, as a customer or a supplier</shows>
+            <response>it opens in a tab of its own, or in the page over the town where the installation lets it; the customer's own account is asked for
+                there. A number opens the list with what was counted</response>
             <link type="designs" ref="story/GoToWork#a2g9p" pin="279b4ad5"/>
+            <link type="designs" ref="story/MeetInTown#aoqxe" pin="1c56bf55"/>
         </element>
         <element id="easks" kind="button" label="Ask">
             <shows>first on the card of one of the cast, in a room or in the street, only to who may use the agents and has the application it
@@ -83,7 +88,8 @@ along with this software (see the LICENSE.md file). If not, see
                 it. Above the field: that a machine answers, how long questions are kept, that staff can read them, and the host they are sent to where that is outside</shows>
             <response>one question is answered from the published help articles, as text, with the links to them and that it is no promise; or it is said why there
                 is no answer. The answer goes when the card is closed</response>
-            <link type="designs" ref="story/LetPeopleIn#aahr0" pin="11cb4caa"/>
+            <link type="designs" ref="story/MeetInTown#a5grk" pin="db7aa676"/>
+            <link type="designs" ref="story/SetUpTown#a4vgk" pin="eb2ac975"/>
             <link type="code" file="screen/threestatic/js/ask.mjs"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Town.xml#askHelp:post"/>
             <link type="implements" artifact="transition:component://mr-three/screen/village/Room.xml#askHelp:post"/>

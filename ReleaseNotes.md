@@ -2,28 +2,46 @@
 
 ## Release 0.1.0 - Not Yet Released
 
-IronStone THREE 0.1.0 is the first release of the 3D add-on, released with [MR Moqui
-0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md).
-It is a design with its first parts built: 3D in business screens, and a market town, Millrace, to walk through to reach
-them. Its texts are in English only. Warehouse shows its box types to scale beside a person, a facility's racks by stock, holds and open work, and how to
-pack a shipment step by step; Product 360 shows a product's size beside something everyone knows. The town is there on
-paper, for administrators and the staff they choose: a map and a directory that open the apps and show what waits in each. The same town can be walked in 3D, from house to
-house, with each app opening over it. Every house has a room to go into,
-where each piece of furniture says what waits there and leads to its list. Seven of the characters there answer questions
-through Assist, reading the screens of their app as the person who asks and changing nothing. On the map, the small map and in the streets the paths of the
-business can be shown, from house to house with a number at each stop: procurement, improvement, distribution, and a full walk through
-all three. Others who are in the town and chose to be seen are there as figures with their names, to wave to, point things out to
-and walk with; who has the town open in two tabs is there twice. Each person is asked first, and sees others only where they are seen themselves; how one's own figure looks is chosen in
-Settings. Where the server has voices, those who are near can talk to each other: *Talk* has a switch to listen and one for the microphone, both off at first, and
-says that anybody in the same place can hear, as distance only turns a voice down. The streets and each part of a house are apart, and nothing of it is kept. A chat room can meet behind a door of the town or in a venue: its call with a room around it, where what is shared hangs on the wall and who joined from
-elsewhere has a plaque at the table. The venues are the Clock-face room for twelve, the Summit table for eight, and the Great hall and the Cliff theatre with 48 seats each;
-of a large meeting at most 16 cameras are received at once. Whoever may join the call may enter, and sees who is inside before they do.
+IronStone THREE 0.1.0 is the first release of the 3D add-on to IronStone BOSS, released with [MR Moqui
+0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). [README.md](README.md) says what there is, where it is
+and for whom.
 
-What this release includes is recorded in these files:
+**What is new**
 
-- [README.md](README.md): a walk through Millrace, 3D at the workbench, themes and mods, and its
-  [state](README.md#state)
-- `plan/`: the design drafts, starting with [plan/concept.md](plan/concept.md)
-- `mod/cast/`: the role briefs of the town's first seven characters
-- [AUTHORS.md](AUTHORS.md) and [LICENSE.md](LICENSE.md): the contributors' signatures, and CC0 1.0 with a Grant of
-  Patent License
+- *Viewers* in business screens: Warehouse shows its box types to scale, a facility's racks by stock, holds and open work, and how
+  to pack a shipment step by step; Product 360 shows a product's size beside something everyone knows.
+- *The village*, a market town as a second way into the apps: a map, a directory in text, and the town to walk through in 3D. Each house opens its app
+  and says what waits there for the person who looks, and has a room to go into.
+- *Seven specialists* there answer questions through Assist, from the pages of one app each, and change nothing.
+- *People in the town* see each other, each only where they chose to be seen themselves, and where the server has voices those who are near can talk.
+- *Meetings in 3D*: a chat room's call with a room around it, behind a door of the town or in one of four venues.
+- *Mods*: a component adds a house, a look, a walk, a specialist or a script ([docs/Mods.md](docs/Mods.md)).
+
+**To set up**
+
+- Load the setup data. A new database has it from its first start; for another, stop the server and run
+  `moqui load components=mr-three`.
+- Administrators have the village. Give it to staff with the group `THREE_WORLD_USERS`.
+- For texts in Spanish or simplified Chinese, install mr-l10n and load that language.
+
+**Off until you turn it on**
+
+- Visitors from outside: nobody is in the group `THREE_WORLD_VISITORS` ([Visitors](docs/Village.md#visitors)).
+- The counters that open pages of a public site of mr-pass (`three@pass-site`), and those pages inside the village (`three@pass-window`).
+- Grok's answers to visitors (`llm-facade/outside-answers@enabled`, and a model); they are kept and can be read by
+  administrators ([A visitor asks Grok](docs/Village.md#a-visitor-asks-grok)).
+- Every mod. The script of one runs in the pages of whoever has it on, with their rights, so turn on only what you would install.
+
+**Accounts from outside**
+
+- An account in no group counts as one from outside, also of somebody who works for you: it joins no meeting in 3D. Put your own people in a group.
+- A visitor's account is a customer's or a supplier's own, in no other group than those for customers. In the village they see the fronts with an open counter
+  and no app; others read them as *Visitor*, or by their recorded name if they choose so. That name can be one that they typed themselves at a checkout,
+  so it always stands with "(visitor)".
+- They join no meeting in 3D, hear no voices and have no agent of Assist. What the framework refuses to every account from outside, such as a drive of its own, is
+  in the [release notes of MR Moqui](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md#security-as-shipped).
+
+**Privacy.** Nobody is shown before they have said so, where anyone was is kept nowhere, and the browser reports nothing from the village. The server's
+own log of requests has the pages of the village as it has every page ([Attack surface](docs/security/Attack-Surface-Apps-THREE.md#what-is-recorded-of-a-request)).
+
+[AUTHORS.md](AUTHORS.md) and [LICENSE.md](LICENSE.md) have the contributors' signatures, and CC0 1.0 with a Grant of Patent License.

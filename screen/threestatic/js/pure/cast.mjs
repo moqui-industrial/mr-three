@@ -14,7 +14,7 @@
 // The characters that stand in the rooms as landmarks (plan/design-world-interiors.md): the Tallystick on its peg beside the hoist, Counterfoil, the
 // little book on its ribbon at the cashier's desk, Touchmark, the proof stamp on its anvil, Grok the Rock at the help counter, and Survey
 // Glass, the mirror on its legs. Each is {still, moving}: what stands, or null, and what moves of it, both about its own foot with its
-// face to +z. They are lively and say nothing yet: no speech mark is on them.
+// face to +z. They are lively and say nothing themselves: who may ask one does so on its card.
 import {plate} from "./marks.mjs"
 import {meshOf} from "./mesh.mjs"
 import {amount, arrays, seen} from "./theme.mjs"

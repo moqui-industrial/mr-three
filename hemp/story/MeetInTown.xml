@@ -48,8 +48,12 @@ along with this software (see the LICENSE.md file). If not, see
     <activity id="aptst" actors="mr-mantle:Customer mr-mantle:Supplier mr-mantle:Member" phase="P10">
         <action>decide whether they are seen as a visitor or under their own name</action>
     </activity>
+    <activity id="a5grk" actors="mr-mantle:Customer" phase="P13">
+        <condition>If they have an ordinary question</condition>
+        <action>ask it at the help counter, and get what the published help says of it</action>
+    </activity>
     <activity id="awiv5" actors="mr-mantle:Customer mr-mantle:Supplier mr-mantle:Member" phase="P10">
-        <action>see that people are at work in the back of the house, but neither who they are nor what they work
-            on</action>
+        <action>learn nothing of who is at work in the back of the house and on what, and are told that they can be seen from
+            there</action>
     </activity>
 </process-story>

@@ -54,6 +54,7 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="."/>
     </transition>
     <!-- whether everybody is told the name of a visitor, who alone is asked -->
+    <!-- hemp: mr-three:outline/VillageSettings#evnam -->
     <transition name="saveShowName" method="post">
         <parameter name="townShowName"/>
         <service-call name="ironstone.three.PresenceServices.store#Presence" in-map="{showName:townShowName === 'Y' ? 'Y' : 'N'}"/>
@@ -69,7 +70,7 @@ along with this software (see the LICENSE.md file). If not, see
         <default-response url="."/>
     </transition>
     <!-- the look they have the town in, and which mods they do without, of those that each person may turn off (ModAdmin.js) -->
-    <!-- hemp: mr-three:outline/VillageSettings#e5twn -->
+    <!-- hemp: mr-three:outline/VillageSettings#elook -->
     <transition name="saveLook" method="post">
         <parameter name="townLook"/><parameter name="townMods"/>
         <actions>
@@ -170,6 +171,7 @@ along with this software (see the LICENSE.md file). If not, see
             </box-body></container-box>
             <section name="LookAndMods" condition="hasLooks || modChoices.length"><widgets>
                 <container-box><box-header title="${isVisit ? 'Look' : 'Look and mods'}"/><box-body>
+                    <!-- hemp: mr-three:outline/VillageSettings#elook -->
                     <form-single name="TownLook" transition="saveLook" map="settings">
                         <field name="townLook"><conditional-field condition="hasLooks" title="The town looks like"><radio><list-options list="lookChoices" key="${id}" text="${title}"/></radio></conditional-field></field>
                         <field name="townMods"><conditional-field condition="modChoices.length" title="Show what these add"><check><list-options list="modChoices" key="${id}" text="${title}"/></check></conditional-field></field>
@@ -200,6 +202,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <label type="p" text="Your chat status is invisible, so nobody sees you now, and you see nobody." style="text-caption q-mt-sm q-mb-none" condition="isInvisible"/>
                 <!-- the name that is recorded on their own party is the only one there is to show -->
                 <section name="VisitorName" condition="isVisit &amp;&amp; recordedName"><widgets>
+                    <!-- hemp: mr-three:outline/VillageSettings#evnam -->
                     <form-single name="TownShowName" transition="saveShowName" background-submit="true" map="settings">
                         <field name="townShowName"><default-field title="Your name"><check><option key="Y" text="${ec.resource.expand('Show my name to everybody: ${name}', '', {name: recordedName})}"/></check></default-field></field>
                         <field name="saveButton"><default-field title="Save"><submit/></default-field></field>

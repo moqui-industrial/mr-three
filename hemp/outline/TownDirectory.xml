@@ -24,6 +24,10 @@ along with this software (see the LICENSE.md file). If not, see
     <link type="code" file="script/Town.js"/>
     <link type="code" file="script/Doors.js"/>
     <link type="code" file="script/Directory.js"/>
+    <link type="code" file="script/Files.js"/>
+    <link type="code" file="script/Mods.js"/>
+    <link type="code" file="script/ModCheck.js"/>
+    <link type="code" file="script/ModLayout.js"/>
     <section id="std3f" title="Map">
         <element id="ewid0" kind="link" label="House">
             <shows>every house at its fixed place, with the name of its trade and of its application</shows>
