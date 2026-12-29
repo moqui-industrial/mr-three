@@ -119,11 +119,11 @@ function ownRows(hud) {
 }
 
 /** The guided walks, the one that is read with its stops. */
-function guidedRows(sri, open, names) {
+function guidedRows(sri, view, open) {
     const [, left, stop] = /^([\w-]+) (\d+)$/.exec(town.choices().tour) || []
     return ec.resource
         .script("component://mr-three/script/Walks.js")
-        .view(sri)
+        .view(sri, view)
         .map(({id, title, about, count, stops}) => ({
             id,
             title,
@@ -143,7 +143,7 @@ function guidedRows(sri, open, names) {
                     : stops.map(one => ({
                           // one behind shut gates is told between the others
                           mark: one.number ? one.number + ". " : "",
-                          title: one.appTitle ? town.nameOf(one, names) : one.title,
+                          title: one.appTitle ? town.nameOf(one, view.names) : one.title,
                           path: one.path,
                           doorText: town.doorWords(one) || (one.isStationShut ? L("The place for this is not open to you") : ""),
                           say: one.say,
@@ -309,7 +309,7 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
         ...paths,
         own: ownRows(hud),
         isDayFailed: hud?.tracker?.isFailed || false,
-        guided: guidedRows(sri, walk, view.names),
+        guided: guidedRows(sri, view, walk),
         cast: castRows(sri, view),
         meetings: meetingRows(view.houses, view.names),
         street: [
