@@ -17,14 +17,14 @@ A meeting room in a Millrace building is for a few people who are already there.
 
 Each venue fits the 2 MB an interior is allowed. What lies around it is drawn in the palette's colors, on ground that bends down with the distance, so that the horizon is in the picture of a camera that looks down. The ground is level wherever people stand and sit; what rises behind the last row is scenery.
 
-A venue is a mod like any other ([mods](design-technical.md#17-mods)). Once mods are open, an installation can add its own: its boardroom, its factory floor, the top of its own building.
+A mod can bring a venue ([Mods](../docs/Mods.md#the-directory)): an installation’s boardroom, its factory floor, the top of its own building.
 
 ## Getting in
 
 - **From the town.** A meeting door whose room is bound to a venue takes the person there instead of into a building room. Leaving returns them to that door.
 - **From anywhere else.** “Join in 3D” on the call window or calendar event opens `/qapps/venue?chatRoomId=<id>` directly. Closing a framed page restores that same venue. Leaving the venue returns the person to the screen they came from. Someone who joins on the ordinary call screen is in the same meeting.
 - **Quietly.** The first person in opens the room's call without ringing anyone, and is its host, who may record. Everyone enters with microphone and camera off: walking through a door must not put someone live.
-- **Who may enter.** Anyone signed in who may join the room's call. A venue shows no app and no part of the town, so it does not need the [world grant](design-technical.md#91-the-world-grant). A guest who joined by link stays in the ordinary call screen and appears in the venue on a plaque.
+- **Who may enter.** Staff who may join the room's call. A venue shows no app and no part of the town, so it does not need the [world grant](design-technical.md#91-the-world-grant). A customer, a guest or whoever joined by a link stays in the ordinary call screen and appears in the venue on a plaque.
 - **How many.** A call holds 50, in 2D and 3D together, and has no listen-only role. The hall and the theatre have 48 seats and hold that many until calls gain an audience; the last plaque counts who has no seat. A seat that nobody takes stays empty. At most 16 cameras are received at once: whoever speaks, whoever has a hand up, who spoke a moment ago, then the largest in view.
 
 ## Meeting furniture
@@ -38,7 +38,7 @@ Meetings show faces. The same pieces furnish a building's meeting room and a ven
 | Scribe's quill | A quill writing by itself at a small desk while the meeting is recorded or captioned. Still when it is not. While it is recorded a red lamp is lit over the big screen too. Also a line of its own while something covers both. | The call's recording state |
 | Agenda lectern | The event's page or description. Opens the real page. | The calendar event bound to the room |
 | Sandglass | Sand running to the scheduled end, and a turned glass once it has passed | The event's end time |
-| Speaking order | A row of pegs by the stage. Raising a hand hangs the person's token, with their initials, on the next peg. | The call's raised hands. New: their order, kept for the length of the call |
+| Speaking order | A row of pegs by the stage. Raising a hand hangs the person's token, with their initials, on the next peg. | The call's raised hands, in the order they went up |
 | Notes desk | The meeting's notes page, opened for co-editing in the framed window | A Knowledge page bound to the room |
 | Board wall | A whiteboard, described below | A board of the room |
 
@@ -53,7 +53,7 @@ Most meetings need everyone to look at the app the presenter is using. A call ha
 
 ## The board
 
-A board is a drawing that several people make at once, kept as a page of the room's space. A board wall binds to one of them. It shows the saved picture at first and the live one to who stands near it, so that they see strokes appear. A drawing can be painted straight onto the wall, which a page of an app cannot. Drawing itself happens flat in the framed window, and on the wall once that is pleasant. [What the live wall needs](design-technical.md#143-venues)
+A board is a drawing that several people make at once, kept as a page of the room's space. A board wall binds to one of them. It shows the saved picture at first and the live one to who stands near it, so that they see strokes appear. A drawing can be painted straight onto the wall, which a page of an app cannot. Drawing itself happens flat, over the room. [What the live wall needs](design-technical.md#143-venues)
 
 ## In the directory
 
