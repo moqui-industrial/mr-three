@@ -204,8 +204,18 @@ export class TownStage {
         this.world.wake()
         return this
     }
-    /** Builds a house in place of the one that stands there; a garden is nothing here. */
+    /** Builds a house in place of the one that stands there. One that cannot be put up as it is built stands plain, as it does without a look: the town
+     *  has a building at each of its doors. */
     raise(house, plain = false) {
+        try {
+            this.put(house, plain, this.theme)
+        } catch (err) {
+            this.report(house.id, err)
+            this.put(house, true, MILLRACE)
+        }
+    }
+    /** A garden is nothing here. */
+    put(house, plain, theme) {
         const {id, at, turn} = house,
             old = this.built.get(id),
             door = this.doors.get(id)
@@ -214,8 +224,7 @@ export class TownStage {
         if (door !== "garden") {
             const {mesh, moving, top, nameHigh, casts, blocks, reach} = buildBuilding(house, {
                     door,
-                    plain,
-                    theme: this.theme,
+                    ...{plain, theme},
                     report: this.report
                 }),
                 group = new THREE.Group()

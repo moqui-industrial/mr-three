@@ -77,6 +77,12 @@ export function sound(made) {
     return made
 }
 
+/** Throws where it is no arrays, or none that a card can draw; answers them. */
+export function arrays(made) {
+    if (!isArrays(made)) throw new Error("it answers no arrays")
+    return sound(made)
+}
+
 export class Theme {
     /** report(id, err): what one could not build that another then did. */
     constructor(report = () => {}) {
@@ -119,7 +125,7 @@ export class Theme {
                 const name = key.split("/")[0],
                     all = ARRAYS[slot],
                     parts = PARTS[`${slot} ${name}`]
-                if ((all === true || all?.includes(name)) && !isArrays(built)) throw new Error("it answers no arrays")
+                if (all === true || all?.includes(name)) return arrays(built)
                 if (parts && !parts.every(part => isArrays(built?.[part]))) throw new Error(`it answers no ${parts.join(", ")}`)
                 return sound(built)
             } catch (err) {

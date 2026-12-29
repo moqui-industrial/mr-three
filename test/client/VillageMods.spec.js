@@ -17,6 +17,9 @@ feature(
             return page.evaluate(async js => {
                 const {Theme} = await import(js + "pure/theme.mjs"),
                     {ROOMS} = await import(js + "pure/theme-millrace-rooms.mjs"),
+                    {TOWN} = await import(js + "pure/theme-millrace.mjs"),
+                    {buildBuilding} = await import(js + "pure/scenery.mjs"),
+                    {meshOf} = await import(js + "pure/mesh.mjs"),
                     {buildDecoration} = await import(js + "pure/decorations.mjs"),
                     faults = [],
                     theme = new Theme((id, err) => faults.push(`${id}: ${err.message}`))
@@ -44,6 +47,37 @@ feature(
                 seen.layers = theme.layers.length
                 seen.sky = theme.merged("light", "room/day").sky
                 seen.none = [theme.find("look", "toString"), theme.build("cast", ["nobody"])]
+                // what is wrong beside the arrays of a building is found while there is somebody else to build it
+                theme.add("base", TOWN, "millrace")
+                const house = {
+                        id: "shed",
+                        number: 1,
+                        emblem: "sack",
+                        size: [12, 8],
+                        at: [0, 0],
+                        turn: 0,
+                        doorAt: [0, 4.2],
+                        out: 0
+                    },
+                    made = () => buildBuilding(house, {theme, report: (id, err) => faults.push(`${id}: ${err.message}`)}),
+                    whole = made(),
+                    part = meshOf(mesh => mesh.box(0, 0, 0, 1, 1, 1, "oak")),
+                    walls = {...part, footprint: [12, 8], door: {at: [0, 0, 4], width: 1.4, facing: [0, 0, 1]}}
+                seen.built = [
+                    {building: {house: () => ({...walls, moves: [{name: "vane", mesh: part}]})}},
+                    {building: {house: () => ({...walls, moves: [{name: "vane", at: [0, 1, 0], mesh: {}}]})}},
+                    {building: {house: () => ({...walls, wheel: part})}},
+                    {building: {house: () => ({...walls, sling: part, slingAt: [0, 1, 0]})}},
+                    {building: {house: () => ({...walls, hands: {}})}},
+                    {building: {house: () => ({...walls, blocks: [{}]})}},
+                    {front: {sack: (mesh, random, built, place, moving) => moving.push({name: "vane", mesh: part})}},
+                    {building: {house: () => ({...walls, moves: [{name: "vane", at: [0, 1, 0], mesh: part}]})}}
+                ].map(slots => {
+                    const off = theme.add("pack", slots, "office"),
+                        {mesh, moving} = made()
+                    off()
+                    return `${mesh.triangles === whole.mesh.triangles} ${moving.length}`
+                })
                 return {seen, faults}
             }, "/files/component/mr-three/screen/threestatic/js/")
         },
@@ -57,7 +91,17 @@ feature(
             seen.layers == 1
             seen.sky == "#FFF8EA"
             seen.none == [null, null]
-            faults == ["look stack of office: no wood"]
+            assert.deepEqual(seen.built, [...Array.from({length: 7}, () => "true 0"), "false 1"])
+            assert.deepEqual(faults, [
+                "look stack of office: no wood",
+                "building house of office: what moves of it, vane, has no place",
+                "building house of office: it answers no arrays",
+                "building house of office: what moves of it, wheel, has no place",
+                "building house of office: it answers no arrays",
+                "building house of office: it answers no arrays",
+                "building house of office: a box of it has no two corners",
+                "shed sack: what moves of it, vane, has no place"
+            ])
         }
     }
 )

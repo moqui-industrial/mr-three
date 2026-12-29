@@ -782,7 +782,16 @@ feature("the town has the person at the house of the open screen, takes what the
             await three.loading
             HTMLCanvasElement.prototype.getContext = getContext
             console.error = error
+            // a house that cannot be put up stands plain, and so do all the others
+            const {TownStage} = await import(at + "js/town-stage.mjs"),
+                {theme} = village,
+                broken = Object.create(theme, {merged: {value: (slot, ...keys) => { if (keys.includes("barn")) throw new Error("no plan"); return theme.merged(slot, ...keys) }}}), // prettier-ignore
+                said = [],
+                other = TownStage.make(world, {view: viewOf({}), town: village.town, theme: broken, report: (id, err) => said.push(`${id}: ${err.message}`)}), // prettier-ignore
+                put = [[...other.built.keys()].sort().join(), said.join()]
+            other.dispose()
             return {
+                put,
                 fading: [...fading].sort(),
                 starts,
                 paths,
@@ -799,9 +808,10 @@ feature("the town has the person at the house of the open screen, takes what the
             }
         }, AT)
     },
-    then({fading, starts, paths, over, behind, back, acts, gates, levels, street, refused, lost, none}) {
+    then({put, fading, starts, paths, over, behind, back, acts, gates, levels, street, refused, lost, none}) {
         assert.deepEqual(fading, ["bargain", "barn", "counting", "fountain", "tree", "works"])
         assert.deepEqual(starts, [true, null, 3, "trade"])
+        put == ["bargain,barn,counting", "barn: no plan"]
         assert.deepEqual(paths, [1, 1, 1, 0, 4, 0])
         assert.deepEqual(over, [true, true, true, true])
         assert.deepEqual(behind, [true, "bargain", true, true])
