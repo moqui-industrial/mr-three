@@ -120,7 +120,7 @@ function productView({productId, label, productTypeEnumId, rows}) {
                     .join(" × "),
                 metricText: drawn ? metricText : "",
                 volumeText: drawn ? held(() => volumeText(volumeOf(metres))) || "" : "",
-                note: set.whole ? problems.join(". ") : ""
+                note: set.whole ? problems.join(L(". ##Town")) : ""
             }
         ],
         // the sides one by one, for a page that says which is missing
@@ -145,7 +145,7 @@ function factsOf(view) {
     return [
         [L("Size"), item.sizeText],
         [L("Metric size"), item.metricText],
-        [L("Volume"), item.volumeText],
+        [L("Volume##Town"), item.volumeText],
         [L("To compare"), beside ? beside.label : ""]
     ].filter(([, text]) => text)
 }

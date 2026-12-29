@@ -22,7 +22,7 @@ along with this software (see the LICENSE.md file). If not, see
     The styles are threestatic/css/three-map.css. -->
 <!-- hemp: mr-three:outline/TownDirectory#std3f -->
 <template><div class="m-page-fill"><div ref="frame" class="m-town-map" :style="{ height: height + 'px', '--m-town-high': height + 'px', '--m-town-tall': height, '--m-town-wide': width }">
-    <h1 v-if="!town" class="m-visually-hidden">{{ t('Map') }}</h1>
+    <h1 v-if="!town" class="m-visually-hidden">{{ t('Map##Town') }}</h1>
     <div v-if="failed" class="m-town-message" role="alert">
         <p>{{ t('The map did not load.') }}</p>
         <q-btn unelevated no-caps color="primary" :label="t('Try again')" @click="load"></q-btn>
@@ -195,7 +195,7 @@ module.exports = {
             return this.town.houses.filter((house) => ['open', 'shuttered'].includes(house.door) && !(this.worksShut && this.wall.houses.includes(house.id))).map((house) => {
                 const place = this.plan.houseOf(house.id), names = this.namesOf(house);
                 return { ...house, box: place.box, at: place.at, doorAt: place.doorAt, side: place.door || place.front, landmark: place.landmark || '',
-                    lines: names, spokenName: names.join(', '), href: house.path ? this.hrefOf(house.path) : '',
+                    lines: names, spokenName: names.join(this.t(', ##Town')), href: house.path ? this.hrefOf(house.path) : '',
                     ...this.basketOf.shownMark(house.door === 'open' ? this.baskets.find((basket) => basket.house === house.id) : null, this.hrefOf, this.stale) };
             });
         },
@@ -429,7 +429,7 @@ module.exports = {
                 const item = this.houses.find((one) => one.id === house);
                 return item ? this.t('{house}: {count} waiting', { house: item.spokenName, count: this.basketOf.countText(count) }) : '';
             }).filter(Boolean);
-            if (changes.length) this.say(changes.slice(0, 3).join('. '));
+            if (changes.length) this.say(changes.slice(0, 3).join(this.t('. ##Town')));
         },
 
         // ---- names ----
@@ -442,9 +442,9 @@ module.exports = {
         doorWords(place) { return this.pure.places.doorWords(place, this.t); },
         spoken(house) {
             return [house.spokenName, house.href ? house.mark && this.waitsText(house.mark) : this.doorWords(house).toLowerCase(),
-                ...(this.stopsBy[house.id] || []).map((stop) => this.pathParts.stopWords(stop, this.isChained))].filter(Boolean).join(', ');
+                ...(this.stopsBy[house.id] || []).map((stop) => this.pathParts.stopWords(stop, this.isChained))].filter(Boolean).join(this.t(', ##Town'));
         },
-        spokenEntry(entry) { return [...entry.names, entry.href ? entry.count && this.waitsText(entry) : this.doorWords(entry)].filter(Boolean).join(', '); },
+        spokenEntry(entry) { return [...entry.names, entry.href ? entry.count && this.waitsText(entry) : this.doorWords(entry)].filter(Boolean).join(this.t(', ##Town')); },
         hrefOf(path, parameters) { return this.basketOf.addressOf(this.$root.linkBasePath || '/qapps', path, parameters); },
         siblingOf(name) { return this.hrefOf('village/' + name); },
         watchNames() {

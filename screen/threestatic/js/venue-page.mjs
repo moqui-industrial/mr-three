@@ -517,7 +517,7 @@ const MeetingView = {
             if (next.stage.kind !== last.stage.kind && !["none", "speaker"].includes(next.stage.kind)) this.$nextTick(() => (this.news = this.stage.text)) // prettier-ignore
             if (next.isRecorded && !last.isRecorded) said.push(t("The meeting is being recorded"))
             if (next.isKept && !last.isKept) said.push(t("What is said is kept as text"))
-            if (said.length) this.news = said.join(". ")
+            if (said.length) this.news = said.join(t(". ##Town"))
         },
         joinRoom() {
             const {room} = venue
@@ -702,9 +702,9 @@ const MeetingView = {
         <ul data-roster><li v-for="one in look.people" :key="one.legId" :data-leg="one.legId" tabindex="-1" :class="{ 'is-speaking': one.isSpeaking }">
             <q-icon :name="one.isMuted ? 'sym_o_mic_off' : 'sym_o_mic'" size="1.1rem" aria-hidden="true"></q-icon><bdi>{{ one.name }}</bdi><span v-if="one.isMe"> {{ t('(you)') }}</span>
             <q-btn v-if="one.isOwn && one.isPage" outline dense no-caps size="sm" class="q-px-sm" :icon="one.isHeard ? 'sym_o_volume_up' : 'sym_o_volume_off'" :data-hear="one.tab" :aria-pressed="one.isHeard ? 'true' : 'false'" :label="t('Hear this tab')" :title="t('Your own other tab is silent here until you ask for it: two on one computer howl.')" @click="meeting.hear(one.legId, !one.isHeard)"></q-btn>
-            <small>{{ [one.isSpeaking && t('speaks'), one.isMuted && t('microphone off'), one.hasCamera && t('camera on'), one.hand && t('hand raised'), one.connection === 'reconnecting' && t('connecting')].filter(Boolean).join(', ') }}</small></li></ul>
+            <small>{{ [one.isSpeaking && t('speaks'), one.isMuted && t('microphone off'), one.hasCamera && t('camera on'), one.hand && t('hand raised'), one.connection === 'reconnecting' && t('connecting')].filter(Boolean).join(t(', ##Town')) }}</small></li></ul>
 
-        <template v-if="links.length"><h3>{{ t('With it') }}</h3>
+        <template v-if="links.length"><h3>{{ t('With it##Town') }}</h3>
             <ul><li v-for="link in links" :key="link.key"><a :data-part="link.key" :href="link.url" @click="onLink($event, link.url)"><q-icon :name="link.icon" size="1.1rem" aria-hidden="true"></q-icon> {{ link.title }}</a></li></ul></template>
 
         <fieldset v-if="hasRoom"><legend>{{ t('Are you seen in the room?') }}</legend>
@@ -721,10 +721,10 @@ const MeetingView = {
         <q-btn v-if="hasRoom" round flat icon="sym_o_notes" :aria-pressed="isTextShown && !isFlat ? 'true' : 'false'" :aria-label="t('The meeting as text')" :title="t('The meeting as text')" @click="toggleText"></q-btn>
         <q-btn v-if="!hasRoom || !isNarrow" round flat icon="sym_o_picture_in_picture" :aria-label="t('Call window')" :title="t('Call window')" @click="openWindow"></q-btn>
         <template v-if="hasRoom && !isFlat">
-            <div v-if="!isNarrow" class="m-meet-ways" role="group" :aria-label="t('View')">
+            <div v-if="!isNarrow" class="m-meet-ways" role="group" :aria-label="t('View##Town')">
                 <q-btn v-for="one in ways" :key="one.action" round flat :icon="one.icon" :aria-label="one.title" :aria-keyshortcuts="one.keys[0].toUpperCase()" :title="one.title + ' (' + one.keys[0].toUpperCase() + ')'" @click="one.run()"></q-btn></div>
             <q-btn v-else round flat icon="sym_o_more_horiz" :aria-label="t('More')" aria-haspopup="menu" data-more><q-menu anchor="top middle" self="bottom middle" :offset="[0, 8]">
-                <div class="m-meet-ways" role="group" :aria-label="t('View')"><q-btn v-for="one in ways" :key="one.action" round flat :icon="one.icon" :aria-label="one.title" @click="one.run()"></q-btn></div>
+                <div class="m-meet-ways" role="group" :aria-label="t('View##Town')"><q-btn v-for="one in ways" :key="one.action" round flat :icon="one.icon" :aria-label="one.title" @click="one.run()"></q-btn></div>
                 <q-item clickable v-close-popup @click="openWindow"><q-item-section>{{ t('Call window') }}</q-item-section></q-item></q-menu></q-btn>
         </template>
         <q-btn unelevated no-caps color="negative" icon="sym_o_logout" :label="t('Leave')" data-leave @click="leave"></q-btn>
@@ -849,7 +849,7 @@ export const VenuePage = {
     <meeting-view v-if="isIn"></meeting-view>
     <section v-else-if="over" class="m-meet-join"><h1 ref="over" tabindex="-1"><bdi>{{ over.title }}</bdi></h1>
         <p role="alert">{{ gone }}</p>
-        <div class="m-meet-acts"><q-btn unelevated no-caps color="primary" :label="t('Back')" @click="back"></q-btn><q-btn flat no-caps :label="t('Look again')" @click="load"></q-btn></div></section>
+        <div class="m-meet-acts"><q-btn unelevated no-caps color="primary" :label="t('Back')" @click="back"></q-btn><q-btn flat no-caps :label="t('Look again##Town')" @click="load"></q-btn></div></section>
     <join-view v-else-if="place" :key="place.chatRoomId" :given="place" @joined="joined" @close="back"></join-view>
     <meeting-list v-else-if="list" :meetings="list.meetings || []" :is-missing="!!list.isMissing"></meeting-list>
     <p v-else-if="failed" role="alert">{{ t('The meeting could not be asked for. Try again.') }} <q-btn outline dense no-caps :label="t('Try again')" @click="load"></q-btn></p>

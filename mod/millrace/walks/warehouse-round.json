@@ -6,7 +6,7 @@
     "stops": [
         {
             "at": "square",
-            "title": "Square",
+            "title": "Square##Town",
             "say": "A day in the warehouse begins here: Quay Street leads from the square down to the water."
         },
         {

@@ -80,7 +80,7 @@ const POINT = {what: "point", title: "Point at a place", icon: "sym_o_arrow_outw
 export function whereabouts({status, metres, way, isMissed}, isInside) {
     if (isMissed) return t("Not to be seen just now")
     const far = isInside ? Math.round(metres) : saidMetres(metres)
-    return [status && t(status.text), !far ? t("beside you") : far === 1 ? t("1 metre") : t("{count} metres", {count: far}), far && t(way)].filter(Boolean).join(", ") // prettier-ignore
+    return [status && t(status.text), !far ? t("beside you") : far === 1 ? t("1 metre") : t("{count} metres", {count: far}), far && t(way)].filter(Boolean).join(t(", ##Town")) // prettier-ignore
 }
 
 /** That somebody listens and that they have the microphone on (pure/earshot.mjs), with what else is said of them. */
@@ -188,7 +188,7 @@ export const PeopleList = {
     <p>{{ others.text }}</p>
     <div v-if="others.isHere" class="m-three-gestures" role="group" :aria-label="t('For all to see')">
         <button v-for="one in GESTURES" :key="one.what" type="button" @click="$emit('gesture', one.what)"><q-icon :name="one.icon" size="1.25rem"></q-icon><span>{{ t(one.title) }}</span></button>
-        <button v-if="!others.visit" type="button" @click="$emit('point')"><q-icon :name="POINT.icon" size="1.25rem"></q-icon><span>{{ t('Point') }}</span></button>
+        <button v-if="!others.visit" type="button" @click="$emit('point')"><q-icon :name="POINT.icon" size="1.25rem"></q-icon><span>{{ t('Point##Town') }}</span></button>
     </div>
     <ul v-if="shown.length"><li v-for="one in shown" :key="one.id"><button type="button" @click="$emit('choose', one.id)">
         <q-icon :name="one.status ? one.status.icon : 'sym_o_person'" size="1.2rem"></q-icon><span><b><bdi>{{ one.name }}</bdi></b><small>{{ whereabouts(one, isInside) }}</small>${signs("one")}</span></button></li>

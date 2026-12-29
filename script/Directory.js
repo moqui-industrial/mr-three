@@ -77,7 +77,7 @@ function pathRows({layout, houses, names}, waitsAt = () => []) {
                 }
             })
         ),
-        walks: walks.map(({title, joins}) => ({title, joins: joins.join(", ")}))
+        walks: walks.map(({title, joins}) => ({title, joins: joins.join(L(", ##Town"))}))
     }
 }
 
@@ -89,7 +89,7 @@ function ownRows(hud) {
         said = (text, count) => count > 0 && fill(text, {count: number(count)}),
         tasks = [said("${count} overdue", overdue), said("${count} due today", today)].filter(Boolean),
         // as dayWords of js/tracker.mjs has it
-        counts = [tasks.length && fill("Tasks: ${counts}", {counts: tasks.join(", ")}), said("Others: ${count}", others)].filter(Boolean) // prettier-ignore
+        counts = [tasks.length && fill("Tasks: ${counts}", {counts: tasks.join(L(", ##Town"))}), said("Others: ${count}", others)].filter(Boolean) // prettier-ignore
     const scopeLines = [scope.organization, scope.facility]
         .filter(Boolean)
         .map(({text, path, isChosen}) => streetLine({text, path, note: path && L(isChosen ? "Choose another" : "Choose one")}))
@@ -174,7 +174,7 @@ function streetRows(street, houses) {
             text: `${list.title}: ${list.state === "failed" ? L("Reading unavailable") : number(list.count)}`
         })
     const slipLine = slip => ({
-        ...streetLine({...slip, text: slip.title, note: [slip.note, slip.late && L("late")].filter(Boolean).join(" \u00b7 ")}),
+        ...streetLine({...slip, text: slip.title, note: [slip.note, slip.late && L("late##Town")].filter(Boolean).join(" \u00b7 ")}),
         // what the act of the page needs, of the house whose app the slip is of
         act: slip.act ? {act: slip.act.act, house: houseOf(slip.path), parameters: JSON.stringify(slip.act.parameters)} : null
     })
@@ -207,7 +207,7 @@ function meetingRows(houses, names) {
         at = id => (houseOf(id) ? town.nameOf(houseOf(id), names) : "")
     const own = meetings.mine().map(({chatRoomId, title, place, house, text}) => ({
         meetingTitle: title,
-        meetingPlace: [at(house), place].filter((part, index, all) => part && all.indexOf(part) === index).join(", "),
+        meetingPlace: [at(house), place].filter((part, index, all) => part && all.indexOf(part) === index).join(L(", ##Town")),
         meetingState: text,
         meetingRoom: {chatRoomId},
         meetingKnock: null
@@ -264,7 +264,7 @@ function rows(sri, baskets, {text, waiting, street, hud, walk} = {}) {
             houseName: town.nameOf(house, view.names),
             houseDistrict: view.districts.find(({id}) => id === house.district).title,
             houseDoor: house.door,
-            houseDoorText: house.door === "open" ? L("Open") : town.doorWords(house),
+            houseDoorText: house.door === "open" ? L("Open##Town") : town.doorWords(house),
             housePath: house.path || null,
             // what is behind the door for this person, and one who has only its front is told so there
             houseRoom: house.room || null,

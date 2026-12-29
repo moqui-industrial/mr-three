@@ -15,7 +15,9 @@ spec({
         page.addScript("/libs/vue/vue.global.prod.js")
         page.evaluate(
             async ({at, text}) => {
-                window.moqui = {t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name])}
+                window.moqui = {
+                    t: (text, values = {}) => text.replace(/##\w+$/, "").replace(/\{(\w+)\}/g, (_, name) => values[name])
+                }
                 const ask = window.fetch
                 window.fetch = (what, options) => ask(String(what.url || what).replace(location.origin, "").replace(/^\/threestatic\//, at + "screen/threestatic/"), options) // prettier-ignore
                 const [{MeetingStage}, view, {readRoom}, {THREE}, {MeetingFlat}, {Videos}] = await Promise.all(

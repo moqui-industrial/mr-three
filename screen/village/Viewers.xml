@@ -109,7 +109,7 @@ along with this software (see the LICENSE.md file). If not, see
                     packed('board', 'Shelf board', 90, 50, 2, 6),
                     packed('weight', 'Dumbbell', 40, 15, 15, 15),
                     packed('cable', 'Cable by the metre', 1, 1, 1, 0.1, {byPiece: false}),
-                    packed('flag', 'Flag', 20, null, null, 0.2)
+                    packed('flag', 'Flag##Town', 20, null, null, 0.2)
                 ]}
         ]]></script>
     </actions>

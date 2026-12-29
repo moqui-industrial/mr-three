@@ -70,7 +70,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="roomTitle"><default-field title="Chat room"><display/></default-field></field>
                     <field name="who"><default-field title="Who comes in"><display/></default-field></field>
                     <field name="address"><default-field title="Address"><display text="${address}"/></default-field></field>
-                    <field name="deleteButton"><default-field title="Take away"><link url="deleteRoom" text="Take away" icon="sym_o_delete" btn-type="danger" confirmation="Take away the door of ${roomTitle}? The chat room and its call stay as they are."><parameter name="worldRoomId"/></link></default-field></field>
+                    <field name="deleteButton"><default-field title="Take away##Town"><link url="deleteRoom" text="Take away##Town" icon="sym_o_delete" btn-type="danger" confirmation="Take away the door of ${roomTitle}? The chat room and its call stay as they are."><parameter name="worldRoomId"/></link></default-field></field>
                     <columns type="mobile">
                         <column><field-ref name="placeTitle"/><field-ref name="worldTitle"/><field-ref name="roomTitle"/></column>
                         <column><field-ref name="who"/><field-ref name="deleteButton"/></column>
@@ -85,7 +85,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <field name="placeId"><default-field title="Door" tooltip="None for a venue that is reached by its address alone"><drop-down allow-empty="true"><list-options list="placeOptions" key="${placeId}" text="${title}"/></drop-down></default-field></field>
                     <field name="worldId"><default-field title="Venue" tooltip="${venuesText}"><drop-down allow-empty="true"><list-options list="venueOptions" key="${worldId}" text="${label}"/></drop-down></default-field></field>
                     <field name="notesPage"><default-field title="Notes" tooltip="A page of Knowledge, shown to who may read it"><drop-down allow-empty="true"><dynamic-options transition="findPages" server-search="true" min-length="2"/><list-options list="pageOptions" key="${value}" text="${label}"/></drop-down></default-field></field>
-                    <field name="boardPage"><default-field title="Board" tooltip="A board that hangs there while none is presented, shown to who may read it"><drop-down allow-empty="true"><dynamic-options transition="findPages" server-search="true" min-length="2"/><list-options list="pageOptions" key="${value}" text="${label}"/></drop-down></default-field></field>
+                    <field name="boardPage"><default-field title="Board##Town" tooltip="A board that hangs there while none is presented, shown to who may read it"><drop-down allow-empty="true"><dynamic-options transition="findPages" server-search="true" min-length="2"/><list-options list="pageOptions" key="${value}" text="${label}"/></drop-down></default-field></field>
                     <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                     <field name="otherButton"><conditional-field condition="meetingRoom.worldRoomId" title="Another"><link url="." text="Have another chat room meet"/></conditional-field></field>
                 </form-single>

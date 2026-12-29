@@ -72,7 +72,7 @@ const words = {
         "1 change of the site is not published",
         "${count} changes of the site are not published"
     ],
-    restart: ["Restart", "No change waits for a restart", "A change waits for a restart"]
+    restart: ["Restart##Town", "No change waits for a restart", "A change waits for a restart"]
 }
 
 ;({sources, words})

@@ -169,7 +169,7 @@ along with this software (see the LICENSE.md file). If not, see
                             </container>
                         </widgets></section-iterate>
                         <!-- on paper what cannot be followed is one line of names -->
-                        <label text="${ec.l10n.localize('Books:')} ${houseStation.books.map(book => book.title).join(', ')}" type="p" condition="isOnPaper &amp;&amp; houseStation.books.length"/>
+                        <label text="${ec.l10n.localize('Books:')} ${houseStation.books.map(book => book.title).join(ec.l10n.localize(', ##Town'))}" type="p" condition="isOnPaper &amp;&amp; houseStation.books.length"/>
                         <section name="RoomBooks" condition="houseStation.books.length &amp;&amp; !isOnPaper"><widgets>
                             <container style="row q-gutter-sm q-gutter-x-md">
                                 <label type="span" text="Books:" style="m-muted"/>

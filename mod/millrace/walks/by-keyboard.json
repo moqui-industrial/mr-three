@@ -6,7 +6,7 @@
     "stops": [
         {
             "at": "gate",
-            "title": "Gate",
+            "title": "Gate##Town",
             "say": "The Tab key goes from name to name, the nearest first, and Enter does what the prompt says. The directory has every place as text.",
             "try": {"screen": "village/Directory"}
         },
@@ -22,7 +22,7 @@
         },
         {
             "at": "square",
-            "title": "Square",
+            "title": "Square##Town",
             "say": "M opens the map, P the paths, and the question mark the list of all keys.",
             "try": {"screen": "village/Map"}
         }

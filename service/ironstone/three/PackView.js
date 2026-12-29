@@ -95,7 +95,7 @@ function goodsOf(product, unitOf) {
                   ? L("No size recorded")
                   : metres && !size
                     ? L("Its size is not one to pack")
-                    : problems.join(". "),
+                    : problems.join(L(". ##Town")),
         packaged: product.sizeKind === "shipping",
         weight: product.weight,
         weightUomId: product.weightUomId
@@ -150,7 +150,9 @@ function weightOf(pieces, {label, weight: own, most, weightUomId, scale}) {
             : null
     let text
     if (unknown.size)
-        text = say("Weight not checked, as none is recorded for ${productNames}", {productNames: [...unknown].join(", ")})
+        text = say("Weight not checked, as none is recorded for ${productNames}", {
+            productNames: [...unknown].join(L(", ##Town"))
+        })
     else if (total == null) text = ""
     else if (!mostText) text = say("Weight: ${weightText}, and the box has no limit recorded", {weightText})
     else if (withBox) text = say("Weight: ${weightText} of ${mostText}, with the box", {weightText, mostText})
@@ -262,12 +264,12 @@ function wordsOf(placed, [length, width]) {
         // one is enough, but for a piece that is halfway to the front as well
         const back = left && deep !== "middle" ? null : beside(1, width)
         const where = [
-            at[2] ? say("On top of ${steps}", {steps: under.map(other => other.step).join(", ")}) : L("On the bottom"),
+            at[2] ? say("On top of ${steps}", {steps: under.map(other => other.step).join(L(", ##Town"))}) : L("On the bottom"),
             place && L(place),
             left && say("right of ${step}", {step: left.step}),
             back && say("in front of ${step}", {step: back.step})
         ]
-        return {where: where.filter(Boolean).join(", "), turn: turnOf(size)}
+        return {where: where.filter(Boolean).join(L(", ##Town")), turn: turnOf(size)}
     })
 }
 
@@ -374,7 +376,7 @@ function packView({shipmentId, packages, activePackageSeqId, openLines, canPack,
             ...usable
                 .slice()
                 .sort(sizeOrder)
-                .map(box => ({value: CHOICE.box + box.id, label: box.label + ", " + box.sizeText}))
+                .map(box => ({value: CHOICE.box + box.id, label: box.label + L(", ##Town") + box.sizeText}))
         ]
     }
     const nothing = (answer, text) => Object.assign(view, {answer, text})
@@ -465,7 +467,9 @@ function packView({shipmentId, packages, activePackageSeqId, openLines, canPack,
     const leftOver = quantitiesOf(placed.length ? tried.left.map(at => ({productId: pieces[at].goods.id, quantity: 1})) : [])
     view.leftText = leftOver.size
         ? say("Left over: ${products}", {
-              products: [...leftOver].map(([productId, quantity]) => quantity + " × " + goods.get(productId).label).join(", ")
+              products: [...leftOver]
+                  .map(([productId, quantity]) => quantity + " × " + goods.get(productId).label)
+                  .join(L(", ##Town"))
           })
         : ""
     const shown = placed.length ? placed.map(({piece}) => pieces[piece]) : pieces
@@ -479,7 +483,9 @@ function packView({shipmentId, packages, activePackageSeqId, openLines, canPack,
     if (placed.length) {
         const bare = [...new Set(shown.filter(({goods: {packaged}}) => !packaged).map(({goods: {label}}) => label))]
         if (bare.length)
-            view.notes.push(say("Without a shipping size, so its own is used: ${productNames}", {productNames: bare.join(", ")}))
+            view.notes.push(
+                say("Without a shipping size, so its own is used: ${productNames}", {productNames: bare.join(L(", ##Town"))})
+            )
         view.notes.push(
             L("The box's size is taken as its inside, and a piece is turned as it fits: check one that must stay upright.")
         )

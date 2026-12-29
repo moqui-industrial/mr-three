@@ -19,12 +19,15 @@ along with this software (see the LICENSE.md file). If not, see
 /** The words of a person in a world, for as long as this script is, which is one request. */
 const tables = {}
 
+/** A key as it reads: a word that has another sense elsewhere is asked for as "Gate##Town", and a look names it "Gate". */
+const plain = text => String(text).replace(/##\w+$/, "")
 /** The text for the user; the world is the one it is of. */
 function say(text, worldId) {
     if (!text) return text
     const key = `${worldId} ${ec.user.userId}`,
         table = (tables[key] ||= ec.resource.script("component://mr-three/script/Themes.js").wordsFor(worldId))
-    return ec.l10n.localize(Object.hasOwn(table, text) ? table[text] : text)
+    const known = [text, plain(text)].find(one => Object.hasOwn(table, one))
+    return ec.l10n.localize(known === undefined ? text : table[known])
 }
 /** The same for a text with places in it, such as "Others: ${count}". Only these are filled: a look has its own words for the sentence, and nothing in them
  *  is run. */

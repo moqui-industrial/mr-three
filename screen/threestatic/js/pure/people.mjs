@@ -204,7 +204,7 @@ export class Hearsay {
 export function countText({count, more, behind, own = 0, tab = ""}, t) {
     const all = count - own + more,
         said = !all ? t("Nobody else is here") : all === 1 ? t("1 other person is here") : t("{count} other people are here", {count: all}) // prettier-ignore
-    return [said, ownText({own, tab}, t), behindText(behind, t)].filter(Boolean).join(". ")
+    return [said, ownText({own, tab}, t), behindText(behind, t)].filter(Boolean).join(t(". ##Town"))
 }
 /** That the person is there in other tabs as well, or "". */
 export const ownText = ({own = 0, tab = ""}, t) =>

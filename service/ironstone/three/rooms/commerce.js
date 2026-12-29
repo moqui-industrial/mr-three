@@ -173,7 +173,7 @@ const words = {
         ({value, before, currencyUomId, about: {omitted}}) => {
             const [amount, was] = [value, before].map(each => ec.l10n.formatCurrency(each || 0, currencyUomId)),
                 said = say("Net online sales this month so far: ${amount}; the whole month before: ${was}", {amount, was})
-            return omitted ? `${said}. ${omitted}` : said
+            return omitted ? said + L(". ##Town") + omitted : said
         }
     ],
     channelErrors: [

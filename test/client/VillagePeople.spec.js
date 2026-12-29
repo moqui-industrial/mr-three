@@ -12,7 +12,7 @@ spec({
         page.setContent("<!doctype html><html><body><div id='app'></div></body></html>")
         page.addScript("/libs/vue/vue.global.prod.js")
         page.evaluate(async js => {
-            window.moqui = {t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => values[name])}
+            window.moqui = {t: (text, values = {}) => text.replace(/##\w+$/, "").replace(/\{(\w+)\}/g, (_, name) => values[name])}
             const [{Presence}, seen, {People, nameOf, offersFor}, {Voices}, talking, people, earshot, hud] = await Promise.all(["presence", "seen", "pure/people", "voices", "talk-page", "people-page", "pure/earshot", "hud"].map(name => import(js + name + ".mjs"))) // prettier-ignore
             Object.assign(window, {seen, People, nameOf, offersFor, Voices, talking, people, earshot, hud})
             // someone at a page: `sent` is what it said since it was last asked, `pass` lets time go by as the page's timer does. `kept` is what

@@ -20,7 +20,7 @@ spec({
             const idsOf = look => Object.fromEntries(Object.entries(look).map(([part, {id}]) => [part, id]))
             Object.assign(window, {figures, people, uvAt, COLUMNS, ROLES, choices, idsOf})
             // a word of the language as it is written, with its values
-            window.t = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name])
+            window.t = (text, values) => text.replace(/##\w+$/, "").replace(/\{(\w+)\}/g, (_, name) => values[name])
             window.known = () => {
                 const all = new people.People()
                 all.hear({type: "joined", place: "three/counting", me: "ME", shown: true, people: [

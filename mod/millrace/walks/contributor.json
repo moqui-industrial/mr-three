@@ -4,7 +4,7 @@
     "title": "Contributor’s way",
     "about": "From an issue to the code that settles it",
     "stops": [
-        {"at": "gate", "title": "Gate", "say": "A contributor comes in by the same gate as everybody else."},
+        {"at": "gate", "title": "Gate##Town", "say": "A contributor comes in by the same gate as everybody else."},
         {"at": "proofyard", "say": "At the head of the square is the yard where things are proposed, tried and approved."},
         {
             "at": "proofyard",

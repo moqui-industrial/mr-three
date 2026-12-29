@@ -412,7 +412,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             // what is asked for has no answer until there is one here
             Object.assign(window, {asked: [], answers: {}})
             window.moqui = {
-                t: (text, values) => text.replace(/{(\w+)}/g, (_, name) => values[name]),
+                t: (text, values) => text.replace(/##\w+$/, "").replace(/{(\w+)}/g, (_, name) => values[name]),
                 back: {push: () => () => {}},
                 rum: {endReplay: () => ended.push(classes())},
                 request: url => {

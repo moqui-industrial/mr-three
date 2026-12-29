@@ -124,7 +124,7 @@ function sentences(aisles, all, {more, unplacedProducts}) {
     const held = open.filter(({held}) => held > 0).length
     if (full.length) {
         const rest = full.length - NAMED
-        const names = full.slice(0, NAMED).map(named).join(", ")
+        const names = full.slice(0, NAMED).map(named).join(L(", ##Town"))
         said.push(
             rest > 0 ? say("Full: ${names} and ${rest} more.", {names, rest: numberText(rest)}) : say("Full: ${names}.", {names})
         )
@@ -178,8 +178,12 @@ function stockText({products, onHand, held}) {
             ? say("1 product, ${count} on hand", {count: quantity(onHand)})
             : say("${count} products", {count: quantity(products)})
     if (!(held > 0)) return stock
-    if (held >= onHand) return stock + ", " + L("all of it on hold")
-    return stock + ", " + (products === 1 ? say("${count} of it on hold", {count: quantity(held)}) : L("some of it on hold"))
+    if (held >= onHand) return stock + L(", ##Town") + L("all of it on hold")
+    return (
+        stock +
+        L(", ##Town") +
+        (products === 1 ? say("${count} of it on hold", {count: quantity(held)}) : L("some of it on hold"))
+    )
 }
 function roomText({capacity, used}, unit) {
     if (!(capacity > 0)) return L("No capacity recorded")
@@ -199,7 +203,7 @@ const workText = ({picks, counts}, {canPick, canCount}) =>
         canCount && counts > 0 ? say("Open counts: ${count}", {count: quantity(counts)}) : ""
     ]
         .filter(Boolean)
-        .join(", ") || (canPick && canCount ? L("No open work") : "")
+        .join(L(", ##Town")) || (canPick && canCount ? L("No open work") : "")
 
 /**
  * The view, the table's rows and its sentence, of what get#LocationMap answers. links are addresses of this server with ~id~ in

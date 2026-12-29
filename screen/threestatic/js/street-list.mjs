@@ -51,7 +51,7 @@ export const StreetList = {
                 </component>
                 <button v-if="line.act" type="button" class="m-town-do" :aria-disabled="busy ? 'true' : undefined" :aria-label="line.act.title + ': ' + line.text" @click="$emit('act', line, $event)">{{ line.act.title }}</button>
             </li>
-            <li v-if="section.more" class="m-town-second">{{ t('and {count} more', { count: countText(section.more) }) }}</li>
+            <li v-if="section.more" class="m-town-second">{{ t('and {count} more##Town', { count: countText(section.more) }) }}</li>
         </ul>
     </section>
 </div>`

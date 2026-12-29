@@ -25,7 +25,7 @@ spec({
                 ["places", "minimap", "layout", "paths", "street-words"].map(name => import(js + name + ".mjs"))
             )
             const read = async path => (await fetch(at + path)).text()
-            const plan = JSON.parse(await read("mod/millrace/world/exterior.json")),
+            const plan = JSON.parse((await read("mod/millrace/world/exterior.json")).replace(/##\w+/g, "")),
                 {roles} = JSON.parse(await read("screen/threestatic/kits/palette.json")),
                 town = layout.readLayout(plan)
             // the works are closed as one, and the Survey loft is not there
@@ -267,7 +267,7 @@ feature(
                 "full full full full dot"
             ])
 
-            assert.deepEqual(ways, ["ahead", "ahead to the right", "ahead", "to the left", "behind"])
+            assert.deepEqual(ways, ["ahead", "ahead to the right", "ahead", "to the left", "behind##Town"])
             assert.deepEqual(metres, [0, 5, 40, 60])
             assert.deepEqual(works, [["works", ["The works"], "shuttered", [5.5, -24.5]]])
             !gone

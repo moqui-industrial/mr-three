@@ -110,7 +110,7 @@ along with this software (see the LICENSE.md file). If not, see
         for (const part of figures.PARTS) settings[fieldOf(part)] = look[part] || looks[part][0].id
         lookOptions = Object.fromEntries(figures.PARTS.map((part) => [part, looks[part].map(({id, title}) => ({id, title: ec.l10n.localize(title)}))]))
         // for an attribute of the browser's template
-        details = JSON.stringify([['', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]
+        details = JSON.stringify([['', 'Automatic'], ['high', 'High##Town'], ['medium', 'Medium##Town'], ['low', 'Low##Town']]
             .map(([value, label]) => ({value, label: ec.l10n.localize(label)}))).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
         // what the mods that are on offer them; with none there is nothing to choose
         const mods = ec.resource.script('component://mr-three/script/Mods.js'), themes = ec.resource.script('component://mr-three/script/Themes.js'),
@@ -228,7 +228,7 @@ along with this software (see the LICENSE.md file). If not, see
                 </form-single>
                 <label type="p" text="Whoever sees you in the village sees you so. Nothing of your account chooses it for you." style="text-caption m-muted q-mb-none"/>
             </box-body></container-box>
-            <section name="StartHere" condition="!isVisit"><widgets><container-box><box-header title="Start"/><box-body>
+            <section name="StartHere" condition="!isVisit"><widgets><container-box><box-header title="Start##Town"/><box-body>
                 <form-single name="TownStart" transition="saveStart" background-submit="true" map="settings">
                     <field name="startHere"><default-field title="When the apps open"><check>
                         <option key="Y" text="Start in the village"/></check></default-field></field>

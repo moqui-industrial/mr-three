@@ -31,7 +31,7 @@ function itemOf(box, index, unitOf) {
         sizeText,
         metricText,
         volumeText: metres ? held(() => volumeText(volumeOf(metres))) || "" : "",
-        note: problems.join(". ")
+        note: problems.join(L(". ##Town"))
     }
 }
 
@@ -63,7 +63,7 @@ function html(view) {
         cell("td", item.label) +
         cell("td", item.sizeText) +
         (item.note ? cell("td", item.note, ' colspan="2"') : cell("td", item.metricText) + cell("td", item.volumeText))
-    const heads = ["Box", "Size as recorded", "Metric size", "Volume"].map(head => cell("th", L(head), ' scope="col"'))
+    const heads = ["Box", "Size as recorded", "Metric size", "Volume##Town"].map(head => cell("th", L(head), ' scope="col"'))
     return (
         `<table class="table form-list" style="margin:6px 0">${cell("caption", view.title)}<thead><tr>${heads.join("")}</tr></thead>` +
         `<tbody>${view.items.map(item => `<tr>${row(item)}</tr>`).join("")}</tbody></table>` +

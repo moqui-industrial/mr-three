@@ -54,7 +54,7 @@ export function returnBar(three, shell = window.moqui.webrootVue) {
     const update = () => {
         const isOpen = !!three.framed
         button.hidden = !isOpen
-        button.title = text.textContent = three.wayBack || (three.room ? t("Back to the room") : t("Back to the town"))
+        button.title = text.textContent = three.wayBack || (three.room ? t("Back to the room##Town") : t("Back to the town"))
         // the town has one and a meeting has one, and only one of them is there at a time
         document.body.classList.toggle("m-three-returns", !!document.querySelector(".m-three-return:not([hidden])"))
         watch.disconnect()
