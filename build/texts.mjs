@@ -148,10 +148,13 @@ function endOf(source, at) {
         else if (source[at] === "}" && !--open) return at
     }
 }
+/** Whether a literal is the template of a part of a page. */
+const isMarkup = text => /<\/?[a-z][\w-]*[ >]/.test(text) && /\{\{|<\/|\/>/.test(text)
 /** The texts among the literals of a script; isCheck: only what it says itself counts, not its tables. */
 function textsOfScript(source, first, isCheck = false) {
     return literalsOf(source, first).flatMap(({text, line, member, calls, isCompared}) => {
         const {name, place} = calls.at(-1) || {}
+        if (isMarkup(text)) return textsOfTemplate(text, line)
         if (!hasWords(text) || /\n/.test(text) || isCompared) return []
         // the name of a source or a rule comes first with some that say the second
         if (SAYS.has(name) && !(isCheck && name === "say")) return place === 0 || readsAsText(text) ? [{text, line}] : []
@@ -162,11 +165,13 @@ function textsOfScript(source, first, isCheck = false) {
 
 // ----- the files -----
 
+/** Without its comments, and the lines where they are. */
+const withoutComments = source => source.replace(/<!--[^]*?-->/g, text => text.replace(/[^\n]/g, " "))
 const lineOf = (source, at) => source.slice(0, at).split("\n").length
 function textsOfScreen(source) {
     const found = [],
         // comments go, and the lines stay where they are
-        clean = source.replace(/<!--[^]*?-->/g, text => text.replace(/[^\n]/g, " "))
+        clean = withoutComments(source)
     const markup = clean.replace(/<!\[CDATA\[([^]*?)\]\]>/g, (whole, inner, at) => {
         found.push(...(/^\s*</.test(inner) ? textsOfTemplate(inner, lineOf(clean, at)) : textsOfScript(inner, lineOf(clean, at))))
         return whole.replace(/[^\n]/g, " ")
@@ -177,6 +182,7 @@ function textsOfScreen(source) {
                 line = lineOf(markup, index)
             if (/^(description|parameter|service|entity|field|world-source|world-act)$/.test(tag) && name !== "title") continue
             if (SHOWN.test(name) && hasWords(text)) found.push({text, line})
+            if (tag === "set" && name === "value" && readsAsText(text)) found.push({text, line})
             // what an expression has of its own: ${isIt ? localize('This') : localize('That')}
             const scripts = /^(from|in-map|parameter-map|value-from|list)$/.test(name) ? [text] : [...text.matchAll(/\$\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map(one => one[1]) // prettier-ignore
             for (const script of scripts) if (/['"`]/.test(script)) found.push(...textsOfScript(script, line))
@@ -197,10 +203,7 @@ const partOf = (source, tag) => {
     return from < 0 ? ["", 1] : [source.slice(from + tag.length + 2, source.lastIndexOf(`</${tag}>`)), lineOf(source, from)]
 }
 function textsOfPage(source) {
-    const [template, from] = partOf(
-            source.replace(/<!--[^]*?-->/g, text => text.replace(/[^\n]/g, " ")),
-            "template"
-        ),
+    const [template, from] = partOf(withoutComments(source), "template"),
         [script, begins] = partOf(source, "script")
     return [...textsOfTemplate(template, from), ...textsOfScript(script, begins)]
 }
@@ -248,14 +251,13 @@ export function allTexts() {
 /** What is written into a page and asked of nobody, and what is too long for a key: [{text, place, why}]. */
 export function leftOut(texts = allTexts()) {
     const left = [...texts].filter(([text]) => [...text].length > LONGEST).map(([text, [place]]) => ({text, place, why: `it has ${[...text].length} letters, and ${LONGEST} are the most of a key`})) // prettier-ignore
-    for (const file of ["screen", "screen-extend"].flatMap(filesIn).filter(name => name.endsWith(".qvue"))) {
-        const [template, from] = partOf(readFileSync(join(ROOT, file), "utf8").replace(/<!--[^]*?-->/g, text => text.replace(/[^\n]/g, " ")), "template") // prettier-ignore
+    const look = (template, file, from) => {
         for (const {0: whole, index} of template.matchAll(
             /(?<=>)[^<>{}]*\p{L}{2}[^<>{}]*(?=<)|\s(?:label|title|placeholder|aria-label|alt)="[^"]*\p{L}{2}[^"]*"/gu
         ))
             // the names of keys stand as the shell's list of them has them, and the numbers of ?measure=1 are for who measures
             if (
-                !/m-kbd[^>]*>$/.test(template.slice(0, index)) &&
+                !/(m-kbd[^>]*|<kbd)>$/.test(template.slice(0, index)) &&
                 !/m-three-numbers(?![^]*<\/section>)/.test(template.slice(0, index))
             )
                 left.push({
@@ -263,6 +265,16 @@ export function leftOut(texts = allTexts()) {
                     place: `${file}:${from + lineOf(template, index) - 1}`,
                     why: "it is written into the page"
                 })
+    }
+    const isHere = file => !/(-demo|theme-check|kits)\b/.test(file)
+    for (const file of ["screen", "screen-extend", "template"].flatMap(filesIn).filter(isHere)) {
+        const source = readFileSync(join(ROOT, file), "utf8")
+        if (file.endsWith(".qvue")) look(...partOf(withoutComments(source), "template").toSpliced(1, 0, file))
+        else if (file.endsWith(".xml"))
+            for (const {1: markup, index} of withoutComments(source).matchAll(/<!\[CDATA\[(\s*<[^]*?)\]\]>/g))
+                look(markup, file, lineOf(source, index))
+        else if (/\.m?js$/.test(file))
+            for (const {text, line} of literalsOf(source)) if (isMarkup(text)) look(withoutComments(text), file, line)
     }
     return left
 }
