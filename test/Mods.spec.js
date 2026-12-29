@@ -612,6 +612,8 @@ feature(
         then({before, wrong, after, own, plainly, worn, styled, shut, admin, all}) {
             assert.deepEqual(wrong, [{}, {}, {}])
             assert.deepEqual(worn, plainly)
+            // a text of the town that the look has for the house of the yard as well stays the town's
+            assert.deepEqual(worn.map(([, text]) => text), ["Receiving stand", "Receiving stand"]) // prettier-ignore
             const differ = Object.keys(before).filter(name => JSON.stringify(after[name]) !== JSON.stringify(before[name]))
             assert.deepEqual(differ, [])
             // but for the house that was asked for
