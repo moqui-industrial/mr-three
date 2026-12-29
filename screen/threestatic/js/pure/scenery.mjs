@@ -18,6 +18,7 @@
 import {isShutFor, stretchesOf} from "./layout.mjs"
 import {mergeParts, meshOf, randomOf} from "./mesh.mjs"
 import {drawBed} from "./nature.mjs"
+import {drawDoorstep, drawStanding} from "./street-states.mjs"
 import {MILLRACE} from "./theme-millrace.mjs"
 import {arrays} from "./theme.mjs"
 import {turnOf} from "./town-parts.mjs"
@@ -317,7 +318,7 @@ export function buildBaskets(town, marks, theme = MILLRACE) {
             const [far, side] = [1.32 + Math.min(ahead, 1), 1.18]
             whole.at(doorAt[0] + sin * far + cos * side, 0, doorAt[1] + cos * far - sin * side, out + 0.25, () => {
                 whole.scale(1.15)
-                theme.draw("ground", ["basket"], whole, mark, number)
+                drawDoorstep(theme, whole, mark, number)
             })
         }
     })
@@ -340,7 +341,9 @@ export function buildStanding(town, {handoffs = [], jobs, day = {}, terrace = {}
             const {kind, at, y = 0} = object
             // the shadow of what is not there would be a pack's or a mod's that has only the thing
             if (slot === "standing" ? theme.find(slot, kind) : theme.beside(slot, "standing", kind))
-                whole.at(at[0], y, at[1], object.turn ?? turnOf(object), () => theme.draw(slot, [kind], whole, object, told))
+                whole.at(at[0], y, at[1], object.turn ?? turnOf(object), () =>
+                    slot === "standing" ? drawStanding(theme, whole, object, told) : theme.draw(slot, [kind], whole, object, told)
+                )
         }
     }
     const caster = meshOf(whole => each(whole, "shade"))

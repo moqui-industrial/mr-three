@@ -113,13 +113,13 @@ export class Theme {
     find(slot, ...keys) {
         return this.all(slot, ...keys)[0]?.made ?? null
     }
-    /** Has run(made) build with the first that can: one that throws is reported and the next is asked. Where the last throws, so does this; without
+    /** Has run(made, isBase) build with the first that can: one that throws is reported and the next is asked. Where the last throws, so does this; without
      *  any it answers null. run builds from nothing each time, or what was half drawn would be left. */
     use(slot, keys, run) {
         const makers = this.all(slot, ...keys)
         for (const [at, {made, by, key, place}] of makers.entries())
             try {
-                const built = run(made)
+                const built = run(made, place === BASE)
                 // what is built in is looked at by the specs
                 if (place === BASE) return built
                 const name = key.split("/")[0],

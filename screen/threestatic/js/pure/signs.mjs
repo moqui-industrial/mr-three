@@ -122,7 +122,7 @@ export function shadeSign(mesh) {
 
 // ---- the job board ----
 
-const BOARD = {wide: 2.5, low: 0.72, high: 1.42}
+export const BOARD = {wide: 2.5, low: 0.72, high: 1.42}
 /** The job board without its slips: wider than the notice board, with a slate roof, eight hooks and a hand at its head. */
 export function buildJobBoard({seed = 1} = {}) {
     const random = randomOf(seed),

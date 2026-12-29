@@ -37,12 +37,20 @@ export const lookOf = (kind, look, theme = MILLRACE_ROOMS) => theme.find("look",
 export function buildDecoration(reading, theme = MILLRACE_ROOMS) {
     const {kind, state} = reading
     if (!STATES.includes(state) || state === "missing") return null
-    return theme.use("look", keysOf(kind, reading.look), look => drawn(look, reading))
+    return theme.use("look", keysOf(kind, reading.look), (look, isBase) => drawn(look, reading, isBase))
 }
-/** The six states are drawn here about what a look draws, whoever brought it. */
-function drawn(look, {kind, look: name, state, value = 0, of, other, before, normal, late = 0, rows = []}) {
-    const {size, draw, tagAt = [size[0] / 2 + 0.16, 0.42, size[2] * 0.3], sealAt} = look,
+/** How far beside a thing its seal and its tag may be, in metres. */
+const BESIDE = 0.3
+/** The six states are drawn here about what a look draws, whoever brought it. Where the seal and the tag are such a one may say, but not that they are
+ *  nowhere: only what is built in may be without a seal, as it draws nothing in a way of its own. */
+function drawn(look, {kind, look: name, state, value = 0, of, other, before, normal, late = 0, rows = []}, isBase = true) {
+    const {size, draw, hang = 0} = look,
+        isThere = at =>
+            isBase || (Array.isArray(at) && at.length === 3 && at.every((value, axis) => value >= (axis === 1 ? 0 : -size[axis] / 2 - BESIDE) && value <= (axis === 1 ? size[1] : size[axis] / 2) + BESIDE)), // prettier-ignore
+        tagAt = look.tagAt && isThere(look.tagAt) ? look.tagAt : [size[0] / 2 + 0.16, 0.42, size[2] * 0.3],
+        sealAt = look.sealAt !== undefined && isThere(look.sealAt) ? look.sealAt : undefined,
         isZero = state === "zero" || (state === "ok" && !value && !late && !other && !before)
+    if (!(hang >= 0 && hang <= 3)) throw new Error("it hangs from nowhere")
     return meshOf(mesh => {
         if (state === "failed") {
             trestle(mesh, size)
@@ -52,17 +60,23 @@ function drawn(look, {kind, look: name, state, value = 0, of, other, before, nor
             lacedCover(mesh, size)
             return
         }
-        const amount = isZero ? 0 : value
-        draw(mesh, {
-            random: randomOf(`${kind} ${name}`),
-            value: amount,
-            level: stepOf(amount, normal || undefined),
-            share: shareOf(amount, of),
-            of,
-            other: isZero ? 0 : other,
-            before: isZero ? 0 : before,
-            rows: isZero && !["progress", "model", "pegs"].includes(kind) ? [] : rows
-        })
+        const amount = isZero ? 0 : value,
+            told = {
+                random: randomOf(`${kind} ${name}`),
+                value: amount,
+                level: stepOf(amount, normal || undefined),
+                share: shareOf(amount, of),
+                of,
+                other: isZero ? 0 : other,
+                before: isZero ? 0 : before,
+                rows: isZero && !["progress", "model", "pegs"].includes(kind) ? [] : rows
+            }
+        if (isBase) draw(mesh, told)
+        else {
+            const own = meshOf(one => draw(one, told))
+            if (amount > 0 && !own.triangles) throw new Error(`it draws nothing for ${amount}`)
+            mesh.append(own)
+        }
         if (isZero && sealAt !== null) zeroSeal(mesh, sealAt || [0, 0.1, size[2] / 2 + 0.03])
         if (late > 0 && !isZero) lateTag(mesh, tagAt, stepOf(late))
         if (state === "stale") clockSleeve(mesh, size)

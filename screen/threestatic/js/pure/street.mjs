@@ -712,8 +712,19 @@ export function drawBasket(mesh, {count = 0, failed = false, stale = false} = {}
     if (parcels) parcel(-0.12, 0.3, 0.06, 0.4, 0.36, 0.34, "paper", 0.25)
     if (parcels > 1) parcel(0.18, 0.28, -0.08, 0.32, 0.5, 0.3, "straw", -0.3)
     if (parcels > 2) parcel(0.02, 0.62, 0.0, 0.36, 0.3, 0.32, "paper", 0.7 + random.around(0, 0.1))
-    // a dust cloth over what is an old count
-    if (stale)
-        for (const way of [-1, 1])
-            mesh.face([[-0.4, 0.5, way * 0.5], [0.4, 0.5, way * 0.5], [0.34, 1.0, 0], [-0.34, 1.0, 0]].slice()[way > 0 ? "slice" : "reverse"](), ["clothBlue", 5]) // prettier-ignore
+    if (stale) drawOld(mesh)
+}
+/** A dust cloth over what is an old count; bounds: how far it reaches where that is not the basket above. */
+export function drawOld(mesh, bounds = null) {
+    const {min, max} = bounds || {min: [-0.36, 0, -0.45], max: [0.36, 0.9, 0.45]},
+        [x, z] = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2],
+        [w, d] = [(max[0] - min[0]) / 0.72, (max[2] - min[2]) / 0.9],
+        [low, high] = [Math.max(0.05, max[1] - 0.4), max[1] + 0.1]
+    for (const way of [-1, 1]) {
+        const cloth = [[-0.4, low, way * 0.5], [0.4, low, way * 0.5], [0.34, high, 0], [-0.34, high, 0]] // prettier-ignore
+        mesh.face(
+            (way > 0 ? cloth : cloth.reverse()).map(([a, y, b]) => [x + a * w, y, z + b * d]),
+            ["clothBlue", 5]
+        )
+    }
 }

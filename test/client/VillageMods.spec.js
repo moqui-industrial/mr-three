@@ -47,6 +47,12 @@ feature(
                 seen.layers = theme.layers.length
                 seen.sky = theme.merged("light", "room/day").sky
                 seen.none = [theme.find("look", "toString"), theme.build("cast", ["nobody"])]
+                // the seal of a zero and the tag of what is late are the engine's, wherever a look says they are
+                const low = theme.add("pack", {look: {stack: {...box, tagAt: [0, -9, 0]}}}, "office"),
+                    stateOf = more => buildDecoration({...reading, ...more}, theme),
+                    late = stateOf({late: 3})
+                seen.marks = [stateOf({state: "zero", value: 0}).triangles > 12, late.triangles > 12 && late.bounds.min[1] > -0.1]
+                low()
                 // of a style what is none is left out and named, and the rest holds
                 const {readPack} = await import(js + "pure/pack.mjs"),
                     marble = {
@@ -59,6 +65,32 @@ feature(
                 seen.style = [Object.keys(slots.trade["*"]).join(), wrong.map(({id}) => id).join()]
                 // what is wrong beside the arrays of a building is found while there is somebody else to build it
                 theme.add("base", TOWN, "millrace")
+                // in the street what failed, is late or old and that something waits is said whoever draws it, and what waits by whoever can
+                const {buildBaskets, buildStanding} = await import(js + "pure/scenery.mjs"),
+                    door = {id: "a", number: 1, doorAt: [0, 0], out: 0},
+                    crate = mesh => mesh.box(0, 0, 0, 0.5, 0.5, 0.5, "oak"),
+                    basket = mark => buildBaskets({houses: [door]}, new Map([["a", mark]]), theme)?.triangles || 0,
+                    on = (kind, told) => buildStanding({objects: [{id: "it", kind, at: [0, 0], size: [1, 1]}]}, told, theme)?.mesh.triangles || 0, // prettier-ignore
+                    cart = more => on("handcart", {handoffs: [{cart: "it", state: "ok", value: 9, ...more}]}),
+                    board = (slips, state = "ok") => on("job-board", {jobs: {lists: [{state}], slips}}),
+                    fire = state => on("beacon", {terrace: {checks: {state, value: 2}}}),
+                    all = () => [basket({count: 3}), basket({count: 3, stale: true}), basket({failed: true}), cart({}), cart({late: 2}), cart({state: "failed"}), board([{late: false}]), board([{late: true}]), board([{late: false}], "failed"), fire("ok"), fire("failed")], // prettier-ignore
+                    ours = all(),
+                    look = draw => ({ground: {basket: draw}, standing: {handcart: draw, "job-board": draw, beacon: draw}})
+                const some = theme.add("pack", look(crate), "office"),
+                    [count, old, failed, load, overdue, lost, slips, sealed, unread, burning, unlit] = all()
+                some()
+                seen.street = [count, load, slips, burning].join()
+                seen.told = [old > count, overdue > load, sealed > slips, unread > slips, [failed, lost, unlit].join() === [ours[2], ours[5], ours[10]].join()] // prettier-ignore
+                const before = faults.length,
+                    none = theme.add(
+                        "pack",
+                        look(() => {}),
+                        "office"
+                    )
+                seen.unseen = all().every((triangles, at) => triangles >= ours[at] * 0.8)
+                none()
+                seen.passed = new Set(faults.splice(before)).size
                 const house = {
                         id: "shed",
                         number: 1,
@@ -102,6 +134,12 @@ feature(
             seen.sky == "#FFF8EA"
             seen.none == [null, null]
             seen.style == ["door,case", "trades * floor,trades * front,trades * wall,trades * wood,trades * legs,trades * glow"]
+            seen.marks == [true, true]
+            // 12 of a crate, all of whose sides are drawn
+            seen.street == "12,12,12,12"
+            seen.told == [true, true, true, true, true]
+            seen.unseen == true
+            seen.passed == 4
             assert.deepEqual(seen.built, [...Array.from({length: 7}, () => "true 0"), "false 1"])
             assert.deepEqual(faults, [
                 "look stack of office: no wood",

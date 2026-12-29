@@ -114,8 +114,10 @@ export function drawCartLoad(mesh, {mark = "bale", state, value, late, normal}) 
             })
         )
     )
-    if (late > 0) lateTag(mesh, [0.78, 0.95, 0.42], stepsOf({value: late}), 0.4)
+    if (late > 0) lateTag(mesh, LATE, stepsOf({value: late}), 0.4)
 }
+/** Where the tag of what is late hangs on a cart. */
+export const LATE = [0.78, 0.95, 0.42]
 const pennant = mesh => {
     const {x, z, top} = POST
     mesh.box(x, top + 0.2, z, 0.05, 0.75, 0.05, ["oakDark", 4], {skip: "bottom"})

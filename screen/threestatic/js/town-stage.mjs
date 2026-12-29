@@ -35,6 +35,7 @@ import {
     mergeStreets,
     streetParts
 } from "./pure/scenery.mjs"
+import {drawWaiting, loadOf} from "./pure/street-states.mjs"
 import {MILLRACE} from "./pure/theme-millrace.mjs"
 import {buildPools, placeCottages} from "./pure/sky.mjs"
 
@@ -508,7 +509,7 @@ export class TownStage {
             const sling = moving.get("sling")
             if (!sling) continue
             this.drop(sling.load)
-            const load = this.ground("load", due)
+            const load = loadOf(this.theme, due)
             sling.load = load && this.add(load, {to: sling.pan, name: "load"})
             if (load) sling.load.position.y = sling.foot
         }
@@ -519,7 +520,9 @@ export class TownStage {
         const old = this.meetings,
             mesh = meshOf(whole =>
                 doors.forEach(door =>
-                    whole.at(door.at[0], 0, door.at[1], door.turn, () => this.theme.draw("ground", ["meetingDoor"], whole, door))
+                    whole.at(door.at[0], 0, door.at[1], door.turn, () =>
+                        drawWaiting(this.theme, "ground", "meetingDoor", whole, door)
+                    )
                 )
             ),
             arrays = mesh.triangles ? mesh : null
