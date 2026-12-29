@@ -62,15 +62,39 @@ function placeOf(name) {
     return ec.resource.getLocationReference(own).exists ? own : mods.locate("app", name, WORLD)
 }
 const isMap = value => !!value && typeof value === "object" && !Array.isArray(value)
+const isTexts = value => Array.isArray(value) && value.every(one => typeof one === "string")
+/** What is wrong with what the script of a mod answers, by its member, or null. */
+function faultIn(made) {
+    const wrong = Object.keys(NOTHING).find(name => made[name] !== undefined && !isMap(made[name]))
+    if (wrong) return `${wrong}: it is no map`
+    const {sources = {}, words = {}, characters = {}} = made,
+        strange = (all, isRight) => Object.keys(all).find(name => !isRight(all[name])),
+        source = strange(sources, one => isMap(one) && Array.isArray(one.readings) && one.readings.every(isMap)),
+        word = strange(words, one => Array.isArray(one) && typeof one[0] === "string" && one.every(each => ["string", "function"].includes(typeof each))), // prettier-ignore
+        character = strange(characters, one => isMap(one) && ["string", "undefined"].includes(typeof one.text) && (one.pages === undefined || isTexts(one.pages))) // prettier-ignore
+    if (source) return `sources.${source}: it has no list of readings`
+    if (word) return `words.${word}: it is no list of a name and sentences`
+    return character ? `characters.${character}: it is {text, pages: [name]}` : null
+}
+/** What run() makes of a source of a mod that is a guest in a room, or null where that fails: it is said by its name, and the room is there without it. */
+function guarded(name, run) {
+    const location = placeOf(name.split(".")[0]),
+        key = `${location}#${name}`
+    try {
+        const made = run()
+        isRight(key)
+        return made
+    } catch (error) {
+        return leaveOut(key, error.message)
+    }
+}
 /** The script of a mod. One that cannot be run, or answers something else, is left out by its name: a room of the town in which the mod has a station and the
  *  settings go on without it. */
 function ofMod(location) {
     try {
         const made = ec.resource.script(location) || {},
-            wrong = Object.keys(NOTHING).find(name => made[name] !== undefined && !isMap(made[name])),
-            source = Object.entries(made.sources || {}).find(([, one]) => !isMap(one) || !Array.isArray(one.readings) || !one.readings.every(isMap)) // prettier-ignore
-        if (wrong) return leaveOut(location, `${wrong}: it is no map`)
-        if (source) return leaveOut(location, `sources.${source[0]}: it has no list of readings`)
+            fault = faultIn(made)
+        if (fault) return leaveOut(location, fault)
         isRight(location)
         return made
     } catch (error) {
@@ -178,4 +202,4 @@ const kinds = app =>
         })
     )
 
-;({ofApp, read, failed, partOf, keysOf, kinds})
+;({ofApp, faultIn, guarded, read, failed, partOf, keysOf, kinds})

@@ -135,12 +135,10 @@ function pin({entity, id, isPinned}) {
 }
 
 /** What the person can do at the stations of a room that name an act: [{station, act, title, parameters, note, confirm}]. One whose button is not
- *  open to them is not there. */
-function offers(room, app, parameters) {
+ *  open to them is not there. said is Town.js' word on the user (told). */
+function offers(room, app, parameters, said = ec.resource.script("component://mr-three/script/Town.js").told()) {
     const {known} = ec.resource.script("component://mr-three/script/Acts.js"),
-        stations = Array.from(ec.resource.script("component://mr-three/script/Town.js").room(room)?.json.stations || []).filter(
-            station => station.acts?.length
-        )
+        stations = Array.from(said.room(room)?.json.stations || []).filter(station => station.acts?.length)
     if (!stations.length) return []
     // a source offers only what the person may do in its app (TrackerSources.js)
     const found = open()

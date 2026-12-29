@@ -123,26 +123,11 @@ function offered(sri, worldId, isHidden) {
     return [{id: BUILT_IN, title: "Millrace"}, ...packs(worldId).filter(pack => isTheirs(there, pack)).map(({id, title}) => ({id, title: ec.l10n.localize(title)}))] // prettier-ignore
 }
 
-/** Every title in a layout, and the texts by which a mod's own things are called. */
-function namesOf({place, manifest: {title, app, houses: [house] = []}}) {
-    const found = new Set([title, app, house?.id, house?.title, house?.meeting, house?.emblem].filter(Boolean)),
-        room = `${place}/world/${house?.id}.json`,
-        json = house && ec.resource.getLocationReference(room).exists ? kept(room).json : null
-    for (const list of Object.values(json || {}))
-        if (Array.isArray(list)) for (const one of list) if (one?.title) found.add(one.title)
-    if (json?.title) found.add(json.title)
-    return found
-}
-/** What of a pack somebody is sent. there are the mods they may know of: what the pack says of another is not in it, neither where it belongs nor among the
- *  words of the town. That goes for each that is installed, whether it is on or not, so that nobody sees by it that one was turned on. */
-function dataFor({id, title, data: {mods: parts = {}, ...data}}, there, worldId) {
+/** What of a pack somebody is sent. there are the mods they may know of: what the pack says of another is not in it. Its words are not either, as no page reads
+ *  them: the server says them (wordsFor), and they may name what is a mod's. */
+function dataFor({id, title, data: {mods: parts = {}, words, ...data}}, there) {
     const seen = {...data}
-    for (const {id: mod} of there) for (const name of ["words", "buildings", "trades"]) if (parts[mod]?.[name]) seen[name] = over(seen[name], parts[mod][name]) // prettier-ignore
-    const others = seen.words ? mods.found().filter(({id: one, manifest}) => manifest.world === worldId && !there.some(other => other.id === one)) : [] // prettier-ignore
-    for (const mod of others) {
-        const names = namesOf(mod)
-        seen.words = Object.fromEntries(Object.entries(seen.words).filter(([key]) => !names.has(key)))
-    }
+    for (const {id: mod} of there) for (const name of ["buildings", "trades"]) if (parts[mod]?.[name]) seen[name] = over(seen[name], parts[mod][name]) // prettier-ignore
     return {theme: id, title, api: 1, ...seen}
 }
 
@@ -158,7 +143,7 @@ function forUser(sri, worldId, isHidden) {
     if (!pack || !isTheirs(there, pack)) return null
     return {
         id,
-        data: dataFor(pack, there, worldId),
+        data: dataFor(pack, there),
         modules: Object.fromEntries(
             Object.entries(pack.modules).map(([name, {mod, path}]) => [name, mods.addressesOf(sri, mod, [path])[0]])
         )

@@ -118,10 +118,27 @@ const yard = () => ({
             words: {hey: {spaces: ["street"], seconds: 2}}
         }),
         "venues/leanshall/world.json": {title: "Leans hall", seats: 5}
+    },
+    // with an app that is open to who may not know of the yard, which it needs
+    "annex-mod": {
+        "mod.json": manifest("annex-mod", {
+            app: "annexApp",
+            requires: {mods: ["zorb-mod"]},
+            houses: [house("annexhouse")]
+        }),
+        "world/annexhouse.json": {
+            ...{space: "annexhouse", title: "Annex", trade: "shed", size: [10, 8], stations: []},
+            zones: [{id: "back", title: "Floor", access: "back", area: [0, 0, 10, 8]}]
+        }
     }
 })
 /** Mods without an app: a look which names the house of the yard as well, a walk that goes there, and something for the slot in its room. */
 const plain = () => ({
+    // its room cannot be read
+    "torn-mod": {
+        "mod.json": manifest("torn-mod", {app: "tornApp", houses: [house("tornhouse")]}),
+        "world/tornhouse.json": '{"space": "tornhouse",,'
+    },
     "beside-mod": {"mod.json": manifest("beside-mod", {optional: "user", requires: {mods: ["office-mod"]}})},
     "office-mod": {
         "mod.json": manifest("office-mod", {optional: "user", words: {hello: {spaces: ["street", "barn"], seconds: 2}}}),
@@ -308,10 +325,22 @@ feature(
             const broken = [turn("broken-mod"), sources.ofApp("brokenApp").words, sources.keysOf(["brokenapp.room.open"])],
                 {normals, piles} = call("StreetServices.get#Normals")
             broken.push(!!normals && piles.length > 5, Array.from(call("ModServices.get#Mods").problems, ({modId, fault}) => `${modId} ${fault}`).filter(text => /broken/.test(text)).join()) // prettier-ignore
+            // one that fails only as it says what it read costs its own reading in a room of the town, and is named by the source
+            const alone = Array.from(call("SpaceServices.get#SpaceState", {room: "wheelmill"}).readings, ({key}) => key)
+            turn("guest-mod")
+            const beside = call("SpaceServices.get#SpaceState", {room: "wheelmill"}),
+                guest = {
+                    listed: three("Room").fileOf(menusOf(["Manufacturing", "exampleYard"]), "wheelmill").json.guests,
+                    alone,
+                    beside: beside.readings ? Array.from(beside.readings, ({key}) => key) : beside,
+                    faults: Array.from(call("ModServices.get#Mods").problems, ({modId, fault}) => `${modId} ${fault}`).filter(text => /guest/.test(text)), // prettier-ignore
+                    strange: [{words: {open: "Open"}}, {words: {open: ["Open", 5]}}, {characters: {joe: {pages: "Home"}}}, {characters: {joe: {pages: null}}}, {characters: {joe: {pages: ["Home"], text: "I am Joe."}}, words: {open: ["Open", () => ""]}}].map(sources.faultIn) // prettier-ignore
+                }
             return {
                 said,
                 readings,
                 broken,
+                guest,
                 good: faultOf(manifest("one", {static: "/onestatic", client: ["js/a.mjs"]}), "one", there()),
                 found: found.mods.map(({id, component}) => `${component}/${id}`),
                 left: found.problems.map(({id, component, fault}) => [`${component}/${id}`, fault.slice(0, 40)]),
@@ -319,10 +348,16 @@ feature(
                 houses: houses.length
             }
         },
-        then({said, readings, broken, good, found, left, on, houses}) {
+        then({said, readings, broken, guest, good, found, left, on, houses}) {
             assert.deepEqual(said, FAULTS.map(([, fault]) => fault)) // prettier-ignore
             assert.deepEqual(readings, [[], ["open"], "2 pieces are open", []])
             assert.deepEqual(broken.slice(0, 4), [{}, {}, [], true])
+            assert.deepEqual(guest.listed, ["exampleYard"])
+            assert.ok(guest.alone.length)
+            assert.deepEqual(guest.beside, guest.alone)
+            assert.deepEqual(guest.faults, ["guest-mod rooms/exampleyard.js#exampleyard.room.open: nothing is said here"])
+            const strange = ["words.open: it is no list of a name and sentences", "characters.joe: it is {text, pages: [name]}"]
+            assert.deepEqual(guest.strange, [strange[0], strange[0], strange[1], strange[1], null])
             assert.match(broken[4], /^broken-mod rooms\/brokenapp\.js: .*nothing here runs/)
             good == null
             assert.deepEqual(found, ["first/far-mod", "first/good-mod", "second/last-mod"])
@@ -500,7 +535,13 @@ function answers(apps, isWhole = true) {
         looks: ["zorblook", "night"].map(themeId => call("ModServices.store#Look", {themeId})),
         street: JSON.stringify(call("PresenceServices.admit#Person", {place: "three/street"})),
         // what stands in the slot of a room of the town
-        mill: three("Town").room("wheelmill", three("Mods").hiding(menusOf(apps))).json.stations.map(({id}) => id).slice(-1), // prettier-ignore
+        mill: three("Room").fileOf(menusOf(apps), "wheelmill").json.stations.map(({id}) => id).slice(-1), // prettier-ignore
+        // and the specialist that a mod has there
+        joe: three("Cast")
+            .all(three("Town").told(menusOf(apps)))
+            .filter(({at}) => at.character === "joe").length,
+        // of a house whose own app is open to them
+        east: JSON.stringify(three("Room").zonesOf(menusOf([...apps, "annexApp"]), "annexhouse")),
         place: JSON.stringify(call("PresenceServices.admit#Person", {place: "three/zorbhouse"})),
         ...(isWhole && {
             zones: get("Town/zones", {house}),
@@ -522,6 +563,9 @@ feature(
             const roomId = "THREE_TEST_WEEKLY"
             ec.entity.makeValue("moqui.chat.ChatRoom").setAll({chatRoomId: roomId, roomTypeEnumId: "CrtPrivate", visibilityEnumId: "CrvMembers", roomName: "Weekly", lastEventSeq: 0}).create() // prettier-ignore
             ec.entity.makeValue("moqui.chat.ChatRoomMember").setAll({chatRoomId: roomId, userId: STAFF_ID, chatActorId: ec.service.sync().name("org.moqui.chat.ChatServices.get#LocalActors").parameters({userIdList: [STAFF_ID]}).disableAuthz().call().actorMap[STAFF_ID], roleEnumId: "CmrMember", joinedDate: ec.user.nowTimestamp}).create() // prettier-ignore
+            // and one behind the door of a house that needs the yard
+            ec.entity.makeValue("moqui.chat.ChatRoom").setAll({chatRoomId: "THREE_TEST_LEANS", roomTypeEnumId: "CrtPrivate", visibilityEnumId: "CrvMembers", roomName: "Others", lastEventSeq: 0}).create() // prettier-ignore
+            ec.entity.makeValue(ROOM).setAll({worldRoomId: "THREE_TEST_LEANS", chatRoomId: "THREE_TEST_LEANS", placeId: "leanshouse"}).create() // prettier-ignore
             look(give("whole", yard()), give("whole2", plain()))
         },
         when() {
@@ -541,7 +585,7 @@ feature(
                 asStaff = run => hide(() => as(STAFF, run))
             const plainly = asStaff(wearing),
                 before = asStaff(() => answers(["Warehouse"]))
-            const wrong = [turn("zorb-mod"), turn("leans-mod")]
+            const wrong = [turn("zorb-mod"), turn("leans-mod"), turn("annex-mod")]
             // the door of its house leads to a meeting of theirs
             ec.entity
                 .makeValue(ROOM)
@@ -562,12 +606,14 @@ feature(
             const after = hide(() => as(STAFF, () => answers(["Warehouse"]))),
             shut = as(STAFF, () => townOf(["Warehouse"]).houses.find(({id}) => id === "zorbhouse")),
             admin = as("john.doe", () => answers(["Warehouse", APP], false)),
-            all = as("john.doe", () => ({cast: three("Cast").all().filter(({app}) => app === APP).length, there: told().isThere("zorbhouse"), venues: three("Town").venues().filter(({worldId}) => worldId === "leanshall").length})) // prettier-ignore
+            all = as("john.doe", () => ({doors: three("Meetings").doors(() => true).map(({house}) => house), cast: three("Cast").all().filter(({app}) => app === APP).length, there: told().isThere("zorbhouse"), venues: three("Town").venues().filter(({worldId}) => worldId === "leanshall").length})) // prettier-ignore
             return {before, wrong, after, own, plainly, worn, styled, shut, admin, all}
         },
         then({before, wrong, after, own, plainly, worn, styled, shut, admin, all}) {
-            assert.deepEqual(wrong, [{}, {}])
+            assert.deepEqual(wrong, [{}, {}, {}])
             assert.deepEqual(worn, plainly)
+            // a text of the town that the look has for the house of the yard as well stays the town's
+            assert.deepEqual(worn.map(([, text]) => text), ["Receiving stand", "Receiving stand"]) // prettier-ignore
             const differ = Object.keys(before).filter(name => JSON.stringify(after[name]) !== JSON.stringify(before[name]))
             assert.deepEqual(differ, [])
             // but for the house that was asked for
@@ -575,7 +621,7 @@ feature(
                 /"(?:house|room)\\*" ?: ?\\*"zorbhouse|house=zorbhouse/g,
                 ""
             )
-            assert.equal(/.{0,60}(?:zorb|leans).{0,40}/i.exec(said)?.[0], undefined)
+            assert.equal(/.{0,60}(?:zorb|leans|annex).{0,40}/i.exec(said)?.[0], undefined)
             own.includes("Weekly")
             styled.data.includes("Goods entry")
             styled.other == null
@@ -612,6 +658,9 @@ feature(
                     ["front", true]
                 ]
             )
+            assert.deepEqual([after.east, JSON.parse(admin.east).zones.length], ["null", 1])
+            assert.deepEqual([after.joe, admin.joe], [1, 0])
+            assert.ok(all.doors.includes("leanshouse"))
             admin.act != after.act
             const place = JSON.parse(admin.place)
             place.admitted == true
@@ -624,9 +673,11 @@ feature(
             assert.deepEqual([all.cast, all.there], [1, true])
         },
         cleanup() {
-            ec.entity.find(ROOM).condition({worldRoomId: "THREE_TEST_WEEKLY"}).deleteAll()
-            ec.entity.find("moqui.chat.ChatRoomMember").condition({chatRoomId: "THREE_TEST_WEEKLY"}).deleteAll()
-            ec.entity.find("moqui.chat.ChatRoom").condition({chatRoomId: "THREE_TEST_WEEKLY"}).deleteAll()
+            for (const id of ["THREE_TEST_WEEKLY", "THREE_TEST_LEANS"]) {
+                ec.entity.find(ROOM).condition({worldRoomId: id}).deleteAll()
+                ec.entity.find("moqui.chat.ChatRoomMember").condition({chatRoomId: id}).deleteAll()
+                ec.entity.find("moqui.chat.ChatRoom").condition({chatRoomId: id}).deleteAll()
+            }
             for (const name of ["THREE_THEME", "THREE_MODS"]) ec.user.setPreference(name, null)
         }
     }
@@ -777,7 +828,8 @@ feature(
                 room = three("Room").view(menusOf(["Warehouse"]), "barn").title,
                 page = ask("SettingsMods").output,
                 theirs = as(STAFF, () => ({...barnOf(), page: ask("SettingsMods").errorMessages.join()}))
-            const {problems} = call("ModServices.get#Mods"),
+            const torn = turn("torn-mod"),
+                {problems} = call("ModServices.get#Mods"),
                 // its own words for a sentence, with the number in its place
                 filled = three("Words").fill("and ${count} more", {count: 3}, WORLD),
                 stands = three("Cast")
@@ -802,9 +854,10 @@ feature(
                 forms = [form(null, null)[0], form("gone-look", null)[0], form("office", null)[0], form(null, "office-mod")[1]]
             ec.user.setPreference("THREE_MODS", null)
             turn("office-mod", false)
-            return {besides, forms, built, found, byConf, said, chosen, mine, theirs, room, page, problems: Array.from(problems, ({fault}) => fault), off: barnOf(), filled, stands, below, kept} // prettier-ignore
+            return {torn, besides, forms, built, found, byConf, said, chosen, mine, theirs, room, page, problems: Array.from(problems, ({fault}) => fault), off: barnOf(), filled, stands, below, kept} // prettier-ignore
         },
         then({
+            torn,
             besides,
             forms,
             built,
@@ -833,7 +886,9 @@ feature(
             id == "office"
             assert.deepEqual(data.roles, {limewash: "#EEEEEE", doorBlue: "#445566"})
             assert.deepEqual(data.settings, {accent: "#445566", floors: 2})
-            !("mods" in data)
+            // no page reads its words, which could tell what else is installed: the server says them
+            assert.deepEqual([data.mods, data.words, data.buildings], [undefined, undefined, {repair: {roof: "hip"}}])
+            assert.deepEqual(torn, {})
             assert.deepEqual(modules, {})
             theirs.barn == "Receiving barn"
             assert.match(theirs.page, /is not authorized for/)
@@ -846,7 +901,7 @@ feature(
                 "Office: accent"
             ])
                 assert.ok(page.includes(text), text)
-            assert.deepEqual(problems.sort(), [
+            assert.deepEqual(problems.map(text => text.replace(/(tornhouse\.json: cannot be read): .*/, "$1")).sort(), [
                 "patch/zorbhouse.json: there is no house zorbhouse",
                 "theme/astray/theme.json: buildings.zorbhouse: it is no house of the town's own; of a mod's it stands in mods",
                 "theme/broken/theme.json: roles.velvet: the palette has no such role",
@@ -855,7 +910,8 @@ feature(
                 "theme/lost/theme.json: extends: gone is not there, or stands on too many others",
                 "theme/night/theme.json: extends: zorblook is not there, or stands on too many others",
                 'theme/runs/theme.json: words: "Others: ${count}" has only the places of its own text, such as ${count}',
-                "theme/twins/theme.json: words: Receiving barn and Wheel mill are both called Shed"
+                "theme/twins/theme.json: words: Receiving barn and Wheel mill are both called Shed",
+                "world/tornhouse.json: cannot be read"
             ])
             assert.deepEqual(off, built)
             filled == "plus 3"
