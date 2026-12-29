@@ -889,7 +889,7 @@ feature(
                 satchel: [{mod: "yard", id: "s", component: null}],
                 talk: []
             } // prettier-ignore
-                show({slots, labels: [{id: "yard.pile", mod: "yard", title: "Wood pile", at: [2, 6]}]})
+                show({slots, labels: [{id: "yard.pile", mod: "yard", title: "Wood pile", at: [2, 6]}, {id: "yard.far", mod: "yard", title: "Far pile", at: [-30, -48]}]}) // prettier-ignore
                 await tick()
                 seen.parts = all(".m-three-mods .m-three-mod h3").map(({innerText}) => innerText)
                 seen.failed = failed.splice(0)
@@ -902,6 +902,8 @@ feature(
                 // its name is among those of the places and in the order of the Tab key
                 const label = labelOf("mod-yard.pile")
                 seen.name = [label.getAttribute("aria-label"), !!label.closest("[data-near]")]
+                // however far it is: its dot on the small map says nothing to who does not see it
+                seen.far = !!labelOf("mod-yard.far").closest("[data-near]")
                 label.focus()
                 label.click()
                 seen.chosen = chosen
@@ -945,6 +947,8 @@ feature(
                 seen.look = [was[0], paper(), warned]
                 document.body.classList.add("body--dark")
                 seen.dark = paper()
+                // what is printed has the colors of paper
+                seen.media = document.adoptedStyleSheets.flatMap(({cssRules}) => [...cssRules]).filter(({cssText}) => /--m-town/.test(cssText)).map(({media}) => media?.mediaText) // prettier-ignore
                 document.body.classList.remove("body--dark")
                 const {drawTown, inksOf, rolesOf} = await import(at + "screen/threestatic/js/pure/plan.mjs"),
                     drawn = look => drawTown(town.village.town, inksOf(rolesOf({...view, theme: look})), {theme: look})
@@ -983,6 +987,7 @@ feature(
             assert.deepEqual(seen.mended, [1, 0])
             seen.over == 0
             assert.deepEqual(seen.name, ["Wood pile, 5 metres, ahead", true])
+            seen.far == true
             assert.deepEqual(seen.chosen, ["yard.pile"])
             assert.deepEqual(seen.panel, ["The yard", 1, true])
             assert.deepEqual(seen.closed, [0, "Brass Swallow", true])
@@ -990,6 +995,7 @@ feature(
             assert.deepEqual(seen.thrown, [["yard: no wood"], 0])
             assert.deepEqual(seen.look, ["#fdf8ea", "#EEF3F7", ["Village: the look office: chrome: ink on paper has a contrast of 1.08 (dark), and 4.5 is the least"]]) // prettier-ignore
             seen.dark == "#1f2b29"
+            assert.deepEqual(seen.media, ["screen"])
             assert.deepEqual(seen.drawn, [true, true])
             assert.deepEqual(seen.phone, {small: 0, wide: 0, drawer: ["the day"]})
         }
