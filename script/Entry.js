@@ -55,33 +55,16 @@ const VISITS = [
     ...["Settings/saveFigure", "Settings/saveLook", "Counter", "Counter/place"]
 ]
 
-/** Whether a user group is for customers: it holds Mantle's mark for that now. */
-const isForCustomers = userGroupId =>
-    ec.entity
-        .find("moqui.security.UserGroupPermission")
-        .condition({userGroupId, userPermissionId: "SITE_CUSTOMER"})
-        .conditionDate("fromDate", "thruDate", ec.user.nowTimestamp)
-        .count() > 0
-
-/** Whether the account is somebody's own who is a customer and nobody else: with a verified address, of no household and of none of our organizations, in any
- *  way in which Mantle has people of ours (selfOf). Of an account without a party nothing says where its user works, so it is in no group but those for
- *  customers besides, as accountSite of PublicApps.js has it. What it reads must not count on the caller's grant. */
+/** Whether the account is somebody's own who is a customer and nobody else, by Mantle's rule (CustomerAccounts.js, isCustomer), which is also that of the list
+ *  that Admin gives the group from. What it reads must not count on the caller's grant. */
 function isOwnCustomer() {
-    const {userId, userAccount} = ec.user,
-        partyId = userAccount?.partyId,
-        households = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js"),
+    const {isHouseholdGroup} = ec.resource.script("component://mr-mantle/service/mantle/party/Households.js"),
+        {isCustomer} = ec.resource.script("component://mr-mantle/service/mantle/party/CustomerAccounts.js"),
         artifacts = ec.artifactExecution,
         already = artifacts.authzLocked() || artifacts.disableAuthz()
     try {
-        const groups = Array.from(ec.user.getUserGroupIdSet())
-        if (partyId && households.membershipsOf(partyId).length) return false
         // who has left a household may still be in its group
-        if (groups.some(id => households.isHouseholdGroup(id))) return false
-        if (partyId) return ec.resource.script("component://mr-mantle/service/mantle/party/ExternalAccess.js").selfOf(partyId)
-        return (
-            ec.resource.script("component://mr-mantle/service/mantle/public/ConfirmedAddress.js").verified(userId) &&
-            groups.every(id => id === "ALL_USERS" || isForCustomers(id))
-        )
+        return !Array.from(ec.user.getUserGroupIdSet()).some(id => isHouseholdGroup(id)) && isCustomer(ec.user.userId)
     } finally {
         if (!already) artifacts.enableAuthz()
     }
