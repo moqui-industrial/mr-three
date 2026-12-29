@@ -52,7 +52,7 @@ export function readOthers(others) {
             const {metres, way} = wayTo(at, yaw, [place.x, place.z]),
                 act = people.acts.get(person.id)
             return {
-                ...{id: person.id, name: nameOf(person, t), isOutside: person.isOutside, status: STATUSES[person.status] || null, metres, way}, // prettier-ignore
+                ...{id: person.id, name: nameOf(person, t), isOutside: person.isOutside, chosen: (person.isOutside && !person.isOwn && person.name) || "", status: STATUSES[person.status] || null, metres, way}, // prettier-ignore
                 signs: signsOf(person),
                 does: (act && (GESTURES.find(({what}) => what === act.what) || (act.what === "point" && POINT))) || null
             }
@@ -86,7 +86,8 @@ export function whereabouts({status, metres, way, isMissed}, isInside) {
 /** That somebody listens and that they have the microphone on (pure/earshot.mjs), with what else is said of them. */
 const signs = one => `<small v-if="${one}.signs.length" class="m-three-signs"><span v-for="sign in ${one}.signs" :key="sign.what" :data-sign="sign.what"><q-icon :name="sign.icon" size="1.1rem"></q-icon>{{ t(sign.text) }}</span></small>` // prettier-ignore
 
-/** The names over the others. place() puts them there after each picture that is drawn, clear of what `taken` has. */
+/** The names over the others. place() puts them there after each picture that is drawn, clear of what `taken` has. A long name is cut, so what says that
+ *  somebody is a visitor stands beside it: the name is their own word. */
 export const PeopleNames = {
     name: "ThreePeopleNames",
     props: {all: {type: Array, required: true}, chosen: {type: String, default: ""}},
@@ -150,7 +151,7 @@ export const PeopleNames = {
     template: `
 <div class="m-three-people" aria-hidden="true">
     <button v-for="one in near" :key="one.id" type="button" tabindex="-1" class="m-three-who is-out" :class="{ 'is-chosen': one.id === chosen }" :data-person="one.id" data-three-controls @click="$emit('choose', one.id)">
-        <q-icon v-if="one.does" class="m-three-does" :name="one.does.icon" size="1.1rem"></q-icon><span dir="auto">{{ one.name }}</span><q-icon v-if="one.status" :name="one.status.icon" size="1rem"></q-icon><q-icon v-for="sign in one.signs" :key="sign.what" :name="sign.icon" size="1rem"></q-icon></button>
+        <q-icon v-if="one.does" class="m-three-does" :name="one.does.icon" size="1.1rem"></q-icon><span dir="auto">{{ one.chosen || one.name }}</span><b v-if="one.chosen">{{ t("(visitor)") }}</b><q-icon v-if="one.status" :name="one.status.icon" size="1rem"></q-icon><q-icon v-for="sign in one.signs" :key="sign.what" :name="sign.icon" size="1rem"></q-icon></button>
 </div>`
 }
 

@@ -441,7 +441,18 @@ feature(
                     there.hear({type: "joined", place: "three/street", me: 9, shown: true, outside: true, people: guests}, 0)
                     eve.joined({outside: true, name: "Eve Lind", voice: true, people: guests})
                     eve.sent()
+                    // over their head a long name is cut, and what they are is not
+                    document.head.insertAdjacentHTML("beforeend", "<link rel='stylesheet' href='/files/component/mr-three/screen/threestatic/css/three-hud.css'>")
+                    await new Promise(done => (document.head.lastElementChild.onload = done))
+                    const over = Vue.createApp({components: {PeopleNames: people.PeopleNames}, template: "<people-names :all='all'/>", data: () => ({all: [{id: 1, name: "x (visitor)", chosen: "Alexander ".repeat(6), signs: []}, {id: 3, name: "Bo", chosen: "", signs: []}]})}) // prettier-ignore
+                    over.mount("#app")
+                    const [long, short] = document.querySelectorAll(".m-three-who"),
+                        mark = long.querySelector("b"),
+                        [inner, outer] = [mark, long].map(element => element.getBoundingClientRect()),
+                        label = [mark.textContent, inner.width > 20 && inner.right <= outer.right, outer.width < 200, short.textContent.trim()]
+                    over.unmount()
                     const guest = {
+                        label,
                         is: there.isOutside,
                         names: [...there.roster.values()].map(person => nameOf(person, moqui.t)),
                         here: seen.whoIn("street", eve.presence).people.map(({name}) => name),
@@ -520,6 +531,7 @@ feature(
                 pressed: ["read", "listen", "speak", "off"]
             })
             assert.deepEqual(is.guest, {
+                label: ["(visitor)", true, true, "Bo"],
                 is: true,
                 names: ["Zoe Ray (visitor)", "Visitor", "Bo"],
                 here: ["Bo", "Visitor", "Zoe Ray (visitor)"],
