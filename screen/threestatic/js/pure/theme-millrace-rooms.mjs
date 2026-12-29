@@ -13,6 +13,7 @@
  */
 // The look that is built in, of the rooms, as theme-millrace.mjs has that of the town. It is asked for with the first room.
 import {CAST} from "./cast.mjs"
+import {PIECES} from "./dressing.mjs"
 import {BARN} from "./fittings-barn.mjs"
 import {COMMON} from "./fittings-common.mjs"
 import {COUNTING} from "./fittings-counting.mjs"
@@ -22,7 +23,8 @@ import {COMMON_TRADES} from "./fittings-trades.mjs"
 import {VENUES} from "./fittings-venues.mjs"
 import {LOOKS} from "./looks.mjs"
 import {MOTIONS} from "./motions.mjs"
-import {LIGHTS} from "./outside.mjs"
+import {LIGHTS, OUTSIDES} from "./outside.mjs"
+import {SHELL} from "./room-shell.mjs"
 import {Theme} from "./theme.mjs"
 import {TRADES} from "./trade-styles.mjs"
 
@@ -50,6 +52,9 @@ export const ROOMS = {
             ...Object.entries(looks).map(([name, look]) => [`${kind}/${name}`, look])
         ])
     ),
+    shell: SHELL,
+    piece: PIECES,
+    outside: OUTSIDES,
     cast: CAST,
     motion: MOTIONS,
     trade: TRADES,
@@ -59,6 +64,3 @@ export const ROOMS = {
 /** The rooms of who asks for no other theme: Millrace alone, into which nothing is ever put. */
 export const MILLRACE_ROOMS = new Theme()
 MILLRACE_ROOMS.add("base", ROOMS, "millrace")
-
-/** The style of a room of a trade in a theme; that of the counting house for a trade that has none. */
-export const styleOf = (theme, trade) => theme.merged("trade", "*", theme.find("trade", trade) ? trade : "counting")

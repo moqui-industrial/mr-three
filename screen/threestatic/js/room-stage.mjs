@@ -23,7 +23,7 @@ import {lay} from "./pure/dressing.mjs"
 import {buildCovered, buildFitting, buildShape, laySlips, standBooks} from "./pure/fittings.mjs"
 import {meshOf, randomOf} from "./pure/mesh.mjs"
 import {loadOutside} from "./pure/outside.mjs"
-import {SIDES, WALLS, buildDaylight, buildDoor, buildFloor, buildFoot, buildLatch, buildPartition, buildVeiledFloor, buildWall, hungAt} from "./pure/room-shell.mjs" // prettier-ignore
+import {SIDES, WALLS, buildDaylight, buildVeiledFloor, hungAt} from "./pure/room-shell.mjs" // prettier-ignore
 import {buildPools} from "./pure/sky.mjs"
 import {MILLRACE_ROOMS} from "./pure/theme-millrace-rooms.mjs"
 import {RoomMotion} from "./room-motion.mjs"
@@ -107,7 +107,7 @@ export class RoomStage {
     static async make(world, {room, view = {}, level = "high", theme = MILLRACE_ROOMS, report = say}) {
         const [kit, outside] = await Promise.all([
             kitArrays().catch(err => (report("the furniture kit", err), new Map())),
-            loadOutside(room.outside).catch(err => (report(`the ${room.outside} around`, err), null))
+            loadOutside(room.outside, theme).catch(err => (report(`the ${room.outside} around`, err), null))
         ])
         return new RoomStage(world, {room, view, level, theme, report, kit, outside})
     }
@@ -119,6 +119,7 @@ export class RoomStage {
         this.walls = new Map() // by side: {group, high: how much of it stands, goal}
         this.decorated = new Map() // by decoration: {pivot, swing, mesh, stamp}
         this.fitted = new Map() // by station: {books, slips}: where they go
+        this.highs = new Map() // by the id of its block: how high something is whose builder says so
         this.shelved = [] // the meshes of the books and slips
         this.members = new Map() // by character: {swing, box}
         this.readings = null
@@ -176,12 +177,16 @@ export class RoomStage {
 
     // ---- building ----
 
+    /** A part of the room itself, by who has it in the theme for its trade or for all. */
+    shell(part, ...args) {
+        return this.theme.build("shell", [`${part}/${this.room.trade}`, part], ...args)
+    }
     build() {
-        const {room, kit} = this
-        this.add(buildFloor(room, this.outside), {casts: false, name: "floor"})
+        const {room, kit, theme} = this
+        this.add(this.shell("floor", room, this.outside, {theme}), {casts: false, name: "floor"})
         for (const side of room.open ? [] : SIDES) this.try(side, () => this.raise(side))
         room.partitions.forEach((_, at) => {
-            const {solid, pane} = buildPartition(room, at),
+            const {solid, pane} = this.shell("partition", room, at, {theme}),
                 {group} = this.solid(`partition ${at}`)
             this.add(solid, {to: group, name: "partition"})
             if (pane) this.add(pane, {to: group, casts: false, material: this.pane, name: "glass"})
@@ -192,7 +197,7 @@ export class RoomStage {
                 // a door fades with the partition it is in
                 at = room.partitions.findIndex(({line: [a, b]}) => Math.abs((b[0] - a[0]) * (portal.at[1] - a[1]) - (b[1] - a[1]) * (portal.at[0] - a[0])) < 0.01) // prettier-ignore
             const to = portal.lands && at >= 0 ? this.solid(`partition ${at}`).group : this.group
-            this.add(buildDoor(room, portal, {isShut}), {casts: !!portal.lands, to, name: "door " + portal.id})
+            this.add(this.shell("door", room, portal, {isShut, theme}), {casts: !!portal.lands, to, name: "door " + portal.id})
         }
         if (closed.length) this.veil(closed)
         for (const shape of room.shapes)
@@ -207,7 +212,7 @@ export class RoomStage {
         if (lying.length)
             this.add(meshOf(mesh => {
                 for (const thing of lying)
-                    this.try(thing.piece, () => mesh.at(...thing.at, ((thing.turn || 0) * Math.PI) / 180, () => lay(mesh, thing, {kit, random: randomOf(thing.piece + thing.at)}))) // prettier-ignore
+                    this.try(thing.piece, () => mesh.at(...thing.at, ((thing.turn || 0) * Math.PI) / 180, () => lay(mesh, thing, {theme, kit, random: randomOf(thing.piece + thing.at)}))) // prettier-ignore
             }), {name: "dressing"}) // prettier-ignore
         for (const one of room.characters) this.try(one.id, () => this.cast(one, this.theme.build("cast", [one.build])))
         const {motion} = room
@@ -216,9 +221,9 @@ export class RoomStage {
         this.motion.set(() => this.perform())
     }
     raise(side) {
-        const {room, kit} = this
-        this.add(buildFoot(room, side), {casts: false, name: side + " foot"})
-        const {wall, sky} = buildWall(room, side, {kit}),
+        const {room, kit, theme} = this
+        this.add(this.shell("foot", room, side, {theme}), {casts: false, name: side + " foot"})
+        const {wall, sky} = this.shell("wall", room, side, {kit, theme}),
             group = new THREE.Group()
         group.position.y = WALLS.foot
         this.group.add(group)
@@ -261,6 +266,7 @@ export class RoomStage {
     fit(thing, id) {
         const made = this.try(thing.id || thing.build, () => buildFitting(thing, this.kit, this.room.trade, this.theme))
         if (!made) return null
+        if (made.tall) this.highs.set(id, made.tall)
         const mesh = this.add(made.mesh, {to: this.solid(id).group, name: thing.id || thing.build})
         mesh.position.set(thing.at[0], 0, thing.at[1])
         mesh.rotation.y = thing.turn
@@ -439,7 +445,7 @@ export class RoomStage {
         if (old) this.drop(old.mesh)
         const at = this.room.partitions.findIndex(({line: [a, b]}) => Math.abs((b[0] - a[0]) * (portal.at[1] - a[1]) - (b[1] - a[1]) * (portal.at[0] - a[0])) < 0.01), // prettier-ignore
             to = at >= 0 ? this.solid(`partition ${at}`).group : this.group
-        this.latches.set(id, {isOpen, mesh: this.add(buildLatch(portal, isOpen), {to, name: "latch"})})
+        this.latches.set(id, {isOpen, mesh: this.add(this.shell("latch", portal, isOpen), {to, name: "latch"})})
     }
     /** A station that is picked answers with what moves on it. */
     nudge(station) {
@@ -470,11 +476,14 @@ export class RoomStage {
         const {room, view} = this,
             known = Array.isArray(view.stations) ? new Set(view.stations.map(({id}) => id)) : null,
             here = room.stations.filter(({id}) => !known || known.has(id))
-        this.stations = here.map(({id, at, box, high}) => ({
-            id,
-            nameAt: [at[0], high + 0.55, at[1]],
-            box: boxOf({min: [box.min[0], 0, box.min[1]], max: [box.max[0], Math.min(high, 1.9), box.max[1]]})
-        }))
+        this.stations = here.map(({id, at, box, high: told}) => {
+            const high = this.highs.get(`station ${id}`) ?? told
+            return {
+                id,
+                nameAt: [at[0], high + 0.55, at[1]],
+                box: boxOf({min: [box.min[0], 0, box.min[1]], max: [box.max[0], Math.min(high, 1.9), box.max[1]]})
+            }
+        })
         const targets = this.stations.map(({id, box}) => ({kind: "station", id, box}))
         for (const {id, station, box} of this.books || []) targets.push({kind: "book", id, station, box})
         for (const {id, station} of room.decorations) {

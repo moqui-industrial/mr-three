@@ -14,7 +14,7 @@
 // What hangs on the walls of the rooms and lies about in nobody's way, by the name a layout gives it in `piece`. On a wall it is drawn in the
 // wall's frame about its own place: x along the wall, y up, z into the room. A lamp is fitting.mjs'.
 import {drawSign} from "./house-signs.mjs"
-import {bookRow, flat, low, piece, plate, sheet} from "./fitting.mjs"
+import {bookRow, flat, low, piece, plate, sheet, wallLamp} from "./fitting.mjs"
 import {dialOnWall} from "./dial.mjs"
 import {DIAL} from "./palette.mjs"
 import {HALL_HANGS} from "./fittings-venues.mjs"
@@ -326,10 +326,12 @@ export const wideOf = ({piece, size}) =>
             ? (size || 3) * 2.5
             : WIDTHS[piece] || 1
 
-/** Draws what hangs on a wall. part: "wall", or "sky" for the panes alone. */
-export function hang(mesh, thing, how) {
+/** Draws what hangs on a wall. part: "wall", or "sky" for the panes alone; theme: whose pieces they are (theme.mjs), or none for those here. */
+export function hang(mesh, thing, {theme = null, ...how}) {
     if (how.part === "sky" && !GLAZED.includes(thing.piece)) return
-    HANGS[thing.piece](mesh, thing, how)
+    const name = `wall/${thing.piece}`
+    if (theme) theme.draw("piece", [name], mesh, thing, how)
+    else PIECES[name](mesh, thing, how)
 }
 
 const LIES = {
@@ -357,5 +359,16 @@ const LIES = {
 }
 export const canLie = name => Object.hasOwn(LIES, name)
 
+/** All of them as a theme has them: by where they are and their name, each (mesh, thing, how). */
+export const PIECES = {
+    "wall/lamp": (mesh, _, {out = 0}) => wallLamp(mesh, [0, 0, out]),
+    ...Object.fromEntries(Object.entries(HANGS).map(([name, draw]) => [`wall/${name}`, draw])),
+    ...Object.fromEntries(Object.entries(LIES).map(([name, draw]) => [`floor/${name}`, (mesh, thing, how) => draw(mesh, how, thing)])) // prettier-ignore
+}
+
 /** Draws what lies or stands on the floor in nobody's way, about its own place. */
-export const lay = (mesh, thing, how) => LIES[thing.piece](mesh, how, thing)
+export function lay(mesh, thing, {theme = null, ...how}) {
+    const name = `floor/${thing.piece}`
+    if (theme) theme.draw("piece", [name], mesh, thing, how)
+    else PIECES[name](mesh, thing, how)
+}

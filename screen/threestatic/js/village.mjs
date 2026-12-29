@@ -280,7 +280,7 @@ class Village {
         const {stage, town, trees} = this
         this.street.blocks = [
             ...stage.houses.flatMap(({id, blocks}) => blocks.map(block => ({...block, id}))),
-            ...blocksOf(town, {trees, woods: stage.woods})
+            ...blocksOf(town, {trees, woods: stage.woods, own: stage.ownBoxes})
         ]
     }
 
