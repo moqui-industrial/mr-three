@@ -397,6 +397,8 @@ who signed in as somebody else have no figure in it. In a browser that cannot dr
 | Sound | `THREE_SOUND` | `Y`: steps, doors, paper, a crate and a bell can be heard |
 | Others see you | `THREE_SHOWN` | `all`: in the streets and in the houses; `town`: in the streets only; `none`. Without it nobody does, and the town asks |
 | Your figure | `THREE_FIGURE` | Body, coat, skin, hair, hat and cloak, by the ids of `screen/threestatic/kits/figures.json`; empty: a look by chance, the same until you were away for half a day, made of nothing about you |
+| Look of the town | `THREE_THEME` | `millrace`, or the id of a look of a mod that is on; empty: `three@default-theme`. The others keep theirs |
+| Mods | `THREE_MODS` | The ids of those the user turned off, of the mods that each may turn off |
 | Start in the village | `SHELL_START_APP` | `village` |
 
 `THREE_VIEW` (`map` or `town`) is the page the user opened last, and `THREE_PATHS` has the ids of the paths that are on, with commas
@@ -406,7 +408,7 @@ steps, as nobody walks. A system set to reduce motion has the still world, whate
 is chosen. Any other world rests by itself: where you did nothing for about 20 seconds, the wheel, the river and the clouds slow down and
 stop, and the next thing you do lets them go on. What changes meanwhile is still shown, such as the time on the clock or what waits.
 
-Who has the permission `THREE_WORLD_ADMIN` sets three things more, for everybody, on pages of their own beside the settings:
+Who has the permission `THREE_WORLD_ADMIN` sets four things more, for everybody, on pages of their own beside the settings:
 
 - **Signs**: a place of the town, a panel of a dashboard that has a single number, a title, and from when until when it is up. Each person sees
   the number as they may read the dashboard, and nothing where they may not.
@@ -415,12 +417,15 @@ Who has the permission `THREE_WORLD_ADMIN` sets three things more, for everybody
   above. Where nothing is said a pile is small up to 4 and high from 20 on.
 - **Meeting rooms**: which of the chat rooms you are in meets behind which door, in which venue, each with its number of seats, with which pages for notes and board. The page says who comes in by it,
   and how many in the chat room are from outside: they join by the ordinary call. It adds nobody to a chat room.
+- **Mods**: what other components add to the town, each turned on or off, what is set of it, and what is wrong with one that was left out ([Mods](Mods.md)).
 
 *Detail on this device* is kept in the browser and not for the user: `high`, `medium` or `low`, measured when the town first opens.
 
 Where the browser has no WebGL 2, or the drawing is lost and does not come back, the map opens with a sentence that says so.
 
 ## Extending it
+
+A component adds a house for its own app, a look, a walk and more without a change here, as a [mod](Mods.md). What follows is about the town's own files.
 
 ### A house for an app
 
@@ -769,7 +774,8 @@ over it. All paths below are under `screen/threestatic/`.
 | `js/acts.mjs` | An act and what came of it, for the map and the town; `script/PageActs.js` is the same for the pages of text |
 | `js/sounds.mjs`, `js/pure/cues.mjs` | The sounds, each made of noise and tones when it is played |
 | `js/pure/theme.mjs`, `js/pure/theme-millrace.mjs`, `js/pure/theme-millrace-rooms.mjs` | Who builds each thing of the town and the rooms, by its slot and its key: the look that is built in, over which mods and a pack may be put |
-| `js/mods.mjs`, `js/mod-hud.mjs` | The host of mods and their places on the page. No mod is loaded yet |
+| `js/pure/pack.mjs`, `js/pure/theme-check.mjs`, `js/pure/chrome.mjs` | A [look](Mods.md#a-look) as slots of that, what is wrong with one, and its colors for the page |
+| `js/mods.mjs`, `js/mod-hud.mjs` | The host of [mods](Mods.md), and their places on the page |
 | `css/three-world.css`, `css/three-hud.css` | The styles; the colors are those of the map, `css/three-map.css` |
 
 - An element that takes the pointer needs `data-three-controls`; without it a click goes through to the town.

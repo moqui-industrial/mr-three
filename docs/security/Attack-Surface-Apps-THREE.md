@@ -42,7 +42,7 @@ The group `THREE_WORLD_USERS` has a row in the capability registry, which descri
 | `/apps/village/Town/hud` GET, read only | `ironstone.three.TrackerServices.get#HudState`: the organization and the facility this user works in, by name; the first three items of their Today, with the counts; and the records in their satchel, each with its title and page. Its parameters are `counts` (digits and dots, a part of what an answer is kept by) and `anew`. The today-source services it runs are those of the shell's own data for the user, and cannot be named in a request | Who may enter. As `get#Baskets`, of the sources named `<app>.hud.<what>`: Today and the records are Commons' own answers, the facility Warehouse's. The records of the satchel are read anew each time: one that the user may no longer see is not there, and nothing says so (`test/Hud.spec.js`). The rest is [kept for a while](#what-is-kept) |
 | `/apps/village/Town/pin` POST | `ironstone.three.TrackerServices.store#Pin`: puts a record (`entity`, `id`) into the user's own satchel or takes it out. One that no page of an app shows this user is refused with the same words as one that does not exist | Who may enter. It writes the user's own preference `THREE_SATCHEL`, five entity names and ids at most and no title. The shell's `/apps/setPreference` writes the same preference with any text, so no more than five are read from it |
 | `/apps/village/Directory/unpin` POST | The same service, to take a record out | The same |
-| `/apps/village/Town/reading` GET, read only | `ironstone.three.ModServices.get#Reading`: what one source of a mod answers. Its parameter `source` is a name that a mod which is on declares (`script/Mods.js`), and any other is answered as none. No mod is looked for yet, so the answer is always none | Who may enter. The source runs as its app, for who may open its screen |
+| `/apps/village/Town/reading` GET, read only | `ironstone.three.ModServices.get#Reading`: what one source of a mod answers. Its parameter `source` is a name that a mod which is on declares (`script/Mods.js`), and any other is answered as none, in the same way as one that is not for this user | Who may enter. The source runs as its app, for who may open its screen |
 | `/apps/village/Town/walks` GET, read only | `script/Walks.js`: the guided walks, with the pages that are in this user's menus and the ids of the stations that are there for them (`Room.js`). It takes no parameter | Who may enter. No record of an app. A house that is not open to the user is named as on the map, or is not there under `locked-doors` `hidden` |
 | `/apps/village/Town/room` GET, read only | `script/Room.js`: the room behind a house's door, with the layout cut to what this user may see. Its parameter `house` is compared with the houses of the town, and any other value is 404 | [What a room says](#what-a-room-says). No record of an app |
 | `/apps/village/Town/zones` GET, read only | `Room.js`: of the same room only its size and the zones that `Town/room` has, each with its area, whether this user may enter it and how they see those in it. The parameter is `house` | The rule of `Town/room`. No room for this user is one answer, whatever the reason |
@@ -157,7 +157,7 @@ The rules are loaded with the agents as `seed`, so that no installation has the 
 
 ## What a user sets
 
-`/apps/village/Settings` has five transitions, `saveNames`, `saveTown`, `savePeople`, `saveFigure` and `saveStart`. All are POST with the session token, and write preferences of the user who asks. They take no user and no name of a preference.
+`/apps/village/Settings` has six transitions, `saveNames`, `saveTown`, `savePeople`, `saveFigure`, `saveLook` and `saveStart`. All are POST with the session token, and write preferences of the user who asks. They take no user and no name of a preference.
 
 | Transition | Preference | Values |
 | --- | --- | --- |
@@ -167,6 +167,8 @@ The rules are loaded with the agents as `seed`, so that no installation has the 
 | `saveTown` | `THREE_STILL`, `THREE_WALK`, `THREE_MAP_ROTATE`, `THREE_SOUND` | `Y`, or `N` for anything else |
 | `savePeople` | `THREE_SHOWN` | One of `all`, `town` and `none`; another is refused |
 | `saveFigure` | `THREE_FIGURE` | Six ids, each of its list in `kits/figures.json`, or none at all; anything else is refused |
+| `saveLook` | `THREE_THEME` | The id of a look that is offered to this user; another is refused |
+| `saveLook` | `THREE_MODS` | Which of the mods that each may turn off are off for this user: ids of mods they may know of. What else was in it stays |
 | `saveStart` | `SHELL_START_APP` | Set to `village`, or cleared when it was that |
 
 The map writes `THREE_VIEW` and `THREE_PATHS`, and the town these two, `THREE_HUD`, `THREE_STILL` and `THREE_MAP_ROTATE`, through the shell's own `/apps/setPreference`, which takes any text. So `script/Town.js` reads each against its list of values, and any other is as if none were chosen. `THREE_PATHS` is a list of ids with commas between them: only those of paths of the plan are read from its first 400 characters, each once, for the map and the town of the user who chose them, and nothing is asked of an app for a path. `THREE_VIEW` chooses which of two screens `/qapps/village` opens, both under the same rules, and is compared with one word, never used as a path. `THREE_FIGURE` is read against its lists too (`script/Figures.js`), whoever wrote it, and anything else is no choice: others are never sent a word that a user made up. A look that was not chosen is made in the browser of the random id of the visit, never of a name, an id of the user or anything known of them.
@@ -295,6 +297,23 @@ A meeting in 3D is the call of a chat room, and the right to it is the right to 
 - A sign opens nothing to anyone. What it shows is worked out for each user as they may read the dashboard, so an administrator cannot give away a number by it, and a user is not told that a sign is up which they may not read. Its title goes to no one else either.
 - The notes and the board of a meeting are shown to who may read those pages in Knowledge and in Boards, whoever chose them.
 - What is usual changes how high a pile is drawn, and no number. It goes with the reading to who has the reading.
+
+## Mods
+
+A mod is a directory `mod/<id>/` of any component that is loaded ([Mods](../Mods.md)). One does nothing until an administrator of the village turns it on, at `/apps/village/SettingsMods` (`THREE_WORLD_ADMIN`, asked by the screen and again by each service of `ModServices` that writes for all). To turn one on gives nobody a right: its sources, acts and pages are those of its app, under the rules of that app.
+
+| Transition | What is written | Check |
+| --- | --- | --- |
+| `SettingsMods/storeMod`, `giveUpLot` | `ironstone.three.WorldModSetting`, with an audit log: on or off, and the lot of its house | The mod is one that is there and passed `script/ModCheck.js` |
+| `SettingsMods/storeSettings`, `storeLookSetting` | The same: a JSON map of 4,000 characters for its script, and one setting of a look | JSON; the look says what its setting may be. It is sent to each person who has the mod on, so it is no place for a secret, and the page says so |
+
+- **The script of a mod is trusted code.** A module of `client` or of a look is imported into the page over the town and has the session of the user, as every script of the shell has: it can ask for and post whatever they may. Its `api` is a convenience and no sandbox, and its checks guard against mistakes alone. What limits it is that its component is installed by who runs the server, that an administrator turns it on after the page has said what that means, and that it is loaded from this origin, below the mod's own mount: an address is made of a path without a point but that of its ending, so none leads out of it.
+- **A hidden app stays hidden.** For a user for whom the app of a mod is a garden (`three@locked-doors` `hide`), `script/Mods.js` takes all of the mod out of what is sent before the version of the town is worked out: the lot is bare, and no house, number, walk, look, word, setting or reading of it is there. What a look says of another mod's house is sent only to who may know of that mod. The files a component mounts for the browser are public, those of a mod as well.
+- **What waits** in a mod's house is asked as for the town's own: a `world-source` names the screen that guards it, and the framework refuses one without. A script reads by name only the sources `<app>.hud.<what>` that its `mod.json` lists, of its own app.
+- **What scripts say to each other** goes as a word `mod.<id>.<word>` over the presence of the place ([Who sees whom](#who-sees-whom)), to who is there: 80 characters of text, no more often than `seconds`, 8 words a mod and 40 in all. None crosses the glass. Everybody in the place receives it, with the mod or without, so a mod with an app may speak in its own house alone. What is received was written by another person's page and is not to be trusted: the documentation asks for text, never markup.
+- **What a mod keeps** (`ironstone.three.WorldModState`) is 50 values of 4,000 characters a scope. `user` is the user's own; `space` is for who has the app of the mod's house, where its `mod.json` asks for that; `world` is read by who has the mod and written by `THREE_WORLD_ADMIN`. The service works out whose it is, and answers a scope that is not theirs as an empty one.
+- **A specialist** of a mod is an agent of its component's data. That it only reads is the component's to see to, as for [the cast](#who-of-the-cast-can-be-asked).
+- One mod that is wrong is left out by its name, in the log and on that page, and the town is there without it. A script that never ends stops the page of who has it on.
 
 ## What the viewers show
 
