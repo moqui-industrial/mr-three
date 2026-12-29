@@ -76,6 +76,16 @@ export const AskHelp = {
             }
         }
     },
+    computed: {
+        /** What stands below an answer: the articles it is from with their title, what is said of every answer, and the other links. */
+        below() {
+            const {articles, links} = this.told
+            return [
+                {text: articles.length ? t("From these articles:") : "", links: articles},
+                {text: t("This is no promise or decision. Only Support can give one."), links}
+            ]
+        }
+    },
     methods: {
         t,
         async ask() {
@@ -90,7 +100,7 @@ export const AskHelp = {
             await this.$nextTick()
             if (this.$refs.said) this.$refs.said.scrollIntoView({block: "nearest"})
         },
-        /** {state, text, answer, links, host}, as the server has it. */
+        /** {state, text, answer, articles, links, host}, as the server has it. */
         async answerTo(question) {
             try {
                 const {json} = await window.moqui.request((this.$root.basePath || "/apps") + "/village/Town/askHelp", {
@@ -132,9 +142,10 @@ export const AskHelp = {
             <p v-if="told.text">{{ told.text }}</p>
             <template v-if="told.state === 'answered'">
                 <p class="m-three-help-answer">{{ told.answer }}</p>
-                <p class="m-three-help-note">{{ t('From these articles:') }}</p>
-                <ul><li v-for="link in told.links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.title }}<q-icon name="sym_o_open_in_new" size="1rem" class="q-ml-xs" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a></li></ul>
-                <p class="m-three-help-note">{{ t('This is no promise or decision. Only Support can give one.') }}</p>
+                <template v-for="({text, links}, at) in below" :key="at">
+                    <p v-if="text" class="m-three-help-note">{{ text }}</p>
+                    <ul v-if="links.length"><li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.title }}<q-icon name="sym_o_open_in_new" size="1rem" class="q-ml-xs" role="img" :aria-label="t('Opens in a new tab')"></q-icon></a></li></ul>
+                </template>
             </template>
         </template>
     </div>

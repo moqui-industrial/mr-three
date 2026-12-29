@@ -708,10 +708,12 @@ feature(
                 seen.told = [
                     await post("Is it broken?", {state: "notice", text: "It has changed.", host: "models.example", links: []}),
                     plain("#ThreeHelpNotice").split("read them. ").pop(),
-                    await post("Is it broken?", {state: "answered", text: "", answer: "Send <b>a photo</b>.", links: [{title: "Damaged <i>goods</i>", url: "https://shop.example/a"}]}), // prettier-ignore
+                    await post("Is it broken?", {state: "answered", text: "", answer: "Send <b>a photo</b>.", articles: [{title: "Damaged <i>goods</i>", url: "https://shop.example/a"}], links: [{title: "Help and my cases", url: "https://shop.example/help"}]}), // prettier-ignore
                     all(".m-three-help-said a").map(({href, target, rel}) => [href, target, rel].join(" ")),
                     all(".m-three-help-said :is(b, i:not(.q-icon))").length
                 ]
+                // an answer that names no article has no title over a link that is none
+                seen.noArticle = (await post("Who can help?", {state: "answered", text: "", answer: "Support.", articles: [], links: [{title: "Help and my cases", url: "https://shop.example/help"}]}))[0] // prettier-ignore
                 seen.often = await post("And now?", 429)
                 seen.sent = sent.map(([url, {question, shownHost}]) => [url, question, shownHost])
                 village.look(null)
@@ -842,16 +844,17 @@ feature(
                 ["It has changed.", "Is it broken?", true],
                 "Your question may be sent to models.example for the answer.",
                 [
-                    "Send <b>a photo</b>. From these articles: Damaged <i>goods</i> This is no promise or decision. Only Support can give one.", // prettier-ignore
+                    "Send <b>a photo</b>. From these articles: Damaged <i>goods</i> This is no promise or decision. Only Support can give one. Help and my cases", // prettier-ignore
                     "",
                     true
                 ],
-                ["https://shop.example/a _blank noopener"],
+                ["https://shop.example/a _blank noopener", "https://shop.example/help _blank noopener"],
                 0
             ])
+            help.noArticle == "Support. This is no promise or decision. Only Support can give one. Help and my cases"
             assert.deepEqual(help.often, ["You have asked a lot of questions just now. Try again later.", "And now?", true])
             const TO = "/apps/village/Town/askHelp"
-            assert.deepEqual(help.sent, [[TO, "Is it broken?", ""], [TO, "Is it broken?", "models.example"], [TO, "And now?", "models.example"]]) // prettier-ignore
+            assert.deepEqual(help.sent, [[TO, "Is it broken?", ""], [TO, "Is it broken?", "models.example"], [TO, "Who can help?", "models.example"], [TO, "And now?", "models.example"]]) // prettier-ignore
             assert.deepEqual(help.none, [null, false])
             assert.deepEqual(ask, {
                 first: ["Ask Counterfoil", 1],

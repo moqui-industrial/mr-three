@@ -141,7 +141,7 @@ feature("Admin gives the group by its registered row, which says what the villag
     },
     then({held, listed, before, given, after, says}) {
         assert.deepEqual(listed, held)
-        held[1][0] == "EXTERNAL_USER,SITE_CUSTOMER,THREE_WORLD_VISIT"
+        held[1][0] == "AgentAskOutside,EXTERNAL_USER,SITE_CUSTOMER,THREE_WORLD_VISIT"
         before == false && given == true && after == true
         // the four conditions of the guide
         ["address verified", "nobody who works here", "first and last name", "second factor"].filter(text => !says.includes(text)).join() == ""
@@ -436,6 +436,7 @@ feature("what Grok answers a visitor from is what they may read of the published
 feature("a visitor asks Grok and is answered with the article's link, on his card and on the page; where that is off nothing says so, and staff may not ask", {
     when() {
         articles({"public/Damaged goods": "<p>Send a photo &amp; the order number.</p>"})
+        visitor("other.visitor")
         // a scripted model, which answers what the form of the answer allows
         const rows = [
             ["moqui.llm.LlmEndpoint", {llmEndpointId: "THREE_FAKE", protocol: "fake", baseUrl: "https://fake.invalid", isLocal: "Y"}],
@@ -459,6 +460,23 @@ feature("a visitor asks Grok and is answered with the article's link, on his car
                     told: textOf(),
                     again: textOf()
                 })),
+                // what waits in the session is for who asked, and not for long
+                left = how => {
+                    asVisitor(ONE, () => asking("What of the goods?", "Room"))
+                    return how(() => textOf().includes("From these articles:"))
+                },
+                waits = [
+                    left(isShown => asVisitor(ONE, isShown)),
+                    left(isShown => asVisitor("other.visitor", isShown)),
+                    left(isShown => {
+                        ec.user.setEffectiveTime(Number(ec.user.nowTimestamp) + 6 * 60 * 1000)
+                        try {
+                            return asVisitor(ONE, isShown)
+                        } finally {
+                            ec.user.setEffectiveTime(null)
+                        }
+                    })
+                ],
                 closed = having("mantle.public.PublicSite", {siteId: "ZIZI_SHOP"}, {statusId: "PsiDisabled"}, () =>
                     asVisitor(ONE, () => asking("My goods came late").jsonObject.state)
                 ),
@@ -467,27 +485,45 @@ feature("a visitor asks Grok and is answered with the article's link, on his car
                     help: ec.resource.script("component://mr-three/script/Help.js").offer(),
                     refused: ["Town", "Room"].map(page => asking("damaged", page).errorMessages.join())
                 }))
-            return {off, on, closed, staff, more: find(QUESTION, {}).count() - before}
+            return {off, on, waits, closed, staff, more: find(QUESTION, {}).count() - before}
         } finally {
             setConf(OUTSIDE + "enabled", null)
             setConf(OUTSIDE + "user-per-minute", null)
             rows.reverse().forEach(row => row.delete())
         }
     },
-    then({off, on, closed, staff, more}) {
+    then({off, on, waits, closed, staff, more}) {
         "help" in off.grok === false
         !/machine|Ask Grok/.test(off.page)
         off.asked.state == "unavailable"
         assert.deepEqual([on.grok.ask, on.grok.help, on.others], [null, {days: 14, host: ""}, 0])
-        assert.deepEqual([on.asked.state, on.asked.text, on.asked.links.map(({title}) => title)], ["answered", "", ["Damaged goods"]])
+        assert.deepEqual([on.asked.state, on.asked.text, on.asked.articles.map(({title}) => title), on.asked.links], ["answered", "", ["Damaged goods"], []])
         assert.deepEqual([on.none.state, on.none.text, closed], ["noArticle", "I found no article that answers this. Support can help.", "noArticle"]) // prettier-ignore
         on.form.includes("A machine answers") && on.form.includes("Ask Grok") && !on.form.includes("From these articles:")
         on.errors == ""
         on.told.includes("From these articles:") && on.told.includes("Damaged goods")
         // it is shown once
         on.again == on.form
+        assert.deepEqual(waits, [true, false, false])
         staff.help == null
         staff.refused.every(said => /not authorized|may not/.test(said))
         more == 0
+    }
+})
+
+feature("the button of a question is held to ten presses in a minute on each of the two pages, whatever becomes of the question", {
+    when() {
+        const [row, ...more] = Array.from(find("moqui.security.ArtifactTarpit", {userGroupId: GROUP}).list()),
+            members = Array.from(find("moqui.security.ArtifactGroupMember", {artifactGroupId: row.artifactGroupId}).list()),
+            // the transitions of the village's pages that it holds
+            held = [...Object.entries(OPEN), ...Object.entries(CLOSED)].flatMap(([page, names]) => names.map(name => [page, name].join("/"))).filter(path =>
+                members.some(({artifactName, artifactTypeEnumId}) => artifactTypeEnumId === "AT_XML_SCREEN_TRANS" && new RegExp(`^(?:${artifactName})$`).test(`${SCREEN}/${path.replace("/", ".xml/")}`))
+            )
+        return {more: more.length, limits: [row.maxHitsCount, row.maxHitsDuration, row.tarpitDuration].map(Number), held, patterns: members.every(one => one.nameIsPattern === "Y")}
+    },
+    then({more, limits, held, patterns}) {
+        more == 0 && patterns
+        assert.deepEqual(limits, [10, 60, 60])
+        assert.deepEqual(held, ["Town/askHelp", "Room/askHelp"])
     }
 })

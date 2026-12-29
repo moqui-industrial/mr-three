@@ -9,9 +9,7 @@
 const {probe} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
     {plain} = ec.resource.script("component://mr-mantle/service/mantle/request/Knowledge.js"),
     {mayVisit} = ec.resource.script("component://mr-three/script/Entry.js"),
-    {AT} = ec.resource.script("component://mr-three/script/Help.js"),
-    {countersOf} = ec.resource.script("component://mr-three/script/Room.js"),
-    town = ec.resource.script("component://mr-three/script/Town.js")
+    {ways} = ec.resource.script("component://mr-three/script/Help.js")
 
 const WORDS = 8,
     ARTICLES = 3,
@@ -65,16 +63,6 @@ function articleOf(siteId, {wikiPageId}) {
         text = plain(body)
     return url && text ? {id: wikiPageId, title, text: cut(text), url} : null
 }
-/** The page of the counter where they are asked, as the way to somebody who can decide. */
-function supportOf() {
-    const {app} = town.layout().houses.find(({id}) => id === AT.house),
-        {characters, counters} = town.room(AT.house).json,
-        {station} = characters.find(({id}) => id === AT.character)
-    return countersOf(
-        app,
-        counters.filter(one => one.station === station)
-    ).map(({label, url}) => ({id: "support", title: label, url}))
-}
 
 /** find#HelpSources: the articles for a question, the best first, and the way to Support. */
 function find({question}) {
@@ -85,7 +73,7 @@ function find({question}) {
     }
     const siteId = ec.factory.getConfValue("three@pass-site"),
         // none where no site is named, or it is not published or has no Support
-        links = supportOf(),
+        links = ways().map(way => ({id: "support", ...way})),
         asked = askedOf(question)
     if (!links.length || !asked.length) return {articles: [], links}
     // Mantle looks for a word anywhere in a page's path: without its plural s it finds both

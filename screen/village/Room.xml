@@ -125,13 +125,14 @@ along with this software (see the LICENSE.md file). If not, see
                             <section name="RoomHelpForm" condition="sri.getRenderMode() !== 'qvt'"><widgets>
                                 <section name="RoomHelpSaid" condition="houseHelp"><widgets>
                                     <label type="p" text="${houseHelp.answer || houseHelp.text}" encode="true"/>
-                                    <section name="RoomHelpFrom" condition="houseHelp.links.length"><widgets>
-                                        <label type="p" text="From these articles:" style="m-muted q-mb-none"/>
-                                        <section-iterate name="RoomHelpLinks" list="houseHelp.links" entry="houseHelpLink"><widgets>
-                                            <container><link url="${houseHelpLink.url}" url-type="plain" target-window="_blank" text="${houseHelpLink.title}" link-type="anchor"/></container>
-                                        </widgets></section-iterate>
-                                        <label type="p" text="This is no promise or decision. Only Support can give one." style="m-muted"/>
-                                    </widgets></section>
+                                    <label type="p" text="From these articles:" style="m-muted q-mb-none" condition="houseHelp.articles.length"/>
+                                    <section-iterate name="RoomHelpArticles" list="houseHelp.articles" entry="houseHelpLink"><widgets>
+                                        <container><link url="${houseHelpLink.url}" url-type="plain" target-window="_blank" text="${houseHelpLink.title}" link-type="anchor"/></container>
+                                    </widgets></section-iterate>
+                                    <label type="p" text="This is no promise or decision. Only Support can give one." style="m-muted" condition="houseHelp.state === 'answered'"/>
+                                    <section-iterate name="RoomHelpLinks" list="houseHelp.links" entry="houseHelpLink"><widgets>
+                                        <container><link url="${houseHelpLink.url}" url-type="plain" target-window="_blank" text="${houseHelpLink.title}" link-type="anchor"/></container>
+                                    </widgets></section-iterate>
                                 </widgets></section>
                                 <label type="p" text="${ec.resource.expand('A machine answers, from the published help articles. It can be wrong. Questions and answers are kept for ${days} days, and staff can read them.', '', houseStation.help)}" style="m-muted q-mb-xs"/>
                                 <label type="p" text="${ec.resource.expand('Your question may be sent to ${host} for the answer.', '', houseStation.help)}" style="m-muted q-mb-xs" condition="houseStation.help.host"/>
