@@ -188,7 +188,7 @@ const words = {
     ],
     inspection: ["Inspections", "No open inspection", "1 open inspection", "${count} open inspections"],
     quarantine: ["Quarantine", "Nothing is in quarantine", "1 item is in quarantine", "${count} items are in quarantine"],
-    onHold: ["On hold", "Nothing is on hold", "1 item is on hold", "${count} items are on hold"],
+    onHold: ["On hold##Town", "Nothing is on hold", "1 item is on hold", "${count} items are on hold"],
     racks: ["Racks", ({about}) => about.summary],
     transfers: ["Transfers", "No open transfer", "1 open transfer", "${count} open transfers"],
     picking: ["Picklists", "No open picklist", "1 open picklist", "${count} open picklists"],

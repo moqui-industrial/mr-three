@@ -344,7 +344,7 @@ const worded = app => Object.keys(ofApp(app).words)
 // ----- The room as text -----
 
 /** What a check of the close says beside its name, where it is not clear. */
-const CHECKS = {blocked: "blocks the close", warning: "to review", unavailable: "could not be run"}
+const CHECKS = {blocked: "blocks the close", warning: "to review##Town", unavailable: "could not be run"}
 const rowText = ({title, state}) => (CHECKS[state] ? `${title}: ${L(CHECKS[state])}` : title)
 /** The lines below a reading's sentence: its first items, those overdue, each aisle, or each check that is not clear. */
 const rowsOf = ({rows}) =>

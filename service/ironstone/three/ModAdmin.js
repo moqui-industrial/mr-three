@@ -66,11 +66,12 @@ function addsOf({place, manifest}) {
 function lackText(mod, on, all) {
     const {components, mods: others} = mods.lacksOf(mod, on)
     return [
-        components.length && say("It needs components that are not installed: ${names}", {names: components.join(", ")}),
-        others.length && say("It needs other mods to be on: ${names}", {names: others.map(id => titleOf(id, all)).join(", ")})
+        components.length && say("It needs components that are not installed: ${names}", {names: components.join(L(", ##Town"))}),
+        others.length &&
+            say("It needs other mods to be on: ${names}", {names: others.map(id => titleOf(id, all)).join(L(", ##Town"))})
     ]
         .filter(Boolean)
-        .join(". ")
+        .join(L(". ##Town"))
 }
 
 /** The mods of a world for the page of the administrator, and what is wrong with others. */
@@ -104,7 +105,7 @@ function list({worldId}) {
             isGone: false,
             lotId: row?.lotId || null,
             isOptional: mods.isOptional(mod),
-            stateText: isOn ? L("On") : isAsked ? L("On, and waits for what it needs") : L("Off"),
+            stateText: isOn ? L("On##Town") : isAsked ? L("On, and waits for what it needs") : L("Off"),
             lacks,
             adds: addsOf(mod),
             settings: Object.keys(settings).length ? JSON.stringify(settings) : "",
@@ -219,7 +220,7 @@ function store({worldId, modId, isOn}) {
             return refuse(
                 "No lot is left for its house. They are kept for ${names}: turn one of them off and give its lot up first",
                 {
-                    names: [...new Set(kept.values())].map(id => titleOf(id, all)).join(", ")
+                    names: [...new Set(kept.values())].map(id => titleOf(id, all)).join(L(", ##Town"))
                 }
             )
         values.lotId = lotId

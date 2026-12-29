@@ -154,6 +154,7 @@ const plain = () => ({
                 "Receiving barn": "Goods entry",
                 Zorbhouse: "Zorboffice",
                 Zorbbench: "Zorbdesk",
+                Gate: "Zorbgate",
                 "and ${count} more": "plus ${count}"
             },
             settings: {
@@ -834,6 +835,8 @@ feature(
                 {problems} = call("ModServices.get#Mods"),
                 // its own words for a sentence, with the number in its place
                 filled = three("Words").fill("and ${count} more", {count: 3}, WORLD),
+                // a key of the town's own is the word before its ##, for the look and for who reads it
+                keyed = ["Gate##Town", "Square##Town", "Stop##TownPath"].map(text => three("Words").say(text, WORLD)),
                 stands = three("Cast")
                     .all()
                     .some(({at}) => at.character === "joe")
@@ -856,7 +859,7 @@ feature(
                 forms = [form(null, null)[0], form("gone-look", null)[0], form("office", null)[0], form(null, "office-mod")[1]]
             ec.user.setPreference("THREE_MODS", null)
             turn("office-mod", false)
-            return {torn, besides, forms, built, found, byConf, said, chosen, mine, theirs, room, page, problems: Array.from(problems, ({fault}) => fault), off: barnOf(), filled, stands, below, kept} // prettier-ignore
+            return {torn, besides, forms, built, found, byConf, said, chosen, mine, theirs, room, page, problems: Array.from(problems, ({fault}) => fault), off: barnOf(), filled, keyed, stands, below, kept} // prettier-ignore
         },
         then({
             torn,
@@ -874,6 +877,7 @@ feature(
             problems,
             off,
             filled,
+            keyed,
             stands,
             below,
             kept
@@ -916,6 +920,7 @@ feature(
                 "world/tornhouse.json: cannot be read"
             ])
             assert.deepEqual(off, built)
+            assert.deepEqual(keyed, ["Zorbgate", "Square", "Stop"])
             filled == "plus 3"
             stands == true
             assert.deepEqual([below.settings, below.roles], [{accent: "#445566", floors: 2}, {limewash: "#DDDDDD", doorBlue: "#445566"}]) // prettier-ignore

@@ -103,7 +103,7 @@ function go(api, step) {
     keep(view.plan, to)
     api.set({step: to})
     const {number, name, size, lines} = wordsOf(view, to)
-    api.say([view.items[to - 1] ? L("Step {number}", {number}) : "", name, size, ...lines].filter(Boolean).join(". "))
+    api.say([view.items[to - 1] ? L("Step {number}", {number}) : "", name, size, ...lines].filter(Boolean).join(L(". ##Town")))
 }
 
 export function controls(h, api) {
@@ -144,7 +144,7 @@ export function controls(h, api) {
         h("div", {key: "ways", class: "m-pack-ways"}, [
             step === whole
                 ? button("Start", "sym_o_play_arrow", 1, {key: "back", color: "primary", onClick: start})
-                : button("Back", "sym_o_chevron_left", step - 1, {key: "back", outline: true}),
+                : button("Back##TownStep", "sym_o_chevron_left", step - 1, {key: "back", outline: true}),
             h(part("q-slider"), {
                 class: "m-pack-slider",
                 modelValue: step,

@@ -231,11 +231,11 @@ export const WalkStop = {
     <p v-if="way && !way.isHere" class="m-three-soft m-three-whither"><q-icon name="sym_o_navigation" size="1.2rem" :style="{ transform: 'rotate(' + way.turn + 'rad)' }"></q-icon>{{ way.words }}<button type="button" class="m-three-open" @click="$emit('there')">{{ t('Go there') }}</button></p>
     <footer>
         <!-- not disabled, or the focus would be nowhere for who came back to the first stop by it -->
-        <button type="button" class="m-town-do" :aria-disabled="stop.isFirst ? 'true' : undefined" aria-keyshortcuts="B" @click="!stop.isFirst && $emit('back')">{{ t('Back') }}</button>
+        <button type="button" class="m-town-do" :aria-disabled="stop.isFirst ? 'true' : undefined" aria-keyshortcuts="B" @click="!stop.isFirst && $emit('back')">{{ t('Back##TownWalk') }}</button>
         <button v-if="stop.canGoIn" type="button" class="m-town-do" @click="$emit('in')">{{ t('Go in') }}</button>
         <button v-else-if="stop.front" type="button" class="m-town-do" @click="$emit('in')">{{ t('Go in: {place}', { place: stop.front }) }}</button>
         <a v-if="stop.try" class="m-town-do" :href="address(stop.try)" aria-keyshortcuts="T" @click="$emit('go', $event, address(stop.try))">{{ t('Try it: {page}', { page: stop.try.title }) }}</a>
-        <button type="button" class="m-town-do is-main" aria-keyshortcuts="N" @click="stop.isLast ? $emit('leave') : $emit('next')">{{ stop.isLast ? t('Done') : t('Next') }}</button>
+        <button type="button" class="m-town-do is-main" aria-keyshortcuts="N" @click="stop.isLast ? $emit('leave') : $emit('next')">{{ stop.isLast ? t('Done') : t('Next##TownWalk') }}</button>
     </footer>
 </section>`
 }

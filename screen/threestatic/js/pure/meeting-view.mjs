@@ -144,7 +144,7 @@ export function offeredAt({people = [], stage, event, notes, board, isRecorded, 
     const station = kindOf(place)
     const isShown = !!stage && !["none", "speaker"].includes(stage.kind)
     if (station === "screen") return isShown ? t("Look at what is shown") : stage?.kind === "speaker" ? t("Look at who speaks") : event ? t("Open the agenda") : "" // prettier-ignore
-    if (station === "board") return board ? t("Open the board") : ""
+    if (station === "board") return board ? t("Open the board##Town") : ""
     if (station === "order") return handsOf(people).length ? t("See who speaks next") : ""
     if (station === "agenda") return event ? t("Open the agenda") : ""
     if (station === "notes") return notes ? t("Open the notes") : ""

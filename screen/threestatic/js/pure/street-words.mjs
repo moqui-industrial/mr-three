@@ -14,6 +14,7 @@
 // What stands in the street, in words (get#StreetState): the lists that the map shows beside itself, and the card of each thing in the town.
 // The sentences are the server's, as each app says its own; here is only which of them belong together. No page here: this runs in Node too.
 // hemp: mr-three:outline/TownStreet
+import {asWritten} from "./places.mjs"
 
 const line = ({text, label, note, path, parameters, asOf, state}, more = {}) => ({
     text: text || label,
@@ -34,8 +35,8 @@ const listLine = (list, t, format) =>
     })
 const slipLine = ({title, note, late, path, parameters, act, record}, t) =>
     line(
-        {text: title, note: [note, late && t("late")].filter(Boolean).join(" · "), path, parameters},
-        {act: act ? {title: t("Take it"), ...act} : null, record: record || null}
+        {text: title, note: [note, late && t("late##Town")].filter(Boolean).join(" · "), path, parameters},
+        {act: act ? {title: t("Take it##Town"), ...act} : null, record: record || null}
     )
 /** The house whose act a line has: that of the app its page is of. */
 export const houseOf = ({path}, houses) => (houses.find(({app}) => app === path.split("/")[0]) || {}).id
@@ -46,7 +47,7 @@ const signLine = sign =>
  * All of it as lists, [{id, title, lines: [{text, note, path, parameters, asOf, isTimed, isFailed}], more}]; one with nothing to say is not
  * there. `paths` are the town's, for the name of the path that a handcart is of. t translates and format writes a number.
  */
-export function sectionsOf(street, paths = [], t = text => text, format = String) {
+export function sectionsOf(street, paths = [], t = asWritten, format = String) {
     if (!street) return []
     const {handoffs = [], jobs, day = {}, terrace = {}, signs = []} = street,
         titleOf = id => paths.find(path => path.id === id)?.title || ""
@@ -89,7 +90,7 @@ export const SAYS = Object.keys(ICONS)
 const RIDGE = {banner: "organization", hourglass: "month", beacon: "checks"}
 
 /** The card of a thing, {title, icon, text, isLong, links: the lines as of sectionsOf, more}, isLong where it is a list, or null where it has nothing to say to this person. */
-export function toldAt(street, {id, kind}, t = text => text, format = String) {
+export function toldAt(street, {id, kind}, t = asWritten, format = String) {
     const icon = ICONS[kind],
         told = icon && street && cards[RIDGE[kind] ? "ridge" : kind](street, {id, kind}, t, format)
     return told ? {icon, more: 0, links: [], text: "", ...told} : null

@@ -18,7 +18,7 @@ along with this software (see the LICENSE.md file). If not, see
 <!-- hemp: mr-three:outline/TownDirectory -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
-        require-authentication="true" default-menu-title="Map" default-menu-index="1" menu-image="sym_o_map" menu-image-type="icon"
+        require-authentication="true" default-menu-title="Map##Town" default-menu-index="1" menu-image="sym_o_map" menu-image-type="icon"
         description="The village as a map: every house opens its app and shows what waits there"
         render-modes="vue,qvue,tui,html,html-print" server-static="vue,qvue">
     <transition name="town" method="get" read-only="true" begin-transaction="false">

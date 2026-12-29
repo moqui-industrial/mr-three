@@ -50,8 +50,8 @@ along with this software (see the LICENSE.md file). If not, see
     <actions>
         <service-call name="ironstone.three.ModServices.get#Mods" in-map="{worldId}" out-map="found"/>
         <script><![CDATA[
-            modList = found.mods.map((mod) => ({...mod, addsText: mod.adds.length ? mod.adds.join('. ') + '.' : '', nameText: mod.component ? mod.title + ' (' + mod.component + ')' : mod.title,
-                stateText: [mod.stateText, mod.lacks, mod.lotId ? ec.resource.expand('Lot ${lotId}', '', mod) : ''].filter(Boolean).join('. ')}))
+            modList = found.mods.map((mod) => ({...mod, addsText: mod.adds.length ? mod.adds.join(ec.l10n.localize('. ##Town')) + ec.l10n.localize('.##Town') : '', nameText: mod.component ? mod.title + ' (' + mod.component + ')' : mod.title,
+                stateText: [mod.stateText, mod.lacks, mod.lotId ? ec.resource.expand('Lot ${lotId}', '', mod) : ''].filter(Boolean).join(ec.l10n.localize('. ##Town'))}))
             scriptList = modList.filter(({isOn, hasScript}) => isOn && hasScript)
             lookList = modList.flatMap(({looks}) => looks)
             problemList = found.problems
@@ -64,7 +64,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <label type="p" style="text-caption m-muted" text="A mod is a part of a component of this server that adds to the town. It gives nobody a right: whoever may not open its app is shown nothing more than before."/>
                 <label type="p" style="text-caption m-muted" text="A script of a mod runs in the page of each person who has it on, with all that they may do themselves, so turn on only what you trust as you trust the component."/>
                 <form-list name="ModList" list="modList" skip-form="true" paginate="false">
-                    <field name="title" priority="1"><default-field title="Mod"><display text="${nameText}"/></default-field></field>
+                    <field name="title" priority="1"><default-field title="Mod##Town"><display text="${nameText}"/></default-field></field>
                     <field name="addsText"><default-field title="What it adds"><display/></default-field></field>
                     <field name="stateText" priority="1"><default-field title="State"><display/></default-field></field>
                     <field name="onButton" priority="1">
@@ -96,7 +96,7 @@ along with this software (see the LICENSE.md file). If not, see
                     <label type="p" style="text-caption m-muted" text="A JSON map, as the guide of the mod says. It is sent to each person who has the mod on, so write no secret in it."/>
                     <form-list name="ScriptSettings" list="scriptList" transition="storeSettings" paginate="false">
                         <field name="modId"><default-field><hidden/></default-field></field>
-                        <field name="title"><default-field title="Mod"><display/></default-field></field>
+                        <field name="title"><default-field title="Mod##Town"><display/></default-field></field>
                         <field name="settings"><default-field title="Settings"><text-area rows="2" cols="50" maxlength="4000"/></default-field></field>
                         <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                     </form-list>
@@ -106,7 +106,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <container-box><box-header title="Left out"/><box-body>
                     <label type="p" style="text-caption m-muted" text="Something is wrong with these, so they are not there. All else of the town is."/>
                     <form-list name="ModProblems" list="problemList" skip-form="true" paginate="false">
-                        <field name="modId"><default-field title="Mod"><display text="${modId} (${component})"/></default-field></field>
+                        <field name="modId"><default-field title="Mod##Town"><display text="${modId} (${component})"/></default-field></field>
                         <field name="fault"><default-field title="What is wrong"><display/></default-field></field>
                     </form-list>
                 </box-body></container-box>

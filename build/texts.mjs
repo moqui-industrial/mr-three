@@ -45,13 +45,17 @@ const without = text => {
     const less = text.replace(/\$?\{[^{}]*\}/g, "")
     return less === text ? text : without(less)
 }
+/** Whether it is a key of the town's own: the words before the ## have another sense elsewhere, or are the mark between two phrases. The renderer, ec.l10n.localize and
+ *  moqui.t show them without what follows. */
+const isKeyed = text => /##Town\w*$/.test(text)
 /** Whether it has a word that a translation could say otherwise. What fills in a key is a name: with code in it, it is none. */
-const hasWords = text => /\p{L}{2}/u.test(without(text)) && !/\$\{[^}]*["(+]|\}px /.test(text)
+const hasWords = text => isKeyed(text) || (/\p{L}{2}/u.test(without(text)) && !/\$\{[^}]*["(+]|\}px /.test(text))
 /** Whether a literal that nothing says anything of reads as a text: it begins as a sentence or a name, or is a phrase. */
 const readsAsText = text =>
-    hasWords(text) &&
-    !/[=<>|\\_]|\(\)|;$|^[.#/]|\w\/\w|^\w+:|[a-z][A-Z]|\dpx /.test(without(text)) &&
-    (/^[A-Z][a-z’']+$/.test(text) || (/^[A-Z0-9$]/.test(text) && / /.test(text) && /[a-z]{2}/.test(without(text))))
+    isKeyed(text) ||
+    (hasWords(text) &&
+        !/[=<>|\\_]|\(\)|;$|^[.#/]|\w\/\w|^\w+:|[a-z][A-Z]|\dpx /.test(without(text)) &&
+        (/^[A-Z][a-z’']+$/.test(text) || (/^[A-Z0-9$]/.test(text) && / /.test(text) && /[a-z]{2}/.test(without(text)))))
 
 // ----- the literals of a script -----
 

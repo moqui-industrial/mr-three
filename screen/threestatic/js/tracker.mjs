@@ -100,7 +100,7 @@ export function dayWords({overdue, today, others}) {
             today ? t("{count} due today", {count: said(today)}) : ""
         ].filter(Boolean)
     return [
-        tasks.length ? t("Tasks: {counts}", {counts: tasks.join(", ")}) : "",
+        tasks.length ? t("Tasks: {counts}", {counts: tasks.join(t(", ##Town"))}) : "",
         others ? t("Others: {count}", {count: said(others)}) : ""
     ].filter(Boolean)
 }
@@ -161,7 +161,7 @@ export const TownSide = {
             const {hud, way, lines} = this,
                 {overdue = 0, today = 0, others = 0} = this.day,
                 all = overdue + today + others
-            if (way) return {icon: "sym_o_near_me", text: way.title, note: way.words.split(", ")[0]}
+            if (way) return {icon: "sym_o_near_me", text: way.title, note: way.words.split(t(", ##Town"))[0]}
             const [one] = lines
             return one
                 ? {
@@ -251,7 +251,7 @@ export const TownSide = {
         <p v-if="unread" class="m-three-unread"><q-icon name="sym_o_schedule" size="1.1rem"></q-icon><span>{{ unread }}</span><button type="button" class="m-three-all" @click="$emit('again')">{{ t('Try again') }}</button></p>
         <!-- hemp: mr-three:outline/TownWalk#escop -->
         <ul v-if="scopes.length" class="m-three-scopes" :aria-label="t('Where you work')"><li v-for="one in scopes" :key="one.icon">
-            <component :is="one.path ? 'a' : 'span'" :data-scope="one.id" :href="address(one)" :aria-label="[one.label, one.choose].filter(Boolean).join('. ')" :title="one.choose || undefined" @click="one.path && go($event, one, null, one.id)">
+            <component :is="one.path ? 'a' : 'span'" :data-scope="one.id" :href="address(one)" :aria-label="[one.label, one.choose].filter(Boolean).join(t('. ##Town'))" :title="one.choose || undefined" @click="one.path && go($event, one, null, one.id)">
                 <q-icon :name="one.icon" size="1.1rem"></q-icon><span>{{ one.text }}</span><q-icon v-if="one.path" class="m-three-go" name="sym_o_unfold_more" size="1.1rem"></q-icon></component></li></ul>
         <!-- hemp: mr-three:outline/TownWalk#ewayp -->
         <div v-if="way" class="m-three-way" role="group" :aria-label="t('Your way')">

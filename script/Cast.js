@@ -125,7 +125,7 @@ function list(sri, {houses, names, otherApps = []}) {
             return [
                 {
                     ...{agentId, title: L(one.title), house: space, station: station.id, number: house.number},
-                    place: [town.nameOf(house, names), L(station.title)].join(", ")
+                    place: [town.nameOf(house, names), L(station.title)].join(L(", ##Town"))
                 }
             ]
         })

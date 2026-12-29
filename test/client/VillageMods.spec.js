@@ -313,7 +313,7 @@ feature(
                     wait = () => new Promise(done => setTimeout(done))
                 console.error = (...all) => errors.push(all.join(" "))
                 console.warn = () => {}
-                window.moqui = {t: (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name])}
+                window.moqui = {t: (text, values) => text.replace(/##\w+$/, "").replace(/\{(\w+)\}/g, (_, name) => values[name])}
                 const group = () => ({children: [], add(one) { this.children.push(one); one.parent = this }}) // prettier-ignore
                 class Group {
                     constructor() {

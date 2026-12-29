@@ -65,7 +65,7 @@ function signs() {
         titles = new Map(places().map(({placeId, title}) => [placeId, title]))
     const stateOf = ({fromDate, thruDate}) =>
         thruDate && toMillis(thruDate) <= now ? "down" : toMillis(fromDate) > now ? "later" : "up"
-    const words = {up: L("Up"), later: L("Goes up later"), down: L("Taken down")}
+    const words = {up: L("Up##Town"), later: L("Goes up later"), down: L("Taken down")}
     return {
         signs: Array.from(find(SIGN).orderBy("placeId,-fromDate").list(), row => {
             const {worldSignId, placeId, definitionId, panelId, title, fromDate, thruDate} = row,

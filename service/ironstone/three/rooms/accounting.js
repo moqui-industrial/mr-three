@@ -278,7 +278,7 @@ const words = {
                       about.unavailable && say("${count} could not be run", {count: about.unavailable})
                   ]
                       .filter(Boolean)
-                      .join(", ")
+                      .join(L(", ##Town"))
     ],
     periodEnd: [
         "Month to close",

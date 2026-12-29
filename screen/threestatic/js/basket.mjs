@@ -66,10 +66,10 @@ export const Basket = {
     },
     template: `
 <a v-if="house.only" class="m-town-basket" :class="{ 'is-stale': house.mark.stale, 'is-unchosen': house.mark.unchosen, 'is-long': house.mark.count > 99 }" :href="house.only.href"
-    :aria-label="house.lines[0] + ', ' + waitsText(house.mark) + (house.mark.unchosen ? '' : ': ' + house.only.label)" :title="house.only.label + (house.only.note ? ' · ' + house.only.note : '')"
+    :aria-label="house.lines[0] + t(', ##Town') + waitsText(house.mark) + (house.mark.unchosen ? '' : ': ' + house.only.label)" :title="house.only.label + (house.only.note ? ' · ' + house.only.note : '')"
     draggable="false" @click="$emit('go', $event, house.only.href)">{{ house.mark.unchosen ? '?' : shortCount(house.mark.count) }}</a>
 <button v-else type="button" class="m-town-basket" :class="{ 'is-stale': house.mark.stale, 'is-failed': house.mark.failed, 'is-long': house.mark.count > 99 }" aria-haspopup="menu"
-        :aria-label="house.lines[0] + ', ' + waitsText(house.mark)" :title="waitsText(house.mark)">
+        :aria-label="house.lines[0] + t(', ##Town') + waitsText(house.mark)" :title="waitsText(house.mark)">
     <q-icon v-if="house.mark.failed" name="sym_o_build" size="1em"></q-icon>
     <template v-else>{{ shortCount(house.mark.count) }}</template>
     <q-menu anchor="bottom middle" self="top middle" class="m-town-parcels">

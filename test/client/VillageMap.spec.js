@@ -23,7 +23,7 @@ spec({
                 ["map", "layout", "paths", "places"].map(name => import(`${js}${name}.mjs`))
             )
             const read = async path => (await fetch(at + path)).text()
-            const town = JSON.parse(await read("mod/millrace/world/exterior.json"))
+            const town = JSON.parse((await read("mod/millrace/world/exterior.json")).replace(/##\w+/g, ""))
             Object.assign(window, {map, layout, paths, places, read, at, town, plan: layout.readLayout(town)})
         }, "/files/component/mr-three/")
     }
@@ -272,7 +272,8 @@ feature(
                 const [shared, source] = await Promise.all(
                         [["Town", /const shutIn[^]*?\nconst doorWords.*\n/], ["Directory", /function pathRows[^]*?\n}\n/]].map(async ([name, part]) => part.exec(await read(`script/${name}.js`))[0]) // prettier-ignore
                     ),
-                    L = text => text,
+                    // as ec.l10n.localize has a key without a language
+                    L = text => text.replace(/##\w+$/, ""),
                     onServer = new Function("L", shared + "return {shutIn, doorWords, nameOf: ({id}) => id}")(L),
                     pathRows = new Function("town", "L", source + "return pathRows")(onServer, L),
                     said = [onServer, places].map(({doorWords}) =>

@@ -179,7 +179,7 @@
                 "waits": [{"cart": "cart-putaway", "source": "warehouse.street.putaway"}]},
             {"at": "repair", "what": "Keep the equipment running"}
         ]},
-        {"id": "distribution", "title": "Distribution", "mark": "order", "stops": [
+        {"id": "distribution", "title": "Distribution##Town", "mark": "order", "stops": [
             {"at": "printyard", "what": "Tell customers what is new"},
             {"at": "markethall", "what": "Offer it in the store"},
             {"at": "bargain", "what": "Quote and take the order"},

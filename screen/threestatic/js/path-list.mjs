@@ -55,7 +55,7 @@ export const changeWords = (id, before, after, paths, lengths = {}) =>
                 ? t("{path} is not shown, nor any of its paths", {path: title})
                 : t("{path} is not shown", {path: title})
         })
-        .join(". ")
+        .join(t(". ##Town"))
 
 /** A stop (stopsAt) as it is said beside its house's name: "stop 3 of Procurement", and in a chain "stop 11 of the full walk, Distribution". */
 export const stopWords = ({number, title}, isChained) =>

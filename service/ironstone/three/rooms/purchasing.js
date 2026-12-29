@@ -120,7 +120,7 @@ const words = {
         "${count} approved orders wait to be sent"
     ],
     acknowledgementsDue: [
-        "Not acknowledged",
+        "Not acknowledged##Town",
         "No open order that was sent waits for its acknowledgement",
         "1 open order that was sent is not acknowledged",
         "${count} open orders that were sent are not acknowledged"

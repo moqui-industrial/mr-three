@@ -6,7 +6,7 @@
     "stops": [
         {
             "at": "gate",
-            "title": "Gate",
+            "title": "Gate##Town",
             "say": "You come in here. Market Street leads north from the gate to the square, and every door on it has its name over it."
         },
         {

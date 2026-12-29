@@ -153,7 +153,7 @@ const words = {
         "${count} employees are in your directory"
     ],
     joined: [
-        "Joined",
+        "Joined##Town",
         "Nobody joined in the last 30 days",
         "1 person joined in the last 30 days",
         "${count} people joined in the last 30 days"

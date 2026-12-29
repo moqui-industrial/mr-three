@@ -143,7 +143,7 @@ export class Way {
             ? t("here")
             : [far === 1 ? t("1 metre") : t("{count} metres", {count: far}), t(way), spot.isDoor && t("through the door")]
                   .filter(Boolean)
-                  .join(", ")
+                  .join(t(", ##Town"))
         const place = names.filter(name => name !== end.title).join(" \u00b7 ")
         return {title: end.title, place, words, turn, isHere, at: spot ? spot.at : null, isInTown: !inside && !!town}
     }

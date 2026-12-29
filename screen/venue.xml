@@ -134,7 +134,7 @@ along with this software (see the LICENSE.md file). If not, see
             if (!isBrowser) {
                 meetingPage = ec.resource.script('component://mr-three/script/Meetings.js').page(sri, meeting)
                 meetingList = meetingPage.meetings || []
-                meetingPeople = (meetingPage.people || []).map(({name}) => name).join(', ')
+                meetingPeople = (meetingPage.people || []).map(({name}) => name).join(ec.l10n.localize(', ##Town'))
                 const {event} = meeting?.row ? ec.resource.script('component://mr-three/script/Meetings.js').agenda(meeting) : {}
                 meetingPages = [event, meetingPage.notes, meetingPage.board].filter((page) => page?.url)
             }
@@ -149,7 +149,7 @@ along with this software (see the LICENSE.md file). If not, see
             <section name="OneMeeting" condition="meetingPage.chatRoomId"><widgets>
                 <label type="h5" text="${meetingPage.title}"/>
                 <label type="p" text="${[meetingPage.where, meetingPage.text].filter(Boolean).join(' · ')}"/>
-                <label type="p" text="${ec.l10n.localize('Inside')}: ${meetingPeople}" condition="meetingPeople"/>
+                <label type="p" text="${ec.l10n.localize('Inside##Town')}: ${meetingPeople}" condition="meetingPeople"/>
                 <section-iterate name="MeetingPages" list="meetingPages" entry="meetingLink"><widgets>
                     <container><link url="${meetingLink.url}" url-type="plain" text="${meetingLink.title}" link-type="anchor"/></container>
                 </widgets></section-iterate>

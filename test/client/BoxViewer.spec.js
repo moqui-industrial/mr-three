@@ -13,7 +13,12 @@ spec({
             `<!doctype html><html><head><script type="importmap">{"imports": {"/threestatic/": "${AT}"}}</script></head>` +
                 `<body style="margin: 0; background: #fff; color: #000"><div id="app"></div></body></html>`
         )
-        for (const src of ["/libs/vue/vue.runtime.global.prod.js", "/libs/quasar/quasar.umd.prod.js", "/js/MoquiLib.js"])
+        for (const src of [
+            "/libs/vue/vue.runtime.global.prod.js",
+            "/libs/quasar/quasar.umd.prod.js",
+            "/js/MoquiLib.js",
+            "/js/MoquiL10n.js"
+        ])
             page.addScript(src)
         page.addScript("/files/component/mr-three/test/client/ViewerPage.js")
         // nobody looks at a pixel here

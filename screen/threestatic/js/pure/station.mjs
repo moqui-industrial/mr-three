@@ -16,6 +16,7 @@
 // no engine here.
 
 import {standing} from "./aisles.mjs"
+import {asWritten} from "./places.mjs"
 
 /** The kinds whose value is how many there are, which a label shows as a number. Pegs are, where they are not some of a whole; a bell says
  *  that something changed, and a balance and a trend are two figures. What opens a page that is no list of just what is counted (`open`) is
@@ -214,8 +215,8 @@ export function lineIn({room, view}, {zone, station}, {town, names}) {
 }
 
 /** What is said when the person has come to a place of a room: the station with what it reads, else the zone. t translates. */
-export function saidIn({room, view, readings = {}, stateOf}, {zone, station}, names, t = text => text) {
-    const end = text => (/[.!?]$/.test(text) ? text : text + ".")
+export function saidIn({room, view, readings = {}, stateOf}, {zone, station}, names, t = asWritten) {
+    const end = text => (/[.!?\u3002]$/.test(text) ? text : text + t(".##Town"))
     const own = station && (view.stations || []).find(({id}) => id === station)
     if (own) {
         const said = readingsOf(own, readings).map(({text, label}) => text || label),
@@ -224,7 +225,7 @@ export function saidIn({room, view, readings = {}, stateOf}, {zone, station}, na
         return [own.title, ...said, text, failed].filter(Boolean).map(end).join(" ")
     }
     const around = room.zones.length > 1 && (room.zones.find(({id}) => id === zone) || {}).title
-    return [names.join(", "), around].filter(Boolean).map(end).join(" ")
+    return [names.join(t(", ##Town")), around].filter(Boolean).map(end).join(" ")
 }
 
 /** What a pointer is told of a thing of a room that it can pick: the title of a book, the sentence of a mark, the name of a door. */

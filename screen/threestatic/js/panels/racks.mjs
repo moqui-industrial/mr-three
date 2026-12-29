@@ -156,7 +156,7 @@ function stockOf({products, onHand, held, allHeld}) {
         : L("{count} products", {count: number(products)})
     if (!held) return stock
     const part = one ? L("{count} of it on hold", {count: number(held)}) : L("some of it on hold")
-    return stock + ", " + (allHeld ? L("all of it on hold") : part)
+    return stock + L(", ##Town") + (allHeld ? L("all of it on hold") : part)
 }
 function roomOf(view, bin) {
     if (bin.capacity === null) return L("No capacity recorded")
@@ -172,7 +172,7 @@ function workOf({mayKnow}, {picks, counts}) {
         picks ? L("Open picks: {count}", {count: number(picks)}) : "",
         counts ? L("Open counts: {count}", {count: number(counts)}) : ""
     ].filter(Boolean)
-    return work.join(", ") || (mayKnow.picks && mayKnow.counts ? L("No open work") : "")
+    return work.join(L(", ##Town")) || (mayKnow.picks && mayKnow.counts ? L("No open work") : "")
 }
 /** What is known of a location, a line each. */
 function factsOf(view, bin) {
@@ -185,7 +185,7 @@ function factsOf(view, bin) {
 }
 export function said(view, id) {
     const place = view.racks.places.get(id)
-    return place ? id + ". " + factsOf(view, place.bin).join(". ") : null
+    return place ? [id, ...factsOf(view, place.bin)].join(L(". ##Town")) : null
 }
 
 // ===== the marks and their key =====
@@ -199,7 +199,7 @@ const NAMES = {
         mid: "Half or more",
         full: "Full, {full} or more"
     },
-    holds: {closed: "Closed", none: "No stock", stock: "Stock, none on hold", held: "On hold"},
+    holds: {closed: "Closed", none: "No stock", stock: "Stock, none on hold", held: "On hold##Town"},
     work: {closed: "Closed", none: "No open work", picks: "Open picks", counts: "In an open count", both: "Picks and a count"}
 }
 const TITLES = {stock: "Stock", holds: "Holds", work: "Open work"}

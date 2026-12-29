@@ -84,7 +84,7 @@ export const MeetingFlat = {
     template: `
 <section class="m-three-flat" role="region" aria-labelledby="ThreeFlat" @keydown.esc.stop="$emit('close')">
     <header><h2 id="ThreeFlat" ref="heading" tabindex="-1"><bdi>{{ heading }}</bdi></h2>
-        <q-btn no-caps outline icon="sym_o_close_fullscreen" :label="t('Back to the room')" @click="$emit('close')"></q-btn></header>
+        <q-btn no-caps outline icon="sym_o_close_fullscreen" :label="t('Back to the room##Town')" @click="$emit('close')"></q-btn></header>
     <div v-if="kind === 'speaker'" class="m-three-flat-one">
         <video v-show="hasPicture" ref="video" autoplay playsinline muted :aria-label="t('Camera of {name}', {name})"></video>
         <p v-if="!hasPicture">{{ t('The camera is off.') }}</p></div>

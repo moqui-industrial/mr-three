@@ -293,6 +293,7 @@
 .m-meet-ways > .q-btn {
     min-width: 44px;
     min-height: 44px;
+    white-space: nowrap;
 }
 /* how the room is looked at, apart from what one does in the meeting */
 .m-meet-ways {

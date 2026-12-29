@@ -36,6 +36,9 @@ export const THINGS = {
     "meeting-door": {title: "Meeting room", icon: "sym_o_meeting_room"}
 }
 
+/** A text without a language: the words of a key such as "Gate##Town", which has them so as they have another sense elsewhere. */
+export const asWritten = text => text.replace(/##\w+$/, "")
+
 /** The names of a house as the person wants them: both, its trade's or its app's. */
 export const namesOf = ({title, appTitle}, how) =>
     how === "app" && appTitle ? [appTitle] : how === "trade" ? [title] : [title, appTitle].filter(Boolean)
@@ -82,7 +85,7 @@ export const WAYS = [
     "ahead to the right",
     "to the right",
     "behind to the right",
-    "behind",
+    "behind##Town",
     "behind to the left",
     "to the left",
     "ahead to the left"
