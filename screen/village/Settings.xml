@@ -66,7 +66,8 @@ along with this software (see the LICENSE.md file). If not, see
     <transition name="saveLook" method="post">
         <parameter name="townLook"/><parameter name="townMods"/>
         <actions>
-            <if condition="townLook"><service-call name="ironstone.three.ModServices.store#Look" in-map="{worldId, themeId:townLook}"/></if>
+            <!-- nothing comes of a look that they chose and that is not offered just now: it stays theirs -->
+            <if condition="townLook"><service-call name="ironstone.three.ModServices.store#Look" in-map="{worldId, themeId:townLook === '_installation' ? '' : townLook}"/></if>
             <service-call name="ironstone.three.ModServices.store#OwnMods" in-map="{worldId, modIds:townMods}"/>
             <script>if (!ec.message.hasError()) ec.message.addMessage(ec.l10n.localize('Saved'), 'success')</script>
         </actions>
@@ -104,11 +105,15 @@ along with this software (see the LICENSE.md file). If not, see
             .map(([value, label]) => ({value, label: ec.l10n.localize(label)}))).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
         // what the mods that are on offer them; with none there is nothing to choose
         const mods = ec.resource.script('component://mr-three/script/Mods.js'), themes = ec.resource.script('component://mr-three/script/Themes.js'),
-            isHidden = mods.hiding(sri), own = mods.shown(sri, worldId, isHidden).filter(mods.isOptional), on = new Set(view.mods.map(({id}) => id))
-        lookChoices = themes.offered(sri, worldId, isHidden)
+            isHidden = mods.hiding(sri), own = mods.shown(sri, worldId, isHidden).filter(mods.isOptional), off = mods.turnedOff(),
+            offered = themes.offered(sri, worldId, isHidden), chosen = ec.user.getPreference(themes.CHOSEN)
+        // no id of a look has this key
+        lookChoices = [{id: '_installation', title: ec.l10n.localize('As it is set for everybody')}, ...offered]
+        hasLooks = offered.length > 1
         modChoices = own.map(({id, manifest}) => ({id, title: ec.l10n.localize(manifest.title)}))
-        settings.townLook = view.theme ? view.theme.id : themes.BUILT_IN
-        settings.townMods = own.filter(({id}) => on.has(id)).map(({id}) => id)
+        // what they chose, and not what they have for want of it
+        settings.townLook = !chosen ? '_installation' : offered.some(({id}) => id === chosen) ? chosen : ''
+        settings.townMods = own.filter(({id}) => !off.includes(id)).map(({id}) => id)
         // a house of an app the user has says what each choice looks like
         const house = view.houses.find((one) => one.path)
         example = Object.fromEntries(['both', 'trade', 'app'].map((how) => [how, house ? ': ' + town.nameOf(house, how) : '']))
@@ -153,10 +158,10 @@ along with this software (see the LICENSE.md file). If not, see
                     </div>
                 ]]></text><text type="tui" template="false">[]</text></render-mode>
             </box-body></container-box>
-            <section name="LookAndMods" condition="lookChoices.length &gt; 1 || modChoices.length"><widgets>
+            <section name="LookAndMods" condition="hasLooks || modChoices.length"><widgets>
                 <container-box><box-header title="Look and mods"/><box-body>
                     <form-single name="TownLook" transition="saveLook" map="settings">
-                        <field name="townLook"><conditional-field condition="lookChoices.length &gt; 1" title="The town looks like"><radio><list-options list="lookChoices" key="${id}" text="${title}"/></radio></conditional-field></field>
+                        <field name="townLook"><conditional-field condition="hasLooks" title="The town looks like"><radio><list-options list="lookChoices" key="${id}" text="${title}"/></radio></conditional-field></field>
                         <field name="townMods"><conditional-field condition="modChoices.length" title="Show what these add"><check><list-options list="modChoices" key="${id}" text="${title}"/></check></conditional-field></field>
                         <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                     </form-single>
