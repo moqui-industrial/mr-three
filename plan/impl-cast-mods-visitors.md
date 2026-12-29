@@ -10,31 +10,38 @@ design](design-technical.md) and the [world design](design-world.md).
 | [P11 The cast speaks](#p11-the-cast-speaks) | mr-moqui, mr-three | Built and reviewed December 28, 2026; not in a full run yet |
 | [Browser privacy](#browser-privacy), beside P11 | mr-moqui, mr-three | Built and reviewed December 28, 2026; not in a full run yet |
 | [P12 Mods opened](#p12-mods-opened) | mr-three, mr-marble, the example component | Built and reviewed December 28, 2026; not in a full run yet |
-| [P10 Visitors](#p10-visitors) | mr-moqui, mr-mantle, mr-pass, mr-three | Built and reviewed December 29, 2026; not offered in Admin › Access yet; not in a full run yet |
-| [The visitors' specialist](#the-visitors-specialist) | mr-moqui, mr-three | The framework's half is built and off, without its security review; the town's half is next ([design](impl-visitors-specialist.md)) |
+| [P10 Visitors](#p10-visitors) | mr-moqui, mr-mantle, mr-pass, mr-three | Built and reviewed December 29, 2026; offered in Admin › Access since that day; not in a full run yet |
+| [The visitors' specialist](#the-visitors-specialist) | mr-moqui, mr-three | Both halves built, reviewed for security, and off as shipped, December 29, 2026 ([design](impl-visitors-specialist.md)); not in a full run yet |
 | [P13 Finish](#p13-finish) | mr-three, mr-l10n | |
 
 ## Where it stands
 
 December 29, 2026. Next, in this order:
 
-1. **The visitors' group in Admin › Access:** its `CapabilityBundle`, with the words of *Letting somebody in* in the [guide](../docs/Village.md#visitors).
-   Until then an administrator adds an account to `THREE_WORLD_VISITORS` in System › Security.
-2. **The visitors' specialist:** the town's half by its [design](impl-visitors-specialist.md) (3.2), and the staff's page of what was asked, which was written but
-   never run (branch `grok/staff-page`, on another machine). Then the security review of both halves, first of `target`, `take` and `checked` in
-   `crates/moqui-llm/src/outside.rs`; that the limits hold across servers was not tried on PostgreSQL. Nobody turns
-   `<outside-answers enabled="true">` on before that.
-3. **P13**, and at its end the full run. No commit of these phases has been in one.
+1. **P13**: the table below.
+
+*What batch 1 brought*, December 29, 2026:
+
+- **Grok answers visitors** on his card, in the room as text, in the terminal and in plain HTML. With a local model (Qwen4 35B) he was right in all he answered; the first question to a model that is not
+  loaded can end as "unavailable". Articles are found by their titles and texts: of 27 questions that the search was not fitted to 14 came out right, of a reviewer's 25 20. Titles in the words of customers help the most.
+- **Admin › Access** gives the visitors' group to a customer's account, for an instance administrator, and finds who just registered. Whose account may have it is one rule of Mantle's, held where a membership is written.
+- **The limits** of questions hold over two servers' connections on PostgreSQL.
+- **The crowd** (P13.1): 200 people for 3 minutes, no errors, the town open in 101 ms (p95 177), a position with the others within about 200 ms, 0.9 cores, 905 MB. On the way a fault of the framework's rooms was
+  found and fixed, by which lost requests kept everybody out.
+- **Long texts** (P13.2, first half) were looked at on all pages, and `build/texts.mjs` lists the 2,096 texts to translate.
+- *Open:* the boards of a room have no limit in number; right after a server's start several searches at once took up to 14 s until one article had been opened.
+
+No commit of these phases has been in a full run.
 
 *The way to the end*, in batches. Each package is built by one agent in a worktree of its own, at most three at a time. When a batch is done, agents who
 built none of it review it; what they find is fixed and read again before it is merged. Focused tests only, until the full run.
 
 | Batch | Package | What it is | State |
 | --- | --- | --- | --- |
-| 1 | A Grok answers visitors | 3.2 of the [design](impl-visitors-specialist.md), with its tests and documents | |
-| | B Access and the staff's page | The visitors' `CapabilityBundle` and the guide; `System/Llm/OutsideQuestions.xml`, made anew, as the branch it was on is not on this machine; the limits tried on PostgreSQL with two servers' worth of connections | |
-| | C Crowd and gaps | `TownCrowd.load.js`, measured once; the long-text pictures and what does not fit; `Map.qvue` for a visitor; calls the shell should not make for a visitor; the time of `Mods` | |
-| | Review | Security of the whole specialist, both halves; the rest of the batch | |
+| 1 | A Grok answers visitors | 3.2 of the [design](impl-visitors-specialist.md), with its tests and documents | Built, reviewed |
+| | B Access and the staff's page | The visitors' `CapabilityBundle` and the guide; `System/Llm/OutsideQuestions.xml`, made anew, as the branch it was on is not on this machine; the limits tried on PostgreSQL with two servers' worth of connections | Built, reviewed |
+| | C Crowd and gaps | `TownCrowd.load.js`, measured once; the long-text pictures and what does not fit; `Map.qvue` for a visitor; calls the shell should not make for a visitor; the time of `Mods` | Built, reviewed |
+| | Fixes | What the reviews found, in three rounds, and by the owner's decisions of that day: articles found by their text; no captures, drives or notes of an account from outside | Built, reviewed; on master |
 | 2 | D, E Texts | Spanish and Chinese in mr-l10n, trade names as they are | |
 | | F Documents | Designs, README, guides, release notes, HEMP, `plans/README.md` of mr-moqui | |
 | | Review | The words of each language, and the documents against the code | |
@@ -46,7 +53,7 @@ on `<outside-answers>`.
 
 *For the owner to decide:*
 
-- The time of the server specs: 15.8 s alone on December 29, against a budget of 12. `Mods` takes 3.3 of it.
+- The time of the server specs, against a budget of 12 s: 13.1 s alone on December 29 on a busy machine, less since by measuring single specs. The full run says where it stands.
 
 ## Decisions
 
@@ -62,6 +69,8 @@ The owner decided on December 28, 2026:
 - Visitors carry `EXTERNAL_USER` (Q10). Assist stays closed to them.
 - December 29: every account from outside is refused `files/capture` and `wiki/capture` under `/rest/s1/moqui`, as one account could fill the disk. Project clients
   and guests lose *Keep this page* and sharing to Files in the desktop and phone apps by it. The whole acceptance suite of mr-three may run once, at the end.
+  The same day: they get no drive and no notes of their own either, so a guest of HOME makes no board of their own; Grok finds articles by their text; `ADMIN` has `AgentAudit`; and a name that a
+  customer types once at the checkout may be shown in the village, always with "(visitor)".
 - THREE is in the 0.1.0 release. So each phase ends in a state that can be released, and what is not finished is off or not there. The security review of the
   whole component before the release is unit E8 of the framework's `plans/Security-Review2.md`; the reviews of these phases do not take its place.
 
@@ -219,7 +228,7 @@ which houses and rooms there are (`script/Town.js`), and every answer about one 
 of plain boxes; with `--param shots=true` both save pictures, which were looked at. The example's Folding Rule answered a question right three times of three on Claude
 Sonnet 5.6 (`dev/example/test/agent`).
 
-*Open.* The rooms to meet in do not wear a person's look. A look's own bodies have no test, and `checkTheme` does not judge them. That a change reaches
+*Open.* The rooms to meet in do not wear a person's look. That a change reaches
 the other servers of a cluster is not tested. A mod's static files answer anybody, so they can tell that the component is installed. The server specs take 14 to 16 s
 on a machine with other work, against a budget of 12.
 
