@@ -49,14 +49,14 @@ const STILL = 900,
     LATEST = 5000
 
 export class PeopleStage {
-    /** make: what figureMaker answers. */
-    static make(world, make) {
-        return new PeopleStage(world, make)
+    /** make: what figureMaker answers; theme: whose hats, bodies and words they have (pure/theme.mjs), or none. */
+    static make(world, make, theme = null) {
+        return new PeopleStage(world, make, theme)
     }
-    constructor(world, make) {
-        Object.assign(this, {world, make})
+    constructor(world, make, theme) {
+        Object.assign(this, {world, make, theme})
         this.group = new THREE.Group()
-        this.crowd = new Crowd(world)
+        this.crowd = new Crowd(world, theme)
         this.group.add(this.crowd.group)
         world.scene.add(this.group)
         // each who is drawn, by their id: where they are and how they walk, and their figure while they have one
@@ -112,7 +112,9 @@ export class PeopleStage {
         const far = []
         for (const one of stands.values()) {
             if (!one.figure) {
-                if (this.isInView(one)) far.push(one)
+                // far off a word of a mod looks like the gesture it is most like
+                const like = one.act && this.theme?.find("emote", one.act)?.like
+                if (this.isInView(one)) far.push(like ? {...one, act: like} : one)
                 continue
             }
             const {figure, act, since} = one
