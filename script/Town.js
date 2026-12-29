@@ -12,29 +12,19 @@ const LONG = 400
 /** The app at the map table by the gate; it has no house. */
 const MAPS = "maps"
 
+const {kept, oneOf} = ec.resource.script("component://mr-three/script/Files.js")
 const L = text => (text ? ec.l10n.localize(text) : text)
 
-// a JSON file, parsed once and kept until the file changes
-function kept(location) {
-    const file = ec.resource.getLocationReference(location),
-        stamp = `${file.lastModified} ${file.size}`,
-        cache = ec.cache.getCache("mr-three.world"),
-        found = cache.get(location)
-    if (found?.stamp === stamp) return found
-    const text = file.getText(),
-        made = {stamp, hash: ec.resource.digestText(text), json: JSON.parse(text)}
-    cache.put(location, made)
-    return made
-}
-
-/** The layout as it is written, for the server: exterior.json parsed. */
+/** The layout as it is written, for the server: exterior.json parsed. Without it there is no town, so a fault of it is an error. */
 const layout = () => kept(LAYOUT).json
 
-/** The room behind a house's door as it is written, `{json}`, or null for a house that is not in the town or has none. */
+/** What is wrong with a room for all who read it; js/pure/room-check.mjs has the rest, for the specs. */
+const roomFault = ({zones}) => (Array.isArray(zones) && zones.length ? null : "a room has one zone or more")
+/** The room behind a house's door as it is written, `{json}`, or null for a house that is not in the town, or has none that can be read. */
 function room(house) {
     if (!layout().houses.some(({id, app}) => id === house && app)) return null
     const location = `component://mr-three/mod/${WORLD}/world/${house}.json`
-    return ec.resource.getLocationReference(location).exists ? kept(location) : null
+    return ec.resource.getLocationReference(location).exists ? oneOf(location, roomFault) : null
 }
 /** The room of a meeting as it is written, `{json}`, or null where there is none: a venue's by its id, else the small one behind the meeting door of
  *  a house, which is furnished as that house is. */
@@ -42,21 +32,23 @@ function meetingRoom({worldId, placeId}) {
     const location = `component://mr-three/mod/${worldId ? `venues/${worldId}/room` : `${WORLD}/world/meeting`}.json`
     if ((worldId && !venues().some(venue => venue.worldId === worldId)) || !ec.resource.getLocationReference(location).exists)
         return null
-    const {json} = kept(location),
+    const json = oneOf(location, roomFault)?.json,
         trade = !worldId && placeId && room(placeId)?.json.trade
-    return {json: trade ? {...json, trade} : json}
+    return json ? {json: trade ? {...json, trade} : json} : null
 }
 /** The colors that what is drawn is made of. */
 const roles = () => kept(PALETTE).json.roles
-/** The venues there are, each with its title, what it is and how many seats it has: a directory of mod/venues with a world.json. */
-const venues = () =>
-    Array.from(ec.resource.getLocationReference(VENUES).directoryEntries || [])
+/** The venues there are, each with its title, what it is and how many seats it has: a directory of mod/venues with a world.json that can be read. */
+const venues = (place = VENUES) =>
+    Array.from(ec.resource.getLocationReference(place).directoryEntries || [])
         .map(entry => String(entry.fileName))
-        .filter(name => ec.resource.getLocationReference(`${VENUES}/${name}/world.json`).exists)
+        .filter(name => ec.resource.getLocationReference(`${place}/${name}/world.json`).exists)
         .sort()
-        .map(worldId => {
-            const {title, about, seats} = kept(`${VENUES}/${worldId}/world.json`).json
-            return {worldId, title: L(title) || worldId, about: L(about) || "", seats}
+        .flatMap(worldId => {
+            const found = oneOf(`${place}/${worldId}/world.json`)
+            if (!found) return []
+            const {title, about, seats} = found.json
+            return [{worldId, title: L(title) || worldId, about: L(about) || "", seats}]
         })
 /** What of a house's room is there for someone: "whole" with its app, "front" without it where the room has one, or null. */
 function roomFor(house, door) {

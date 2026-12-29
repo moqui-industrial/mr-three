@@ -9,20 +9,22 @@
 
 // hemp: mr-three:outline/HouseRoom
 const town = ec.resource.script("component://mr-three/script/Town.js"),
-    {isThemselves} = ec.resource.script("component://mr-three/script/Entry.js")
+    {isThemselves} = ec.resource.script("component://mr-three/script/Entry.js"),
+    {oneOf} = ec.resource.script("component://mr-three/script/Files.js")
 const L = text => (text ? ec.l10n.localize(text) : text)
 const CAST = "component://mr-three/mod/cast",
     STREET = "exterior",
     /** The surfaces that an agent serves which names none, as the framework has it. */
     SURFACES = "drawer,tui"
 
+const faultOf = ({agentId, at}) => (agentId && at?.space ? null : "a station has an agentId and a place")
 /** The specialists as they are written. */
 const all = () =>
     Array.from(ec.resource.getLocationReference(CAST).directoryEntries || [])
         .map(({fileName}) => `${CAST}/${fileName}/station.json`)
         .filter(location => ec.resource.getLocationReference(location).exists)
         .sort()
-        .map(location => town.kept(location).json)
+        .flatMap(location => oneOf(location, faultOf)?.json ?? [])
 
 /** Whether Assist is there for the user, as the shell asks for its drawer (webroot's QvtConfig.js). An agent at work asks no other. */
 const hasAssist = () => isThemselves() && !!ec.llm?.isEnabled() && ec.user.hasPermission("AgentUse")

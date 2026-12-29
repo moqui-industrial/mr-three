@@ -19,15 +19,23 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/TownWalk
 const town = ec.resource.script("component://mr-three/script/Town.js"),
     doors = ec.resource.script("component://mr-three/script/Doors.js"),
-    rooms = ec.resource.script("component://mr-three/script/Room.js")
+    rooms = ec.resource.script("component://mr-three/script/Room.js"),
+    {oneOf, leaveOut} = ec.resource.script("component://mr-three/script/Files.js")
 const L = text => (text ? ec.l10n.localize(text) : text)
 const WALKS = "component://mr-three/mod/millrace/walks"
 
-/** The walks as they are written, in their order. */
-const written = () =>
-    Array.from(ec.resource.getLocationReference(WALKS).directoryEntries || [])
+/** What is wrong with a walk for who reads it here; js/pure/guided.mjs has the rest, for the specs. */
+const faultOf = ({id, stops}) =>
+    !id || typeof id !== "string"
+        ? "a walk has an id"
+        : !Array.isArray(stops) || !stops.every(stop => typeof stop?.at === "string")
+          ? "a walk has stops, each at a place"
+          : null
+/** The walks as they are written, in their order, but for those that cannot be read. */
+const written = (place = WALKS) =>
+    Array.from(ec.resource.getLocationReference(place).directoryEntries || [])
         .filter(({fileName}) => fileName.endsWith(".json"))
-        .map(file => JSON.parse(file.getText()))
+        .flatMap(({fileName}) => oneOf(`${place}/${fileName}`, faultOf)?.json ?? [])
         .sort((a, b) => a.sequence - b.sequence)
 
 /** What run answers by a key, asked for once. */
@@ -108,7 +116,7 @@ function view(sri) {
             try: isOpen && stop.try ? pageOf(menuOf, stop.try) : null
         }
     }
-    return written().map(({id, title, about, path, stops}) => {
+    const walkOf = ({id, title, about, path, stops}) => {
         const along = path && layout.paths.find(one => one.id === path),
             there = stops.map((stop, index) => stopOf(stop, index, along)).filter(({door}) => door !== "garden"),
             numbered = numbersOf(there, !!along, behind)
@@ -119,6 +127,14 @@ function view(sri) {
             path: path || null,
             count: Math.max(0, ...numbered.map(({number}) => number)),
             stops: numbered
+        }
+    }
+    return written().flatMap(walk => {
+        try {
+            return [walkOf(walk)]
+        } catch (error) {
+            leaveOut(`the walk ${walk.id}`, error.message)
+            return []
         }
     })
 }
