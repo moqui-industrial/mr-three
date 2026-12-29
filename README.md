@@ -1,11 +1,10 @@
 # IronStone THREE
 
-> **Being built, and not ready for production (before 0.1.0).** THREE is a design with its first
-> parts built: this repository has the plans, the characters' briefs, viewers of boxes, racks, packing and product sizes
-> in the business screens, the town as a map, a directory and in 3D, and meetings in 3D.
-> [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the IronStone suites it builds on are in early development:
-> their data model changes without migrations, and a security review is under way, which has not read THREE yet. Run them
-> only on development machines, with no real data or credentials, and not exposed to the internet. The full
+> **Not ready for production (before 0.1.0).** [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the IronStone suites
+> THREE builds on are in early development, and their data model changes without migrations. Each part of THREE was reviewed as it was
+> built; the security review of the whole component before the release, unit E8 of
+> [Security-Review2](https://github.com/moqui/mr-moqui/blob/master/plans/Security-Review2.md), has not been done. Run it only on
+> development machines, with no real data or credentials, and not exposed to the internet. The full
 > notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
 
 IronStone THREE (*Three-d Hosted-Roleplay Enterprise Ensuite*) is a three.js add-on for
@@ -16,17 +15,15 @@ shape and size matter, and gives the same applications a second front door in a 
 
 ## A walk through Millrace
 
-This is the town as it is designed, told as a visit.
-
 Meet under the clock. From the square, you can follow a supplier’s delivery down to the receiving barn, then
 cross to the counting house to settle the bill. The timber hoist over the water is a landmark anyone can see.
 Inside the barn, its twin tells a warehouse worker how many receipts are waiting. Select the sling and the
-real Warehouse screen opens. A customer at the counting house sees their own invoices at the front counter.
-The staff ledger stays behind the privacy glass.
+real Warehouse screen opens. A customer who visits reads at the front counter of the counting house how many of their own invoices
+are open. The staff ledger stays behind the privacy glass.
 
 Some of the furniture talks. **Touchmark**, the proof stamp at the Smithy, is an Assist specialist you can ask
 about a change under review. It can tell you whether a check failed or whether one has yet to report. Seven of
-them stand in the town, and each only reads ([docs/Village.md](docs/Village.md#who-can-be-asked)).
+them stand in the town, and each only reads.
 Walking is optional. The directory takes you straight to the same desks, screens and specialists.
 
 ![Town plan of Millrace, north up: 23 numbered buildings around a square, the river to the east, the works round a walled yard behind the square to the north, and three paths of the business with numbered stops: procurement, improvement and distribution, joined into one full walk.](plan/millrace-plan.svg)
@@ -37,64 +34,53 @@ Walking is optional. The directory takes you straight to the same desks, screens
 
 In ordinary BOSS screens, the same foundation draws previews you can turn in your hand.
 A packer looks inside a proposed shipping box before taping it shut. Someone setting up a product sees
-its dimensions beside a familiar object. The shop's product page in PASS comes later, and so does editing. Every
-task keeps a 2D route.
+its dimensions beside a familiar object. Every picture has the same facts beside it as text.
 
-## Themes, mods and other worlds
+## Looks, mods and venues
 
 Any component can add to the town by a [mod](docs/Mods.md), a directory of files: a house for its app with a room behind the door, what waits
-there, a guided walk, somebody to ask, a script, or a look of the whole town, with palette colors and no textures. Each person chooses their look, and
-two with different ones walk in the same town. An administrator turns a mod on. Marble ERP has a coach house that way, and mr-moqui's `example` component one
-to copy. The role briefs of the town's own seven characters are in [mod/cast](mod/cast). Beyond the town are [venues](plan/design-world-venues.md), small worlds for a meeting, with a
-big screen for the app being shown.
+there, a guided walk, somebody to ask, a script, or a look of the whole town. Each person chooses their look, and
+two with different ones walk in the same town. Marble ERP has a coach house that way, and mr-moqui's `example` component one
+to copy. Beyond the town are [venues](plan/design-world-venues.md), rooms for a meeting with a big screen for what is shared.
 
 ## State
 
-The first parts are built and the rest is design, whose documents are drafts. Four things run:
+Built, and there for whoever has the rights:
 
-- **The viewers**, for everyone who may read the screens they are on, each with the same facts as text. `/qapps/village/Viewers`
-  shows them on samples.
-  - *Boxes*: Warehouse › Locations › Box types and a facility's Box types tab show the boxes at true proportion beside a person.
-  - *Racks*: a facility's Locations tab says which aisle is full, finds a location, and shows stock, holds or open work on a plan
-    or in 3D.
-  - *Packing*: Warehouse › Shipping › Pack says whether what is left fits a box, and how to pack it, one step at a time.
-  - *Product size*: Product 360 › Dimensions & units shows a product beside something everyone knows, or names the sides that
-    are not recorded, with a way to add them.
-- **The village on paper**, at `/qapps/village`, for administrators and the staff they add to the group
-  `THREE_WORLD_USERS`: a map on which each house opens its app and shows how much waits there for the user, the directory,
-  which is the same as text in the browser, the terminal and on paper, and settings for the names and for starting here.
-  An app that is not open to the user is a shuttered house, or a garden where the setting `three@locked-doors` is `hide`.
-  *Paths* shows how the work goes from house to house: procurement, improvement, distribution, and the full walk that chains
-  them, each turned on and off by itself, here and in the town ([docs/Village.md](docs/Village.md#the-paths-of-the-business)).
-- **The town in 3D**, at `/qapps/village/Town` and from *Walk* on the map: the same houses to walk among with a figure, by pointer,
-  touch or keys. A house opens its app over the town; closing it leads back to the door. Some houses can be gone into, such as the
-  Receiving barn and the Counting house: at each place in them a card says what waits there and leads to its list ([docs/Village.md](docs/Village.md#going-into-a-house)).
-  Who walks there at the same time sees each other, where each of them chose to be seen ([docs/Village.md](docs/Village.md#others-in-the-town)),
-  and can talk to who is near where the server has voices ([docs/Village.md](docs/Village.md#talking-to-who-is-near)).
-- **Seven of the cast answer**, for who has Assist and the app they stand in: *Ask* on their card, in the room as text and in the directory opens Assist at
-  them. They read a few screens as the person who asks, and change nothing ([docs/Village.md](docs/Village.md#who-can-be-asked)).
-- **Meetings in 3D**, at `/qapps/venue` and behind doors of the town: a chat room's call with a room around it, and the same as text beside it. Whoever may join
-  the call may enter, with or without the village ([docs/Village.md](docs/Village.md#meetings)).
+| What | Where | For whom |
+| --- | --- | --- |
+| [Viewers](docs/Viewers.md) of box types, racks, packing and a product's size | In Warehouse and in Product 360, Dimensions & units | Who may read the screen they are on |
+| The village as a map and as a directory, the same in the browser, the terminal and on paper | `/qapps/village` | Administrators, and staff in the group `THREE_WORLD_USERS` |
+| The town in 3D, with a room behind the door of each house, guided walks, and the others who are there: to see, and where the server has voices to talk to | *Walk* on the map, `/qapps/village/Town` | The same |
+| [Seven specialists](docs/Village.md#who-can-be-asked) who answer from the pages of their app | *Ask* on their card, in the room as text and in the directory | The same, with Assist and that app |
+| [Meetings in 3D](docs/Village.md#meetings): the call of a chat room with a room around it | `/qapps/venue`, and behind doors of the town | Staff who may join the call, with or without the village |
 
-The demo data loads `plan/` as the Knowledge space *Plans: mr-three*. THREE depends on
-[IronStone BOSS](https://github.com/moqui/mr-boss), whose apps it decorates, with
-[IronStone PASS](https://github.com/moqui/mr-pass) optional. What comes next, and in which order, is in the
-[implementation plan](plan/impl-initial.md#3-scope-and-order).
+Off as shipped, until somebody turns it on:
 
-- [Concept](plan/concept.md): what THREE is for and what it is not.
-- [World atlas](plan/design-world.md): the town, its [buildings](plan/design-world-buildings.md), the
-  [first three interiors and the review walk](plan/design-world-interiors.md), its
-  [characters](plan/design-world-agents.md) and the [venues](plan/design-world-venues.md).
-- [Technical design](plan/design-technical.md): how rendering, permissions, shared spaces, theme packs and mods fit
-  together.
-- [Implementation plan](plan/impl-initial.md): the phases, what the spike found, and the open decisions.
-- [Rooms, people, meetings, sound and venues](plan/impl-rooms-people-venues.md): the plan of the phases P6 to P9.
-- [The cast, mods and visitors](plan/impl-cast-mods-visitors.md): the plan of the phases P10 to P13.
-- `hemp/`: why THREE exists, its stories, requirements and outlines, for Dev AIDE.
-- [The village](docs/Village.md): its map, town and directory: the keys, the settings, and how to add a house or what waits at one.
-- [Viewers](docs/Viewers.md): the viewers in use, and how a component puts one on a screen.
-- [Kits](build/kits/README.md): how the CC0 art becomes the committed `.glb` files.
+| What | How |
+| --- | --- |
+| [Visitors](docs/Village.md#visitors), customers and suppliers in the village | Their account goes into the group `THREE_WORLD_VISITORS` |
+| The counters in the rooms, which open pages of a public site of [IronStone PASS](https://github.com/moqui/mr-pass) | `three@pass-site` names the site; `three@pass-window` shows some of the pages in the village |
+| [Grok answers a visitor](docs/Village.md#a-visitor-asks-grok) from the published help articles | `llm-facade/outside-answers@enabled`, and a model |
+| [Mods](docs/Village.md#mods-on-the-server), also those that are installed | *Settings › Mods* of the village |
+
+Not there: editing in 3D, 3D on the public pages of PASS, a second look with the product, and glasses (WebXR). Nobody has tried THREE on a real phone, in Safari or
+Firefox, or with a screen reader that speaks.
+
+THREE depends on [IronStone BOSS](https://github.com/moqui/mr-boss), whose apps it decorates. Its texts are in English, and in Spanish and
+simplified Chinese with [mr-l10n](https://github.com/moqui/mr-l10n).
+
+## Documents
+
+- [The village](docs/Village.md): how to use it, let people in, set it up, and add to it.
+- [Mods](docs/Mods.md) and [viewers](docs/Viewers.md): for who writes a component.
 - [Attack surface](docs/security/Attack-Surface-Apps-THREE.md): what the component serves and to whom.
+- [Concept](plan/concept.md), [world atlas](plan/design-world.md) and [technical design](plan/design-technical.md): what THREE is for, the town, and how it is made.
+  The demo data loads `plan/` as the Knowledge space *Plans: mr-three*.
+- The plans it was built by, with what was found on the way: [the first](plan/impl-initial.md), [rooms, people and venues](plan/impl-rooms-people-venues.md),
+  [the cast, mods and visitors](plan/impl-cast-mods-visitors.md) and [the visitors' specialist](plan/impl-visitors-specialist.md).
+- [Kits](build/kits/README.md): how the CC0 art becomes the committed `.glb` files.
+- `hemp/`: why THREE exists, its stories, requirements and outlines, for Dev AIDE.
 
 ## Get it
 
@@ -104,6 +90,9 @@ In an [mr-moqui](https://github.com/moqui/mr-moqui#quick-start) checkout:
 ./moq component-get mr-three   # With mr-boss and mr-mantle, which it depends on
 ./moq component-get mr-pass    # Optional: the pages behind the counters of the town
 ```
+
+A new database has THREE's setup data from its first start. For one that was made before THREE was there, stop the server and run
+`moqui load components=mr-three`.
 
 ## Tests
 
@@ -120,9 +109,11 @@ The acceptance specs run when asked, one at a time with `./moq accept mr-three -
 | Spec | What it does |
 | --- | --- |
 | `BoxTypeViewer`, `WarehouseRacks`, `PackingPlan`, `ProductSizeViewer` | Walks with the viewers, on the business screens they are on |
-| `VillageVisit`, `TownWalks`, `RoomWalks` | Walks on the map, in the town and in the rooms, by pointer and by keys |
+| `VillageVisit`, `TownWalks`, `RoomWalks` | Walks on the map, in the town and in the rooms, by pointer and by keys. They stand on the people and the public site of `WalkPeople` |
 | `NewHire` | Someone new with ordinary rights follows the guided walk Distribution by the keyboard alone and opens each list it counts; one who may only look is refused a case |
 | `TownPeople` | The others in the town, with made-up people: listed and met by the keyboard, walked with, and a place pointed at |
+| `CastAsk` | *Ask* from the directory and from the card in the room comes to the same specialist, with no model |
+| `ModsVisit` | The mods of `example` and Marble are turned on, visited by two people and turned off again |
 | `StreetWalk` | A sign and a usual amount from their pages into the town, and a handcart from its card to its list and back |
 | `SlingWalk` | A receipt entered and received in Warehouse shows in the sling of the barn; about two minutes of waiting |
 | `Venue` | A meeting of three browsers with made-up cameras: walked into without a ring, its shared screen and boards on the wall and flat, out by the door, over another page, loaded again, in two tabs of one person, and from the page of the call by *Join in 3D*; `--param shots=true` takes its pictures |
@@ -136,6 +127,7 @@ The acceptance specs run when asked, one at a time with `./moq accept mr-three -
 | `BasketLists`, `RoomLists`, `StreetLists` | What each house, each station of a room and each thing in the street says, against the page it opens |
 | `ViewerPages` | The business screens with a viewer and the example screen as the server writes them, for the browser and the terminal |
 | `TownBuilt`, `BoxPictures` | The whole town as it is built, each thing of it sound, within what a view may cost and with a way to every door; and a box to the pixel, on paper too. Both without a server |
+| `TownLooks` | Another look, of plain boxes, put on and taken off in the town and in a room |
 | `TownPictures`, `RoomPictures`, `VenuePictures`, `PagePictures` | Pictures of the town, of the rooms, of the rooms to meet in, and of the village's pages and the viewers, by day and in the evening or the dark theme, to look at after a change to how they are drawn |
 | `LongTexts` | Every text of mr-three made longer, in German, for the pictures |
 
