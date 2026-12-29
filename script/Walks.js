@@ -19,6 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/TownWalk
 const town = ec.resource.script("component://mr-three/script/Town.js"),
     doors = ec.resource.script("component://mr-three/script/Doors.js"),
+    mods = ec.resource.script("component://mr-three/script/Mods.js"),
     rooms = ec.resource.script("component://mr-three/script/Room.js"),
     {oneOf, leaveOut} = ec.resource.script("component://mr-three/script/Files.js")
 const L = text => (text ? ec.l10n.localize(text) : text)
@@ -32,10 +33,13 @@ const faultOf = ({id, stops}) =>
           ? "a walk has stops, each at a place"
           : null
 /** The walks as they are written, in their order, but for those that cannot be read. */
-const written = (place = WALKS) =>
-    Array.from(ec.resource.getLocationReference(place).directoryEntries || [])
-        .filter(({fileName}) => fileName.endsWith(".json"))
-        .flatMap(({fileName}) => oneOf(`${place}/${fileName}`, faultOf)?.json ?? [])
+const written = (places = [WALKS]) =>
+    places
+        .flatMap(place =>
+            Array.from(ec.resource.getLocationReference(place).directoryEntries || [])
+                .filter(({fileName}) => fileName.endsWith(".json"))
+                .flatMap(({fileName}) => oneOf(`${place}/${fileName}`, faultOf)?.json ?? [])
+        )
         .sort((a, b) => a.sequence - b.sequence)
 
 /** What run answers by a key, asked for once. */
@@ -129,7 +133,7 @@ function view(sri) {
             stops: numbered
         }
     }
-    return written().flatMap(walk => {
+    return written([WALKS, ...mods.places("walks", town.WORLD, sri)]).flatMap(walk => {
         try {
             return [walkOf(walk)]
         } catch (error) {

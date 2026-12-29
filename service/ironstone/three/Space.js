@@ -150,4 +150,11 @@ const keysOf = app =>
             .map(({sourceId}) => sourceId)
     )
 
-;({open, ask, baskets, state, keysOf})
+/** What a mod's part of the page reads by the name of a source (api.source): null for one that no mod of the world which is on declares, and for one that
+ *  is not open to the user, which is the same to who asks. */
+function reading({worldId, source}) {
+    const {sources} = ec.resource.script("component://mr-three/script/Mods.js")
+    return sources(worldId).includes(source) ? ask(source) : null
+}
+
+;({open, ask, baskets, state, keysOf, reading})

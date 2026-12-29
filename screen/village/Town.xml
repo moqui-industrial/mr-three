@@ -80,6 +80,13 @@ along with this software (see the LICENSE.md file). If not, see
                 in-map="{entity:entity, id:id, isPinned:isPinned !== 'N'}"/>
         <default-response type="none"/>
     </transition>
+    <!-- what a mod's part of the page reads by the name of a source (script/Mods.js) -->
+    <transition name="reading" method="get" read-only="true">
+        <parameter name="source"/>
+        <service-call name="ironstone.three.ModServices.get#Reading" web-send-json-response="true"
+                in-map="{worldId:ec.resource.script('component://mr-three/script/Town.js').WORLD, source:source}"/>
+        <default-response type="none"/>
+    </transition>
     <!-- the guided walks as they are for the user (script/Walks.js) -->
     <!-- hemp: mr-three:outline/TownWalk#eguid -->
     <transition name="walks" method="get" read-only="true" begin-transaction="false">

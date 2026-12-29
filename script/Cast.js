@@ -9,6 +9,7 @@
 
 // hemp: mr-three:outline/HouseRoom
 const town = ec.resource.script("component://mr-three/script/Town.js"),
+    mods = ec.resource.script("component://mr-three/script/Mods.js"),
     {isThemselves} = ec.resource.script("component://mr-three/script/Entry.js"),
     {oneOf} = ec.resource.script("component://mr-three/script/Files.js")
 const L = text => (text ? ec.l10n.localize(text) : text)
@@ -18,10 +19,15 @@ const CAST = "component://mr-three/mod/cast",
     SURFACES = "drawer,tui"
 
 const faultOf = ({agentId, at}) => (agentId && at?.space ? null : "a station has an agentId and a place")
-/** The specialists as they are written. */
+/** The specialists as they are written, those of the mods too. */
 const all = () =>
-    Array.from(ec.resource.getLocationReference(CAST).directoryEntries || [])
-        .map(({fileName}) => `${CAST}/${fileName}/station.json`)
+    [CAST, ...mods.places("cast", town.WORLD)]
+        .flatMap(place =>
+            Array.from(
+                ec.resource.getLocationReference(place).directoryEntries || [],
+                ({fileName}) => `${place}/${fileName}/station.json`
+            )
+        )
         .filter(location => ec.resource.getLocationReference(location).exists)
         .sort()
         .flatMap(location => oneOf(location, faultOf)?.json ?? [])

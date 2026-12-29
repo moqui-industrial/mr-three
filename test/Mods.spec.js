@@ -64,8 +64,8 @@ feature(
                 plan = error.message
             }
             return {
-                walks: written(`${FOLDER}/walks`).map(({id}) => id),
-                venues: venues(`${FOLDER}/venues`).map(({worldId, seats}) => [worldId, seats]),
+                walks: written([`${FOLDER}/walks`]).map(({id}) => id),
+                venues: venues([`${FOLDER}/venues`]).map(({worldId, seats}) => [worldId, seats]),
                 own: [written().length, venues().length],
                 plan
             }
@@ -79,3 +79,47 @@ feature(
         }
     }
 )
+
+feature("without a mod everything is the village's own, and nothing is asked of one without its world", {
+    when() {
+        const mods = three("Mods"),
+            town = {json: {houses: []}, hash: "a"},
+            // of each, what it answers for a world, and whether it does without one
+            asks = {
+                enabled: world => mods.enabled(world),
+                merge: world => mods.merge(town, world) === town,
+                shownTo: world => mods.shownTo(town, () => true, world) === town,
+                patched: world => mods.patched("barn", town, world) === town,
+                locate: world => mods.locate("room", "barn", world),
+                places: world => mods.places("walks", world),
+                forUser: world => mods.forUser(null, world),
+                acts: world => mods.acts(world),
+                words: world => mods.words(world, "street"),
+                sources: world => mods.sources(world),
+                theme: world => three("Themes").forUser(null, world)
+            }
+        const refuses = ask => {
+            try {
+                ask()
+                return false
+            } catch (error) {
+                return /world/.test(error.message)
+            }
+        }
+        return {
+            told: Object.fromEntries(Object.entries(asks).map(([name, ask]) => [name, ask("millrace")])),
+            careless: Object.entries(asks).filter(([, ask]) => !refuses(ask)).map(([name]) => name), // prettier-ignore
+            read: ec.service.sync().name("ironstone.three.ModServices.get#Reading").parameters({worldId: "millrace", source: "warehouse.door.receipts"}).call() // prettier-ignore
+        }
+    },
+    then({told, careless, read}) {
+        careless == []
+        ;["merge", "shownTo", "patched"].every(name => told[name] === true)
+        ;["enabled", "places", "forUser", "sources"].every(name => told[name].length === 0)
+        ;["acts", "words"].every(name => Object.keys(told[name]).length === 0)
+        told.locate == null
+        told.theme == null
+        // a source of an app is not read by its name alone
+        read.reading == null
+    }
+})

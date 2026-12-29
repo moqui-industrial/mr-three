@@ -48,19 +48,26 @@ along with this software (see the LICENSE.md file). If not, see
 // as Mantle and the apps read a permission: an administrator has each, but for one turned off for their agents
 const {has} = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const THREE = "component://mr-three/service/ironstone/three/"
-const {kept, L, numberOf} = ec.resource.script(THREE + "RoomMakers.js")
+const {kept, L, numberOf} = ec.resource.script(THREE + "RoomMakers.js"),
+    {WORLD} = ec.resource.script("component://mr-three/script/Town.js"),
+    mods = ec.resource.script("component://mr-three/script/Mods.js")
 
 const NOTHING = {sources: {}, words: {}, sections: {}, sitePages: {}, counters: {}, characters: {}},
     files = {}
+/** Where that of an app is, in lower case, here or with a mod that is on, or null. */
+function placeOf(name) {
+    if (!/^[a-z]+$/.test(name)) return null
+    const own = `${THREE}rooms/${name}.js`
+    return ec.resource.getLocationReference(own).exists ? own : mods.locate("app", name, WORLD)
+}
 /** What is an app's own, by the app of its house or the first word of a source's name; nothing for one that has no room. */
 function ofApp(app) {
-    const name = String(app || "").toLowerCase(),
-        location = `${THREE}rooms/${name}.js`
-    files[name] = files[name] || {
-        ...NOTHING,
-        ...(/^[a-z]+$/.test(name) && ec.resource.getLocationReference(location).exists ? ec.resource.script(location) : {})
-    }
-    return files[name]
+    const name = String(app || "").toLowerCase()
+    if (files[name]) return files[name]
+    const location = placeOf(name),
+        made = {...NOTHING, ...(location ? ec.resource.script(location) : {})}
+    // a mod may be turned off, and what is the village's own stays
+    return location?.startsWith(THREE) ? (files[name] = made) : made
 }
 const sourceOf = name => ofApp(name.split(".")[0]).sources[name]
 

@@ -230,7 +230,9 @@ function view(sri, house) {
 
 // ----- What a reading says -----
 
-const labelOf = (app, key) => L(ofApp(app).words[key][0])
+/** What the app has for a key; a source of a mod may answer one for which it has none, which is then called by its key and says its figure. */
+const wordsFor = (app, key) => ofApp(app).words[key] || [key]
+const labelOf = (app, key) => L(wordsFor(app, key)[0])
 
 /** What a reading says that was read, whenever that was. A sentence is a function of the reading, or one for none, for one and for many,
  *  or one for a figure of nothing and one for another: a balance and a trend say both of theirs, and a trend has a third for a figure alone,
@@ -238,7 +240,8 @@ const labelOf = (app, key) => L(ofApp(app).words[key][0])
 function saidOf(app, reading) {
     const {kind, value, late, unit, currencyUomId, other, before, of} = reading,
         isTrend = kind === "trend",
-        [, none, one, many, ofLate] = ofApp(app).words[reading.key]
+        [, none, one, many, ofLate] = wordsFor(app, reading.key)
+    if (none === undefined) return `${labelOf(app, reading.key)}: ${number(value)}`
     if (typeof none === "function") return none(reading)
     if (isTrend || !many) {
         const written = each =>

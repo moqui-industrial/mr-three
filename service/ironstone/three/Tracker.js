@@ -136,7 +136,7 @@ function pin({entity, id, isPinned}) {
 /** What the person can do at the stations of a room that name an act: [{station, act, title, parameters, note, confirm}]. One whose button is not
  *  open to them is not there. */
 function offers(room, app, parameters) {
-    const {acts} = ec.resource.script("component://mr-three/script/Acts.js"),
+    const {known} = ec.resource.script("component://mr-three/script/Acts.js"),
         stations = Array.from(ec.resource.script("component://mr-three/script/Town.js").room(room)?.json.stations || []).filter(
             station => station.acts?.length
         )
@@ -148,7 +148,7 @@ function offers(room, app, parameters) {
     return stations.flatMap(({id: station, acts: names}) =>
         found
             .filter(({act}) => names.includes(act))
-            .map(offer => ({station, ...offer, title: acts[offer.act].title(offer.parameters), confirm: offer.confirm || null}))
+            .map(offer => ({station, ...offer, title: known(offer.act).title(offer.parameters), confirm: offer.confirm || null}))
     )
 }
 

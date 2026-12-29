@@ -12,24 +12,31 @@ const LONG = 400
 /** The app at the map table by the gate; it has no house. */
 const MAPS = "maps"
 
-const {kept, oneOf} = ec.resource.script("component://mr-three/script/Files.js")
+const {kept, oneOf} = ec.resource.script("component://mr-three/script/Files.js"),
+    mods = ec.resource.script("component://mr-three/script/Mods.js")
 const L = text => (text ? ec.l10n.localize(text) : text)
 
-/** The layout as it is written, for the server: exterior.json parsed. Without it there is no town, so a fault of it is an error. */
-const layout = () => kept(LAYOUT).json
+/** The town as it is for everybody, {json, hash}: exterior.json with what the mods build. Without that file there is no town, so a fault of it is an
+ *  error. */
+const whole = () => mods.merge(kept(LAYOUT), WORLD)
+/** Its layout, for the server. */
+const layout = () => whole().json
 
 /** What is wrong with a room for all who read it; js/pure/room-check.mjs has the rest, for the specs. */
 const roomFault = ({zones}) => (Array.isArray(zones) && zones.length ? null : "a room has one zone or more")
 /** The room behind a house's door as it is written, `{json}`, or null for a house that is not in the town, or has none that can be read. */
 function room(house) {
     if (!layout().houses.some(({id, app}) => id === house && app)) return null
-    const location = `component://mr-three/mod/${WORLD}/world/${house}.json`
-    return ec.resource.getLocationReference(location).exists ? oneOf(location, roomFault) : null
+    const location = mods.locate("room", house, WORLD) || `component://mr-three/mod/${WORLD}/world/${house}.json`,
+        found = ec.resource.getLocationReference(location).exists ? oneOf(location, roomFault) : null
+    return found && mods.patched(house, found, WORLD)
 }
 /** The room of a meeting as it is written, `{json}`, or null where there is none: a venue's by its id, else the small one behind the meeting door of
  *  a house, which is furnished as that house is. */
 function meetingRoom({worldId, placeId}) {
-    const location = `component://mr-three/mod/${worldId ? `venues/${worldId}/room` : `${WORLD}/world/meeting`}.json`
+    const location = worldId
+        ? `${mods.locate("venue", worldId, WORLD) || `${VENUES}/${worldId}`}/room.json`
+        : `component://mr-three/mod/${WORLD}/world/meeting.json`
     if ((worldId && !venues().some(venue => venue.worldId === worldId)) || !ec.resource.getLocationReference(location).exists)
         return null
     const json = oneOf(location, roomFault)?.json,
@@ -38,13 +45,19 @@ function meetingRoom({worldId, placeId}) {
 }
 /** The colors that what is drawn is made of. */
 const roles = () => kept(PALETTE).json.roles
-/** The venues there are, each with its title, what it is and how many seats it has: a directory of mod/venues with a world.json that can be read. */
-const venues = (place = VENUES) =>
-    Array.from(ec.resource.getLocationReference(place).directoryEntries || [])
-        .map(entry => String(entry.fileName))
-        .filter(name => ec.resource.getLocationReference(`${place}/${name}/world.json`).exists)
-        .sort()
-        .flatMap(worldId => {
+/** The venues there are, each with its title, what it is and how many seats it has: a directory of mod/venues, or of a mod's, with a world.json that can
+ *  be read. */
+const venues = (places = [VENUES, ...mods.places("venues", WORLD)]) =>
+    places
+        .flatMap(place =>
+            Array.from(ec.resource.getLocationReference(place).directoryEntries || [], ({fileName}) => ({
+                place,
+                worldId: String(fileName)
+            }))
+        )
+        .filter(({place, worldId}) => ec.resource.getLocationReference(`${place}/${worldId}/world.json`).exists)
+        .sort((a, b) => (a.worldId < b.worldId ? -1 : 1))
+        .flatMap(({place, worldId}) => {
             const found = oneOf(`${place}/${worldId}/world.json`)
             if (!found) return []
             const {title, about, seats} = found.json
@@ -114,9 +127,10 @@ const nameOf = ({title, appTitle}, how = "both") =>
 /** What a browser needs of the town for the user, in the user's language; sri is the calling screen's. */
 function view(sri) {
     const doors = ec.resource.script("component://mr-three/script/Doors.js"),
-        file = kept(LAYOUT),
-        palette = kept(PALETTE),
-        apps = doors.apps(sri)
+        apps = doors.apps(sri),
+        // all below is of this one, its version too: nothing says that a mod's house is hidden
+        file = mods.shownTo(whole(), ({app}) => doors.door(app, apps).door === "garden", WORLD),
+        palette = kept(PALETTE)
     const houses = file.json.houses.map(({number, id, title, district, app}) => {
         const {door, appTitle} = doors.door(app, apps)
         if (door === "garden") return {id, number, district, door}
@@ -152,6 +166,8 @@ function view(sri) {
         choices: choices(),
         districts: file.json.districts.map(({id, title}) => ({id, title: L(title)})),
         houses,
+        mods: mods.forUser(sri, WORLD),
+        theme: ec.resource.script("component://mr-three/script/Themes.js").forUser(sri, WORLD),
         // whom of the cast in the street they can ask, by the id of its thing
         asks: ec.resource.script("component://mr-three/script/Cast.js").inStreet(app => apps.open.has(app)),
         mapsPath: apps.open.has(MAPS) ? MAPS : null,
@@ -161,4 +177,4 @@ function view(sri) {
     }
 }
 
-;({kept, layout, room, meetingRoom, venues, roles, view, names, choices, nameOf, doorWords, timeOf, shutIn})
+;({WORLD, kept, layout, room, meetingRoom, venues, roles, view, names, choices, nameOf, doorWords, timeOf, shutIn})
