@@ -23,6 +23,7 @@
 //
 // A module answers more slots, those of theme.mjs. It imports nothing, so that no second copy of the engine is loaded:
 //   export default ({meshOf, base, ...}) => ({building: {house: (house, how) => ...}, object: {bench: (object, town) => ...}})
+import {isCue} from "./cues.mjs"
 import * as fitting from "./fitting.mjs"
 import * as house from "./house.mjs"
 import * as marks from "./marks.mjs"
@@ -42,23 +43,6 @@ const COLORS = ["sky", "ground", "sun", "haze", "around", "window"]
 export const TOWN_SLOTS = ["building", "front", "object", "caster", "standing", "shade", "ground", "emblem"],
     ROOM_SLOTS = ["fitting", "look", "cast", "motion", "shell", "piece", "outside"],
     BOTH = ["plan", "light", "cue", "trade", "hat", "body"]
-
-/** Whether a sound is one that can be played: up to eight parts and four seconds, and no louder than the bell's twice. */
-export const isCue = cue =>
-    Array.isArray(cue) &&
-    cue.length > 0 &&
-    cue.length <= 8 &&
-    cue.every(
-        ({of, at, long, gain, from, to, pass, q} = {}) =>
-            ["noise", "sine", "square", "triangle", "sawtooth"].includes(of) &&
-            isAmount(at, 4) &&
-            isAmount(long, 4) &&
-            long > 0 &&
-            isAmount(gain, 0.4) &&
-            gain > 0 &&
-            [from, to].every(pitch => pitch >= 20 && pitch <= 20000) &&
-            (of !== "noise" || (["lowpass", "highpass", "bandpass"].includes(pass) && isAmount(q, 20)))
-    )
 
 /** The data of a pack as slots, without what is wrong in it: {slots, faults: [{id, text}]}. */
 export function readPack(data) {

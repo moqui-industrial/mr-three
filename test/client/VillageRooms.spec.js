@@ -50,7 +50,7 @@ spec({
             // a stage as the village and the world use one: nothing to see, and it knows whether it was drawn and given back
             const {THREE} = await import(files + "js/kit.mjs")
             class Stand {
-                static async make(world, given) {
+                static make(world, given) {
                     return new this(world, given)
                 }
                 constructor(world, {town, room}) {
@@ -78,7 +78,7 @@ spec({
                 }
             }
             Stand.prototype.setPaths = function (laid) { this.laid = laid } // prettier-ignore
-            for (const name of ["setView", "setBaskets", "setReadings", "setStreet", "setDark", "setLevel", "fade", "nudge"]) Stand.prototype[name] = () => {} // prettier-ignore
+            for (const name of ["setView", "setBaskets", "setReadings", "setStreet", "setMeetings", "setDark", "setLevel", "fade", "nudge"]) Stand.prototype[name] = () => {} // prettier-ignore
             window.standIns = {TownStage: Stand, RoomStage: Stand, figureMaker: () => new Promise(() => {})}
             const isHere = ({id}) => ["counting", "bargain", "barn"].includes(id)
             // what the server says of the town, and of the room for who has the app and for who has not

@@ -22,6 +22,7 @@
 import {THREE} from "./kit.mjs"
 import {CURVE, FIELD_OF_VIEW, Rig, clampDistance, ease, stepYaw} from "./pure/camera.mjs"
 import {paletteTexture} from "./material.mjs"
+import {paletteBytes} from "./pure/palette.mjs"
 
 /** What each level of detail draws. The level is the viewer's choice, or what measuring picks for them. */
 export const LEVELS = {
@@ -197,6 +198,34 @@ export class World {
         }
         this.rig.isCut = true
         this.fence()
+    }
+    /** Another stage for a space that is shown or kept, in the place of the one it has. That is given back first: a stage has something of the world, such
+     *  as what shines in the evening, that the next one takes over. make() answers the new one at once. */
+    restage(space, make) {
+        const isShown = this.space === space,
+            glow = this.material.emissiveIntensity
+        if (isShown) this.scene.remove(space.stage.group)
+        if (space.stage.dispose) space.stage.dispose()
+        space.stage = make()
+        if (isShown) {
+            this.scene.add(space.stage.group)
+            this.spent = null
+            this.faded = ""
+            this.shaded = 0
+            this.setDark(this.dark)
+        } else {
+            // what goes about in the space that is shown has the world's material
+            this.material.emissiveIntensity = glow
+            if (this.kept.has(space)) this.keep(space)
+        }
+        this.wake()
+        return space.stage
+    }
+    /** Other colors for all that is painted with the palette, whatever has it by now. */
+    paint(roles) {
+        this.texture.image.data.set(paletteBytes(roles))
+        this.texture.needsUpdate = true
+        this.wake()
     }
     /** A space that is built and is to be shown later. */
     keep(space) {
@@ -392,6 +421,8 @@ export class World {
         try {
             this.renderer.render(this.scene, this.camera)
         } catch (err) {
+            // it may have stopped while the shadows were drawn, and the next picture would be drawn there
+            this.renderer.setRenderTarget(null)
             if (!this.onFault(err)) throw err
             this.renderer.render(this.scene, this.camera)
         }
