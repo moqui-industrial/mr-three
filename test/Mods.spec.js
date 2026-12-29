@@ -99,6 +99,7 @@ const yard = () => ({
             characters: [{id: "rule", zone: "back", title: "Zorbrule", station: "bench", at: [2, 0, 3]}]
         },
         "walks/yard.json": {id: "zorbwalk", sequence: 90, title: "Round the yard", about: "Zorbwork", stops: [{at: "gate", title: "Gate", say: "Here."}, {at: "zorbhouse", station: "bench", say: "Zorbsaying."}]}, // prettier-ignore
+        "patch/wheelmill.json": {slot: "floor", app: APP, stations: [{...BENCH, title: "Zorbplank"}]},
         "patch/barn.json": {slot: "east", app: APP, stations: [{...BENCH, title: "Zorbplank"}]},
         "cast/rule/station.json": {agentId: "three-tallystick", at: {space: "zorbhouse", character: "rule"}},
         "cast/thief/station.json": {agentId: "three-tallystick", at: {space: "barn", character: "tallystick"}},
@@ -108,24 +109,47 @@ const yard = () => ({
             api: 1,
             words: {Zorbhouse: "Zorbhall", "Receiving barn": "Zorbbarn"}
         }
+    },
+    // without an app of its own, and never without the yard
+    "leans-mod": {
+        "mod.json": manifest("leans-mod", {
+            requires: {mods: ["zorb-mod"]},
+            houses: [house("leanshouse")],
+            words: {hey: {spaces: ["street"], seconds: 2}}
+        }),
+        "venues/leanshall/world.json": {title: "Leans hall", seats: 5}
     }
 })
 /** Mods without an app: a look which names the house of the yard as well, a walk that goes there, and something for the slot in its room. */
 const plain = () => ({
+    "beside-mod": {"mod.json": manifest("beside-mod", {optional: "user", requires: {mods: ["office-mod"]}})},
     "office-mod": {
         "mod.json": manifest("office-mod", {optional: "user", words: {hello: {spaces: ["street", "barn"], seconds: 2}}}),
         "walks/tour.json": {id: "office-tour", sequence: 91, title: "Tour", about: "Offices", stops: [{at: "barn", say: "One."}, {at: "zorbhouse", say: "Zorbstop."}, {at: "nowhere", say: "None."}]}, // prettier-ignore
+        "patch/wheelmill.json": {slot: "floor", stations: [{id: "shelf", title: "Shelf", at: [1, 1], size: [1, 1], face: "south"}], characters: [{id: "joe", title: "Joe", station: "shelf", at: [1, 1, 1]}]}, // prettier-ignore
+        "cast/joe/station.json": {agentId: "three-tallystick", at: {space: "wheelmill", character: "joe"}},
         "patch/zorbhouse.json": {slot: "corner", stations: [{id: "plant", title: "Plant", at: [1, 1], size: [1, 1], face: "south"}]}, // prettier-ignore
         "theme/office/theme.json": {
             ...{theme: "office", title: "Office", api: 1, extends: "millrace", fits: [WORLD]},
             roles: {limewash: "#EEEEEE"},
-            buildings: {repair: {roof: "hip"}, zorbhouse: {roof: "flat"}},
-            words: {"Receiving barn": "Goods entry", Zorbhouse: "Zorboffice", Zorbbench: "Zorbdesk"},
+            buildings: {repair: {roof: "hip"}},
+            words: {
+                "Receiving barn": "Goods entry",
+                Zorbhouse: "Zorboffice",
+                Zorbbench: "Zorbdesk",
+                "and ${count} more": "plus ${count}"
+            },
             settings: {
                 accent: {type: "color", role: "doorBlue", default: "#112233"},
                 floors: {type: "number", min: 1, max: 9, default: 2}
             },
-            mods: {"zorb-mod": {words: {Zorbtable: "Zorbdesk"}}}
+            // the town has a stand of this name too
+            mods: {
+                "zorb-mod": {
+                    words: {Zorbtable: "Zorbdesk", "Receiving stand": "Zorbstand"},
+                    buildings: {zorbhouse: {roof: "flat"}}
+                }
+            }
         },
         "theme/broken/theme.json": {theme: "broken", title: "Broken", api: 1, roles: {velvet: "#000000"}},
         "theme/twins/theme.json": {
@@ -134,6 +158,19 @@ const plain = () => ({
             api: 1,
             words: {"Receiving barn": "Shed", "Wheel mill": "Shed"}
         },
+        // on the look of a mod with an app
+        "theme/night/theme.json": {theme: "night", title: "Night", api: 1, extends: "zorblook", roles: {oak: "#111111"}},
+        "theme/later/theme.json": {theme: "later", title: "Later", api: 1, extends: "office", roles: {limewash: "#DDDDDD"}},
+        "theme/clash/theme.json": {
+            theme: "clash",
+            title: "Clash",
+            api: 1,
+            extends: "office",
+            words: {"Wheel mill": "Goods entry"}
+        },
+        "theme/runs/theme.json": {theme: "runs", title: "Runs", api: 1, words: {"Others: ${count}": "${count} ${ec.user.logoutUser()}"}}, // prettier-ignore
+        "theme/astray/theme.json": {theme: "astray", title: "Astray", api: 1, buildings: {zorbhouse: {roof: "flat"}}},
+        "theme/dyed/theme.json": {theme: "dyed", title: "Dyed", api: 1, buildings: {"*": {roofRole: "velvet"}}},
         "theme/lost/theme.json": {theme: "lost", title: "Lost", api: 1, extends: "gone"}
     }
 })
@@ -220,6 +257,11 @@ const FAULTS = [
     [{sources: ["warehouse.door.picks"]}, "sources: it is a list of names, app.hud.what"],
     [{app: "yardApp", sources: ["warehouse.hud.scope"]}, "sources: a mod with an app reads those of its own app"],
     [{app: "yardApp", acts: {"projects.act.stopTimer": {title: "Stop"}}}, "acts.projects.act.stopTimer: an act of this mod is called yardapp.act.what"], // prettier-ignore
+    [{app: "yardApp", acts: {"yardapp.act.saw": {title: "Saw", confirm: true}}}, "acts.yardapp.act.saw.confirm: there is no such field"], // prettier-ignore
+    [
+        {houses: [house("one", {build: {walls: "plank", roofRole: "velvet"}})]},
+        "houses.build.roofRole: the palette has no role velvet"
+    ],
     [{app: "yardApp", words: {cheer: {spaces: ["street"], seconds: 5}}}, "words.cheer.spaces: a mod with an app speaks in its own house alone"], // prettier-ignore
     [{words: {cheer: {spaces: ["street"], seconds: 1}}}, "words.cheer.seconds: it is a number from 2 to 3600"],
     [{words: {cheer: {spaces: ["street"], seconds: 5, crosses: true}}}, "words.cheer.crosses: there is no such field"],
@@ -241,7 +283,7 @@ feature(
             for (const {id, title, emblem, app} of [...three("Town").layout().houses, {id: "fountain"}])
                 for (const [kind, value] of Object.entries({id, title: title?.toLowerCase(), emblem, app: app?.toLowerCase()}))
                     if (value) (taken[`${WORLD} ${kind}`] ||= new Map()).set(value, "the town")
-            const there = venues => ({hasMount: name => name === "onestatic", hasModule: (_, path) => path === "js/a.mjs", has: () => !!venues}) // prettier-ignore
+            const there = venues => ({hasMount: name => name === "onestatic", hasModule: (_, path) => path === "js/a.mjs", has: () => !!venues, roles: ["ironstone"]}) // prettier-ignore
             const said = FAULTS.map(([{venues, ...more}]) => {
                 const mod = manifest("one", more)
                 return faultOf(mod, "one", there(venues)) || clashOf(mod, taken)
@@ -261,9 +303,15 @@ feature(
             turn("words-mod")
             readings.push(wordsOf(), three("Room").sentenceOf("wordsApp", {key: "open", kind: "stack", state: "ok", value: 2}))
             turn("words-mod", false)
+            readings.push(wordsOf())
+            // a script that cannot be run is one of its mod alone: the settings of the town, which read every house, are there, and it is named
+            const broken = [turn("broken-mod"), sources.ofApp("brokenApp").words, sources.keysOf(["brokenapp.room.open"])],
+                {normals, piles} = call("StreetServices.get#Normals")
+            broken.push(!!normals && piles.length > 5, Array.from(call("ModServices.get#Mods").problems, ({modId, fault}) => `${modId} ${fault}`).filter(text => /broken/.test(text)).join()) // prettier-ignore
             return {
                 said,
-                readings: [...readings, wordsOf()],
+                readings,
+                broken,
                 good: faultOf(manifest("one", {static: "/onestatic", client: ["js/a.mjs"]}), "one", there()),
                 found: found.mods.map(({id, component}) => `${component}/${id}`),
                 left: found.problems.map(({id, component, fault}) => [`${component}/${id}`, fault.slice(0, 40)]),
@@ -271,9 +319,11 @@ feature(
                 houses: houses.length
             }
         },
-        then({said, readings, good, found, left, on, houses}) {
+        then({said, readings, broken, good, found, left, on, houses}) {
             assert.deepEqual(said, FAULTS.map(([, fault]) => fault)) // prettier-ignore
             assert.deepEqual(readings, [[], ["open"], "2 pieces are open", []])
+            assert.deepEqual(broken.slice(0, 4), [{}, {}, [], true])
+            assert.match(broken[4], /^broken-mod rooms\/brokenapp\.js: .*nothing here runs/)
             good == null
             assert.deepEqual(found, ["first/far-mod", "first/good-mod", "second/last-mod"])
             assert.deepEqual(left, [["first/bad-mod", "mod.json cannot be read: " + left[0][1].slice(25)], ["second/good-mod", "mod: good-mod is good-mod's already"]]) // prettier-ignore
@@ -294,6 +344,8 @@ feature(
             look(
                 give("lots", {
                     ...Object.fromEntries("abcdefg".split("").map(name => [`lot-${name}`, {"mod.json": manifest(`lot-${name}`, {houses: [house(`h-${name}`)], ...(name < "f" ? {words} : {})})}])), // prettier-ignore
+                    // its look calls a house as that of another mod is called
+                    "lot-b": {"mod.json": manifest("lot-b", {houses: [house("h-b")], words}), "theme/same/theme.json": {theme: "same", title: "Same", api: 1, words: {"Repair shed": "House h-c"}}}, // prettier-ignore
                     "needs-a": {"mod.json": manifest("needs-a", {requires: {mods: ["lot-a"]}, words: {}})},
                     "needs-more": {"mod.json": manifest("needs-more", {requires: {components: ["mr-nothing"]}})},
                     "says-more": {"mod.json": manifest("says-more", {words: {hello: word}})}
@@ -329,9 +381,26 @@ feature(
             const standing = call("ModServices.store#ModLot", {modId: "lot-b"})
             call("ModServices.store#ModLot", {modId: "lot-a"})
             turn("lot-g")
+            const last = lots(),
+                listOfMods = () => {
+                    const {mods, problems} = call("ModServices.get#Mods")
+                    return {gone: Array.from(mods).filter(({isGone}) => isGone).map(({modId, isAsked, lotId}) => [modId, isAsked, lotId]), faults: Array.from(problems, ({modId, fault}) => `${modId}: ${fault}`)} // prettier-ignore
+                },
+                row = (modId, values) => ec.entity.makeValue(SETTING).setAll({worldId: WORLD, modId, ...values}).createOrUpdate() // prettier-ignore
+            const before = listOfMods().faults
+            // two that got one lot, as two administrators could: one does not stand, which is said, and has another once it is turned on again
+            row("lot-c", {lotId: last["lot-b"]})
+            const faults = [before, listOfMods().faults]
+            turn("lot-c", false)
+            turn("lot-c")
+            const apart = lots()["lot-c"]
+            // of one that is not there any more there is what was said of it, to be taken back
+            row("gone-mod", {enabled: "Y", lotId: last["lot-d"]})
+            const gone = [listOfMods().gone],
+                page = ask("SettingsMods").output
+            gone.push(turn("gone-mod", false), call("ModServices.store#ModLot", {modId: "gone-mod"}), listOfMods().gone)
             // on without the page having been asked, as after a mod got more words: the forty-first is not there
-            for (const modId of ["lot-a", "says-more"])
-                ec.entity.makeValue(SETTING).setAll({worldId: WORLD, modId, enabled: "Y"}).createOrUpdate()
+            for (const modId of ["lot-a", "says-more"]) row(modId, {enabled: "Y"})
             return {
                 refused,
                 without,
@@ -341,13 +410,34 @@ feature(
                 tooMany,
                 again,
                 standing,
-                last: lots(),
+                last,
+                faults,
+                apart,
+                gone,
+                page,
                 words: Object.keys(three("Mods").words(WORLD, "street")).length,
                 audited: Array.from(ec.entity.find("moqui.entity.EntityAuditLog").condition({changedEntityName: SETTING, pkPrimaryValue: WORLD}).list(), one => `${one.changedFieldName} ${one.changedByUserId}`), // prettier-ignore
                 same: merge({json: {houses: []}, hash: "a"}, "elsewhere").hash
             }
         },
-        then({refused, without, first, less, full, tooMany, again, standing, last, words, audited, same}) {
+        then({
+            refused,
+            without,
+            first,
+            less,
+            full,
+            tooMany,
+            again,
+            standing,
+            last,
+            faults,
+            apart,
+            gone,
+            page,
+            words,
+            audited,
+            same
+        }) {
             assert.match(refused, /is not authorized for the mods of the town/)
             assert.deepEqual(without, ["It needs other mods to be on: The lot-a", "It needs components that are not installed: mr-nothing", {}, {}, {}, {}]) // prettier-ignore
             // the first is in the district it asked for, and has the number of its lot
@@ -364,6 +454,15 @@ feature(
             standing == "Turn the mod off first: its house stands there"
             last["lot-g"] == "E"
             last["lot-a"] == null
+            apart == last["lot-c"]
+            assert.deepEqual(faults, [
+                ["lot-b: theme/same/theme.json: words: Repair shed and House h-c are both called House h-c"],
+                ["lot-c: Its house does not stand, as its lot is not there or another has it: turn the mod off and on again"]
+            ])
+            assert.deepEqual(gone, [[["gone-mod", true, last["lot-d"]]], {}, {}, []])
+            assert.ok(page.includes("gone-mod") && page.includes("Not there, or something is wrong with it"))
+            // what one that is off would need is said before it is turned on
+            assert.ok(page.includes("It needs components that are not installed: mr-nothing"))
             words == 40
             audited.some(line => line.startsWith("enabled "))
             audited.some(line => line.startsWith("lotId "))
@@ -398,7 +497,10 @@ function answers(apps, isWhole = true) {
         // for its books the page would load every screen of the app, and what stands there is held below
         room: isWhole ? get("Town/room", {house}) : JSON.stringify(three("Room").zonesOf(menusOf(apps), house)),
         act: get("act", {act: `${APP.toLowerCase()}.act.saw`, house, parameters: '{"pieceId": "1"}'}, "post"),
-        look: call("ModServices.store#Look", {themeId: "zorblook"}),
+        looks: ["zorblook", "night"].map(themeId => call("ModServices.store#Look", {themeId})),
+        street: JSON.stringify(call("PresenceServices.admit#Person", {place: "three/street"})),
+        // what stands in the slot of a room of the town
+        mill: three("Town").room("wheelmill", three("Mods").hiding(menusOf(apps))).json.stations.map(({id}) => id).slice(-1), // prettier-ignore
         place: JSON.stringify(call("PresenceServices.admit#Person", {place: "three/zorbhouse"})),
         ...(isWhole && {
             zones: get("Town/zones", {house}),
@@ -425,8 +527,21 @@ feature(
         when() {
             const hide = run => withConf("three@locked-doors", "hide", run)
             turn("office-mod")
-            const before = hide(() => as(STAFF, () => answers(["Warehouse"])))
-            const wrong = turn("zorb-mod")
+            // the town and a text of it in the look that calls the house otherwise, and on the look that stands on that of the yard
+            const wearing = () =>
+                    ["office", "night"].map(id => {
+                        ec.user.setPreference("THREE_THEME", id)
+                        three("Words").forget()
+                        try {
+                            return [JSON.stringify(townOf(["Warehouse"])), three("Words").say("Receiving stand", WORLD)]
+                        } finally {
+                            ec.user.setPreference("THREE_THEME", null)
+                        }
+                    }),
+                asStaff = run => hide(() => as(STAFF, run))
+            const plainly = asStaff(wearing),
+                before = asStaff(() => answers(["Warehouse"]))
+            const wrong = [turn("zorb-mod"), turn("leans-mod")]
             // the door of its house leads to a meeting of theirs
             ec.entity
                 .makeValue(ROOM)
@@ -436,9 +551,9 @@ feature(
                 {told} = three("Town")
             ec.entity.find(ROOM).condition({worldRoomId: "THREE_TEST_WEEKLY"}).deleteAll()
             // with the look that calls the house otherwise, and with the choice of the look of the yard
+            const worn = asStaff(wearing)
             const styled = as(STAFF, () => {
-                ec.user.setPreference("THREE_THEME", "office")
-                const data = JSON.stringify(hide(() => townOf(["Warehouse"])))
+                const data = worn[0][0]
                 ec.user.setPreference("THREE_THEME", "zorblook")
                 const other = hide(() => townOf(["Warehouse"]).theme)
                 ec.user.setPreference("THREE_THEME", null)
@@ -447,11 +562,12 @@ feature(
             const after = hide(() => as(STAFF, () => answers(["Warehouse"]))),
             shut = as(STAFF, () => townOf(["Warehouse"]).houses.find(({id}) => id === "zorbhouse")),
             admin = as("john.doe", () => answers(["Warehouse", APP], false)),
-            all = as("john.doe", () => ({cast: three("Cast").all().filter(({app}) => app === APP).length, there: told().isThere("zorbhouse")})) // prettier-ignore
-            return {before, wrong, after, own, styled, shut, admin, all}
+            all = as("john.doe", () => ({cast: three("Cast").all().filter(({app}) => app === APP).length, there: told().isThere("zorbhouse"), venues: three("Town").venues().filter(({worldId}) => worldId === "leanshall").length})) // prettier-ignore
+            return {before, wrong, after, own, plainly, worn, styled, shut, admin, all}
         },
-        then({before, wrong, after, own, styled, shut, admin, all}) {
-            assert.deepEqual(wrong, {})
+        then({before, wrong, after, own, plainly, worn, styled, shut, admin, all}) {
+            assert.deepEqual(wrong, [{}, {}])
+            assert.deepEqual(worn, plainly)
             const differ = Object.keys(before).filter(name => JSON.stringify(after[name]) !== JSON.stringify(before[name]))
             assert.deepEqual(differ, [])
             // but for the house that was asked for
@@ -459,7 +575,7 @@ feature(
                 /"(?:house|room)\\*" ?: ?\\*"zorbhouse|house=zorbhouse/g,
                 ""
             )
-            assert.equal(/.{0,60}zorb.{0,40}/i.exec(said)?.[0], undefined)
+            assert.equal(/.{0,60}(?:zorb|leans).{0,40}/i.exec(said)?.[0], undefined)
             own.includes("Weekly")
             styled.data.includes("Goods entry")
             styled.other == null
@@ -470,11 +586,13 @@ feature(
             assert.deepEqual(
                 mods.map(({id, words}) => [id, words]),
                 [
+                    ["leans-mod", ["hey"]],
                     ["zorb-mod", ["cheer"]],
                     ["office-mod", ["hello"]]
                 ]
             )
-            layout.lots.length == 5
+            layout.lots.length == 4
+            assert.deepEqual([before.mill, admin.mill], [["shelf"], ["bench"]])
             !otherApps.some(({path}) => path === APP)
             theme == null
             admin.directory.includes("Zorbsaying")
@@ -499,9 +617,11 @@ feature(
             place.admitted == true
             assert.deepEqual(place.says["mod.zorb-mod.cheer"], {text: true, seconds: 5})
             !("mod.office-mod.hello" in place.says)
-            assert.deepEqual(admin.look, {})
+            assert.deepEqual(admin.looks, [{}, {}])
+            assert.ok("mod.leans-mod.hey" in JSON.parse(admin.street).says)
+            all.venues == 0
             // one of the two stands at a place of the village's own, and is left out
-            assert.deepEqual(all, {cast: 1, there: true})
+            assert.deepEqual([all.cast, all.there], [1, true])
         },
         cleanup() {
             ec.entity.find(ROOM).condition({worldRoomId: "THREE_TEST_WEEKLY"}).deleteAll()
@@ -589,15 +709,18 @@ feature("what a mod keeps is for its person, for who has the app or for all, as 
             set("zorb-mod", house[0], "a", "2", house[1]),
             set("zorb-mod", "space", "a", "2", "barn"),
             set("office-mod", "space", "a", "2", "zorbhouse"),
+            // where a script names no house it is that of its mod, wherever the person is
+            set("zorb-mod", "space", "a", "3"),
+            set("office-mod", "space", "a", "3"),
             set("office-mod", "world", "a", '"all"'),
             set("office-mod", "user", "../a", "1"),
             set("office-mod", "user", "a", "{"),
             set("office-mod", "user", "a", JSON.stringify("x".repeat(4000)))
         ]
         const staff = as(STAFF, () => ({
-            set: [set("office-mod", "user", "a", "3"), set("office-mod", "world", "a", '"mine"'), set("zorb-mod", "user", "a", "1"), set("zorb-mod", house[0], "a", "1", house[1])], // prettier-ignore
+            set: [set("office-mod", "user", "a", "3"), set("office-mod", "world", "a", '"mine"'), set("zorb-mod", "user", "a", "1"), set("zorb-mod", house[0], "a", "1", house[1]), set("zorb-mod", "space", "a", "1")], // prettier-ignore
             // the app is shuttered to them, so they know of the mod, and what is kept for who has the app is not theirs
-            get: [get("office-mod", "user"), get("office-mod", "world"), get("zorb-mod", "user"), get("zorb-mod", ...house), get("none-mod", "user")] // prettier-ignore
+            get: [get("office-mod", "user"), get("office-mod", "world"), get("zorb-mod", "user"), get("zorb-mod", ...house), get("zorb-mod", "space"), get("none-mod", "user")] // prettier-ignore
         }))
         const values = {worldId: WORLD, modId: "office-mod", scopeEnumId: "WmsUser", scopeId: ec.user.userId, stateValue: "1"}
         for (let at = 0; at < 50; at++)
@@ -617,10 +740,10 @@ feature("what a mod keeps is for its person, for who has the app or for all, as 
     },
     then({admin, staff, full, mine, off}) {
         const no = "That cannot be kept"
-        assert.deepEqual(admin, [{}, {}, no, no, {}, "A key is letters, digits, points and dashes, 40 at the most", "A value is given as JSON", "That is longer than 4000 characters"]) // prettier-ignore
-        assert.deepEqual(staff, {set: [{}, no, {}, no], get: [{a: 3}, {a: "all"}, {a: 1}, {}, {}]})
+        assert.deepEqual(admin, [{}, {}, no, no, {}, no, {}, "A key is letters, digits, points and dashes, 40 at the most", "A value is given as JSON", "That is longer than 4000 characters"]) // prettier-ignore
+        assert.deepEqual(staff, {set: [{}, no, {}, no, no], get: [{a: 3}, {a: "all"}, {a: 1}, {}, {}, {}]})
         assert.deepEqual(full, ["The mod keeps 50 values there already, which is all it may", {}, {}])
-        assert.deepEqual(mine, [{a: {b: 1}}, {a: 2}, {}])
+        assert.deepEqual(mine, [{a: {b: 1}}, {a: 3}, {}])
         off == no
     }
 })
@@ -654,11 +777,52 @@ feature(
                 room = three("Room").view(menusOf(["Warehouse"]), "barn").title,
                 page = ask("SettingsMods").output,
                 theirs = as(STAFF, () => ({...barnOf(), page: ask("SettingsMods").errorMessages.join()}))
-            const {problems} = call("ModServices.get#Mods")
+            const {problems} = call("ModServices.get#Mods"),
+                // its own words for a sentence, with the number in its place
+                filled = three("Words").fill("and ${count} more", {count: 3}, WORLD),
+                stands = three("Cast")
+                    .all()
+                    .some(({at}) => at.character === "joe")
+            call("ModServices.store#Look", {themeId: "later"})
+            const below = barnOf().theme.data
+            // what is saved is what was chosen: nothing for a look that is not offered now, and the installation's for who takes that
+            const preference = () => ec.user.getPreference("THREE_THEME") || "",
+                save = townLook => (ask("Settings/saveLook", {townLook, townMods: ["office-mod"]}, "post"), preference()),
+                kept = [save(""), save("_installation"), save("office")]
+            // the form has what they chose, not what comes of it: a look that is gone is no other one, and a mod that waits for one which they do without
+            // is not turned off
+            const valueOf = (output, name) => JSON.parse(/"value":("(?:[^"\\]|\\.)*")\}\}/.exec(output.split(`"id":"TownLook.${name}"`)[1] || "")?.[1] || "null"), // prettier-ignore
+                form = (look, off) => {
+                    ec.user.setPreference("THREE_THEME", look)
+                    ec.user.setPreference("THREE_MODS", off)
+                    const {output} = ask("Settings")
+                    return ["townLook", "townMods"].map(name => valueOf(output, name))
+                },
+                besides = turn("beside-mod"),
+                forms = [form(null, null)[0], form("gone-look", null)[0], form("office", null)[0], form(null, "office-mod")[1]]
+            ec.user.setPreference("THREE_MODS", null)
             turn("office-mod", false)
-            return {built, found, byConf, said, chosen, mine, theirs, room, page, problems: Array.from(problems, ({fault}) => fault), off: barnOf()} // prettier-ignore
+            return {besides, forms, built, found, byConf, said, chosen, mine, theirs, room, page, problems: Array.from(problems, ({fault}) => fault), off: barnOf(), filled, stands, below, kept} // prettier-ignore
         },
-        then({built, found, byConf, said, chosen, mine, theirs, room, page, problems, off}) {
+        then({
+            besides,
+            forms,
+            built,
+            found,
+            byConf,
+            said,
+            chosen,
+            mine,
+            theirs,
+            room,
+            page,
+            problems,
+            off,
+            filled,
+            stands,
+            below,
+            kept
+        }) {
             assert.deepEqual(built, {barn: "Receiving barn", theme: null})
             assert.deepEqual(found, ["barn"])
             byConf == "Goods entry"
@@ -677,18 +841,28 @@ feature(
             // what it adds is said, and what is wrong with a file of it
             for (const text of [
                 "A guided walk",
-                "4 looks to choose from",
+                "10 looks to choose from",
                 "A signal between the pages of who is there",
                 "Office: accent"
             ])
                 assert.ok(page.includes(text), text)
             assert.deepEqual(problems.sort(), [
                 "patch/zorbhouse.json: there is no house zorbhouse",
+                "theme/astray/theme.json: buildings.zorbhouse: it is no house of the town's own; of a mod's it stands in mods",
                 "theme/broken/theme.json: roles.velvet: the palette has no such role",
+                "theme/clash/theme.json: words: Receiving barn and Wheel mill are both called Goods entry",
+                "theme/dyed/theme.json: buildings: the palette has no role velvet",
                 "theme/lost/theme.json: extends: gone is not there, or stands on too many others",
+                "theme/night/theme.json: extends: zorblook is not there, or stands on too many others",
+                'theme/runs/theme.json: words: "Others: ${count}" has only the places of its own text, such as ${count}',
                 "theme/twins/theme.json: words: Receiving barn and Wheel mill are both called Shed"
             ])
             assert.deepEqual(off, built)
+            filled == "plus 3"
+            stands == true
+            assert.deepEqual([below.settings, below.roles], [{accent: "#445566", floors: 2}, {limewash: "#DDDDDD", doorBlue: "#445566"}]) // prettier-ignore
+            assert.deepEqual([besides, ...forms], [{}, "_installation", "", "office", '["beside-mod"]'])
+            assert.deepEqual(kept, ["later", "", "office"])
         },
         cleanup() {
             ec.user.setPreference("THREE_THEME", null)
