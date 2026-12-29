@@ -1,8 +1,8 @@
 // What waits for a person at the counters in the fronts of the village (FrontSources.js), and the page of the public site that a counter shows in
 // the village (village/Counter): numbers of their own alone, asked anew each time, for a customer or a supplier who acts for somebody there. How
-// each is counted is mr-mantle's (its specs of the portals). What a visitor is told by Town/state is Visitors.spec's.
+// each is counted is mr-mantle's (its specs of the portals). And that Town/state tells a visitor these alone, whatever apps their account has.
 // Run: ./moq test mr-three --spec Counters
-const {SITE, visitor, publish, unpublish, asVisitor} = ec.resource.script("component://mr-three/test/VisitorLib.js"),
+const {SITE, GROUP, visitor, publish, unpublish, asVisitor} = ec.resource.script("component://mr-three/test/VisitorLib.js"),
     {join, signIn} = ec.resource.script("component://mr-three/test/BasketsLib.js"),
     front = ec.resource.script("component://mr-three/service/ironstone/three/FrontSources.js"),
     mods = ec.resource.script("component://mr-three/script/Mods.js"),
@@ -269,3 +269,26 @@ feature(
         }
     }
 )
+
+feature("what waits at the counters is all that a visitor is told of a room, also with the groups of its app; staff are told what the app says", {
+    when() {
+        const {username} = visitor("counters.clerk", {groups: [GROUP, "BOSS_ACCOUNTING", "BOSS_ACCOUNTING_AR"]}),
+            stateFor = who =>
+                asVisitor(who, () => {
+                    const {jsonObject, output} = ec.screen
+                        .makeTest()
+                        .baseScreenPath("apps/village")
+                        .renderMode("tui")
+                        .render("Town/state", {house: "counting", organizationPartyId: ORGANIZATION}, null)
+                    return {...jsonObject, output}
+                })
+        return {visit: stateFor(username), own: readBy(username, "counting"), staff: stateFor("finance.ar")}
+    },
+    then({visit, own, staff}) {
+        assert.deepEqual(saidOf(visit), own)
+        assert.deepEqual([visit.readings.map(({key}) => key), visit.acts, visit.scope.text], [["front.invoices"], [], null])
+        visit.readings.every(({path, open, parameters}) => path === null && open === null && !Object.keys(parameters).length)
+        !/apps\/|Accounting|Receivable/.test(visit.output)
+        staff.readings.length > 0 && staff.readings.every(({key}) => !key.startsWith("front."))
+    }
+})

@@ -136,9 +136,8 @@ feature("of the village's pages and transitions those are open to a visitor that
             open = [...Object.keys(OPEN), ...pathsOf(OPEN)],
             closed = pathsOf(CLOSED),
             listed = [...open, ...closed]
-        // the counters' own page comes with them
         const missing = [...new Set([...pages, ...declared])].filter(path => !listed.includes(path)),
-            gone = listed.filter(path => ![...pages, ...declared, ...IMPLIED].includes(path) && !/^Counter(\/place)?$/.test(path))
+            gone = listed.filter(path => ![...pages, ...declared, ...IMPLIED].includes(path))
         // by the rows of the group alone
         const allowed = asVisitor(ONE, () =>
             listed
@@ -152,7 +151,7 @@ feature("of the village's pages and transitions those are open to a visitor that
         const staff = make("moqui.security.ArtifactAuthz", {userGroupId: GROUP, artifactGroupId: "THREE_WORLD", authzTypeEnumId: "AUTHZT_ALLOW", authzActionEnumId: "AUTHZA_ALL"}) // prettier-ignore
         const sriOf = (path, more = [], left = more) => {
             const names = path.split("/").filter(Boolean),
-                isPage = pages.includes(path) || path === "Counter",
+                isPage = pages.includes(path),
                 to = ["apps", "village", ...names]
             return {getScreenUrlInfo: () => ({fullPathNameList: [...to, ...more], preTransitionPathNameList: isPage ? to : to.slice(0, -1), extraPathNameList: left})} // prettier-ignore
         }
