@@ -82,6 +82,17 @@ export function viewsOf(built, size, card, about = built) {
     return {whole, first: viewOf(built, size, free, {k, about})}
 }
 
+/** The view moved to the right by as much as its names need to begin beside a card that lies over the woods, and by no more than the window has room for: in
+ *  another language a name is longer than the woods are wide. names: their boxes in pixels from the town's origin; card: as viewsOf has it. */
+export function besideCard(view, names, card, size) {
+    if (!names.length || card.width > size.width * 0.45) return view
+    const start = card.width + 22 - view.x,
+        under = names.filter(({x, y}) => x < start && y + view.y < card.height + 12),
+        room = size.width - 10 - view.x - Math.max(...names.map(({x, width}) => x + width)),
+        more = Math.min(Math.max(0, ...under.map(({x}) => start - x)), room)
+    return more > 0 ? {...view, x: view.x + more} : view
+}
+
 /** The view moved as little as it must be for the window to show ground alone, never what lies past the frame. */
 export function heldView({x, y, k}, {width, height}, {min, max}) {
     const scale = UNIT * k
@@ -452,7 +463,7 @@ export function placeBoth(names, rows, houses, scale, bounds) {
         free = boxesOf(alone),
         lost = new Set()
     let best = null
-    for (let known = -1; known < lost.size; ) {
+    for (let known = -1; known < lost.size;) {
         known = lost.size
         const first = place(free.filter(({id}) => lost.has(id))),
             placed = placeNames(names, houses, scale, bounds, rows.map(row => roomOfRow(row, first[row.id], scale))), // prettier-ignore

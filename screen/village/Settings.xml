@@ -189,8 +189,11 @@ along with this software (see the LICENSE.md file). If not, see
                     </radio></default-field></field>
                     <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                 </form-single>
-                <label type="p" text="You see others only where they can see you. In the back of a house those without its app see that somebody is there, and not who. While you have an app open you stand at its house, and others see which one; if you chose the streets only, they do not see you meanwhile. Where you are is not kept, and nobody can look it up later."
+                <label type="p" text="You see others only where they can see you. In the back of a house those without its app see that somebody is there, and not who."
                         style="text-caption m-muted q-mb-none" condition="!isVisit"/>
+                <!-- in two, as a key of a translation has 255 letters at the most -->
+                <label type="p" text="While you have an app open you stand at its house, and others see which one; if you chose the streets only, they do not see you meanwhile. Where you are is not kept, and nobody can look it up later."
+                        style="text-caption m-muted q-mt-sm q-mb-none" condition="!isVisit"/>
                 <label type="p" text="A visitor from outside sees your figure, and your name only if you share a chat." style="text-caption m-muted q-mt-sm q-mb-none" condition="!isVisit"/>
                 <label type="p" text="You see others only where they can see you. They see a figure with the mark of a visitor, and read “Visitor”, or your name if you show it. Where you are is not kept, and nobody can look it up later."
                         style="text-caption m-muted q-mb-none" condition="isVisit"/>

@@ -45,14 +45,57 @@ export const WRONG = [
     "material",
     "built"
 ]
-/** And what the check says where the fault is "hidden": five that are easily missed, in one look. */
+/** And what the check says where the fault is "hidden": those that are easily missed, in one look. */
 export const HIDDEN = [
     "walk house counting",
     "built house mending",
     "built ground basket",
     "built standing job-board",
-    "built look stack/crates"
+    "built look stack/crates",
+    // of the bodies: one with a bone and one with a part that nobody has, one too high, one sunk into the ground, one with an arm where no shoulder is, one
+    // that is too much to draw, and one that is nothing
+    ...["bone", "part", "nothing"].map(name => `built body ${name}`),
+    ...["high", "sunk"].map(name => `height body ${name}`),
+    ...["broad", "arm"].map(name => `footprint body ${name}`),
+    ...["near", "far"].map(name => `triangles body ${name}`)
 ]
+
+const box =
+    (...how) =>
+    mesh =>
+        mesh.box(...how)
+/** A body of boxes on the bones of the kit, and of one box for each part of somebody far off. */
+export const BODY = {
+    bones: {
+        chest: box(0, 0.4, 0, 0.5, 0.6, 0.3, ["clothBlue", 4]),
+        head: box(0, 1, 0, 0.5, 0.6, 0.5, ["skinMid", 4]),
+        ...Object.fromEntries([["l", 1], ["r", -1]].flatMap(([side, way]) => [["upperarm" + side, box(way * 0.5, 0.85, 0, 0.5, 0.15, 0.15, ["clothBlue", 5])], ["upperleg" + side, box(way * 0.13, 0, 0, 0.18, 0.4, 0.2, ["ink", 4])]])) // prettier-ignore
+    },
+    parts: {
+        body: box(0, 0.4, 0, 0.5, 0.6, 0.3, ["paper", 7]),
+        head: box(0, 1, 0, 0.5, 0.5, 0.5, ["paper", 7]),
+        arm: box(0, -0.4, 0, 0.15, 0.4, 0.15, ["paper", 6]),
+        leg: box(0, -0.41, 0, 0.18, 0.4, 0.2, ["ink", 4])
+    }
+}
+const withBones = more => ({...BODY, bones: {...BODY.bones, ...more}}),
+    withParts = more => ({...BODY, parts: {...BODY.parts, ...more}}),
+    many = draw => mesh => {
+        for (let at = 0; at < 500; at++) draw(mesh)
+    },
+    /** One fault in each. */
+    BODIES = {
+        bone: withBones({tail: box(0, 0.5, 0, 0.1, 0.1, 0.1, ["ink", 4])}),
+        part: withParts({tail: box(0, 0.5, 0, 0.1, 0.1, 0.1, ["ink", 4])}),
+        nothing: {bones: {chest() {}}},
+        high: withBones({head: box(0, 1, 0, 0.5, 1.2, 0.5, ["skinMid", 4])}),
+        sunk: withBones({footl: box(0.13, -0.3, 0, 0.2, 0.4, 0.2, ["ink", 4])}),
+        broad: withBones({handl: box(1.2, 0.85, 0, 0.2, 0.2, 0.2, ["skinMid", 4])}),
+        // as if it were drawn where it is, and not about its shoulder
+        arm: withParts({arm: box(0, 0.5, 0, 0.15, 0.4, 0.15, ["paper", 6])}),
+        near: withBones({head: many(BODY.bones.head)}),
+        far: withParts({head: many(BODY.parts.head)})
+    }
 
 export const data = {
     ...{theme: "boxes", title: "Plain boxes", api: 1, fits: ["millrace"]},
@@ -145,6 +188,7 @@ export const town =
                 garden: ({width, depth}) => boxes([0, 0, 0, width, 0.1, depth, ["grass", 5]], ...[-1, 1].map(way => [(way * (width - 0.2)) / 2, 0, 0, 0.2, 0.9, depth, ["oak", 4]]), ...[-1, 1].map(way => [0, 0, (way * (depth - 0.2)) / 2, width, 0.9, 0.2, ["oak", 4]])) // prettier-ignore
             },
             emblem: {coin: () => boxes([0, -0.5, 0, 1.1, 1.1, 0.1, ["brass", 5]])},
+            body: {coat: BODY, ...(fault === "hidden" ? BODIES : {})},
             hat: {straw: mesh => mesh.box(0, 1.5, 0, 0.8, 0.3, 0.8, ["ochre", 5])},
             front: Object.fromEntries(Object.keys(base.front).map(name => [name, () => {}]))
         }

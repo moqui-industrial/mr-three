@@ -86,10 +86,9 @@ function numbersOf(stops, isAlong, behind) {
 
 /** Every walk there is for the person, {id, title, about, path, count, stops}; the stops are {at, title, appTitle, door, room, station, front, isStationShut, say, try,
  *  index, number}: `number` as numbersOf has it, and `count` the last of them; `station` where it is there for them; else `front`, what the front of the room is called, for who has no more of it than that, or
- *  `isStationShut` in a house that is open to them; `index` the place of the stop in the plan of its path. */
-function view(sri) {
-    const seen = town.view(sri),
-        {houses, layout} = seen,
+ *  `isStationShut` in a house that is open to them; `index` the place of the stop in the plan of its path. seen: their town, for who has it already. */
+function view(sri, seen = town.view(sri)) {
+    const {houses, layout} = seen,
         behind = new Set(town.shutIn(seen).flatMap(shut => shut.map(({id}) => id))),
         // the walks go through the same apps
         menuOf = once(path => Array.from(sri.getMenuItems("/apps/" + path) || [])),

@@ -163,6 +163,9 @@ body.m-three-town .m-assist-canvas { background:var(--m-page-bg); }
 .m-three-told:has(.m-three-ask-help) > * { flex:none; }
 /* with room for the ring of what has the focus */
 .m-three-told > .m-three-ask-help { flex:0 1 auto; min-height:0; margin:4px -6px; padding:4px 6px; overflow:auto; overscroll-behavior:contain; }
+/* in the lists of the directory a long name and the state of a door take a second line where a phone has no room for them, and are not cut */
+.q-table .tbody .td .m-three-ask-one .q-btn, #TownHouses_table :is(.q-chip, .q-chip__content) { white-space:normal; }
+#TownHouses_table .q-chip { height:auto; min-height:1.5em; }
 .m-three-told ul { display:flex; flex-wrap:wrap; gap:4px; }
 .m-three-told li :is(a, button) { display:block; min-height:32px; padding:6px 10px; border:1px solid var(--m-town-line) !important; border-radius:8px; }
 

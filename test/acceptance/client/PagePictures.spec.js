@@ -28,6 +28,18 @@ const press = (page, name) => page.getByRole("button", {name: page.evaluate(name
         return rest(page)
     },
     rest = page => page.evaluate(() => new Promise(done => setTimeout(done, 900))),
+    /** The town with its names, and its days standing still. Who has not said yet who may see them is asked first, on a phone over all names: a picture of
+     *  the question, and then as most will answer it. */
+    inTown = (page, shot) => {
+        page.waitFor(() => !!moqui.three?.village?.isFull)
+        rest(page)
+        if (page.evaluate(() => !!document.querySelector(".m-three-ask"))) {
+            shot("question")
+            page.locator(".m-three-ask .m-town-do").first().click()
+        }
+        page.waitFor(() => !!document.querySelector(".m-three-name[data-form=full]"))
+        page.evaluate(() => moqui.three.village.setStill(true))
+    },
     /** The small map and the buttons under it, which a phone has behind its compass. */
     tools = page => page.evaluate(() => document.querySelector(".m-three-compass[aria-expanded=false]")?.click())
 
@@ -54,9 +66,8 @@ const PAGES = {
         path: "village/Town",
         noPaper: true,
         before: page => walk(page, "procurement", "improvement", "distribution", "full"),
-        ready: page => {
-            page.waitFor(() => !!moqui.three?.village?.isFull && !!document.querySelector(".m-three-name[data-form=full]"))
-            page.evaluate(() => moqui.three.village.setStill(true))
+        ready: (page, shot) => {
+            inTown(page, shot)
             rest(page)
         },
         more: [
@@ -98,9 +109,8 @@ const PAGES = {
         path: "village/Town",
         noPaper: true,
         user: WORKER,
-        ready: page => {
-            page.waitFor(() => !!moqui.three?.village?.isFull && !!document.querySelector(".m-three-name[data-form=full]"))
-            page.evaluate(() => moqui.three.village.setStill(true))
+        ready: (page, shot) => {
+            inTown(page, shot)
             rest(page)
         }
     },
@@ -112,6 +122,8 @@ const PAGES = {
     settings: {path: "village/Settings", whole: true},
     signs: {path: "village/SettingsSigns", whole: true},
     usual: {path: "village/SettingsNormals", whole: true},
+    meetings: {path: "village/SettingsRooms", whole: true},
+    mods: {path: "village/SettingsMods", whole: true},
     samples: {path: "village/Viewers", ready: view, isTall: true},
     boxes: {path: "Warehouse/Locations/BoxTypes", user: WORKER, ready: view},
     racks: {
@@ -150,8 +162,10 @@ feature("the page #name stands", {
                 viewport: {width, height: isTall ? 3500 + Math.round(8e5 / width) : height},
                 timeout: 60
             }),
+            unsaid = new Set(),
             shot = more => {
                 rest(page)
+                if (params.locale) unaccented(page).forEach(text => unsaid.add(text))
                 page.screenshot([name, more, light].filter(Boolean).join("-"), {fullPage: !!whole})
             }
         page.allowProblems(/userPhoto\?userId=|GPU stall|GL Driver/)
@@ -166,7 +180,7 @@ feature("the page #name stands", {
         }
         const {status} = page.goto("/qapps/" + path)
         if (params.gray) page.addStyle({content: "html {filter: grayscale(1)}"})
-        if (ready) ready(page)
+        if (ready) ready(page, shot)
         if (params.paper) {
             const print = more => (rest(page), page.pdf([name, more, "browser"].filter(Boolean).join("-")).magic)
             return {status, printed: [print(), ...more.map(([what, act]) => (act(page), print(what)))]}
@@ -176,6 +190,7 @@ feature("the page #name stands", {
             act(page)
             shot(what)
         }
+        if (unsaid.size) log.warn(`${name}, in no language but its own: ${[...unsaid].join(" | ")}`)
         return {status, dark: page.evaluate(() => document.body.classList.contains("body--dark"))}
     },
     then({status, dark, printed}) {
@@ -184,6 +199,27 @@ feature("the page #name stands", {
         dark == (light === "dark")
     }
 })
+
+/** What a page says of itself without an accent, seen or read out: with the messages of LongTexts each text of ours has one, so this is what no
+ *  translation reaches. What is recorded stands there too, as names, and what is the apps' own. */
+const unaccented = page =>
+    page.evaluate(() => {
+        const main = document.querySelector("#content, .q-page, main") || document.body,
+            texts = [],
+            isSeen = one => one.checkVisibility?.({visibilityProperty: true}) ?? true
+        for (const one of [main, ...main.querySelectorAll("*")]) {
+            if (
+                /^(SCRIPT|STYLE)$/.test(one.tagName) ||
+                one.classList.contains("q-icon") ||
+                one.closest(".q-icon") ||
+                !isSeen(one)
+            )
+                continue
+            for (const name of ["aria-label", "title", "placeholder", "alt"]) texts.push(one.getAttribute(name))
+            for (const node of one.childNodes) if (node.nodeType === 3) texts.push(node.data)
+        }
+        return [...new Set(texts.map(text => (text || "").replace(/\s+/g, " ").trim()))].filter(text => /[A-Za-z]{2}/.test(text) && !/[\u00c0-\u00ff]/.test(text)) // prettier-ignore
+    })
 
 function asAdministrator(transition, form) {
     const admin = session({user: MANAGER})

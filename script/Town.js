@@ -68,12 +68,17 @@ function modsFor(sri) {
     }
 }
 
+/** The file of the room of a house with an app, of the town's own or of a mod, or null where there is none that can be read. */
+function roomFile(house) {
+    const own = `component://mr-three/mod/${WORLD}/world/${house}.json`,
+        location = ec.resource.getLocationReference(own).exists ? own : mods.locate("room", house, WORLD)
+    return location ? oneOf(location, roomFault) : null
+}
 /** The room behind a house's door as it is written, `{json}`, or null for a house that is not in the town, or has none that can be read. isHidden(mod.json)
  *  is for told() alone: without it everything is in it, for what is asked of the room and not of a person's. */
 function room(house, isHidden) {
     if (!layout().houses.some(({id, app}) => id === house && app)) return null
-    const location = mods.locate("room", house, WORLD) || `component://mr-three/mod/${WORLD}/world/${house}.json`,
-        found = ec.resource.getLocationReference(location).exists ? oneOf(location, roomFault) : null
+    const found = roomFile(house)
     return found && mods.patched(house, found, WORLD, isHidden)
 }
 /** The room of a meeting as it is written, `{json}`, or null where there is none: a venue's by its id, else the small one behind the meeting door of
@@ -112,9 +117,9 @@ const venues = (places = [VENUES, ...mods.places("venues", WORLD)]) =>
             const {title, about, seats} = found.json
             return [{worldId, title: L(title) || worldId, about: L(about) || "", seats}]
         })
-/** What of a house's room is there for someone: "whole" with its app, "front" without it where the room has one, or null. */
+/** What of a house's room is there for someone: "whole" with its app, "front" without it where the room has one, or null. No patch changes the zones. */
 function roomFor(house, door) {
-    const zones = door === "garden" ? null : room(house)?.json.zones
+    const zones = ["garden", "none"].includes(door) ? null : roomFile(house)?.json.zones
     if (!zones) return null
     return door === "open" ? "whole" : zones.some(({access}) => access === "front") ? "front" : null
 }

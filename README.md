@@ -139,6 +139,11 @@ The acceptance specs run when asked, one at a time with `./moq accept mr-three -
 | `TownPictures`, `RoomPictures`, `VenuePictures`, `PagePictures` | Pictures of the town, of the rooms, of the rooms to meet in, and of the village's pages and the viewers, by day and in the evening or the dark theme, to look at after a change to how they are drawn |
 | `LongTexts` | Every text of mr-three made longer, in German, for the pictures |
 
+Fifty people in the town at once, against a server of your own on its [load test conf](https://github.com/moqui/mr-moqui/blob/master/docs/tools/Load-Runner.md), a minute at a time: `./moq test-load mr-three --script TownCrowd`
+(`test/load/`). Its first lines say what it makes and removes, and how late the others are seen is in the rows `seen ... ms late`.
+
+`node build/texts.mjs` lists every text that a translation has to have (`moqui.basic.LocalizedMessage.original`), `--new <file>` those that are not in a list made before, and `--left` what no translation can reach, which is to be nothing.
+
 Parameters are those of `moqui test-client`, which `./moq accept` does not take:
 `target/debug/moqui test-client mr-three --acceptance --serve --spec PagePictures --param gray=true --out target/page-pictures`.
 

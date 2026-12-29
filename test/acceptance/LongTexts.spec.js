@@ -48,7 +48,7 @@ function textsOf(file) {
         .map(text => text.replace(/&(amp|lt|gt|quot|apos);/g, entity => ENTITIES[entity]))
         .filter(text => /^[A-Z0-9$({]/.test(text) || /^[a-z]+(,? |$)/.test(text))
         .filter(
-            text => /[A-Za-z]{2}/.test(text.replace(/\$?\{[^}]*\}/g, "")) && text.length < 250 && !/[=<>|\\]|\(\)|;$/.test(text)
+            text => /[A-Za-z]{2}/.test(text.replace(/\$?\{[^}]*\}/g, "")) && text.length < 256 && !/[=<>|\\]|\(\)|;$/.test(text)
         )
 }
 

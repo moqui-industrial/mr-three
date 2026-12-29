@@ -174,9 +174,11 @@ feature("the counters open the site the installation names once it is published,
         billing("Y")
         const without = ["counting", "proofyard"].map(house => at(house, SITE).length)
         // and as a room says it: that of the site's Billing, which it has not, beside those it has
-        const asked = house => withConf("three@pass-site", SITE, () => JSON.parse(roomOf("finance.ar", house))),
-            cards = ["counting", "proofyard"].flatMap(house =>
-                asked(house).stations.flatMap(({id, card}) => (card ? [[id, card.text, card.links.length]] : []))
+        const asked = withConf("three@pass-site", SITE, () =>
+                ["counting", "proofyard"].map(house => JSON.parse(roomOf("finance.ar", house)))
+            ),
+            cards = asked.flatMap(({stations}) =>
+                stations.flatMap(({id, card}) => (card ? [[id, card.text, card.links.length]] : []))
             )
         signIn("john.doe")
         billing("N")

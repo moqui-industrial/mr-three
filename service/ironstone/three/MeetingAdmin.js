@@ -19,7 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
 // hemp: mr-three:outline/MeetingRooms
 const {find, checkedCall: call} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
     {check} = ec.resource.script("component://mr-three/service/ironstone/three/StreetAdmin.js"),
-    {ROOM, GENERAL, addressOf} = ec.resource.script("component://mr-three/script/Meetings.js"),
+    {ROOM, GENERAL, addressOf, nameOf} = ec.resource.script("component://mr-three/script/Meetings.js"),
     {outsideOf} = ec.resource.script("component://mr-three/script/Rights.js"),
     town = ec.resource.script("component://mr-three/script/Town.js")
 const MEMBER = "moqui.chat.ChatRoomMember",
@@ -88,7 +88,7 @@ function list() {
     const own = rooms(),
         titles = new Map(places().map(({placeId, title}) => [placeId, title])),
         venues = town.venues()
-    const optionOf = room => ({chatRoomId: room.chatRoomId, title: room.roomName || room.chatRoomId, who: whoEnters(room)})
+    const optionOf = room => ({chatRoomId: room.chatRoomId, title: nameOf(room) || room.chatRoomId, who: whoEnters(room)})
     return {
         meetings: Array.from(find(ROOM).list(), row => {
             const {worldRoomId, chatRoomId, placeId, worldId, notesPage, boardPage} = row,
@@ -96,7 +96,7 @@ function list() {
             return {
                 ...{worldRoomId, chatRoomId, placeId, worldId, notesPage, boardPage},
                 // of a room they are not in an administrator is told neither the name nor who is in it
-                roomTitle: room ? room.roomName || chatRoomId : L("A chat room you are not in"),
+                roomTitle: room ? nameOf(room) || chatRoomId : L("A chat room you are not in"),
                 who: room ? whoEnters(room) : L("The people in that chat room"),
                 placeTitle: placeId ? titles.get(placeId) || placeId : L("No door in the town"),
                 worldTitle: worldId

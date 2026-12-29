@@ -563,6 +563,11 @@ module.exports = {
             this.fitK = view.k;
             this.fitting = true;
             this.$refs.layer.setView(view);
+            // in another language the names may be longer than the woods beside the card
+            if (!this.items) this.place();
+            const card = this.$refs.card, names = Object.keys(this.items ? this.places : {}).filter((id) => this.places[id].form === 'full').map((id) => this.roomFor(id)),
+                beside = this.pure.map.besideCard(view, names.filter(Boolean).map(({ name }) => name), { width: card.offsetWidth, height: card.offsetHeight }, this.layerSize());
+            if (beside !== view) this.$refs.layer.setView(beside);
             this.fitting = false;
             this.fitted = true;
         },

@@ -163,6 +163,11 @@ export function gaitOf(speed) {
 
 /** Near white: a part painted so takes the color of its person's look, and is darker in the lower shades. */
 const own = (shade = 7) => ["paper", shade]
+/** The bones of the people kit's skeleton that something can hang on, without the points of their names: what a look's own body is drawn on. */
+export const BONES = [
+    ...["root", "hips", "spine", "chest", "head"],
+    ...["l", "r"].flatMap(side => ["upperarm", "lowerarm", "wrist", "hand", "handslot", "upperleg", "lowerleg", "foot", "toes"].map(name => name + side)) // prettier-ignore
+]
 /** What the parts are turned about, in metres: the shoulder and the hip at the right (+x is their left). */
 export const JOINTS = {shoulder: [0.2, 0.86, 0], hip: [0.13, 0.41, 0]}
 

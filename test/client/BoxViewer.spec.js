@@ -423,12 +423,14 @@ feature(
             )
             return {...all, figured: inPage(figures)}
         },
-        then({asked, texts, phases, kept, again, faulty, links, figured: {states, drawn, tags, left}}) {
+        then({asked, texts, phases, kept, again, faulty, links, figured: {states, drawn, tags, left, own}}) {
             assert.deepEqual(states, ["chance,false,true", "chance,false,true", "own,true,false", "chance,false,true"])
             // five of six with a body, two of them with a shadow, and the crowd in two; then one body with its shadow
             assert.deepEqual(drawn, [5, 9, 1, 4])
             assert.deepEqual(tags, [["visitor 1 0", "visitor 30 4"], 4, true, true])
             assert.deepEqual(left, [1, true, false, 1, 0])
+            // six boxes on six bones; the one with a bone that there is not is told, and drawn as Millrace has it
+            assert.deepEqual(own, {own: {corners: 144, on: 6, far: 301}, isAsMillrace: true, isAnother: true, told: ["the figure coat.blue.tone1.dark.none.none"], unknown: [], left: []}) // prettier-ignore
             texts[0].includes("There is nothing to show here.")
             texts[1].includes("Box x No size that can be drawn")
             texts[1].includes("Box far No size that can be drawn")
@@ -572,5 +574,32 @@ async function figures({at}) {
     const left = [bones.length, had, bones.some(({boneTexture}) => boneTexture), stage.group.children.length, world.extra.calls]
     stage.dispose()
     make.dispose()
-    return {states, drawn, tags, left}
+    return {states, drawn, tags, left, own: await ownBodies(js, world, figureMaker)}
+
+    /** A look's own body, near by on the bones of the kit and far off in the crowd; and one with a bone that nobody has, which is told, and Millrace's is drawn. */
+    async function ownBodies(js, world, figureMaker) {
+        const [{BODY}, {BONES}, {Throng}] = await Promise.all([js + "../../../test/client/BoxPack", js + "pure/figures", js + "pure/crowd"].map(name => import(name + ".mjs"))), // prettier-ignore
+            told = [],
+            themeOf = coat => ({
+                find: (slot, id) => (slot === "body" && id === "coat" ? coat : undefined),
+                report: what => told.push(what)
+            }),
+            seen = []
+        let bones = null
+        for (const theme of [null, themeOf(BODY), themeOf({bones: {...BODY.bones, tail: () => {}}})]) {
+            const make = await figureMaker(world, theme),
+                look = make.lookOf({body: "coat"}, "somebody"),
+                {group} = make(look),
+                [body] = group.children.flatMap(child => [child, ...child.children]).filter(({isSkinnedMesh}) => isSkinnedMesh),
+                {skinIndex, position} = body.geometry.attributes
+            bones = body.skeleton.bones.map(({name}) => name.replace(/\W/g, "")).sort()
+            const throng = new Throng(theme)
+            throng.begin()
+            throng.person({x: 0, z: 0, heading: 0, gait: 0, phase: 0, look})
+            seen.push({corners: position.count, on: new Set(Array.from(skinIndex.array).filter((_, at) => at % 4 === 0)).size, far: throng.vertices}) // prettier-ignore
+            make.dispose()
+        }
+        const [millrace, own, faulty] = seen
+        return {own, isAsMillrace: JSON.stringify(faulty) === JSON.stringify(millrace), isAnother: own.corners !== millrace.corners && own.far !== millrace.far, told, unknown: BONES.filter(name => !bones.includes(name)), left: bones.filter(name => !BONES.includes(name))} // prettier-ignore
+    }
 }
