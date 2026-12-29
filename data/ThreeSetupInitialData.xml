@@ -12,13 +12,24 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- What Admin › Access shows of the village's group and gives with it (the framework's moqui.security.CapabilityBundle), and the
-    filters of its grant. Loaded once, so that what an installation changes stays. The registry describes and never grants: the
-    grant is in ThreeSetupData.xml. -->
+<!-- What Admin › Access shows of the village's two groups and gives with them (the framework's moqui.security.CapabilityBundle), and the
+    filters of the staff's grant. Loaded once, so that what an installation changes stays. The registry describes and never grants: the
+    grants are in ThreeSetupData.xml. -->
 <entity-facade-xml type="seed-initial">
     <moqui.security.CapabilityBundle userGroupId="THREE_WORLD_USERS" appName="Village" description="Village: may enter (staff only)" scopeDependency="each app's own" sequenceNum="900"/>
     <moqui.security.CapabilityBundlePermission userGroupId="THREE_WORLD_USERS" userPermissionId="THREE_WORLD_ENTER" capabilityKindEnumId="CpkView"/>
     <moqui.security.CapabilityBundleArtifact userGroupId="THREE_WORLD_USERS" artifactGroupId="THREE_WORLD" description="Village launcher" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL"/>
+    <!-- Visitors from outside. An administrator gives the group on its own page, which offers accounts of nobody who works here and has the scope
+        below beside the choice (docs/Village.md, Letting somebody in). No delegable permission: who may not assign a group may not help its members with
+        a lost password either, and these are customers -->
+    <moqui.security.CapabilityBundle userGroupId="THREE_WORLD_VISITORS" appName="Village" sequenceNum="910"
+            description="Village: may visit from outside (a customer's own account, never staff). Record their first and last name if they are to show one. If they lose their second factor, an administrator helps: they get no link by mail"
+            scopeDependency="an address verified before any group is given; an account of nobody who works here or acts for an organization of ours, administers, is a project's client, is guarded or belongs to a household"/>
+    <moqui.security.CapabilityBundlePermission userGroupId="THREE_WORLD_VISITORS" userPermissionId="THREE_WORLD_VISIT" capabilityKindEnumId="CpkView"/>
+    <moqui.security.CapabilityBundlePermission userGroupId="THREE_WORLD_VISITORS" userPermissionId="EXTERNAL_USER" capabilityKindEnumId="CpkView"/>
+    <moqui.security.CapabilityBundlePermission userGroupId="THREE_WORLD_VISITORS" userPermissionId="SITE_CUSTOMER" capabilityKindEnumId="CpkView"/>
+    <moqui.security.CapabilityBundleArtifact userGroupId="THREE_WORLD_VISITORS" artifactGroupId="THREE_WORLD_VISIT" description="Village, as a visitor" authzTypeEnumId="AUTHZT_ALLOW" authzActionEnumId="AUTHZA_ALL"/>
+    <moqui.security.CapabilityBundleArtifactFilter userGroupId="THREE_WORLD_VISITORS" artifactGroupId="THREE_WORLD_VISIT" entityFilterSetId="MANTLE_PRIVATE_CONTACT"/>
     <!-- The village reads no app's records itself: what it shows of an app is read as that app, with that app's filters. These are
         for a service of the village's own that would read some: the village's root sets the user's organizations they ask for. -->
     <moqui.security.CapabilityBundleArtifactFilter userGroupId="THREE_WORLD_USERS" artifactGroupId="THREE_WORLD" entityFilterSetId="MANTLE_USER_ORG"/>
@@ -26,7 +37,7 @@ along with this software (see the LICENSE.md file). If not, see
     <moqui.security.ArtifactAuthzFilter artifactAuthzId="THREE_WORLD_USERS" entityFilterSetId="MANTLE_USER_ORG"/>
     <moqui.security.ArtifactAuthzFilter artifactAuthzId="THREE_WORLD_ADMIN" entityFilterSetId="MANTLE_ACTIVE_ORG"/>
 
-    <!-- A visitor starts in the village, which is the one app they have. That Admin › Access offers the group is added after its security review -->
+    <!-- A visitor starts in the village, which is the one app they have. -->
     <moqui.security.UserGroupPreference userGroupId="THREE_WORLD_VISITORS" preferenceKey="SHELL_START_APP" preferenceValue="village"/>
 
     <!-- The two rooms that are everybody's who may enter the village, rooms of the chat like any other: an administrator may have others meet at

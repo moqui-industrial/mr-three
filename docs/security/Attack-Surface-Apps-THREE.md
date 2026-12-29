@@ -42,6 +42,10 @@ A customer's or supplier's own account in the group `THREE_WORLD_VISITORS` may v
 - Mantle's own rule of who acts for themselves (`selfOf` of `ExternalAccess.js`): the account's address is verified and still the same, and its party has no relationship to one of our organizations as an employee, agent,
   member or representative. An account without a party needs the verified address alone.
 
+The group has a row in the capability registry (`data/ThreeSetupInitialData.xml`), so that Admin › Access gives it (`AccessServices.store#Membership`, `ADMIN_ACCESS_MANAGE`). The registry checks neither the
+address nor who somebody is: `mayVisit` does. Admin offers the group for no account of staff (mr-boss, `outsideGroups` of `Admin.js`), but an account of staff that is put in it all the same loses
+what `EXTERNAL_USER` closes, until the membership is ended.
+
 **Two locks, each enough by itself.** The artifact group `THREE_WORLD_VISIT` names each screen, transition and service, with no pattern and `inheritAuthz` N. And `check` of `Entry.js` has its own list, `VISITS`,
 of the page and the transition that are asked for, so nothing more opens by a grant that an administrator adds. It refuses any further name in the path. What every screen has without
 declaring it (`actions`, `formSaveFind` and so on) is refused by the list alone. For `admit#Person` and `store#Presence`, which are granted to every user for the meetings, what they ask themselves is the one lock.

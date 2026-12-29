@@ -322,7 +322,15 @@ the settings. The name is the one that is recorded for them. They can type none 
 behind the glass they are not told. As staff see and hear them from there, each front says so to them, always: "Whoever works here can see
 you from behind the glass." Staff can wave to a visitor in the street or in the front, and no more.
 
-**Letting somebody in** is to add their account to the group `THREE_WORLD_VISITORS`, on the user's page in System › Security:
+**Letting somebody in** is to add their account to the group `THREE_WORLD_VISITORS`, *Village: visitors from outside*. An administrator does it (a member of `ADMIN`,
+as an account of nobody who works here is in no other's reach), in one of two places:
+
+- **Admin › Access › Groups**: open the group and choose *Add member*. Type a part of the customer's name, username or address: who works here is not offered,
+  and an account says so when its *address is not verified*. The four conditions below stand in the dialog in short. The membership can have an end, and a reason for the audit
+  log, and is ended on the same page. The group is offered in no other place of Admin: not for a new account of staff, on a user's page or in an invitation.
+- **System › Security**, on the account's own page, as any group. It offers the group for every account, and tells no condition but what the group's own description says.
+
+Neither place refuses an account that does not meet the conditions. It is no visitor then, as the village asks for each of them with every request, but it is one from outside everywhere, so mind them first:
 
 1. **Their address is verified first.** They make the account at the public site and follow the link they are sent, before it is given any group. An
    account that has a group already can no longer verify its address, also after the group is ended.

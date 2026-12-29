@@ -118,6 +118,36 @@ feature("a visitor is a customer with an account of their own and a verified add
     }
 })
 
+feature("Admin gives the group by its registered row, which says what the village's two groups hold and no more, and a customer given it so is a visitor", {
+    when() {
+        const groups = ["THREE_WORLD_USERS", GROUP],
+            rows = (entity, field, group) => Array.from(find("moqui.security." + entity, {userGroupId: group}).list(), row => row[field]).sort().join(),
+            filters = group => {
+                const {artifactAuthzId} = find("moqui.security.ArtifactAuthz", {userGroupId: group}).one()
+                return Array.from(find("moqui.security.ArtifactAuthzFilter", {artifactAuthzId}).list(), row => row.entityFilterSetId).sort().join()
+            }
+        const {userId} = visitor("given.visitor", {groups: []}),
+            before = asVisitor("given.visitor", () => entry.mayVisit()),
+            given = call("org.moqui.admin.AccessServices.store#Membership", {userGroupId: GROUP, userId}),
+            {bundle} = call("org.moqui.admin.AccessServices.get#Group", {userGroupId: GROUP})
+        return {
+            held: groups.map(group => [rows("UserGroupPermission", "userPermissionId", group), rows("ArtifactAuthz", "artifactGroupId", group), filters(group)]),
+            listed: groups.map(group => [rows("CapabilityBundlePermission", "userPermissionId", group), rows("CapabilityBundleArtifact", "artifactGroupId", group), rows("CapabilityBundleArtifactFilter", "entityFilterSetId", group)]),
+            before,
+            given: given.applied,
+            after: asVisitor("given.visitor", () => entry.mayVisit()),
+            says: `${bundle.description} ${bundle.scopeDependency}`
+        }
+    },
+    then({held, listed, before, given, after, says}) {
+        assert.deepEqual(listed, held)
+        held[1][0] == "EXTERNAL_USER,SITE_CUSTOMER,THREE_WORLD_VISIT"
+        before == false && given == true && after == true
+        // the four conditions of the guide
+        ["address verified", "nobody who works here", "first and last name", "second factor"].filter(text => !says.includes(text)).join() == ""
+    }
+})
+
 /** Of those paths what every screen has without saying so. */
 const IMPLIED = ["actions", "Directory/actions", "Settings/formSaveFind"]
 
