@@ -204,7 +204,8 @@ feature(
                     () => api.net.send("shout"),
                     () => api.net.send("cheer", "x".repeat(90)),
                     () => api.audio.define("horn", [{of: "sine", at: 0, long: 1, gain: 9, from: 200, to: 200}]),
-                    () => api.label("x", {title: "No place"})
+                    () => api.label("x", {title: "No place"}),
+                    () => api.figure.emote("cheer", {seconds: 2, bends: [["head", "w", () => 1]]})
                 ].map(refused)
                 api.settings.color.of = "blue"
                 seen.color = api.settings.color.of
@@ -216,6 +217,14 @@ feature(
                 api.decor.define("planks", {kind: "stack", size: [1, 1, 1], draw() {}})
                 api.audio.define("saw", [{of: "sine", at: 0, long: 1, gain: 0.1, from: 200, to: 200}])
                 api.figure.emote("cheer", {seconds: 2, like: "wave"})
+                // a figure asks for its bends with every picture
+                const none = () => { throw new Error("no bone") }, // prettier-ignore
+                    calm = api.figure.emote("cheer", {seconds: 2, bends: [["head", "x", since => since / 2], ["head", "y", () => "up"], ["head", "z", none]]}) // prettier-ignore
+                seen.bends = theme
+                    .find("emote", "mod.yard.cheer")
+                    .bends.map(([bone, axis, far]) => [bone, axis, far(1)].join(" "))
+                seen.bent = errors.splice(0)
+                calm()
                 api.label("logs", {title: "<b>Logs</b>", at: [1, 2], run: () => heard.push("label")})
                 api.hud.marker("logs", {at: [1, 2]})
                 api.hud.slot("talk", {})
@@ -273,6 +282,8 @@ feature(
             assert.ok(begun.length === 4 && /bad failed in its beginning.*half done/.test(begun[0] + begun[2]) && begun.some(text => /far failed.*of this site/.test(text)), begun.join("; ")) // prettier-ignore
             assert.ok(!refused.includes("done"), refused.join("; "))
             seen.color == "red"
+            seen.bends == ["head x 0.5", "head y 0", "head z 0"]
+            seen.bent == ["Village: the mod yard failed in an emote Error: no bone"]
             unasked == ["a page is opened only ri", "an act is done only righ"]
             assert.deepEqual([put.layers, put.nodes, put.own], [3, 1, 0])
             assert.ok(

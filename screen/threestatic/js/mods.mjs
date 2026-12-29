@@ -32,7 +32,8 @@
 //   toast(text), ask(agentId, state)   a line to the person; Assist at somebody whom they can ask where they are
 //   state, prefs                       {get(key), set(key, value)} with the server: for all who have the mod's app or everybody, and for the person
 //   net.send(word, data, {to, at}), net.on(word, run)   the words of its mod.json, to and from those who are there: data is somebody else's, and not to be trusted
-//   figure.emote(word, {seconds, like, bends})     what a figure does as its person says that word; without a second argument says it
+//   figure.emote(word, {seconds, like, bends})     what a figure does as its person says that word; without a second argument says it.
+//                                      bends: [[bone, "x", "y" or "z", (seconds) => radians]]
 //   audio.define(name, parts), audio.cue(name)     a sound of its own; it or one of the town's, where the person wants sounds
 //   has(name)                          whether there is such a member
 import {fileAddress, pagePath} from "./own-address.mjs"
@@ -323,9 +324,9 @@ export class ModHost {
                 emote: (word, how) => {
                     const what = wordOf(word)
                     if (!how) return !!village.others?.mean(what, {})
-                    const {seconds, like, bends} = how
+                    const {seconds, like = "", bends} = how
                     if (!(seconds >= 0.3 && seconds <= 8)) throw new Error(`${word} takes from 0.3 to 8 seconds`)
-                    return undo(theme.add("mod", {emote: {[what]: copyOf({seconds, like, bends})}}, id))
+                    return undo(theme.add("mod", {emote: {[what]: {seconds, like: String(like), bends: this.bendsOf(mod, word, bends)}}}, id)) // prettier-ignore
                 }
             }),
             audio: all({
@@ -337,6 +338,21 @@ export class ModHost {
             })
         })
         return api
+    }
+    /** How a figure bends for a mod, [[bone, "x", "y" or "z", (seconds since it began) => radians]]: it is asked with every picture that the figure is
+     *  in, so what throws there is caught here, and what is no number bends nothing. */
+    bendsOf(mod, word, bends) {
+        if (bends === undefined) return undefined
+        const isBend = one => Array.isArray(one) && typeof one[0] === "string" && ["x", "y", "z"].includes(one[1]) && typeof one[2] === "function" // prettier-ignore
+        if (!Array.isArray(bends) || !bends.every(isBend)) throw new Error(`a bend of ${word} is a bone, "x", "y" or "z", and a function of the seconds`) // prettier-ignore
+        return bends.map(([bone, axis, far]) => [
+            bone,
+            axis,
+            since => {
+                const by = this.run(mod, "an emote", () => far(since))
+                return Number.isFinite(by) ? by : 0
+            }
+        ])
     }
     /** The space the person is in, "street" or a house. */
     get space() {
