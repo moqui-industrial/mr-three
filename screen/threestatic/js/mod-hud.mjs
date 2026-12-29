@@ -12,10 +12,11 @@
  * <http://creativecommons.org/publicdomain/zero/1.0/>.
  */
 // What mods show over the town (screen/village/Town.qvue): the places where each has a part of its own, and a panel. What is there is the ModHost's `hud`
-// (mods.mjs).
+// (mods.mjs). And the colors of the page for who wears a theme pack. Styles: css/three-hud.css.
+import {chromeCss, chromeOf} from "./pure/chrome.mjs"
 
-/** One place, with the parts of all that have one there: items are [{mod, id, component, props}]. A part that throws is taken for failed, by its mod, and
- *  the page goes on. */
+/** One place, with the parts of all that have one there: items are [{mod, id, component, props}]. A part that throws is gone, `failed` says whose it was
+ *  and what it threw, and the page goes on; it is there again when its mod puts another component in its place. */
 export const ModSlot = {
     name: "ThreeModSlot",
     props: {name: {type: String, required: true}, items: {type: Array, required: true}},
@@ -27,27 +28,65 @@ export const ModSlot = {
             props: {one: {type: Object, required: true}},
             emits: ["failed"],
             data: () => ({isOut: false}),
+            computed: {
+                // Vue only warns of what is no component, and shows an element of that name
+                isPart() {
+                    const {component} = this.one
+                    return !!component && ["object", "function"].includes(typeof component)
+                }
+            },
+            watch: {
+                "one.component"() {
+                    this.isOut = false
+                },
+                isPart: {
+                    immediate: true,
+                    handler(is) {
+                        if (!is) this.$emit("failed", this.one.mod, new Error(`${this.one.id} has no component`))
+                    }
+                }
+            },
             errorCaptured(err) {
+                // what throws while it is taken out has been told of
+                if (!this.isOut) this.$emit("failed", this.one.mod, err)
                 this.isOut = true
-                this.$emit("failed", this.one.mod, err)
                 return false
             },
-            template: `<component v-if="!isOut" :is="one.component" v-bind="one.props"></component>`
+            template: `<div v-if="isPart && !isOut" class="m-three-mod" :data-mod="one.mod"><component :is="one.component" v-bind="one.props"></component></div>`
         }
     }
 }
 
-/** The panel of a mod, one at a time: {mod, id, title, component, props}. */
+/** The panel of a mod, one at a time: {mod, id, title, component, props}. It stands where the card of a thing does, and what is in it scrolls. */
 export const ModPanel = {
     name: "ThreeModPanel",
     components: {ModSlot},
     props: {panel: {type: Object, required: true}},
     emits: ["failed", "close"],
-    methods: {t: (text, values) => window.moqui.t(text, values)},
+    methods: {
+        t: (text, values) => window.moqui.t(text, values),
+        // a panel with nothing in it is only in the way
+        fail(...of) {
+            this.$emit("failed", ...of)
+            this.$emit("close")
+        }
+    },
     template: `
 <section class="m-three-told m-three-mod-panel" tabindex="-1" :aria-label="panel.title">
     <q-btn flat round dense icon="sym_o_close" :aria-label="t('Close')" @click="$emit('close')"></q-btn>
     <h2>{{ panel.title }}</h2>
-    <mod-slot name="panel" :items="[panel]" @failed="(...of) => $emit('failed', ...of)"></mod-slot>
+    <mod-slot name="panel" :items="[panel]" @failed="fail"></mod-slot>
 </section>`
+}
+
+let sheet = null
+/** Gives the page the colors of a pack (`theme` of the town), or with null its own again. A sheet that is made here needs no leave of the page's policy. */
+export function wearChrome(theme) {
+    const data = theme && theme.data
+    for (const scheme of data ? ["day", "dark"] : [])
+        for (const fault of chromeOf(data, scheme).faults) console.warn(`Village: the look ${theme.id}: ${fault}`)
+    const css = chromeCss(data)
+    if (!sheet && !css) return
+    if (!sheet) document.adoptedStyleSheets = [...document.adoptedStyleSheets, (sheet = new CSSStyleSheet())]
+    sheet.replaceSync(css)
 }

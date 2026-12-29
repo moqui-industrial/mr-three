@@ -169,8 +169,8 @@ module.exports = {
         plan() { return this.town && this.pure ? Vue.markRaw(this.pure.layout.readLayout(this.town.layout, this.doors)) : null; },
         doors() { return Object.fromEntries(this.town.houses.map((house) => [house.id, house.door])); },
         drawing() {
-            const { drawTown, inksOf } = this.pure.plan;
-            return drawTown(this.plan, inksOf(this.town.roles, { dark: this.dark }), { doors: this.doors, frame: this.ground });
+            const { drawTown, inksOf, rolesOf } = this.pure.plan;
+            return drawTown(this.plan, inksOf(rolesOf(this.town), { dark: this.dark }), { doors: this.doors, frame: this.ground, theme: this.town.theme });
         },
         ground() { return this.pure.map.frameOf(this.plan.extent); },
         wall() { return this.plan.walls.find((wall) => (wall.houses || []).length); },
@@ -311,11 +311,11 @@ module.exports = {
         parts() {
             const moqui = window.moqui, base = ((moqui.config && moqui.config.three && moqui.config.three.base) || '/threestatic/') + 'js/';
             return Promise.all([
-                Promise.all(['pure/layout', 'pure/plan', 'pure/map', 'pure/places', 'pure/paths', 'town-data', 'basket', 'path-list', 'pure/street-words', 'street-data', 'street-list', 'walks', 'acts'].map((name) => import(base + name + '.mjs'))),
+                Promise.all(['pure/layout', 'pure/plan', 'pure/map', 'pure/places', 'pure/paths', 'town-data', 'basket', 'path-list', 'pure/street-words', 'street-data', 'street-list', 'walks', 'acts', 'mod-hud'].map((name) => import(base + name + '.mjs'))),
                 moqui.loadScript('/js/WebrootCode.js', null, () => !!(moqui.codeEditor && moqui.codeEditor.components)),
                 this.styled
-            ]).then(([[layout, plan, map, places, paths, { TownData, keepView, keepPaths, keptPaths }, basketOf, pathParts, words, { StreetData }, { StreetList }, walkParts, actParts]]) => {
-                Object.assign(this, { keepView, keepPaths, keptPaths });
+            ]).then(([[layout, plan, map, places, paths, { TownData, keepView, keepPaths, keptPaths }, basketOf, pathParts, words, { StreetData }, { StreetList }, walkParts, actParts, { wearChrome }]]) => {
+                Object.assign(this, { keepView, keepPaths, keptPaths, wearChrome });
                 this.pure = Vue.markRaw({ layout, plan, map, places, paths });
                 this.basketOf = Vue.markRaw(basketOf);
                 this.pathParts = Vue.markRaw(pathParts);
@@ -366,6 +366,7 @@ module.exports = {
             this.measureFrame();
             this.baskets = baskets;
             this.town = Vue.markRaw(town);
+            this.wearChrome(town.theme);
             this.keptIds = this.keptPaths(this.$root, (town.choices || {}).paths);
             if (first && this.stored().paths) this.openPaths(true);
             else if (first && this.stored().street) this.openStreet(true);

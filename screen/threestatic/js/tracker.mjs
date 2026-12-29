@@ -119,7 +119,9 @@ export const TownSide = {
         tracked: {type: String, default: ""},
         hrefOf: {type: Function, required: true},
         // one line, and the rest in a drawer: on a phone, and in a room, whose walls the column would hide
-        isBrief: Boolean
+        isBrief: Boolean,
+        // mods have something in one of its two places (mod-hud.mjs)
+        hasMore: Boolean
     },
     // go: the click, the address, the line of the day it is of and the scope that is chosen there, for the page to follow; track, a line or null; more: the whole list; unpin, a record; open: whether
     // the drawer is; again: it is to be asked for once more
@@ -194,12 +196,13 @@ export const TownSide = {
         },
         /** Whether there is anything to show: an empty column is a line across the town. */
         hasParts() {
-            const {unread, scopes, way, hasWork, pins, hud} = this
+            const {unread, scopes, way, hasWork, hasMore, pins, hud} = this
             return !!(
                 unread ||
                 scopes.length ||
                 way ||
                 hasWork ||
+                hasMore ||
                 pins.length ||
                 (hud && (hud.isSatchelUnread || (this.isBrief && hud.satchel)))
             )
@@ -257,6 +260,8 @@ export const TownSide = {
             <button v-if="!way.isHere" type="button" class="m-three-open" @click="$emit('go', null, '', null)">{{ t('Go there') }}</button>
             <q-btn flat round dense size="sm" icon="sym_o_close" :aria-label="t('Stop leading me there')" @click="$emit('track', null)"></q-btn>
         </div>
+        <!-- hemp: mr-three:outline/TownWalk#emods -->
+        <slot name="tracker"></slot>
         <section v-if="hasWork" class="m-three-work" aria-labelledby="TownWork">
             <header><h2 id="TownWork">{{ t('Your day') }}</h2><p v-if="words" :class="{ 'is-late': day.overdue }">{{ words }}</p>
                 <button type="button" class="m-three-all" @click="close(); $emit('more', $event)">{{ t('More') }}</button></header>
