@@ -37,11 +37,8 @@ feature("a look of plain boxes passes the check of the whole town, and one with 
                 town = {...all, ...none, houses: all.houses.filter(({id}) => near.includes(id))},
                 seen = {whole: await check(all), named: {}}
             for (const fault of boxes.WRONG) seen.named[fault] = await check(town, fault)
-            seen.hidden = []
-            for (const [fault, wanted] of Object.entries(boxes.HIDDEN)) {
-                const found = await check(town, fault)
-                if (!found.includes(wanted)) seen.hidden.push(`${fault}: ${found}`)
-            }
+            const found = await check(town, "hidden")
+            seen.hidden = boxes.HIDDEN.filter(one => !found.includes(one))
             seen.named.data = await check(town, "", {roles: {limewash: "white"}})
             return seen
         })
