@@ -65,8 +65,8 @@ function groundOf(name) {
         .map(({id, area}) => ({id, area, sees: "none", enters: false}))
     return {
         bounds: [0, 0, ...found.size],
-        zones: [...untold, ...found.zones].map(({id, area: [x, z, wide, deep], sees, enters}) => ({
-            ...{id, sees, enters, ...(enters ? {sound: id} : {})},
+        zones: [...untold, ...found.zones].map(({id, area: [x, z, wide, deep], sees, enters, seen}) => ({
+            ...{id, sees, enters, ...(seen ? {seen} : {}), ...(enters ? {sound: id} : {})},
             boxes: [[x, z, x + wide, z + deep]]
         })),
         hasFront: found.zones.some(({access}) => access === "front")
@@ -91,17 +91,37 @@ const saysAt = ({hasFront}, space) => ({
     ...(hasFront ? {knock: {seconds: 5}, bell: {crosses: true, seconds: 10}} : {})
 })
 
+/** What a visitor may say, each to nobody in particular: three signs, and at a counter its bell. No word of a mod. */
+const signsAt = ({hasFront}) => ({
+    ...Object.fromEntries(["wave", "nod", "shrug"].map(word => [word, {to: false}])),
+    ...(hasFront ? {bell: {crosses: true, seconds: 10, to: false}} : {})
+})
+/** The answer for a visitor, of what is answered to staff: they hear nobody and are heard by nobody, and are told of nobody who it is by an id. By what name they
+ *  are called themselves the framework tells the others, who asks itself whether the account is one from outside. */
+const forVisitor = (answer, ground) => ({
+    ...answer,
+    publicName: seen.publicName(),
+    zones: ground.zones.map(({sound, ...zone}) => zone),
+    saysOnly: true,
+    says: signsAt(ground),
+    userIds: false,
+    memberIds: false
+})
+
 function admit({place, name}) {
     const no = {admitted: false, shown: false}
     const at = String(name || String(place || "").replace(/^three\//, "")),
         [, chatRoomId] = MEETING.exec(at) || []
-    // a meeting asks for the right to join it, all else for the village's grant; both leave out everyone from outside
-    if (!isThemselves() || (!chatRoomId && !mayEnter())) return no
+    // a meeting asks for the right to join it, which nobody from outside has, and all else for the village's grant, or for that of a visitor
+    if (!isThemselves()) return no
+    const isStaff = !chatRoomId && mayEnter(),
+        isVisit = !chatRoomId && !isStaff && mayVisit()
+    if (!chatRoomId && !isStaff && !isVisit) return no
     const ground = chatRoomId ? meetingGround(chatRoomId) : groundOf(at)
     if (!ground) return no
     const {shown, figure} = seen.chosen(),
         status = statusOf()
-    return {
+    const answer = {
         admitted: true,
         shown: !!status && seen.isShownIn(shown, at === STREET),
         sees: "shown",
@@ -109,11 +129,12 @@ function admit({place, name}) {
         status: status || "available",
         bounds: ground.bounds,
         zones: ground.zones,
-        says: saysAt(ground, chatRoomId ? null : at),
+        says: isVisit ? {} : saysAt(ground, chatRoomId ? null : at),
         userIds: true,
         // whoever is in a meeting's place is in its call, which has everybody by their user: so a figure is found in it
         memberIds: !!chatRoomId
     }
+    return isVisit ? forVisitor(answer, ground) : answer
 }
 
 function store({shown, figure, showName}) {

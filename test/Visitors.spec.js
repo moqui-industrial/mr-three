@@ -1,0 +1,353 @@
+// A visitor from outside in the village: who is one (script/Entry.js), what of its screens is open to them, what they are told of the town and
+// of a room, how they are in a place, and by what name. What the framework makes of the answer of a place is its own test
+// (notws/room_tests.rs), what the counters read is Counters.spec's, and every page, transition and service asked by request, with the pages
+// drawn, is the acceptance spec VisitorAccess'.
+// Run: ./moq test mr-three --spec Visitors
+const {GROUP, OPEN, CLOSED, pathsOf, visitor, join, publish, unpublish, asVisitor} = ec.resource.script("component://mr-three/test/VisitorLib.js"), // prettier-ignore
+    {call, atHome} = ec.resource.script("component://mr-three/test/BasketsLib.js"),
+    entry = ec.resource.script("component://mr-three/script/Entry.js"),
+    directory = ec.resource.script("component://mr-three/script/Directory.js"),
+    town = ec.resource.script("component://mr-three/script/Town.js")
+const ONE = "ann.visitor",
+    SCREEN = "component://mr-three/screen/village",
+    ADMIT = "ironstone.three.PresenceServices.admit#Person",
+    STORE = "ironstone.three.PresenceServices.store#Presence",
+    PREFERENCE = "moqui.security.UserPreference",
+    NOTICE = "Whoever works here can see you from behind the glass."
+let one = null
+const make = (entity, fields) => ec.entity.makeValue(entity).setAll(fields).setSequencedIdPrimary().create()
+const find = (entity, fields) => ec.entity.find(entity).condition(fields)
+const ask = (path, parameters = {}, method = null) =>
+    screenTest("apps/village").renderMode("tui").render(path, parameters, method)
+/** Runs with a group more for that account, which has those permissions alone. */
+function holding(permissions, run) {
+    const userGroupId = "THREE_TEST_" + permissions.join("_").slice(0, 28),
+        rows = [
+            ec.entity.makeValue("moqui.security.UserGroup").set("userGroupId", userGroupId).create(),
+            ...permissions.map(userPermissionId =>
+                make("moqui.security.UserGroupPermission", {userGroupId, userPermissionId, fromDate: ec.user.nowTimestamp})
+            ),
+            join(one.userId, userGroupId)
+        ]
+    try {
+        return run()
+    } finally {
+        rows.reverse().forEach(row => row.delete())
+    }
+}
+/** Runs while the fields of a row are others. */
+function having(entity, key, fields, run) {
+    const was = find(entity, key).one(),
+        before = Object.fromEntries(Object.keys(fields).map(name => [name, was[name]]))
+    was.setAll(fields).update()
+    try {
+        return run()
+    } finally {
+        find(entity, key).one().setAll(before).update()
+    }
+}
+/** Runs while there is a row more. */
+function withRow(entity, fields, run) {
+    const row = make(entity, fields)
+    try {
+        return run()
+    } finally {
+        row.delete()
+    }
+}
+
+spec({
+    setupSpec() {
+        login("john.doe")
+        ec.artifactExecution.disableAuthz()
+        one = visitor(ONE)
+        publish()
+    },
+    cleanupSpec() {
+        login("john.doe")
+        ec.artifactExecution.disableAuthz()
+        unpublish()
+    }
+})
+
+feature("a visitor is a customer with an account of their own and a verified address, and nobody who is anything else here", {
+    when() {
+        const {userId, partyId} = one,
+            fromDate = ec.user.nowTimestamp,
+            // how it is with somebody by a change
+            is = (username = ONE) => asVisitor(username, () => entry.mayVisit()),
+            member = find("moqui.security.UserGroupMember", {userId, userGroupId: GROUP}).one(),
+            related = relationshipTypeEnumId => ({relationshipTypeEnumId, fromPartyId: partyId, toPartyId: "ORG_ZIZI_RETAIL", toRoleTypeId: "OrgInternal", fromDate}) // prettier-ignore
+        const plain = asVisitor(ONE, () => [entry.mayVisit(), entry.mayCome(), entry.mayEnter()].join())
+        const marked = ["PROJECT_CLIENT", "GUARDED_ACCOUNT", "THREE_WORLD_ENTER"].filter(id => holding([id], is))
+        const works = ["PrtRepresentative", "PrtEmployee"].filter(type => withRow("mantle.party.PartyRelationship", related(type), is))
+        const address = [
+            having("moqui.security.public.VerifiedAddress", {userId}, {verifiedDate: null}, is),
+            having("moqui.security.UserAccount", {userId}, {emailAddress: "another@visitor.example"}, is)
+        ]
+        const organizationPartyId = atHome("THREE_VISIT_HOME"),
+            // a member is out by that alone, also where the groups that came with it are not known as a household's
+            byPlace = () => withConf("mantle@household-account-groups", "", () => is()),
+            household = [
+                withRow("mantle.party.HouseholdMember", {organizationPartyId, partyId, memberKindEnumId: "HmkGuest", fromDate}, byPlace),
+                withConf("mantle@household-account-groups", GROUP, () => is())
+            ]
+        // the group alone is not enough, and neither is one half of it
+        member.delete()
+        const halves = [["THREE_WORLD_VISIT"], ["EXTERNAL_USER"]].filter(some => holding(some, is)),
+            both = holding(["THREE_WORLD_VISIT", "EXTERNAL_USER"], is)
+        // an administrator whose group may not enter the village here, with an account of no party
+        visitor("bare.visitor", {party: false})
+        visitor("open.visitor", {party: false, verified: false})
+        const bare = ["bare.visitor", "open.visitor"].map(is),
+            administrator = having("moqui.security.UserGroupPermission", {userGroupPermissionId: "THREE_UGP_ADMIN_ENTER"}, {thruDate: fromDate}, () =>
+                withRow("moqui.security.UserGroupMember", {userGroupId: "ADMIN", userId: "THREE_BARE_VISITOR", fromDate}, () => is("bare.visitor"))
+            )
+        join(userId, GROUP)
+        return {plain, marked, works, address, household, halves, both, bare, administrator, after: is()}
+    },
+    then({plain, marked, works, address, household, halves, both, bare, administrator, after}) {
+        plain == "true,true,false"
+        assert.deepEqual([marked, works, address, household, halves], [[], [], [false, false], [false, false], []])
+        both == true
+        assert.deepEqual(bare, [true, false])
+        administrator == false
+        after == true
+    }
+})
+
+/** Of those paths what every screen has without saying so. */
+const IMPLIED = ["actions", "Directory/actions", "Settings/formSaveFind"]
+
+feature("of the village's pages and transitions those are open to a visitor that are named, by its rows and by its own list, and every other one is refused", {
+    when() {
+        const files = Array.from(ec.resource.getLocationReference(SCREEN).directoryEntries, ({fileName}) => String(fileName)).filter(name => name.endsWith(".xml")), // prettier-ignore
+            pages = ["", ...files.map(name => name.slice(0, -4))],
+            fileOf = page => (page ? `${SCREEN}/${page}.xml` : `${SCREEN}.xml`),
+            // the one of those that are not declared which takes no GET
+            methods = {"Settings/formSaveFind": ["post"]},
+            declared = pages.flatMap(page =>
+                Array.from(ec.resource.getLocationText(fileOf(page), false).matchAll(/<transition name="([^"]+)"(?: method="(\w+)")?/g), ([, name, method]) => { // prettier-ignore
+                    const path = [page, name].filter(Boolean).join("/")
+                    ;(methods[path] ||= []).push(method)
+                    return path
+                })
+            ),
+            open = [...Object.keys(OPEN), ...pathsOf(OPEN)],
+            closed = pathsOf(CLOSED),
+            listed = [...open, ...closed]
+        // the counters' own page comes with them
+        const missing = [...new Set([...pages, ...declared])].filter(path => !listed.includes(path)),
+            gone = listed.filter(path => ![...pages, ...declared, ...IMPLIED].includes(path) && !/^Counter(\/place)?$/.test(path))
+        // by the rows of the group alone
+        const allowed = asVisitor(ONE, () =>
+            listed
+                .filter(path => !IMPLIED.includes(path))
+                .filter(path => {
+                    const [page, name] = path.includes("/") || path === "act" ? [path.split("/").slice(0, -1).join("/"), path.split("/").pop()] : [path] // prettier-ignore
+                    return ec.artifactExecution.isPermitted(name ? `${fileOf(page)}/${name}` : fileOf(page), name ? "AT_XML_SCREEN_TRANS" : "AT_XML_SCREEN", "AUTHZA_VIEW") // prettier-ignore
+                })
+        )
+        // and by the list alone, with the grant that staff have
+        const staff = make("moqui.security.ArtifactAuthz", {userGroupId: GROUP, artifactGroupId: "THREE_WORLD", authzTypeEnumId: "AUTHZT_ALLOW", authzActionEnumId: "AUTHZA_ALL"}) // prettier-ignore
+        const sriOf = (path, more = [], left = more) => {
+            const names = path.split("/").filter(Boolean),
+                isPage = pages.includes(path) || path === "Counter",
+                to = ["apps", "village", ...names]
+            return {getScreenUrlInfo: () => ({fullPathNameList: [...to, ...more], preTransitionPathNameList: isPage ? to : to.slice(0, -1), extraPathNameList: left})} // prettier-ignore
+        }
+        const byList = asVisitor(ONE, () => {
+            const refused = (paths, ...further) => paths.filter(path => {
+                try {
+                    entry.check(SCREEN + ".xml", sriOf(path, ...further))
+                    return false
+                } catch (error) {
+                    return error.moquiErrorKind === "Unauthorized"
+                }
+            }) // prettier-ignore
+            return {
+                shut: refused(open),
+                // a further name after one that is open is of something else, as part of the path and as what was left of it
+                further: [refused(["Map", "Map/town"], ["x"]), refused(["Map", "Map/town"], [], ["x"])].join(),
+                shell: ask("actions").errorMessages.length,
+                extra: ["Map/town/x", "actions/x"].filter(path => !/is not authorized for/.test(ask(path).errorMessages.join())),
+                through: closed.flatMap(path => (methods[path] || [null]).filter(method => !/is not authorized for/.test(ask(path, {house: "counting"}, method).errorMessages.join())).map(() => path)) // prettier-ignore
+            }
+        })
+        staff.delete()
+        return {missing, gone, allowed, open, byList}
+    },
+    then({missing, gone, allowed, open, byList}) {
+        // each is one that nobody has decided about yet
+        assert.deepEqual([missing, gone], [[], []])
+        assert.deepEqual(allowed.sort(), open.filter(path => path !== "actions").sort())
+        assert.deepEqual(byList, {shut: [], further: "Map,Map/town,Map,Map/town", shell: 0, extra: [], through: []})
+    }
+})
+
+/** A mod without an app that has a house, and another that has a look which says something of the first. */
+const FOLDER = "runtime://tmp/VisitorsSpec",
+    MODS = {
+        "fair-house/mod.json": {mod: "fair-house", title: "Fair house", api: 1, world: "millrace", words: {hey: {spaces: ["street"], seconds: 2}}, houses: [{id: "fairhouse", title: "Fair house", meeting: "Fair table", district: "guild", emblem: "e-fair", build: {walls: "plank"}}]}, // prettier-ignore
+        "fair-look/mod.json": {mod: "fair-look", title: "Fair look", api: 1, world: "millrace"},
+        "fair-look/theme/fair/theme.json": {
+            ...{theme: "fair", title: "Fair", api: 1, roles: {limewash: "#EEEEEE"}},
+            words: {"Counting house": "Money house"},
+            mods: {"fair-house": {words: {"Mending porch": "Fair porch"}, buildings: {fairhouse: {roof: "flat"}}}}
+        }
+    }
+feature("a visitor is told of the town the fronts with an open counter and no app, path, meeting or mod, whatever else the account may open", {
+    when() {
+        const turnOn = modId => call("ironstone.three.ModServices.store#Mod", {worldId: "millrace", modId, isOn: true}),
+            at = path => ec.resource.getLocationReference(`${FOLDER}/${path}`),
+            paths = Object.keys(MODS).map(path => `mod/${path}`)
+        for (const [path, json] of Object.entries(MODS)) at(`mod/${path}`).putText(JSON.stringify(json))
+        ec.resource.script("component://mr-three/script/Mods.js").look([{component: "fair", root: FOLDER}])
+        turnOn("fair-look")
+        const shown = () => asVisitor(ONE, () => ask("Map/town").output)
+        // an app of the staff in the account, which opens nothing here
+        const accounting = ["BOSS_ACCOUNTING", "BOSS_ACCOUNTING_AR"].map(group => join(one.userId, group))
+        try {
+            const look = asVisitor(ONE, () => ask("Town/look", {theme: "fair"}, "post").jsonObject.theme?.id),
+                alone = shown(),
+                hidden = withConf("three@locked-doors", "hide", shown)
+            turnOn("fair-house")
+            const isBuilt = town.layout().houses.some(({id}) => id === "fairhouse"),
+                beside = shown(),
+                {rooms, state, found, known} = asVisitor(ONE, () => ({
+                    // whatever asks for the house by its name
+                    known: town.told({}).house("fairhouse"),
+                    // by the name that the look has for it, and by the one that it has for it with the mod
+                    found: ["money", "fair porch"].map(text => directory.rows(null, null, {text}).houses.map(({houseId}) => houseId).join()), // prettier-ignore
+                    rooms: ["counting", "mending", "barn", "guild", "fairhouse", "nowhere"].map(house => ask("Town/room", {house}).output),
+                    state: ask("Town/state", {house: "counting", part: "close", organizationPartyId: "BOSS_ACCT_ORG"}).jsonObject
+                }))
+            return {look, alone, hidden, isBuilt, beside, rooms, state, found, known}
+        } finally {
+            accounting.forEach(row => row.delete())
+            find("ironstone.three.WorldModSetting", {worldId: "millrace"}).deleteAll()
+            ec.cache.getCache("mr-three.mods").clear()
+            for (const path of [...paths, "mod/fair-look/theme/fair", "mod/fair-look/theme", "mod/fair-look", "mod/fair-house", "mod", ""]) at(path).delete() // prettier-ignore
+        }
+    },
+    then({look, alone, hidden, isBuilt, beside, rooms, state, found, known}) {
+        const {houses, layout, visit, mods, asks, mapsPath, otherApps, choices, theme} = JSON.parse(alone),
+            of = door => houses.filter(house => house.door === door).map(({id}) => id)
+        look == "fair"
+        assert.deepEqual([visit, mods, asks, mapsPath, otherApps, layout.paths], [true, [], {}, null, [], []])
+        // the seven whose counters the site has a page for
+        assert.deepEqual(of("shuttered"), ["markethall", "counting", "bargain", "printyard", "mending", "scales", "proofyard"])
+        // the gate and the steps are the town's own and stand for no app
+        assert.deepEqual([of("none"), of("open"), of("garden").length], [["gatehouse", "forum"], [], houses.length - 9])
+        assert.deepEqual(houses.find(({id}) => id === "counting"), {id: "counting", number: 6, title: "Money house", district: "market", door: "shuttered", room: "front"}) // prettier-ignore
+        assert.deepEqual([choices.showsName, choices.recordedName], [false, "Community member"])
+        // of no house what it stands for, and no garden is told of but that it is one
+        layout.houses.every(house => !["app", "component", "meeting", "appTitle", "path"].some(name => name in house))
+        const told = [...town.layout().houses.flatMap(({app, meeting}) => [app, meeting]), "fair-look"].filter(Boolean)
+        assert.deepEqual(told.filter(text => alone.includes(`"${text}"`)), [])
+        !/apps\/|procurement/i.test(alone)
+        // the same whatever is said of locked doors, and with a mod on or off, also where the look has words and a roof for its house
+        hidden == alone
+        isBuilt == true
+        beside == alone
+        !("mods" in theme.data)
+        known == null
+        assert.deepEqual(found, ["counting", ""])
+
+        const [counting, mending, ...none] = rooms,
+            room = JSON.parse(counting)
+        assert.deepEqual([room.visit, room.notice, JSON.parse(mending).notice], [true, NOTICE, NOTICE])
+        assert.deepEqual([room.index, room.zones, room.bays, "path" in room, "appTitle" in room], [[], {front: true, back: "closed"}, {}, false, false]) // prettier-ignore
+        assert.deepEqual(room.stations.map(({id, books, slips, card}) => [id, books.length, slips.length, card.links.length]), [["cashier", 0, 0, 1]]) // prettier-ignore
+        room.characters.every(({ask, links}) => ask === null && links.every(({url}) => url))
+        !/Accounting|accounting\.|Receivable|Period/.test(counting)
+        new Set(none).size == 1
+        none[0].includes("There is no room here")
+        // no source of the app is asked, whose rights the account has
+        assert.deepEqual([state.acts, state.readings.filter(({key}) => !key.startsWith("front.")), state.scope.text], [[], [], null])
+        !JSON.stringify(state).includes("Accounting")
+    }
+})
+
+feature("a visitor is in the street and at an open front, unheard, seen from behind the glass and told nothing of who is there, and in no other place", {
+    when() {
+        const PLACES = ["street", "counting", "barn", "guild", "nowhere", "meet.THREE_TRAVELLERS"]
+        return {answers: asVisitor(ONE, () => PLACES.map(place => call(ADMIT, {place: "three/" + place})))}
+    },
+    then({answers: [street, counting, ...none]}) {
+        const SIGNS = {wave: {to: false}, nod: {to: false}, shrug: {to: false}},
+            of = ({chance}, shape) => ({
+                ...{admitted: true, shown: false, sees: "shown", figure: {chance}, status: "available", publicName: null},
+                ...{saysOnly: true, userIds: false, memberIds: false},
+                ...shape
+            }),
+            {chance} = street.figure
+        chance.length == 12
+        assert.deepEqual(JSON.parse(JSON.stringify(street)), of(street.figure, {
+            bounds: [-50, -64, 62, 56],
+            zones: [{id: "street", boxes: [[-50, -64, 62, 56]], sees: "full", enters: true}],
+            says: SIGNS
+        })) // prettier-ignore
+        assert.deepEqual(JSON.parse(JSON.stringify(counting)), of(street.figure, {
+            bounds: [0, 0, 16, 15],
+            zones: [
+                {id: "close", boxes: [[0, 0, 4.6, 3.4]], sees: "none", enters: false},
+                {id: "back", boxes: [[0, 0, 16, 11]], sees: "none", enters: false, seen: true},
+                {id: "front", boxes: [[0, 11, 16, 15]], sees: "full", enters: true}
+            ],
+            says: {...SIGNS, bell: {crosses: true, seconds: 10, to: false}}
+        })) // prettier-ignore
+        // a place that is closed is answered as one that there is not
+        none.every(answer => JSON.stringify(answer) === '{"admitted":false,"shown":false}')
+    }
+})
+
+feature("a visitor is called by the name recorded for them once they say so themselves, and by none before that or without one", {
+    when() {
+        const {userId, partyId} = one,
+            row = {userId, preferenceKey: "THREE_SHOW_NAME"},
+            named = () => asVisitor(ONE, () => call(ADMIT, {place: "three/street"}).publicName),
+            choose = (showName, username = ONE) =>
+                asVisitor(username, () => {
+                    try {
+                        return call(STORE, {showName}).showsName
+                    } catch (error) {
+                        return error.message
+                    }
+                }),
+            person = fields => having("mantle.party.Person", {partyId}, fields, () => [choose("Y"), named()])
+        // a group's row is nobody's own choice, though the preference is asked for by it
+        const group = ec.entity.makeValue("moqui.security.UserGroupPreference").setAll({userGroupId: GROUP, preferenceKey: "THREE_SHOW_NAME", preferenceValue: "Y"}).create(), // prettier-ignore
+            unasked = [asVisitor(ONE, () => ec.user.getPreference("THREE_SHOW_NAME")), named()]
+        group.delete()
+        const half = person({lastName: null}),
+            odd = choose("yes"),
+            byPage = asVisitor(ONE, () => ask("Settings/saveShowName", {townShowName: "Y"}, "post").errorMessages.length),
+            shown = [named(), asVisitor(ONE, () => ask("Town/seen").jsonObject.showsName)],
+            // the name is gone from the record and the choice is still there
+            lost = having("mantle.party.Person", {partyId}, {firstName: " "}, named),
+            off = [choose("N"), named()]
+        // whoever may write the row turns it off and not on
+        choose("Y")
+        const byOther = ["N", "Y"].map(preferenceValue => {
+            try {
+                find(PREFERENCE, row).one().setAll({preferenceValue}).update()
+            } catch (error) {
+                ec.message.clearErrors()
+            }
+            return find(PREFERENCE, row).one().preferenceValue
+        })
+        return {unasked, half, odd, byPage, shown, lost, off, byOther, staff: choose("Y", "john.doe")}
+    },
+    then({unasked, half, odd, byPage, shown, lost, off, byOther, staff}) {
+        assert.deepEqual(unasked, ["Y", null])
+        assert.deepEqual(half, ["No name is recorded for you here", null])
+        odd == "Choose whether your name is shown"
+        byPage == 0
+        assert.deepEqual(shown, ["Community member", true])
+        lost == null
+        assert.deepEqual(off, [false, null])
+        assert.deepEqual(byOther, ["N", "N"])
+        staff == "Only a visitor chooses whether their name is shown"
+    }
+})

@@ -41,16 +41,6 @@ function worksHere(user = ec.user) {
 // personOf of script/Rights.js has it
 const mayEnter = (user = ec.user) => !!user.userId && user.hasPermission(ENTER) && !isKeptOut(user) && worksHere(user)
 
-/** Refuses who may not enter, worded and marked as the framework's own refusal of a screen (403 in a request). */
-function check(location) {
-    if (mayEnter()) return
-    const refusal = new Error(
-        `User ${ec.user.userId || "[No User]"} is not authorized for AT_XML_SCREEN [${location}] action view`
-    )
-    refusal.moquiErrorKind = "Unauthorized"
-    throw refusal
-}
-
 // ----- Visitors -----
 
 /** The permission of the group for visitors (data/ThreeSetupData.xml). */
@@ -106,6 +96,31 @@ function mayCome() {
         ec.logger.warn(`Village: whether ${ec.user.userId} may visit it could not be read: ${error.message}`)
         return false
     }
+}
+
+/** What of the village's screen a request is for, as VISITS has it: a page, or a page and its transition. Null for a request with a name more than that, and for
+ *  one that is not below the village. sri is the calling screen's. */
+function askedFor(sri) {
+    const {fullPathNameList, preTransitionPathNameList, extraPathNameList} = sri?.getScreenUrlInfo() || {},
+        list = names => Array.from(names || [], String),
+        pages = list(preTransitionPathNameList),
+        asked = list(fullPathNameList).slice(pages.length),
+        at = pages.indexOf("village")
+    if (at < 0 || asked.length > 1 || list(extraPathNameList).length) return null
+    // a transition may be asked for with the name of what it answers
+    return [...pages.slice(at + 1), ...asked.map(name => name.replace(/\.\w+$/, ""))].join("/")
+}
+
+/** Refuses who may not enter, and a visitor all but what is open to them (VISITS), worded and marked as the framework's own refusal of a screen (403 in a
+ *  request). */
+function check(location, sri) {
+    if (mayEnter()) return
+    if (VISITS.includes(askedFor(sri)) && mayVisit()) return
+    const refusal = new Error(
+        `User ${ec.user.userId || "[No User]"} is not authorized for AT_XML_SCREEN [${location}] action view`
+    )
+    refusal.moquiErrorKind = "Unauthorized"
+    throw refusal
 }
 
 ;({mayVisit, mayCome, VISIT, VISITS, mayEnter, check, isOutside, worksHere, isThemselves, ENTER, OUTSIDE, KEPT_OUT})

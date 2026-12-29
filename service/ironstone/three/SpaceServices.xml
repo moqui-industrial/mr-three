@@ -37,7 +37,8 @@ along with this software (see the LICENSE.md file). If not, see
     </service>
     <service verb="get" noun="SpaceState" authz-action="view" transaction="ignore">
         <description>What the stations of a room read for the user, each a sentence with the list or the page it is of. Nothing is there
-            of a source whose screen is not open to the user, and nothing at all for someone without the room's app. One source that
+            of a source whose screen is not open to the user, and nothing at all for someone without the room's app. A visitor from outside is
+            told what waits for them at the counters alone, and of the parameters only room is looked at for them. One source that
             fails gives failed readings, and the others answer.</description>
         <in-parameters>
             <parameter name="room" required="true"><description>The house's id in the layout.</description></parameter>
@@ -66,7 +67,7 @@ along with this software (see the LICENSE.md file). If not, see
                 in.</description></parameter>
         </out-parameters>
         <actions><script><![CDATA[
-            if (!ec.resource.script('component://mr-three/script/Entry.js').mayEnter()) {
+            if (!ec.resource.script('component://mr-three/script/Entry.js').mayCome()) {
                 ec.message.addError(ec.l10n.localize('You may not enter the village')); return }
             ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/Space.js')
                 .state({room, part, facilityId, organizationPartyId, anew}))

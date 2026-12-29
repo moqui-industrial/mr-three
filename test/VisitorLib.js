@@ -80,4 +80,30 @@ function asVisitor(username, run) {
     }
 }
 
-;({SITE, GROUP, visitor, join, publish, unpublish, asVisitor})
+/** What of the village's screens is open to a visitor, and what is closed: whoever adds a page or a transition says here which it is (Visitors.spec). */
+const OPEN = {
+        "": ["actions"],
+        Map: ["town"],
+        Town: ["room", "zones", "state", "seen", "look"],
+        Directory: [],
+        Room: [],
+        Settings: ["saveTown", "savePeople", "saveShowName", "saveFigure", "saveLook"],
+        Counter: ["place"]
+    },
+    CLOSED = {
+        "": ["act"],
+        Map: ["baskets", "street"],
+        Town: ["street", "hud", "pin", "reading", "mods", "modState", "walks", "meetings", "knock"],
+        // the last of these two, and `actions` above, are among what every screen has without saying so
+        Directory: ["act", "undoAct", "unpin", "knock", "actions"],
+        Room: ["act", "undoAct"],
+        Settings: ["saveNames", "saveStart", "formSaveFind"],
+        SettingsSigns: ["", "storeSign", "endSign"],
+        SettingsNormals: ["", "storeNormal", "scopeOptions", "deleteNormal"],
+        SettingsRooms: ["", "storeRoom", "deleteRoom", "findPages"],
+        SettingsMods: ["", "storeMod", "giveUpLot", "storeSettings", "storeLookSetting"],
+        Viewers: [""]
+    }
+const pathsOf = table => Object.entries(table).flatMap(([page, names]) => names.map(name => [page, name].filter(Boolean).join("/")))
+
+;({SITE, GROUP, OPEN, CLOSED, pathsOf, visitor, join, publish, unpublish, asVisitor})
