@@ -45,6 +45,8 @@ function leaveOut(location, fault) {
     return null
 }
 
+/** Takes back what leaveOut said of it: it is as it has to be again. */
+const isRight = location => void cacheOf().remove(`fault ${location}`)
 /** What was wrong with a file when it was last read as one of several, or null. */
 function faultOf(location) {
     const {exists} = ec.resource.getLocationReference(location)
@@ -59,11 +61,11 @@ function oneOf(location, faultOf = () => null) {
             isMap = !!made.json && typeof made.json === "object" && !Array.isArray(made.json),
             fault = isMap ? faultOf(made.json) : "it is no map"
         if (fault) return leaveOut(location, fault)
-        cacheOf().remove(`fault ${location}`)
+        isRight(location)
         return made
     } catch (error) {
         return leaveOut(location, error.message.replace(`${location} `, ""))
     }
 }
 
-;({kept, oneOf, leaveOut, faultOf})
+;({kept, oneOf, leaveOut, isRight, faultOf})
