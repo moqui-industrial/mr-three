@@ -7,7 +7,7 @@ design](design-technical.md) and the [world design](design-world.md).
 | Phase, in this order | Repositories | State |
 | --- | --- | --- |
 | [Step 0: gaps that exist today](#step-0-gaps-that-exist-today) | mr-moqui, mr-mantle, mr-three | Built and reviewed December 28, 2026; not in a full run yet |
-| [P11 The cast speaks](#p11-the-cast-speaks) | mr-moqui, mr-three | Built and reviewed December 28, 2026; not in a full run yet. One live question to each is open |
+| [P11 The cast speaks](#p11-the-cast-speaks) | mr-moqui, mr-three | Built and reviewed December 28, 2026; not in a full run yet |
 | [Browser privacy](#browser-privacy), beside P11 | mr-moqui, mr-three | Built and reviewed December 28, 2026; not in a full run yet |
 | [P12 Mods opened](#p12-mods-opened) | mr-three, mr-marble, the example component | Next |
 | [P10 Visitors](#p10-visitors) | mr-moqui, mr-mantle, mr-pass, mr-three | |
@@ -105,6 +105,11 @@ permission is withdrawn ends at its next step. A screen outside its list tells i
 *What the reviews found.* Four reviewers who had built none of it raised 14 points, and a second reading confirmed 11, all of them fixed: among them that a
 visit kept a meeting's id, that the Swallow offered what it cannot see (which meeting room one may join), and that a replay began again with the town behind a
 page. `CastAsk` (acceptance) asks each of the seven in the live client. In a business the staff needs `AgentUse` besides the village's grant.
+
+*Asked live* on Claude Sonnet 5.6 on December 28, 2026 (`test/agent`, run by hand with a model): all seven answer right from their screens and change nothing. For
+it the Swallow now reads the directory before each answer, Hai and Grok link only what they have opened, and the framework writes the address of a page with
+words in it so that it can be linked. Open: a list wider than a terminal's 100 columns is cut at the right, so a due date can be missing from an answer, and is
+then said to be; the screen tool has no width to ask for.
 
 ## Browser privacy
 
