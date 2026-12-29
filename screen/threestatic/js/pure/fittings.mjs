@@ -13,61 +13,13 @@
  */
 // What stands in the rooms, by the name a layout gives it in `build`, each drawn in the frame of its place, as wide and as deep as the
 // layout says. A piece of the furniture kit is one of `kit`'s arrays by its name; without the kit a plain block of its size stands for it. What
-// has no builder is the plain shape it also has behind the glass.
+// has no builder in the theme (theme.mjs) is the plain shape it also has behind the glass.
 import {meshOf, randomOf} from "./mesh.mjs"
-import {BOOK, blankSlips, bookRow, chest, cupboard, leaning, piece, plate} from "./fitting.mjs"
-import {BARN} from "./fittings-barn.mjs"
-import {COUNTING} from "./fittings-counting.mjs"
-import {MEETING} from "./fittings-meeting.mjs"
-import {PROOFYARD} from "./fittings-proofyard.mjs"
-import {COMMON_TRADES} from "./fittings-trades.mjs"
-import {VENUES} from "./fittings-venues.mjs"
+import {BOOK, blankSlips, bookRow} from "./fitting.mjs"
 import {SHAPES, placeIn} from "./room.mjs"
-import {tradeOf} from "./trade-styles.mjs"
+import {MILLRACE_ROOMS, styleOf} from "./theme-millrace-rooms.mjs"
 
-/** What every room has. */
-const COMMON = {
-    /** The cabinet with a book for every section of the app, in the order of its menu. */
-    index(mesh, {width, depth}) {
-        chest(mesh, [0, 0, 0], [width, 0.86, depth], {rows: 3, columns: 4, paint: ["oakDark", 4], front: ["oak", 5]})
-        // rails at the back and between keep two rows apart
-        for (const x of [-1, 1]) mesh.box(x * (width / 2 - 0.05), 0.86, -0.02, 0.07, 0.34, depth - 0.12, ["oakDark", 5])
-        mesh.box(0, 0.86, -0.02, width - 0.12, 0.16, depth - 0.72 > 0.2 ? depth - 0.72 : 0.16, ["oakDark", 5])
-        return {
-            books: {
-                rows: [
-                    {at: [0, 0.86, 0.2], wide: width - 0.24},
-                    {at: [0, 1.02, -0.18], wide: width - 0.24}
-                ]
-            },
-            slips: null
-        }
-    },
-    /** A cupboard with a dial: what one sets. */
-    cupboard(mesh, {width, depth}) {
-        cupboard(mesh, [0, 0, 0], [width, 1.3, depth])
-        leaning(mesh, [-0.18, 1.32, -0.02], () => {
-            mesh.translate(0, 0.2, 0)
-            plate(mesh, 0.22, 0.06, ["brass", 5], {side: ["brass", 3]})
-            mesh.translate(0, 0, 0.06)
-            plate(mesh, 0.16, 0.012, ["paper", 6])
-            for (let at = 0; at < 8; at++) mesh.group(() => mesh.rotateZ((at * Math.PI) / 4).box(0, 0.2, -0.03, 0.09, 0.08, 0.05, ["brass", 5])) // prettier-ignore
-            mesh.beam([0, 0, 0.02], [0.08, 0.09, 0.02], 0.035, 0.012, ["clothRed", 4], {up: [0, 0, 1]})
-        })
-        return {books: {at: [width / 2 - 0.2, 1.3, 0], wide: 0.2}, slips: null}
-    },
-    chair: (mesh, {kit}) => piece(mesh, kit, "chair"),
-    sacks(mesh, {kit, random}) {
-        piece(mesh, kit, "sack-stack", [-0.08, 0, 0], random.around(0, 0.05), 0.98)
-        piece(mesh, kit, "sack", [0.86, 0, 0.05], 0.3, 0.9)
-    },
-    barrels(mesh, {kit}) {
-        piece(mesh, kit, "barrel", [-0.4, 0, 0], 0.4, 1.02)
-        piece(mesh, kit, "barrel", [0.42, 0, -0.03], 1.7, 1.02)
-    }
-}
-const BUILDS = {...COMMON, ...COMMON_TRADES, ...MEETING, ...VENUES, ...BARN, ...COUNTING, ...PROOFYARD}
-export const isFitting = name => Object.hasOwn(BUILDS, name)
+export const isFitting = (name, theme = MILLRACE_ROOMS) => !!theme.find("fitting", name)
 
 /** A thing as it is seen from afar and behind the glass: its shape and size alone. */
 export function buildShape({shape, size: [wide, deep], at: [x, z]}, paint = ["oak", 4]) {
@@ -107,14 +59,17 @@ export function buildCovered({shape, size: [wide, deep], at: [x, z]}) {
  * [{at, wide}], slips: [x, y, z] | null}, and for the furniture any trade has its marks and its top as well (fittings-trades.mjs). thing: a station or
  * a piece of furniture of readRoom; trade: the room's.
  */
-export function buildFitting(thing, kit = null, trade = "") {
-    const {build, width, depth} = thing
-    if (!isFitting(build)) return {mesh: buildShape({...thing, size: [width, depth], at: [0, 0]}), books: [], slips: null}
-    const how = {...thing, kit, trade: tradeOf(trade), random: randomOf(thing.id || build)}
-    let told = {}
-    const mesh = meshOf(whole => (told = BUILDS[build](whole, how) || {}))
-    const {books, slips = null, ...more} = told
-    return {...more, mesh, books: books ? books.rows || [books] : [], slips}
+export function buildFitting(thing, kit = null, trade = "", theme = MILLRACE_ROOMS) {
+    const {build, shape, width, depth} = thing
+    const made = theme.use("fitting", [build, `shape:${shape}`], draw => {
+        const how = {...thing, kit, trade: styleOf(theme, trade), random: randomOf(thing.id || build)}
+        let told = {}
+        const mesh = meshOf(whole => (told = draw(whole, how) || {}))
+        return {...told, mesh}
+    })
+    if (!made) return {mesh: buildShape({...thing, size: [width, depth], at: [0, 0]}), books: [], slips: null}
+    const {books, slips = null, ...more} = made
+    return {...more, books: books ? books.rows || [books] : [], slips}
 }
 
 /** The books of a station on the boards it has for them: {mesh, books: [{at, box}]} in the room's metres, by their number in the list. */

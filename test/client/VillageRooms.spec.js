@@ -1043,7 +1043,8 @@ feature(
                 ]
 
                 // the sounds: each is heard, none is before they are asked for
-                const {CUES, Sounds, play} = await import(files + "js/sounds.mjs"),
+                const {Sounds, play} = await import(files + "js/sounds.mjs"),
+                    {CUES} = await import(files + "js/pure/cues.mjs"),
                     made = []
                 const {AudioContext: Real} = window
                 window.AudioContext = class {
@@ -1056,9 +1057,9 @@ feature(
                 seen.silent = made.length
                 window.AudioContext = Real
                 seen.cues = []
-                for (const name of Object.keys(CUES)) {
+                for (const [name, cue] of Object.entries(CUES)) {
                     const context = new OfflineAudioContext(1, 26400, 22050)
-                    play(context, name)
+                    play(context, cue)
                     const data = (await context.startRendering()).getChannelData(0),
                         peak = data.reduce((most, value) => Math.max(most, Math.abs(value)), 0)
                     if (peak < 0.02 || peak > 1 || Math.abs(data.at(-1)) > 0.001) seen.cues.push(`${name} ${peak}`)

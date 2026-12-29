@@ -38,13 +38,9 @@ import {
     placed,
     streetParts
 } from "./pure/scenery.mjs"
+import {MILLRACE} from "./pure/theme-millrace.mjs"
 import {buildClouds, buildCottage, buildPools, buildRidges, buildSky, placeCottages} from "./pure/sky.mjs"
 
-/** Late morning, and the last light of an evening: the sky's and the ground's light, the sun's, and the haze of what is far. */
-const LIGHT = {
-    day: {sky: "#BFC8FF", ground: "#E2AC80", all: 1.6, sun: "#FFD79C", strength: 3.55, haze: "#F1D9C4", glow: 0},
-    dark: {sky: "#7384CC", ground: "#5A4252", all: 1.5, sun: "#FF9C66", strength: 0.8, haze: "#5C5878", glow: 1.15}
-}
 const ADDITIVE = 2
 /** The handcart whose reading the barn's hoist carries too. */
 const LANDING = "cart-landing"
@@ -66,17 +62,18 @@ const breathe = () =>
 
 export class TownStage {
     /**
-     * view: Town.view's answer; town: readLayout(view.layout); level: high, medium or low; report(id, err): what was not built. The town
+     * view: Town.view's answer; town: readLayout(view.layout); level: high, medium or low; theme: who builds what
+     * (pure/theme.mjs); report(id, err): what was not built. The town
      * stands plain when this returns; `stages.full` is a promise of the rest, which is built a little at a time after it.
      */
-    static async make(world, {view, town, level = "high", report = say}) {
-        const stage = new TownStage(world, {view, town, level, report})
+    static async make(world, {view, town, level = "high", theme = MILLRACE, report = say}) {
+        const stage = new TownStage(world, {view, town, level, theme, report})
         stage.plain()
         stage.stages = {plain: Promise.resolve(stage), full: stage.finish()}
         return stage
     }
-    constructor(world, {view, town, level, report}) {
-        Object.assign(this, {world, town, level, report})
+    constructor(world, {view, town, level, theme, report}) {
+        Object.assign(this, {world, town, level, theme, report})
         this.group = new THREE.Group()
         this.doors = new Map(view.houses.map(({id, door}) => [id, door]))
         this.built = new Map() // by house: {group, meshes, moving}
@@ -214,7 +211,12 @@ export class TownStage {
         let made = null
         this.raised.set(id, door)
         if (door !== "garden") {
-            const {mesh, moving, top, nameHigh, casts} = buildBuilding(house, {door, plain, report: this.report}),
+            const {mesh, moving, top, nameHigh, casts} = buildBuilding(house, {
+                    door,
+                    plain,
+                    theme: this.theme,
+                    report: this.report
+                }),
                 group = new THREE.Group()
             group.position.set(at[0], 0, at[1])
             group.rotation.y = turn
@@ -235,7 +237,7 @@ export class TownStage {
     }
     outlineOf(house) {
         if (!this.outlines.has(house.id))
-            this.outlines.set(house.id, buildBuilding(house, {plain: true, report: this.report}).mesh)
+            this.outlines.set(house.id, buildBuilding(house, {plain: true, theme: this.theme, report: this.report}).mesh)
         return this.outlines.get(house.id)
     }
     clear({group, meshes, moving, ghosts = []}) {
@@ -331,7 +333,7 @@ export class TownStage {
             this.group.remove(group)
             this.fades.delete(id)
         }
-        const parts = streetParts(this.town, this.doors),
+        const parts = streetParts(this.town, this.doors, this.theme),
             isApart = ({kind}) => kind === "wall" || kind === "fountain"
         const add = (some, to = this.group) =>
             mergeStreets(some, this.report).map(({mesh, caster, casts}) => {
@@ -481,7 +483,7 @@ export class TownStage {
     }
     showBaskets() {
         const marks = new Map([...(this.marks || [])].filter(([id]) => this.doors.get(id) === "open"))
-        const mesh = buildBaskets(this.town, marks)
+        const mesh = buildBaskets(this.town, marks, this.theme)
         this.drop(this.baskets)
         this.baskets = mesh && this.add(mesh, {name: "baskets"})
         this.world.wake()
@@ -506,7 +508,7 @@ export class TownStage {
     }
     showStreet() {
         const {street} = this,
-            built = buildStanding(this.town, street || {}),
+            built = buildStanding(this.town, street || {}, this.theme),
             old = this.standing,
             shaded = built && TownStage.shaded(built.mesh, built.caster)
         this.standing = built && this.cast(this.add(shaded.arrays, {name: "standing", casts: !!built.caster}), shaded)
@@ -590,7 +592,7 @@ export class TownStage {
     setDark(dark) {
         this.dark = !!dark
         const {world} = this,
-            {sky, ground, all, sun, strength, haze, glow} = LIGHT[dark ? "dark" : "day"]
+            {sky, ground, all, sun, strength, haze, glow} = this.theme.merged("light", dark ? "town/dark" : "town/day")
         world.hemisphere.color.set(sky)
         world.hemisphere.groundColor.set(ground)
         world.hemisphere.intensity = all

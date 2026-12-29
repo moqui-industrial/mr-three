@@ -67,7 +67,8 @@ const bird = (mesh, x, y, z, turn, role = "paper") =>
     })
 
 /** Each is given the mesh, the random numbers of its house, what its builder returned, the house of the layout and the parts that move. */
-const TRADES = {
+/** By emblem, what a trade sets out: (mesh, random, built, house, moving). What moves of it is added to `moving`. */
+export const FRONTS = {
     coin(mesh, random, built, house) {
         const [width, depth] = built.footprint
         const [ridge, top] = built.ridgeAt
@@ -500,12 +501,6 @@ const TRADES = {
         })
     }
 }
-
-/** Whether a trade has something of its own to set out; the others have a board over the door, or their building says it. */
-export const hasTrade = name => Object.hasOwn(TRADES, name)
-
-/** Draws what a trade sets out for a built house of the layout; what moves is added to `moving`. */
-export const drawTrade = (mesh, random, name, built, house, moving = []) => TRADES[name](mesh, random, built, house, moving)
 
 /** What stands on the ground before a house, for the walk grid: a middle and a size in the house's frame. */
 export const YARDS = {

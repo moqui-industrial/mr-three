@@ -15,47 +15,15 @@ along with this software (see the LICENSE.md file). If not, see
 // so nothing is downloaded and nothing is anybody's. They are off until they are turned on in Settings (THREE_SOUND), and say nothing
 // that is not on the page too. In a still world nobody walks, so there are no steps; the others are of what was just done.
 
-/**
- * What each is made of: parts of {of ("noise" or a wave of an oscillator), at (when it begins), long (seconds), gain, from and to (hertz: of
- * the tone, or of the filter that the noise goes through), pass (the filter's type), q}. A part is loudest as it begins.
- */
-export const CUES = {
-    stone: [
-        {of: "noise", at: 0, long: 0.05, gain: 0.16, pass: "bandpass", from: 1500, to: 700, q: 0.9},
-        {of: "sine", at: 0, long: 0.05, gain: 0.05, from: 150, to: 90}
-    ],
-    wood: [
-        {of: "noise", at: 0, long: 0.06, gain: 0.12, pass: "lowpass", from: 700, to: 260, q: 0.7},
-        {of: "sine", at: 0, long: 0.09, gain: 0.16, from: 190, to: 120}
-    ],
-    door: [
-        {of: "noise", at: 0, long: 0.05, gain: 0.2, pass: "bandpass", from: 2300, to: 1400, q: 4},
-        {of: "sawtooth", at: 0.06, long: 0.34, gain: 0.018, from: 210, to: 330},
-        {of: "noise", at: 0.42, long: 0.12, gain: 0.3, pass: "lowpass", from: 420, to: 150, q: 0.8},
-        {of: "sine", at: 0.42, long: 0.14, gain: 0.25, from: 110, to: 60}
-    ],
-    paper: [
-        {of: "noise", at: 0, long: 0.09, gain: 0.1, pass: "highpass", from: 2600, to: 5200, q: 0.6},
-        {of: "noise", at: 0.07, long: 0.13, gain: 0.07, pass: "highpass", from: 4200, to: 2400, q: 0.6}
-    ],
-    bell: [
-        {of: "sine", at: 0, long: 1.1, gain: 0.14, from: 1174.7, to: 1174.7},
-        {of: "sine", at: 0, long: 0.6, gain: 0.05, from: 2818, to: 2818},
-        {of: "noise", at: 0, long: 0.015, gain: 0.08, pass: "highpass", from: 5000, to: 5000, q: 0.7}
-    ],
-    crate: [
-        {of: "noise", at: 0, long: 0.14, gain: 0.3, pass: "lowpass", from: 520, to: 180, q: 0.9},
-        {of: "sine", at: 0, long: 0.18, gain: 0.3, from: 130, to: 70},
-        {of: "noise", at: 0.16, long: 0.05, gain: 0.1, pass: "bandpass", from: 900, to: 500, q: 1.5}
-    ]
-}
+import {MILLRACE} from "./pure/theme-millrace.mjs"
+
 /** How far one goes with a step, in metres, at a walk and at a run. */
 const STEPS = {walk: 0.72, run: 1.25}
 
-/** Plays a cue into a context, at a time of its clock; answers when it is over. */
-export function play(context, name, at = context.currentTime, loud = 1) {
+/** Plays a cue (pure/cues.mjs) into a context, at a time of its clock; answers when it is over. */
+export function play(context, cue, at = context.currentTime, loud = 1) {
     let end = at
-    for (const {of, at: after, long, gain, from, to, pass, q} of CUES[name]) {
+    for (const {of, at: after, long, gain, from, to, pass, q} of cue) {
         const begin = at + after,
             level = context.createGain(),
             source = of === "noise" ? noiseOf(context) : context.createOscillator()
@@ -98,18 +66,19 @@ function noiseOf(context) {
 }
 
 export class Sounds {
-    /** isOn(): whether the person wants them. */
-    constructor(isOn) {
-        Object.assign(this, {isOn, context: null, gone: 0, last: null})
+    /** isOn(): whether the person wants them; theme: which cue is what (pure/theme.mjs). */
+    constructor(isOn, theme = MILLRACE) {
+        Object.assign(this, {isOn, theme, context: null, gone: 0, last: null})
     }
     /** A browser lets a page be heard only after a key or a click, so what comes before one is not. */
     play(name, loud) {
-        const Context = window.AudioContext || window.webkitAudioContext
-        if (!this.isOn() || document.hidden || !Context || !CUES[name]) return
+        const Context = window.AudioContext || window.webkitAudioContext,
+            cue = this.theme.find("cue", name)
+        if (!this.isOn() || document.hidden || !Context || !cue) return
         if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return
         this.context = this.context || new Context()
         if (this.context.state === "suspended") this.context.resume()
-        play(this.context, name, this.context.currentTime, loud)
+        play(this.context, cue, this.context.currentTime, loud)
     }
     /** They walked to a place: a step for each so many metres. isCut: they were set down there. */
     walked(at, {isInside, speed, isCut = false}) {

@@ -123,6 +123,19 @@ a2be1243d1f0 cue door
 d6111cb43e57 cue paper
 a7f74d454b13 cue bell
 fa3991ec91ea cue crate
+555aca58bc94 light town/day
+a540c3bbd6be light town/dark
+4fa8664d2d0e light room/day
+9d3810b0bd01 light room/dark
+1f856191e1fe light room/lampless
+cc682350ddbc light city/day
+2a88687f4fb1 light city/dark
+17b6ff48df07 light cloud/day
+aa89929ae861 light cloud/dark
+89f8d8a59302 light sea/day
+1d5a805c2e42 light sea/dark
+f81a7c07faad light park/day
+ffce0608cec8 light park/dark
 890d14163dad house gatehouse
 890d14163dad house gatehouse shut
 a3313b1eab8f house gatehouse plain

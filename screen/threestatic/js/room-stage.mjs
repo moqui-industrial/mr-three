@@ -16,31 +16,25 @@
 // one flat tone behind the glass. It knows no person; what it draws comes from js/pure as arrays.
 import {THREE, kit} from "./kits.mjs"
 import {geometryOf, glowTexture} from "./material.mjs"
-import {CAST, highOf} from "./pure/cast.mjs"
+import {highOf} from "./pure/cast.mjs"
 import {glassOnWall, handsOnWall, lightOnFloor, shadowOnFloor} from "./pure/dial.mjs"
-import {MOTIONS} from "./pure/motions.mjs"
 import {buildDecoration, lookOf} from "./pure/decorations.mjs"
 import {lay} from "./pure/dressing.mjs"
 import {buildCovered, buildFitting, buildShape, laySlips, standBooks} from "./pure/fittings.mjs"
 import {meshOf, randomOf} from "./pure/mesh.mjs"
-import {LIGHTS, loadOutside} from "./pure/outside.mjs"
+import {loadOutside} from "./pure/outside.mjs"
 import {SIDES, WALLS, buildDaylight, buildDoor, buildFloor, buildFoot, buildLatch, buildPartition, buildVeiledFloor, buildWall, hungAt} from "./pure/room-shell.mjs" // prettier-ignore
 import {buildPools} from "./pure/sky.mjs"
+import {MILLRACE_ROOMS} from "./pure/theme-millrace-rooms.mjs"
 import {RoomMotion} from "./room-motion.mjs"
 
-/** The light by day and in the evening: the sky's and the floor's, the sun's, what is around the room and behind its windows, how much what is lit
- *  gives, and how strong the lamps are. */
-const LIGHT = {
-    day: {sky: "#FFF8EA", ground: "#D8B48C", all: 1.75, sun: "#FFE2B4", strength: 2.5, around: "#CFD8C9", window: "#EAF5F0", glow: 0, lamps: 0}, // prettier-ignore
-    dark: {sky: "#8498C4", ground: "#6B4E36", all: 0.72, sun: "#8FA6D6", strength: 0.62, around: "#1B242B", window: "#2A3B58", glow: 1, lamps: 26} // prettier-ignore
-}
-/** In the evening at low detail no lamp is lit: what they give comes from above then, as warm and everywhere the same. */
-const LAMPLESS = {sky: "#FFC48A", ground: "#8A5C3A", all: 1.5, lamps: 0}
 /** Gives a world the light of a room, or of what lies around it (outside.mjs); answers what the room itself is lit by. */
-export function lightRoom({hemisphere, sun, scene}, {dark, level, outside = "", around = null}) {
+export function lightRoom({hemisphere, sun, scene}, {dark, level, outside = "", around = null, theme = MILLRACE_ROOMS}) {
     const time = dark ? "dark" : "day",
-        own = around ? {...LIGHTS[outside][time], around: around.around(dark)} : LIGHT[time],
-        light = {...own, ...(own.lamps && level === "low" ? LAMPLESS : {})}
+        own = around
+            ? {...theme.merged("light", `${outside}/${time}`), around: around.around(dark)}
+            : theme.merged("light", `room/${time}`),
+        light = {...own, ...(own.lamps && level === "low" ? theme.merged("light", "room/lampless") : {})}
     hemisphere.color.set(light.sky)
     hemisphere.groundColor.set(light.ground)
     hemisphere.intensity = light.all
@@ -107,18 +101,18 @@ function arraysOf(mesh) {
 
 export class RoomStage {
     /**
-     * room: readRoom(view.layout) (pure/room.mjs); view: the server's answer for the room; level: high, medium or low; report(id, err): what
-     * was not built. The furniture kit is asked for here; where it does not come, plain blocks stand for its pieces.
+     * room: readRoom(view.layout) (pure/room.mjs); view: the server's answer for the room; level: high, medium or low; theme: who builds what
+     * (pure/theme.mjs); report(id, err): what was not built. The furniture kit is asked for here; where it does not come, plain blocks stand for its pieces.
      */
-    static async make(world, {room, view = {}, level = "high", report = say}) {
+    static async make(world, {room, view = {}, level = "high", theme = MILLRACE_ROOMS, report = say}) {
         const [kit, outside] = await Promise.all([
             kitArrays().catch(err => (report("the furniture kit", err), new Map())),
             loadOutside(room.outside).catch(err => (report(`the ${room.outside} around`, err), null))
         ])
-        return new RoomStage(world, {room, view, level, report, kit, outside})
+        return new RoomStage(world, {room, view, level, theme, report, kit, outside})
     }
-    constructor(world, {room, view, level, report, kit, outside = null}) {
-        Object.assign(this, {world, room, level, report, kit, outside})
+    constructor(world, {room, view, level, theme = MILLRACE_ROOMS, report, kit, outside = null}) {
+        Object.assign(this, {world, room, level, theme, report, kit, outside})
         this.group = new THREE.Group()
         this.owned = new Set() // what is to be given back: geometries, materials, textures
         this.solids = new Map() // by the id of its block (pure/room.mjs): {group, fade}
@@ -215,9 +209,9 @@ export class RoomStage {
                 for (const thing of lying)
                     this.try(thing.piece, () => mesh.at(...thing.at, ((thing.turn || 0) * Math.PI) / 180, () => lay(mesh, thing, {kit, random: randomOf(thing.piece + thing.at)}))) // prettier-ignore
             }), {name: "dressing"}) // prettier-ignore
-        for (const one of room.characters) this.try(one.id, () => this.cast(one, CAST[one.build]()))
+        for (const one of room.characters) this.try(one.id, () => this.cast(one, this.theme.build("cast", [one.build])))
         const {motion} = room
-        if (motion) this.try(motion.build, () => this.cast({...motion, id: MOTION}, MOTIONS[motion.build]()))
+        if (motion) this.try(motion.build, () => this.cast({...motion, id: MOTION}, this.theme.build("motion", [motion.build])))
         this.lamps()
         this.motion.set(() => this.perform())
     }
@@ -265,7 +259,7 @@ export class RoomStage {
         this.changing[name] = mesh
     }
     fit(thing, id) {
-        const made = this.try(thing.id || thing.build, () => buildFitting(thing, this.kit, this.room.trade))
+        const made = this.try(thing.id || thing.build, () => buildFitting(thing, this.kit, this.room.trade, this.theme))
         if (!made) return null
         const mesh = this.add(made.mesh, {to: this.solid(id).group, name: thing.id || thing.build})
         mesh.position.set(thing.at[0], 0, thing.at[1])
@@ -277,7 +271,7 @@ export class RoomStage {
         if (!seats.length) return
         const made = meshOf(whole => {
             for (const seat of seats)
-                this.try(seat.build, () => whole.at(seat.at[0], 0, seat.at[1], seat.turn, () => whole.append(buildFitting(seat, this.kit, this.room.trade).mesh))) // prettier-ignore
+                this.try(seat.build, () => whole.at(seat.at[0], 0, seat.at[1], seat.turn, () => whole.append(buildFitting(seat, this.kit, this.room.trade, this.theme).mesh))) // prettier-ignore
         })
         this.add(made, {name: "seats"})
     }
@@ -420,12 +414,12 @@ export class RoomStage {
             old.pivot.parent.remove(old.pivot)
             this.decorated.delete(id)
         }
-        const arrays = reading && buildDecoration({...reading, kind, look})
+        const arrays = reading && buildDecoration({...reading, kind, look}, this.theme)
         if (!arrays) return !!old
         const pivot = new THREE.Group(),
             swing = new THREE.Group(),
             // what covers or stands for a sling does not hang
-            hang = ["ok", "zero", "stale"].includes(reading.state) ? lookOf(kind, look).hang || 0 : 0
+            hang = ["ok", "zero", "stale"].includes(reading.state) ? lookOf(kind, look, this.theme).hang || 0 : 0
         pivot.position.set(at[0], at[1] + hang, at[2])
         pivot.rotation.y = turn
         pivot.add(swing)
@@ -599,7 +593,7 @@ export class RoomStage {
     light() {
         const {world, dark, level} = this,
             {outside, room} = this,
-            {window, glow, lamps} = lightRoom(world, {dark, level, outside: room.outside, around: outside})
+            {window, glow, lamps} = lightRoom(world, {dark, level, outside: room.outside, around: outside, theme: this.theme})
         this.material.emissiveIntensity = glow
         this.sky.color.set(window)
         if (this.haze) this.haze.color.set(dark ? "#33434C" : "#B9C6C3")

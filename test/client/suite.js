@@ -13,6 +13,7 @@ suite([
     "VillageKits",
     "VillageLayout",
     "VillageMap",
+    "VillageMods",
     "VillagePeople",
     "VillageRooms",
     "VillageStreet",

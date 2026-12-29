@@ -16,7 +16,7 @@
 // server's (sentenceOf in script/Room.js).
 import {meshOf, randomOf} from "./mesh.mjs"
 import {clockSleeve, lacedCover, lateTag, trestle, zeroSeal} from "./marks.mjs"
-import {LOOKS} from "./looks.mjs"
+import {MILLRACE_ROOMS} from "./theme-millrace-rooms.mjs"
 
 /** The six states of a reading. `missing` has no look: what is missing is not there. */
 export const STATES = ["ok", "zero", "missing", "withheld", "stale", "failed"]
@@ -26,20 +26,21 @@ export const stepOf = (value, {low = 5, high = 19} = {}) => (!(value > 0) ? 0 : 
 /** How much of a whole, 0 to 1; null where it is not known. */
 export const shareOf = (value, of) => (of > 0 && Number.isFinite(value) ? Math.min(1, Math.max(0, value / of)) : null)
 
+const keysOf = (kind, look) => [`${kind}/${look}`, kind]
 /** The look of a kind by its name, or the kind's first. */
-export const lookOf = (kind, look) => {
-    const looks = LOOKS[kind]
-    return looks && (looks[look] || Object.values(looks)[0])
-}
+export const lookOf = (kind, look, theme = MILLRACE_ROOMS) => theme.find("look", ...keysOf(kind, look))
 
 /**
  * reading: {kind, look, state, value, of, other, before, normal, unit, late, rows}. Answers arrays (mesh.mjs), or null where there is nothing to see: a kind that is not
  * known, no reading, and one that is missing.
  */
-export function buildDecoration(reading) {
-    const {kind, state, value = 0, of, other, before, normal, late = 0, rows = []} = reading,
-        look = lookOf(kind, reading.look)
-    if (!look || !STATES.includes(state) || state === "missing") return null
+export function buildDecoration(reading, theme = MILLRACE_ROOMS) {
+    const {kind, state} = reading
+    if (!STATES.includes(state) || state === "missing") return null
+    return theme.use("look", keysOf(kind, reading.look), look => drawn(look, reading))
+}
+/** The six states are drawn here about what a look draws, whoever brought it. */
+function drawn(look, {kind, look: name, state, value = 0, of, other, before, normal, late = 0, rows = []}) {
     const {size, draw, tagAt = [size[0] / 2 + 0.16, 0.42, size[2] * 0.3], sealAt} = look,
         isZero = state === "zero" || (state === "ok" && !value && !late && !other && !before)
     return meshOf(mesh => {
@@ -53,7 +54,7 @@ export function buildDecoration(reading) {
         }
         const amount = isZero ? 0 : value
         draw(mesh, {
-            random: randomOf(`${kind} ${reading.look}`),
+            random: randomOf(`${kind} ${name}`),
             value: amount,
             level: stepOf(amount, normal || undefined),
             share: shareOf(amount, of),

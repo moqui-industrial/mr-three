@@ -14,45 +14,18 @@
 // The town as arrays, from its layout (layout.mjs) and the state of each door: what each building is built from, what stands in the
 // streets and gardens, and what of it moves. A thing that cannot be built is reported by its id and the rest go on; a building
 // that cannot stands as a plain block.
-import {buildHandcart, drawCartLoad, shadeCart, stepsOf} from "./carts.mjs"
-import {buildCeiba, buildForum} from "./forum.mjs"
-import {buildHouse} from "./house.mjs"
-import {EMBLEMS, buildBarn, buildClockHouse, buildEmblem, buildGatehouse, buildMill} from "./landmarks.mjs"
-import {TURN, isShutFor, stretchesOf} from "./layout.mjs"
-import {buildMarketHall} from "./market.mjs"
+// Who builds each of them the theme says (theme.mjs), that of Millrace where none is given.
+import {stepsOf} from "./carts.mjs"
+import {buildCeiba} from "./forum.mjs"
+import {isShutFor, stretchesOf} from "./layout.mjs"
 import {mergeParts, meshOf, randomOf} from "./mesh.mjs"
-import {buildBench, buildCart, buildFlowerbed, buildHedge, buildLantern, drawBed} from "./nature.mjs"
-import {buildJobBoard, buildSignFoot, drawBunting, drawSign, drawSlips, shadeSign} from "./signs.mjs"
-import {
-    bollardAt,
-    buildBoat,
-    buildFingerpost,
-    buildFountain,
-    buildGarden,
-    buildGoods,
-    buildMapTable,
-    buildNoticeBoard,
-    buildPlanter,
-    buildSwallow,
-    buildWorksWall,
-    drawBasket
-} from "./street.mjs"
-import {buildBannerStaff, buildBeacon, buildHourglass, drawBanner, drawFire, drawSand} from "./terrace.mjs"
-import {YARDS, drawTrade, hasTrade} from "./trades.mjs"
+import {drawBed} from "./nature.mjs"
+import {drawBunting} from "./signs.mjs"
+import {MILLRACE} from "./theme-millrace.mjs"
+import {turnOf} from "./town-parts.mjs"
+import {YARDS} from "./trades.mjs"
 
-/** How wide a tower of the gate is, which the camera and a person keep out of. */
-export const GATE_TOWER = 2
-
-/** The buildings of a kind of their own, from the layout's house and what every builder is told. */
-const KINDS = {
-    barn: ({size}, more) => buildBarn({width: size[0], depth: size[1], ...more}),
-    clockhouse: ({size}, more) => buildClockHouse({width: size[0], depth: size[1], ...more}),
-    gatehouse: ({gate, size}, more) =>
-        buildGatehouse({gap: gate, tower: GATE_TOWER, wall: (size[0] - gate) / 2 - GATE_TOWER, height: 2.3, ...more}),
-    mill: ({size}, more) => buildMill({width: size[0], depth: size[1], ...more}),
-    market: ({size}, more) => buildMarketHall({width: size[0], depth: size[1], ...more}),
-    forum: (_, more) => buildForum(more)
-}
+export {GATE_TOWER} from "./town-parts.mjs"
 
 const block = ([width, depth], height = 5) => ({
     ...meshOf(mesh => mesh.box(0, 0, 0, width, height, depth, ["limewash", 4])),
@@ -66,11 +39,10 @@ export const placed = ({at, turn}, [x, y, z]) => {
 }
 
 /** What a building of the layout is before anything of its trade is set on it, as its builder returns it. */
-export function structureOf(house, more = {}) {
-    const {kind, ...build} = house.build || {}
-    if (kind && !KINDS[kind]) throw new Error(`there is no building of kind ${kind}`)
-    if (kind) return KINDS[kind](house, {seed: house.number, ...more})
-    return buildHouse({seed: house.number, width: house.size[0], depth: house.size[1], ...build, ...more})
+export function structureOf(house, more = {}, theme = MILLRACE) {
+    const kind = house.build?.kind || "house"
+    if (!theme.find("building", house.id, kind)) throw new Error(`there is no building of kind ${kind}`)
+    return theme.build("building", [house.id, kind], house, {seed: house.number, ...more})
 }
 
 /**
@@ -78,11 +50,11 @@ export function structureOf(house, more = {}) {
  * cheap one that stands until the whole one is built. moving: [{name, mesh, at}], in the building's own frame. casts: from which of the
  * mesh's triangles on it throws a shadow; what comes before is too fine or too low to be seen in one, and the plain building's stands for it.
  */
-export function buildBuilding(house, {door = "open", plain = false, report = () => {}} = {}) {
+export function buildBuilding(house, {door = "open", plain = false, theme = MILLRACE, report = () => {}} = {}) {
     const {kind} = house.build || {}
     let built = null
     try {
-        built = structureOf(house, {doorState: door === "shuttered" ? "shuttered" : "open", plain})
+        built = structureOf(house, {doorState: door === "shuttered" ? "shuttered" : "open", plain}, theme)
     } catch (err) {
         report(house.id, err)
         built = block(house.size)
@@ -99,9 +71,10 @@ export function buildBuilding(house, {door = "open", plain = false, report = () 
             })
             mesh = meshOf(whole => {
                 whole.append(before)
-                if (hasTrade(emblem)) whole.group(() => drawTrade(whole, random, emblem, built, house, moving))
-                else if (built.emblemAt && EMBLEMS.includes(emblem) && !kind)
-                    whole.at(...built.emblemAt, 0, () => whole.append(buildEmblem(emblem)))
+                const front = theme.find("front", house.id, emblem),
+                    sign = !kind && built.emblemAt && theme.find("emblem", emblem)
+                if (front) whole.group(() => front(whole, random, built, house, moving))
+                else if (sign) whole.at(...built.emblemAt, 0, () => whole.append(sign()))
             })
             casts = before.triangles
         } catch (err) {
@@ -135,41 +108,6 @@ function movingParts({sling, rope, slingAt, travel = 2, wheel, wheelAt, hands, f
 
 // ---- the streets ----
 
-const turnOf = ({face = "south"}) => TURN[face] ?? 0
-/** A size on the ground is given from west to east and from north to south; what faces east or west has its length along z. */
-const longOf = ({size, face = "south"}) => (face === "east" || face === "west" ? size[1] : size[0])
-
-/** What an object of the layout is, by its kind, in its town: its arrays, its front to +z. */
-const OBJECTS = {
-    fountain: ({seed}) => buildFountain({seed}),
-    "map-table": ({seed}, town) => buildMapTable({seed, town}),
-    swallow: () => buildSwallow(),
-    "notice-board": ({seed}) => buildNoticeBoard({seed}),
-    cart: ({seed, load}) => buildCart({seed, ...(load ? {load} : {})}),
-    handcart: ({seed, mark}) => buildHandcart({seed, mark}),
-    "job-board": ({seed}) => buildJobBoard({seed}),
-    sign: ({seed}) => buildSignFoot({seed}),
-    banner: buildBannerStaff,
-    hourglass: buildHourglass,
-    beacon: buildBeacon,
-    bench: object => buildBench({seed: object.seed, width: longOf(object), stone: object.stone}),
-    lantern: () => buildLantern(),
-    crates: ({seed}) => buildGoods({kind: "crates", seed}),
-    barrels: ({seed}) => buildGoods({kind: "barrels", seed}),
-    sacks: ({seed}) => buildGoods({kind: "sacks", seed}),
-    planter: ({seed, flowers}) => buildPlanter({seed, flowers}),
-    hedge: object =>
-        buildHedge({seed: object.seed, length: longOf(object), height: object.height ?? 0.95, depth: Math.min(...object.size)}),
-    bed: object => buildFlowerbed({seed: object.seed, width: longOf(object), depth: Math.min(...object.size)}),
-    boat: ({seed}) => buildBoat({seed}),
-    bollard: () => meshOf(mesh => bollardAt(mesh, 0, 0, 0)),
-    fingerpost: () => buildFingerpost()
-}
-
-/** What throws the shadow of a kind that is finer than its shadow shows. That of the terrace falls on the ridge behind it, where nobody sees it. */
-const unseen = mesh => mesh.box(0, 0, 0, 0.1, 0.1, 0.1, ["ink", 0])
-const CASTERS = {handcart: mesh => shadeCart(mesh), banner: unseen, hourglass: unseen, beacon: unseen}
-
 /** The great tree over the forum, which is no part of the streets' arrays, as its leaves have a tree's colors: {mesh, places}, or null. */
 export function greatTree(town) {
     const tree = (town.objects || []).find(({kind}) => kind === "ceiba")
@@ -178,19 +116,19 @@ export function greatTree(town) {
 
 /** Every thing of the streets and gardens that does not move and is no building, as [{id, kind, x, build() → {mesh, at, turn, caster}}]. doors: a
  *  Map of the state of each house's door. caster, where there is one, is a simpler mesh that throws the thing's shadow. */
-export function streetParts(town, doors) {
+export function streetParts(town, doors, theme = MILLRACE) {
     const parts = []
     const isOpen = id => doors.get(id) === "open"
     ;(town.objects || []).forEach((object, index) => {
-        if (!OBJECTS[object.kind]) return
+        if (!theme.find("object", object.kind)) return
         const {id, kind, at} = object
         parts.push({
             id,
             kind,
             x: at[0],
             build: () => ({
-                mesh: OBJECTS[kind]({...object, seed: `${id} ${index}`}, town),
-                ...(CASTERS[kind] ? {caster: meshOf(mesh => CASTERS[kind](mesh))} : {}),
+                mesh: theme.build("object", [kind], {...object, seed: `${id} ${index}`}, town),
+                ...(theme.find("caster", kind) ? {caster: meshOf(theme.find("caster", kind))} : {}),
                 at: [at[0], object.y ?? 0, at[1]],
                 turn: object.turn ?? turnOf(object)
             })
@@ -205,7 +143,8 @@ export function streetParts(town, doors) {
             x: at[0],
             build: () => {
                 const spec = {width: size[0], depth: size[1], seed: index + 1}
-                return {mesh: buildGarden(spec), caster: buildGarden({...spec, plain: true}), at: [at[0], 0, at[1]], turn}
+                const garden = more => theme.build("ground", ["garden"], {...spec, ...more})
+                return {mesh: garden(), caster: garden({plain: true}), at: [at[0], 0, at[1]], turn}
             }
         })
     )
@@ -220,14 +159,16 @@ export function streetParts(town, doors) {
                 kind: "wall",
                 x: Math.min(x, end[0]),
                 build: () => ({
-                    mesh: buildWorksWall({
-                        from: Math.min(...sides),
-                        to: Math.max(...sides),
-                        height: wall.height,
-                        arches: arches.map(({at, width}) => ({x: along(at), width})).sort((a, b) => a.x - b.x),
-                        shut: isShutFor(wall, id => doors.get(id)),
-                        seed: id
-                    }),
+                    mesh: theme.use("ground", ["wall"], build =>
+                        build({
+                            from: Math.min(...sides),
+                            to: Math.max(...sides),
+                            height: wall.height,
+                            arches: arches.map(({at, width}) => ({x: along(at), width})).sort((a, b) => a.x - b.x),
+                            shut: isShutFor(wall, id => doors.get(id)),
+                            seed: id
+                        })
+                    ),
                     at: [isUpright ? x : 0, 0, isUpright ? 0 : z],
                     turn: isUpright ? Math.PI / 2 : 0
                 })
@@ -294,7 +235,8 @@ export function lightsOf(town, doors) {
 // ---- what waits ----
 
 /** The baskets at the doors, one set of arrays, or null when nothing waits anywhere. marks: markOf's answer (map.mjs) by house. */
-export function buildBaskets(town, marks) {
+export function buildBaskets(town, marks, theme = MILLRACE) {
+    const drawBasket = theme.find("ground", "basket")
     const mesh = meshOf(whole => {
         for (const {id, number, doorAt, out, ahead = 0} of town.houses) {
             const mark = marks.get(id)
@@ -316,31 +258,22 @@ const TIED = {fountain: 3.92, lantern: 2.72}
 /** All that stands in the street and is the person's own to read (get#StreetState), one set of arrays: the loads of the handcarts, the slips
  *  of the job board, the signs that are up, the bunting of the day, and what is on the terrace; with a simpler mesh that throws its
  *  shadows, {mesh, caster}, or null for none of it. */
-export function buildStanding(town, {handoffs = [], jobs, day = {}, terrace = {}, signs = []} = {}) {
-    const loads = new Map(handoffs.map(handoff => [handoff.cart, handoff])),
-        up = new Map(signs.map(sign => [sign.place, sign])),
-        {organization, month, checks} = terrace
-    const draws = {
-        handcart: (mesh, {id, mark}) => loads.has(id) && drawCartLoad(mesh, {mark, ...loads.get(id)}),
-        "job-board": mesh => jobs && drawSlips(mesh, jobs),
-        sign: (mesh, {id}) => up.has(id) && drawSign(mesh, up.get(id)),
-        banner: mesh => organization && drawBanner(mesh, organization),
-        hourglass: mesh => drawSand(mesh, month),
-        beacon: mesh => drawFire(mesh, checks)
+export function buildStanding(town, {handoffs = [], jobs, day = {}, terrace = {}, signs = []} = {}, theme = MILLRACE) {
+    const told = {
+        loads: new Map(handoffs.map(handoff => [handoff.cart, handoff])),
+        up: new Map(signs.map(sign => [sign.place, sign])),
+        ...{jobs, terrace}
     }
-    const shades = {
-        handcart: (mesh, {id}) => loads.has(id) && shadeCart(mesh, loads.get(id)),
-        sign: (mesh, {id}) => up.has(id) && shadeSign(mesh)
-    }
-    const each = (whole, by) => {
+    const each = (whole, slot) => {
         for (const object of town.objects || []) {
-            const {kind, at, y = 0} = object
-            if (by[kind]) whole.at(at[0], y, at[1], object.turn ?? turnOf(object), () => by[kind](whole, object))
+            const {kind, at, y = 0} = object,
+                draw = theme.find(slot, kind)
+            if (draw) whole.at(at[0], y, at[1], object.turn ?? turnOf(object), () => draw(whole, object, told))
         }
     }
-    const caster = meshOf(whole => each(whole, shades))
+    const caster = meshOf(whole => each(whole, "shade"))
     const mesh = meshOf(whole => {
-        each(whole, draws)
+        each(whole, "standing")
         if (!day.holiday && !(day.events || []).length) return
         const ends = id => {
             const {kind, at} = town.objects.find(object => object.id === id)

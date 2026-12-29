@@ -21,6 +21,7 @@ import {createHash} from "node:crypto"
 import {readFileSync, readdirSync, writeFileSync} from "node:fs"
 import {CAST} from "../screen/threestatic/js/pure/cast.mjs"
 import {STATES, buildDecoration} from "../screen/threestatic/js/pure/decorations.mjs"
+import {CUES} from "../screen/threestatic/js/pure/cues.mjs"
 import {glassOnWall, handsOnWall, lightOnFloor, shadowOnFloor} from "../screen/threestatic/js/pure/dial.mjs"
 import {lay} from "../screen/threestatic/js/pure/dressing.mjs"
 import {CROWD, HATS, PLAINER, SHAPES as MARKS, cloak} from "../screen/threestatic/js/pure/figures.mjs"
@@ -43,8 +44,9 @@ import {SHAPES, readRoom} from "../screen/threestatic/js/pure/room.mjs"
 import * as shell from "../screen/threestatic/js/pure/room-shell.mjs"
 import * as scenery from "../screen/threestatic/js/pure/scenery.mjs"
 import * as sky from "../screen/threestatic/js/pure/sky.mjs"
+import {MILLRACE} from "../screen/threestatic/js/pure/theme-millrace.mjs"
+import {MILLRACE_ROOMS} from "../screen/threestatic/js/pure/theme-millrace-rooms.mjs"
 import {TRADES} from "../screen/threestatic/js/pure/trade-styles.mjs"
-import {CUES} from "../screen/threestatic/js/sounds.mjs"
 
 export const DIGEST = "build/look-digest.txt"
 const TOWN = "mod/millrace/world/",
@@ -244,6 +246,9 @@ function* commonPieces(roles) {
     yield ["people from afar", [built(CROWD), built(plainer)]]
     yield ["marks at the feet", built(MARKS)]
     for (const [name, cue] of Object.entries(CUES)) yield [`cue ${name}`, cue]
+    for (const theme of [MILLRACE, MILLRACE_ROOMS])
+        for (const {slots} of theme.layers)
+            for (const [name, light] of Object.entries(slots.light)) yield [`light ${name}`, light]
 }
 
 /** The digest as text: a line for each piece, its number and its name. */
