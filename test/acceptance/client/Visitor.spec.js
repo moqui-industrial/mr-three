@@ -17,9 +17,13 @@ spec({
     timeout: 90,
     setupSpec() {
         for (const person of [PAYER, GUEST, STAFF]) {
-            const page = (person.page = browser.newPage({user: person.username, viewport: {width: 1280, height: 860}, timeout: 30}))
-            // the shell asks each account for its calls, and one from outside has no Comms
-            page.allowProblems(/activeCalls|userPhoto\?userId=|GPU stall|GL Driver/)
+            const page = (person.page = browser.newPage({
+                user: person.username,
+                viewport: {width: 1280, height: 860},
+                timeout: 30
+            }))
+            // the shell asks for a photo of each, and none of them has one
+            page.allowProblems(/userPhoto\?userId=|GPU stall|GL Driver/)
         }
         // all that is sent to the page of the first visitor, by the server's answers and by its socket
         PAYER.page.addInitScript(`(() => {
@@ -29,9 +33,9 @@ spec({
             window.fetch = async (what, options) => {
                 const answer = await ask(what, options),
                     url = String(what.url || what)
-                if (!/\\/village(\\/|$)/.test(url.split("?")[0])) return answer
+                // the shell's own requests too: what a visitor may not have is not asked for
                 if (answer.status === 403) heard.refused.push(url)
-                else answer.clone().text().then(text => heard.answers.push(text), () => {})
+                else if (/\\/village(\\/|$)/.test(url.split("?")[0])) answer.clone().text().then(text => heard.answers.push(text), () => {})
                 return answer
             }
             window.WebSocket = class extends Socket {
@@ -140,75 +144,90 @@ feature("in the street a visitor is read as one, by name once they show it, and 
     }
 })
 
-feature("at the counting house a visitor reads what waits for them and rings, staff behind the glass see and hear it, and nothing sent to the visitor tells of them", {
-    when() {
-        const {page} = PAYER,
-            // what the socket says to them, without its numbers: the same words whoever is behind the glass
-            kinds = (meanwhile = () => {}) => {
-                page.evaluate(() => (window.mark = window.heard.frames.length))
-                for (let second = 0; second < 4; second++) {
-                    meanwhile(second)
-                    sleep(1000)
+feature(
+    "at the counting house a visitor reads what waits for them and rings, staff behind the glass see and hear it, and nothing sent to the visitor tells of them",
+    {
+        when() {
+            const {page} = PAYER,
+                // what the socket says to them, without its numbers: the same words whoever is behind the glass
+                kinds = (meanwhile = () => {}) => {
+                    page.evaluate(() => (window.mark = window.heard.frames.length))
+                    for (let second = 0; second < 4; second++) {
+                        meanwhile(second)
+                        sleep(1000)
+                    }
+                    return page.evaluate(() => [...new Set(window.heard.frames.slice(window.mark).filter(text => text.includes("three/counting")).map(text => text.replace(/-?\d+(\.\d+)?/g, "#")))].sort()) // prettier-ignore
                 }
-                return page.evaluate(() => [...new Set(window.heard.frames.slice(window.mark).filter(text => text.includes("three/counting")).map(text => text.replace(/-?\d+(\.\d+)?/g, "#")))].sort()) // prettier-ignore
-            }
-        page.evaluate(() => Object.assign(window.heard, {frames: [], answers: []}))
-        goIn(PAYER, HOUSE)
-        page.waitFor(() => moqui.three.village.presence.state === "in")
-        const notice = page.locator(".m-three-behind").text()
-        shot(PAYER, "front")
-        const alone = kinds()
+            page.evaluate(() => Object.assign(window.heard, {frames: [], answers: []}))
+            goIn(PAYER, HOUSE)
+            page.waitFor(() => moqui.three.village.presence.state === "in")
+            const notice = page.locator(".m-three-behind").text()
+            shot(PAYER, "front")
+            const alone = kinds()
 
-        goIn(STAFF, HOUSE)
-        // the middle of the back, where there is ground
-        const [x, z, wide, deep] = JSON.parse(files.read(`mod/millrace/world/${HOUSE}.json`)).zones.find(({id}) => id === "back").area
-        const standAt = off => STAFF.page.evaluate(at => void moqui.three.village.walker.stand(at, 0), [x + wide / 2 + off, z + deep / 2 + 1])
-        standAt(0)
-        const seen = STAFF.page.waitFor(() => {
-            const {others, presence, state} = moqui.three.village,
-                names = others.people.all.map(({id}) => others.nameOf(id))
-            return presence.state === "in" && state.zone === "back" && names.length && names
-        })
-        STAFF.page.evaluate(() => {
-            window.bells = 0
-            moqui.three.village.presence.on(({type, what}) => void (type === "say" && what === "bell" && window.bells++))
-        })
-        // they came in by the front, where a visitor may see them as somebody without a name, and went out of sight: from then on they walk about there
-        page.waitFor(() => !moqui.three.village.presence.people.length)
-        sleep(1500)
-        const beside = kinds(second => standAt(second % 2 ? 0.5 : -0.5))
+            goIn(STAFF, HOUSE)
+            // the middle of the back, where there is ground
+            const [x, z, wide, deep] = JSON.parse(files.read(`mod/millrace/world/${HOUSE}.json`)).zones.find(
+                ({id}) => id === "back"
+            ).area
+            const standAt = off =>
+                STAFF.page.evaluate(at => void moqui.three.village.walker.stand(at, 0), [x + wide / 2 + off, z + deep / 2 + 1])
+            standAt(0)
+            const seen = STAFF.page.waitFor(() => {
+                const {others, presence, state} = moqui.three.village,
+                    names = others.people.all.map(({id}) => others.nameOf(id))
+                return presence.state === "in" && state.zone === "back" && names.length && names
+            })
+            STAFF.page.evaluate(() => {
+                window.bells = 0
+                moqui.three.village.presence.on(({type, what}) => void (type === "say" && what === "bell" && window.bells++))
+            })
+            // they came in by the front, where a visitor may see them as somebody without a name, and went out of sight: from then on they walk about there
+            page.waitFor(() => !moqui.three.village.presence.people.length)
+            sleep(1500)
+            const beside = kinds(second => standAt(second % 2 ? 0.5 : -0.5))
 
-        page.evaluate(() => moqui.three.village.goTo("cashier"))
-        page.waitFor(() => moqui.three.village.state.action?.second?.kind === "ring")
-        page.press("k")
-        STAFF.page.waitFor(() => window.bells > 0)
-        shot(STAFF, "behind")
-        page.press("Enter")
-        const reading = page.waitFor(() => {
-            const one = document.querySelector(".m-three-station .m-three-reading[href]")
-            return one && {text: one.innerText.trim().split("\n").find(text => /open/.test(text)), href: one.href, target: one.target}
-        })
-        shot(PAYER, "card")
-        const told = page.evaluate(() => ({frames: window.heard.frames, answers: window.heard.answers, marks: moqui.three.village.presence.marks.length, people: moqui.three.village.presence.people.length})) // prettier-ignore
-        PAYER.reading = reading
-        return {notice, alone, seen, beside, reading, told}
-    },
-    then({notice, alone, seen, beside, reading, told: {frames, answers, marks, people}}) {
-        notice == NOTICE
-        assert.deepEqual(seen, ["Visitor"])
-        !!reading.text.match(/^\d+ invoices? of yours (is|are) open/)
-        // the frames of a place
-        const of = frames.filter(text => text.includes("three/"))
-        of.length > 0
-        assert.deepEqual(of.filter(text => /"back"|"close"/.test(text)), []) // prettier-ignore
-        assert.deepEqual([marks, people], [0, 0])
-        assert.deepEqual(beside, alone)
-        const all = [...frames, ...answers].join("\n")
-        // of the menu the village's own pages alone
-        assert.deepEqual([...new Set(all.match(/apps\/(?!village\b)[^"]*/g) || [])], [])
-        assert.deepEqual([STAFF.name, "Wanda", STAFF.username, STAFF.userId, "Accounting", '"app":', "yard"].filter(text => all.includes(text)), []) // prettier-ignore
+            page.evaluate(() => moqui.three.village.goTo("cashier"))
+            page.waitFor(() => moqui.three.village.state.action?.second?.kind === "ring")
+            page.press("k")
+            STAFF.page.waitFor(() => window.bells > 0)
+            shot(STAFF, "behind")
+            page.press("Enter")
+            const reading = page.waitFor(() => {
+                const one = document.querySelector(".m-three-station .m-three-reading[href]")
+                return (
+                    one && {
+                        text: one.innerText
+                            .trim()
+                            .split("\n")
+                            .find(text => /open/.test(text)),
+                        href: one.href,
+                        target: one.target
+                    }
+                )
+            })
+            shot(PAYER, "card")
+            const told = page.evaluate(() => ({frames: window.heard.frames, answers: window.heard.answers, marks: moqui.three.village.presence.marks.length, people: moqui.three.village.presence.people.length})) // prettier-ignore
+            PAYER.reading = reading
+            return {notice, alone, seen, beside, reading, told}
+        },
+        then({notice, alone, seen, beside, reading, told: {frames, answers, marks, people}}) {
+            notice == NOTICE
+            assert.deepEqual(seen, ["Visitor"])
+            !!reading.text.match(/^\d+ invoices? of yours (is|are) open/)
+            // the frames of a place
+            const of = frames.filter(text => text.includes("three/"))
+            of.length > 0
+            assert.deepEqual(of.filter(text => /"back"|"close"/.test(text)), []) // prettier-ignore
+            assert.deepEqual([marks, people], [0, 0])
+            assert.deepEqual(beside, alone)
+            const all = [...frames, ...answers].join("\n")
+            // of the menu the village's own pages alone
+            assert.deepEqual([...new Set(all.match(/apps\/(?!village\b)[^"]*/g) || [])], [])
+            assert.deepEqual([STAFF.name, "Wanda", STAFF.username, STAFF.userId, "Accounting", '"app":', "yard"].filter(text => all.includes(text)), []) // prettier-ignore
+        }
     }
-})
+)
 
 feature("the number at the counter opens the site, which lists as many once they have signed in there", {
     when() {
@@ -236,27 +255,35 @@ feature("the number at the counter opens the site, which lists as many once they
     }
 })
 
-feature("where the installation lets the village show the site's page, the number opens it there, in a frame the site allows, with a way to the tab", {
-    when() {
-        const {page} = PAYER,
-            {href} = PAYER.reading
-        if (!href.includes("/village/Counter")) skip("three@pass-window is off: run with moqui_conf__three__pass_window=true in the environment")
-        // the site's own address has nobody to answer it here, until the frame is led to the port of the test's server
-        page.allowProblems(/ERR_CONNECTION_REFUSED/)
-        page.goto(href.replace(/^https?:\/\/[^/]+/, ""))
-        const frame = page.waitFor(() => {
+feature(
+    "where the installation lets the village show the site's page, the number opens it there, in a frame the site allows, with a way to the tab",
+    {
+        when() {
+            const {page} = PAYER,
+                {href} = PAYER.reading
+            if (!href.includes("/village/Counter"))
+                skip("three@pass-window is off: run with moqui_conf__three__pass_window=true in the environment")
+            // the site's own address has nobody to answer it here, until the frame is led to the port of the test's server
+            page.allowProblems(/ERR_CONNECTION_REFUSED/)
+            page.goto(href.replace(/^https?:\/\/[^/]+/, ""))
+            const frame = page.waitFor(() => {
             const one = document.querySelector("#CounterFrame")
             return one && {src: one.src, sandbox: one.getAttribute("sandbox"), out: document.querySelector("#CounterOut").href, target: document.querySelector("#CounterOut").target}
         }) // prettier-ignore
-        // the site is at the port of the test's server, and so is what its answer allows
-        page.evaluate(src => new Promise(done => Object.assign(document.querySelector("#CounterFrame"), {onload: () => done(true), src})), atPort(frame.src))
-        shot(PAYER, "counter")
-        return {frame, policy: session().get(atPort(frame.src)).header("content-security-policy")}
-    },
-    then({frame, policy}) {
-        frame.src == frame.out
-        frame.target == "_blank"
-        !frame.sandbox.includes("allow-top-navigation")
-        !!policy.match(/frame-ancestors [^;]*http:\/\/127\.0\.0\.1:/)
+            // the site is at the port of the test's server, and so is what its answer allows
+            page.evaluate(
+                src =>
+                    new Promise(done => Object.assign(document.querySelector("#CounterFrame"), {onload: () => done(true), src})),
+                atPort(frame.src)
+            )
+            shot(PAYER, "counter")
+            return {frame, policy: session().get(atPort(frame.src)).header("content-security-policy")}
+        },
+        then({frame, policy}) {
+            frame.src == frame.out
+            frame.target == "_blank"
+            !frame.sandbox.includes("allow-top-navigation")
+            !!policy.match(/frame-ancestors [^;]*http:\/\/127\.0\.0\.1:/)
+        }
     }
-})
+)
