@@ -790,14 +790,26 @@ feature("the town has the person at the house of the open screen, takes what the
             console.error = error
             // a house that cannot be put up stands plain, and so do all the others
             const {TownStage} = await import(at + "js/town-stage.mjs"),
-                {theme} = village,
-                broken = Object.create(theme, {merged: {value: (slot, ...keys) => { if (keys.includes("barn")) throw new Error("no plan"); return theme.merged(slot, ...keys) }}}), // prettier-ignore
+                {theme} = village
+            // a part of a house that is called hands is not taken for those of the clock, nor in their place
+            const ordinary = theme.find("building", "house"),
+                vane = {name: "hands", at: [0, 1, 0], turns: [0, 1, 0]},
+                off = theme.add("pack", {building: {counting: (house, how) => { const made = ordinary(house, how); return {...made, moves: [{...vane, mesh: made}]} }}}, "office"), // prettier-ignore
+                named = TownStage.make(world, {view: viewOf({}), town: village.town, theme, report() {}}),
+                {moving} = named.built.get("counting"),
+                [[, turning]] = moving
+            named.update(0.1, {lively: 1})
+            const turns = [moving.has("hands"), turning.pivot.rotation.y > 0]
+            named.dispose()
+            off()
+            const broken = Object.create(theme, {merged: {value: (slot, ...keys) => { if (keys.includes("barn")) throw new Error("no plan"); return theme.merged(slot, ...keys) }}}), // prettier-ignore
                 said = [],
                 other = TownStage.make(world, {view: viewOf({}), town: village.town, theme: broken, report: (id, err) => said.push(`${id}: ${err.message}`)}), // prettier-ignore
                 put = [[...other.built.keys()].sort().join(), said.join()]
             other.dispose()
             return {
                 put,
+                turns,
                 fading: [...fading].sort(),
                 starts,
                 paths,
@@ -814,9 +826,10 @@ feature("the town has the person at the house of the open screen, takes what the
             }
         }, AT)
     },
-    then({put, fading, starts, paths, over, behind, back, acts, gates, levels, street, refused, lost, none}) {
+    then({put, turns, fading, starts, paths, over, behind, back, acts, gates, levels, street, refused, lost, none}) {
         assert.deepEqual(fading, ["bargain", "barn", "counting", "fountain", "tree", "works"])
         assert.deepEqual(starts, [true, null, 3, "trade"])
+        turns == [false, true]
         put == ["bargain,barn,counting", "barn: no plan"]
         assert.deepEqual(paths, [1, 1, 1, 0, 4, 0])
         assert.deepEqual(over, [true, true, true, true])

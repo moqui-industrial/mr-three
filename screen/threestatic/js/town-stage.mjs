@@ -272,7 +272,10 @@ export class TownStage {
             Object.assign(part, {pan, foot: mesh.bounds.min[1] + 0.12})
         } else if (hands) Object.assign(part, {hands, faces, minute: -1, extra: []})
         else made.meshes.push(this.add(mesh, {to: pivot, name}))
-        made.moving.set(name, part)
+        // the hands and the sling are the engine's to move: another part of that name, or a second one, has one that nobody asks for
+        let key = name === "hands" && !hands ? "hands'" : name
+        while (made.moving.has(key)) key += "'"
+        made.moving.set(key, part)
     }
     plant() {
         const {town} = this,
@@ -671,7 +674,7 @@ export class TownStage {
             minute = now.getHours() * 60 + now.getMinutes()
         for (const made of this.built.values()) {
             const clock = made.moving.get("hands")
-            if (!clock || clock.minute === minute || clock.minute === Infinity) continue
+            if (!clock?.hands || clock.minute === minute || clock.minute === Infinity) continue
             clock.minute = minute
             clock.extra.forEach(mesh => this.drop(mesh))
             const {draw} = clock.hands
