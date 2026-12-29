@@ -12,7 +12,8 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The mods of the village (script/Mods.js): what their part of the page reads. Whoever calls one of these is granted no source by it: each runs as the
+<!-- The mods of the village (script/Mods.js): what their part of the page reads and keeps, what an administrator says of them (ModAdmin.js asks for
+    THREE_WORLD_ADMIN), and what a person chooses. Whoever calls one of these is granted no source by it: each runs as the
     app that declares it, as every other source of the village does (SpaceServices.xml). -->
 <services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
     <service verb="get" noun="Reading" authz-action="view" transaction="ignore">
@@ -30,5 +31,97 @@ along with this software (see the LICENSE.md file). If not, see
                 ec.message.addError(ec.l10n.localize('You may not enter the village')); return }
             reading = ec.resource.script('component://mr-three/service/ironstone/three/Space.js').reading({worldId, source})
         ]]></script></actions>
+    </service>
+    <service verb="get" noun="ModState" authz-action="view">
+        <description>What a mod keeps for the user, for who has the app of its house or for everybody. Nothing where the mod is off or is not there, where it is not for the user, and in a scope that is not theirs; nothing says which.</description>
+        <in-parameters>
+            <parameter name="worldId" required="true"/>
+            <parameter name="modId" required="true"/>
+            <parameter name="scope" required="true"><description>user, for the user alone; space, for who has the app of the mod's house; world, for
+                everybody who has the mod.</description></parameter>
+            <parameter name="space"><description>For space: the house.</description></parameter>
+            <parameter name="key"><description>One value; all of the scope without it, 50 at the most.</description></parameter>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="values" type="Map"><description>By key, each as it was given.</description></parameter>
+        </out-parameters>
+        <actions><script>values = ec.resource.script('component://mr-three/service/ironstone/three/ModState.js').read({worldId, modId, scope, space, key})</script></actions>
+    </service>
+    <service verb="store" noun="ModState">
+        <description>Keeps a value of a mod, 4,000 characters of JSON at the most and 50 of a scope. In world only an administrator of the village writes. Never where a person is or was: the mod is not to put that here.</description>
+        <in-parameters>
+            <parameter name="worldId" required="true"/>
+            <parameter name="modId" required="true"/>
+            <parameter name="scope" required="true"><description>user, for the user alone; space, for who has the app of the mod's house; world, for
+                everybody who has the mod.</description></parameter>
+            <parameter name="space"><description>For space: the house.</description></parameter>
+            <parameter name="key" required="true"/>
+            <parameter name="value" allow-html="any"><description>JSON; none or null takes the value out.</description></parameter>
+        </in-parameters>
+        <actions><script>ec.resource.script('component://mr-three/service/ironstone/three/ModState.js').write({worldId, modId, scope, space, key, value})</script></actions>
+    </service>
+    <service verb="get" noun="Mods" authz-action="view">
+        <description>The mods that the components of this server have for a world, for an administrator: whether each is on, what it adds, what it lacks and what is set of it; and what is wrong with those that were left out.</description>
+        <in-parameters>
+            <parameter name="worldId" required="true"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="mods" type="List"/>
+            <parameter name="problems" type="List"><description>Maps of modId, component and fault, which names the file or the member.</description></parameter>
+        </out-parameters>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/ModAdmin.js').list({worldId}))</script></actions>
+    </service>
+    <service verb="store" noun="Mod">
+        <description>Turns a mod on or off, for everybody. The house of one that is turned on gets a lot of the town, which stays its own.</description>
+        <in-parameters>
+            <parameter name="worldId" required="true"/>
+            <parameter name="modId" required="true"/>
+            <parameter name="isOn" type="Boolean" required="true"/>
+        </in-parameters>
+        <actions><script>ec.resource.script('component://mr-three/service/ironstone/three/ModAdmin.js').store({worldId, modId, isOn})</script></actions>
+    </service>
+    <service verb="store" noun="ModLot">
+        <description>Gives up the lot of a mod that is off, for the house of another. Its own may stand elsewhere when it is turned on again.</description>
+        <in-parameters>
+            <parameter name="worldId" required="true"/>
+            <parameter name="modId" required="true"/>
+        </in-parameters>
+        <actions><script>ec.resource.script('component://mr-three/service/ironstone/three/ModAdmin.js').giveUpLot({worldId, modId})</script></actions>
+    </service>
+    <service verb="store" noun="ModSettings">
+        <description>What is set of a mod that is on, a JSON map for its script. It is sent to each person who has the mod on, so it is no place for a secret.</description>
+        <in-parameters>
+            <parameter name="worldId" required="true"/>
+            <parameter name="modId" required="true"/>
+            <parameter name="settings" allow-html="any"/>
+        </in-parameters>
+        <actions><script>ec.resource.script('component://mr-three/service/ironstone/three/ModAdmin.js').storeSettings({worldId, modId, settings})</script></actions>
+    </service>
+    <service verb="store" noun="LookSetting">
+        <description>One setting of a theme pack of a mod that is on, as the pack says what it may be.</description>
+        <in-parameters>
+            <parameter name="worldId" required="true"/>
+            <parameter name="modId" required="true"/>
+            <parameter name="themeId" required="true"/>
+            <parameter name="name" required="true"/>
+            <parameter name="value"/>
+        </in-parameters>
+        <actions><script>ec.resource.script('component://mr-three/service/ironstone/three/ModAdmin.js').storeLookSetting({worldId, modId, themeId, name, value})</script></actions>
+    </service>
+    <service verb="store" noun="Look">
+        <description>The look that the user has the village in, theirs alone.</description>
+        <in-parameters>
+            <parameter name="worldId" required="true"/>
+            <parameter name="themeId"><description>millrace, or the id of a theme pack that is there for them; the installation's (three@default-theme) when empty.</description></parameter>
+        </in-parameters>
+        <actions><script>ec.resource.script('component://mr-three/service/ironstone/three/ModAdmin.js').storeLook({worldId, themeId})</script></actions>
+    </service>
+    <service verb="store" noun="OwnMods">
+        <description>Which of the mods the user has on, of those that each person may turn off for themselves.</description>
+        <in-parameters>
+            <parameter name="worldId" required="true"/>
+            <parameter name="modIds" type="List"><description>Those that are on.</description></parameter>
+        </in-parameters>
+        <actions><script>ec.resource.script('component://mr-three/service/ironstone/three/ModAdmin.js').storeOwnMods({worldId, modIds})</script></actions>
     </service>
 </services>
