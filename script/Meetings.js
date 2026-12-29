@@ -280,6 +280,17 @@ function boardOf({boardPage, chatRoomId}) {
     const board = pageOf(boardPage, id => commsPage(`/Boards/Board?wikiPageId=${id}`, chatRoomId))
     return board?.url ? board : null
 }
+/** The notes of a meeting, for who has an app to read them in: those of a household open in it in HOME, any other in Commons. */
+function notesOf({notesPage}, apps) {
+    if (!notesPage) return null
+    const {householdOf, page: routeOf} = ec.resource.script("component://mr-mantle/service/mantle/record/RecordRoutes.js"),
+        {inHousehold} = ec.resource.script("component://mr-mantle/service/mantle/Access.js"),
+        home = householdOf("moqui.resource.wiki.WikiPage", notesPage)
+    const notes = home
+        ? inHousehold(home, () => pageOf(notesPage, () => routeOf("page.wiki", {wikiPageId: notesPage})?.url))
+        : apps.has("Commons") && pageOf(notesPage, id => `/qapps/Commons/Knowledge?wikiPageId=${id}`)
+    return notes?.url ? notes : null
+}
 /** The page of the chat room itself. */
 const chatUrl = ({chatRoomId}) => commsPage(`/Chat?chatRoomId=${encodeURIComponent(chatRoomId)}`, chatRoomId)
 /** By what the user is in the call, {callLegId, tab, isLive, isHere} each: isLive while a page or a device is connected by it, tab where they have two,
@@ -324,7 +335,7 @@ function view(meeting, apps, tab) {
         isOfTown: mayEnter(),
         ...ec.resource.script("component://mr-three/script/Seen.js").chosen(),
         chatUrl: chatUrl(row),
-        notes: apps.has("Commons") ? pageOf(row.notesPage, id => `/qapps/Commons/Knowledge?wikiPageId=${id}`) : null,
+        notes: notesOf(row, apps),
         board: boardOf(row)
     }
 }

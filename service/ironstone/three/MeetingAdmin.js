@@ -13,7 +13,8 @@ along with this software (see the LICENSE.md file). If not, see
 */
 // What an administrator of the village (THREE_WORLD_ADMIN) says of where chat rooms meet: behind the meeting door of which house, or in which venue.
 // They give nobody anything by it: who may join the call of that chat room comes in, and that is said on the page. So only a room of several
-// that the administrator is in themselves can be chosen, never a conversation of two or one with a phone number.
+// that the administrator is in themselves can be chosen, never a conversation of two or one with a phone number, and never a household's: the town is
+// a business's.
 
 // hemp: mr-three:outline/MeetingRooms
 const {find, checkedCall: call} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
@@ -44,6 +45,10 @@ function rooms() {
         .list()
     return new Map(Array.from(list, room => [room.chatRoomId, room]))
 }
+/** Whether a room may be chosen: not one of a household, its people's own among themselves too. The two that are everybody's always may. */
+const isOffered = ({chatRoomId}) =>
+    GENERAL.includes(chatRoomId) ||
+    ec.resource.script("component://framework/service/org/moqui/ui/CommsLinks.js").roomPlace(chatRoomId).suite !== "home"
 
 /** Who comes in through the door of a room, in words. People from outside do not, though they are in the chat room and in its call. */
 function whoEnters({chatRoomId, roomTypeEnumId, visibilityEnumId}) {
@@ -100,7 +105,7 @@ function list() {
                 address: addressOf(chatRoomId)
             }
         }).sort((a, b) => a.placeTitle.localeCompare(b.placeTitle)),
-        rooms: Array.from(own.values(), optionOf),
+        rooms: Array.from(own.values()).filter(isOffered).map(optionOf),
         places: places(),
         // what tells them apart before anybody meets there
         venues: venues.map(venue => ({...venue, label: say("${title}, ${seats} seats", venue)}))
@@ -145,8 +150,10 @@ function store({worldRoomId, chatRoomId, placeId, worldId, notesPage, boardPage}
     const was = worldRoomId ? find(ROOM).condition({worldRoomId}).one() : null
     if (worldRoomId && !was) return refuse("That meeting room is not there any more")
     // one that another administrator chose keeps its chat room
-    if (!(was && was.chatRoomId === chatRoomId) && !rooms().has(chatRoomId))
-        return refuse("Choose a chat room of several people that you are in")
+    if (!(was && was.chatRoomId === chatRoomId)) {
+        const room = rooms().get(chatRoomId)
+        if (!room || !isOffered(room)) return refuse("Choose a chat room of several people that you are in")
+    }
     if (!placeId && !worldId) return refuse("Choose a door in the town, a venue, or both")
     if (placeId && !places().some(place => place.placeId === placeId)) return refuse("Choose a house of the town")
     if (worldId && worldId !== was?.worldId && !town.venues().some(venue => venue.worldId === worldId))

@@ -306,6 +306,7 @@ A meeting in 3D is a chat room's call and nothing else. An administrator chooses
 both. Two rooms are there for everybody who may enter the village, the Travellers' table at the gate and the Speakers' room at the Forum. Who has the permission
 `THREE_WORLD_ADMIN` moderates these two in Chat: takes somebody out, or a message away. That goes with the permission, so it is given and taken there and not in Chat.
 The calls of these two are for who may enter the village alone: nobody is added to them by hand, and no link leads into them.
+Where IronStone HOME is on the server too, a household's room, or one of its people alone, is not offered to the town.
 
 - **A meeting door** is a narrow porch beside the door of its house. To who may join the room's call it says which meeting it is, and *Free* or *In session* with how
   many are inside; then it stands ajar with a light behind it. To anybody else it is a shut door that says *Meeting room*, whatever goes on inside.
