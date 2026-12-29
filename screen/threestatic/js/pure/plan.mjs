@@ -13,7 +13,7 @@
  */
 // The town seen from straight above, as SVG in the layout's metres: one drawing for the atlas's plan, the map and the small map. It
 // has no text; whoever shows it puts the names on. Its colors are the palette's, as the town's are.
-import {rgbOf, shadeOf} from "./palette.mjs"
+import {ROLES, rgbOf, shadeOf} from "./palette.mjs"
 import {placeTrees, treesAround} from "./planting.mjs"
 import {distanceTo, inArea, isShutFor, stretchesOf} from "./layout.mjs"
 import {randomOf} from "./mesh.mjs"
@@ -269,8 +269,10 @@ export function drawHouse(house, ink, buildings = null) {
         worn = {...buildings?.["*"], ...buildings?.[house.id]},
         build = {...house.build, ...worn}
     const own = worn.roof ? null : KINDS[build.kind],
-        turned = turn < 0
-    const body = own ? own(ink, turned) : roofOf(build, size[0], size[1], ink, build.roofRole || "roofOchre", turned)
+        turned = turn < 0,
+        // a role that is none, from a pack, is no reason for a map without houses
+        role = ROLES.includes(build.roofRole) ? build.roofRole : "roofOchre"
+    const body = own ? own(ink, turned) : roofOf(build, size[0], size[1], ink, role, turned)
     const [w, d] = [size[0] / 2 + 0.3, size[1] / 2 + 0.3]
     const shadow =
         own && build.kind === "forum"
