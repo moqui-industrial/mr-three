@@ -20,11 +20,29 @@ December 29, 2026. Next, in this order:
 
 1. **The visitors' group in Admin › Access:** its `CapabilityBundle`, with the words of *Letting somebody in* in the [guide](../docs/Village.md#visitors).
    Until then an administrator adds an account to `THREE_WORLD_VISITORS` in System › Security.
-2. **The visitors' specialist:** the town's half by its [design](impl-visitors-specialist.md) (3.2), and the staff's page of what was asked, which is written but
-   was never run (local branch `grok/staff-page` of mr-moqui). Then the security review of both halves, first of `target`, `take` and `checked` in
+2. **The visitors' specialist:** the town's half by its [design](impl-visitors-specialist.md) (3.2), and the staff's page of what was asked, which was written but
+   never run (branch `grok/staff-page`, on another machine). Then the security review of both halves, first of `target`, `take` and `checked` in
    `crates/moqui-llm/src/outside.rs`; that the limits hold across servers was not tried on PostgreSQL. Nobody turns
    `<outside-answers enabled="true">` on before that.
 3. **P13**, and at its end the full run. No commit of these phases has been in one.
+
+*The way to the end*, in batches. Each package is built by one agent in a worktree of its own, at most three at a time. When a batch is done, agents who
+built none of it review it; what they find is fixed and read again before it is merged. Focused tests only, until the full run.
+
+| Batch | Package | What it is | State |
+| --- | --- | --- | --- |
+| 1 | A Grok answers visitors | 3.2 of the [design](impl-visitors-specialist.md), with its tests and documents | |
+| | B Access and the staff's page | The visitors' `CapabilityBundle` and the guide; `System/Llm/OutsideQuestions.xml`, made anew, as the branch it was on is not on this machine; the limits tried on PostgreSQL with two servers' worth of connections | |
+| | C Crowd and gaps | `TownCrowd.load.js`, measured once; the long-text pictures and what does not fit; `Map.qvue` for a visitor; calls the shell should not make for a visitor; the time of `Mods` | |
+| | Review | Security of the whole specialist, both halves; the rest of the batch | |
+| 2 | D, E Texts | Spanish and Chinese in mr-l10n, trade names as they are | |
+| | F Documents | Designs, README, guides, release notes, HEMP, `plans/README.md` of mr-moqui | |
+| | Review | The words of each language, and the documents against the code | |
+| 3 | The whole of THREE | Read by three who built none of it: access, the engine and page, the services and data. Then the fixes, and those read again | |
+| 4 | The full run | Lints, `./moq test-framework`, `./moq test-apps`, once | |
+
+Left for the owner after it: permission for one run of the whole acceptance suite, the devices and people of [§13](impl-initial.md#13-verification), and turning
+on `<outside-answers>`.
 
 *For the owner to decide:*
 
