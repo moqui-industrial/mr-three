@@ -34,6 +34,7 @@ and for whom.
 
 **Accounts from outside**
 
+- An account in no group counts as one from outside, also of somebody who works for you: it joins no meeting in 3D. Put your own people in a group.
 - A visitor's account is a customer's or a supplier's own, in no other group than those for customers. In the village they see the fronts with an open counter
   and no app; others read them as *Visitor*, or by their recorded name if they choose so. That name can be one that they typed themselves at a checkout,
   so it always stands with "(visitor)".
