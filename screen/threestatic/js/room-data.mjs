@@ -96,6 +96,10 @@ export class RoomData extends Reader {
         if (byPerson && this.part && this.bayOf(this.part).failed) this.readPart()
         return super.read(byPerson)
     }
+    signedIn() {
+        if (this.part && !this.asleep && this.bayOf(this.part).failed) this.readPart()
+        super.signedIn()
+    }
     take(json) {
         const {readings, scope, acts, refreshSeconds} = json || {},
             before = this.isRead && keysOf(this.main)

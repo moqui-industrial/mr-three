@@ -249,7 +249,8 @@ settings; it holds at once on every page you have open.
 - **Behind the glass** of a room that is not open to you people are gray shapes, all alike, that are there and move. They have no name, are in no list and
   on no map, and cannot be chosen. In the back you are seen so yourself by who stands in the front without the app.
 
-**What is kept.** Of where anybody is, nothing. You are gone from the town as you close it, and when its window was hidden for a minute. Your browser
+**What is kept.** Of where anybody is, nothing. You are gone from the town as you close it, and when its window was hidden for a minute. Where your session ended and
+you sign in again on the page, you are there again as before; where somebody else signs in in that browser, you are not. Your browser
 reports nothing of what you do in the town or at a meeting in 3D: no clicks, times, errors or recordings, also where your
 administrator has these on for other pages; a recording of the screen that was running stops as you come in. The server traces requests for the
 town's pages as it does for every page, to find faults, and a visit has the first page it asked for: these can name your account and the time, and as shipped neither which room

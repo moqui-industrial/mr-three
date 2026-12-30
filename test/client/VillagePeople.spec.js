@@ -13,8 +13,8 @@ spec({
         page.addScript("/libs/vue/vue.global.prod.js")
         page.evaluate(async js => {
             window.moqui = {t: (text, values = {}) => text.replace(/##\w+$/, "").replace(/\{(\w+)\}/g, (_, name) => values[name])}
-            const [{Presence}, seen, {People, nameOf, offersFor}, {Voices}, talking, people, earshot, hud] = await Promise.all(["presence", "seen", "pure/people", "voices", "talk-page", "people-page", "pure/earshot", "hud"].map(name => import(js + name + ".mjs"))) // prettier-ignore
-            Object.assign(window, {seen, People, nameOf, offersFor, Voices, talking, people, earshot, hud})
+            const [{Presence, followSession}, seen, {People, nameOf, offersFor}, {Voices}, talking, people, earshot, hud, {Reader}] = await Promise.all(["presence", "seen", "pure/people", "voices", "talk-page", "people-page", "pure/earshot", "hud", "reader"].map(name => import(js + name + ".mjs"))) // prettier-ignore
+            Object.assign(window, {followSession, Reader, seen, People, nameOf, offersFor, Voices, talking, people, earshot, hud})
             // someone at a page: `sent` is what it said since it was last asked, `pass` lets time go by as the page's timer does. `kept` is what
             // the server has of their choice, and `asks` what it was asked about that: it comes to one, and answers it, with `answer`
             window.someone = (choice, place = "street") => {
@@ -86,6 +86,11 @@ feature(
                 refused: ["in", 0, "refused"],
                 off: ["in", 0, "refused"]
             })
+            assert.deepEqual(is.signedIn, [
+                [0, "closed,new,off", "join three/street 2", 0, "off"],
+                [0, "closed,new,off", "", 0, "off"]
+            ])
+            assert.deepEqual(is.reads, [false, 1])
             assert.deepEqual([is.other, is.invisible, is.visible], [[], ["leave", "join three/street 2"], ["join three/street 3"]]) // prettier-ignore
             // what the others see of them is asked for anew, once for each change, and nobody is told that they went meanwhile
             assert.deepEqual(is.anew, [["join three/street 4"], [], ["join three/street 5"], ["in", 1, true], [true, 0]])
@@ -188,6 +193,46 @@ function says() {
             return [why, [isStill, soon, one.kinds().length ? "again" : state]]
         })
     )
+    // their session ended, and they sign in again: one new connection, by which they are asked for once; and not where another tab of theirs has the place
+    const signedIn = ["refused", "elsewhere"].map(why => {
+        const one = someone("all"),
+            made = []
+        let sees
+        Object.assign(one.client, {webSocket: {close: () => made.push("closed")}, wake: () => made.push("new")})
+        const off = window.followSession(one.presence, {$watch: (_, hear) => ((sees = hear), () => made.push("off"))})
+        one.joined()
+        one.sent()
+        one.tell({room: "left", place: "three/street", why})
+        one.connect(false)
+        one.pass(60000, 1000)
+        const before = one.kinds().length
+        sees("another")
+        one.connect(true)
+        const asked = one.kinds().join()
+        one.joined()
+        one.connect(false)
+        one.connect(true)
+        one.sent()
+        // and somebody else, who does not stand here
+        sees("")
+        one.connect(true)
+        one.pass(3000)
+        off()
+        return [before, made.join(), asked, one.kinds().filter(kind => kind !== "leave").length, one.presence.state]
+    })
+    // what waits is asked for again too, and not for somebody else
+    const reads = (() => {
+        const {hidden} = document,
+            log = []
+        let sees
+        const reader = new window.Reader({$watch: (of, hear) => (/Token/.test(of) && (sees = hear), () => {})})
+        Object.assign(reader, {isThere: true, ask: () => (log.push("asked"), new Promise(() => {})), due: Date.now() + 60000})
+        sees("another")
+        sees("")
+        reader.due = 0
+        reader.goOn()
+        return [hidden, log.length]
+    })()
     // another choice on another page of theirs, and invisible in the chat, which is not told of somebody else's
     const bob = someone("all")
     bob.joined()
@@ -222,7 +267,7 @@ function says() {
     const closed = [ann.kinds(), ann.presence.offs.length]
     ann.presence.enter("street")
     closed.push(ann.kinds())
-    return {chosen, join, first, early, walks, quiet, beat, door, lost, back, behind, gone, still, seen, after, other, invisible, words, visible, anew, away, none, closed, ownKeys: join.map(frame => Object.keys(frame)[0])} // prettier-ignore
+    return {chosen, join, first, early, walks, quiet, beat, door, lost, back, behind, gone, still, seen, after, signedIn, reads, other, invisible, words, visible, anew, away, none, closed, ownKeys: join.map(frame => Object.keys(frame)[0])} // prettier-ignore
 
     function seen_({presence}) {
         return window.seen.whoIn("street", presence).notes.join()

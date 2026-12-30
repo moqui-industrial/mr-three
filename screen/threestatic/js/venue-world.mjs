@@ -19,7 +19,7 @@ import {Walker} from "./walker.mjs"
 import {Inside} from "./inside.mjs"
 import {Theme} from "./pure/theme.mjs"
 import {MeetingStage} from "./meeting-stage.mjs"
-import {Presence} from "./presence.mjs"
+import {Presence, followSession} from "./presence.mjs"
 import {Together} from "./together.mjs"
 import {walkingKeys} from "./keys.mjs"
 import {kindOf, offeredAt, opensOf} from "./pure/meeting-view.mjs"
@@ -386,7 +386,8 @@ export class VenueWorld {
         motion.addEventListener("change", dress)
         this.offs.push(
             () => theme.disconnect(),
-            () => motion.removeEventListener("change", dress)
+            () => motion.removeEventListener("change", dress),
+            followSession(this.presence, this.shell)
         )
     }
     /** The browser took the drawing away: when it does not give it back at once, or does it twice, the meeting goes on as text. */

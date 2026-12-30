@@ -244,9 +244,20 @@ export class Presence {
     back() {
         // what was chosen on another page meanwhile was not heard here
         if (this.isLost) this.kept.read()
-        this.isLost = false
-        // not where the server ended it: it is no other for a new connection
-        if (this.state !== "refused") this.join()
+        const {isRenewed} = this
+        this.isLost = this.isRenewed = false
+        // not where the server ended it: it is no other for a new connection, but for one of a new session
+        if (this.state !== "refused" || (isRenewed && this.why !== "elsewhere")) this.join()
+    }
+    /** They signed in again, on this page or in another tab. The connection is still of the session that ended, and all that is asked by it is refused: a new
+     *  one is made at once, and they are asked for again as it is there. */
+    signedIn() {
+        const {client} = this
+        if (this.closed || !client?.wake) return
+        this.isRenewed = true
+        this.lose()
+        client.webSocket?.close()
+        client.wake()
     }
     over(state, why) {
         const wasThere = this.state === "in",
@@ -377,3 +388,11 @@ export class Presence {
         this.listeners.clear()
     }
 }
+
+/** Has a presence go along with the session of the page: `shell`, its root component, has another token as they signed in again, and none from when
+ *  somebody else signed in in this browser. That one is not the person who stands here. Answers what ends it. */
+export const followSession = (presence, shell) =>
+    shell.$watch(
+        () => shell.moquiSessionToken,
+        token => (token ? presence.signedIn() : presence.close())
+    )

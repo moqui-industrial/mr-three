@@ -41,7 +41,7 @@ import {Looks, PATIENCE} from "./looks.mjs"
 import {rolesOf} from "./pure/plan.mjs"
 import {Theme} from "./pure/theme.mjs"
 import {TOWN} from "./pure/theme-millrace.mjs"
-import {Presence} from "./presence.mjs"
+import {Presence, followSession} from "./presence.mjs"
 import {Together} from "./together.mjs"
 import {Voices} from "./voices.mjs"
 import {MeetingDoors, knockOf} from "./meeting-doors.mjs"
@@ -1123,7 +1123,8 @@ class Village {
             () => motion.removeEventListener("change", dress),
             () => window.removeEventListener("pagehide", keep),
             () => document.removeEventListener("visibilitychange", seen),
-            () => window.removeEventListener("focus", seen)
+            () => window.removeEventListener("focus", seen),
+            followSession(this.presence, this.shell)
         ]
     }
     /** The browser takes the drawing away now and then and gives it back; when it does not, or does it twice, there is the map. */
