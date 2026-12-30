@@ -16,6 +16,12 @@ spec({
         admin.post("/apps/system/Security/UserAccount/UserAccountDetail/createUserGroupMember", {
             form: {userGroupId: "THREE_WORLD_USERS", userId: WORKER_ID, fromDate: "2025-01-01 00:00:00"}
         })
+        // they are seen to walk, whatever a spec before this one had stand still
+        for (const user of [WORKER, CONTRIBUTOR]) {
+            const own = session({user})
+            own.get("/apps/AppList", {follow: true})
+            own.post("/apps/setPreference", {form: {preferenceKey: "THREE_STILL", preferenceValue: "N"}})
+        }
     }
 })
 
@@ -196,7 +202,8 @@ feature(
                 )
             shot(page, "visitor-front")
             page.locator("[data-place=door-staff] .m-three-label").click()
-            page.waitFor(() => !moqui.three.village.state.moving)
+            // there, and not merely standing: it is told that they walk with the next picture, and until then they are at the door they came in by
+            page.waitFor(() => moqui.three.village.state.portal === "staff" && !moqui.three.village.state.moving)
             const shut = page.evaluate(() => [moqui.three.village.state.zone, document.querySelector(".m-three-act").innerText])
             page.locator("[data-place=cashier] .m-three-label").click()
             cardOf(page, "cashier")

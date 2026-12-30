@@ -58,6 +58,8 @@ spec({
         login("john.doe")
         ec.artifactExecution.disableAuthz()
         join({...PEOPLE, [WORKER]: []})
+        // what the specs before this one read is kept for minutes, and they have changed since what it counts, such as the runs of jobs that failed
+        ec.cache.getCache("mr-three.doors").clear()
         // of the approved bills none is overdue as delivered
         ec.entity
             .find("mantle.account.invoice.Invoice")
@@ -130,9 +132,11 @@ feature("each number in the street is the rows of the list that it opens", {
                 seen.month = month.value
                 const {timePeriodId} = month.parameters,
                     {thruDate, isClosed} = ec.entity.find("mantle.party.time.TimePeriod").condition({timePeriodId}).one(),
-                    ago = Math.floor((Date.now() - Date.parse(ec.l10n.format(thruDate, "yyyy-MM-dd"))) / 86400000)
-                // in the person's zone a day may have begun that has not in another
-                check("month", "days", true, Math.abs(month.value - ago) <= 1 && isClosed !== "Y")
+                    // its last day is a day of the calendar, the same in every zone; today is the person's own
+                    ended = new Date(Number(thruDate)).toISOString().slice(0, 10),
+                    today = ec.l10n.format(ec.user.nowTimestamp, "yyyy-MM-dd")
+                check("month", "days", month.value, (Date.parse(today) - Date.parse(ended)) / 86400000)
+                check("month", "over and open", true, month.value > 0 && isClosed !== "Y")
                 check("month", "page", true, pageOf(month).includes(timePeriodId))
             }
         }

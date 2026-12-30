@@ -2,5 +2,6 @@
 # Dec 26, 2026: 12 and 10 s, agreed the same day and to be reviewed after P5 (plan/impl-initial.md, Q7), when the server specs take
 # 5.4 to 6.1 s and the client specs 9.1 s. Raise it only with the user's agreement.
 # Dec 29, 2026: the server's 12 raised to 18 with the user's agreement, as the server side has doubled since (13 to 17 s, 20 specs, none over 2.2 s).
+# The same day: the client's 10 raised to 13 with the user's agreement (12.3 to 12.5 s on a quiet machine).
 server = 18
-client = 10
+client = 13

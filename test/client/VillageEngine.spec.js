@@ -747,6 +747,13 @@ feature("the town has the person at the house of the open screen, takes what the
             await turn()
             levels.push(three.level(), three.measured(), stage.level)
             three.setLevel("")
+            // a level that is chosen while it measures is kept, however slow the device is
+            world.measure = time => (time === 1000 && village.setLevel("high"), Promise.resolve([900]))
+            window.dispatchEvent(new Event("focus"))
+            await turn()
+            levels.push(three.level(), three.measured(), stage.level)
+            village.setLevel("medium")
+            three.setLevel("")
             // what stands in the street: asked for once the town is whole, not behind a screen; a thing that says something is offered by its
             // title and has a card, and one that says nothing has neither. What is on the ridge is looked at from where the person is
             village.judge = () => {}
@@ -873,7 +880,7 @@ feature("the town has the person at the house of the open screen, takes what the
         assert.deepEqual(acts, ["open", true, "/qapps/Sales", true, "closed", true, 0])
         assert.deepEqual(gates, ["6,-24", "6,-24", "closed", "6,-24", "-4,-34", "6,-24"])
         // a moment to get ready, then a second at each level that is too slow
-        assert.deepEqual(levels, [true, "", "high", "low", "high", "high", "medium", "", "medium", "medium"])
+        assert.deepEqual(levels, [true, "", "high", "low", "high", "high", "medium", "", "medium", "medium", "high", "", "high"])
         assert.deepEqual(street, [[null, false, null], false, 1, true, ["Bills to pay", true, "cart-bills"], "ridge-banner", true, "Mill", null, false]) // prettier-ignore
         assert.deepEqual(visit, [true, "Map/town,Map/town", 5, "/qapps/village/Town"])
         refused == 1

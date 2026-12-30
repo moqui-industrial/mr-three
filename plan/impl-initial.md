@@ -143,7 +143,7 @@ Q4, Q7 and Q8 are answered too; Q3, Q9 and Q10 can wait for later phases ([§9](
 | P10 Visitors | Front counters with PASS pages in the window; external users | T6 | mr-pass (N10), mr-moqui, mr-mantle, mr-three | L | After P12, by a [plan of its own](impl-cast-mods-visitors.md) |
 | P11 The cast speaks | The seven specialists answer through Assist | Later in the design | mr-moqui (N18), mr-three | M | Built and reviewed on December 28, 2026, by a [plan of its own](impl-cast-mods-visitors.md) |
 | P12 Mods opened | Scanning, enabling, lots, patches, interface version 1, an example mod | T7 | mr-three, mr-marble | L | After P11, by a [plan of its own](impl-cast-mods-visitors.md) |
-| P13 Finish | Acceptance, load, documentation, review | — | all | M | Last, by a [plan of its own](impl-cast-mods-visitors.md) |
+| P13 Finish | Acceptance, load, documentation, review | — | all | M | Built and reviewed on December 29, 2026, by a [plan of its own](impl-cast-mods-visitors.md) |
 
 - **Dependencies.**
   - P1 needs only checks S1, S6 and S7 of P0. P2 and P4 need only P1.
