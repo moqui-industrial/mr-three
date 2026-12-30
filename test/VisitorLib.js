@@ -116,7 +116,7 @@ const OPEN = {
         Town: ["room", "zones", "state", "seen", "look", "askHelp"],
         Directory: [],
         Room: ["askHelp"],
-        Settings: ["saveTown", "savePeople", "saveShowName", "saveFigure", "saveLook"],
+        Settings: ["saveHud", "saveTown", "savePeople", "saveShowName", "saveFigure", "saveLook"],
         Counter: ["place"]
     },
     CLOSED = {
@@ -126,7 +126,7 @@ const OPEN = {
         // the last of these two, and `actions` above, are among what every screen has without saying so
         Directory: ["act", "undoAct", "unpin", "knock", "actions"],
         Room: ["act", "undoAct"],
-        Settings: ["saveNames", "saveStart", "formSaveFind"],
+        Settings: ["saveStart", "formSaveFind"],
         SettingsSigns: ["", "storeSign", "endSign"],
         SettingsNormals: ["", "storeNormal", "scopeOptions", "deleteNormal"],
         SettingsRooms: ["", "storeRoom", "deleteRoom", "findPages"],

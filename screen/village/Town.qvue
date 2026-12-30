@@ -19,7 +19,7 @@ along with this software (see the LICENSE.md file). If not, see
     out without a page is in js/pure/places.mjs, station.mjs and minimap.mjs; the styles are css/three-world.css, and three-map.css for
     what the map has too. -->
 <!-- hemp: mr-three:outline/TownWalk#sover -->
-<template><div class="m-page-fill"><div ref="frame" class="m-three-hud" :class="{ 'is-small': isSmall, 'is-touch': isTouch, 'is-ready': ready, 'is-inside': room, 'is-sheet': isSheet, 'is-led': tour }" :style="{ height: height - micHeight + 'px', '--m-walk': walkHeight + 'px', '--m-said': saidHeight + 'px' }" @click="onPointed">
+<template><div class="m-page-fill"><div ref="frame" class="m-three-hud" :class="{ 'is-small': isSmall, 'is-touch': isTouch, 'is-ready': ready, 'is-inside': room, 'is-sheet': isSheet, 'is-led': tour, 'is-plain': isPlain }" :style="{ height: height - micHeight + 'px', '--m-walk': walkHeight + 'px', '--m-said': saidHeight + 'px', '--m-clear': clearness + '%', '--m-map': mapSide + 'px' }" @click="onPointed">
     <h1 ref="heading" class="m-visually-hidden" tabindex="-1">{{ room ? room.names.join(' · ') : title }}</h1>
     <div v-if="!ready" class="m-three-wait" data-three-controls>
         <template v-if="closedBy"><p role="status">{{ t('You are in the meeting {title}, and the town is closed meanwhile.', { title: closedBy }) }}</p>
@@ -334,6 +334,8 @@ const NEAREST = 10;
 const READ = 4000, LETTER = 65;
 // the least width of the page, in pixels, in which the town is still looked at beside what lies over the rest of it
 const LEAST = 160;
+// how wide the small map is by its size (Settings), in pixels
+const MAP_SIDES = { small: 160, medium: 212, large: 320 };
 // what has the Enter key for itself while it has the focus
 const CONTROL = 'a, button, input, select, textarea, [contenteditable], [role=listbox], [role=menu], [role=dialog], #m-tray, [id^="m-float-"]';
 module.exports = {
@@ -343,7 +345,7 @@ module.exports = {
     data() {
         return { ready: false, missing: false, refused: false,
             // the title of the meeting in 3D the person is in, while which there is no town (threestatic/js/venue.mjs)
-            closedBy: '', height: 480, isSmall: false, isTouch: false, opened: false, title: this.t('Town'),
+            closedBy: '', height: 480, width: 0, isSmall: false, isTouch: false, opened: false, title: this.t('Town'),
             places: [], order: [], ways: {}, baskets: [], stale: false, asOf: '',
             state: { house: null, street: null, district: null, zone: null, station: null, portal: null }, action: null,
             // the room the person is in: {house, names, room, view, readings, stateOf, scope}; the house they are on their way into; what the pointer is over there
@@ -365,7 +367,7 @@ module.exports = {
             talk: null, talkShown: false, talkUp: 0, micHeight: 0, note: null, cardHeight: 0, isLater: false,
             // whether the person is a visitor from outside, who has none of what is of staff alone
             isVisit: false,
-            hud: 'full', turns: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null,
+            hud: 'full', turns: false, clearness: 30, mapSize: 'medium', isPlain: false, reach: 1, picked: '', over: '', pointed: '', focused: '', control: '', said: '', numbers: null,
             // the meeting whose door they look in at: {view: JoinView of venue-page.mjs, place: what the venue's screen says of it}
             meeting: null,
             // what mods show over the town (`hud` of threestatic/js/mods.mjs)
@@ -406,6 +408,9 @@ module.exports = {
         charted() { return this.named.filter(({ kind }) => !['thing', 'character', 'mod'].includes(kind)); },
         captioned() { const place = this.named.find((one) => one.id === (this.picked || this.over)); return place ? place.names.join(' · ') : ''; },
         hasPaths() { return !this.room && this.paths.length > 0; },
+        // how wide the small map is, in pixels: a large one is less in a window where it would meet what else lies over the town. A phone has it as wide
+        // as its card
+        mapSide() { return Math.min(MAP_SIDES[this.mapSize] || MAP_SIDES.medium, Math.max(MAP_SIDES.medium, Math.min(this.height - 290, (this.width - 532) / 2))); },
         hasSmall() { return this.hud !== 'off' || this.isSmall; },
         // the line of each path that is on, as it is in the streets
         samples() { return this.paths.filter(({ id }) => this.chosen.includes(id)).map((path) => ({ id: path.id, line: this.parts.pathList.sampleOf(path, this.dark) })); },
@@ -521,6 +526,7 @@ module.exports = {
         'folk.offer.title'() { this.holdFocus(); this.$nextTick(() => { this.liftNote(); this.measure(); }); },
         isSmall() { this.opened = this.talkShown = false; this.$nextTick(() => this.measure()); },
         named() { this.$nextTick(() => this.setNames()); },
+        mapSide() { this.$nextTick(() => { this.measure(); this.paint(); }); },
         hasPaths(has) { if (!has) this.pathsShown = false; },
         own() { this.$nextTick(() => this.measure()); },
         asksSeen(asks) {
@@ -738,6 +744,8 @@ module.exports = {
             this.isVisit = !!this.village.isVisit;
             this.hud = choices.hud || 'full';
             this.turns = !!choices.turns;
+            this.clearness = choices.clear ?? 30;
+            this.mapSize = choices.mapSize || 'medium';
             if (inside) this.readRoom();
             else {
                 this.room = null;
@@ -875,6 +883,7 @@ module.exports = {
             this.overThing = state.pointed || null;
             this.action = state.action ? Vue.markRaw({ ...state.action }) : null;
             this.still = !!state.still;
+            this.isPlain = state.level === 'low';
             this.reduced = !!state.reduced;
             this.looking = state.looking || null;
         },
@@ -1366,7 +1375,8 @@ module.exports = {
             const { frame } = this.$refs;
             if (!this.isSeen()) return;
             this.height = Math.max(240, Math.round(window.moqui.contentHeight(frame, 240)));
-            this.isSmall = frame.clientWidth < 600 || this.height < 420;
+            this.width = frame.clientWidth;
+            this.isSmall = this.width < 600 || this.height < 420;
             this.liftMic();
             this.$nextTick(() => { this.measure(); this.paint(); });
         },

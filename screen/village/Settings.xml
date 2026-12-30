@@ -19,13 +19,21 @@ along with this software (see the LICENSE.md file). If not, see
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         require-authentication="true" default-menu-title="Settings" default-menu-index="9" menu-image="sym_o_settings" menu-image-type="icon"
         description="How the village names its houses and shows the town, and whether the apps open there">
-    <!-- hemp: mr-three:outline/VillageSettings#e3nms -->
-    <transition name="saveNames" method="post">
-        <parameter name="townNames"/>
+    <!-- hemp: mr-three:outline/VillageSettings#e3nms, mr-three:outline/VillageSettings#eover -->
+    <transition name="saveHud" method="post">
+        <parameter name="townNames"/><parameter name="townHud"/><parameter name="townClear"/><parameter name="townMapSize"/><parameter name="townTurns"/>
         <actions><script><![CDATA[
-            if (!['both', 'trade', 'app'].includes(townNames)) ec.message.addError(ec.l10n.localize('Choose how houses are named'))
+            const {CLEARS, MAP_SIZES} = ec.resource.script('component://mr-three/script/Town.js')
+            // a visitor's houses have the one name each
+            if (!isVisit && !['both', 'trade', 'app'].includes(townNames)) ec.message.addError(ec.l10n.localize('Choose how houses are named'))
+            else if (!['full', 'minimal', 'off'].includes(townHud) || !CLEARS.includes(townClear) || !MAP_SIZES.includes(townMapSize))
+                ec.message.addError(ec.l10n.localize('Choose what is shown over the town'))
             else {
-                ec.user.setPreference('THREE_NAMES', townNames)
+                if (!isVisit) ec.user.setPreference('THREE_NAMES', townNames)
+                ec.user.setPreference('THREE_HUD', townHud)
+                ec.user.setPreference('THREE_HUD_CLEAR', townClear)
+                ec.user.setPreference('THREE_MAP_SIZE', townMapSize)
+                ec.user.setPreference('THREE_MAP_ROTATE', townTurns === 'Y' ? 'Y' : 'N')
                 ec.message.addMessage(ec.l10n.localize('Saved'), 'success')
             }
         ]]></script></actions>
@@ -33,16 +41,12 @@ along with this software (see the LICENSE.md file). If not, see
     </transition>
     <!-- hemp: mr-three:outline/VillageSettings#e5twn, mr-three:outline/VillageSettings#edoor, mr-three:outline/VillageSettings#esnd1 -->
     <transition name="saveTown" method="post">
-        <parameter name="townDoor"/><parameter name="townHud"/><parameter name="townStill"/><parameter name="townWalk"/><parameter name="townTurns"/><parameter name="townSound"/>
+        <parameter name="townDoor"/><parameter name="townStill"/><parameter name="townWalk"/><parameter name="townSound"/>
         <actions><script><![CDATA[
-            if (!['full', 'minimal', 'off'].includes(townHud)) ec.message.addError(ec.l10n.localize('Choose what is shown over the town'))
-            else {
-                ec.user.setPreference('THREE_DOOR', townDoor === 'room' ? 'room' : 'app')
-                ec.user.setPreference('THREE_HUD', townHud)
-                for (const [name, chosen] of [['THREE_STILL', townStill], ['THREE_WALK', townWalk], ['THREE_MAP_ROTATE', townTurns], ['THREE_SOUND', townSound]])
-                    ec.user.setPreference(name, chosen === 'Y' ? 'Y' : 'N')
-                ec.message.addMessage(ec.l10n.localize('Saved'), 'success')
-            }
+            ec.user.setPreference('THREE_DOOR', townDoor === 'room' ? 'room' : 'app')
+            for (const [name, chosen] of [['THREE_STILL', townStill], ['THREE_WALK', townWalk], ['THREE_SOUND', townSound]])
+                ec.user.setPreference(name, chosen === 'Y' ? 'Y' : 'N')
+            ec.message.addMessage(ec.l10n.localize('Saved'), 'success')
         ]]></script></actions>
         <default-response url="."/>
     </transition>
@@ -98,8 +102,8 @@ along with this software (see the LICENSE.md file). If not, see
     <always-actions><script>worldId = ec.resource.script('component://mr-three/script/Town.js').WORLD</script></always-actions>
     <actions><script><![CDATA[
         const town = ec.resource.script('component://mr-three/script/Town.js'), view = town.view(sri)
-        const {door, hud, still, walk, turns, sound, shown} = view.choices, flag = (on) => on ? 'Y' : 'N'
-        settings = {townNames: view.names, townSeen: shown, townDoor: door, townHud: hud, townStill: flag(still), townWalk: flag(walk), townTurns: flag(turns), townSound: flag(sound),
+        const {door, hud, clear, mapSize, still, walk, turns, sound, shown} = view.choices, flag = (on) => on ? 'Y' : 'N'
+        settings = {townNames: view.names, townSeen: shown, townDoor: door, townHud: hud, townClear: String(clear), townMapSize: mapSize, townStill: flag(still), townWalk: flag(walk), townTurns: flag(turns), townSound: flag(sound),
             townShowName: flag(view.choices.showsName), startHere: flag(ec.user.getPreference('SHELL_START_APP') === 'village')}
         // of a visitor: the name that everybody is told if they say so, or none
         recordedName = view.choices.recordedName || ''
@@ -131,30 +135,37 @@ along with this software (see the LICENSE.md file). If not, see
     <widgets>
         <!-- a visitor has the town, its look, what others are told of them and their figure -->
         <container-row><row-col lg="6" md="8">
-            <section name="NamesOfHouses" condition="!isVisit"><widgets><container-box><box-header title="Names"/><box-body>
-                <form-single name="TownNames" transition="saveNames" background-submit="true" map="settings">
-                    <field name="townNames"><default-field title="Name a house by"><radio>
+            <container-box><box-header title="HUD / Overlay"/><box-body>
+                <!-- hemp: mr-three:outline/VillageSettings#eover -->
+                <form-single name="TownHud" transition="saveHud" background-submit="true" map="settings">
+                    <field name="townNames" hide="isVisit"><default-field title="Name a house by"><radio>
                         <option key="both" text="${ec.l10n.localize('Both names')}${example.both}"/>
                         <option key="trade" text="${ec.l10n.localize('Its trade')}${example.trade}"/>
                         <option key="app" text="${ec.l10n.localize('Its app')}${example.app}"/>
-                    </radio></default-field></field>
-                    <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
-                </form-single>
-            </box-body></container-box></widgets></section>
-            <container-box><box-header title="The town in 3D"/><box-body>
-                <form-single name="TownWalk" transition="saveTown" background-submit="true" map="settings">
-                    <field name="townDoor" hide="isVisit"><default-field title="A door leads"><radio>
-                        <option key="app" text="To the app"/>
-                        <option key="room" text="Into the room behind it, where there is one"/>
                     </radio></default-field></field>
                     <field name="townHud"><default-field title="Shown over the town"><radio>
                         <option key="full" text="Everything"/>
                         <option key="minimal" text="Small map and prompt"/>
                         <option key="off" text="Only the names"/>
                     </radio></default-field></field>
+                    <field name="townClear"><default-field title="Background transparency"><radio>
+                        <option key="0" text="None"/><option key="15" text="15%"/><option key="30" text="30%"/><option key="45" text="45%"/><option key="60" text="60%"/>
+                    </radio></default-field></field>
+                    <field name="townMapSize"><default-field title="Small map size"><radio>
+                        <option key="small" text="Small"/><option key="medium" text="Medium"/><option key="large" text="Large"/>
+                    </radio></default-field></field>
+                    <field name="townTurns"><default-field title="Small map"><check><option key="Y" text="Turns with the view"/></check></default-field></field>
+                    <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
+                </form-single>
+            </box-body></container-box>
+            <container-box><box-header title="The town in 3D"/><box-body>
+                <form-single name="TownWalk" transition="saveTown" background-submit="true" map="settings">
+                    <field name="townDoor" hide="isVisit"><default-field title="A door leads"><radio>
+                        <option key="app" text="To the app"/>
+                        <option key="room" text="Into the room behind it, where there is one"/>
+                    </radio></default-field></field>
                     <field name="townStill"><default-field title="Movement##Town"><check><option key="Y" text="Still world: nothing moves by itself"/></check></default-field></field>
                     <field name="townWalk"><default-field title="Walking"><check><option key="Y" text="Walk all the way, however far"/></check></default-field></field>
-                    <field name="townTurns"><default-field title="Small map"><check><option key="Y" text="Turns with the view"/></check></default-field></field>
                     <field name="townSound"><default-field title="Sound"><check><option key="Y" text="Steps, doors and paper can be heard"/></check></default-field></field>
                     <field name="saveButton"><default-field title="Save"><submit/></default-field></field>
                 </form-single>

@@ -43,7 +43,16 @@ along with this software (see the LICENSE.md file). If not, see
             <interaction>one is chosen and saved</interaction>
             <response>the map, the town and the directory name the houses so; the search finds both names all the same</response>
             <link type="designs" ref="story/GoToWork#a4rbf" pin="50768959"/>
-            <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveNames:post"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveHud:post"/>
+        </element>
+        <element id="eover" kind="field" label="HUD / Overlay">
+            <shows>how much lies over the town, how much of the town is seen through it, how large the small map is, and whether it turns
+                with the view</shows>
+            <interaction>chosen and saved, together with how houses are named</interaction>
+            <response>what lies over the town is so the next time it is seen, on every device</response>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
+            <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveHud:post"/>
+            <link type="implements" artifact="form:component://mr-three/screen/village/Settings.xml#TownHud"/>
         </element>
         <element id="efigu" kind="field" label="Your figure">
             <shows>the figure as it will look, beside its body, coat, skin, hair, hat and cloak</shows>
@@ -80,8 +89,7 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="implements" artifact="transition:component://mr-three/screen/village/Settings.xml#saveTown:post"/>
         </element>
         <element id="e5twn" kind="field" label="The town in 3D">
-            <shows>how much lies over the town, whether anything in it moves by itself, whether a long way is walked whole, and
-                whether the small map turns with the view</shows>
+            <shows>whether anything in the town moves by itself, and whether a long way is walked whole</shows>
             <interaction>chosen and saved</interaction>
             <response>the town is so the next time it is seen, on every device</response>
             <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>

@@ -457,6 +457,19 @@ feature("the page names what is near as links, says where the person is, and doe
                 line: plain(".m-three-line"),
                 shown: full().length
             })
+            // how much is seen through it and how large the small map is, as chosen; a large one is less where the window has no room for it
+            seen.sizes = []
+            const {choices} = village.view
+            for (const chosen of [{clear: 0, mapSize: "large"}, {clear: 60, mapSize: "small"}, {}]) {
+                village.view.choices = {...choices, ...chosen}
+                set({}, "view")
+                await Vue.nextTick()
+                const [, clear = "1"] = /\/ ([\d.]+)\)$/.exec(getComputedStyle(one(".m-three-line")).backgroundColor) || []
+                seen.sizes.push([one("canvas").clientWidth, +clear])
+            }
+            Object.assign(root.$refs.page, {mapSize: "large", width: 1000})
+            seen.sizes.push(root.$refs.page.mapSide)
+            Object.assign(root.$refs.page, {mapSize: "medium", width: 1280})
             await until(() => told())
             seen.said = [told()]
             // one house before all others hides their names, unless it is seen through
@@ -849,6 +862,7 @@ feature("the page names what is near as links, says where the person is, and doe
             `Receiving barn, Warehouse, ${chained.map(text => "stop " + text).join(", ")}. 3 waiting.`
         ])
         assert.deepEqual(seen.edge, [true, true])
+        assert.deepEqual(seen.sizes, [[320, 1], [160, 0.4], [212, 0.7], 234])
         assert.deepEqual(seen.talk, [true, true, 0])
         assert.deepEqual(seen.hears, [true, false, "More. You hear who is near", true, false])
         assert.deepEqual(seen.hearsToo, ["You hear who is near", true, false])

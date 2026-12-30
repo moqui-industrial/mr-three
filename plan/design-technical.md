@@ -296,7 +296,8 @@ decides its elements and layout; this section decides how it is built.
   | Satchel | Up to five record references | `THREE_SATCHEL`: a JSON list of `[entity, id]`; the title and the page are read as the person each time. No server store beyond the preference |
 
 - **How much is shown** is `THREE_HUD`: `full`, `minimal` or `off`, which leaves the names and the menu.
-  `THREE_MAP_ROTATE` turns the small map with the camera.
+  `THREE_MAP_ROTATE` turns the small map with the camera, `THREE_MAP_SIZE` is how large it is, and `THREE_HUD_CLEAR` how much
+  of the town is seen through all of it.
 - **Keys** are the world's `moqui.keymap` scope ([§12](#12-movement-camera-and-physics)); 1 to 5 are for the satchel.
 - **The small map (the minimap) is generated, not drawn by hand.** One pure module (`js/pure/plan.mjs`) turns the layout
   into 2D shapes and draws the map, the small map and the [plan](millrace-plan.svg) of the atlas, so none can drift from

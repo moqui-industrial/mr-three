@@ -87,7 +87,7 @@ along with this software (see the LICENSE.md file). If not, see
         <artifacts artifactName="component://mr-three/screen/village/Map.xml/town" artifactTypeEnumId="AT_XML_SCREEN_TRANS" inheritAuthz="N"/>
         <artifacts artifactName="component://mr-three/screen/village/Town.xml/(room|zones|state|seen|look|askHelp)" artifactTypeEnumId="AT_XML_SCREEN_TRANS" nameIsPattern="Y" inheritAuthz="N"/>
         <artifacts artifactName="component://mr-three/screen/village/Room.xml/askHelp" artifactTypeEnumId="AT_XML_SCREEN_TRANS" inheritAuthz="N"/>
-        <artifacts artifactName="component://mr-three/screen/village/Settings.xml/(saveTown|savePeople|saveShowName|saveFigure|saveLook)" artifactTypeEnumId="AT_XML_SCREEN_TRANS" nameIsPattern="Y" inheritAuthz="N"/>
+        <artifacts artifactName="component://mr-three/screen/village/Settings.xml/(saveHud|saveTown|savePeople|saveShowName|saveFigure|saveLook)" artifactTypeEnumId="AT_XML_SCREEN_TRANS" nameIsPattern="Y" inheritAuthz="N"/>
         <artifacts artifactName="component://mr-three/screen/village/Counter.xml/place" artifactTypeEnumId="AT_XML_SCREEN_TRANS" inheritAuthz="N"/>
         <artifacts artifactName="ironstone.three.SpaceServices.get#SpaceState" artifactTypeEnumId="AT_SERVICE" inheritAuthz="N"/>
         <artifacts artifactName="ironstone.three.ModServices.store#Look" artifactTypeEnumId="AT_SERVICE" inheritAuthz="N"/>

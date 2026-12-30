@@ -74,8 +74,8 @@ function answers() {
         .map(path => ask(path))
         .concat(["Room", "Town/room", "Town/zones", "Town/state"].map(path => ask(path, {house: "counting"})))
         .concat(
-            ask("Settings/saveNames", {townNames: "app"}, "post"),
-            ask("Settings/saveTown", {townHud: "off"}, "post"),
+            ask("Settings/saveHud", {townNames: "app", townHud: "off", townClear: "0", townMapSize: "small"}, "post"),
+            ask("Settings/saveTown", {townDoor: "room"}, "post"),
             ask("Settings/saveStart", {startHere: "Y"}, "post"),
             ask("Settings/savePeople", {townSeen: "all"}, "post"),
             ask("Town/seen", {shown: "all"}, "post"),
@@ -524,16 +524,15 @@ feature(
         when() {
             const preference = name => ec.user.getPreference(name) || ""
             return as(STAFF, () => {
-                const save = (name, parameters) => ask("Settings/" + name, parameters, "post").errorMessages.length
+                const save = (name, parameters) => ask("Settings/" + name, parameters, "post").errorMessages.length,
+                    hud = {townNames: "trade", townHud: "minimal", townClear: "0", townMapSize: "large", townTurns: "Y"}
                 ec.user.setPreference("SHELL_DENSITY", "compact")
-                const errors = [save("saveStart", {startHere: "Y"}), save("saveNames", {townNames: "trade"})],
+                const before = town.choices(),
+                    errors = [save("saveStart", {startHere: "Y"}), save("saveHud", hud)],
                     here = [preference("SHELL_START_APP"), preference("SHELL_DENSITY"), town.names()]
                 save("saveStart", {})
                 const back = preference("SHELL_START_APP")
-                const before = town.choices()
-                errors.push(
-                    save("saveTown", {townHud: "minimal", townStill: "Y", townTurns: "Y", townDoor: "room", townSound: "Y"})
-                )
+                errors.push(save("saveTown", {townStill: "Y", townDoor: "room", townSound: "Y"}))
                 errors.push(save("saveFigure", {lookHow: "own", ...fieldsOf(LOOK)}))
                 // the browser may write any text here; one that is no choice is as none
                 ec.user.setPreference("THREE_VIEW", "../Admin")
@@ -550,8 +549,9 @@ feature(
                 ec.user.setPreference("SHELL_START_APP", "Commons")
                 save("saveStart", {})
                 const refused = [
-                    save("saveNames", {townNames: "none"}),
-                    save("saveTown", {townHud: "none"}),
+                    ...[{townNames: "none"}, {townHud: "none"}, {townClear: "31"}, {townMapSize: "1px"}].map(other =>
+                        save("saveHud", {...hud, ...other})
+                    ),
                     save("saveFigure", {lookHow: "own", ...fieldsOf({...LOOK, hat: "crown"})})
                 ]
                 // written past the form: one id that is none of those there are, and the whole look is as none
@@ -575,6 +575,8 @@ feature(
                     still: false,
                     walk: false,
                     turns: false,
+                    clear: 30,
+                    mapSize: "medium",
                     door: "app",
                     sound: false,
                     tour: "",
@@ -589,6 +591,8 @@ feature(
                     still: true,
                     walk: false,
                     turns: true,
+                    clear: 0,
+                    mapSize: "large",
                     door: "room",
                     sound: true,
                     // a walk and the number of a stop, and nothing else
@@ -601,7 +605,7 @@ feature(
             ])
             assert.deepEqual(opened, ["Map", "Town"])
             other == "Commons"
-            assert.deepEqual(refused, [1, 1, 1])
+            assert.deepEqual(refused, [1, 1, 1, 1, 1])
             assert.deepEqual(looks, [JSON.stringify(LOOK), {chance}, ""])
         },
         cleanup() {

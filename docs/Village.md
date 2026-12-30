@@ -367,11 +367,13 @@ it; and who was in it, from when until when, which no job deletes. Where in the 
 | Setting | Preference | Values |
 | --- | --- | --- |
 | Name a house by | `THREE_NAMES` | `both`, `trade`, `app` |
-| A door leads | `THREE_DOOR` | `app`, or `room`: *Go in* comes first where there is a room, and the app second |
 | Shown over the town | `THREE_HUD` | `full`, `minimal`, `off` (the names and *More* stay) |
+| Background transparency | `THREE_HUD_CLEAR` | `0`, `15`, `30` (without a choice), `45`, `60`: how much of the town is seen through what lies over it, in percent, and blurred unless the town is drawn with low detail. A system set to less transparency or to more contrast has none, whatever is chosen |
+| Small map size | `THREE_MAP_SIZE` | `small`, `medium` (without a choice), `large`, which is less in a window without room for it. On a phone the map is as wide as its card |
+| Small map turns with the view | `THREE_MAP_ROTATE` | `Y` |
+| A door leads | `THREE_DOOR` | `app`, or `room`: *Go in* comes first where there is a room, and the app second |
 | Still world | `THREE_STILL` | `Y`: nothing moves by itself, and the figure is at once where it is sent. A system set to reduce motion has it whatever is chosen |
 | Walk all the way | `THREE_WALK` | `Y`: a long way is not cut short |
-| Small map turns with the view | `THREE_MAP_ROTATE` | `Y` |
 | Sound | `THREE_SOUND` | `Y`: steps, doors, paper, a crate and a bell can be heard, each of something that is on the page as well |
 | Others see you | `THREE_SHOWN` | `all`: in the streets and in the houses; `town`: in the streets only; `none`. Without it nobody does, and the town asks |
 | Show my name to everybody | `THREE_SHOW_NAME` | For a [visitor](#visitors) alone: `Y`, the name recorded for them; else they are read as *Visitor* |

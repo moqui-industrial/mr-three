@@ -51,7 +51,7 @@ const NO_VISITOR = ["PROJECT_CLIENT", "GUARDED_ACCOUNT", ENTER]
  *  what the shell asks of the village's root before it can draw any page of it. */
 const VISITS = [
     ...["", "actions", "Map", "Map/town", "Town", "Town/room", "Town/zones", "Town/state", "Town/seen", "Town/look", "Town/askHelp"],
-    ...["Directory", "Room", "Room/askHelp", "Settings", "Settings/saveTown", "Settings/savePeople", "Settings/saveShowName"],
+    ...["Directory", "Room", "Room/askHelp", "Settings", "Settings/saveHud", "Settings/saveTown", "Settings/savePeople", "Settings/saveShowName"],
     ...["Settings/saveFigure", "Settings/saveLook", "Counter", "Counter/place"]
 ]
 

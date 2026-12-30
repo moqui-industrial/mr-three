@@ -65,10 +65,10 @@ declaring it (`actions`, `formSaveFind` and so on) is refused by the list alone.
 | `Town/state` | Open: what waits for them at the counters and nothing else. No source of an app is asked, also where the account is in the groups of one |
 | `Town/seen` GET and POST, `Town/look` | Open: their own preferences |
 | `Town/askHelp`, `Room/askHelp`, both POST | Open: [a question to Grok](#a-question-to-grok). Refused to staff and to everybody else |
-| `Settings` with `saveTown`, `savePeople`, `saveShowName`, `saveFigure`, `saveLook` | Open. `saveLook` sets the look alone |
+| `Settings` with `saveHud`, `saveTown`, `savePeople`, `saveShowName`, `saveFigure`, `saveLook` | Open. `saveLook` sets the look alone, and `saveHud` leaves out how houses are named |
 | `Counter`, `Counter/place` | Open |
 | The root's `actions` | Open: the shell cannot draw the village without it |
-| `act`, `Map/baskets`, `Map/street`; `Town/street`, `hud`, `pin`, `reading`, `mods`, `modState`, `walks`, `meetings`, `knock`; `Room/act`, `undoAct`; `Directory/act`, `undoAct`, `unpin`, `knock`; `Settings/saveNames`, `saveStart` | Refused (403) |
+| `act`, `Map/baskets`, `Map/street`; `Town/street`, `hud`, `pin`, `reading`, `mods`, `modState`, `walks`, `meetings`, `knock`; `Room/act`, `undoAct`; `Directory/act`, `undoAct`, `unpin`, `knock`; `Settings/saveStart` | Refused (403) |
 | `Viewers`, `SettingsSigns`, `SettingsNormals`, `SettingsRooms`, `SettingsMods` and all they have | Refused |
 | `actions`, `formSelectColumns`, `formSaveFind`, `screenDoc`, `scanResolve` of any page | Refused |
 | The services `admit#Person`, `store#Presence`, `get#SpaceState`, `store#Look`, `ask#Question` of the framework and `find#HelpSources` | Open, changed as above and below. Every other service of the village that a request can reach is refused, and so are the sources, which run as an app. `keep#GeneralMembers` (`allow-remote="false"`) runs as whoever changes a grant, and puts nobody into a room but who may enter |
@@ -265,10 +265,11 @@ The rules are loaded with the agents as `seed`, so that no installation has the 
 
 | Transition | Preference | Values |
 | --- | --- | --- |
-| `saveNames` | `THREE_NAMES` | One of three; another is refused |
-| `saveTown` | `THREE_HUD` | One of three; another is refused |
+| `saveHud` | `THREE_NAMES`, not for a [visitor](#visitors) | One of three; another is refused |
+| `saveHud` | `THREE_HUD`, `THREE_HUD_CLEAR`, `THREE_MAP_SIZE` | One of three, of five and of three; another is refused |
+| `saveHud` | `THREE_MAP_ROTATE` | `Y`, or `N` for anything else |
 | `saveTown` | `THREE_DOOR` | `room`, or `app` for anything else |
-| `saveTown` | `THREE_STILL`, `THREE_WALK`, `THREE_MAP_ROTATE`, `THREE_SOUND` | `Y`, or `N` for anything else |
+| `saveTown` | `THREE_STILL`, `THREE_WALK`, `THREE_SOUND` | `Y`, or `N` for anything else |
 | `savePeople` | `THREE_SHOWN` | One of `all`, `town` and `none`; another is refused |
 | `saveShowName` | `THREE_SHOW_NAME` | `Y`, or `N` for anything else, for a [visitor](#visitors) alone, and `Y` only where a name is recorded for them. Anybody else is refused |
 | `saveFigure` | `THREE_FIGURE` | Six ids, each of its list in `kits/figures.json`, or none at all; anything else is refused |

@@ -130,9 +130,13 @@ function names() {
     return ["trade", "app"].includes(chosen) ? chosen : "both"
 }
 
+/** How much of the town is seen through what lies over it, in percent, and how large the small map is; of each the first is where nothing is chosen. */
+const CLEARS = ["30", "0", "15", "45", "60"],
+    MAP_SIZES = ["medium", "small", "large"]
+
 /** What the user chose about the town in 3D: `view`, whether the village opens as the map or the town; `hud`, how much lies over the
  *  town; `still`, that nothing in it moves by itself; `walk`, that a long way is walked whole; `turns`, that the small map turns with
- *  the view; `door`, whether a door leads to the app or into the room, where there is one; `paths`, the paths of the business that are
+ *  the view, and `mapSize`, how large it is; `clear`, how much of the town is seen through what lies over it, in percent; `door`, whether a door leads to the app or into the room, where there is one; `paths`, the paths of the business that are
  *  shown, as their ids; `sound`, that what they do is heard; `tour`, the guided walk they are on or left, with its stop ("distribution 3"); `figure`, how they
  *  look, or {chance} for by chance; and of a visitor `showsName`, whether everybody is told their name, and `recordedName`, which that is or null. Settings, the
  *  map and the town's own page write them. */
@@ -155,6 +159,8 @@ function choices(isVisit = false) {
         still: of("STILL", ["N", "Y"]) === "Y",
         walk: of("WALK", ["N", "Y"]) === "Y",
         turns: of("MAP_ROTATE", ["N", "Y"]) === "Y",
+        clear: Number(of("HUD_CLEAR", CLEARS)),
+        mapSize: of("MAP_SIZE", MAP_SIZES),
         door: of("DOOR", ["app", "room"]),
         sound: of("SOUND", ["N", "Y"]) === "Y",
         tour: /^[\w-]{1,40} \d{1,2}$/.exec(ec.user.getPreference("THREE_TOUR") || "")?.[0] || "",
@@ -245,4 +251,4 @@ function view(sri) {
     }
 }
 
-;({WORLD, kept, layout, told, modsFor, room, meetingRoom, venues, roles, view, names, choices, nameOf, doorWords, timeOf, shutIn})
+;({WORLD, kept, layout, told, modsFor, room, meetingRoom, venues, roles, view, names, choices, CLEARS, MAP_SIZES, nameOf, doorWords, timeOf, shutIn})
