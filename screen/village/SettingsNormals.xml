@@ -38,7 +38,7 @@ along with this software (see the LICENSE.md file). If not, see
     <!-- hemp: mr-three:outline/VillageSigns#enorm -->
     <transition name="deleteNormal" method="post">
         <service-call name="ironstone.three.StreetServices.delete#Normal" in-map="{worldSourceNormalId:worldSourceNormalId}"/>
-        <default-response url="."/>
+        <default-response url="."><parameter name="worldSourceNormalId" from="null"/></default-response>
     </transition>
     <always-actions><script>ec.resource.script('component://mr-three/service/ironstone/three/StreetAdmin.js').check('what is usual in the town')</script></always-actions>
     <actions>
