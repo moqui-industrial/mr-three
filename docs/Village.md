@@ -60,7 +60,9 @@ zooms, and the compass at the top opens the small map and the rest.
   the page's record into the satchel and turn [who is near](#talking-to-who-is-near) off.
 - **A call**, the tray and Assist stand beside the town or over it, and the town moves into what they leave of the window. A call goes on as you walk,
   open an app or go into a room.
-- **More** (…) chooses how much lies over the town, and has the keys, the settings and the way out.
+- **More** (…) chooses how much lies over the town, and has the keys, the settings and the way out, *Leave the village*, which leads to the map.
+- **Exit 3D Overlay**, the button in the header after the path of the screen, is there for as long as the town is behind the page. With an app
+  open it takes the town away and leaves that app as it is; from the town itself it leads to the map.
 
 ### Your day, your way and your satchel
 

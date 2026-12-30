@@ -228,5 +228,12 @@ along with this software (see the LICENSE.md file). If not, see
                 first</response>
             <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
         </element>
+        <element id="eexit" kind="button" label="Exit 3D Overlay">
+            <shows>an icon in the header of the shell, after the path of the screen, for as long as the town is behind the page: over an
+                application as in the town itself</shows>
+            <response>the town is gone, and an open application stays as it is, with what was typed in it; from the town itself the user
+                comes to the map, as by Leave the village in More</response>
+            <link type="designs" ref="story/GoToWork#a7kqn" pin="7335782a"/>
+        </element>
     </section>
 </screen-outline>

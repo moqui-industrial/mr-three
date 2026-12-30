@@ -242,16 +242,22 @@
             three.leave()
             if (wasTown && !three.refused && vm()) vm().setUrl(three.mapUrl())
         },
-        /** away: also from the town's own page, to the list of the apps. */
-        leave(away = false) {
-            const wasTown = three.isTown(three.path)
+        leave() {
             store.write({on: false, room: ""})
             three.room = ""
             release()
             if (three.village) three.village.close()
             three.village = null
             three.changed()
-            if (away && wasTown && vm()) vm().setUrl(linkBase() + "/AppList")
+        },
+        /** Out of the 3D world, as the person asks for it: a screen that is open over the town is then the page alone, as it is, with what was
+         *  typed in it; from the town itself they come to the map. */
+        exit() {
+            const isTown = three.isTown(three.path)
+            three.leave()
+            if (isTown && vm()) vm().setUrl(three.mapUrl())
+            else if (page()) focusOn(page())
+            root.dispatchEvent(new Event("resize"))
         },
         /** One place is drawn at a time: while the person is in a meeting (venue.mjs) the town is closed, and it is there again where
          *  they left it as the meeting is over. */
@@ -303,6 +309,7 @@
             } else if (isTown) three.enter()
             else enterSoon()
             showBar()
+            showExit(true)
         },
         open(app) {
             if (vm()) vm().setUrl(linkBase() + "/" + app)
@@ -364,6 +371,20 @@
         if (!isStaged) classes([])
         unlisten()
         showBar()
+        showExit(false)
+    }
+    /** The way out in the shell's header, beside the path of the screen, for as long as the town is behind the page. */
+    function showExit(isOn) {
+        const {shellIndicators} = moqui
+        if (!shellIndicators) return
+        if (isOn)
+            shellIndicators.set("threeExit", {
+                label: t("Exit 3D Overlay"),
+                icon: "sym_o_view_in_ar_off",
+                place: "screen",
+                action: three.exit
+            })
+        else shellIndicators.remove("threeExit")
     }
     // a page that is loaded again over the town comes first; on a phone it covers the town, which can wait for the way back
     function enterSoon() {

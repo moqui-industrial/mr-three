@@ -420,6 +420,8 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             window.moqui = {
                 t: (text, values) => text.replace(/##\w+$/, "").replace(/{(\w+)}/g, (_, name) => values[name]),
                 back: {push: () => () => {}},
+                // the button in the header, as the shell has it
+                shellIndicators: {set: (key, one) => (window.wayOut = one), remove: () => (window.wayOut = null)},
                 rum: {endReplay: () => ended.push(classes())},
                 request: url => {
                     const name = url.replace("/qapps/village/", "").split("?")[0]
@@ -557,6 +559,16 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             const failed = [fail("/qapps/Sales"), fail("/qapps/village/Town")]
             console.error = error
             const end = classes()
+            // the way out in the header: over a screen that one stays as it is, in the town there is the map, and then neither has the button
+            const exits = ["/qapps/Sales", "/qapps/village/Town?room=barn"].map(url => {
+                three.village = {at() {}, close: () => log.push("closed")}
+                go(url)
+                log.length = 0
+                const {place, action} = wayOut
+                action()
+                return [place, ...log.splice(0), classes(), three.village, three.framed, three.room, !!three.store.read().on, wayOut]
+            })
+            exits.push(document.activeElement === frame)
             // a page loaded anew with the town behind it: its recording ends before anything of the town is to be seen
             ended.length = 0
             three.store.write({on: true})
@@ -576,7 +588,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             theirBar.remove()
             delete moqui.threeVenue
             document.body.className = ""
-            return {outside, anew, beside, early, town, screen, focus: [focus, ...named], before, back, bar, inField, asks, left, chosen, sent, texts, mine, theirs, failed, end, aside} // prettier-ignore
+            return {outside, anew, beside, early, town, screen, focus: [focus, ...named], before, back, bar, inField, asks, left, chosen, sent, texts, mine, theirs, failed, end, exits, aside} // prettier-ignore
         })
     },
     then({
@@ -600,6 +612,7 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
         theirs,
         failed,
         end,
+        exits,
         aside
     }) {
         assert.deepEqual(outside, [0, "", 0])
@@ -624,6 +637,11 @@ feature("a screen over the town takes the focus, and Esc leaves it unless someth
             ["closed", "/qapps/village/Map", "Here is the map."]
         ])
         end == ""
+        assert.deepEqual(exits, [
+            ["screen", "closed", "", null, false, "", false, null],
+            ["screen", "closed", "/qapps/village/Map", "", null, false, "", false, null],
+            true
+        ])
         assert.deepEqual(aside, ["ROOM", "closed", null, false, "m-three-on m-page-framed m-three-returns"])
     }
 })

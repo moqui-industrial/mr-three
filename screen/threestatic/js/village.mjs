@@ -789,6 +789,10 @@ class Village {
     openMap() {
         this.shell.setUrl(this.three.mapUrl())
     }
+    /** Out of the town, which is closed, to the map. */
+    leave() {
+        this.three.exit()
+    }
 
     // ---- into a room and out again ----
 

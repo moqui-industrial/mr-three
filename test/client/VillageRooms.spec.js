@@ -1716,6 +1716,18 @@ feature("someone without the app has the front alone, and the door to the staff 
             await village.inside.data.read()
             await until(() => root.$refs.page.refused)
             seen.refused = [three.village, three.room, world.scene]
+            // in the town again, the way out in More leads to the map
+            delete answers["state counting"]
+            root.setUrl("/qapps/AppList")
+            await Vue.nextTick()
+            root.setUrl("/qapps/village/Town")
+            await until(() => three.village && one("[aria-label=More]"))
+            one("[aria-label=More]").click()
+            const leave = () => all(".q-menu .q-item").find(({innerText}) => innerText.trim() === "Leave the village")
+            await until(leave)
+            leave().click()
+            await until(() => !three.village)
+            seen.left = [root.currentLinkUrl, document.body.classList.contains("m-three-on")]
             return seen
         })
     },
@@ -1765,7 +1777,8 @@ feature("someone without the app has the front alone, and the door to the staff 
             offered: ["Go in: Counting house", "", "", ""],
             still: 1,
             offers: [null, "Open Sales too?"],
-            refused: [null, "", null]
+            refused: [null, "", null],
+            left: ["/qapps/village/Map", false]
         })
     }
 })
