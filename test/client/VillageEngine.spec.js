@@ -237,7 +237,13 @@ feature("the world is drawn while something moves, and does what a pointer and t
             fire("pointermove", 230, 150)
             fire("pointermove", 260, 150)
             fire("pointerup", 260, 150)
+            // the other buttons of a mouse choose nothing, and turn it as the first does
+            const others = [1, 2].map(button => {
+                for (const type of ["pointerdown", "pointerup"]) fire(type, ...spot(-7, 2, -6), {button})
+                return told.splice(0).length
+            })
             const drag = {yaw: goal.yaw, distance: goal.distance, told: told.splice(0).length}
+            drag.others = others
             const second = {pointerId: 2, pointerType: "touch"}
             fire("pointerdown", 150, 150, {pointerType: "touch"})
             fire("pointerdown", 250, 150, second)
@@ -383,7 +389,7 @@ feature("the world is drawn while something moves, and does what a pointer and t
         ground == "3,4"
         faded != "house"
         drag.yaw < -0.2
-        assert.deepEqual([drag.distance, drag.told], [30, 0])
+        assert.deepEqual([drag.distance, drag.told, drag.others], [30, 0, [0, 0]])
         pinch.distance == 15
         pinch.told == 0
         near == 6
