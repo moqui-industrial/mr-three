@@ -45,7 +45,7 @@ December 29, 2026: all four batches below are done. Nothing is left to build; wh
 - The store's work summary asked the database 5,179 times with 40,000 orders, and does so 8 times for what the town shows.
 - Dates and times follow the user's language, there and in Commons' *Your day*.
 
-*Open:* the Commons room reads all tasks of a person to count the open ones. The client specs take 12.4 s of a budget of 10. A page hidden for long, a laptop that slept, an idle session that ended, and a slow line were not tried. Once a meeting's page showed no *Join* for 30 s; it was there in eight
+*Open:* the Commons room reads all tasks of a person to count the open ones. A page hidden for long, a laptop that slept, an idle session that ended, and a slow line were not tried. Once a meeting's page showed no *Join* for 30 s; it was there in eight
   other openings, and the cause was not found.
 
 *What batch 4 brought*, the same day:
@@ -77,10 +77,8 @@ built none of it review it; what they find is fixed and read again before it is 
 
 *For the owner:* the devices and people of [§13](impl-initial.md#13-verification); a native reader of the Spanish and the Chinese; the review of the security of the whole (E8); turning on `<outside-answers>`.
 
-*For the owner to decide:*
-
-- The time of the client specs, 12.4 s against a budget of 10. (That of the server specs was raised from 12 to 18 on December 29, with the owner's agreement. So was what a
-  meeting's room may load in `VenuePictures`, from 2 MiB to 2.25 before compression: it is 2,119,521 bytes, mostly since P12's registry and themes.)
+Limits raised on December 29 with the owner's agreement: the time of the server specs from 12 to 18 s and of the client specs from 10 to 13, and what a meeting's room may load in `VenuePictures` from 2 MiB to 2.25
+before compression (it is 2,119,521 bytes, mostly since P12's registry and themes).
 
 ## Decisions
 
