@@ -64,12 +64,13 @@ along with this software (see the LICENSE.md file). If not, see
         <description>The mods that the components of this server have for a world, for an administrator: whether each is on, what it adds, what it lacks and what is set of it; and what is wrong with those that were left out.</description>
         <in-parameters>
             <parameter name="worldId" required="true"/>
+            <parameter name="appTitles" type="Map"><description>The titles of the apps by their names, from the page, which has the menu they stand in. An app that is not among them is said by its name.</description></parameter>
         </in-parameters>
         <out-parameters>
             <parameter name="mods" type="List"/>
             <parameter name="problems" type="List"><description>Maps of modId, component and fault, which names the file or the member.</description></parameter>
         </out-parameters>
-        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/ModAdmin.js').list({worldId}))</script></actions>
+        <actions><script>ec.context.putAll(ec.resource.script('component://mr-three/service/ironstone/three/ModAdmin.js').list({worldId, appTitles}))</script></actions>
     </service>
     <service verb="store" noun="Mod">
         <description>Turns a mod on or off, for everybody. The house of one that is turned on gets a lot of the town, which stays its own.</description>

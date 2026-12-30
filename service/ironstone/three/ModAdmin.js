@@ -43,9 +43,10 @@ const lotsOf = said => new Map(Array.from(said.values()).flatMap(({modId, lotId}
 /** The files of one kind that a mod has. */
 const filesIn = (place, kind, isIt) =>
     Array.from(ec.resource.getLocationReference(`${place}/${kind}`).directoryEntries || [], ({fileName}) => String(fileName)).filter(isIt) // prettier-ignore
-/** What a mod adds, a line for each, as it is said before it is turned on. */
-function addsOf({place, manifest}) {
-    const {app, houses: [house] = [], client = [], sources = [], acts = {}, words: said = {}, state} = manifest,
+/** What a mod adds, a line for each, as it is said before it is turned on. appTitles are those of the apps by their names, as far as they are known. */
+function addsOf({place, manifest}, appTitles) {
+    const {app: name, houses: [house] = [], client = [], sources = [], acts = {}, words: said = {}, state} = manifest,
+        app = name && (appTitles?.[name] || name),
         count = (text, one, many) => many && (many === 1 ? L(one) : say(text, {count: many})),
         isJson = name => name.endsWith(".json")
     return [
@@ -75,7 +76,7 @@ function lackText(mod, on, all) {
 }
 
 /** The mods of a world for the page of the administrator, and what is wrong with others. */
-function list({worldId}) {
+function list({worldId, appTitles}) {
     check(WHAT)
     const all = ofWorld(worldId),
         said = mods.saidOf(worldId),
@@ -107,7 +108,7 @@ function list({worldId}) {
             isOptional: mods.isOptional(mod),
             stateText: isOn ? L("On##Town") : isAsked ? L("On, and waits for what it needs") : L("Off"),
             lacks,
-            adds: addsOf(mod),
+            adds: addsOf(mod, appTitles),
             settings: Object.keys(settings).length ? JSON.stringify(settings) : "",
             hasScript: !!manifest.client?.length,
             looks: packs

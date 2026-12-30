@@ -52,7 +52,11 @@ along with this software (see the LICENSE.md file). If not, see
         worldId = ec.resource.script('component://mr-three/script/Town.js').WORLD
     </script></always-actions>
     <actions>
-        <service-call name="ironstone.three.ModServices.get#Mods" in-map="{worldId}" out-map="found"/>
+        <script><![CDATA[
+            const doors = ec.resource.script('component://mr-three/script/Doors.js')
+            appTitles = Object.fromEntries(Array.from(doors.apps(sri).mounted, ([name, item]) => [name, doors.titleOf(item)]))
+        ]]></script>
+        <service-call name="ironstone.three.ModServices.get#Mods" in-map="{worldId, appTitles}" out-map="found"/>
         <script><![CDATA[
             modList = found.mods.map((mod) => ({...mod, addsText: mod.adds.length ? mod.adds.join(ec.l10n.localize('. ##Town')) + ec.l10n.localize('.##Town') : '', nameText: mod.component ? mod.title + ' (' + mod.component + ')' : mod.title,
                 stateText: [mod.stateText, mod.lacks, mod.lotId ? ec.resource.expand('Lot ${lotId}', '', mod) : ''].filter(Boolean).join(ec.l10n.localize('. ##Town'))}))

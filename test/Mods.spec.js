@@ -383,7 +383,7 @@ feature(
                     // its look calls a house as that of another mod is called
                     "lot-b": {"mod.json": manifest("lot-b", {houses: [house("h-b")], words}), "theme/same/theme.json": {theme: "same", title: "Same", api: 1, words: {"Repair shed": "House h-c"}}}, // prettier-ignore
                     "needs-a": {"mod.json": manifest("needs-a", {requires: {mods: ["lot-a"]}, words: {}})},
-                    "needs-more": {"mod.json": manifest("needs-more", {requires: {components: ["mr-nothing"]}})},
+                    "needs-more": {"mod.json": manifest("needs-more", {requires: {components: ["mr-nothing"]}, app: "BasicComms", houses: [house("h-more")]})}, // prettier-ignore
                     "says-more": {"mod.json": manifest("says-more", {words: {hello: word}})}
                 })
             )
@@ -499,6 +499,7 @@ feature(
             assert.ok(page.includes("gone-mod") && page.includes("Not there, or something is wrong with it"))
             // what one that is off would need is said before it is turned on
             assert.ok(page.includes("It needs components that are not installed: mr-nothing"))
+            assert.match(page, /for the app Comms, on a lot of the town/)
             words == 40
             audited.some(line => line.startsWith("enabled "))
             audited.some(line => line.startsWith("lotId "))
