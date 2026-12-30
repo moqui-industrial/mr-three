@@ -25,7 +25,7 @@ const GOOD = {"projects.act.discardTimer": 55}
 
 export class Acts {
     /** shell: the page's root component. changed() is called as `notice` or `busy` is another; stale(houses) with the houses that are to be
-     *  read anew. `notice` is {text, isRefused, undo} or null, `heard` the last one that a page has said aloud, and `busy` the key of the act that is under way, or "". */
+     *  read anew. `notice` is {text, isRefused, undo, again} or null, again() what tries it once more, `heard` the last one that a page has said aloud, and `busy` the key of the act that is under way, or "". */
     constructor({shell, changed = () => {}, stale = () => {}}) {
         Object.assign(this, {shell, changed, stale, notice: null, heard: null, busy: ""})
     }
@@ -128,6 +128,7 @@ export const ActNotice = {
     <q-icon :name="notice.isRefused ? 'sym_o_block' : 'sym_o_check_circle'" size="1.3em"></q-icon>
     <span>{{ notice.text }}</span>
     <button v-if="notice.undo" type="button" class="m-town-do" :aria-keyshortcuts="hasKey ? 'Z' : undefined" @click="$emit('undo', $event)">{{ t('Undo') }}</button>
+    <button v-if="notice.again" type="button" class="m-town-do" @click="notice.again()">{{ t('Try again') }}</button>
     <q-btn flat round dense size="sm" icon="sym_o_close" :aria-label="t('Close')" @click="$emit('close')"></q-btn>
 </div>`
 }

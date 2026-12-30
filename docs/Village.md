@@ -103,7 +103,7 @@ A few things are done without the page of the app, each by a button and none by 
 | The coat pegs of the Guild kitchen | *Clock in* or *Clock out*, whichever your time clock says is next. It asks first | None |
 
 What was done is told in a line, which a screen reader hears too, with *Undo* while it can be taken back. Where the app refuses, the line has its
-words. What you may not do is not offered at a station. The buttons are in the room as text, beside the map and in the directory too.
+words. A room that could not be opened, as without a connection, is told there too, with *Try again*. What you may not do is not offered at a station. The buttons are in the room as text, beside the map and in the directory too.
 
 ### Closed houses and the works
 

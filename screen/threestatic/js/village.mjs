@@ -820,7 +820,7 @@ class Village {
             if (err && err.code === "refused") this.heard("refused")
             else {
                 if (!err || err.code !== "none") console.error(`The room ${house} did not open`, err)
-                this.shutOut(house)
+                this.shutOut(house, !!err && err.code === "none")
             }
             return false
         }
@@ -915,11 +915,17 @@ class Village {
         this.where(true)
         this.keep()
     }
-    /** There is no such room for them: they are in the street before that house, and the address says so. */
-    shutOut(house) {
+    /** They are in the street before that house, and the address says so: there is no such room for them (isNone), or it did not come. */
+    shutOut(house, isNone = true) {
         if (!this.inside) this.before(house)
         this.three.goOut({replace: true})
-        this.tell("shut")
+        if (isNone) this.tell("shut")
+        else this.acts.tell({text: t("The room could not be opened."), isRefused: true, again: () => this.enterAgain(house)})
+    }
+    /** What they asked for did not come, and they ask once more. */
+    enterAgain(house) {
+        this.acts.close()
+        this.goIn(house)
     }
     /** What of the window the village has not, in pixels: `beside`, how wide what stands or lies at its left and right is (the menu, a call, the
      *  tray, Assist). While the person is in a room, what lies over that too: `corner`, the width and height from the window's edges of what the

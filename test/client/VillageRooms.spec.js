@@ -408,6 +408,38 @@ feature("a door leads into its room by the address and out again, and the street
             await until(() => went.at(-1) === "village/Town")
             await until(() => /barn/.test(state.house))
             seen.none = [three.room, state.space, state.house]
+            // one that did not come is no room that is not there: it is said, and tried once more
+            const {error} = console,
+                room = answers["room counting"],
+                heard = [],
+                off = village.on((_, what) => heard.push(what))
+            console.error = () => {}
+            answers["room counting"] = 500
+            root.setUrl("/qapps/village/Town?room=counting")
+            await until(() => /Try again/.test(plain(".m-town-notice")))
+            console.error = error
+            answers["room counting"] = room
+            seen.failed = [plain(".m-town-notice"), heard.includes("shut"), state.space]
+            off()
+            ;[...one(".m-town-notice").querySelectorAll("button")].find(({innerText}) => innerText === "Try again").click()
+            await until(() => village.inside)
+            seen.failed.push(!!one(".m-town-notice"), went.at(-1))
+            // the small map is made anew by another size alone, also where a pixel of the window is a part of one of the screen
+            const ratio = Object.getOwnPropertyDescriptor(window, "devicePixelRatio"),
+                small = one(".m-three-chart canvas")
+            Object.defineProperty(window, "devicePixelRatio", {value: 1.1, configurable: true})
+            const {page} = root.$refs
+            page.paint()
+            let made = 0
+            const size = new MutationObserver(all => (made += all.length))
+            size.observe(small, {attributes: true, attributeFilter: ["width"]})
+            for (let turn = 0; turn < 3; turn++) page.paint()
+            made += size.takeRecords().length
+            size.disconnect()
+            Object.defineProperty(window, "devicePixelRatio", ratio)
+            seen.failed.push(small.width > 0, made)
+            root.setUrl("/qapps/village/Town")
+            await until(() => !village.inside)
             return seen
         })
         goIn()
@@ -462,6 +494,7 @@ feature("a door leads into its room by the address and out again, and the street
             ["procurement1", ""]
         ])
         assert.deepEqual(back.none, ["", "exterior", "barn"])
+        assert.deepEqual(back.failed, ["The room could not be opened. Try again", false, "exterior", false, "village/Town?room=counting", true, 0]) // prettier-ignore
         assert.deepEqual(again, [true, "ledger", true])
     }
 })
