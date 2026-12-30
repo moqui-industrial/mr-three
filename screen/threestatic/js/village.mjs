@@ -22,6 +22,7 @@ import {TURN, readLayout, setDoors, shutGate, walkGrid} from "./pure/layout.mjs"
 import {chosenOf, isChained, laid, pathsOf, shownOf, stopsAt, toggled} from "./pure/paths.mjs"
 import {placeTrees} from "./pure/planting.mjs"
 import {nearestFree, whereIs} from "./pure/walk.mjs"
+import {Losses} from "./pure/losses.mjs"
 import {TownStage} from "./town-stage.mjs"
 import {TownData, keepPaths, keptPaths} from "./town-data.mjs"
 import {Walker} from "./walker.mjs"
@@ -41,7 +42,7 @@ import {Looks, PATIENCE} from "./looks.mjs"
 import {rolesOf} from "./pure/plan.mjs"
 import {Theme} from "./pure/theme.mjs"
 import {TOWN} from "./pure/theme-millrace.mjs"
-import {Presence} from "./presence.mjs"
+import {Presence, followSession} from "./presence.mjs"
 import {Together} from "./together.mjs"
 import {Voices} from "./voices.mjs"
 import {MeetingDoors, knockOf} from "./meeting-doors.mjs"
@@ -111,6 +112,18 @@ class Village {
             town = readLayout(view.layout, doorsOf(view)),
             {choices = {}} = view
         Object.assign(this, {three, shell, data, view, town, choices})
+        // before all that listens and asks: a browser that cannot draw makes no more of the village than this
+        this.world = new World({
+            roles: view.roles,
+            level: three.level() || three.measured() || "high",
+            dark: document.body.classList.contains("body--dark"),
+            onSelect: (target, how) => this.choose(target, how),
+            onPoint: (target, at) => this.pointAt(target, at),
+            onGround: at => (this.others.isPointing ? this.others.pointAt(at) : this.goTo(at)),
+            onFrame: now => this.framed(now),
+            onLost: isLost => this.lost(isLost),
+            onFault: err => this.mods.clearScene(err)
+        })
         this.baskets = {}
         this.standing = new StreetData({shell, base: three.townUrl(), changed: () => this.heardStreet()})
         this.meetings = new MeetingDoors(this)
@@ -157,17 +170,6 @@ class Village {
             stage: null,
             blocks: []
         }
-        this.world = new World({
-            roles: view.roles,
-            level: three.level() || three.measured() || "high",
-            dark: document.body.classList.contains("body--dark"),
-            onSelect: (target, how) => this.choose(target, how),
-            onPoint: (target, at) => this.pointAt(target, at),
-            onGround: at => (this.others.isPointing ? this.others.pointAt(at) : this.goTo(at)),
-            onFrame: now => this.framed(now),
-            onLost: isLost => this.lost(isLost),
-            onFault: err => this.mods.clearScene(err)
-        })
         this.person = this.walker = new Walker(this.space)
         if (isPoint)
             this.walker.stand(
@@ -820,7 +822,7 @@ class Village {
             if (err && err.code === "refused") this.heard("refused")
             else {
                 if (!err || err.code !== "none") console.error(`The room ${house} did not open`, err)
-                this.shutOut(house)
+                this.shutOut(house, !!err && err.code === "none")
             }
             return false
         }
@@ -915,11 +917,17 @@ class Village {
         this.where(true)
         this.keep()
     }
-    /** There is no such room for them: they are in the street before that house, and the address says so. */
-    shutOut(house) {
+    /** They are in the street before that house, and the address says so: there is no such room for them (isNone), or it did not come. */
+    shutOut(house, isNone = true) {
         if (!this.inside) this.before(house)
         this.three.goOut({replace: true})
-        this.tell("shut")
+        if (isNone) this.tell("shut")
+        else this.acts.tell({text: t("The room could not be opened."), isRefused: true, again: () => this.enterAgain(house)})
+    }
+    /** What they asked for did not come, and they ask once more. */
+    enterAgain(house) {
+        this.acts.close()
+        this.goIn(house)
     }
     /** What of the window the village has not, in pixels: `beside`, how wide what stands or lies at its left and right is (the menu, a call, the
      *  tray, Assist). While the person is in a room, what lies over that too: `corner`, the width and height from the window's edges of what the
@@ -1123,17 +1131,18 @@ class Village {
             () => motion.removeEventListener("change", dress),
             () => window.removeEventListener("pagehide", keep),
             () => document.removeEventListener("visibilitychange", seen),
-            () => window.removeEventListener("focus", seen)
+            () => window.removeEventListener("focus", seen),
+            followSession(this.presence, this.shell)
         ]
     }
-    /** The browser takes the drawing away now and then and gives it back; when it does not, or does it twice, there is the map. */
+    /** The browser takes the drawing away now and then and gives it back; when it does not, or does it twice in a short time, there is the map. */
     lost(isLost) {
         clearTimeout(this.waiting)
         if (!isLost) return
         const giveUp = () =>
             this.three.fail(new Error("The drawing was lost"), t("The town could not be drawn any more, so here is the map."))
-        this.losses = (this.losses || 0) + 1
-        if (this.losses > 1) giveUp()
+        this.losses = this.losses || new Losses()
+        if (this.losses.isAgain()) giveUp()
         else this.waiting = setTimeout(giveUp, 5000)
     }
     /** So many made-up people, for ?measure=1. */

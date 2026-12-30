@@ -237,7 +237,13 @@ feature("the world is drawn while something moves, and does what a pointer and t
             fire("pointermove", 230, 150)
             fire("pointermove", 260, 150)
             fire("pointerup", 260, 150)
+            // the other buttons of a mouse choose nothing, and turn it as the first does
+            const others = [1, 2].map(button => {
+                for (const type of ["pointerdown", "pointerup"]) fire(type, ...spot(-7, 2, -6), {button})
+                return told.splice(0).length
+            })
             const drag = {yaw: goal.yaw, distance: goal.distance, told: told.splice(0).length}
+            drag.others = others
             const second = {pointerId: 2, pointerType: "touch"}
             fire("pointerdown", 150, 150, {pointerType: "touch"})
             fire("pointerdown", 250, 150, second)
@@ -383,7 +389,7 @@ feature("the world is drawn while something moves, and does what a pointer and t
         ground == "3,4"
         faded != "house"
         drag.yaw < -0.2
-        assert.deepEqual([drag.distance, drag.told], [30, 0])
+        assert.deepEqual([drag.distance, drag.told, drag.others], [30, 0, [0, 0]])
         pinch.distance == 15
         pinch.told == 0
         near == 6
@@ -795,15 +801,25 @@ feature("the town has the person at the house of the open screen, takes what the
             const lose = type => world.canvas.dispatchEvent(new Event("webglcontext" + type, {cancelable: true}))
             lose("lost")
             lose("restored")
-            const once = log.length
+            const once = log.length,
+                {now: clock} = Date
+            // one that comes hours after the last is one alone
+            Date.now = () => clock() + 7200000
+            lose("lost")
+            lose("restored")
+            const soon = log.length
             three.fail = fail
             lose("lost")
-            const lost = [once, log.splice(0).join(), three.said, !!three.village, document.querySelectorAll("canvas").length]
+            const lost = [once, soon, log.splice(0).join(), three.said, !!three.village, document.querySelectorAll("canvas").length] // prettier-ignore
             // and a browser that gives no WebGL
             const {getContext} = HTMLCanvasElement.prototype
             HTMLCanvasElement.prototype.getContext = () => null
+            // what listens to the shell is let go
+            let listening = 0
+            moqui.webrootVue.$watch = () => (listening++, () => listening--)
             go("/qapps/village/Town")
             await three.loading
+            Date.now = clock
             HTMLCanvasElement.prototype.getContext = getContext
             console.error = error
             // a house that cannot be put up stands plain, and so do all the others
@@ -841,7 +857,7 @@ feature("the town has the person at the house of the open screen, takes what the
                 visit,
                 refused,
                 lost,
-                none: three.said
+                none: [three.said, listening]
             }
         }, AT)
     },
@@ -861,7 +877,7 @@ feature("the town has the person at the house of the open screen, takes what the
         assert.deepEqual(street, [[null, false, null], false, 1, true, ["Bills to pay", true, "cart-bills"], "ridge-banner", true, "Mill", null, false]) // prettier-ignore
         assert.deepEqual(visit, [true, "Map/town,Map/town", 5, "/qapps/village/Town"])
         refused == 1
-        assert.deepEqual(lost, [0, "/qapps/village/Map", "The town could not be drawn any more, so here is the map.", false, 0])
-        none == "This browser cannot draw the town, so here is the map."
+        assert.deepEqual(lost, [0, 0, "/qapps/village/Map", "The town could not be drawn any more, so here is the map.", false, 0]) // prettier-ignore
+        assert.deepEqual(none, ["This browser cannot draw the town, so here is the map.", 0])
     }
 })

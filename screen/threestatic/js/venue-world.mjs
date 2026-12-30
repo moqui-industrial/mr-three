@@ -19,9 +19,10 @@ import {Walker} from "./walker.mjs"
 import {Inside} from "./inside.mjs"
 import {Theme} from "./pure/theme.mjs"
 import {MeetingStage} from "./meeting-stage.mjs"
-import {Presence} from "./presence.mjs"
+import {Presence, followSession} from "./presence.mjs"
 import {Together} from "./together.mjs"
 import {walkingKeys} from "./keys.mjs"
+import {Losses} from "./pure/losses.mjs"
 import {kindOf, offeredAt, opensOf} from "./pure/meeting-view.mjs"
 
 const t = (text, values) => window.moqui.t(text, values)
@@ -386,16 +387,17 @@ export class VenueWorld {
         motion.addEventListener("change", dress)
         this.offs.push(
             () => theme.disconnect(),
-            () => motion.removeEventListener("change", dress)
+            () => motion.removeEventListener("change", dress),
+            followSession(this.presence, this.shell)
         )
     }
-    /** The browser took the drawing away: when it does not give it back at once, or does it twice, the meeting goes on as text. */
+    /** The browser took the drawing away: when it does not give it back at once, or does it twice in a short time, the meeting goes on as text. */
     lost(isLost) {
         clearTimeout(this.waiting)
         if (!isLost) return
         const giveUp = () => this.host.onFailed(new Error("The drawing was lost"))
-        this.losses = (this.losses || 0) + 1
-        if (this.losses > 1) giveUp()
+        this.losses = this.losses || new Losses()
+        if (this.losses.isAgain()) giveUp()
         else this.waiting = setTimeout(giveUp, 5000)
     }
     close() {

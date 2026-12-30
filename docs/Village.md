@@ -103,7 +103,7 @@ A few things are done without the page of the app, each by a button and none by 
 | The coat pegs of the Guild kitchen | *Clock in* or *Clock out*, whichever your time clock says is next. It asks first | None |
 
 What was done is told in a line, which a screen reader hears too, with *Undo* while it can be taken back. Where the app refuses, the line has its
-words. What you may not do is not offered at a station. The buttons are in the room as text, beside the map and in the directory too.
+words. A room that could not be opened, as without a connection, is told there too, with *Try again*. What you may not do is not offered at a station. The buttons are in the room as text, beside the map and in the directory too.
 
 ### Closed houses and the works
 
@@ -249,7 +249,8 @@ settings; it holds at once on every page you have open.
 - **Behind the glass** of a room that is not open to you people are gray shapes, all alike, that are there and move. They have no name, are in no list and
   on no map, and cannot be chosen. In the back you are seen so yourself by who stands in the front without the app.
 
-**What is kept.** Of where anybody is, nothing. You are gone from the town as you close it, and when its window was hidden for a minute. Your browser
+**What is kept.** Of where anybody is, nothing. You are gone from the town as you close it, and when its window was hidden for a minute. Where your session ended and
+you sign in again on the page, you are there again as before; where somebody else signs in in that browser, you are not. Your browser
 reports nothing of what you do in the town or at a meeting in 3D: no clicks, times, errors or recordings, also where your
 administrator has these on for other pages; a recording of the screen that was running stops as you come in. The server traces requests for the
 town's pages as it does for every page, to find faults, and a visit has the first page it asked for: these can name your account and the time, and as shipped neither which room
@@ -381,7 +382,7 @@ The map and the town keep some themselves: `THREE_VIEW` (`map` or `town`) is the
 `THREE_SATCHEL` the records of the satchel, by kind and id, and `THREE_TOUR` the walk that was left and its stop.
 
 *Detail on this device* is kept in the browser and not for the user: `high`, `medium` or `low`, measured when the town first opens. Where the browser has no
-WebGL 2, or the drawing is lost and does not come back, the map opens with a sentence that says so. Where you did nothing for about 20 seconds, the wheel, the river and the clouds
+WebGL 2, or the drawing is lost and does not come back, or is lost twice within two minutes, the map opens with a sentence that says so. Where you did nothing for about 20 seconds, the wheel, the river and the clouds
 stop until the next thing you do.
 
 ## Setting it up

@@ -48,7 +48,8 @@ spec({
                 loadRecording: () => {},
                 loadCaptions: () => {},
                 leave: async () => (asked.push(["leave"]), (state.current = null)),
-                hangUp: () => (state.current = null)
+                hangUp: () => (state.current = null),
+                left: new Set()
             }
             const requests = []
             window.moqui = {call, t: (text, values = {}) => text.replace(/##\w+$/, "").replace(/\{(\w+)\}/g, (_, name) => values[name] ?? ""), request: (url, {params} = {}) => (requests.push(url), params && sent.push([url, params]), Promise.resolve({json: {}})), notifyMessages: ([{message}]) => sent.push(message)} // prettier-ignore
@@ -726,6 +727,9 @@ feature(
                 const leave = () => venue.leave(),
                     CALL = "/qapps/Comms/Calls/Call?callSessionId="
                 const back = [await inAndOut(CALL + "CALL", leave), await inAndOut(CALL + "OTHER", leave), await inAndOut("/qapps/village/Town", leave)] // prettier-ignore
+                // by the red button of the call's own window, which is the call's to do
+                back.push(await inAndOut("/qapps/village/Town", async () => (moqui.call.left.add("CALL"), (state.current = null))))
+                moqui.call.left.clear()
                 // ---- where it is, by either form ----
                 await inAndOut("/qapps/village/Town", async () => {})
                 const isOver = ["/qapps/venue/ROOM", "/qapps/venue?chatRoomId=ROOM", "/apps/venue/ROOM", "/qapps/venue?chatRoomId=OTHER", "/qapps/venue", "/qapps/Comms/Home"].map(url => (venue.sync(url), venue.framed)) // prettier-ignore
@@ -751,7 +755,7 @@ feature(
             }, place)
         },
         then({back, isOver, shown, said}) {
-            assert.deepEqual(back, [["/qapps/Comms/Chat?chatRoomId=ROOM"], ["/qapps/Comms/Calls/Call?callSessionId=OTHER"], ["/qapps/village/Town"]]) // prettier-ignore
+            assert.deepEqual(back, [["/qapps/Comms/Chat?chatRoomId=ROOM"], ["/qapps/Comms/Calls/Call?callSessionId=OTHER"], ["/qapps/village/Town"], ["/qapps/village/Town"]]) // prettier-ignore
             assert.deepEqual(isOver, [false, false, false, true, true, true])
             assert.deepEqual(shown, ["/qapps/venue?chatRoomId=ROOM"])
             assert.match(said || "", /made one with another call, which goes on, and you are in it/)

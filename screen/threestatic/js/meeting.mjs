@@ -98,7 +98,9 @@ export class Meeting {
         if (!this.isOver) return ""
         if (this.isLeft) return "left"
         if (this.call.state.mergedTo?.[this.callSessionId]) return "merged"
-        return hasMoved(this.callSessionId, this.call) ? "moved" : "ended"
+        if (hasMoved(this.callSessionId, this.call)) return "moved"
+        // by the call's own window, or by its button in the picture that stays on top
+        return this.call.left?.has(this.callSessionId) ? "left" : "ended"
     }
 
     /** What is kept of it, in the words of a line that is in sight wherever the person looks; "" where nothing is. */

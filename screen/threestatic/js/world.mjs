@@ -588,7 +588,8 @@ export class World {
         const end = event => {
             if (!pointers.delete(event.pointerId)) return
             grasp(event)
-            if (event.type === "pointerup" && isTap(event))
+            // the other buttons of a mouse turn the view as the first does, and choose nothing
+            if (event.type === "pointerup" && event.button === 0 && isTap(event))
                 this.select(event.clientX, event.clientY, event.pointerType !== "touch")
         }
         on(this.canvas, "pointerleave", () => this.onPoint(null, []))

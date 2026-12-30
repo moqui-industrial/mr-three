@@ -39,11 +39,20 @@ export class Reader {
                 this.countsTimer = setTimeout(() => this.hurry(), 1000)
             }
         )
+        // another token of the session: they signed in again. None from when somebody else did, whose numbers are not for this page
+        this.offSession = shell.$watch(
+            () => shell.moquiSessionToken,
+            token => (token ? this.signedIn() : this.stop())
+        )
     }
     /** Due at once, unless it is asked for already. */
     hurry() {
         this.due = 0
         this.goOn()
+    }
+    /** What was refused while the session had ended is asked for again. */
+    signedIn() {
+        this.hurry()
     }
     /** Asks now. byPerson: they asked for it themselves, so where the session has ended they are asked to sign in. */
     async read(byPerson = false) {
@@ -91,6 +100,7 @@ export class Reader {
         this.stopped = true
         document.removeEventListener("visibilitychange", this.onSeen)
         if (this.offCounts) this.offCounts()
+        if (this.offSession) this.offSession()
         clearTimeout(this.timer)
         clearTimeout(this.countsTimer)
     }
