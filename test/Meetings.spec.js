@@ -554,8 +554,11 @@ feature(
                 said.admin = role()
                 admin.delete()
                 said.noAdmin = role()
+                // an invite that they have not answered goes with the grant
+                const {chatRoomInviteId} = make("moqui.chat.ChatRoomInvite", {chatRoomInviteId: "THREE_SPEC_INVITE", chatRoomId: "THREE_TRAVELLERS", userId, statusId: "CriPending", invitedDate: ec.user.nowTimestamp}) // prettier-ignore
                 grant.delete()
                 said.taken = role()
+                said.invite = rowsOf("moqui.chat.ChatRoomInvite", {chatRoomInviteId}).map(({statusId}) => statusId).join() // prettier-ignore
                 // a grant that everybody has from tomorrow on
                 make("moqui.security.UserGroupPermission", {userGroupPermissionId: "THREE_SPEC_ALL", userGroupId: "ALL_USERS", userPermissionId: "THREE_WORLD_ENTER", fromDate: new Date(Number(ec.user.nowTimestamp) + 86400000)}) // prettier-ignore
                 later(90000000, () => keep([userId]))
@@ -575,6 +578,7 @@ feature(
                 admin: "CmrModerator",
                 noAdmin: "CmrMember",
                 taken: "out",
+                invite: "CriExpired",
                 everybody: "CmrMember"
             })
         }

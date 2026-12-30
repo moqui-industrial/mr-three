@@ -20,7 +20,8 @@ along with this software (see the LICENSE.md file). If not, see
 const {find} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js"),
     {GENERAL} = ec.resource.script("component://mr-three/script/Meetings.js"),
     {mayEnter, ENTER, KEPT_OUT} = ec.resource.script("component://mr-three/script/Entry.js"),
-    {groupsWith, personOf, holders} = ec.resource.script("component://mr-three/script/Rights.js")
+    {groupsWith, personOf, holders} = ec.resource.script("component://mr-three/script/Rights.js"),
+    {endInvites} = ec.resource.script("component://framework/service/org/moqui/chat/RoomMembers.js")
 const CHAT = "org.moqui.chat.ChatServices.",
     MEMBER = "moqui.chat.ChatRoomMember",
     ACCOUNT = "moqui.security.UserAccount"
@@ -161,8 +162,10 @@ const push = (userId, message) =>
     ask(CHAT + "push#Signal", {topic: "chatUser:" + userId, userIdList: [userId], message: {kind: "room", ...message}})
 
 /** A person goes as the chat has a member taken out (remove#Member, which only a moderator or they themselves may call): out of the room, of its call that
- *  goes on, of its boards and of the live locations others share in it, and their pages hear of it. */
+ *  goes on, of its boards and of the live locations others share in it, with the invites to it that they have not answered, and their pages hear of it. */
 function leave(chatRoomId, userId) {
+    // first, as accept#RoomInvite holds the invite before the member's row
+    endInvites({chatRoomId, userId})
     const isOut = find(MEMBER)
         .condition({chatRoomId, userId, leftDate: null})
         .updateAll({leftDate: ec.user.nowTimestamp, removedByUserId: userId})
