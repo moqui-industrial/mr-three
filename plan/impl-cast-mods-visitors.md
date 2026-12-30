@@ -47,7 +47,8 @@ December 29, 2026. Next, in this order:
 - The store's work summary asked the database 5,179 times with 40,000 orders, and does so 8 times for what the town shows.
 - Dates and times follow the user's language, there and in Commons' *Your day*.
 
-*Open:* the Commons room reads all tasks of a person to count the open ones. The client specs take 12.4 s of a budget of 10. A page hidden for long, a laptop that slept, an idle session that ended, and a slow line were not tried.
+*Open:* the Commons room reads all tasks of a person to count the open ones. The client specs take 12.4 s of a budget of 10. A page hidden for long, a laptop that slept, an idle session that ended, and a slow line were not tried. Once a meeting's page showed no *Join* for 30 s; it was there in eight
+  other openings, and the cause was not found.
 
 No commit of these phases has been in a full run.
 
