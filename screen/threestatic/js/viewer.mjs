@@ -18,6 +18,7 @@
 import {THREE} from "./kit.mjs"
 import {paletteRoles, paletteTexture} from "./material.mjs"
 import {firstOf} from "./pure/clicks.mjs"
+import {Losses} from "./pure/losses.mjs"
 import * as orbit from "./pure/orbit.mjs"
 
 const MOVE = 240 // milliseconds of a camera's move
@@ -41,12 +42,12 @@ class Shared {
         this.solid = new THREE.MeshLambertMaterial({map})
         this.faint = new THREE.MeshLambertMaterial({map, transparent: true, opacity: 0.16, depthWrite: false})
         this.pictures = new Set()
-        this.losses = 0
+        this.losses = new Losses()
         this.canvas.addEventListener("webglcontextlost", event => {
             event.preventDefault()
             this.lost = true
-            this.losses++
-            if (this.losses > 1) this.fail(new Error("the browser took the graphics away twice"))
+            clearTimeout(this.wait)
+            if (this.losses.isAgain()) this.fail(new Error("the browser took the graphics away twice"))
             else this.wait = setTimeout(() => this.fail(new Error("the graphics did not come back")), LOST_FOR)
         })
         this.canvas.addEventListener("webglcontextrestored", () => {

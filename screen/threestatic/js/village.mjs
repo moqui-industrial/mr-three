@@ -22,6 +22,7 @@ import {TURN, readLayout, setDoors, shutGate, walkGrid} from "./pure/layout.mjs"
 import {chosenOf, isChained, laid, pathsOf, shownOf, stopsAt, toggled} from "./pure/paths.mjs"
 import {placeTrees} from "./pure/planting.mjs"
 import {nearestFree, whereIs} from "./pure/walk.mjs"
+import {Losses} from "./pure/losses.mjs"
 import {TownStage} from "./town-stage.mjs"
 import {TownData, keepPaths, keptPaths} from "./town-data.mjs"
 import {Walker} from "./walker.mjs"
@@ -111,6 +112,18 @@ class Village {
             town = readLayout(view.layout, doorsOf(view)),
             {choices = {}} = view
         Object.assign(this, {three, shell, data, view, town, choices})
+        // before all that listens and asks: a browser that cannot draw makes no more of the village than this
+        this.world = new World({
+            roles: view.roles,
+            level: three.level() || three.measured() || "high",
+            dark: document.body.classList.contains("body--dark"),
+            onSelect: (target, how) => this.choose(target, how),
+            onPoint: (target, at) => this.pointAt(target, at),
+            onGround: at => (this.others.isPointing ? this.others.pointAt(at) : this.goTo(at)),
+            onFrame: now => this.framed(now),
+            onLost: isLost => this.lost(isLost),
+            onFault: err => this.mods.clearScene(err)
+        })
         this.baskets = {}
         this.standing = new StreetData({shell, base: three.townUrl(), changed: () => this.heardStreet()})
         this.meetings = new MeetingDoors(this)
@@ -157,17 +170,6 @@ class Village {
             stage: null,
             blocks: []
         }
-        this.world = new World({
-            roles: view.roles,
-            level: three.level() || three.measured() || "high",
-            dark: document.body.classList.contains("body--dark"),
-            onSelect: (target, how) => this.choose(target, how),
-            onPoint: (target, at) => this.pointAt(target, at),
-            onGround: at => (this.others.isPointing ? this.others.pointAt(at) : this.goTo(at)),
-            onFrame: now => this.framed(now),
-            onLost: isLost => this.lost(isLost),
-            onFault: err => this.mods.clearScene(err)
-        })
         this.person = this.walker = new Walker(this.space)
         if (isPoint)
             this.walker.stand(
@@ -1133,14 +1135,14 @@ class Village {
             followSession(this.presence, this.shell)
         ]
     }
-    /** The browser takes the drawing away now and then and gives it back; when it does not, or does it twice, there is the map. */
+    /** The browser takes the drawing away now and then and gives it back; when it does not, or does it twice in a short time, there is the map. */
     lost(isLost) {
         clearTimeout(this.waiting)
         if (!isLost) return
         const giveUp = () =>
             this.three.fail(new Error("The drawing was lost"), t("The town could not be drawn any more, so here is the map."))
-        this.losses = (this.losses || 0) + 1
-        if (this.losses > 1) giveUp()
+        this.losses = this.losses || new Losses()
+        if (this.losses.isAgain()) giveUp()
         else this.waiting = setTimeout(giveUp, 5000)
     }
     /** So many made-up people, for ?measure=1. */

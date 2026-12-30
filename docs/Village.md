@@ -382,7 +382,7 @@ The map and the town keep some themselves: `THREE_VIEW` (`map` or `town`) is the
 `THREE_SATCHEL` the records of the satchel, by kind and id, and `THREE_TOUR` the walk that was left and its stop.
 
 *Detail on this device* is kept in the browser and not for the user: `high`, `medium` or `low`, measured when the town first opens. Where the browser has no
-WebGL 2, or the drawing is lost and does not come back, the map opens with a sentence that says so. Where you did nothing for about 20 seconds, the wheel, the river and the clouds
+WebGL 2, or the drawing is lost and does not come back, or is lost twice within two minutes, the map opens with a sentence that says so. Where you did nothing for about 20 seconds, the wheel, the river and the clouds
 stop until the next thing you do.
 
 ## Setting it up

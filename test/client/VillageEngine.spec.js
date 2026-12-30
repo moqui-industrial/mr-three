@@ -795,15 +795,25 @@ feature("the town has the person at the house of the open screen, takes what the
             const lose = type => world.canvas.dispatchEvent(new Event("webglcontext" + type, {cancelable: true}))
             lose("lost")
             lose("restored")
-            const once = log.length
+            const once = log.length,
+                {now: clock} = Date
+            // one that comes hours after the last is one alone
+            Date.now = () => clock() + 7200000
+            lose("lost")
+            lose("restored")
+            const soon = log.length
             three.fail = fail
             lose("lost")
-            const lost = [once, log.splice(0).join(), three.said, !!three.village, document.querySelectorAll("canvas").length]
+            const lost = [once, soon, log.splice(0).join(), three.said, !!three.village, document.querySelectorAll("canvas").length] // prettier-ignore
             // and a browser that gives no WebGL
             const {getContext} = HTMLCanvasElement.prototype
             HTMLCanvasElement.prototype.getContext = () => null
+            // what listens to the shell is let go
+            let listening = 0
+            moqui.webrootVue.$watch = () => (listening++, () => listening--)
             go("/qapps/village/Town")
             await three.loading
+            Date.now = clock
             HTMLCanvasElement.prototype.getContext = getContext
             console.error = error
             // a house that cannot be put up stands plain, and so do all the others
@@ -841,7 +851,7 @@ feature("the town has the person at the house of the open screen, takes what the
                 visit,
                 refused,
                 lost,
-                none: three.said
+                none: [three.said, listening]
             }
         }, AT)
     },
@@ -861,7 +871,7 @@ feature("the town has the person at the house of the open screen, takes what the
         assert.deepEqual(street, [[null, false, null], false, 1, true, ["Bills to pay", true, "cart-bills"], "ridge-banner", true, "Mill", null, false]) // prettier-ignore
         assert.deepEqual(visit, [true, "Map/town,Map/town", 5, "/qapps/village/Town"])
         refused == 1
-        assert.deepEqual(lost, [0, "/qapps/village/Map", "The town could not be drawn any more, so here is the map.", false, 0])
-        none == "This browser cannot draw the town, so here is the map."
+        assert.deepEqual(lost, [0, 0, "/qapps/village/Map", "The town could not be drawn any more, so here is the map.", false, 0]) // prettier-ignore
+        assert.deepEqual(none, ["This browser cannot draw the town, so here is the map.", 0])
     }
 })
