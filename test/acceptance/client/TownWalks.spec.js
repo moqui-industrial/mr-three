@@ -21,7 +21,12 @@ spec({
         const worker = session({user: WORKER})
         worker.post("/apps/Warehouse/Home/selectFacility", {form: {facilityId: FACILITY}})
         const {location} = worker.post("/apps/Warehouse/NewCount/createCount", {
-            form: {facilityId: FACILITY, scopeLocationSeqId: "01020301", countModeEnumId: "CntModeSpot", assigneePartyId: WORKER_ID}
+            form: {
+                facilityId: FACILITY,
+                scopeLocationSeqId: "01020301",
+                countModeEnumId: "CntModeSpot",
+                assigneePartyId: WORKER_ID
+            }
         })
         ;[, count] = /physicalInventoryId=(\w+)/.exec(location) || []
         assert.ok(count, `no count was planned: ${location}`)
