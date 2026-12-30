@@ -253,11 +253,10 @@ export class Presence {
      *  one is made at once, and they are asked for again as it is there. */
     signedIn() {
         const {client} = this
-        if (this.closed || !client?.wake) return
+        if (this.closed || !client?.renew) return
         this.isRenewed = true
         this.lose()
-        client.webSocket?.close()
-        client.wake()
+        client.renew()
     }
     over(state, why) {
         const wasThere = this.state === "in",

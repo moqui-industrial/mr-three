@@ -87,8 +87,8 @@ feature(
                 off: ["in", 0, "refused"]
             })
             assert.deepEqual(is.signedIn, [
-                [0, "closed,new,off", "join three/street 2", 0, "off"],
-                [0, "closed,new,off", "", 0, "off"]
+                [0, "new,off", "join three/street 2", 0, "off"],
+                [0, "new,off", "", 0, "off"]
             ])
             assert.deepEqual(is.reads, [false, 1])
             assert.deepEqual([is.other, is.invisible, is.visible], [[], ["leave", "join three/street 2"], ["join three/street 3"]]) // prettier-ignore
@@ -198,7 +198,7 @@ function says() {
         const one = someone("all"),
             made = []
         let sees
-        Object.assign(one.client, {webSocket: {close: () => made.push("closed")}, wake: () => made.push("new")})
+        Object.assign(one.client, {renew: () => made.push("new")})
         const off = window.followSession(one.presence, {$watch: (_, hear) => ((sees = hear), () => made.push("off"))})
         one.joined()
         one.sent()
