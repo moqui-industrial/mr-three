@@ -138,7 +138,13 @@ feature(
             for (const page of [walker, guest]) arrive(page)
             // the door behind them is not offered, or Enter would lead out again at once
             const offered = [walker, guest].map(page => page.evaluate(() => moqui.threeVenue.room.state.action?.kind || ""))
-            for (const page of [walker, guest]) page.waitFor(() => moqui.threeVenue.meeting.people.filter(({figure}) => figure).length === 2) // prettier-ignore
+            // the plaque of who has a figure by now goes with the picture that is drawn next, and not as the figure is told of
+            for (const page of [walker, guest])
+                page.waitFor(() => {
+                    const {meeting, room} = moqui.threeVenue,
+                        seats = room.stage.seats.filter(Boolean).map(({legId}) => legId)
+                    return meeting.people.filter(({legId, figure}) => figure && !seats.includes(legId)).length === 2
+                })
             const at = [walker, guest].map(page => page.evaluate(() => moqui.call.state.current)),
                 roster = [walker, guest].map(everybody),
                 // she may not learn it from the village, and is told of nobody but by the call
