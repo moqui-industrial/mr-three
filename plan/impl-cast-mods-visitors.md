@@ -6,19 +6,17 @@ design](design-technical.md) and the [world design](design-world.md).
 
 | Phase, in this order | Repositories | State |
 | --- | --- | --- |
-| [Step 0: gaps that exist today](#step-0-gaps-that-exist-today) | mr-moqui, mr-mantle, mr-three | Built and reviewed December 28, 2026; not in a full run yet |
-| [P11 The cast speaks](#p11-the-cast-speaks) | mr-moqui, mr-three | Built and reviewed December 28, 2026; not in a full run yet |
-| [Browser privacy](#browser-privacy), beside P11 | mr-moqui, mr-three | Built and reviewed December 28, 2026; not in a full run yet |
-| [P12 Mods opened](#p12-mods-opened) | mr-three, mr-marble, the example component | Built and reviewed December 28, 2026; not in a full run yet |
-| [P10 Visitors](#p10-visitors) | mr-moqui, mr-mantle, mr-pass, mr-three | Built and reviewed December 29, 2026; offered in Admin › Access since that day; not in a full run yet |
-| [The visitors' specialist](#the-visitors-specialist) | mr-moqui, mr-three | Both halves built, reviewed for security, and off as shipped, December 29, 2026 ([design](impl-visitors-specialist.md)); not in a full run yet |
-| [P13 Finish](#p13-finish) | mr-three, mr-l10n | |
+| [Step 0: gaps that exist today](#step-0-gaps-that-exist-today) | mr-moqui, mr-mantle, mr-three | Built and reviewed December 28, 2026; in the full run of December 29 |
+| [P11 The cast speaks](#p11-the-cast-speaks) | mr-moqui, mr-three | Built and reviewed December 28, 2026; in the full run of December 29 |
+| [Browser privacy](#browser-privacy), beside P11 | mr-moqui, mr-three | Built and reviewed December 28, 2026; in the full run of December 29 |
+| [P12 Mods opened](#p12-mods-opened) | mr-three, mr-marble, the example component | Built and reviewed December 28, 2026; in the full run of December 29 |
+| [P10 Visitors](#p10-visitors) | mr-moqui, mr-mantle, mr-pass, mr-three | Built and reviewed December 29, 2026; offered in Admin › Access since that day; in the full run of December 29 |
+| [The visitors' specialist](#the-visitors-specialist) | mr-moqui, mr-three | Both halves built, reviewed for security, and off as shipped, December 29, 2026 ([design](impl-visitors-specialist.md)); in the full run of December 29 |
+| [P13 Finish](#p13-finish) | mr-three, mr-l10n | Built and reviewed December 29, 2026; what is left is the owner's, below |
 
 ## Where it stands
 
-December 29, 2026. Next, in this order:
-
-1. **P13**: the table below.
+December 29, 2026: all four batches below are done. Nothing is left to build; what is left is under *For the owner*, below the table.
 
 *What batch 1 brought*, December 29, 2026:
 
@@ -50,7 +48,17 @@ December 29, 2026. Next, in this order:
 *Open:* the Commons room reads all tasks of a person to count the open ones. The client specs take 12.4 s of a budget of 10. A page hidden for long, a laptop that slept, an idle session that ended, and a slow line were not tried. Once a meeting's page showed no *Join* for 30 s; it was there in eight
   other openings, and the cause was not found.
 
-No commit of these phases has been in a full run.
+*What batch 4 brought*, the same day:
+
+- **The full run** ran once on all of it. The lints and the client apps passed; the package check, `test-framework` and `test-apps` found four faults of the code and six of tests, all corrected and rechecked with
+  focused tests: a line typed ahead of `sh` at the `moqui>` prompt ran there; three upload services did not say that they write files; the demo's shared login had `AgentAudit`; Media's notices were declared by no app.
+- **The whole acceptance suite** of mr-three ran once: of 139 features 8 failed. Two were faults of the product. Who came into a meeting at the same moment as another could stay "Someone" without a figure, as an older
+  answer took the place of a newer view of the call: this was in the framework, for every call. And a level of detail that was chosen while the town measured the device was told and not drawn. Five were of the specs: what
+  one left for the next, a day counted in two time zones, a wait that ended too soon. The last is a limit, for the owner. The specs concerned ran again and pass.
+- *Not in a full run:* what was corrected after it, and upstream's Media (albums, music, sharing, trusted households), which was merged at the end with the specs of what it touched.
+
+*Open:* a room's page can get a level of detail less, untold, on a slow device that opens it within the second in which the town measures. In BOSS, *Projects › Work items* rendered with all rows at once draws no find bar and logs an
+error. A server on which one spec renders very many pages can run out of the script engine's memory, which the page then says as a number that is not known.
 
 *The way to the end*, in batches. Each package is built by one agent in a worktree of its own, at most three at a time. When a batch is done, agents who
 built none of it review it; what they find is fixed and read again before it is merged. Focused tests only, until the full run.
@@ -65,13 +73,13 @@ built none of it review it; what they find is fixed and read again before it is 
 | | F Documents | Designs, README, guides, release notes, HEMP, `plans/README.md` of mr-moqui | Built, tried by following them; on master |
 | | Review | The words of each language, and the documents against the code | Done |
 | 3 | The whole of THREE | Read by two who built none of it: the engine and page, the services and data. Then the fixes, and those read again. Its security as a whole is not part of this: that is unit E8, for which the owner has other means | Done; on master |
-| 4 | The full run | Lints, `./moq test-framework`, `./moq test-apps`, once | |
+| 4 | The full run | Lints, package check, `./moq test-framework`, `./moq test-apps`, `./moq test-clients`, once; then the acceptance suite of mr-three, once | Done, corrected, reviewed; on master |
 
-After it the whole acceptance suite of mr-three runs once; what fails is fixed, and only the specs concerned run again. Left for the owner then: the devices and people of [§13](impl-initial.md#13-verification), and turning
-on `<outside-answers>`.
+*For the owner:* the devices and people of [§13](impl-initial.md#13-verification); a native reader of the Spanish and the Chinese; the review of the security of the whole (E8); turning on `<outside-answers>`.
 
 *For the owner to decide:*
 
+- What a meeting's room loads: 2,119,521 bytes, 1.1 % over the 2 MiB of `VenuePictures`, mostly since P12's registry and themes. The spec fails until the limit is raised or a room without a mod loads less; all else in it passes.
 - The time of the client specs, 12.4 s against a budget of 10. (That of the server specs was raised from 12 to 18 on December 29, with the owner's agreement.)
 
 ## Decisions
