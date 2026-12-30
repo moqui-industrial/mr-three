@@ -1319,7 +1319,7 @@ module.exports = {
             if (north) north.style.transform = this.turns ? turned : '';
             if (!small || !this.picture || !small.clientWidth) return;
             const size = small.clientWidth, ratio = Math.min(2, window.devicePixelRatio || 1), style = getComputedStyle(this.$refs.frame), color = (name) => style.getPropertyValue('--m-town-' + name).trim();
-            wide = Math.round(size * ratio);
+            const wide = Math.round(size * ratio);
             // a canvas is made anew by its size, also by the one it has, and has whole pixels
             if (small.width !== wide) small.width = small.height = wide;
             this.parts.minimap.paint(small.getContext('2d'), this.picture, { town: this.room ? this.room.room : town, places: this.charted, marks: Object.fromEntries(this.named.map((place) => [place.id, place.mark || place.count])), person: state.at, heading: state.heading, trail: this.room || !this.village.laid ? null : { laid: this.village.laid, stops: this.village.stops, dark: this.dark }, led: this.village.way.line && this.way && !this.way.isHere ? { line: this.village.way.line, at: this.way.at } : null, people: this.folk ? this.village.others.spots : [],
