@@ -24,6 +24,10 @@ spec({
             }))
             // the shell asks for a photo of each, and none of them has one
             page.allowProblems(/userPhoto\?userId=|GPU stall|GL Driver/)
+            // each is asked who may see them, whatever they said in a spec before this one
+            const own = session({user: person.username})
+            own.get("/apps/AppList", {follow: true})
+            own.post("/apps/setPreference", {form: {preferenceKey: "THREE_SHOWN", preferenceValue: ""}})
         }
         // all that is sent to the page of the first visitor, by the server's answers and by its socket
         PAYER.page.addInitScript(`(() => {
