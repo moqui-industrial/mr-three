@@ -994,7 +994,7 @@ feature("a visitor's map names the fronts that are open to them and offers no ap
     },
     then({asked, tools, panels, names, rooms, find, key, found}) {
         assert.deepEqual(asked, ["town"])
-        assert.deepEqual(tools, ["Directory", "Walk"])
+        assert.deepEqual(tools, ["Walk", "Directory"])
         assert.deepEqual(panels, [])
         assert.deepEqual(names, [
             ["Post loft, its front is open to you", null],

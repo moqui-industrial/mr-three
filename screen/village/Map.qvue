@@ -32,7 +32,6 @@ along with this software (see the LICENSE.md file). If not, see
         <section class="m-town-card" ref="card" :aria-label="findText">
             <div class="m-town-head">
                 <h1 ref="heading" tabindex="-1">{{ town.title }}</h1>
-                <a class="m-town-tool" :href="siblingOf('Directory')" @click="go($event, siblingOf('Directory'))"><q-icon name="sym_o_list_alt" size="1.35em"></q-icon><span>{{ t('Directory') }}</span></a>
                 <!-- hemp: mr-three:outline/TownWalk#eopen -->
                 <a class="m-town-tool" :href="siblingOf('Town')" @click="go($event, siblingOf('Town'))"><q-icon name="sym_o_directions_walk" size="1.35em"></q-icon><span>{{ t('Walk') }}</span><q-tooltip>{{ t('Walk in the town in 3D') }}</q-tooltip></a>
                 <!-- hemp: mr-three:outline/TownDirectory#epway -->
@@ -44,6 +43,7 @@ along with this software (see the LICENSE.md file). If not, see
                 <button v-if="sections.length" ref="streetButton" type="button" class="m-town-tool" :aria-expanded="streetShown ? 'true' : 'false'" :aria-controls="streetShown ? 'TownStreet' : undefined" @click="openStreet(!streetShown)">
                     <q-icon name="sym_o_trolley" size="1.35em"></q-icon><span>{{ t('Street') }}</span>
                     <q-tooltip>{{ t('What stands in the street: handcarts, the job board, the day and the signs') }}</q-tooltip></button>
+                <a class="m-town-tool" :href="siblingOf('Directory')" @click="go($event, siblingOf('Directory'))"><q-icon name="sym_o_list_alt" size="1.35em"></q-icon><span>{{ t('Directory') }}</span></a>
             </div>
             <q-input ref="search" v-model="query" dense outlined clearable clear-icon="sym_o_close" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" for="TownSearch"
                     :placeholder="findText" :aria-label="findText" role="combobox" aria-autocomplete="list" aria-controls="TownMatches"
