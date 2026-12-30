@@ -17,6 +17,7 @@
 //     node build/plan.mjs --check    fail when the file is not what the layout gives
 // test/client/VillageLayout.spec.js compares the two in the test browser, which is why Node is asked for only at the end.
 import {lengthOf, readLayout, walkGrid} from "../screen/threestatic/js/pure/layout.mjs"
+import {asWritten} from "../screen/threestatic/js/pure/places.mjs"
 import {
     LOOKS,
     WIDE,
@@ -124,7 +125,7 @@ export function measurePaths(town) {
         nameOf = id => town.houseOf(id).title,
         crow = ({from, to}) => Math.hypot(...[0, 1].map(axis => town.houseOf(from).step[axis] - town.houseOf(to).step[axis]))
     const told = (title, legs) => ({
-        title,
+        title: asWritten(title),
         long: Math.round(legs.reduce((sum, {long}) => sum + long, 0)),
         straight: Math.round(legs.reduce((sum, leg) => sum + crow(leg), 0)),
         legs: legs.map(({from, to, long}) => [nameOf(from), nameOf(to), Math.round(long)])
@@ -193,7 +194,7 @@ export function drawPlan(layout, roles) {
         [right, foot] = [left + wide, top + high],
         [width, height] = [right + 320, foot + 82]
     const out = []
-    const text = (x, y, words, kind) => out.push(`<text x="${n(x)}" y="${n(y)}" class="${kind}">${escaped(words)}</text>`)
+    const text = (x, y, words, kind) => out.push(`<text x="${n(x)}" y="${n(y)}" class="${kind}">${escaped(asWritten(words))}</text>`)
     out.push(
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" role="img" aria-labelledby="title desc">`,
         `<title id="title">${town.title}: the plan of the town, north up</title>`,
