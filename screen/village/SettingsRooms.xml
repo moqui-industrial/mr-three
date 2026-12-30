@@ -32,7 +32,7 @@ along with this software (see the LICENSE.md file). If not, see
     <transition name="deleteRoom" method="post">
         <service-call name="ironstone.three.MeetingServices.delete#MeetingRoom" in-map="{worldRoomId}"/>
         <actions><if condition="!ec.message.hasError()"><message type="success">The door is taken away</message></if></actions>
-        <default-response url="."/>
+        <default-response url="."><parameter name="worldRoomId" from="null"/></default-response>
     </transition>
     <!-- the wiki pages the user may read, for the notes and the board -->
     <transition name="findPages" method="get" read-only="true">

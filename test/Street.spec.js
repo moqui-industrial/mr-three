@@ -194,10 +194,20 @@ feature("a sign is up for who may read its dashboard and for nobody else, and on
         share(null)
         const unshared = signsOf("insights.author")
         share("BOSS_INSIGHTS")
-        as("john.doe", () => run("end#Sign", {worldSignId: first.worldSignId}))
-        return {byStaff, wrong, first, second, taken, noOrders, seen, unshared, after: signsOf("insights.author")}
+        // by the page's button: the page is then at no sign, not at the one that is down
+        const downAt = as("john.doe", () =>
+            String(
+                ec.screen
+                    .makeTest()
+                    .rootScreen("component://webroot/screen/webroot.xml")
+                    .render("apps/village/SettingsSigns/endSign", {worldSignId: first.worldSignId}, "post")
+                    .header("Location")
+            )
+        )
+        return {byStaff, wrong, first, second, taken, noOrders, seen, unshared, downAt, after: signsOf("insights.author")}
     },
-    then({byStaff, wrong, first, second, taken, noOrders, seen, unshared, after}) {
+    then({byStaff, wrong, first, second, taken, noOrders, seen, unshared, downAt, after}) {
+        assert.match(String(downAt), /\/village\/SettingsSigns$/)
         assert.ok(
             byStaff.every(({refused}) => /THREE_WORLD_ADMIN/.test(refused)),
             JSON.stringify(byStaff)
