@@ -1,12 +1,14 @@
 // The paper walks of plan/design-world-interiors.md in the town in 3D, as far as the doors, each once by the pointer and once by the keyboard
-// alone: a visitor to the Counting house, which is not open to them (someone of Warehouse here: from outside nobody enters the
-// village); a worker at Warehouse to the Receiving barn; a contributor to the Proof yard, by the pointer on a phone; and from the town by
+// alone: a visitor to the Counting house, of which only the front is open to them (someone of the staff without Accounting here: who comes from
+// outside is Visitor's); a worker at Warehouse to the Receiving barn; a contributor to the Proof yard, by the pointer on a phone; and from the town by
 // the list of all places. At each stop the page is read as a screen reader has it. Then an app is opened from the town and from the App
 // List, one after the other. What the page works out is VillageHud's, and how the figure finds its way VillageWalk's. With
 // --param shots=true it saves a picture of each stop.
 const WORKER = "warehouse.admin",
     WORKER_ID = "BOSS_WH_ADMIN",
-    CONTRIBUTOR = "john.doe"
+    CONTRIBUTOR = "john.doe",
+    FACILITY = "ZIRET_WH"
+let count = null
 spec({
     timeout: 200,
     setupSpec() {
@@ -15,6 +17,18 @@ spec({
         admin.post("/apps/system/Security/UserAccount/UserAccountDetail/createUserGroupMember", {
             form: {userGroupId: "THREE_WORLD_USERS", userId: WORKER_ID, fromDate: "2025-01-01 00:00:00"}
         })
+        // a count waits for the worker at the barn, in the facility they work in, whatever a spec before this one chose
+        const worker = session({user: WORKER})
+        worker.post("/apps/Warehouse/Home/selectFacility", {form: {facilityId: FACILITY}})
+        const {location} = worker.post("/apps/Warehouse/NewCount/createCount", {
+            form: {facilityId: FACILITY, scopeLocationSeqId: "01020301", countModeEnumId: "CntModeSpot", assigneePartyId: WORKER_ID}
+        })
+        ;[, count] = /physicalInventoryId=(\w+)/.exec(location) || []
+        assert.ok(count, `no count was planned: ${location}`)
+    },
+    cleanupSpec() {
+        if (count)
+            session({user: WORKER}).post("/apps/Warehouse/Counts/CountDetail/cancelCount", {form: {physicalInventoryId: count}})
     }
 })
 
@@ -154,7 +168,7 @@ const appOpen = (page, app) =>
 // ---- by pointer ----
 
 feature(
-    "by pointer: a visitor comes to the Counting house, which says it is not open to them, and a worker to the barn and its list",
+    "by pointer: a visitor comes to the Counting house, which says that its front is open to them, and a worker to the barn and its list",
     {
         when() {
             const page = enter(WORKER),
@@ -189,11 +203,14 @@ feature(
             stops.push(heard(page))
             shot(page, "barn")
             // what the basket counted is what its list holds
+            const basket = page.waitFor(() => document.querySelector(".m-three-act .m-town-basket")?.innerText)
             page.locator(".m-three-act .m-town-basket").click()
-            const list = page.waitFor(() => {
-                const link = document.querySelector(".m-town-parcels a")
-                return location.pathname.startsWith("/qapps/Warehouse") ? "opened" : link && "menu"
+            const listed = page.waitFor(() => {
+                const links = [...document.querySelectorAll("#m-canvas a[href*='physicalInventoryId=']")],
+                    ids = links.map(({search}) => new URLSearchParams(search).get("physicalInventoryId"))
+                return location.pathname.startsWith("/qapps/Warehouse/Counts") && ids.length && [...new Set(ids)]
             })
+            const list = {basket, listed}
             return {stops, app, isStill, shut, opened, back, list}
         },
         then({stops, app, isStill, shut, opened, back, list}) {
@@ -213,7 +230,7 @@ feature(
             back.place == "barn"
             barn.act == "Open Warehouse"
             barn.said.startsWith("Receiving barn, Warehouse")
-            list === "opened" || list === "menu"
+            assert.deepEqual(list, {basket: "1", listed: [count]})
         }
     }
 )
