@@ -38,6 +38,8 @@ function plantOf({facilityId}) {
 /** A source of the plant's, each reading found by find(plant, isAnew); every link of them has the plant. */
 const inPlant = readings => ({
     ofFacility: true,
+    // the app keeps the plant that is chosen in it beside Warehouse's facility
+    chosenBy: "ManufacturingPlantActive",
     seconds: SECONDS,
     readings: readings.map(reading => ({needs: READS, ...reading})),
     find(p) {

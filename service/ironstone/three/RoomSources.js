@@ -31,7 +31,8 @@ along with this software (see the LICENSE.md file). If not, see
 //     screen      the one that guards it (screen-extend/<component>/screen)
 //     part        the secured bay it is read in, only as someone goes in
 //     isFor       who has it besides who may open its screen
-//     seconds, ofFacility and ofOrganization as in DoorSources.js
+//     seconds, ofFacility and ofOrganization as in DoorSources.js; and chosenBy, the preference that has the facility where that is
+//                 not Warehouse's
 //   words       by key, what a reading says (script/Room.js): its label and
 //                 the sentence for none, for one and for many, and that for those late where they are not "overdue";
 //                 or for a figure that is nothing, or a bell that is still, and that for another, with its ${amount}, ${of},
