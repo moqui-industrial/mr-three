@@ -8,7 +8,17 @@
 // after each step as well: what it shows on screen has to be on the paper, and nothing that can only be pressed; in a low window too
 // (--param size=1280x720), as the map is no higher than that. --param locale=de is for longer texts and other numbers and dates, on the
 // server that LongTexts.spec.js says how to start.
-spec({timeout: 180})
+spec({
+    timeout: 180,
+    cleanupSpec() {
+        // the walks that follow find who is in the pictures as they were: not asked yet who sees them, and with no path on
+        for (const user of [MANAGER, WORKER]) {
+            const own = session({user})
+            for (const preferenceKey of ["THREE_SHOWN", "THREE_PATHS"])
+                own.post("/apps/setPreference", {form: {preferenceKey, preferenceValue: ""}})
+        }
+    }
+})
 const [width, height] = (params.size || "1280x900").split("x").map(Number),
     light = params.light || "day",
     ownPrint = params.paper === "true",

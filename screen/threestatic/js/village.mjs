@@ -996,7 +996,8 @@ class Village {
         while (MOST[world.level] && isAsked()) {
             const times = (await world.measure(1000)).sort((a, b) => a - b),
                 middle = times[times.length >> 1] || 999
-            if (middle <= MOST[world.level]) break
+            // who chose a level meanwhile has it
+            if (three.level() || middle <= MOST[world.level]) break
             // a window that others cover is asked for a frame a second, though it is not hidden: that says nothing of the device, and it is
             // judged when the person comes to it
             if (middle > SELDOM && world.cost() < middle / 4) {

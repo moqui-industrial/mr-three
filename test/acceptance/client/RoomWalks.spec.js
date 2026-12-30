@@ -196,7 +196,8 @@ feature(
                 )
             shot(page, "visitor-front")
             page.locator("[data-place=door-staff] .m-three-label").click()
-            page.waitFor(() => !moqui.three.village.state.moving)
+            // there, and not merely standing: it is told that they walk with the next picture, and until then they are at the door they came in by
+            page.waitFor(() => moqui.three.village.state.portal === "staff" && !moqui.three.village.state.moving)
             const shut = page.evaluate(() => [moqui.three.village.state.zone, document.querySelector(".m-three-act").innerText])
             page.locator("[data-place=cashier] .m-three-label").click()
             cardOf(page, "cashier")
