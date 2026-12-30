@@ -66,7 +66,7 @@ function upcoming() {
         value: list.length,
         rows: firstOf(
             list.map(({kind, title, date, recordId, recordParameter, route}) => ({
-                title: `${ec.l10n.format(Number(date), "d MMM")} · ${L(kind)}: ${title}`,
+                title: `${ec.l10n.format(Number(date), L("d MMM##Town"))} · ${L(kind)}: ${title}`,
                 ...(sharedLinks[PAGES[route]] && recordId
                     ? {screen: "Marketing/" + PAGES[route], parameters: {[recordParameter || "marketingCampaignId"]: recordId}}
                     : {})

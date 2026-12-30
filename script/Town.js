@@ -171,7 +171,7 @@ const shutIn = ({layout, houses}) =>
         .filter(behind => behind.length && behind.every(({door}) => door === "shuttered"))
 
 /** When something was read, as the suite writes a time of day. */
-const timeOf = time => ec.l10n.format(new Date(time), "h:mm a")
+const timeOf = time => ec.l10n.format(new Date(time), ec.l10n.localize("h:mm a##Town"))
 
 /** What is said of a door whose app is shut to the user, which may have a front that is there for all, else "": as doorWords of
  *  js/pure/places.mjs. */

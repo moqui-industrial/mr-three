@@ -693,6 +693,38 @@ feature("what an app's own answer leaves open is not said to be nothing, and a p
     }
 })
 
+feature("a day, a time and what comes on a day are written as the person's language has them", {
+    when() {
+        const before = ec.user.locale,
+            at = ec.l10n.parseTimestamp("2026-12-26 14:05", "yyyy-MM-dd HH:mm"),
+            rows = [{kind: "Campaign ends", title: "Spring", date: at}],
+            answer = service => ({Upcoming: {rows}, SharedContext: {sharedLinks: {}}})[service.split("#")[1]] || {},
+            {read} = over({ScriptLib: {checkedCall: answer, checkedProbe: answer, uncheckedCall: answer}, Kept: ASKED}).script(THREE + "RoomSources.js"), // prettier-ignore
+            said = () => [
+                read("marketing.room.upcoming", {}).readings[0].rows[0].title,
+                ec.resource.script("component://mr-three/script/Town.js").timeOf(Number(at))
+            ]
+        for (const [original, localized] of [
+            ["d MMM##Town", "d.M."],
+            ["h:mm a##Town", "HH:mm"],
+            ["Campaign ends", "Kampagne endet"]
+        ])
+            // prettier-ignore
+            call("store#moqui.basic.LocalizedMessage", {original, locale: "de_DE", localized})
+        const english = said()
+        ec.user.setLocale("de_DE")
+        try {
+            return {english, german: said()}
+        } finally {
+            ec.user.setLocale(before)
+        }
+    },
+    then({english, german}) {
+        assert.deepEqual(english, ["26 Dec · Campaign ends: Spring", "2:05 PM"])
+        assert.deepEqual(german, ["26.12. · Kampagne endet: Spring", "14:05"])
+    }
+})
+
 feature("an administrator has every reading and a manager theirs, and an agent of a person those that are left to it", {
     when() {
         const [counting, yard] = ["Accounting", "Projects"].map(namesOf)
