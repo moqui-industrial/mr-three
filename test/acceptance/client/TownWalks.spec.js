@@ -17,6 +17,12 @@ spec({
         admin.post("/apps/system/Security/UserAccount/UserAccountDetail/createUserGroupMember", {
             form: {userGroupId: "THREE_WORLD_USERS", userId: WORKER_ID, fromDate: "2025-01-01 00:00:00"}
         })
+        // they are seen to walk, whatever a spec before this one had stand still
+        for (const user of [WORKER, CONTRIBUTOR]) {
+            const own = session({user})
+            own.get("/apps/AppList", {follow: true})
+            own.post("/apps/setPreference", {form: {preferenceKey: "THREE_STILL", preferenceValue: "N"}})
+        }
         // a count waits for the worker at the barn, in the facility they work in, whatever a spec before this one chose
         const worker = session({user: WORKER})
         worker.post("/apps/Warehouse/Home/selectFacility", {form: {facilityId: FACILITY}})
