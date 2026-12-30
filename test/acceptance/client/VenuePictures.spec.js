@@ -257,7 +257,7 @@ feature(
             }
             // what is around a room is loaded with that room alone
             log.warn(`loaded for one: ${Math.round(loaded / 1024)} KB`)
-            assert.ok(loaded > 300000 && loaded < 2 * 1024 * 1024, `${loaded} bytes`)
+            assert.ok(loaded > 300000 && loaded < 2.25 * 1024 * 1024, `${loaded} bytes`)
             log.warn(`the cameras: ${JSON.stringify(cost)}; left: ${JSON.stringify(left)}`)
             // the sheet of the plaques, the screen and the board
             assert.equal(left.before - left.after, 3)

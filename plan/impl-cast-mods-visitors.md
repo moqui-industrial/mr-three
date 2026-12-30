@@ -54,7 +54,7 @@ December 29, 2026: all four batches below are done. Nothing is left to build; wh
   focused tests: a line typed ahead of `sh` at the `moqui>` prompt ran there; three upload services did not say that they write files; the demo's shared login had `AgentAudit`; Media's notices were declared by no app.
 - **The whole acceptance suite** of mr-three ran once: of 139 features 8 failed. Two were faults of the product. Who came into a meeting at the same moment as another could stay "Someone" without a figure, as an older
   answer took the place of a newer view of the call: this was in the framework, for every call. And a level of detail that was chosen while the town measured the device was told and not drawn. Five were of the specs: what
-  one left for the next, a day counted in two time zones, a wait that ended too soon. The last is a limit, for the owner. The specs concerned ran again and pass.
+  one left for the next, a day counted in two time zones, a wait that ended too soon. The last was a limit, which the owner raised. The specs concerned ran again and pass.
 - *Not in a full run:* what was corrected after it, and upstream's Media (albums, music, sharing, trusted households), which was merged at the end with the specs of what it touched.
 
 *Open:* a room's page can get a level of detail less, untold, on a slow device that opens it within the second in which the town measures. In BOSS, *Projects › Work items* rendered with all rows at once draws no find bar and logs an
@@ -79,8 +79,8 @@ built none of it review it; what they find is fixed and read again before it is 
 
 *For the owner to decide:*
 
-- What a meeting's room loads: 2,119,521 bytes, 1.1 % over the 2 MiB of `VenuePictures`, mostly since P12's registry and themes. The spec fails until the limit is raised or a room without a mod loads less; all else in it passes.
-- The time of the client specs, 12.4 s against a budget of 10. (That of the server specs was raised from 12 to 18 on December 29, with the owner's agreement.)
+- The time of the client specs, 12.4 s against a budget of 10. (That of the server specs was raised from 12 to 18 on December 29, with the owner's agreement. So was what a
+  meeting's room may load in `VenuePictures`, from 2 MiB to 2.25 before compression: it is 2,119,521 bytes, mostly since P12's registry and themes.)
 
 ## Decisions
 
