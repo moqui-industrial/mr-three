@@ -34,7 +34,7 @@ function over(scripts) {
                 scripts[nameOf(location)] ? {exists: true} : ec.resource.getLocationReference(location),
             script(location) {
                 const known = scripts[nameOf(location)]
-                if (known || !/RoomSources|RoomMakers|TodaysEvents|\/Room\.js|\/rooms\//.test(location))
+                if (known || !/RoomSources|RoomMakers|DoorSources|TodaysEvents|\/Room\.js|\/rooms\//.test(location))
                     return known || ec.resource.script(location)
                 return runInContext(ec.resource.getLocationText(location, false), {ec: mine})
             }

@@ -14,22 +14,20 @@ along with this software (see the LICENSE.md file). If not, see
 // The market hall: what its stations read of the stores the person works in, all of them as Commerce's own Home does, and what each of them
 // says. How such a file is made is in RoomSources.js.
 
-const {call, probe, kept, L, say, shared, inApp} = ec.resource.script(
-    "component://mr-three/service/ironstone/three/RoomMakers.js"
-)
+const {call, probe, L, say, shared, inApp} = ec.resource.script("component://mr-three/service/ironstone/three/RoomMakers.js")
+const {storesOf, noStore} = ec.resource.script("component://mr-three/service/ironstone/three/DoorSources.js")
 
 const LONG = 300
-/** Commerce's own summary of the work of the stores, asked once for the stations. */
+/** Commerce's own summary of the work of the stores, asked once for the stations, and only for what they show: it reads the payment of
+ *  500 orders for another of its counts. */
+const COUNTS = ["toApprove", "toFulfill", "paymentHolds", "stuckPlacements"]
 const workOf = isAnew =>
-    shared("commerce.work", 120, () => ({...probe("mantle.order.StoreOperationsServices.get#StoreWorkSummary").counts}), {isAnew})
-/** Whether the person has a store to work in, and whether some of them only. */
-const storesOf = () =>
-    kept.once("commerce.stores", () => {
-        const {storeOptions, storeLimited} = call("ironstone.commerce.ContextServices.get#SharedContext", {appRoot: "Commerce"})
-        return {isThere: storeOptions?.length > 0, isLimited: !!storeLimited}
-    })
-const noStore = organization =>
-    organization ? say("No store of ${organization} is yours to work in", {organization}) : L("No store is yours to work in")
+    shared(
+        "commerce.work",
+        120,
+        () => ({...probe("mantle.order.StoreOperationsServices.get#StoreWorkSummary", {only: COUNTS}).counts}),
+        {isAnew}
+    )
 /** A source of the person's stores; one who has none is told so, and no number: nothing was counted. */
 const inStores = (readings, more = {}) =>
     inApp(

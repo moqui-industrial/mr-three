@@ -8,7 +8,9 @@ const {FACILITY, call, inside, readBaskets, parcelsOf, store, accountOf, notify,
 /** A group that may do nothing yet. */
 const CLERKS = "THREE_SPEC_CLERKS"
 const WORK = "mantle.work.effort.WorkEffortParty"
-const doors = ec.resource.script("component://mr-three/service/ironstone/three/DoorSources.js")
+const [doors, kept, street] = ["DoorSources", "Kept", "StreetSources"].map(name =>
+    ec.resource.script(`component://mr-three/service/ironstone/three/${name}.js`)
+)
 /** Each in the demo's groups and these: a picker of Retail who buys for it too, an approver of bills who is HR and picks too, a
  *  clerk of bills, who approves none and may ask for a purchase, and one who works in one of the stores only. */
 const PEOPLE = {
@@ -159,7 +161,13 @@ feature("an answer is kept for one person, for what they see and what they may d
             [doors.keyOf(picks), keys[keys.length - 1]],
             [doors.keyOf(orders, asked), doors.keyOf(orders)]
         ]
-        keys.push(doors.keyOf(picks, asked), doors.keyOf(orders))
+        // the wheel mill has a plant of its own, chosen in Manufacturing
+        const {sources} = ec.resource.script("component://mr-three/service/ironstone/three/rooms/manufacturing.js"),
+            mill = () => kept.keyOf("manufacturing.room.orders", sources["manufacturing.room.orders"])
+        same.push([mill(), (ec.user.setPreference("FacilityActive", "BOSS_WH_RETURNS"), mill())])
+        const former = mill()
+        ec.user.setPreference("ManufacturingPlantActive", "BOSS_MFG_LINE_A")
+        keys.push(doors.keyOf(picks, asked), doors.keyOf(orders), former, mill())
         // one the shell tells of, and sessions that may do less than the person: their agent's, and by an access token
         const none = [
             doors.keyOf("commons.door.tasks"),
@@ -173,12 +181,43 @@ feature("an answer is kept for one person, for what they see and what they may d
     },
     then({keys, same, none, signedIn}) {
         keys.every(key => /^[0-9a-f]{64}$/.test(key))
-        new Set(keys).size == 12
+        new Set(keys).size == 14
         same.filter(([key, other]) => key !== other) == []
         signedIn
         none == [null, null, null]
     }
 })
+
+feature(
+    "who has no facility and no store is told so, and is asked to choose none; who reads no work orders has none, and no list of them",
+    {
+        when() {
+            const {partyId} = store("mantle.party.Party", {partyTypeEnumId: "PtyPerson"})
+            employ(partyId, "BOSS_ACCT_NEWCO")
+            store("moqui.security.UserAccount", {username: "three.spec.new", partyId})
+            join({"three.spec.new": ["BOSS_WAREHOUSE", "BOSS_COMMERCE"]})
+            signIn("three.spec.new")
+            const read = name => doors.read(name, {}).readings.map(({state, value, note}) => [state, value, note])
+            return {
+                carts: street.read("warehouse.street.putaway", {}).readings.map(({state, text}) => [state, text]),
+                picks: read("warehouse.door.picks"),
+                orders: read("commerce.door.orders"),
+                repairs: [read("maintenance.door.orders"), street.read("maintenance.street.orders", {})],
+                // an organization that is not among the person's own has its name all the same
+                named: doors.organizationOf({}, {}, "ironstone.warehouse.AccessServices.get#SharedContext")
+            }
+        },
+        then({carts, picks, orders, repairs: [mine, {list, readings}], named}) {
+            const none = "You have no facility to work in"
+            assert.deepEqual([carts, picks], [[["missing", "To put away: " + none]], [["missing", null, none]]])
+            assert.deepEqual(orders, [["missing", null, "No store is yours to work in"]])
+            mine == []
+            !list && readings == []
+            named.id == "BOSS_ACCT_NEWCO"
+            named.name == "Accounting Demo Startup"
+        }
+    }
+)
 
 feature("an answer is given again until its time is over, and not once the right it was counted by has ended", {
     when() {

@@ -92,7 +92,7 @@ function jobBoard(answerOf) {
 
 const dayOf = answer => ({holiday: answer?.day?.holiday || null, events: Array.from(answer?.day?.events || [])})
 
-/** The organization the person works in, or that they work in all of theirs. */
+/** The organization the person works in, that they work in all of theirs, or that they have none. */
 function banner() {
     const {activeOrg, userOrgList} = call("mantle.party.PartyServices.setup#UserOrganizationInfo"),
         mine = Array.from(userOrgList || []),
@@ -101,7 +101,7 @@ function banner() {
         name,
         text: name
             ? ec.resource.expand(L("You work in ${organization}"), "", {organization: name})
-            : L("You work in your organizations: none of them is chosen")
+            : L(mine.length ? "You work in your organizations: none of them is chosen" : "You belong to no organization")
     }
 }
 

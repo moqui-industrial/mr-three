@@ -17,7 +17,8 @@ along with this software (see the LICENSE.md file). If not, see
 // DoorSources.xml.
 
 // hemp: mr-three:outline/TownDirectory
-const {checkedCall: call, checkedProbe: probe} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const {checkedCall: call, checkedProbe: probe, one} = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
+const {has} = ec.resource.script("component://mr-mantle/service/mantle/Access.js")
 const kept = ec.resource.script("component://mr-three/service/ironstone/three/Kept.js")
 const L = text => ec.l10n.localize(text)
 const may = permission => ec.user.hasPermission(permission)
@@ -49,23 +50,29 @@ const notices = (key, screen, topicList, mine = () => true) => ({
 })
 
 // One of the person's lists of a facility: the one asked for, else the one chosen in Warehouse, else their only one. With none there
-// is no list to count, and one asked for that is not theirs, or that there is not, is none.
+// is no list to count (noFacility), and one asked for that is not theirs, or that there is not, is none.
 const inFacility = (key, label, screen, service, field, asked) => ({
     ofFacility: true,
     parcels: [{key, label, screen}],
     find(p) {
         const facility = facilityOf(p)
-        if (!facility) return [{value: null, note: L("Choose a facility"), screen: "Warehouse/Home"}]
+        if (!facility) return [{value: null, ...noFacility()}]
         const parameters = {...asked(), facilityId: facility.id}
         return [{value: probe(service, {...parameters, pageSize: 1})[field], parameters, note: facility.name}]
     }
 })
 const WAREHOUSE = "ironstone.warehouse.AccessServices."
 const facilityOf = ({facilityId} = {}) => (facilityId ? theirFacility(facilityId) : chosenFacility())
+const warehouse = () => call(WAREHOUSE + "get#SharedContext", {appRoot: "Warehouse"})
 function chosenFacility() {
-    const {facilityId: id, facilityName: name} = call(WAREHOUSE + "get#SharedContext", {appRoot: "Warehouse"})
+    const {facilityId: id, facilityName: name} = warehouse()
     return id ? {id, name} : null
 }
+/** What a list of a facility says while there is none to count in: that one is to be chosen and where, or that the person has none. */
+const noFacility = () => ({
+    note: L(warehouse().facilityCount ? "Choose a facility" : "You have no facility to work in"),
+    screen: "Warehouse/Home"
+})
 // Asked of Warehouse's own choices, which leave out what is not theirs; its context refuses it, an error in the log for each
 // address with a wrong id
 function theirFacility(facilityId) {
@@ -75,7 +82,8 @@ function theirFacility(facilityId) {
 }
 
 // The person's organization in Accounting, or in the app whose shared context is given: the one asked for when it is theirs, else the
-// active one, else their only one
+// active one, else their only one. An administrator's may be one that they belong to no more than to the others, so its name is not among
+// those of their own
 function organizationOf(
     {organizationPartyId} = {},
     {activeOrg, userOrgList} = {},
@@ -86,8 +94,23 @@ function organizationOf(
         chosen = shared.activeOrganizationPartyId || (ids.length === 1 ? ids[0] : null),
         id = organizationPartyId ? ids.find(each => each === organizationPartyId) : chosen
     const row = [activeOrg, ...Array.from(userOrgList || [])].find(each => each?.partyId === id)
-    return id ? {id, name: row?.organizationName} : null
+    return id ? {id, name: row?.organizationName || one("mantle.party.Organization", {partyId: id})?.organizationName} : null
 }
+
+/** Whether the person has a store of Commerce to work in, and whether some of them only. */
+const storesOf = () =>
+    kept.once("commerce.stores", () => {
+        const {storeOptions, storeLimited} = call("ironstone.commerce.ContextServices.get#SharedContext", {appRoot: "Commerce"})
+        return {isThere: storeOptions?.length > 0, isLimited: !!storeLimited}
+    })
+/** What is said to one who has none: no number, as nothing was counted. */
+const noStore = organization =>
+    organization
+        ? ec.resource.expand("No store of ${organization} is yours to work in", "", {organization})
+        : L("No store is yours to work in")
+
+/** Who reads the work of Maintenance: its lists refuse the others, who may have the app for the requests or the equipment. */
+const readsMaintenance = () => ["MAINTENANCE_VIEW", "MAINTENANCE_ASSIGNED_VIEW"].some(has)
 
 /** Whose the rows are of a list that takes no organization: those of the active one alone, or of all of the person's while none is active. */
 const yours = ({activeOrg} = {}) => activeOrg?.organizationName || L("In your organizations")
@@ -108,7 +131,7 @@ const sources = {
             {key: "commons.tasks.today", label: "Due today in your task list", screen: "Commons/Tasks/List"}
         ],
         find() {
-            const {counts} = probe("ironstone.commons.TaskServices.find#TaskRows", {list: "overdue", pageSize: 1})
+            const {counts} = probe("ironstone.commons.TaskServices.find#TaskRows", {list: "overdue", dueOnly: true, pageSize: 1})
             return ["overdue", "today"].map(list => ({value: counts[list], parameters: {list}}))
         }
     },
@@ -148,10 +171,11 @@ const sources = {
         find(p, {activeOrg} = {}) {
             // the stores of someone who works in some of them only, which the app's filters read
             call("ironstone.commerce.ContextServices.setup#StoreScope")
+            const organization = activeOrg?.organizationName
+            if (!storesOf().isThere) return [{value: null, note: noStore(organization)}]
             const asked = {statusId: "OrderPlaced"}
             const found = probe("mantle.order.StoreOperationsServices.find#StoreOrders", {...asked, pageSize: 1})
-            const organization = activeOrg?.organizationName,
-                note = organization ? ec.resource.expand("In your stores of ${organization}", "", {organization}) : L("In your stores") // prettier-ignore
+            const note = organization ? ec.resource.expand("In your stores of ${organization}", "", {organization}) : L("In your stores") // prettier-ignore
             return [{value: found.ordersCount, parameters: asked, note}]
         }
     },
@@ -291,13 +315,18 @@ const sources = {
     },
     "maintenance.door.orders": {
         parcels: [{key: "maintenance.orders.mine", label: "Work orders assigned to you", screen: "Maintenance/WorkOrders/Find"}],
-        find: () => [
-            {
-                value: probe("ironstone.maintenance.WorkOrderServices.find#WorkOrderRows", {savedFind: "mine", pageSize: 1})
-                    .workOrderListCount,
-                parameters: {savedFind: "mine"}
-            }
-        ]
+        find: () =>
+            readsMaintenance()
+                ? [
+                      {
+                          value: probe("ironstone.maintenance.WorkOrderServices.find#WorkOrderRows", {
+                              savedFind: "mine",
+                              pageSize: 1
+                          }).workOrderListCount,
+                          parameters: {savedFind: "mine"}
+                      }
+                  ]
+                : []
     },
     "people.door.decisions": {
         seconds: DEAR,
@@ -419,4 +448,4 @@ const foundBy = name => sources[name].find({})
 /** Whether a list of approvals is the user's at all, for a room of the house. */
 const isMine = name => sources[name].mine()
 
-;({read, failed, keyOf, facilityOf, organizationOf, yours, foundBy, isMine})
+;({read, failed, keyOf, facilityOf, noFacility, organizationOf, yours, storesOf, noStore, readsMaintenance, foundBy, isMine})

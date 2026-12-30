@@ -398,26 +398,34 @@ feature(
     }
 )
 
-feature("what is said of a source that failed is its name without a number; a sign has the one number of its panel or none", {
-    when() {
-        const {failed, figureOf} = ec.resource.script("component://mr-three/service/ironstone/three/StreetSources.js")
-        const panelOf = (values, more) => figureOf({frames: [{fields: [{type: "number", values}]}], ...more})
-        return {
-            // a sum of amounts is a decimal
-            figures: [panelOf([toDecimal("12.50")]), panelOf([3, null]), panelOf([3, 4]), panelOf([]), panelOf([3], {notices: [{complete: false}]})].map(({value}) => value), // prettier-ignore
-            refused: [figureOf(null), panelOf([3], {notices: [{level: "error"}]})],
-            cart: failed("warehouse.street.putaway"),
-            list: failed("maintenance.street.orders"),
-            checks: failed("admin.street.checks"),
-            day: failed("commons.street.day")
+feature(
+    "what is said of a source that failed is its name without a number; a sign has the one number of its panel or none; and who belongs to no organization is told so",
+    {
+        when() {
+            const {failed, figureOf} = ec.resource.script("component://mr-three/service/ironstone/three/StreetSources.js")
+            const panelOf = (values, more) => figureOf({frames: [{fields: [{type: "number", values}]}], ...more})
+            return {
+                // a sum of amounts is a decimal
+                figures: [panelOf([toDecimal("12.50")]), panelOf([3, null]), panelOf([3, 4]), panelOf([]), panelOf([3], {notices: [{complete: false}]})].map(({value}) => value), // prettier-ignore
+                refused: [figureOf(null), panelOf([3], {notices: [{level: "error"}]})],
+                cart: failed("warehouse.street.putaway"),
+                list: failed("maintenance.street.orders"),
+                checks: failed("admin.street.checks"),
+                day: failed("commons.street.day"),
+                banner: (() => {
+                    enter(call("store#moqui.security.UserAccount", {username: "three.spec.nobody"}).userId)
+                    return streetWith({open: () => [], ask: () => null}, "three.spec.nobody").terrace.organization
+                })()
+            }
+        },
+        then({figures, refused, cart, list, checks, day, banner}) {
+            assert.deepEqual(banner, {name: null, text: "You belong to no organization"})
+            assert.deepEqual(figures, [12.5, 3, null, null, null])
+            assert.deepEqual(refused, [null, null])
+            assert.deepEqual([cart.state, cart.value, cart.text], ["failed", null, "To put away: Reading unavailable"])
+            assert.deepEqual([list.title, list.state, list.count], ["Unassigned work orders", "failed", null])
+            assert.equal(checks.state, "failed")
+            day === null
         }
-    },
-    then({figures, refused, cart, list, checks, day}) {
-        assert.deepEqual(figures, [12.5, 3, null, null, null])
-        assert.deepEqual(refused, [null, null])
-        assert.deepEqual([cart.state, cart.value, cart.text], ["failed", null, "To put away: Reading unavailable"])
-        assert.deepEqual([list.title, list.state, list.count], ["Unassigned work orders", "failed", null])
-        assert.equal(checks.state, "failed")
-        day === null
     }
-})
+)

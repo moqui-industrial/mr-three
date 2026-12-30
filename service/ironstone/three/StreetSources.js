@@ -52,7 +52,7 @@ const counted = (service, field, asked, lateAsked, note) => {
 }
 const inFacility = ask => p => {
     const facility = doors.facilityOf(p)
-    return facility ? ask(facility) : {value: null, note: L("Choose a facility"), screen: "Warehouse/Home"}
+    return facility ? ask(facility) : {value: null, ...doors.noFacility()}
 }
 const inOrganization = ask => (p, organizations) => {
     const organization = doors.organizationOf(p, organizations)
@@ -289,6 +289,7 @@ const jobs = {
         act: "maintenance.act.takeOrder",
         entity: "mantle.work.effort.WorkEffort",
         find() {
+            if (!doors.readsMaintenance()) return null
             const parameters = {savedFind: "unassigned"},
                 found = probe("ironstone.maintenance.WorkOrderServices.find#WorkOrderRows", {...parameters, pageSize: SLIPS})
             return {

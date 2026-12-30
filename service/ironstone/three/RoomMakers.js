@@ -23,7 +23,7 @@ const {
 } = ec.resource.script("component://framework/service/org/moqui/ScriptLib.js")
 const THREE = "component://mr-three/service/ironstone/three/"
 const kept = ec.resource.script(THREE + "Kept.js"),
-    {facilityOf, organizationOf} = ec.resource.script(THREE + "DoorSources.js")
+    {facilityOf, noFacility, organizationOf} = ec.resource.script(THREE + "DoorSources.js")
 
 const L = text => ec.l10n.localize(text)
 /** A text with its places filled, translated as it is written. */
@@ -54,7 +54,7 @@ const inFacility = (readings, seconds = 60) => ({
     readings,
     find(p) {
         const facility = facilityOf(p)
-        if (!facility) return {scope: {}, choose: {note: L("Choose a facility"), screen: "Warehouse/Home"}}
+        if (!facility) return {scope: {}, choose: noFacility()}
         const scope = {facilityId: facility.id, facilityName: facility.name}
         return {scope, found: Object.fromEntries(this.readings.map(({key, find}) => [key, find(facility)]))}
     }
