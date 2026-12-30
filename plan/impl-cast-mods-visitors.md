@@ -39,6 +39,16 @@ December 29, 2026. Next, in this order:
   the demo site mails nothing.
 - **Upstream's Media** was merged. An account from outside puts nothing into an old library of its own either.
 
+*What batch 3 brought*, the same day: about 5,600 numbers of the town agree with the pages they lead to, for all 167 staff of the demo. Found and fixed:
+
+- THREE's setup data, loaded a second time, stopped its two general rooms for good: it set the number of their last event back to 0.
+- Whoever signed in again on the page stayed unseen in the street. The page's connection is made anew now (`NotificationClient.renew()`), for voices and chat too.
+- BOSS's page of open bank lines failed for an organization without a bank account.
+- The store's work summary asked the database 5,179 times with 40,000 orders, and does so 8 times for what the town shows.
+- Dates and times follow the user's language, there and in Commons' *Your day*.
+
+*Open:* the Commons room reads all tasks of a person to count the open ones. The client specs take 12.4 s of a budget of 10. A page hidden for long, a laptop that slept, an idle session that ended, and a slow line were not tried.
+
 No commit of these phases has been in a full run.
 
 *The way to the end*, in batches. Each package is built by one agent in a worktree of its own, at most three at a time. When a batch is done, agents who
@@ -53,7 +63,7 @@ built none of it review it; what they find is fixed and read again before it is 
 | 2 | D, E Texts | Spanish and Chinese in mr-l10n, trade names as they are | Built, read through by a second reader each; on master |
 | | F Documents | Designs, README, guides, release notes, HEMP, `plans/README.md` of mr-moqui | Built, tried by following them; on master |
 | | Review | The words of each language, and the documents against the code | Done |
-| 3 | The whole of THREE | Read by two who built none of it: the engine and page, the services and data. Then the fixes, and those read again. Its security as a whole is not part of this: that is unit E8, for which the owner has other means | |
+| 3 | The whole of THREE | Read by two who built none of it: the engine and page, the services and data. Then the fixes, and those read again. Its security as a whole is not part of this: that is unit E8, for which the owner has other means | Done; on master |
 | 4 | The full run | Lints, `./moq test-framework`, `./moq test-apps`, once | |
 
 After it the whole acceptance suite of mr-three runs once; what fails is fixed, and only the specs concerned run again. Left for the owner then: the devices and people of [§13](impl-initial.md#13-verification), and turning
@@ -61,7 +71,7 @@ on `<outside-answers>`.
 
 *For the owner to decide:*
 
-- The time of the server specs, against a budget of 12 s: 13.1 s alone on December 29 on a busy machine, less since by measuring single specs. The full run says where it stands.
+- The time of the client specs, 12.4 s against a budget of 10. (That of the server specs was raised from 12 to 18 on December 29, with the owner's agreement.)
 
 ## Decisions
 
