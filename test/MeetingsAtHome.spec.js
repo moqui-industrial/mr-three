@@ -52,7 +52,7 @@ const room = (name, people) => {
 
 spec({
     setupSpec() {
-        if (!isInstalled) return
+        if (!isInstalled) return skip("MR HOME is not installed")
         system(() => {
             organization("JONES", true)
             organization("WORK", false)
@@ -84,7 +84,6 @@ feature(
     "a meeting's notes and board lead who has HOME alone to HOME, in their household, and nowhere where HOME has no such page",
     {
         when() {
-            if (!isInstalled) return {}
             inHome("BOB", "mantle.party.HouseholdServices.make#SharedThings", {organizationPartyId: id("JONES")})
             const [household, open] = system(() => {
                 make("moqui.resource.wiki.WikiSpace", {wikiSpaceId: id("OPEN"), description: "Open", restrictView: "N", rootPageLocation: "dbresource://WikiSpace/MAH_OPEN.md"}) // prettier-ignore
@@ -106,17 +105,16 @@ feature(
                 "/qapps/HomeCommons/Knowledge?householdPartyId=MAH_JONES&wikiPageId=" + household,
                 "/qapps/HomeComms/Boards/Board?wikiPageId=" + board + "&householdPartyId=MAH_JONES"
             ]
-            !isInstalled || atHome.flat().join() === [notes, plan, notes, plan].join()
+            atHome.flat().join() === [notes, plan, notes, plan].join()
             // a page that everybody here may read, whose app is a business's
-            !isInstalled || atWork[0] === null
-            !isInstalled || atWork[1] === "/qapps/Commons/Knowledge?wikiPageId=" + open
+            atWork[0] === null
+            atWork[1] === "/qapps/Commons/Knowledge?wikiPageId=" + open
         }
     }
 )
 
 feature("a room of a household is not offered to the town, whoever asks, nor taken", {
     when() {
-        if (!isInstalled) return {}
         const houseRoomId = rows("mantle.party.HouseholdProfile", {organizationPartyId: id("JONES")})[0].chatRoomId
         const store = chatRoomId =>
             request("BOB", () => {
@@ -144,8 +142,8 @@ feature("a room of a household is not offered to the town, whoever asks, nor tak
         return {offered: offered.filter(chatRoomId => chatRoomId === houseRoomId || /^MAH/.test(chatRoomId)), isIn, answers}
     },
     then({offered, isIn, answers}) {
-        !isInstalled || isIn
-        !isInstalled || offered.join() === "MAH_OFFICE"
-        !isInstalled || answers.map(text => (/that you are in/.test(text) ? "refused" : text)).join() === "refused,refused,stored"
+        isIn
+        offered.join() === "MAH_OFFICE"
+        answers.map(text => (/that you are in/.test(text) ? "refused" : text)).join() === "refused,refused,stored"
     }
 })

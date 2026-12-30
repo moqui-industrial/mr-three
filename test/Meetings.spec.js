@@ -386,7 +386,7 @@ feature(
                 "removeParticipant",
                 "callState"
             ])
-                mine.includes(name)
+                assert.ok(mine.includes(name), name)
             assert.deepEqual(unbound, {...IN, out: []})
             assert.deepEqual(outside, {...IN, out: []})
             assert.deepEqual(ended, IN)
