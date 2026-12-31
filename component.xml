@@ -3,6 +3,6 @@
     (README.md). It decorates the IronStone BOSS apps (screen-extend/mr-boss); the demo data also loads plan/ as a Knowledge
     space -->
 <component xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-moqui-conf.xsd"
-        name="mr-three" version="0.1.0-rc3">
-    <depends-on name="mr-boss" version="0.1.0-rc3"/>
+        name="mr-three" version="0.1.0-head">
+    <depends-on name="mr-boss" version="0.1.0-head"/>
 </component>
