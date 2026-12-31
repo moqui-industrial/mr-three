@@ -180,9 +180,11 @@ feature(
                         stage: village.stage.group.children.length
                     })
                 village.setStill(true)
-                // what the camera saw on its way here is not counted
-                await anew()
-                seen.before = counted()
+                // what the camera saw on its way here is not counted: built anew until it is the same twice
+                for (let was = null; was !== JSON.stringify(seen.before); seen.before = counted()) {
+                    was = JSON.stringify(seen.before) ?? null
+                    await anew()
+                }
                 const apis = {}
                 mods.ask = async address => ({default: api => (apis[address] = api)})
                 mods.changed(["yard", "barn"].map(id => ({id, client: [`/x/${id}.mjs`], words: ["cheer"], settings: {}})))
