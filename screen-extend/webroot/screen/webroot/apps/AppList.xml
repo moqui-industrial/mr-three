@@ -12,11 +12,20 @@ You should have received a copy of the CC0 Public Domain Dedication
 along with this software (see the LICENSE.md file). If not, see
 <http://creativecommons.org/publicdomain/zero/1.0/>.
 -->
-<!-- The village on the App List, before the suites whose apps its houses open. Without this it would be last, under the other
-    applications. Only who may enter it has it in the menu at all (MoquiConf.xml). -->
+<!-- The village on the App List: among the apps of BOSS, whose houses are in it, as a tile on their right. For who has none of BOSS's apps, as a
+    visitor from outside, it is a section of its own; without this it would be last, under the other applications. Only who may enter it
+    has it in the menu at all (MoquiConf.xml). -->
 <!-- hemp: mr-three:outline/VillageSettings -->
 <screen-extend>
     <actions-extend when="after">
-        <script>appSuites.push({name: 'IronStoneThree', title: 'IronStone THREE', component: 'mr-three', order: 5, groups: []})</script>
+        <script><![CDATA[
+            const village = appItems.find(item => item.component === 'mr-three' && item.name === 'village')
+            if (village) village.title = 'Village (3D)'
+            const boss = appSuites.find(suite => suite.component === 'mr-boss')
+            if (village && boss && appItems.some(item => item.component === 'mr-boss')) {
+                village.component = 'mr-boss'
+                boss.groups.push({name: 'Village', tiles: true, names: ['village']})
+            } else appSuites.push({name: 'IronStoneThree', title: 'IronStone THREE', component: 'mr-three', order: 5, groups: []})
+        ]]></script>
     </actions-extend>
 </screen-extend>

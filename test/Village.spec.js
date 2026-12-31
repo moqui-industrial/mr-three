@@ -179,6 +179,32 @@ spec({
     }
 })
 
+feature("the App List has the village at the end of BOSS's apps, and by itself for who has none of them", {
+    when() {
+        const userId = "THREE_TEST_LIST"
+        // an account of Joe Developer's, who works here, with the village alone
+        const made = [ec.entity.makeValue("moqui.security.UserAccount").setAll({userId, username: userId, partyId: "ORG_ZIZI_JD"}).create()]
+        // the headings and apps in their order, without those of no suite
+        const listed = () => {
+            const {output} = screenTest().renderMode("tui").render("apps/AppList", {lastStandalone: "true"})
+            const texts = Array.from(output.matchAll(/"text" ?: ?"([^"]*)"/g), ([, text]) => text)
+            return texts.slice(0, texts.findIndex(text => /^(Other Applications|You are using)/.test(text)))
+        }
+        try {
+            made.push(membership(userId, "THREE_WORLD_USERS"), membership(STAFF_ID, "THREE_WORLD_USERS"))
+            return {alone: as(userId, listed), staff: as(STAFF, listed)}
+        } finally {
+            made.reverse().forEach(value => value.delete())
+        }
+    },
+    then({alone, staff}) {
+        staff.includes("Warehouse") == true
+        staff.slice(-1) == ["Village (3D)"]
+        staff.includes("IronStone THREE") == false
+        alone == ["IronStone THREE", "Village (3D)"]
+    }
+})
+
 feature("a user without the grant finds no village: no tile, no script and no answer from any of its screens", {
     when() {
         const settings = () =>

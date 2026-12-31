@@ -29,7 +29,7 @@ along with this software (see the LICENSE.md file). If not, see
     <link type="code" file="service/ironstone/three/ModAdmin.js"/>
     <section id="s4way" title="Way in">
         <element id="e1app" kind="link" label="Village">
-            <shows>in the list of applications, in the account menu and in the search of commands, only to who may enter;
+            <shows>in the list of applications as Village (3D), on the right of the business's, in the account menu and in the search of commands, only to who may enter;
                 the search also knows each application that is open to the user by the name of its house</shows>
             <response>the map opens, or the town in 3D for who was there last; from the name of a house, its application</response>
             <link type="designs" ref="story/LetPeopleIn#aed6u" pin="25d38bc4"/>
