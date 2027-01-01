@@ -47,7 +47,7 @@
         <!-- the village (screen/village.xml), in the menu, and so on the App List, for who may enter or visit it: the grant alone would
             leave a tile that is then refused -->
         <screen location="component://webroot/screen/webroot/apps.xml">
-            <subscreens-item name="village" menu-title="Village" menu-index="98" location="component://mr-three/screen/village.xml"
+            <subscreens-item name="village" menu-title="Village" menu-index="62" menu-group="Business" location="component://mr-three/screen/village.xml"
                     menu-include="ec.resource.script('component://mr-three/script/Entry.js').mayCome()"/>
             <!-- a meeting in 3D (screen/venue.xml), at /qapps/venue?chatRoomId=, for who may join the call of that chat room and nobody else -->
             <subscreens-item name="venue" menu-title="Meeting" location="component://mr-three/screen/venue.xml" menu-include="false"/>
