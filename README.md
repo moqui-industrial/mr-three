@@ -1,10 +1,11 @@
 # IronStone THREE
 
-> **Not ready for production (before 0.1.0).** [MR Moqui](https://github.com/moqui/mr-moqui#readme) and the IronStone suites
-> THREE builds on are in early development, and their data model changes without migrations. Each part of THREE was reviewed as it was
-> built; the security review of the whole component has not been done. Run it only on
-> development machines, with no real data or credentials, and not exposed to the internet. The full
-> notice is at the top of the [mr-moqui README](https://github.com/moqui/mr-moqui#readme).
+> **Read this first.** THREE is an add-on for you to customize, not a finished product. There is no company behind it,
+> and no assurance that it is fit or safe for your use: whether to run it is your decision and your responsibility.
+> Each part of THREE was reviewed as it was built; the security review of the whole component has not been done. More
+> on that, and on security, is in [MR Moqui's README](https://github.com/moqui/mr-moqui#read-this-first). Until 0.1.0
+> the data model and stored data change without migrations: use development machines and demo data only, off the
+> public internet.
 
 IronStone THREE (*Three-d Hosted-Roleplay Enterprise Ensuite*) is a three.js add-on for
 [MR Moqui](https://github.com/moqui/mr-moqui), the Moqui framework in Rust. It brings 3D into business screens where
@@ -41,6 +42,9 @@ Any component can add to the town by a [mod](docs/Mods.md), a directory of files
 there, a guided walk, somebody to ask, a script, or a look of the whole town. Each person chooses their look, and
 two with different ones walk in the same town. Marble ERP has a coach house that way, and mr-moqui's `example` component one
 to copy. Beyond the town are [venues](plan/design-world-venues.md), rooms for a meeting with a big screen for what is shared.
+
+To *moq* is to make by customizing or extending, and a mod is how the town is moqed. The business screens around it are
+changed as any other app's: [Moq your apps](https://github.com/moqui/mr-moqui/blob/master/docs/dev/Customizing.md).
 
 ## State
 

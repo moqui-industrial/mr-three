@@ -6,6 +6,9 @@ IronStone THREE 0.1.0 is the first release of the 3D add-on to IronStone BOSS, r
 0.1.0](https://github.com/moqui/mr-moqui/blob/master/ReleaseNotes.md). [README.md](README.md) says what there is, where it is
 and for whom.
 
+It is for you to customize, with no institution behind it and no assurance that it is fit or safe for your use ([Read
+this first](https://github.com/moqui/mr-moqui#read-this-first)).
+
 **What is new**
 
 - *Viewers* in business screens: Warehouse shows its box types to scale, a facility's racks by stock, holds and open work, and how
