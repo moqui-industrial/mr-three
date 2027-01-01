@@ -22,7 +22,7 @@ const t = (text, values) => window.moqui.t(text, values)
 export const THROUGH = "/apps/venue"
 /** Of what a call's own window asks for, that which the venue has no request for: people and numbers outside the chat room, Assist, and a transcript
  *  to be saved. The window offers none of it for a call that is joined from here (moqui.call.join). */
-export const WITHOUT = ["addParticipant", "transferCall", "mergeCalls", "toMeeting", "holdCall", "sendDtmf", "startPresenter", "presenterPanel", "requestPresenter", "startCallAssist", "setAssistLook", "setAssistDirector", "saveTranscript"] // prettier-ignore
+export const WITHOUT = ["addParticipant", "transferCall", "mergeCalls", "toMeeting", "holdCall", "sendDtmf", "startPresenter", "presenterPanel", "requestPresenter", "startCallAssist", "setAssistLook", "setAssistWatch", "setAssistDirector", "saveTranscript"] // prettier-ignore
 /** What the stage of a call has, by what a room shows of it: another's browser is a picture as a shared screen is. */
 const KINDS = {screen: "video", browser: "video", board: "board", follow: "follow"}
 

@@ -127,6 +127,8 @@ along with this software (see the LICENSE.md file). If not, see
     <transition-include name="captionState" location="component://basic-comms/template/CallTransitions.xml"/>
     <transition-include name="ackTranscript" location="component://basic-comms/template/CallTransitions.xml"/>
     <transition-include name="withdrawTranscript" location="component://basic-comms/template/CallTransitions.xml"/>
+    <!-- a host elsewhere may let Assist watch the call; who is here refuses it for their own camera and shares -->
+    <transition-include name="allowAssistWatch" location="component://basic-comms/template/CallTransitions.xml"/>
 
     <actions>
         <script><![CDATA[

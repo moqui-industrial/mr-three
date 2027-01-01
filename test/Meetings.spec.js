@@ -381,6 +381,7 @@ feature(
             for (const name of [
                 "withdrawRecording",
                 "withdrawTranscript",
+                "allowAssistWatch",
                 "stopRecording",
                 "stopCallTranscript",
                 "removeParticipant",
